@@ -116,14 +116,17 @@ function rankedSignalCandidates(
     const chosen = entry.signalSourceKey
       ? group.find((input) => input.signal.sourceKey === entry.signalSourceKey)
       : authoritative(group);
-    // a stored summary covers the slice window only, never a lag-shifted one (3.8b)
-    if (!chosen || (chosen.summary && lagSeconds !== 0)) continue;
+    if (!chosen) continue;
     const lagMs = lagSeconds * 1000;
     const shifted = {
       from: new Date(window.from.getTime() + lagMs),
       to: new Date(window.to.getTime() + lagMs),
     };
-    const candidate = signalCandidateOf(chosen, shifted);
+    // past the sample horizon: the candidate a sample-based run stored for this lag (none stored → no rank)
+    const candidate = chosen.summary
+      ? copyOf(chosen.summary.candidates[lagSeconds])
+      : signalCandidateOf(chosen, shifted);
+    if (!candidate) continue;
     byRank[entry.rank] = {
       ...candidate,
       observed: candidate.observed.map((piece) => ({
@@ -178,17 +181,23 @@ export function authoritative(
   return null;
 }
 
+/** A stored candidate as a fresh object (its findings list is extended downstream); null when none is stored. */
+function copyOf(stored: SourceCandidate | undefined): SourceCandidate | null {
+  return stored ? { ...stored, findings: [...stored.findings] } : null;
+}
+
 /**
  * A signal's candidate over the window: the 1.7 engine over its samples, or — past the sample horizon —
- * the summary stored for the slice by an earlier sample-based run (3.8b; the window is the slice's).
+ * the summary stored for the slice by an earlier sample-based run (3.8b; the window is the slice's, lag 0).
  */
 export function signalCandidateOf(
   input: SignalInput,
   window: Window,
 ): SourceCandidate {
   if (input.summary) {
-    const stored = input.summary.candidate;
-    return { ...stored, findings: [...stored.findings] };
+    return (
+      copyOf(input.summary.candidates[0]) ?? unattributable(input.source, false)
+    );
   }
   if (input.truncated) {
     return {

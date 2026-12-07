@@ -7,23 +7,21 @@ import {
   SourceCandidate,
 } from '../domain/actuals/period/period-actuals.types';
 import { Signal } from '../signals/entities/signal.entity';
-import type { PeriodInputs, SignalInput } from './actuals-inputs.loader';
+import type { SignalInput } from './actuals-inputs.loader';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
 import { PeriodSignalSummary } from './entities/period-signal-summary.entity';
-import {
-  authoritative,
-  sharesWindow,
-  signalCandidateOf,
-  signalGroupsOf,
-} from './period-actuals.compute';
+import { SliceSignalCandidate } from './slice-signal-candidates';
 
 const DAY_MS = 86_400_000;
 
-/** What an authoritative signal said about one slice, kept past sample expiry (3.8b, I13). */
+/**
+ * What a signal said about one slice, kept past sample expiry (3.8b, I13): its candidate per stored lag (0 = the
+ * slice window; an SME E7 boundary lag otherwise).
+ */
 export interface StoredSignalSummary {
   signalId: string;
   sliceId: string;
-  candidate: SourceCandidate;
+  candidates: Record<number, SourceCandidate>;
 }
 
 /** A `period_signal_summaries` row as written by a sample-based run. */
@@ -41,51 +39,52 @@ export type PeriodSignalSummaryRow = Omit<
 
 /**
  * The oldest instant whose samples are surely still kept: one day inside `SAMPLE_RETENTION_DAYS`, so a
- * retention run that is due but late never leaves a period half-read. A period ending at or before it
- * is computed from its stored summaries only.
+ * retention run that is due but late never leaves a period half-read. A period whose sample read starts at or
+ * before it (period start − the signals' max gap) is computed from its stored summaries only.
  */
 export function sampleHorizon(now: Date, sampleRetentionDays: number): Date {
   return new Date(now.getTime() - (sampleRetentionDays - 1) * DAY_MS);
 }
 
-/** Whether a period ending at `periodEnd` is read from its stored summaries (`SAMPLE_RETENTION_DAYS`). */
-export function pastSampleHorizon(periodEnd: Date, now: Date): boolean {
-  return periodEnd <= sampleHorizon(now, appConfig().SAMPLE_RETENTION_DAYS);
+/**
+ * Whether a sample read starting at `readFrom` (period start − the signals' max gap, the read margin) is answered
+ * from the stored summaries (`SAMPLE_RETENTION_DAYS`).
+ */
+export function pastSampleHorizon(readFrom: Date, now: Date): boolean {
+  return readFrom <= sampleHorizon(now, appConfig().SAMPLE_RETENTION_DAYS);
 }
 
 /**
- * One row per slice × authoritative signal (the candidate `computePeriodActuals` uses for the slice's
- * policy source over the slice window); inputs that came from summaries are never written back.
+ * The rows a sample-based run stores: one per slice × signal × lag of `sliceSignalCandidates` (every signal of a
+ * group, each hierarchy lag); candidates read back from summaries are never written back.
  */
 export function signalSummariesOf(
   slices: readonly PeriodProductSlice[],
-  inputs: PeriodInputs,
+  candidates: readonly SliceSignalCandidate[],
 ): PeriodSignalSummaryRow[] {
-  const rows: PeriodSignalSummaryRow[] = [];
-  for (const slice of slices) {
-    const window = { from: slice.windowFrom, to: slice.windowTo };
-    const groups = signalGroupsOf(slice, inputs, sharesWindow(slice, slices));
-    for (const group of groups.values()) {
-      const chosen = authoritative(group);
-      if (!chosen || chosen.summary) continue;
-      const candidate = signalCandidateOf(chosen, window);
-      rows.push({
+  const byId = new Map(slices.map((slice) => [slice.id, slice]));
+  return candidates.flatMap((entry) => {
+    const slice = byId.get(entry.sliceId);
+    if (!slice || entry.computedFromSamples === null) return [];
+    return [
+      {
         tenantId: slice.tenantId,
         periodId: slice.periodId,
         sliceId: slice.id,
-        signalId: chosen.signal.id,
-        computedFromSamples: chosen.samples.length,
-        ...storedColumnsOf(candidate),
-      });
-    }
-  }
-  return rows;
+        signalId: entry.input.signal.id,
+        lagSeconds: entry.lagSeconds,
+        computedFromSamples: entry.computedFromSamples,
+        ...storedColumnsOf(entry.candidate),
+      },
+    ];
+  });
 }
 
 type CandidateColumns = Pick<
   PeriodSignalSummaryRow,
   | 'source'
   | 'method'
+  | 'label'
   | 'quantity'
   | 'measured'
   | 'estimated'
@@ -101,6 +100,7 @@ export function storedColumnsOf(candidate: SourceCandidate): CandidateColumns {
   return {
     source: candidate.source,
     method: candidate.method,
+    label: candidate.label,
     quantity: candidate.quantity?.toFixed() ?? null,
     measured: candidate.measured.toFixed(),
     estimated: candidate.estimated.toFixed(),
@@ -115,7 +115,17 @@ export function storedColumnsOf(candidate: SourceCandidate): CandidateColumns {
   };
 }
 
-/** The stored columns back as a candidate (the label and gross basis of `signalCandidate`). */
+/**
+ * The label a row stored before labels were kept: `signal:<id>` for a quantified or capped signal, the source name
+ * for one the engine could not quantify (as `signalCandidateOf` labels them).
+ */
+function labelOf(signalId: string, row: CandidateColumns): string {
+  if (row.label) return row.label;
+  const capped = row.findings.some((f) => f.code === 'too_many_samples');
+  return row.quantity === null && !capped ? row.source : `signal:${signalId}`;
+}
+
+/** The stored columns back as a candidate (the stored label, gross basis as `signalCandidate`). */
 export function candidateOfStored(
   signalId: string,
   row: CandidateColumns,
@@ -123,7 +133,7 @@ export function candidateOfStored(
   return {
     source: row.source as ActualsSource,
     method: row.method as SourceCandidate['method'],
-    label: `signal:${signalId}`,
+    label: labelOf(signalId, row),
     basis: 'gross',
     quantity: toDec(row.quantity),
     reject: null,
@@ -140,42 +150,54 @@ export function candidateOfStored(
   };
 }
 
-const SUMMARIES_SQL = `SELECT "slice_id", "signal_id", "source", "method", "quantity"::text AS "quantity",
-       "measured"::text AS "measured", "estimated"::text AS "estimated", "uom", "available",
-       "observed", "segments", "findings"
+const SUMMARIES_SQL = `SELECT "slice_id", "signal_id", "lag_seconds", "source", "method", "label",
+       "quantity"::text AS "quantity", "measured"::text AS "measured", "estimated"::text AS "estimated", "uom",
+       "available", "observed", "segments", "findings"
   FROM "period_signal_summaries" WHERE "period_id" = $1
- ORDER BY "slice_id", "signal_id"`;
+ ORDER BY "slice_id", "signal_id", "lag_seconds"`;
+
+type SummaryRow = CandidateColumns & {
+  slice_id: string;
+  signal_id: string;
+  lag_seconds: number;
+};
 
 /**
- * The signal inputs of a period past the sample horizon: one per stored summary (samples `[]`), with the
- * signal version the summary was computed from.
+ * The signal inputs of a period past the sample horizon: one per stored slice × signal (samples `[]`) with its
+ * candidate per lag, and the signal version the summary was computed from. A pair without its slice-window
+ * candidate (lag 0) is no input.
  */
 export async function loadSignalSummaries(
   manager: EntityManager,
   periodId: string,
 ): Promise<SignalInput[]> {
-  const rows: Array<
-    CandidateColumns & { slice_id: string; signal_id: string }
-  > = await manager.query(SUMMARIES_SQL, [periodId]);
+  const rows: SummaryRow[] = await manager.query(SUMMARIES_SQL, [periodId]);
   if (rows.length === 0) return [];
   const ids = [...new Set(rows.map((row) => row.signal_id))];
   const signals = await manager.findBy(Signal, { id: In(ids) });
   const byId = new Map(signals.map((signal) => [signal.id, signal]));
-  return rows.flatMap((row) => {
+  const inputs = new Map<string, SignalInput>();
+  for (const row of rows) {
     const signal = byId.get(row.signal_id);
-    if (!signal) return [];
-    const candidate = candidateOfStored(row.signal_id, row);
-    return [
-      {
-        signal,
-        source: candidate.source,
-        samples: [],
-        versions: 1,
-        truncated: false,
-        summary: { signalId: row.signal_id, sliceId: row.slice_id, candidate },
-      },
-    ];
-  });
+    if (!signal) continue;
+    const key = `${row.slice_id}|${row.signal_id}`;
+    const input = inputs.get(key) ?? summaryInput(signal, row);
+    (input.summary as StoredSignalSummary).candidates[row.lag_seconds] =
+      candidateOfStored(row.signal_id, row);
+    inputs.set(key, input);
+  }
+  return [...inputs.values()].filter((input) => input.summary?.candidates[0]);
+}
+
+function summaryInput(signal: Signal, row: SummaryRow): SignalInput {
+  return {
+    signal,
+    source: row.source as ActualsSource,
+    samples: [],
+    versions: 1,
+    truncated: false,
+    summary: { signalId: row.signal_id, sliceId: row.slice_id, candidates: {} },
+  };
 }
 
 /**

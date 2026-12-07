@@ -13,16 +13,18 @@ export interface StoredInterval {
 }
 
 /**
- * P3 3.8b (I13, F2): what one authoritative counter / rate signal said about one product slice of a period,
- * written with every sample-based actuals run. Samples expire after `SAMPLE_RETENTION_DAYS`; a period that
+ * P3 3.8b (I13, F2): what one counter / rate signal said about one product slice of a period (every signal of a
+ * policy source group, over the slice window and each SME E7 boundary lag of the hierarchy; P3 fix wave), written
+ * with every sample-based actuals run. Samples expire after `SAMPLE_RETENTION_DAYS`; a period that
  * ended before the sample horizon is recomputed from these rows, so a restatement never needs an expired
  * sample. Quantities are exact decimals (read back as text).
  */
 @Entity('period_signal_summaries')
-@Unique('UQ_period_signal_summaries_slice_signal', [
+@Unique('UQ_period_signal_summaries_slice_signal_lag', [
   'tenantId',
   'sliceId',
   'signalId',
+  'lagSeconds',
 ])
 @Index('IDX_period_signal_summaries_period', ['periodId'])
 export class PeriodSignalSummary extends TenantScopedEntity {
@@ -41,6 +43,14 @@ export class PeriodSignalSummary extends TenantScopedEntity {
 
   @Column({ name: 'signal_id', type: 'uuid' })
   signalId: string;
+
+  /** 0 = the slice window; else the boundary lag the window was shifted by (observed time in the shifted window) */
+  @Column({ name: 'lag_seconds', type: 'int', default: 0 })
+  lagSeconds: number;
+
+  /** the candidate's label as computed (null on rows stored before labels were kept) */
+  @Column({ name: 'label', type: 'varchar', length: 128, nullable: true })
+  label: string | null;
 
   @Column({ name: 'source', type: 'varchar', length: 32 })
   source: string;

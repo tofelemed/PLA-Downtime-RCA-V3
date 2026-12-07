@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
-import { appConfig } from '../config/app-config';
 import { EngineSample } from '../domain/actuals/actuals.types';
 import { ExternalLineInput } from '../domain/actuals/period/external-line-candidate';
 import { ExternalReportLine } from '../domain/actuals/period/external-report';
@@ -27,11 +26,10 @@ import { SampleStore } from '../signals/sample-store';
 import { ActualsAdjustment } from './entities/actuals-adjustment.entity';
 import { ProductionPeriod } from './entities/production-period.entity';
 import { OUTPUT_EVENTS_SQL, toOutputEvent } from './output-event-rows';
-import {
-  loadSignalSummaries,
-  pastSampleHorizon,
-  StoredSignalSummary,
-} from './period-signal-summaries';
+import { StoredSignalSummary } from './period-signal-summaries';
+import { loadSignalInputs } from './signal-inputs.loader';
+
+export { sourceOf } from './signal-inputs.loader';
 
 /** Stops of a unit (downtime that halts production, SME Q5) overlapping ($3, $4). */
 const STOPS_SQL = `SELECT "start_time", "end_time" FROM "production_events"
@@ -62,7 +60,7 @@ export interface SignalInput {
   samples: EngineSample[];
   versions: number;
   truncated: boolean;
-  /** 3.8b: a period ended by the sample horizon reads the candidate a run stored per slice (samples `[]`) */
+  /** 3.8b: a period read past the sample horizon reads the candidates a run stored per slice (samples `[]`) */
   summary?: StoredSignalSummary;
 }
 
@@ -74,6 +72,10 @@ export interface PeriodInputs {
   /** stops of the unit under output events that cross the period boundary (LA-06: running-time split) */
   stops: StoppedSpan[];
   signals: SignalInput[];
+  /** where the signals came from (absent = samples): `summaries` past the sample horizon (3.8b) */
+  signalsFrom?: 'samples' | 'summaries';
+  /** past the horizon, the unit has counter / rate signals but no summary was stored (P3 fix wave, I-1) */
+  signalSummariesMissing?: boolean;
   adjustments: ActualsAdjustment[];
   reportLines: Array<ExternalLineInput & { unitId: string; productId: string }>;
   /** SME E3: approved lot dispositions of the unit overlapping the period; absent = none */
@@ -101,9 +103,7 @@ export class ActualsInputsLoader {
     const [events, signals, adjustments, reportLines, dispositions] =
       await Promise.all([
         this.events(manager, period),
-        pastSampleHorizon(period.utcEnd, now)
-          ? loadSignalSummaries(manager, period.id)
-          : this.signals(manager, period, lagSeconds),
+        loadSignalInputs(manager, this.samples, { period, lagSeconds, now }),
         manager.find(ActualsAdjustment, {
           where: { periodId: period.id, state: 'approved' },
           order: { decidedAt: 'ASC', id: 'ASC' },
@@ -117,7 +117,9 @@ export class ActualsInputsLoader {
       events: streamed.events,
       streamRuns: streamed.runs,
       stops,
-      signals,
+      signals: signals.signals,
+      signalsFrom: signals.from,
+      signalSummariesMissing: signals.summariesMissing,
       adjustments,
       reportLines,
       dispositions,
@@ -230,103 +232,6 @@ export class ActualsInputsLoader {
     return rows.map(toOutputEvent);
   }
 
-  private async signals(
-    manager: EntityManager,
-    period: ProductionPeriod,
-    lagSeconds: number,
-  ): Promise<SignalInput[]> {
-    const versions = await manager
-      .getRepository(Signal)
-      .createQueryBuilder('g')
-      .where('g.tenantId = :tenantId AND g.unitId = :unitId', {
-        tenantId: period.tenantId,
-        unitId: period.unitId,
-      })
-      .andWhere(`g.semanticType IN ('counter', 'rate')`)
-      .andWhere(
-        'g.effectiveFrom < :to AND (g.effectiveTo IS NULL OR g.effectiveTo > :from)',
-        {
-          from: period.utcStart,
-          to: period.utcEnd,
-        },
-      )
-      .orderBy('g.version', 'ASC')
-      .getMany();
-    if (versions.length === 0) return [];
-    const types = await this.connectionTypes(manager, versions);
-    const groups = new Map<string, Signal[]>();
-    for (const version of versions) {
-      const key = `${version.connectionId}|${version.sourceKey}`;
-      groups.set(key, [...(groups.get(key) ?? []), version]);
-    }
-    const inputs: SignalInput[] = [];
-    for (const group of groups.values()) {
-      const latest = group[group.length - 1];
-      const source = sourceOf(
-        types.get(latest.connectionId),
-        latest.semanticType,
-      );
-      if (!source) continue;
-      inputs.push(
-        await this.withSamples(manager, period, { group, source, lagSeconds }),
-      );
-    }
-    return inputs;
-  }
-
-  private async withSamples(
-    manager: EntityManager,
-    period: ProductionPeriod,
-    of: { group: Signal[]; source: ActualsSource; lagSeconds: number },
-  ): Promise<SignalInput> {
-    const { group, source } = of;
-    const latest = group[group.length - 1];
-    const margin = latest.maxGapSeconds * 1000;
-    const lag = of.lagSeconds * 1000;
-    const all: EngineSample[] = [];
-    let truncated = false;
-    // samples read per signal for one period at most (more → `too_many_samples`, not quantified)
-    const cap = appConfig().PERIOD_SAMPLE_CAP;
-    for (const version of group) {
-      const rows = await this.samples.latestSamples(manager, {
-        tenantId: period.tenantId,
-        signalId: version.id,
-        from: new Date(period.utcStart.getTime() - margin),
-        to: new Date(period.utcEnd.getTime() + margin + lag),
-        limit: cap + 1,
-      });
-      truncated ||= rows.length > cap;
-      all.push(
-        ...rows.map((row) => ({
-          at: row.observedAt,
-          value: row.value,
-          quality: row.quality,
-        })),
-      );
-    }
-    all.sort((a, b) => a.at.getTime() - b.at.getTime());
-    return {
-      signal: latest,
-      source,
-      samples: all,
-      versions: group.length,
-      truncated,
-    };
-  }
-
-  private async connectionTypes(
-    manager: EntityManager,
-    signals: Signal[],
-  ): Promise<Map<string, string>> {
-    const ids = [...new Set(signals.map((signal) => signal.connectionId))];
-    const rows: Array<{ id: string; source_type: string }> =
-      await manager.query(
-        `SELECT "id", "source_type" FROM "integration_connections" WHERE "id" = ANY($1::uuid[])`,
-        [ids],
-      );
-    return new Map(rows.map((row) => [row.id, row.source_type]));
-  }
-
   private async reportLines(
     manager: EntityManager,
     period: ProductionPeriod,
@@ -361,17 +266,4 @@ export class ActualsInputsLoader {
         })),
     );
   }
-}
-
-/** Policy source of a signal: PI counters / rates, MQTT and Kafka signals; other connections none. */
-export function sourceOf(
-  connectionType: string | undefined,
-  semanticType: string,
-): ActualsSource | null {
-  if (connectionType === 'pi_web_api') {
-    return semanticType === 'counter' ? 'pi_counter' : 'pi_rate';
-  }
-  if (connectionType === 'mqtt' || connectionType === 'kafka')
-    return connectionType;
-  return null;
 }

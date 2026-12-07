@@ -28,6 +28,7 @@ import { PeriodRecomputePort } from './period-recompute.port';
 import { PeriodRestatementPort } from './period-restatement.port';
 import { PeriodSweepJob } from './period-sweep.job';
 import { PeriodsService } from './periods.service';
+import { SignalSummaryBackfillJob } from './signal-summary-backfill.job';
 import { SliceResolverService } from './slice-resolver.service';
 
 /**
@@ -68,6 +69,7 @@ import { SliceResolverService } from './slice-resolver.service';
     BaselineRecalcConsumer,
     ActualsProcessor,
     PeriodSweepJob,
+    SignalSummaryBackfillJob,
     PeriodRecomputePort,
     PeriodRestatementPort,
   ],

@@ -1,4 +1,8 @@
-import { ActualsRunnerService } from '../../src/periods/actuals-runner.service';
+import {
+  ActualsRunnerService,
+  SIGNAL_SUMMARIES_MISSING,
+} from '../../src/periods/actuals-runner.service';
+import { SignalSummaryBackfillJob } from '../../src/periods/signal-summary-backfill.job';
 import { GatewayWorld } from './support/gateway-world';
 import { publishHdpeCalendar } from './support/hdpe-calendar';
 
@@ -9,7 +13,10 @@ const DAY_START = '2026-11-03T02:30:00.000Z';
  * calendar, product HD5502) measured by the MQTT totaliser FQ1001.TOT (182400.00 → 182721.40 t = 321.4 t, MQTT the
  * only approved source) keeps its actuals when raw observations expire (30 days) and when its samples expire
  * (90 days): past the sample horizon the period is recomputed from the per-slice signal summaries the
- * sample-based run stored. Drops raw partitions of the file's cloned database: one test only.
+ * sample-based run stored. Drops raw partitions of the file's cloned database: one test only. P3 fix wave: the
+ * one-time backfill writes the summaries of a period computed without them while its samples are kept; crossing
+ * the horizon keeps the run (same input hash); past the horizon without summaries the run is kept with the finding
+ * `signal_summaries_missing`.
  */
 describe('Period actuals past the sample horizon (P3 3.8b)', () => {
   const env = new GatewayWorld();
@@ -81,12 +88,31 @@ describe('Period actuals past the sample horizon (P3 3.8b)', () => {
       ),
     ).toHaveLength(1);
     await env.dropRawPartitionsBefore(new Date('2026-12-04T00:00:00Z')); // raw gone, samples kept
-    await runAt(new Date('2027-01-02T00:00:00Z'));
+    const kept = await runAt(new Date('2027-01-02T00:00:00Z'));
     expect(await actual()).toEqual([321.4, 'counter_delta']);
+    // a period computed before summaries existed: the backfill writes them, without a run
+    await env.rows('DELETE FROM period_signal_summaries WHERE period_id = $1', [
+      periodId,
+    ]);
+    const backfill = await env.app
+      .get(SignalSummaryBackfillJob)
+      .backfill(new Date('2027-01-02T00:00:00Z'));
+    expect(backfill).toMatchObject({ periods: 1, rows: 1, failed: 0 });
     await env.rows('DELETE FROM measurement_samples WHERE signal_id = $1', [
       signalId,
     ]); // samples expired
-    await runAt(new Date('2027-02-11T00:00:00Z')); // past the 90-day horizon → summaries
+    const past = await runAt(new Date('2027-02-11T00:00:00Z')); // past the 90-day horizon → summaries
+    expect(await actual()).toEqual([321.4, 'counter_delta']);
+    expect(past).toMatchObject({ runId: kept.runId, reused: true });
+    await env.rows('DELETE FROM period_signal_summaries WHERE period_id = $1', [
+      periodId,
+    ]);
+    const missing = await runAt(new Date('2027-02-12T00:00:00Z'));
+    expect(missing).toMatchObject({
+      runId: kept.runId,
+      reused: true,
+      findings: [SIGNAL_SUMMARIES_MISSING],
+    });
     expect(await actual()).toEqual([321.4, 'counter_delta']);
   });
 });
