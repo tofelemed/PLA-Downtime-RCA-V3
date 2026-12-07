@@ -35,6 +35,7 @@ import { POSTING_PROPOSER_REASON } from '../../reconciliation/posting-independen
 import { ApprovalDefinition } from './approval-catalog';
 import { CLOSURE_REQUESTED, latestClosureStep } from './rca-closure-history';
 import { POLICY_APPROVALS } from './policy-approval-workflows';
+import { UNIT_CADENCE_APPROVALS } from '../cadence/unit-cadence-approval';
 
 const PERIOD_JOIN = {
   entity: ProductionPeriod,
@@ -147,6 +148,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     actions: ['approve', 'reject'],
   },
   ...POLICY_APPROVALS,
+  ...UNIT_CADENCE_APPROVALS,
   {
     kind: 'source-status',
     label: 'Source status rules',

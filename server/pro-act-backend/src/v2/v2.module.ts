@@ -115,6 +115,8 @@ import { ProductionPlansV2Controller } from './plans/production-plans-v2.control
 import { ProductionPlanReviewV2Controller } from './plans/production-plan-review-v2.controller';
 import { ProductionPeriod } from '../periods/entities/production-period.entity';
 import { PeriodsModule } from '../periods/periods.module';
+import { CadenceModule } from '../cadence/cadence.module';
+import { UnitPeriodGrainsV2Controller } from './cadence/unit-period-grains-v2.controller';
 import { AccountingModule } from '../accounting/accounting.module';
 import { CalculationRun } from '../accounting/entities/calculation-run.entity';
 import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
@@ -265,6 +267,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     ProfilesModule,
     PlansModule,
     PeriodsModule,
+    CadenceModule,
     QualityDispositionsModule,
     UncertaintyModule,
     PlantModelModule,
@@ -333,6 +336,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     SiteLossV2Controller,
     SourceAuthorityV2Controller,
     LossAccountingV2Controller,
+    UnitPeriodGrainsV2Controller,
     PolicyVersionsV2Controller,
     WorkflowPoliciesV2Controller,
     WorkReminderPoliciesV2Controller,

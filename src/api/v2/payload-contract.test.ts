@@ -19,6 +19,7 @@ import { EMPTY_TASK_FORM, toCreateTask, toUpdateTask } from '@/features/tasks/mo
 import { contractProblems, queryProblems } from '@/test/openapi-contract';
 import { calendarVersionListQuery } from './queries/calendars';
 import { dictionaryListQuery } from './queries/failure-dictionary';
+import type { CreateUnitCadenceBody } from './types/unit-cadence';
 
 /**
  * Contract of the main command builders against `server/pro-act-backend/openapi/v2.json`: the global
@@ -29,6 +30,8 @@ import { dictionaryListQuery } from './queries/failure-dictionary';
 const TZ = 'Asia/Tehran';
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const codeForm: CodeForm = { name: 'Mechanical', description: 'd', category: 'Equipment', oeeComponent: 'availability', scheduleClass: 'unplanned', impactCodeId: ID(5) };
+/** Every key of the cadence request body, the optional ones too. */
+const cadenceRequest: Required<CreateUnitCadenceBody> = { unitId: ID(1), fromDate: '2026-11-04', grain: 'day', reason: 'Weigher faulty', untilDate: '2026-11-05', reviewItemId: ID(2) };
 const failure = Object.fromEntries(FAILURE_FIELDS.map((field) => [field, `${field} text`]));
 
 const downtime: EventFormValues = {
@@ -171,6 +174,8 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   },
   ...plantRuleCases(),
   { name: 'plant rule reject', route: '/api/v2/policy-versions/{id}/reject', method: 'post', body: () => policyRejectBody('Wrong deadline') },
+  { name: 'PLA cadence request (P4 4.2a)', route: '/api/v2/unit-period-grains', method: 'post', body: () => cadenceRequest },
+  { name: 'PLA cadence reject', route: '/api/v2/unit-period-grains/requests/{requestId}/reject', method: 'post', body: () => ({ reason: 'not needed' }) },
   { name: 'task of an RCA action', route: '/api/v2/tasks', method: 'post', body: () => actionTask({ id: ID(1), title: 'Case' }, { id: ID(2), title: 'Action', ownerId: ID(3), dueDate: '2026-10-30T00:00:00.000Z' }, ID(4)) },
 ];
 

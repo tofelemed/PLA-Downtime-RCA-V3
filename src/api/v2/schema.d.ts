@@ -3002,6 +3002,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/unit-period-grains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cadence rows the caller sees, newest first date first; keyset on fromDate, createdAt, id */
+        get: operations["UnitPeriodGrainsV2Controller_list_v2"];
+        put?: never;
+        /**
+         * Request shift or production-day periods for a unit from a date (with untilDate, the grain in force there returns); applies once approved
+         * @description Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE unless a loss accounting writer on the unit; 422 INVALID_REFERENCE (unitId, reviewItemId); 409 CADENCE_REQUEST_PENDING (the unit has an open request); 422 CADENCE_SAME_GRAIN / CADENCE_OVERLAP / CADENCE_UNTIL_BEFORE_FROM; 422 WINDOW_TOO_LARGE (more than PERIOD_MATERIALIZE_MAX_DAYS days); 422 DAY_CADENCE_NEEDS_DECLARED (a day row needs the declared basis on every date); 422 CADENCE_DAY_APPROVED (details.dates, details.blockers: an approved revision, an approved or proposed actuals adjustment or an open data hold). The response carries the rebuild preview (current periods and open revisions in the range).
+         */
+        post: operations["UnitPeriodGrainsV2Controller_request_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-period-grains/requests/{requestId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a cadence request (another approver than the author): its rows come in force, an older approved row of the same date is superseded
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE / SEPARATION_OF_DUTIES; 404 for a foreign or out-of-scope request; 409 INVALID_TRANSITION when not proposed; the guards are repeated: 422 WINDOW_TOO_LARGE / DAY_CADENCE_NEEDS_DECLARED / CADENCE_DAY_APPROVED.
+         */
+        post: operations["UnitPeriodGrainsV2Controller_approve_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-period-grains/requests/{requestId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a cadence request with a reason (another approver than the author); the cadence in force stays
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE / SEPARATION_OF_DUTIES; 404; 409 INVALID_TRANSITION when not proposed.
+         */
+        post: operations["UnitPeriodGrainsV2Controller_reject_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/policy-versions": {
         parameters: {
             query?: never;
@@ -10102,6 +10163,34 @@ export interface components {
             identityTolerance?: number;
             notes?: string;
         };
+        CreateUnitCadenceV2Dto: {
+            /** Format: uuid */
+            unitId: string;
+            /**
+             * Format: date
+             * @description First operational date of the new grain
+             */
+            fromDate: string;
+            /** @enum {string} */
+            grain: "shift" | "day";
+            reason: string;
+            /**
+             * Format: date
+             * @description Exclusive end: from this date the grain in force before the request returns (one day = fromDate + 1)
+             */
+            untilDate?: string;
+            /**
+             * Format: uuid
+             * @description The review item (feed flag) the request answers
+             */
+            reviewItemId?: string;
+        };
+        ApproveUnitCadenceV2Dto: {
+            reason?: string;
+        };
+        RejectUnitCadenceV2Dto: {
+            reason: string;
+        };
         PolicyVersionRejectDto: {
             reason: string;
         };
@@ -16643,6 +16732,108 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AdjustmentRejectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPeriodGrainsV2Controller_list_v2: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor returned as nextCursor by the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
+                sort?: string;
+                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
+                from?: string;
+                /** @description Window end, ISO 8601 (exclusive) */
+                to?: string;
+                unitId?: string;
+                state?: "proposed" | "approved" | "rejected" | "superseded";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPeriodGrainsV2Controller_request_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUnitCadenceV2Dto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPeriodGrainsV2Controller_approve_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveUnitCadenceV2Dto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPeriodGrainsV2Controller_reject_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectUnitCadenceV2Dto"];
             };
         };
         responses: {
