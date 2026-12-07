@@ -59,14 +59,6 @@ export class FlowRouteCreateDto extends EffectiveDto {
   @IsIn(FLOW_ROUTE_ROLES)
   routeRole?: FlowRouteRole;
 
-  @ApiPropertyOptional({
-    example: '0.98',
-    nullable: true,
-    description: 'Downstream output per unit of feed (> 0), default 1',
-  })
-  @OptionalDecimal('yieldFactor')
-  yieldFactor?: string | null;
-
   @ApiPropertyOptional({ example: 'Silo S-1', nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)

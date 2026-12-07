@@ -9,7 +9,7 @@ export const ADMIN = '0f9e8d7c-6b5a-4f3e-8d2c-1b0a9f8e7d6c';
 export const FLOW_ROUTE = approvalItem({
   id: 'fr-1', commandId: 'fr-1', kind: 'flow-route', kindLabel: 'Plant flow route', title: 'alternate route', state: 'draft', resource: 'flow-routes',
   unitName: 'unit100', createdAt: '2026-11-12T07:54:00.000000Z', reviewHref: '/master-data/plant-flow#flow-route-fr-1', authorId: AUTHOR,
-  authorName: 'Charlotte Evans', summary: 'To unit 18d6b8a2-ff3c-4096-98db-e7610211d752 · yield 0.98000000', version: 1,
+  authorName: 'Charlotte Evans', summary: 'To unit 18d6b8a2-ff3c-4096-98db-e7610211d752', version: 1,
 });
 export const RATE = approvalItem({ id: 'rate-2', commandId: 'rate-2', kind: 'rate', kindLabel: 'Production rate', title: 'planning rate', resource: 'rates', reviewHref: '/planning/profiles/profile-1#rate-rate-2' });
 export const PLAN = approvalItem({
@@ -43,7 +43,7 @@ const field = (key: string, label: string, [before, after]: [string | null, stri
 export const FULL: ApprovalChanges = {
   kind: 'flow-route', id: 'fr-1', mode: 'full', beforeLabel: null, afterLabel: 'Pending',
   fields: [
-    field('yieldFactor', 'Yield factor', [null, '0.98000000'], { format: 'number' }),
+    field('usableInventory', 'Usable inventory', [null, '12.5'], { unit: 't', format: 'quantity' }),
     field('routeRole', 'Route role', [null, 'alternate']),
     field('toUnitId', 'To unit', [null, 'unit200']),
     field('notes', 'Notes', [null, null]),

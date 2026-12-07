@@ -1,12 +1,10 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { PRODUCT_AVAILABILITY_LABELS } from '@/features/ux-kit/labels';
-import { UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import type { ProductAvailability } from '../api/master-data-types';
-import { ReadOnlyField } from '../components/read-only-field';
 import { AVAILABILITY_HINT } from './product-help';
 
 const CHOICES = Object.keys(PRODUCT_AVAILABILITY_LABELS) as ProductAvailability[];
@@ -51,29 +49,5 @@ export function AvailabilityPart({ value, onChange, error }: AvailabilityPartPro
         )}
       </div>
     </FormPart>
-  );
-}
-
-/**
- * The form's last part on an existing product (ruling 10, Ask 49.1): "Legacy values", folded, the standard cost as
- * read-only text ("Not set" when empty, else the stored decimal as sent, no currency added).
- */
-export function LegacyPart({ standardCost }: { standardCost: string | null | undefined }) {
-  const [open, setOpen] = useState(false);
-  const Chevron = open ? UiIcon.chevronDown : UiIcon.chevronRight;
-  return (
-    <fieldset className="min-w-0 border-t pt-4">
-      <legend className="float-left w-full p-0">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="inline-flex items-center gap-1.5 rounded-sm text-sm font-semibold">
-          <Chevron aria-hidden="true" className="h-4 w-4" />
-          Legacy values
-        </button>
-      </legend>
-      {open && (
-        <div className="clear-both grid gap-3 pt-2 sm:grid-cols-2">
-          <ReadOnlyField label="Standard cost (unconfirmed)" value={standardCost ?? ''} />
-        </div>
-      )}
-    </fieldset>
   );
 }

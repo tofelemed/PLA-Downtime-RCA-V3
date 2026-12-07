@@ -122,7 +122,7 @@ export class PlanSliceDto {
     enum: SLICE_STREAMS,
     default: 'sequential',
     description:
-      'independent / shared need CONCURRENT_PRODUCTS (D14); all slices of a version share one kind',
+      'independent / shared need the unit’s approved profile capacity model (independent_streams / shared_capacity) for every slice product, else 422 CONCURRENT_PRODUCTS_DISABLED; all slices of a version share one kind',
   })
   @IsOptional()
   @IsIn(SLICE_STREAMS)

@@ -804,216 +804,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/failure-code-groups": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List codes of the caller tenant
-         * @description Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).
-         */
-        get: operations["FailureCodeGroupsV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Create a code (version 1)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). 409 CODE_EXISTS for a duplicate code in the tenant; 422 INVALID_REFERENCE for a parent outside the library/tenant or a retired parent; 422 FIELD_NOT_ALLOWED for fields of another library.
-         */
-        post: operations["FailureCodeGroupsV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/failure-code-groups/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get one code (ETag = current version); foreign ids are 404 */
-        get: operations["FailureCodeGroupsV2Controller_get_v2"];
-        /**
-         * Change a code: records the next version
-         * @description Requires `If-Match: "<version>"` (428/412) and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). A new parent re-paths the subtree; a parent inside the code's own subtree is 422 CODE_CYCLE. Retired codes are 409 CODE_RETIRED.
-         */
-        put: operations["FailureCodeGroupsV2Controller_change_v2"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/failure-code-groups/{id}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Version history of a code, oldest first
-         * @description Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).
-         */
-        get: operations["FailureCodeGroupsV2Controller_versions_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/failure-code-groups/{id}/references": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * What points at a code now (retire impact)
-         * @description Active child codes, events coded with it and mapping rules naming it — the counts a retire answers with in 409 CODE_HAS_CHILDREN.
-         */
-        get: operations["FailureCodeGroupsV2Controller_references_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/failure-code-groups/{id}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retire a code (end of validity; history and references stay)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). 409 CODE_HAS_CHILDREN with `details.references` (activeChildren, events, mappingRules) while active child codes exist; 409 CODE_RETIRED when already retired.
-         */
-        post: operations["FailureCodeGroupsV2Controller_retire_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/loss-category-defs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List codes of the caller tenant
-         * @description Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).
-         */
-        get: operations["LossCategoryDefsV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Create a code (version 1)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). 409 CODE_EXISTS for a duplicate code in the tenant; 422 INVALID_REFERENCE for a parent outside the library/tenant or a retired parent; 422 FIELD_NOT_ALLOWED for fields of another library.
-         */
-        post: operations["LossCategoryDefsV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/loss-category-defs/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get one code (ETag = current version); foreign ids are 404 */
-        get: operations["LossCategoryDefsV2Controller_get_v2"];
-        /**
-         * Change a code: records the next version
-         * @description Requires `If-Match: "<version>"` (428/412) and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). A new parent re-paths the subtree; a parent inside the code's own subtree is 422 CODE_CYCLE. Retired codes are 409 CODE_RETIRED.
-         */
-        put: operations["LossCategoryDefsV2Controller_change_v2"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/loss-category-defs/{id}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Version history of a code, oldest first
-         * @description Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).
-         */
-        get: operations["LossCategoryDefsV2Controller_versions_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/loss-category-defs/{id}/references": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * What points at a code now (retire impact)
-         * @description Active child codes, events coded with it and mapping rules naming it — the counts a retire answers with in 409 CODE_HAS_CHILDREN.
-         */
-        get: operations["LossCategoryDefsV2Controller_references_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/loss-category-defs/{id}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retire a code (end of validity; history and references stay)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). 409 CODE_HAS_CHILDREN with `details.references` (activeChildren, events, mappingRules) while active child codes exist; 409 CODE_RETIRED when already retired.
-         */
-        post: operations["LossCategoryDefsV2Controller_retire_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/code-mapping-rules": {
         parameters: {
             query?: never;
@@ -2026,7 +1816,7 @@ export interface paths {
         put?: never;
         /**
          * Create a draft valuation rate version
-         * @description Requires `Idempotency-Key`. profileId xor impactCodeId, of the tenant (422 INVALID_REFERENCE); contribution_margin needs a profile, cost_per_hour an impact code (422 INVALID_OWNER); perUom is the profile quantity unit or "h" (422 UOM_MISMATCH).
+         * @description Requires `Idempotency-Key`. profileId xor impactCodeId, of the tenant (422 INVALID_REFERENCE); contribution_margin needs a profile, cost_per_hour a cost code (422 INVALID_OWNER); perUom is the profile quantity unit or "h" (422 UOM_MISMATCH).
          */
         post: operations["ValuationRatesV2Controller_create_v2"];
         delete?: never;
@@ -2831,8 +2621,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Make the budget’s expanded uncertainty the unit’s absolute reconciliation tolerance (new tolerance version, effective now)
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. Explicit decision, never automatic. 403 SEPARATION_OF_DUTIES for the budget’s author; 422 BUDGET_NOT_IN_FORCE (not approved or not effective now), BUDGET_REVIEW_OVERDUE, INVALID_POLICY.
+         * Propose the budget’s expanded uncertainty as the unit’s absolute reconciliation tolerance (a tolerance version in force once a second person approves it)
+         * @description Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Answers 200 with the proposed version (`policyId`, `state: proposed`). SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. Explicit decision, never automatic. 403 SEPARATION_OF_DUTIES for the budget’s author; 422 BUDGET_NOT_IN_FORCE (not approved or not effective now), BUDGET_REVIEW_OVERDUE, INVALID_POLICY.
          */
         post: operations["UncertaintyBudgetsV2Controller_adopt_v2"];
         delete?: never;
@@ -3335,6 +3125,220 @@ export interface paths {
          * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE / SEPARATION_OF_DUTIES / TENANT_SCOPE_REQUIRED; 409 INVALID_TRANSITION when not proposed.
          */
         post: operations["LossAccountingV2Controller_reject_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/policy-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versions of one plant rule (drafts, approved, rejected), newest first; keyset on createdAt, id */
+        get: operations["PolicyVersionsV2Controller_list_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/policy-versions/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The approved version of a plant rule in force now for the plant or a unit (its own, else the plant’s), and the drafts prepared from it
+         * @description `inForce` is null while no version was ever approved. 422 PLANT_WIDE_POLICY for a unit of a plant-wide rule (month close, reconciliation deadlines); 422 INVALID_REFERENCE for a unit not of the plant.
+         */
+        get: operations["PolicyVersionsV2Controller_current_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/policy-versions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One plant-rule version; foreign, out-of-scope or other-kind ids are 404 */
+        get: operations["PolicyVersionsV2Controller_get_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/policy-versions/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a plant-rule draft: in force from now (or its commissioning backdate); the previous approved version of the scope ends there
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers, work reminders: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed. 403 SEPARATION_OF_DUTIES for the author of an uncertainty budget the tolerance draft cites, unless SuperAdmin (SME E4). 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods).
+         */
+        post: operations["PolicyVersionsV2Controller_approve_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/policy-versions/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a plant-rule draft with a reason; the version in force stays and the draft never comes into force
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers, work reminders: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed.
+         */
+        post: operations["PolicyVersionsV2Controller_reject_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/month-close-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the plant’s month close: working-day deadlines, open-proposal block, certified days and materiality routing
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). The month calendar and weekend are Plant settings, not part of this rule (a weekendDays field is refused, 400).
+         */
+        post: operations["WorkflowPoliciesV2Controller_monthClose_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reconciliation-sla-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the plant’s reconciliation deadlines: submit, approve and resubmit hours, escalation levels and rejection escalation
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval).
+         */
+        post: operations["WorkflowPoliciesV2Controller_reconciliationSla_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/coverage-gate-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the coverage gate of the plant, or of one unit (`unitId`): required measurement coverage and its estimate rules
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 422 INVALID_REFERENCE for a unit not of the plant; 403 FORBIDDEN_ROLE without a writer role on the unit.
+         */
+        post: operations["WorkflowPoliciesV2Controller_coverageGate_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/work-reminder-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the plant’s work reminders: due-soon lead and overdue escalation of RCA actions and tasks, uncoded-stop and long-stop hours
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until a manager_approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless TenantAdmin or manager_approver; 403 TENANT_SCOPE_REQUIRED without a plant-wide grant; 422 INVALID_POLICY when an escalation does not come after its first reminder; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate). The reminder sweep skips a plant with no approved version.
+         */
+        post: operations["WorkReminderPoliciesV2Controller_workReminders_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reconciliation-tolerance-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the tolerance and coding gates: tolerance mode and value, shift and day coding gates, bridge limits
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version of the plant, or of one unit (`unitId`): nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own, shown as `selfDecided`). 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_REFERENCE for a unit not of the plant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver (on the unit for a unit version). Reversible kinds and the uncertainty budgets are carried over; a mode other than `absolute` drops the tolerance’s budget, and `bridgeLimits.absolute: null` drops the bridge-limit budget.
+         */
+        post: operations["EnginePoliciesV2Controller_tolerance_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/oee-core-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the OEE core rules: planned stops inside the schedule, derate component and overlap allocation
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version of the plant, or of one unit (`unitId`): nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own, shown as `selfDecided`). 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_REFERENCE for a unit not of the plant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 403 FORBIDDEN_ROLE unless manager_approver (on the unit for a unit version). Micro-stops, stop events, transition allowance and the ledger view are carried over from the version in force.
+         */
+        post: operations["EnginePoliciesV2Controller_oeeCore_v2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3997,7 +4001,7 @@ export interface paths {
         };
         /**
          * Downtime seconds or stop frequency by reason, reason level 1, impact, OEE component, asset, shift, crew or time
-         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.
+         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
          */
         get: operations["KpiReportsV2Controller_downtime_v2"];
         put?: never;
@@ -4017,7 +4021,7 @@ export interface paths {
         };
         /**
          * Several downtime breakdowns (views) from one run selection, window and unit set (T24)
-         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. Each views token is <groupBy>[:duration|frequency][:<scheduleClass>]; every view equals `/reports/downtime` with that groupBy, metric and scheduleClass (no reason drill: use `/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared.
+         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. Each views token is <groupBy>[:duration|frequency][:<scheduleClass>]; every view equals `/reports/downtime` with that groupBy, metric and scheduleClass (no reason drill: use `/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
          */
         get: operations["KpiReportsV2Controller_downtimeBundle_v2"];
         put?: never;
@@ -4181,7 +4185,7 @@ export interface paths {
         put?: never;
         /**
          * Create a new (unapproved) valuation policy version
-         * @description Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). USD only (owner decision 9): reportingCurrencies must be ["USD"] and the FX fields of versions 1–3 are refused by the request check (422 VALIDATION_FAILED); a body breaking the version 4 rule is 422 INVALID_POLICY. independentImpactCodeIds must be impact codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.
+         * @description Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). USD only (owner decision 9): reportingCurrencies must be ["USD"] and the FX fields of versions 1–3 are refused by the request check (422 VALIDATION_FAILED); a body breaking the version 4 rule is 422 INVALID_POLICY. independentImpactCodeIds must be cost codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.
          */
         post: operations["ValuationPoliciesV2Controller_create_v2"];
         delete?: never;
@@ -4607,46 +4611,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/feature-flags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Every known flag with its value for the caller tenant
-         * @description Registry defaults (all off) overlaid with the tenant settings; readable by any tenant member.
-         */
-        get: operations["FeatureFlagsV2Controller_list_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/feature-flags/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Switch one flag for the whole tenant
-         * @description Idempotent set. Needs manager_approver and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); unknown keys are 404.
-         */
-        put: operations["FeatureFlagsV2Controller_set_v2"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/session/bootstrap": {
         parameters: {
             query?: never;
@@ -4656,7 +4620,7 @@ export interface paths {
         };
         /**
          * Everything the app shell reads on every page, in one request
-         * @description Branding, feature flags, unread notification count, sites (first 100), the acting plant and the plant directory (every organization and plant the caller may see). Each part is exactly the body of GET /v2/branding, /v2/feature-flags, /v2/notifications/unread-count, /v2/sites?limit=100, /v2/tenants/{acting tenant} and every page of /v2/organizations and /v2/tenants. Read only.
+         * @description Branding, unread notification count, sites (first 100), the acting plant and the plant directory (every organization and plant the caller may see). Each part is exactly the body of GET /v2/branding, /v2/notifications/unread-count, /v2/sites?limit=100, /v2/tenants/{acting tenant} and every page of /v2/organizations and /v2/tenants. Read only.
          */
         get: operations["SessionBootstrapV2Controller_bootstrap_v2"];
         put?: never;
@@ -6473,13 +6437,13 @@ export interface paths {
         };
         /**
          * Versions of the tenant-wide or one unit’s RCA trigger policy (newest first)
-         * @description Keyset pages on the version number (limit 1–100, default 20).
+         * @description Keyset pages on the version number (limit 1–100, default 20). Lists proposed and rejected versions too (`state`).
          */
         get: operations["RcaPoliciesV2Controller_list_v2"];
         put?: never;
         /**
-         * Record a new approved RCA trigger policy version, effective now
-         * @description Requires `Idempotency-Key`. Version n+1 of the scope (tenant-wide, or the unit override); options left out keep the values of the version in force; the previous open version of the same scope ends now. The tenant-wide policy needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); unitId must be a unit of the tenant and the caller’s scope (422 INVALID_REFERENCE); 422 INVALID_POLICY when the body breaks the rca_policy contract.
+         * Propose a new RCA trigger policy version; in force once a second manager approves it
+         * @description Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Version n+1 of the scope (tenant-wide, or the unit override); options left out keep the values of the version in force; the previous open version of the same scope ends when the draft is approved. The tenant-wide policy needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); unitId must be a unit of the tenant and the caller’s scope (422 INVALID_REFERENCE); 422 INVALID_POLICY when the body breaks the rca_policy contract.
          */
         post: operations["RcaPoliciesV2Controller_create_v2"];
         delete?: never;
@@ -7138,8 +7102,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Record new micro-stop settings as an approved oee_policy version, effective now (or from a past effectiveFrom while commissioning)
-         * @description Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); 422 INVALID_POLICY for a negative or non-numeric class threshold.
+         * Propose new micro-stop settings as an oee_policy version; in force once a second person approves it (or from a past effectiveFrom while commissioning)
+         * @description Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); 422 INVALID_POLICY for a negative or non-numeric class threshold.
          */
         post: operations["MicroStopPolicyV2Controller_create_v2"];
         delete?: never;
@@ -7178,8 +7142,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Record the transition-allowance option as an approved oee_policy version, effective now
-         * @description Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force; periods already calculated keep the version they used. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED).
+         * Propose the transition-allowance option as an oee_policy version; in force once a second person approves it
+         * @description Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force; periods already calculated keep the version they used. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED).
          */
         post: operations["TransitionAllowanceV2Controller_create_v2"];
         delete?: never;
@@ -7568,8 +7532,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Record new stop-event settings as an approved oee_policy version, effective now (or from a past effectiveFrom while commissioning)
-         * @description Requires `Idempotency-Key`. Stated fields replace those in force; other oee_policy fields are kept. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). Already derived / merged / grouped stops keep their state; the new values apply from now on (a commissioning backdate makes the version the one in force from effectiveFrom for later resolution and recalculation; it does not re-derive stops by itself).
+         * Propose new stop-event settings as an oee_policy version; in force once a second person approves it (or from a past effectiveFrom while commissioning)
+         * @description Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Stated fields replace those in force; other oee_policy fields are kept. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). Already derived / merged / grouped stops keep their state; the new values apply from approval on (a commissioning backdate makes the version the one in force from effectiveFrom for later resolution and recalculation; it does not re-derive stops by itself).
          */
         post: operations["StopEventPolicyV2Controller_create_v2"];
         delete?: never;
@@ -7940,7 +7904,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A production day: shift periods with their workflow, the certification and the roll-up of the approved shifts per unit of measure */
+        /**
+         * A production day: shift periods with their workflow, the certification and the roll-up of the approved shifts per unit of measure
+         * @description The daily coding gate reads the approved tolerance (`dayGate`) of the unit at the first period of the day. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
+         */
         get: operations["ProductionDaysV2Controller_get_v2"];
         put?: never;
         post?: never;
@@ -7961,7 +7928,7 @@ export interface paths {
         put?: never;
         /**
          * One approval certifies the day: the roll-up of its approved shift revisions (each quantity stays on its shift)
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 422 DAY_NOT_READY (details list the shifts not approved), 409 DAY_CERTIFIED, 422 CODING_INCOMPLETE when the SME D12 daily coding gate (`dayGate`, warn at 99 % by default) is set to block and fails, 403 SEPARATION_OF_DUTIES for a submitter of one of the shifts. A revise of a shift reopens the day.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 422 DAY_NOT_READY (details list the shifts not approved), 409 DAY_CERTIFIED, 422 CODING_INCOMPLETE when the SME D12 daily coding gate (`dayGate` of the approved tolerance; warn at 99 % when the version names none) is set to block and fails, 403 SEPARATION_OF_DUTIES for a submitter of one of the shifts. A revise of a shift reopens the day. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
          */
         post: operations["ProductionDaysV2Controller_certify_v2"];
         delete?: never;
@@ -8724,24 +8691,12 @@ export interface components {
             defaultScheduleClass?: "planned" | "unplanned" | "external" | "unknown" | null;
             /**
              * Format: uuid
-             * @description reason: default impact code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
+             * @description reason: default cost code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
              */
             defaultImpactCodeId?: Record<string, never> | null;
-            /**
-             * @description impact (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
-             * @example 1250.5
-             */
-            costPerHour?: string | null;
-            /** @description loss_category (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED) */
-            reportOrder?: number;
             /** @description Unique per tenant and library */
             code: string;
             name: string;
-            /**
-             * @description failure (required there) (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
-             * @enum {string}
-             */
-            groupKind?: "class" | "problem" | "cause" | "remedy";
             /**
              * Format: date-time
              * @description Start of validity (default now)
@@ -8769,16 +8724,9 @@ export interface components {
             defaultScheduleClass?: "planned" | "unplanned" | "external" | "unknown" | null;
             /**
              * Format: uuid
-             * @description reason: default impact code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
+             * @description reason: default cost code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
              */
             defaultImpactCodeId?: Record<string, never> | null;
-            /**
-             * @description impact (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
-             * @example 1250.5
-             */
-            costPerHour?: string | null;
-            /** @description loss_category (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED) */
-            reportOrder?: number;
             name?: string;
         };
         CodeV2RetireDto: {
@@ -8790,17 +8738,17 @@ export interface components {
         };
         CodeMappingRuleV2CreateDto: {
             /** @enum {string} */
-            ruleKind: "reason_to_oee" | "reason_to_schedule_class" | "reason_to_impact" | "impact_to_valuation";
+            ruleKind: "reason_to_oee" | "reason_to_schedule_class" | "reason_to_impact";
             /**
              * Format: uuid
-             * @description Reason code (reason_* kinds) or impact code (impact_to_valuation)
+             * @description Reason code
              */
             sourceCodeId: string;
-            /** @description OEE component (reason_to_oee), schedule class (reason_to_schedule_class) or decimal cost per hour (impact_to_valuation) */
+            /** @description OEE component (reason_to_oee) or schedule class (reason_to_schedule_class) */
             targetValue?: string;
             /**
              * Format: uuid
-             * @description Impact code (reason_to_impact)
+             * @description Cost code (reason_to_impact)
              */
             targetCodeId?: string;
             /**
@@ -9450,7 +9398,7 @@ export interface components {
              */
             rateTimebase: "s" | "min" | "h" | "d";
             /**
-             * @description shared_capacity / independent_streams are used by plans only behind CONCURRENT_PRODUCTS (D14)
+             * @description shared_capacity / independent_streams: plan slices of the stream kinds shared / independent need the unit’s approved profile capacity model (D14)
              * @default single_stream
              * @enum {string}
              */
@@ -9492,7 +9440,7 @@ export interface components {
              */
             rateTimebase?: "s" | "min" | "h" | "d";
             /**
-             * @description shared_capacity / independent_streams are used by plans only behind CONCURRENT_PRODUCTS (D14)
+             * @description shared_capacity / independent_streams: plan slices of the stream kinds shared / independent need the unit’s approved profile capacity model (D14)
              * @default single_stream
              * @enum {string}
              */
@@ -9687,7 +9635,7 @@ export interface components {
              */
             target?: Record<string, never> | null;
             /**
-             * @description independent / shared need CONCURRENT_PRODUCTS (D14); all slices of a version share one kind
+             * @description independent / shared need the unit’s approved profile capacity model (independent_streams / shared_capacity) for every slice product, else 422 CONCURRENT_PRODUCTS_DISABLED; all slices of a version share one kind
              * @default sequential
              * @enum {string}
              */
@@ -10114,11 +10062,6 @@ export interface components {
              * @enum {string}
              */
             routeRole: "feed" | "alternate";
-            /**
-             * @description Downstream output per unit of feed (> 0), default 1
-             * @example 0.98
-             */
-            yieldFactor?: Record<string, never> | null;
             /** @example Silo S-1 */
             bufferName?: Record<string, never> | null;
             /**
@@ -10300,6 +10243,200 @@ export interface components {
             stopsCrossCheck?: boolean;
             /** @description Identity tolerance in the event unit of measure */
             identityTolerance?: number;
+            notes?: string;
+        };
+        PolicyVersionRejectDto: {
+            reason: string;
+        };
+        MaterialityDto: {
+            /** @description Route the month to an extra reviewer when a threshold is reached */
+            enabled: boolean;
+            /**
+             * @description Unit of measure → adjusted quantity at or above which the month needs the extra review
+             * @example {
+             *       "t": 50
+             *     }
+             */
+            thresholds: {
+                [key: string]: number;
+            };
+            /** @description Roles that may give the extra review */
+            reviewerRoles: string[];
+        };
+        MonthClosePolicyCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /** @description Quantities are closed by this working day after month end */
+            quantitiesCloseWorkingDay: number;
+            /** @description Finance signs off by this working day after month end; not before the quantities close (422 INVALID_POLICY) */
+            financeSignOffWorkingDay: number;
+            /** @description An open change proposal of the month blocks the close */
+            blockOnOpenProposals: boolean;
+            /** @description Every production day of every unit must be certified before the close */
+            requireCertifiedDays: boolean;
+            materiality: components["schemas"]["MaterialityDto"];
+            /** @description Why this version (shown in the version history) */
+            notes?: string;
+        };
+        EscalationStepDto: {
+            /** @description Hours after the production day ends */
+            afterHours: number;
+            /** @description The role told at this step */
+            role: string;
+        };
+        ReconciliationSlaPolicyCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /** @description Submission due this many hours after the production day ends */
+            submitWithinHours: number;
+            /** @description Approval due this many hours after the production day ends; not before submission (422 INVALID_POLICY) */
+            approveWithinHours: number;
+            /** @description After a rejection the preparer resubmits within this many hours of it */
+            resubmitWithinHours: number;
+            /** @description Escalation levels in ascending afterHours (else 422 INVALID_POLICY) */
+            escalations: components["schemas"]["EscalationStepDto"][];
+            /** @description The n-th rejection of the same revision escalates */
+            rejectionEscalationCount: number;
+            /** @description The role told at that rejection */
+            rejectionEscalationRole: string;
+            /** @description Why this version (shown in the version history) */
+            notes?: string;
+        };
+        CoverageGatePolicyCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /** @description Share of the period the accepted measurement must cover */
+            requiredCoverageRatio: number;
+            /** @description Below the ratio, estimate the uncovered part proportionally */
+            allowProportionalEstimate: boolean;
+            /** @description Approved substitutions count as accepted measurement */
+            countApprovedSubstitutionsAsAccepted: boolean;
+            /**
+             * Format: uuid
+             * @description A unit’s own version; absent = the plant-wide version
+             */
+            unitId?: string;
+            /** @description Why this version (shown in the version history) */
+            notes?: string;
+        };
+        WorkReminderPolicyCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /** @description An RCA action or task is reminded as due this many days before its due date */
+            dueLeadDays: number;
+            /** @description Overdue this many days → the case team lead or task assigner is told too */
+            overdueEscalateDays: number;
+            /** @description An uncoded unplanned stop that ended this many hours ago is reminded to the unit’s operators and production engineers */
+            uncodedAgeHours: number;
+            /** @description The uncoded-stop reminder escalates after this many hours; after uncodedAgeHours (else 422 INVALID_POLICY) */
+            uncodedEscalateHours: number;
+            /** @description An open unplanned stop running this many hours is a long stop: production engineering and plant management of the unit are told */
+            longStopHours: number;
+            /** @description The long-stop reminder escalates after this many hours; after longStopHours (else 422 INVALID_POLICY) */
+            longStopEscalateHours: number;
+            /** @description Why this version (shown in the version history) */
+            notes?: string;
+        };
+        GateDto: {
+            /**
+             * @description `warn` shows the result; `block` refuses below the target
+             * @enum {string}
+             */
+            mode: "warn" | "block";
+            /** @description Share of stopped time that must be coded (0.95 = 95 %) */
+            codedRatioTarget: number;
+        };
+        BridgeLimitsDto: {
+            /** @description A bridge line above this quantity (slice unit of measure) is over the limit; null = no limit. Clearing it drops the uncertainty budget that justified it */
+            absolute: number | null;
+            /** @description A bridge line above this share of the slice plan target is over the limit; null = no limit */
+            relative: number | null;
+            /**
+             * @description Over the limit: a second independent reviewer before approval, or refused at save
+             * @enum {string}
+             */
+            overLimit: "second_review" | "refuse";
+        };
+        ToleranceCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /**
+             * @description How the approval tolerance is set; any mode but `absolute` drops the uncertainty budget that justified it
+             * @enum {string}
+             */
+            mode: "zero" | "percent" | "absolute";
+            /** @description `percent`: per cent of the slice plan target (0.5 = 0.5 %); `absolute`: quantity in the slice unit of measure; ignored for `zero` */
+            value: number;
+            /** @description Comparison precision, never a tolerance */
+            epsilon: number;
+            /** @description Unexplained loss may be classified as unaccounted at approval */
+            allowUnaccountedClassification: boolean;
+            /** @description Improvement target for unexplained loss as a share of the shortfall (reporting only); null = no target */
+            unaccountedTargetOfShortfall: number | null;
+            /** @description Shift submission coding gate */
+            submitGate: components["schemas"]["GateDto"];
+            /** @description Day certification coding gate */
+            dayGate: components["schemas"]["GateDto"];
+            bridgeLimits: components["schemas"]["BridgeLimitsDto"];
+            /**
+             * Format: uuid
+             * @description A unit’s own version; absent = the plant-wide version (422 INVALID_REFERENCE for a unit not of the plant)
+             */
+            unitId?: string;
+            /** @description Why this version (shown in the version history) */
+            notes?: string;
+        };
+        OeeCoreCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /** @description Planned stops inside the schedule reduce availability */
+            plannedStopsInsideScheduleReduceAvailability: boolean;
+            /**
+             * @description The OEE component a rate derate counts against
+             * @enum {string}
+             */
+            derateComponent: "performance" | "availability";
+            /**
+             * @description How overlapping stops share time
+             * @enum {string}
+             */
+            overlapAllocation: "equal_share" | "first_out";
+            /**
+             * Format: uuid
+             * @description A unit’s own version; absent = the plant-wide version (422 INVALID_REFERENCE for a unit not of the plant)
+             */
+            unitId?: string;
+            /** @description Why this version (shown in the version history) */
             notes?: string;
         };
         ExternalReportLineDto: {
@@ -10584,7 +10721,7 @@ export interface components {
              * @enum {string}
              */
             demandRule?: "demand_constrained_only" | "all_lost_output";
-            /** @description SME V2: impact code id → scrap | downgrade | rework (impact codes of the tenant, 422 INVALID_REFERENCE) */
+            /** @description SME V2: cost code id → scrap | downgrade | rework (cost codes of the tenant, 422 INVALID_REFERENCE) */
             qualityDispositions?: {
                 [key: string]: "scrap" | "downgrade" | "rework";
             };
@@ -10628,13 +10765,9 @@ export interface components {
              */
             currency?: "USD";
         };
-        FeatureFlagSetDto: {
-            /** @description New value of the flag for the whole tenant */
-            enabled: boolean;
-        };
         RuleV2ValidateDto: {
             /** @enum {string} */
-            kind: "coding_default" | "status_derivation" | "rca_trigger_hint" | "validation";
+            kind: "coding_default" | "rca_trigger_hint";
             /** @description Rule definition (contracts/rules/rule-definition.schema.json): `{ when: { all?, any? }, then: [...] }`. Validated on the server; 422 RULE_INVALID with `fieldErrors` paths such as `definition.when.all.0.op`. */
             definition: {
                 [key: string]: unknown;
@@ -10648,7 +10781,7 @@ export interface components {
              */
             priority: number;
             /** @enum {string} */
-            kind: "coding_default" | "status_derivation" | "rca_trigger_hint" | "validation";
+            kind: "coding_default" | "rca_trigger_hint";
             /** @description Unique per tenant */
             name: string;
             /** @description Rule definition (contracts/rules/rule-definition.schema.json): `{ when: { all?, any? }, then: [...] }`. Validated on the server; 422 RULE_INVALID with `fieldErrors` paths such as `definition.when.all.0.op`. */
@@ -11502,12 +11635,6 @@ export interface components {
              */
             siteId?: Record<string, never> | null;
             description?: Record<string, never> | null;
-            /** @example t */
-            unitOfMeasure?: Record<string, never> | null;
-            /** @description Legacy v1 capacity (decimal string, up to 4 decimals); not used by v2 calculations */
-            capacity?: Record<string, never> | null;
-            /** @description Legacy v1 ideal cycle time, seconds per unit (decimal string); not used by v2 calculations */
-            idealCycleTimeSeconds?: Record<string, never> | null;
         };
         UnitV2ChangeDto: {
             code?: string;
@@ -11518,9 +11645,6 @@ export interface components {
              */
             siteId?: Record<string, never> | null;
             description?: Record<string, never> | null;
-            unitOfMeasure?: Record<string, never> | null;
-            capacity?: Record<string, never> | null;
-            idealCycleTimeSeconds?: Record<string, never> | null;
         };
         AssetV2CreateDto: {
             description?: Record<string, never> | null;
@@ -11563,11 +11687,7 @@ export interface components {
             unitId?: string;
         };
         ProductV2CreateDto: {
-            /** @example t */
-            uom?: Record<string, never> | null;
             description?: Record<string, never> | null;
-            /** @description Unconfirmed legacy cost (decimal string); not used by v2 calculations */
-            legacyStandardCost?: Record<string, never> | null;
             code: string;
             name: string;
             /**
@@ -11578,11 +11698,7 @@ export interface components {
             availability: "organization" | "plant";
         };
         ProductV2ChangeDto: {
-            /** @example t */
-            uom?: Record<string, never> | null;
             description?: Record<string, never> | null;
-            /** @description Unconfirmed legacy cost (decimal string); not used by v2 calculations */
-            legacyStandardCost?: Record<string, never> | null;
             code?: string;
             name?: string;
         };
@@ -12847,8 +12963,6 @@ export interface operations {
                 usableAt?: string;
                 /** @description Include retired and deactivated codes */
                 includeRetired?: boolean;
-                /** @description failure groups only */
-                groupKind?: "class" | "problem" | "cause" | "remedy";
             };
             header?: never;
             path?: never;
@@ -13016,8 +13130,6 @@ export interface operations {
                 usableAt?: string;
                 /** @description Include retired and deactivated codes */
                 includeRetired?: boolean;
-                /** @description failure groups only */
-                groupKind?: "class" | "problem" | "cause" | "remedy";
             };
             header?: never;
             path?: never;
@@ -13185,8 +13297,6 @@ export interface operations {
                 usableAt?: string;
                 /** @description Include retired and deactivated codes */
                 includeRetired?: boolean;
-                /** @description failure groups only */
-                groupKind?: "class" | "problem" | "cause" | "remedy";
             };
             header?: never;
             path?: never;
@@ -13332,344 +13442,6 @@ export interface operations {
             };
         };
     };
-    FailureCodeGroupsV2Controller_list_v2: {
-        parameters: {
-            query?: {
-                /** @description Opaque cursor returned as nextCursor by the previous page */
-                cursor?: string;
-                limit?: number;
-                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
-                sort?: "code" | "-code";
-                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
-                from?: string;
-                /** @description Window end, ISO 8601 (exclusive) */
-                to?: string;
-                /** @description Direct children of this code */
-                parentId?: string;
-                /** @description Roots only */
-                rootsOnly?: boolean;
-                /** @description Codes valid at this instant (retired ones included) */
-                asOf?: string;
-                /** @description reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired */
-                usableAt?: string;
-                /** @description Include retired and deactivated codes */
-                includeRetired?: boolean;
-                /** @description failure groups only */
-                groupKind?: "class" | "problem" | "cause" | "remedy";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FailureCodeGroupsV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CodeV2CreateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FailureCodeGroupsV2Controller_get_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FailureCodeGroupsV2Controller_change_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CodeV2ChangeDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FailureCodeGroupsV2Controller_versions_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FailureCodeGroupsV2Controller_references_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FailureCodeGroupsV2Controller_retire_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CodeV2RetireDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    LossCategoryDefsV2Controller_list_v2: {
-        parameters: {
-            query?: {
-                /** @description Opaque cursor returned as nextCursor by the previous page */
-                cursor?: string;
-                limit?: number;
-                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
-                sort?: "code" | "-code";
-                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
-                from?: string;
-                /** @description Window end, ISO 8601 (exclusive) */
-                to?: string;
-                /** @description Direct children of this code */
-                parentId?: string;
-                /** @description Roots only */
-                rootsOnly?: boolean;
-                /** @description Codes valid at this instant (retired ones included) */
-                asOf?: string;
-                /** @description reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired */
-                usableAt?: string;
-                /** @description Include retired and deactivated codes */
-                includeRetired?: boolean;
-                /** @description failure groups only */
-                groupKind?: "class" | "problem" | "cause" | "remedy";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    LossCategoryDefsV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CodeV2CreateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    LossCategoryDefsV2Controller_get_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    LossCategoryDefsV2Controller_change_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CodeV2ChangeDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    LossCategoryDefsV2Controller_versions_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    LossCategoryDefsV2Controller_references_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    LossCategoryDefsV2Controller_retire_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CodeV2RetireDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     CodeMappingRulesV2Controller_list_v2: {
         parameters: {
             query?: {
@@ -13682,7 +13454,7 @@ export interface operations {
                 from?: string;
                 /** @description Window end, ISO 8601 (exclusive) */
                 to?: string;
-                ruleKind?: "reason_to_oee" | "reason_to_schedule_class" | "reason_to_impact" | "impact_to_valuation";
+                ruleKind?: "reason_to_oee" | "reason_to_schedule_class" | "reason_to_impact";
                 sourceCodeId?: string;
                 /** @description Only the version in force at this instant */
                 asOf?: string;
@@ -16962,7 +16734,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17106,7 +16879,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17231,6 +17005,267 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PolicyVersionsV2Controller_list_v2: {
+        parameters: {
+            query: {
+                /** @description Opaque cursor returned as nextCursor by the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
+                sort?: string;
+                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
+                from?: string;
+                /** @description Window end, ISO 8601 (exclusive) */
+                to?: string;
+                /** @description The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules, RCA triggers or work reminders */
+                kind: "month_close" | "reconciliation_sla" | "coverage_gate" | "reconciliation_tolerance" | "oee_policy" | "rca_policy" | "work_reminders";
+                /** @description Versions of this unit only; absent = every scope the caller sees */
+                unitId?: string;
+                state?: "proposed" | "approved" | "rejected";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PolicyVersionsV2Controller_current_v2: {
+        parameters: {
+            query: {
+                /** @description The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules, RCA triggers or work reminders */
+                kind: "month_close" | "reconciliation_sla" | "coverage_gate" | "reconciliation_tolerance" | "oee_policy" | "rca_policy" | "work_reminders";
+                /** @description A unit of the plant; absent = the plant-wide versions */
+                unitId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PolicyVersionsV2Controller_get_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PolicyVersionsV2Controller_approve_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustmentApproveDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PolicyVersionsV2Controller_reject_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyVersionRejectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowPoliciesV2Controller_monthClose_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthClosePolicyCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowPoliciesV2Controller_reconciliationSla_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconciliationSlaPolicyCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowPoliciesV2Controller_coverageGate_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverageGatePolicyCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkReminderPoliciesV2Controller_workReminders_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkReminderPolicyCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnginePoliciesV2Controller_tolerance_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToleranceCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnginePoliciesV2Controller_oeeCore_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OeeCoreCreateDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17749,7 +17784,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18496,7 +18532,7 @@ export interface operations {
                 unitIds?: string[];
                 /** @description Only approved (published) revisions; default: approved when one exists, else the open draft (provisional) */
                 approvedOnly?: boolean;
-                /** @description margin = commercial opportunity (contribution margin), standard_cost = standard cost view, operational_cost = cost per hour of downtime, independent_components = margin + time cost of the impact codes the policy marks independent, economic_impact = lost contribution on unrecovered sales + incremental costs (SME V2 / V3). Views are never added to each other. Absent: the default view of the tenant's newest approved valuation policy (SME V8), margin when none is approved. */
+                /** @description margin = commercial opportunity (contribution margin), standard_cost = standard cost view, operational_cost = cost per hour of downtime, independent_components = margin + time cost of the cost codes the policy marks independent, economic_impact = lost contribution on unrecovered sales + incremental costs (SME V2 / V3). Views are never added to each other. Absent: the default view of the tenant's newest approved valuation policy (SME V8), margin when none is approved. */
                 metric?: "margin" | "standard_cost" | "operational_cost" | "independent_components" | "economic_impact";
                 ledger?: "plan" | "capacity";
                 /** @description kind keeps every loss kind apart (gains and residuals labelled, never netted); other groupings sum the loss kinds only; component (economic_impact only) breaks the economic view down by component in `components` (values stored before valuation 2.8.0 are `not_broken_down`, lines without a value `unvalued`) */
@@ -18543,13 +18579,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -19081,46 +19111,6 @@ export interface operations {
             };
         };
     };
-    FeatureFlagsV2Controller_list_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FeatureFlagsV2Controller_set_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeatureFlagSetDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     SessionBootstrapV2Controller_bootstrap_v2: {
         parameters: {
             query?: never;
@@ -19167,7 +19157,7 @@ export interface operations {
                 from?: string;
                 /** @description Window end, ISO 8601 (exclusive) */
                 to?: string;
-                kind?: "coding_default" | "status_derivation" | "rca_trigger_hint" | "validation";
+                kind?: "coding_default" | "rca_trigger_hint";
                 state?: "draft" | "active" | "retired";
             };
             header?: never;
@@ -20653,7 +20643,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22040,7 +22031,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23142,7 +23134,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23185,7 +23178,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23726,7 +23720,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23789,13 +23784,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23816,13 +23805,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -24007,7 +23990,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24078,13 +24062,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
             422: {
                 headers: {
                     [name: string]: unknown;

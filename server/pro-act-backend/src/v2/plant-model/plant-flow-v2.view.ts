@@ -15,7 +15,6 @@ export interface FlowRouteV2View extends VersionFields {
   fromUnitId: string;
   toUnitId: string;
   routeRole: string;
-  yieldFactor: string;
   bufferName: string | null;
   usableInventory: string | null;
   minOperatingLevel: string | null;
@@ -31,7 +30,6 @@ export function toFlowRouteView(row: PlantFlowRoute): FlowRouteV2View {
     fromUnitId: row.fromUnitId,
     toUnitId: row.toUnitId,
     routeRole: row.routeRole,
-    yieldFactor: decimalText(row.yieldFactor),
     bufferName: row.bufferName,
     usableInventory: decimalOrNull(row.usableInventory),
     minOperatingLevel: decimalOrNull(row.minOperatingLevel),

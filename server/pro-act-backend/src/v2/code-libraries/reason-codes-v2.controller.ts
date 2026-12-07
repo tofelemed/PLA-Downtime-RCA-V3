@@ -40,7 +40,7 @@ export class CodeMappingPreviewQueryDto {
   days?: number;
 }
 
-/** Reason (cause) codes: hierarchical, with classification defaults (OEE component, schedule class, impact code). */
+/** Reason (cause) codes: hierarchical, with classification defaults (OEE component, schedule class, cost code). */
 @ApiTags('v2 · Reason Codes')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)

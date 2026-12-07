@@ -149,7 +149,6 @@ export class RuleSimulationService {
         'event.endTime',
         'event.eventType',
         'event.source',
-        'event.status',
         'event.physicalType',
         'event.scheduleClass',
         'event.oeeComponent',

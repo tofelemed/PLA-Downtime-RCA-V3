@@ -153,8 +153,6 @@ import { DemandStatusesService } from '../valuation/demand-statuses.service';
 import { ValuationPoliciesService } from '../valuation/valuation-policies.service';
 import { FinanceTextCorrectionsService } from '../valuation/finance-text-corrections.service';
 import { ValuationModule } from '../valuation/valuation.module';
-import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
-import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { ExportsModule } from '../exports/exports.module';
 import { buildV2Document } from './openapi-v2';
 import { V2Module } from './v2.module';
@@ -474,13 +472,6 @@ class ExportsModuleStub {}
 })
 class ValuationModuleStub {}
 
-/** Stands in for the plan 3.1 feature-flag module. */
-@Module({
-  providers: [{ provide: FeatureFlagsService, useValue: {} }],
-  exports: [FeatureFlagsService],
-})
-class FeatureFlagsModuleStub {}
-
 /** Stands in for the plan 3.8 declarative rules module. */
 const RULE_SERVICES = [
   RulesService,
@@ -699,8 +690,6 @@ async function generate(): Promise<string> {
     .useModule(ExportsModuleStub)
     .overrideModule(ValuationModule)
     .useModule(ValuationModuleStub)
-    .overrideModule(FeatureFlagsModule)
-    .useModule(FeatureFlagsModuleStub)
     .overrideModule(RulesModule)
     .useModule(RulesModuleStub)
     .overrideModule(RcaCaseModule)
@@ -732,5 +721,10 @@ describe('OpenAPI v2 snapshot', () => {
     }
     const committed = readFileSync(SNAPSHOT, 'utf8').replace(/\r\n/g, '\n');
     expect(generated).toBe(committed);
+  });
+
+  it('has no feature-flag route or bootstrap part (6.7a)', () => {
+    const committed = readFileSync(SNAPSHOT, 'utf8');
+    expect(committed).not.toMatch(/feature-flags|featureFlags|FeatureFlag/);
   });
 });

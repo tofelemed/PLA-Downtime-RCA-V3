@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StatusIcon } from '@/lib/icons';
 import { V2ApiError } from '@/api/v2/errors';
-import { useFeatureFlags } from '@/api/v2/queries/feature-flags';
+import { useSites } from '@/api/v2/queries/reference-data';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,20 +9,20 @@ import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { isTenantRefusal } from './tenant-refusal';
 
 /**
- * Central check of the selected plant: the feature-flag bootstrap query (sent for every screen with the
- * acting `X-Tenant-Id`) answers 403 TENANT_NOT_ALLOWED when the user may not act there, e.g. a stored
- * selection the server no longer accepts. Instead of a screen that waits for flags that never come and an
- * empty menu, the user gets a clear refusal and a way back to the home plant.
+ * Central check of the selected plant: the sites query (`useSites`, read by the shell for the plant
+ * timezone on every screen with the acting `X-Tenant-Id`) answers 403 TENANT_NOT_ALLOWED when the user may
+ * not act there, e.g. a stored selection the server no longer accepts. Instead of a screen whose reads all
+ * fail and an empty menu, the user gets a clear refusal and a way back to the home plant.
  */
 export function PlantAccessGuard({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const { selection, setSelection } = usePlantSelection();
-  const flags = useFeatureFlags();
+  const sites = useSites();
   const refused = selection?.tenant ?? null;
-  if (!refused || !isTenantRefusal(flags.error)) return <>{children}</>;
+  if (!refused || !isTenantRefusal(sites.error)) return <>{children}</>;
 
   const home = session?.tenant ?? null;
-  const correlationId = flags.error instanceof V2ApiError ? flags.error.correlationId : null;
+  const correlationId = sites.error instanceof V2ApiError ? sites.error.correlationId : null;
   const switchToHome = () =>
     setSelection(home ? { organization: session?.organization ?? undefined, tenant: home } : null);
 

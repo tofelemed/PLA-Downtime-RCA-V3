@@ -2,7 +2,6 @@
 export { humanize, labelOf } from './humanize';
 export { ROLE_LABELS, LEGACY_ROLE_LABELS, SCOPE_ROLE_LABELS, roleLabel, roleListLabel, type RoleToken } from './role-labels';
 export { POLICY_LABELS, policyLabel, policyVersionsLabel, policyRefsLabel } from './policy-labels';
-export { FEATURE_LABELS, featureLabel, featureOffMessage } from './feature-labels';
 export * from './event-labels';
 export * from './workflow-labels';
 export * from './planning-labels';

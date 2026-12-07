@@ -25,8 +25,11 @@ function triggerLines(row: RcaPolicyVersion, { format, money }: HistoryContext):
     .map((trigger) => `${trigger.label}: ${trigger.short}`);
 }
 
-const setByOf = (row: RcaPolicyVersion, ctx: HistoryContext) => (row.approvedBy ? ctx.nameOf(row.approvedBy) : 'Default');
-const whyOf = (row: RcaPolicyVersion) => (row.approvedBy ? row.notes?.trim() || 'Not stated' : 'Built-in default');
+/** A draft or a rejected version is listed too (C02): it was never in force and nobody set it yet. */
+const PENDING: Readonly<Record<RcaPolicyVersion['state'], string | null>> = { proposed: 'Awaiting approval', rejected: 'Rejected', approved: null };
+const setByOf = (row: RcaPolicyVersion, ctx: HistoryContext) => PENDING[row.state] ?? (row.approvedBy ? ctx.nameOf(row.approvedBy) : 'Default');
+const whyOf = (row: RcaPolicyVersion) => (row.approvedBy || row.state !== 'approved' ? row.notes?.trim() || 'Not stated' : 'Built-in default');
+const untilOf = (row: RcaPolicyVersion, at: (iso: string) => string) => PENDING[row.state] ?? (row.effectiveTo ? at(row.effectiveTo) : 'In force');
 
 function Lines({ lines }: { lines: readonly string[] }) {
   return (
@@ -48,7 +51,7 @@ function wideColumns(ctx: HistoryContext): DataTableColumn<RcaPolicyVersion>[] {
     { id: 'triggers', header: 'Triggers', cell: (row) => <Lines lines={triggerLines(row, ctx)} /> },
     { id: 'auto', header: 'When it fires', cell: (row) => AUTO_LABELS[row.autoCreate] },
     { id: 'from', header: 'From', nowrap: true, cell: (row) => effectiveFromText(row.effectiveFrom, at) },
-    { id: 'to', header: 'Until', nowrap: true, cell: (row) => (row.effectiveTo ? at(row.effectiveTo) : 'In force') },
+    { id: 'to', header: 'Until', nowrap: true, cell: (row) => untilOf(row, at) },
     { id: 'by', header: 'Set by', cell: (row) => setByOf(row, ctx) },
     { id: 'notes', header: 'Why', cell: (row) => whyOf(row) },
   ];
@@ -57,7 +60,7 @@ function wideColumns(ctx: HistoryContext): DataTableColumn<RcaPolicyVersion>[] {
 /** Below 640 px a version stacks: when it applied, who set it and why, then its trigger lines (ruling 16). */
 function stackedColumns(ctx: HistoryContext): DataTableColumn<RcaPolicyVersion>[] {
   const cell = (row: RcaPolicyVersion) => {
-    const who = row.approvedBy ? [setByOf(row, ctx), `Why: ${whyOf(row)}`] : [setByOf(row, ctx)];
+    const who = row.approvedBy || row.state !== 'approved' ? [setByOf(row, ctx), `Why: ${whyOf(row)}`] : [setByOf(row, ctx)];
     const lines = [
       { parts: [versionHeadText(row, ctx.format.at)], tone: 'strong' as const },
       { parts: [...who, AUTO_LABELS[row.autoCreate]], tone: 'muted' as const },

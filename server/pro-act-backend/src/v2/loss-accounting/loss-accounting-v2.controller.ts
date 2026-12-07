@@ -14,8 +14,10 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
@@ -64,6 +66,7 @@ export class LossAccountingV2Controller {
   ) {}
 
   @Get()
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'The loss accounting version in force for a unit (its override, else tenant-wide)',

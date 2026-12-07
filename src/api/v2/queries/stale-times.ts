@@ -16,7 +16,6 @@ export const STALE_TIME: Readonly<Record<V2Resource, number>> = {
   products: 5 * MINUTE,
   calendars: 5 * MINUTE,
   crews: 5 * MINUTE,
-  'feature-flags': MINUTE,
   'production-events': 30_000,
   'production-periods': 30_000,
   'period-accounting': 30_000,
@@ -61,6 +60,8 @@ export const STALE_TIME: Readonly<Record<V2Resource, number>> = {
   'source-authority': 30_000,
   // loss accounting versions (declared mode, maker-checker): refreshed by their drafts and decisions
   'loss-accounting': 5 * MINUTE,
+  // plant rules (maker-checker): refreshed by their drafts and decisions
+  'policy-versions': 5 * MINUTE,
   // in-app notifications (SLA escalations): refreshed by realtime notices and read marks
   notifications: 30_000,
   // plant clock (Task 1.8a): "today" is refetched every minute and on calendar and plant-settings notices

@@ -35,8 +35,9 @@ export interface LegacyProfileValues {
 
 /**
  * What a unit makes of one product in one operating mode (spec §14.2 `production_profiles`, PLAN01):
- * quantity unit, default rate timebase, capacity model (D14: only `single_stream` is used until
- * `CONCURRENT_PRODUCTS`), policy references and product-mix constraints. Effective-dated versions
+ * quantity unit, default rate timebase, capacity model (D14; a plan runs concurrent products on a unit only
+ * where these approved profiles say `independent_streams` / `shared_capacity`, D-P6-5), policy references and
+ * product-mix constraints. Effective-dated versions
  * `[effective_from, effective_to)`; approved versions of one unit/product/mode never overlap
  * (exclusion constraint); a change is a new version, approved rows are only closed or retired.
  */
@@ -125,7 +126,7 @@ export class ProductionProfile extends TenantScopedEntity {
   @Column({ name: 'valuation_policy_id', type: 'uuid', nullable: true })
   valuationPolicyId: string | null;
 
-  /** joint recipe of a `shared_capacity` profile (2.3, behind CONCURRENT_PRODUCTS) */
+  /** joint recipe of a `shared_capacity` profile (2.3; used by shared plan streams) */
   @Column({ name: 'product_mix_constraints', type: 'jsonb', nullable: true })
   productMixConstraints: Record<string, unknown> | null;
 

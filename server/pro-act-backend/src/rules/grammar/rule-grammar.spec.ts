@@ -101,7 +101,7 @@ describe('rule grammar (plan 3.8, NFR02)', () => {
         then: [{ flag: 'rca_recommended' }],
       }),
     ).toEqual([]);
-    expect(errorsOf('status_derivation', T22)[0].field).toBe(
+    expect(errorsOf('rca_trigger_hint', T22)[0].field).toBe(
       'definition.then.0.set',
     );
   });

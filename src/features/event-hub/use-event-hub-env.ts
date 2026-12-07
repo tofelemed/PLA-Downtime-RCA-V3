@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { CodeView } from '@/api/v2/types/flags';
+import type { CodeView } from '@/api/v2/types/codes-admin';
 import type { UnitView } from '@/api/v2/types/units';
 
 /** What every Event Hub component shares: plant timezone, acting tenant and scoped reference data. */

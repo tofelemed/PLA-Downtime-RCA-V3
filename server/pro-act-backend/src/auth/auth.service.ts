@@ -201,7 +201,12 @@ export class AuthService {
 
     // Auto-create tenant if name is provided but ID is not
     if (!tenantId && data.tenantName) {
-      tenantId = await this.tenantByName(data.tenantName, data, organizationId);
+      tenantId = await this.tenantByName(
+        data.tenantName,
+        data,
+        organizationId,
+        caller?.userId ?? null,
+      );
     }
 
     // For SuperAdmin role, allow registration without org/tenant
@@ -243,11 +248,13 @@ export class AuthService {
   /**
    * The plant named `tenantName` in the organization, created when it does not exist yet; a new plant needs
    * its week start and weekend days (400 PLANT_WEEK_SETTINGS_REQUIRED, Task 1.6), joining one needs neither.
+   * Its plant-rule drafts carry `createdBy` (the registering administrator; null for a self-registration).
    */
   private async tenantByName(
     tenantName: string,
     data: RegisterPlantFields,
     organizationId: string | undefined,
+    createdBy: string | null,
   ): Promise<string> {
     if (!organizationId) {
       throw new BadRequestException(
@@ -260,12 +267,10 @@ export class AuthService {
       organizationId,
     );
     if (existing) return existing.id;
-    const created = await this.tenantService.create({
-      name: tenantName,
-      code,
-      organizationId,
-      ...newPlantWeekSettings(data),
-    });
+    const created = await this.tenantService.create(
+      { name: tenantName, code, organizationId, ...newPlantWeekSettings(data) },
+      createdBy,
+    );
     return created.id;
   }
 }

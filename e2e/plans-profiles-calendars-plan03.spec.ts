@@ -9,14 +9,12 @@ import { secondApproverPage } from './test-utils/second-approver';
 
 /**
  * Plan 3.4 exit tests — PLAN03 preview and CAL preview on the v2 Plans, profiles & calendars screen
- * (flag `v2.plansProfilesCalendars` switched on for the demo tenant through the API; it stays on so the
- * owner can use the screens). Data: new "E2E PLAN / CAL …" units and an "E2E PLAN …" product seeded
+ * (always on since the feature flags were removed, P6 6.7a). Data: new "E2E PLAN / CAL …" units and an "E2E PLAN …" product seeded
  * through the API (planning-world.ts); the plan day is five days ahead. The manager drafts in the UI; its
  * own approve controls are disabled (D06 separation of duties) and the second approver approves. Its own calendar
  * drafts are published by the second approver too, a calendar writer (page 52, owner D24: never the drafter).
  */
 const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
-const FLAG = 'v2.plansProfilesCalendars';
 const DST_DAY = '2026-10-24'; // Europe/Berlin falls back on 25 Oct 2026 03:00: the night shift of the 24th lasts 9 h
 
 let manager = '';
@@ -90,15 +88,8 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     test.setTimeout(180_000);
     const session = await authenticate(MANAGER.email, MANAGER.password);
     manager = session.accessToken;
-    const flag = await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true });
-    expect(flag.status).toBe(200);
     world = await seedPlanningWorld(manager, (session.user as { tenantId: string }).tenantId);
     timezone = await plantZoneOf(manager); // page 33: the scope header that showed the plant clock is gone
-  });
-
-  test.afterAll(async () => {
-    // decision for the owner's demo: the screens stay switched on for Demo Plant
-    await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true });
   });
 
   test('CAL: a fall-back day previews 25 h with a DST warning row; publish (by a second writer) makes the version immutable', async ({ page, browser }) => {

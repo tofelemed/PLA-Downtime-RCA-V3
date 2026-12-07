@@ -6,13 +6,11 @@ import { scopeUrl, seedPlaWorld, type PlaWorld } from './test-utils/pla-world';
 
 /**
  * Plan 3.6 exit tests — AN02 PLA views, AN03 reports and exports, T24 shared snapshot and T41 null OEE on
- * the v2 PLA Analytics, Reports and Dashboard. Flag `v2.plaAnalytics` is switched on for the demo tenant
- * by the manager (it stays on). Data: the 3.5 "E2E PD …" world (one operational day three days ago, shift
+ * the v2 PLA Analytics, Reports and Dashboard (always on since the feature flags were removed, P6 6.7a). Data: the 3.5 "E2E PD …" world (one operational day three days ago, shift
  * A approved) and an "E2E PLA T41 …" unit whose calendar excludes that day (pla-world.ts).
  */
 const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
 const ENGINEER = { email: 'engineer@acme.com', password: 'demo123' };
-const FLAG = 'v2.plaAnalytics';
 
 let manager = '';
 let world: PlaWorld;
@@ -47,14 +45,8 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
     const session = await authenticate(MANAGER.email, MANAGER.password);
     manager = session.accessToken;
     const tenantId = (session.user as { tenantId: string }).tenantId;
-    expect((await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true })).status).toBe(200);
     const engineer = (await authenticate(ENGINEER.email, ENGINEER.password)).accessToken;
     world = await seedPlaWorld(manager, engineer, tenantId);
-  });
-
-  test.afterAll(async () => {
-    // decision for the owner's demo: the v2 analytics stay switched on for Demo Plant
-    await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true });
   });
 
   test('AN02 + T24: waterfall closes on both ledgers, header / chart / loss tree share the scope, no writes on open', async ({ page }) => {

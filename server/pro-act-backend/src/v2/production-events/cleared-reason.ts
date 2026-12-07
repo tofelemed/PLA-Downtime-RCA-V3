@@ -9,7 +9,7 @@ import {
 import { ProductionEvent } from '../../production-event/production-event.entity';
 import { EventFacts } from '../../production-event/revisions/event-facts';
 
-/** Axes a reason code fills that go back when the reason is cleared (the impact code stays: never replaced). */
+/** Axes a reason code fills that go back when the reason is cleared (the cost code stays: never replaced). */
 const RELEASED_AXES = ['scheduleClass', 'oeeComponent'] as const;
 type ReleasedAxis = (typeof RELEASED_AXES)[number] & CodeDrivenAxis;
 

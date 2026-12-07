@@ -10,9 +10,6 @@ import { AppSidebar } from './app-sidebar';
 
 const acting = vi.hoisted(() => ({ roles: ['manager_approver', 'Manager'] as readonly string[] }));
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => capabilitiesOf(acting.roles) }));
-vi.mock('@/api/v2/queries/feature-flags', () => ({
-  useFeatureFlags: () => ({ data: { items: [{ key: 'v2.downtimeAnalysis', enabled: true }, { key: 'v2.codesAdmin', enabled: true }] } }),
-}));
 vi.mock('@/app/routes', () => ({ preloadRoute: vi.fn() }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 't1', name: 'Marun Petrochemical' } } }) }));
 const inbox = vi.hoisted(() => ({ items: [] as unknown[], nextCursor: undefined as string | undefined }));

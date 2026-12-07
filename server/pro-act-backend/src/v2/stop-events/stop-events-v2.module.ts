@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PeriodsModule } from '../../periods/periods.module';
+import { PoliciesModule } from '../../policies/policies.module';
 import { StopEventsModule } from '../../stop-events/stop-events.module';
 import { OeePolicyVersionsService } from '../reliability/oee-policy-versions.service';
 import { StopEventPolicyV2Controller } from './stop-event-policy-v2.controller';
@@ -23,7 +24,7 @@ export const STOP_EVENTS_V2_SERVICES = [
  * the v2 OpenAPI document (`openapi-v2.ts`).
  */
 @Module({
-  imports: [StopEventsModule, PeriodsModule],
+  imports: [StopEventsModule, PeriodsModule, PoliciesModule],
   controllers: [
     StopReconciliationsV2Controller,
     StopIncidentsV2Controller,

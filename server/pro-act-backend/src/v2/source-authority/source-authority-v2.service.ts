@@ -14,17 +14,17 @@ import { assertBodyUnitsInScope } from '../../periods/period-scope';
 import {
   parseSourceAuthority,
   PolicyBodyError,
+  SOURCE_AUTHORITY_DEFAULT,
 } from '../../periods/policy-bodies';
 import { BackdateRequest, parseBackdate } from '../../periods/policy-backdate';
 import { effectiveFromOf } from '../../periods/policy-backdate.guard';
+import { policyNotApproved } from '../../policies/policy-errors';
 import { invalid, invalidReference } from '../../profiles/profile-errors';
 import { assertTenantWideWriter } from '../../profiles/profile-scope';
 import { MeasurementHierarchyDto } from './source-authority-v2.dto';
 import { SOURCE_AUTHORITY_WRITERS } from './source-authority-roles';
 
 export const SOURCE_AUTHORITY_KIND = 'source_authority';
-/** No unit has this id: resolving with it reads the tenant-wide version only. */
-const NO_UNIT = '00000000-0000-0000-0000-000000000000';
 
 /** A draft's scope, hierarchy, note and optional commissioning backdate. */
 export interface SourceAuthorityDraft extends BackdateRequest {
@@ -55,23 +55,32 @@ export class SourceAuthorityV2Service {
     this.manager = rows.manager;
   }
 
+  /** The version in force for the unit (its override, else tenant-wide), else 422 POLICY_NOT_APPROVED (N4). */
   async current(
     context: RequestContext,
     unitId: string | undefined,
     manager: EntityManager = this.manager,
   ): Promise<SourceAuthorityInForce> {
+    const found = await this.inForceOrNone(context, unitId, manager);
+    if (found) return found;
+    throw policyNotApproved(SOURCE_AUTHORITY_KIND, unitId ?? null);
+  }
+
+  /** The approved `source_authority` version in force for the scope, or null when none (never seeds, C04). */
+  async inForceOrNone(
+    context: RequestContext,
+    unitId: string | undefined,
+    manager: EntityManager,
+  ): Promise<SourceAuthorityInForce | null> {
     const tenantId = requireTenantId(context);
     if (unitId) await this.assertUnit(context, tenantId, unitId);
-    const resolved = await this.policies.resolve(
+    const row = await this.policies.findInForce(
       manager,
-      { tenantId, unitId: unitId ?? NO_UNIT },
+      { tenantId, unitId: unitId ?? null },
+      SOURCE_AUTHORITY_KIND,
       new Date(),
     );
-    const row = await manager.findOneByOrFail(AccountingPolicy, {
-      id: resolved.sourceAuthorityId,
-      tenantId,
-    });
-    return { row, body: resolved.sourceAuthority };
+    return row ? { row, body: parseSourceAuthority(row.body) } : null;
   }
 
   /**
@@ -89,7 +98,7 @@ export class SourceAuthorityV2Service {
     }
     const backdate = parseBackdate(change, new Date());
     return this.manager.transaction(async (manager) => {
-      const base = await this.current(context, change.unitId, manager);
+      const base = await this.inForceOrNone(context, change.unitId, manager);
       if (change.unitId)
         await requireUnitRole(
           manager,
@@ -98,7 +107,10 @@ export class SourceAuthorityV2Service {
           SOURCE_AUTHORITY_WRITERS,
         );
       const body = checked(
-        withHierarchy(base.body, change.measurementHierarchy),
+        withHierarchy(
+          base?.body ?? SOURCE_AUTHORITY_DEFAULT,
+          change.measurementHierarchy,
+        ),
       );
       const scopeKey = change.unitId ?? 'tenant';
       const version = await lockedNextVersion(manager, tenantId, scopeKey);
@@ -125,7 +137,7 @@ export class SourceAuthorityV2Service {
           effectiveTo: null,
           approvedBy: null,
           approvedAt: null,
-          basedOnId: base.row.id,
+          basedOnId: base?.row.id ?? null,
           notes: change.notes?.trim() || null,
           requestedEffectiveFrom: backdate?.effectiveFrom ?? null,
           backdateReason: backdate?.reason ?? null,

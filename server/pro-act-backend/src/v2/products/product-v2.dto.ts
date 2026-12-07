@@ -6,16 +6,13 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  Matches,
   MaxLength,
-  ValidateIf,
 } from 'class-validator';
 import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { MasterDataListQueryDto } from '../master-data/common/master-data-list-query.dto';
 import { trimmed } from '../units/unit-v2.dto';
 
 export const PRODUCT_AVAILABILITIES = ['organization', 'plant'] as const;
-const COST_PATTERN = /^\d{1,11}(\.\d{1,4})?$/;
 
 export class ProductV2ListQueryDto extends MasterDataListQueryDto {
   @ApiPropertyOptional({
@@ -31,29 +28,11 @@ export class ProductV2ListQueryDto extends MasterDataListQueryDto {
 }
 
 class ProductV2DetailsDto {
-  @ApiPropertyOptional({ maxLength: 50, nullable: true, example: 't' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  uom?: string | null;
-
   @ApiPropertyOptional({ maxLength: 2000, nullable: true })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
   description?: string | null;
-
-  @ApiPropertyOptional({
-    nullable: true,
-    description:
-      'Unconfirmed legacy cost (decimal string); not used by v2 calculations',
-  })
-  @ValidateIf((_dto, value) => value !== null && value !== undefined)
-  @IsString()
-  @Matches(COST_PATTERN, {
-    message: 'legacyStandardCost must be a non-negative decimal',
-  })
-  legacyStandardCost?: string | null;
 }
 
 export class ProductV2CreateDto extends ProductV2DetailsDto {

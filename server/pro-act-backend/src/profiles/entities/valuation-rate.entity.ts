@@ -20,7 +20,7 @@ import { ProductionProfile } from './production-profile.entity';
 
 /**
  * Effective-dated money per quantity or per hour (spec §14.2 `valuation_rates`, VAL01, D08): a
- * profile's contribution margin or standard cost per `per_uom`, or an impact code's cost per hour; SME V2
+ * profile's contribution margin or standard cost per `per_uom`, or a cost code's cost per hour; SME V2
  * product values per `per_uom` and the rework yield (recovered per reworked quantity, no currency).
  * Margin versions are kept (GE-style selectable versions); approved versions of one owner and basis
  * never overlap. Used by valuation (2.6).

@@ -24,3 +24,13 @@ export interface CreateSiteInput {
 export interface RenameSiteInput {
   name: string;
 }
+
+/** A site as the shell reads it (`GET /v2/sites` in the session bootstrap and the sites query). */
+export interface SiteView {
+  id: string;
+  name: string;
+  timezone: string;
+  timezoneFallback: boolean;
+  operationalDayStart: string;
+  isDefault: boolean;
+}

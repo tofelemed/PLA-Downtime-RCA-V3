@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsOptional, IsUUID, IsNumber } from 'class-validator';
+import { IsString, IsOptional, IsUUID } from 'class-validator';
 
 export class UpdateUnitDto {
   @ApiProperty({ required: false })
@@ -26,19 +26,4 @@ export class UpdateUnitDto {
   @IsUUID()
   @IsOptional()
   organizationId?: string;
-
-  @ApiProperty({ required: false })
-  @IsNumber()
-  @IsOptional()
-  capacity?: number;
-
-  @ApiProperty({ required: false })
-  @IsString()
-  @IsOptional()
-  unitOfMeasure?: string;
-
-  @ApiProperty({ required: false })
-  @IsNumber()
-  @IsOptional()
-  idealCycleTime?: number;
 }

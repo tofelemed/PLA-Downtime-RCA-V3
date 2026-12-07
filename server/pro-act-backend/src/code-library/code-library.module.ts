@@ -11,8 +11,6 @@ import { CodeMappingPreviewService } from './code-mapping-preview.service';
 import { CodeMappingRule } from './code-mapping-rule.entity';
 import { CodeMappingRuleService } from './code-mapping-rule.service';
 import { CodeVersion } from './code-version.entity';
-import { FailureCodeGroup } from './failure-code-group.entity';
-import { LossCategoryDef } from './loss-category-def.entity';
 
 /** Tenant-scoped, hierarchical, versioned code libraries and their mapping rules (plan 1.3). */
 @Module({
@@ -21,8 +19,6 @@ import { LossCategoryDef } from './loss-category-def.entity';
       ReasonCode,
       ImpactCode,
       OEECode,
-      FailureCodeGroup,
-      LossCategoryDef,
       CodeVersion,
       CodeMappingRule,
       ProductionEvent,

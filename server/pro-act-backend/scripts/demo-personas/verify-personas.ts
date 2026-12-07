@@ -25,8 +25,6 @@ export interface VerifyInput {
   apiUrl: string;
   world: DemoWorld;
   personas: readonly Persona[];
-  /** current value of the probed flag per plant, so `PUT flag` changes nothing */
-  flagValues: Record<PlantKey, boolean>;
 }
 
 export interface VerifyRow {
@@ -79,12 +77,8 @@ function probeMatches(probe: Probe, response: ProbeResponse): boolean {
   return response.status === 403 && response.code === probe.expect;
 }
 
-function probeBody(probe: Probe, input: VerifyInput): unknown {
-  if (probe.body === 'empty') return {};
-  if (probe.body === 'flag' && probe.plant !== 'unknown') {
-    return { enabled: input.flagValues[probe.plant] };
-  }
-  return undefined;
+function probeBody(probe: Probe): unknown {
+  return probe.body === 'empty' ? {} : undefined;
 }
 
 async function runProbe(
@@ -101,7 +95,7 @@ async function runProbe(
     method: probe.method,
     path: probe.path,
     tenantId,
-    body: probeBody(probe, input),
+    body: probeBody(probe),
   });
   const ok = probeMatches(probe, response);
   const outcome = response.code

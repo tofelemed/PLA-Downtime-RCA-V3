@@ -22,7 +22,8 @@ function unnamedInstants(actions: readonly RcaAction[]): string[] {
 /**
  * QA L11 (re-test): the `rca_policy` version an older baseline's thresholds were frozen from — the case's
  * unit version, else the tenant-wide one, in force when the baseline was computed (the rule
- * `casePolicyVersion` applied then). Read only: never seeds a policy. Keyed by the baseline's `computedAt`.
+ * `casePolicyVersion` applied then); approved versions only, so a draft is never reported (D-P6-3). Read only:
+ * never seeds a policy. Keyed by the baseline's `computedAt`.
  */
 export async function policyVersionsAt(
   manager: EntityManager,
@@ -36,6 +37,7 @@ export async function policyVersionsAt(
       `SELECT t."at", (SELECT p."version" FROM "accounting_policies" p
                       WHERE p."tenant_id" = $1 AND p."policy_kind" = 'rca_policy'
                         AND (p."unit_id" = $2::uuid OR p."unit_id" IS NULL)
+                        AND p."approved_at" IS NOT NULL
                         AND p."effective_from" <= t."at"::timestamptz
                         AND (p."effective_to" IS NULL OR p."effective_to" > t."at"::timestamptz)
                       ORDER BY p."unit_id" IS NULL, p."version" DESC LIMIT 1) AS "version"

@@ -122,7 +122,7 @@ describe('codingPatch', () => {
     );
   });
 
-  it('never replaces an existing impact code with a default', () => {
+  it('never replaces an existing cost code with a default', () => {
     const patch = codingPatch(
       event('a', { impactCodeId: 'kept' }),
       { reasonCodeId: 'r1' },

@@ -31,7 +31,7 @@ const CALENDAR: CalendarBasisView = {
   operationalDayStart: '06:00:00',
   omitted: null,
   units: [{
-    unitId: 'u2', unitName: 'Blow moulding', policy: 'default',
+    unitId: 'u2', unitName: 'Blow moulding',
     days: [{ localDate: '2026-10-18', from: '2026-10-18T02:30:00.000Z', to: '2026-10-19T02:30:00.000Z' }],
     kpis: [],
   }],
@@ -72,6 +72,16 @@ function serve(calendarBasis: CalendarBasisView | undefined) {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body(calendarBasis)), { status: 200, headers: { 'Content-Type': 'application/json' } })));
 }
 
+const NOT_CONFIGURED = {
+  code: 'POLICY_NOT_APPROVED',
+  message: 'OEE rules is not configured: no approved version is in force. Sign off a version in Plant settings.',
+  details: { kind: 'oee_policy', unitId: 'u2' },
+};
+
+function serveError(status: number, envelope: Record<string, unknown>) {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(envelope), { status, headers: { 'Content-Type': 'application/json' } })));
+}
+
 async function renderSummary() {
   const { result } = renderHook(() => useDowntimeBundle(pageBundleQuery(FILTERS, 'overview', null), 'Asia/Tehran'), { wrapper });
   await waitFor(() => expect(result.current.data).toBeDefined());
@@ -91,7 +101,7 @@ describe('Downtime KPIs on calendar basis (plan 2.3)', () => {
     const section = screen.getByTestId('calendar-basis');
     expect(within(section).getByTestId('calendar-basis-badge')).toHaveTextContent(CALENDAR_BASIS_BADGE);
     expect(within(section).getByTestId('calendar-basis-unit')).toHaveTextContent('Blow moulding: 18 Oct 2026');
-    expect(within(section).getByTestId('calendar-basis-unit')).toHaveTextContent('default OEE policy');
+    expect(within(section).getByTestId('calendar-basis-unit')).not.toHaveTextContent('default OEE policy');
     const tiles = within(section).getByTestId('calendar-basis-tiles');
     expect(within(tiles).getByTestId('kpi-calendar_availability')).toHaveTextContent('91.7 %');
     expect(within(tiles).getByTestId('kpi-calendar_availability')).not.toHaveTextContent('not ISO 22400 availability');
@@ -106,6 +116,19 @@ describe('Downtime KPIs on calendar basis (plan 2.3)', () => {
     const calculated = screen.getAllByTestId('kpi-downtime_total').find((tile) => !section.contains(tile));
     expect(calculated).toHaveAttribute('data-value', '3600');
     expect(within(tiles).getByTestId('kpi-downtime_total')).toHaveAttribute('data-value', '10800');
+  });
+
+  it('a unit without approved OEE rules: "Plant rule not configured" with the rule named, no unit and no figure (owner N4)', async () => {
+    serveError(422, NOT_CONFIGURED);
+    const { result } = renderHook(() => useDowntimeBundle(pageBundleQuery(FILTERS, 'overview', null), 'Asia/Tehran'), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    render(<KpiSummary bundle={result.current} filters={FILTERS} />, { wrapper });
+    const card = screen.getByTestId('kpi-summary');
+    expect(card).toHaveTextContent('Plant rule not configured');
+    expect(card).toHaveTextContent('OEE rules is not configured');
+    expect(within(card).getByTestId('plant-rule-link')).toHaveAttribute('href', '/admin?tab=settings#plant-rule-oee_policy');
+    expect(screen.queryByTestId('calendar-basis-unit')).toBeNull();
+    expect(card.querySelector('[data-value]')).toBeNull();
   });
 
   it('no section when every unit/day is calculated, or when the server is older', async () => {

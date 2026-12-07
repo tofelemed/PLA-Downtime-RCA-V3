@@ -1,12 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import { authenticate } from './test-utils/api-helpers';
 import { loginViaUI } from './test-utils/auth-helpers';
-import { call, command } from './test-utils/downtime-world';
+import { command } from './test-utils/downtime-world';
 import { cleanupIntegrationWorld, eventsOf, findConnection, jobsOf, seedIntegrationWorld, type IntegrationWorld } from './test-utils/integration-world';
 
 /**
- * Plan 3.7 exit test — UX06 integration journey on the v2 integration console (`/connectivity` with the
- * `v2.integrationConsole` flag, switched on for the demo tenant by the manager and left on):
+ * Plan 3.7 exit test — UX06 integration journey on the v2 integration console (`/connectivity`, always on
+ * since the feature flags were removed, P6 6.7a):
  * create a PI connection → staged diagnostics all green → discover → sample → typed mapping preview
  * (TimeSpan "00:15:00" → 900 s) → limited job → quarantine "unknown unit" → bind via discovery → dry
  * run → replay → the event exists once → 7-day backfill (drained) → production job healthy; every stage
@@ -22,7 +22,6 @@ const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
 const ENGINEER = { email: 'engineer@acme.com', password: 'demo123' };
 /** owner 18 Oct 2026: Integration is SuperAdmin-only, so the console UI steps run as the SuperAdmin */
 const SUPER_ADMIN = { email: 'test@example.com', password: 'Test123!@#' };
-const FLAG = 'v2.integrationConsole';
 
 let manager = '';
 let world: IntegrationWorld;
@@ -50,14 +49,11 @@ test.describe('Integration console — UX06 journey (plan 3.7)', () => {
     test.setTimeout(120_000);
     const session = await authenticate(MANAGER.email, MANAGER.password);
     manager = session.accessToken;
-    expect((await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true })).status).toBe(200);
     world = await seedIntegrationWorld(manager, (session.user as { tenantId: string }).tenantId);
   });
 
   test.afterAll(async () => {
     if (world) await cleanupIntegrationWorld(manager, world);
-    // decision for the owner's demo: the integration console stays switched on for Demo Plant
-    await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true });
   });
 
   test('UX06 SuperAdmin: configure → diagnose → discover → map → limited job → quarantine → bind → replay → backfill → production', async ({ page }) => {

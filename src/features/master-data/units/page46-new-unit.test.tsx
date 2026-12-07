@@ -16,7 +16,7 @@ const { UnitDetailPage } = await import('./unit-detail-page');
 
 const SITES = [{ id: 's1', name: 'HDPE plant', timezone: 'Asia/Tehran', operationalDayStart: '06:00:00', isDefault: true, unitCount: 2 }];
 const CREATED = {
-  id: 'u9', code: 'EXT-2', name: 'Extruder 2', siteId: null, siteName: 'HDPE plant', description: null, unitOfMeasure: null, capacity: null, idealCycleTimeSeconds: null, retiredAt: null, rowVersion: 1,
+  id: 'u9', code: 'EXT-2', name: 'Extruder 2', siteId: null, siteName: 'HDPE plant', description: null, retiredAt: null, rowVersion: 1,
   createdAt: '2026-11-14T00:00:00Z', updatedAt: '2026-11-14T00:00:00Z',
 };
 

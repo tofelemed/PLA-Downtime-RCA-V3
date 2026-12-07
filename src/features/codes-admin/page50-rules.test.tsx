@@ -33,7 +33,7 @@ const rule = (id: string, extra: Partial<RuleView>): RuleView => ({
 const RULES = [
   rule('Short stops are performance', { activeVersion: 2 }),
   rule('Trips recommend an RCA', { kind: 'rca_trigger_hint', draft: { definition: { when: { all: [] }, then: [] }, authorId: 'author-1', updatedAt: '2026-11-12T06:10:00Z' } }),
-  rule('Flag missing comments', { kind: 'validation', state: 'draft', activeVersion: null, draft: { definition: { when: { all: [] }, then: [] }, authorId: 'author-1', updatedAt: null } }),
+  rule('Flag missing comments', { kind: 'rca_trigger_hint', state: 'draft', activeVersion: null, draft: { definition: { when: { all: [] }, then: [] }, authorId: 'author-1', updatedAt: null } }),
 ];
 
 let reply: (call: V2Call) => Response | undefined;
@@ -41,7 +41,7 @@ let reply: (call: V2Call) => Response | undefined;
 const setWidth = (wide: boolean) =>
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('min-width: 640px') ? wide : false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined, onchange: null, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false }));
 
-// Page 50 (owner D24): the Rules tab — band, the "Rule list" card, one name per kind, "Not applied yet" (Ask 50.4)
+// Page 50 (owner D24): the Rules tab — band, the "Rule list" card, one name per kind (P6 removed the unapplied kinds)
 describe('page 50 · Rules', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
@@ -56,9 +56,10 @@ describe('page 50 · Rules', () => {
     const band = screen.getByRole('group', { name: 'Rules' });
     expect(within(band).getByRole('combobox', { name: 'State' })).toHaveDisplayValue('All states');
     expect(within(band).getByRole('combobox', { name: 'Kind' })).toHaveDisplayValue('All kinds');
-    expect(within(band).getAllByRole('option').map((option) => option.textContent)).toEqual(
-      expect.arrayContaining(['Coding default', 'Status label (display)', 'RCA trigger hint', 'Validation flag']),
-    );
+    expect(within(band).getByRole('combobox', { name: 'Kind' }).querySelectorAll('option')).toHaveLength(3);
+    expect(within(band).getAllByRole('option').map((option) => option.textContent)).toEqual(expect.arrayContaining(['All kinds', 'Coding default', 'RCA trigger hint']));
+    expect(within(band).queryByRole('option', { name: 'Validation flag' })).toBeNull();
+    expect(within(band).queryByRole('option', { name: 'Status label (display)' })).toBeNull();
   });
 
   it('card: "Rule list" with one help; "New rule" for rule authors only', () => {
@@ -81,7 +82,7 @@ describe('page 50 · Rules', () => {
     expect(screen.queryByTestId('rule-new')).toBeNull();
   });
 
-  it('columns: Name · Kind · State · In force · Priority; "Draft waiting" a badge in State; "Not activated"; "Not applied yet"', async () => {
+  it('columns: Name · Kind · State · In force · Priority; "Draft waiting" a badge in State; "Not activated"; no "Not applied yet"', async () => {
     show();
     const table = await screen.findByRole('table', { name: 'Rules' });
     await within(table).findByText('Trips recommend an RCA');
@@ -92,8 +93,8 @@ describe('page 50 · Rules', () => {
     expect(within(waiting).getByText('RCA trigger hint')).toBeInTheDocument();
     const never = within(table).getByText('Flag missing comments').closest('tr') as HTMLElement;
     expect(within(never).getByText('Not activated')).toBeInTheDocument();
-    expect(within(never).getByText('Validation flag')).toBeInTheDocument();
-    expect(within(never).getByTestId('not-applied')).toHaveTextContent('Not applied yet');
+    expect(within(never).getByText('RCA trigger hint')).toBeInTheDocument();
+    expect(within(table).queryByTestId('not-applied')).toBeNull();
     expect(within(never).queryByTestId('draft-waiting')).toBeNull();
   });
 
@@ -121,8 +122,8 @@ describe('page 50 · rule list words', () => {
     for (const words of cases) expect(words.title).not.toBe(words.text);
   });
 
-  it('exactly the two kinds nothing applies say "Not applied yet"', () => {
+  it('no kind says "Not applied yet": the kinds nothing applied were removed (P6, C07)', () => {
     const notApplied = Object.entries(RULE_KIND_EFFECT).filter(([, text]) => text.includes('Not applied yet')).map(([kind]) => kind);
-    expect(notApplied.sort()).toEqual(['status_derivation', 'validation']);
+    expect(notApplied).toEqual([]);
   });
 });

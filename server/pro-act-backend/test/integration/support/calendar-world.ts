@@ -56,9 +56,14 @@ export class CalendarWorld {
   analyst = '';
   adminB = '';
 
+  /** false: the plants start without approved plant rules (set before `start`, Task 6.3a) */
+  plantRules = true;
+
   async start(): Promise<void> {
     await this.harness.start();
-    this.world = await seedEventWorld(this.harness.dataSource);
+    this.world = await seedEventWorld(this.harness.dataSource, {
+      plantRules: this.plantRules,
+    });
     this.app = await createIntegrationApp(this.harness, {
       modules: [ProductionEventModule, V2Module],
     });

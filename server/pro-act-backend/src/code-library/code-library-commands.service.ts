@@ -24,12 +24,7 @@ import {
   codeRetired,
   invalidReference,
 } from './code-references';
-import {
-  isValidFailureParent,
-  pathOf,
-  placement,
-  wouldCycle,
-} from './code-tree';
+import { pathOf, placement, wouldCycle } from './code-tree';
 import {
   appendVersion,
   closeOpenVersion,
@@ -48,7 +43,7 @@ export interface CodeCreateInput extends CodeExtras {
 
 export type CodeUpdateInput = Omit<
   CodeCreateInput,
-  'code' | 'name' | 'groupKind' | 'effectiveFrom'
+  'code' | 'name' | 'effectiveFrom'
 > & { name?: string };
 
 /** One UPDATE of a code row. */
@@ -238,19 +233,14 @@ export class CodeLibraryCommandService {
     const qb = this.reads
       .scoped(context, library, manager)
       .andWhere('code.code = :code', { code: input.code });
-    if (library === 'failure') {
-      qb.andWhere('code.groupKind = :groupKind', {
-        groupKind: input.groupKind,
-      });
-    }
     if ((await qb.getCount()) > 0) throw codeExists(input.code);
   }
 
-  /** The parent of a new code: same tenant and library, not retired, valid failure level. */
+  /** The parent of a new code: same tenant and library, not retired. */
   private async parentFor(
     context: RequestContext,
     library: CodeLibraryKind,
-    input: Pick<CodeCreateInput, 'parentId' | 'groupKind'>,
+    input: Pick<CodeCreateInput, 'parentId'>,
     manager: EntityManager,
   ): Promise<CodeRow | null> {
     const parent = input.parentId
@@ -264,14 +254,6 @@ export class CodeLibraryCommandService {
         'parentId',
         'parentId is not an active code of this library and tenant',
       );
-    }
-    if (library === 'failure' && input.groupKind) {
-      if (!isValidFailureParent(input.groupKind, parent?.groupKind ?? null)) {
-        throw invalidReference(
-          'parentId',
-          'a failure group sits one level below its parent (class → problem → cause → remedy)',
-        );
-      }
     }
     return parent;
   }
@@ -290,7 +272,7 @@ export class CodeLibraryCommandService {
     const parent = await this.parentFor(
       context,
       library,
-      { parentId: input.parentId, groupKind: row.groupKind },
+      { parentId: input.parentId },
       manager,
     );
     if (parent && wouldCycle(row.id, parent)) throw codeCycle();
@@ -316,7 +298,7 @@ export class CodeLibraryCommandService {
     if (!owned) {
       throw invalidReference(
         'defaultImpactCodeId',
-        'defaultImpactCodeId is not an impact code of this tenant',
+        'defaultImpactCodeId is not a cost code of this tenant',
       );
     }
   }
@@ -333,9 +315,6 @@ function assertFields(library: CodeLibraryKind, input: object): void {
   const record = input as Partial<CodeCreateInput>;
   if (record.parentId && !descriptor.hierarchical)
     throw fieldNotAllowed(library, 'parentId');
-  if (library === 'failure' && 'code' in record && !record.groupKind) {
-    throw fieldNotAllowed(library, 'groupKind (required)');
-  }
 }
 
 function extrasOf(

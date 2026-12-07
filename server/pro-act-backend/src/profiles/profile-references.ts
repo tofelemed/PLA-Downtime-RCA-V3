@@ -52,7 +52,7 @@ export class ProfileReferences {
       `SELECT 1 FROM "impact_codes" WHERE "id" = $1 AND "tenant_id"::text = $2`,
       [impactCodeId, requireTenantId(context)],
     );
-    if (!found) throw invalidReference('impactCodeId', 'impact code');
+    if (!found) throw invalidReference('impactCodeId', 'cost code');
   }
 
   private async exists(sql: string, params: unknown[]): Promise<boolean> {

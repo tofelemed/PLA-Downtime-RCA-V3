@@ -168,7 +168,7 @@ export const EVENT_FIELD_LABELS: Readonly<Record<string, string>> = {
   assetId: 'Asset',
   planId: 'Plan',
   reasonCodeId: 'Reason',
-  impactCodeId: 'Impact code',
+  impactCodeId: 'Cost code',
   oeeCodeId: 'OEE code',
   rcaId: 'Investigation',
   eventType: 'Event type',

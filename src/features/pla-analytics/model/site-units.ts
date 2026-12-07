@@ -1,4 +1,4 @@
-import type { SiteView } from '@/api/v2/types/flags';
+import type { SiteView } from '@/api/v2/types/sites';
 import type { UnitView } from '@/api/v2/types/units';
 
 type SiteRef = Pick<SiteView, 'id' | 'isDefault'>;

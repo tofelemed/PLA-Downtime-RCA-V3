@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { configureV2Session } from '@/api/v2/config';
-import type { CodeView } from '@/api/v2/types/flags';
+import type { CodeView } from '@/api/v2/types/codes-admin';
 import { EventHubEnvContext, type EventHubEnv } from './use-event-hub-env';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());

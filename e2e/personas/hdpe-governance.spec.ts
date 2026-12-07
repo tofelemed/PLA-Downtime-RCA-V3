@@ -5,6 +5,8 @@ import { apiLogin, call, command, PLANTS, selectPlant, signIn, signOut } from '.
 const SARA = 'sara.nouri@demo.acme.com';
 const DAVID = 'david.chen@demo.acme.com';
 const METROLOGY = 'kaveh.ahmadi@demo.acme.com';
+/** a manager approver: the tolerance's second person (Sara wrote the budget, so she may not sign off its tolerance) */
+const CHECKER = 'fatima.haddad@demo.acme.com';
 const NOTE = `Demo: HDPE governance browser ${randomUUID()}`;
 interface Unit { id: string; code: string; name: string; }
 let units: Unit[] = [];
@@ -73,7 +75,22 @@ test('metrology approves and a separate accountant adopts a budget through the U
   await choose(page, 'budget-unit', 'unit100');
   await card.getByTestId('budget-adopt').click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Use as tolerance', exact: true }).click();
-  await expect(card.getByTestId('budget-adopted')).toBeVisible();
+  // C02: adopting drafts a tolerance version; it applies only once a second person approves it
+  const adopted = card.getByTestId('budget-adopted');
+  await expect(adopted).toContainText('Sent for approval');
+  const version = /Tolerance version (\d+)/.exec((await adopted.textContent()) ?? '')?.[1];
+  expect(version).toBeDefined();
+  const pending = page.getByTestId('budget-section').getByTestId('policy-pending').filter({ hasText: `Version ${version} — awaiting approval` });
+  await expect(pending).toHaveCount(1);
+  await expect(pending.getByTestId('policy-waiting')).toHaveText('Waiting for a second person');
+  await expect(pending.getByTestId('policy-approve')).toHaveCount(0);
+  await signOut(page);
+  await signIn(page, CHECKER);
+  await page.goto('/measurement-uncertainty');
+  await choose(page, 'budget-unit', 'unit100');
+  await pending.getByTestId('policy-approve').click();
+  await expect(pending).toHaveCount(0);
+  await expect(page.getByTestId('tolerance-in-force')).toContainText(`version\u00a0${version}`);
 });
 
 test('source priority uses maker-checker and publishes the approved hierarchy', async ({ page }) => {

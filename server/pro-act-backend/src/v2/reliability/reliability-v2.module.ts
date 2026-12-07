@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PeriodsModule } from '../../periods/periods.module';
+import { PoliciesModule } from '../../policies/policies.module';
 import { ReliabilityModule } from '../../reliability/reliability.module';
 import { FailureDictionaryImportV2Service } from './failure-dictionary-import-v2.service';
 import { FailureDictionaryV2Controller } from './failure-dictionary-v2.controller';
@@ -37,7 +38,7 @@ export const RELIABILITY_V2_SERVICES = [
  * Imported by `V2Module` and included in the v2 OpenAPI document (`openapi-v2.ts`).
  */
 @Module({
-  imports: [ReliabilityModule, PeriodsModule],
+  imports: [ReliabilityModule, PeriodsModule, PoliciesModule],
   controllers: [
     FailureDictionaryV2Controller,
     MicroStopPolicyV2Controller,

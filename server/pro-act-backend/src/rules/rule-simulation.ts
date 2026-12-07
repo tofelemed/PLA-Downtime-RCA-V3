@@ -4,7 +4,6 @@ import { eventFacts, RuleEventSource } from './rule-event-facts';
 
 export interface SimulatedEvent extends RuleEventSource {
   id: string;
-  status?: string | null;
 }
 
 export interface SimulationChange {
@@ -49,7 +48,6 @@ const VALUE_OF: Readonly<
   scheduleClass: (event) => event.scheduleClass,
   oeeComponent: (event) => event.oeeComponent,
   impactCodeId: (event) => event.impactCodeId,
-  statusLabel: (event) => event.status,
 };
 
 const bump = (

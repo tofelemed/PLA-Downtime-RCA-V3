@@ -6,8 +6,7 @@ import { seedRcaWorld, waitForRecommendation, type RcaWorld } from './test-utils
 import { acceptInvestigation, addCodedRootCause, finishActions, moveCase, prepareInvestigation } from './personas/support/rca-workflow';
 
 /**
- * Plan 3.9 journey on `/events` and `/rca` (flag `v2.rca`, switched on for the demo tenant by the manager
- * and left on):
+ * Plan 3.9 journey on `/events` and `/rca` (always on since the feature flags were removed, P6 6.7a):
  * - RCA01: a running unplanned stop past 60 min shows one provisional recommendation badge in the event
  *   detail (recommend-only, D13); no case is opened automatically.
  * - §16.2 / RCA02: "Create / link RCA" with the evidence preview creates a case and links the event; a
@@ -23,10 +22,6 @@ const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
 const ENGINEER = { email: 'engineer@acme.com', password: 'demo123' };
 /** a second approver, independent of the manager's investigation (SME CA1) */
 const APPROVER = { email: 'admin@acme.com', password: 'demo123' };
-const FLAG = 'v2.rca';
-/** the journey starts in the v2 Event Hub; its flag is restored to what it was after the run */
-const HUB_FLAG = 'v2.eventHub';
-let hubWasOn = true;
 
 let manager = '';
 let world: RcaWorld;
@@ -56,17 +51,7 @@ test.describe('RCA integration — RCA01–03 (plan 3.9)', () => {
     const session = await authenticate(MANAGER.email, MANAGER.password);
     manager = session.accessToken;
     const user = session.user as { tenantId: string };
-    expect((await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true })).status).toBe(200);
-    const flags = await call<{ items: Array<{ key: string; enabled: boolean }> }>(manager, 'GET', '/v2/feature-flags');
-    hubWasOn = flags.body.items.find((flag) => flag.key === HUB_FLAG)?.enabled === true;
-    if (!hubWasOn) expect((await call(manager, 'PUT', `/v2/feature-flags/${HUB_FLAG}`, { enabled: true })).status).toBe(200);
     world = await seedRcaWorld(manager, user.tenantId);
-  });
-
-  test.afterAll(async () => {
-    // decision for the owner's demo: the v2 RCA screen stays switched on for Demo Plant
-    await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true });
-    if (!hubWasOn) await call(manager, 'PUT', `/v2/feature-flags/${HUB_FLAG}`, { enabled: false });
   });
 
   test('RCA01 badge, create / link RCA with evidence preview, idempotent repeat', async ({ page }) => {

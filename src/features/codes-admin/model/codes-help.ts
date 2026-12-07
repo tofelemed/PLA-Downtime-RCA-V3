@@ -26,10 +26,8 @@ export const PRECEDENCE_LINES: readonly string[] = [
 const OTHER_LIBRARIES: HelpSection = {
   heading: 'The other libraries',
   terms: [
-    { term: 'Impact codes', text: 'The cost per hour is used only where no approved valuation rate exists.' },
+    { term: 'Cost codes', text: 'A cost code carries no cost: cost per hour is set as a valuation rate.' },
     { term: 'OEE codes', text: 'A flat list of OEE loss codes.' },
-    { term: 'Failure code groups', text: "Failure class → problem → cause → remedy. A stop's failure detail uses the Failure dictionary, not these groups." },
-    { term: 'Loss categories', text: 'Their order in reports.' },
   ],
 };
 
@@ -49,7 +47,7 @@ function shows(library: CodeLibraryPath): HelpSection {
 function whatItDoes(library: CodeLibraryPath): HelpSection[] {
   if (library !== 'reason-codes') return [OTHER_LIBRARIES];
   return [
-    { heading: 'What a reason code does', text: 'A stop is coded with a leaf of this tree. The code proposes a schedule class, an OEE component and an impact code for new codings. Idle time is not counted in OEE.' },
+    { heading: 'What a reason code does', text: 'A stop is coded with a leaf of this tree. The code proposes a schedule class, an OEE component and a cost code for new codings. Idle time is not counted in OEE.' },
     { heading: 'Which default applies', lines: PRECEDENCE_LINES },
     OTHER_LIBRARIES,
   ];
@@ -83,7 +81,7 @@ export function mappingsHelp(): CardHelpContent {
     eyebrow: 'Reason code',
     title: 'About default mappings',
     sections: [
-      { heading: 'What it shows', text: `Every version of the reason code's default schedule class, OEE component and impact code, with who saved it. ${VERSIONS_INFO}` },
+      { heading: 'What it shows', text: `Every version of the reason code's default schedule class, OEE component and cost code, with who saved it. ${VERSIONS_INFO}` },
       { heading: 'Which default applies', text: 'The version in force replaces the value set on the code.', lines: PRECEDENCE_LINES },
       { heading: 'Changes', text: 'A new version applies to new codings at once, without a second person; stored stops keep their classification.' },
     ],

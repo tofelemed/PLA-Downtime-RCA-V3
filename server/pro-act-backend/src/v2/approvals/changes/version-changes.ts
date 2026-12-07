@@ -108,7 +108,7 @@ export const VERSION_CHANGE_KINDS: Readonly<Record<string, FamilyKind>> = {
           text(row, 'perUom') ? `per ${text(row, 'perUom')}` : null,
       },
       { key: 'basis', label: 'Basis' },
-      { key: 'impactCodeId', label: 'Impact code', ref: 'impact-code' },
+      { key: 'impactCodeId', label: 'Cost code', ref: 'impact-code' },
     ],
   }),
   'transition-standard': version({
@@ -153,7 +153,6 @@ export const VERSION_CHANGE_KINDS: Readonly<Record<string, FamilyKind>> = {
     entity: PlantFlowRoute,
     family: ['fromUnitId', 'toUnitId'],
     specs: [
-      { key: 'yieldFactor', label: 'Yield factor', format: 'number' },
       { key: 'routeRole', label: 'Route role' },
       { key: 'fromUnitId', label: 'From unit', ref: 'unit' },
       { key: 'toUnitId', label: 'To unit', ref: 'unit' },

@@ -30,6 +30,18 @@ describe('CreateProductDto (B18)', () => {
     ).rejects.toBeInstanceOf(ValidationFailedException);
   });
 
+  it('rejects the deleted unitOfMeasure and standardCost fields (6.4c: the profile owns the quantity unit)', async () => {
+    for (const field of ['unitOfMeasure', 'standardCost']) {
+      const value = field === 'standardCost' ? 410 : 't';
+      await expect(
+        pipe.transform(
+          { name: 'HD5502', code: 'HD5502', [field]: value },
+          { type: 'body', metatype: CreateProductDto },
+        ),
+      ).rejects.toBeInstanceOf(ValidationFailedException);
+    }
+  });
+
   it('update DTO shares the same optional field set', async () => {
     await expect(
       pipe.transform(

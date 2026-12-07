@@ -74,9 +74,11 @@ There is no `DB_SCHEMA` and no `DB_SSL`. TypeORM sets no `schema`, and nothing s
 | BULK_JOB_LEASE_SECONDS | `120` | BE/src/event-operations/bulk-job.service.ts:185 |
 | STATE_ENGINE_LOOKBACK_HOURS / STATE_ENGINE_LATE_SAMPLE_HOURS | `24` / `168` | BE/src/stop-events/derived-stop-engine.service.ts:117-118 |
 | RCA_SWEEP_BATCH | `500` | BE/src/rca-case/triggers/rca-trigger-sweep.job.ts:38 |
-| PLAN_GENERATION_LEASE_SECONDS, PLAN_MAX_DAYS (both), CONCURRENT_PRODUCTS (both, flag) | `120`, `400`, off | BE/src/plans/* |
+| PLAN_GENERATION_LEASE_SECONDS, PLAN_MAX_DAYS (both) | `120`, `400` | BE/src/plans/* |
+| ~~CONCURRENT_PRODUCTS~~ (removed in P6.6) | — | per unit, from the capacity model of its approved production profiles (D-P6-5) |
 | ACTUALS_JOB_LEASE_SECONDS, PERIOD_MATERIALIZE_LOOKBACK_HOURS, ACTUALS_SETTLE_SECONDS, ACTUALS_RECHECK_DAYS | `120`, `48`, `900`, `7` | BE/src/periods/* |
-| NOTIFY_DUE_LEAD_DAYS, NOTIFY_OVERDUE_ESCALATE_DAYS, NOTIFY_UNCODED_AGE_HOURS, NOTIFY_UNCODED_ESCALATE_HOURS, NOTIFY_LONG_STOP_HOURS, NOTIFY_LONG_STOP_ESCALATE_HOURS, NOTIFY_LOOKBACK_DAYS | `2`, `7`, `4`, `24`, `2`, `8`, `62` | BE/src/notifications/work-reminder-config.ts |
+| NOTIFY_LOOKBACK_DAYS | `62` | BE/src/config/schema/jobs.config.ts (`appConfig()`), read by BE/src/notifications/work-reminder-notifier.ts |
+| ~~NOTIFY_DUE_LEAD_DAYS, NOTIFY_OVERDUE_ESCALATE_DAYS, NOTIFY_UNCODED_AGE_HOURS, NOTIFY_UNCODED_ESCALATE_HOURS, NOTIFY_LONG_STOP_HOURS, NOTIFY_LONG_STOP_ESCALATE_HOURS~~ (moved in P6.6) | — | the `work_reminders` plant rule, per plant, signed off by a second person (decision 26); existing plants carry `2`, `7`, `4`, `24`, `2`, `8` |
 | REALTIME_FEED_ENABLED (api, flag), REALTIME_POLL_MS, REALTIME_BATCH_SIZE, REALTIME_QUERY_TIMEOUT_MS, REALTIME_GAP_GRACE_MS, REALTIME_REPLAY_SIZE (api) | on, `1000`, `500`, `5000`, `10000`, `500` | BE/src/realtime/* |
 
 ## Storage, exports, retention

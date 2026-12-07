@@ -19,7 +19,6 @@ interface ProductRecord {
   name: string;
   code: string;
   description?: string;
-  unitOfMeasure?: string;
   organizationId?: string | null;
   tenantId?: string | null;
 }
@@ -104,7 +103,6 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
     // validation: duplicate code (a product of Demo Plant 2 seeded by the persona seeder)
     await page.locator('#name').fill(name);
     await page.locator('#code').fill('DP2-PROD-A');
-    await page.locator('#uom').fill('t');
     // page 49 (Ask 49.2): no availability is preselected; Create stops on "Choose who can use the product." without one
     const organizationWide = page.getByRole('radio', { name: /^All plants of the organization/ });
     await organizationWide.click();

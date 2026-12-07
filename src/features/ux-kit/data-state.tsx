@@ -10,6 +10,8 @@ import { EmptyMessage, OwnEmptyMessage } from './data-table/data-table-states';
 import { REPORT_EMPTY, useReportLook } from './report-look/use-report-look';
 import { describeError, type FriendlyError } from './errors/describe-error';
 import { FieldMessageList } from './errors/field-message-list';
+import { PlantRuleLink } from './errors/plant-rule-link';
+import { isPolicyNotApproved } from './errors/policy-not-approved';
 import { SupportReference } from './errors/support-reference';
 
 export interface DataStateProps {
@@ -43,6 +45,16 @@ function ErrorActions({ onRetry, back, notFound }: { onRetry?: () => void; back?
   );
 }
 
+/** A failed call's ways forward: Retry (or "Back to …" for a missing record) and the support reference. */
+function FailureActions({ reference, ...actions }: Parameters<typeof ErrorActions>[0] & { reference: FriendlyError['reference'] | undefined }) {
+  return (
+    <>
+      <ErrorActions {...actions} />
+      <SupportReference reference={reference} />
+    </>
+  );
+}
+
 const MESSAGES: Record<Exclude<DataStateKind, 'ready' | 'loading'>, { title: string; text: string; icon: AppIcon }> = {
   empty: { title: 'No data', text: 'Nothing matches the current scope and filters.', icon: StatusIcon.empty },
   'no-permission': { title: 'No access', text: 'Your role or scope does not include this data.', icon: StatusIcon.locked },
@@ -51,6 +63,15 @@ const MESSAGES: Record<Exclude<DataStateKind, 'ready' | 'loading'>, { title: str
   'calculation-pending': { title: 'Calculating', text: 'A recalculation is running; results update when it completes.', icon: StatusIcon.pending },
   error: { title: 'Could not load', text: 'The request failed.', icon: StatusIcon.error },
 };
+
+/**
+ * The banner's tone, state name and glyph. A 422 POLICY_NOT_APPROVED (owner N4) is a neutral "not configured" state,
+ * not a failure: retrying cannot help until someone signs the rule off, so it offers only the way there.
+ */
+function bannerLook(state: Exclude<DataStateKind, 'ready' | 'loading'>, error: unknown): { variant: 'default' | 'destructive'; dataState: string; Icon: AppIcon } {
+  if (state === 'error' && isPolicyNotApproved(error)) return { variant: 'default', dataState: 'not-configured', Icon: StatusIcon.warning };
+  return { variant: state === 'error' ? 'destructive' : 'default', dataState: state, Icon: MESSAGES[state].icon };
+}
 
 /** The plain description of a failed call; null when nothing is known about it (generic text then). */
 function friendlyOf(state: DataStateKind, error: unknown): FriendlyError | null {
@@ -91,20 +112,20 @@ function StandardDataState({ state, error, onRetry, detail, children, back }: Da
   if (state === 'ready') return <>{children}</>;
   if (state === 'loading') return <LoadingState />;
   const message = MESSAGES[state];
-  const Icon = message.icon;
   const friendly = friendlyOf(state, error);
   const notFound = Boolean(back) && isNotFound(error);
+  const look = bannerLook(state, error);
+  const notConfigured = look.dataState === 'not-configured';
   const banner = (
-    <Alert variant={state === 'error' ? 'destructive' : 'default'} data-state={state} data-code={friendly?.reference?.code ?? undefined}>
-      <Icon className="h-4 w-4" aria-hidden="true" />
+    <Alert variant={look.variant} data-state={look.dataState} data-code={friendly?.reference?.code ?? undefined}>
+      <look.Icon className="h-4 w-4" aria-hidden="true" />
       <AlertTitle>{friendly?.title ?? message.title}</AlertTitle>
       <AlertDescription>
         <p>{notFound ? 'It may have been deleted or moved.' : friendly?.message ?? detail ?? message.text}</p>
         {friendly && <FieldMessageList fieldMessages={friendly.fieldMessages} />}
         {state === 'error' && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <ErrorActions onRetry={onRetry} back={back} notFound={notFound} />
-            <SupportReference reference={friendly?.reference} />
+            {notConfigured ? <PlantRuleLink error={error} /> : <FailureActions onRetry={onRetry} back={back} notFound={notFound} reference={friendly?.reference} />}
           </div>
         )}
       </AlertDescription>

@@ -5,8 +5,8 @@ import { PLANTS, USERS, apiLogin, call, note, signIn, type ApiErrorBody, type Se
 /**
  * Admin persona — journeys 9 and 10 (report-only checks).
  * 9: migration / cutover tooling is read-only and no legacy write freeze is active on any plant.
- * 10: security spot-checks as the Operator demo user: v1 GET/POST /api/users and POST /api/tenants are
- *     refused (403); GET /api/tenants lists only the operator's member plants. Probes never create
+ * 10: security spot-checks as the Operator demo user: v1 GET/POST /api/users are refused (403) and v1
+ *     POST /api/tenants is gone (404, Task 6.7b); GET /api/tenants lists only the operator's member plants. Probes never create
  *     anything: the POST bodies are invalid and would be 400 even past the role guard.
  */
 interface Probe {
@@ -71,7 +71,8 @@ test.describe('ADM-10 security spot-checks as an Operator', () => {
     expect(probes[0].status, probes[0].route).toBe(403);
     expect(probes[0].code, probes[0].route).toBe('FORBIDDEN_ROLE');
     expect(probes[2].status, probes[2].route).toBe(403);
-    expect(probes[3].status, probes[3].route).toBe(403);
+    // v1 plant creation is gone (Task 6.7b): plants are created through POST /v2/tenants
+    expect(probes[3].status, probes[3].route).toBe(404);
     // the tenant list answers, but only with the plants the operator is a member of
     expect(probes[1].status, probes[1].route).toBe(200);
     const tenants = await call<Array<{ id: string; name: string }>>(liam.token, 'GET', '/tenants');
@@ -90,14 +91,11 @@ test.describe('ADM-10 security spot-checks as an Operator', () => {
     test.setTimeout(120_000); // first visit compiles the lazy admin chunks on the dev server
     const liam = await apiLogin(USERS.liam);
     const adminApi = [
-      await probe(liam.token, 'PUT', `/v2/feature-flags/v2.eventHub`, { enabled: true }),
       await probe(liam.token, 'POST', '/app-settings/branding/value', { value: { appSubtitle: 'P-ADM must not apply' } }),
     ];
     for (const result of adminApi) note(test.info(), 'security-probe', `${result.route} → ${result.status} ${result.code ?? ''}`);
     expect(adminApi[0].status).toBe(403);
-    expect(adminApi[0].code).toBe('FORBIDDEN_ROLE');
-    expect(adminApi[1].status).toBe(403);
-    expect(adminApi[1].code).toBe('SETTING_NOT_WRITABLE');
+    expect(adminApi[0].code).toBe('SETTING_NOT_WRITABLE');
     await signIn(page, USERS.liam);
     await page.goto('/admin');
     // redesign (fix round 6): the refusal reads the current words; verify on run whether this role is still refused

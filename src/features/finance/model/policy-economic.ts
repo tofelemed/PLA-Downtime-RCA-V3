@@ -8,7 +8,7 @@ import { DEMAND_RULES, QUALITY_DISPOSITIONS, type DemandRule, type QualityDispos
 export interface EconomicFormValues {
   /** 'none' = no economic view */
   demandRule: DemandRule | 'none';
-  /** impact code id → disposition */
+  /** cost code id → disposition */
   qualityDispositions: Record<string, QualityDisposition>;
   defaultQualityDisposition: QualityDisposition | 'none';
   manualLineHours: boolean;

@@ -20,6 +20,11 @@ const YIELD_LOSS: Part[] = [
 
 const DISPLACED = part('displaced_contribution', 'contribution_margin');
 
+/** The rate bases successful rework prices (readiness reads them through `viewBases`). */
+export const REWORK_PART_BASES = [REWORK_COST, ...YIELD_LOSS, DISPLACED].map(
+  (item) => item.basis,
+);
+
 export interface ReworkPriced {
   components: ValuationComponent[];
   notes: string[];

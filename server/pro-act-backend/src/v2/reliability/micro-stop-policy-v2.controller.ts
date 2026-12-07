@@ -3,13 +3,20 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
+import {
+  policyVersionFacts,
+  PolicyVersionFacts,
+  PROPOSED_VERSION_NOTE,
+} from '../plant-policies/policy-version-facts';
 import {
   MicroStopPolicyCreateDto,
   MicroStopPolicyQueryDto,
@@ -20,7 +27,7 @@ import {
 } from './micro-stop-policy-v2.service';
 
 /** `GET /v2/micro-stop-policies/current` and the result of a new version (SME D6). */
-export interface MicroStopPolicyV2View {
+export interface MicroStopPolicyV2View extends PolicyVersionFacts {
   /** `oee_policy` version id */
   id: string;
   /** null = tenant-wide (also when a unit asked and has no override) */
@@ -48,6 +55,7 @@ function toView({ row, body }: PolicyInForce): MicroStopPolicyV2View {
     notes: row.notes,
     requestedEffectiveFrom: row.requestedEffectiveFrom?.toISOString() ?? null,
     backdateReason: row.backdateReason,
+    ...policyVersionFacts(row),
   };
 }
 
@@ -60,6 +68,7 @@ export class MicroStopPolicyV2Controller {
   constructor(private readonly policies: MicroStopPolicyV2Service) {}
 
   @Get('current')
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'Micro-stop settings in force now (unit override, else tenant-wide)',
@@ -79,8 +88,9 @@ export class MicroStopPolicyV2Controller {
   @Roles('manager_approver')
   @ApiOperation({
     summary:
-      'Record new micro-stop settings as an approved oee_policy version, effective now (or from a past effectiveFrom while commissioning)',
+      'Propose new micro-stop settings as an oee_policy version; in force once a second person approves it (or from a past effectiveFrom while commissioning)',
     description:
+      PROPOSED_VERSION_NOTE +
       'Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in ' +
       'force. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); 422 INVALID_POLICY for a ' +
       'negative or non-numeric class threshold.',

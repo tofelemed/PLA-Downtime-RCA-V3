@@ -5,8 +5,8 @@ import { CodeLibraryService } from '../../code-library/code-library.service';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import { CodeLibraryV2Controller } from './code-library-v2.controller';
 
-/** Impact codes (flat; GE impact codes such as OTSD, RMDD are ordinary codes of the tenant). */
-@ApiTags('v2 · Impact Codes')
+/** Cost codes (flat; GE impact codes such as OTSD, RMDD are ordinary codes of the tenant; decision 23). */
+@ApiTags('v2 · Cost Codes')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)
 @Controller({ path: 'impact-codes', version: '2' })

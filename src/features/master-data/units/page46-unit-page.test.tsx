@@ -19,8 +19,8 @@ const { UnitDetailPage } = await import('./unit-detail-page');
 
 const DESCRIPTION = 'Extruder production function; owns the production account (pellet output at the extruder outlet)';
 const UNIT = {
-  id: 'u1', code: 'Extruder1', name: 'HDPE Extruder 1', siteId: null, siteName: 'HDPE plant', description: DESCRIPTION, unitOfMeasure: 't', capacity: null,
-  idealCycleTimeSeconds: null, retiredAt: null as string | null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
+  id: 'u1', code: 'Extruder1', name: 'HDPE Extruder 1', siteId: null, siteName: 'HDPE plant', description: DESCRIPTION,
+  retiredAt: null as string | null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
 };
 const OTHER = { ...UNIT, id: 'u2', code: 'EXT-Line2', name: 'EXT-Line2', description: 'test' };
 const ASSETS = [
@@ -131,7 +131,7 @@ describe('page 46 unit page', () => {
     // owner D27, UI review 46.5: the form spans the card, as the asset form does
     expect(within(details()).getByRole('form', { name: 'Edit production unit' })).not.toHaveClass('max-w-2xl');
     const part = within(details()).getByRole('group', { name: 'Unit' });
-    for (const label of [/^Name/, /^Code/, /^Description/, /^Unit of measure/]) expect(within(part).getByLabelText(label)).toBeInTheDocument();
+    for (const label of [/^Name/, /^Code/, /^Description/]) expect(within(part).getByLabelText(label)).toBeInTheDocument();
     expect(within(part).getByRole('combobox', { name: 'Site' })).toBeInTheDocument();
     expect(screen.queryByText('Marun › HDPE plant')).toBeNull();
     expect(within(details()).queryByRole('button', { name: /^About (?!this card)/ })).toBeNull();
@@ -142,18 +142,11 @@ describe('page 46 unit page', () => {
     expect(await within(part).findByText('Asia/Dubai · production day starts 07:00')).toBeInTheDocument();
   });
 
-  it('legacy values: still folded; opened, the hint replaces the info button', async () => {
+  it('6.4c: no Capacity, Ideal cycle time or Unit of measure field and no legacy part (profiles own them)', async () => {
     show();
     await ready();
-    const toggle = within(details()).getByRole('button', { name: 'Legacy values' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    // UI review 46.7: the title has the part legend's look, never more than the main part's
-    const legend = within(details()).getByRole('group', { name: 'Unit' }).querySelector('legend') as HTMLElement;
-    expect(toggle.closest('h3')).toHaveClass('text-sm', 'font-semibold');
-    expect(legend).toHaveClass('text-sm', 'font-semibold');
-    expect(toggle.closest('h3')).not.toHaveClass('text-lg');
-    fireEvent.click(toggle);
-    expect(await within(details()).findByText('Calculations do not use them; rates and ideal times come from production profiles.')).toBeInTheDocument();
+    expect(within(details()).queryByRole('button', { name: 'Legacy values' })).toBeNull();
+    for (const label of [/Capacity/, /Ideal cycle time/, /Unit of measure/]) expect(within(details()).queryByLabelText(label)).toBeNull();
   });
 
   it('buttons: Save changes disabled with its reason after it; an edit enables it and sends only that field', async () => {

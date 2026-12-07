@@ -87,6 +87,16 @@ describe('read-only policy version selection', () => {
     ]);
     expect(spanCoverage(result, query)).toBe(1);
   });
+  it('a pending OEE policy draft never covers a window (D-P6-3: approved versions only, every kind)', () => {
+    const rows = [
+      { ...policy('oee-draft', 0, null, false), policyKind: 'oee_policy' },
+      { ...policy('oee-approved', 0, null), policyKind: 'oee_policy' },
+    ] as AccountingPolicy[];
+    expect(
+      policySpans(rows, 'oee_policy', query).map((row) => row.policy.id),
+    ).toEqual(['oee-approved']);
+    expect(policySpans([rows[0]], 'oee_policy', query)).toEqual([]);
+  });
   it('never promotes pending/rejected versions into approved policy coverage', () => {
     const rejected = { ...policy('rejected', 0, null), rejectedAt: at(0) };
     expect(

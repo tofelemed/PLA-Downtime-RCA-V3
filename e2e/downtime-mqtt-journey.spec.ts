@@ -22,7 +22,7 @@ if (BASE_URL) test.use({ baseURL: BASE_URL });
 const EXTRUDER1 = 'da0560f4-2916-450d-9d30-4012e86fa17e';
 const CONNECTION = 'f334beca-ca4f-4310-b87f-116d84e07740';
 const OPEN_STOP = 'b801f719-8f5c-4825-ae16-1abd0854c429';
-const OPEN_STOP_LINK = 'Open Downtime on HDPE Extruder 1, starting 2026-10-28 19:05';
+const OPEN_STOP_LINK = 'Open Downtime on HDPE Extruder 1, starting 28 Oct 19:05';
 const DAY_WINDOW = 'from=2026-10-27T20:30:00.000Z&to=2026-10-28T20:30:00.000Z&window=custom';
 const MERGED = '037f10de-eb7e-4d8d-837e-a1b8ecc4b111';
 const PERIOD_PAGE = '/plans/274b143e-d004-45d9-96cc-5ea20c8493a2/periods/be984a0f-914a-4841-902f-04be9076fc3b';
@@ -130,8 +130,8 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
     await signInReadOnly(page, 'omid');
     await page.goto(`/events?${DAY_WINDOW}`);
     await expect(page.getByRole('link', { name: OPEN_STOP_LINK })).toBeVisible({ timeout: 60_000 });
-    // With no stop open the strip collapses to one line (the region and its heading render only for open stops).
-    await expect(page.getByText('Current stops: none open.', { exact: true })).toBeVisible();
+    // The closed stop is not among the current stops (other units of the plant may still have open stops).
+    await expect(page.getByRole('region', { name: 'Current stops' }).locator(`a[href="/events/${OPEN_STOP}"]`)).toHaveCount(0);
 
     await page.goto(`/events/${OPEN_STOP}`);
     await expect(page.getByText('Verified by').first()).toBeVisible({ timeout: 60_000 });
@@ -202,7 +202,7 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
 
     await signInReadOnly(page, 'admin');
     await page.goto('/connectivity?tab=quarantine&state=any');
-    await expect(page.getByRole('link', { name: /Unknown reason \/ impact code/ }).first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('link', { name: /Unknown reason \/ cost code/ }).first()).toBeVisible({ timeout: 60_000 });
     await page.goto(`/connectivity/quarantine/${UNIT_QUARANTINE}`);
     await expect(page.getByText('Resolved').first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText('Pelletizer1').first()).toBeVisible();
@@ -210,7 +210,7 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
     await expect(page.getByRole('link', { name: 'Pelletizer1' }).first()).toBeVisible({ timeout: 60_000 });
   });
 
-  test('admin: the subscribe job is connected to the downtime topic and reports every counter', async ({ page }) => {
+  test('admin: the subscribe job is on the downtime topic, reports every counter and is parked (legacy profile)', async ({ page }) => {
     const admin = await apiSession('admin');
     const jobs = await getJson<{ items: JobView[] }>(admin, `/v2/ingestion-jobs?connectionId=${CONNECTION}&limit=100`);
     const job = jobs.items.find((item) => item.scope.mode === 'subscribe' && item.state !== 'stopped');
@@ -224,7 +224,9 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
 
     await signInReadOnly(page, 'admin');
     await page.goto(`/connectivity/connections/${CONNECTION}`);
-    await expect(page.getByText('Connected').first()).toBeVisible({ timeout: 60_000 });
+    // P3 (3.2): HDPE's downtime connection is a legacy `feeds` profile, which the host parks while
+    // LEGACY_INTAKE_ENABLED is off; it reads Connected again once it moves to the gateway profile.
+    await expect(page.getByText('Parked: legacy profile switched off').first()).toBeVisible({ timeout: 60_000 });
   });
 
   test('manager: the 29 Oct accounting is unchanged at 240 / 208 / 32 / 0 and the period shows the stops cross-check', async ({ page }) => {
@@ -253,7 +255,7 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
   test('engineer: Stops & timeline over the 28 Oct production day lists the MQTT stop of 19:05', async ({ page }) => {
     await signInReadOnly(page, 'leila');
     await page.goto('/downtime/stops?from=2026-10-27T20:30:00.000Z&to=2026-10-28T20:30:00.000Z&window=dates');
-    await expect(page.getByRole('link', { name: OPEN_STOP_LINK }).first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('link', { name: 'Open stop on HDPE Extruder 1, starting 28 Oct 19:05' }).first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText('MQTT').first()).toBeVisible();
   });
 });

@@ -161,7 +161,6 @@ export const emailOf = (key: string): string => `${key}@${MAIL_DOMAIN}`;
 export const UNIT = {
   code: 'Extruder1',
   name: 'HDPE Extruder 1',
-  unitOfMeasure: 't',
   description:
     'Extruder production function; owns the production account (pellet output at the extruder outlet)',
 } as const;

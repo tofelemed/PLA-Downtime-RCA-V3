@@ -60,21 +60,23 @@ describe('write access for read-only roles', () => {
         endTime: at('07:00', '2026-10-05').toISOString(),
       });
 
-  it('lets a viewer read but refuses creates and edits with 403 READ_ONLY_ROLE', async () => {
+  // Event writes name their roles (EVENT_WRITERS, QA audit Q3, dd04dd24): RolesGuard refuses a viewer before
+  // WriteAccessGuard, so the code is FORBIDDEN_ROLE; write-access-coverage pins the 403 on every mutating route
+  it('lets a viewer read but refuses creates and edits with 403', async () => {
     const viewer = await userWith('viewer', 'viewer');
     await request(app.getHttpServer())
       .get('/api/v2/production-events')
       .set(bearer(viewer))
       .expect(200);
     const created = await createEvent(viewer).expect(403);
-    expect((created.body as ErrorBody).code).toBe('READ_ONLY_ROLE');
+    expect((created.body as ErrorBody).code).toBe('FORBIDDEN_ROLE');
     const patched = await request(app.getHttpServer())
       .patch(`/api/v2/production-events/${world.events.e1}`)
       .set(bearer(viewer))
       .set('If-Match', '"1"')
       .send({ description: 'x' })
       .expect(403);
-    expect((patched.body as ErrorBody).code).toBe('READ_ONLY_ROLE');
+    expect((patched.body as ErrorBody).code).toBe('FORBIDDEN_ROLE');
   });
 
   it('still lets a viewer run a read-only preview', async () => {

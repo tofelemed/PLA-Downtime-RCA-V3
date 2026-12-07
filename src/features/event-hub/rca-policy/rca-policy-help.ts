@@ -37,7 +37,7 @@ const TRIGGER_RULES: HelpSection = {
 
 const VERSIONS: HelpSection = {
   heading: 'Plant and unit versions',
-  text: 'A unit without a version of its own follows the plant-wide version. Every change is a new version, in force from the moment it is saved.',
+  text: 'A unit without a version of its own follows the plant-wide version. Every change is a new version, in force once a second manager approves it.',
 };
 
 function criticalOf(policy: RcaPolicyVersion, money: boolean, digits?: DigitSystem): HelpSection {
@@ -89,7 +89,7 @@ export function newVersionHelp(unitScoped: boolean): CardHelpContent {
     eyebrow: EYEBROW,
     title: 'About a new version',
     sections: [
-      { heading: 'What saving does', text: 'The new version is in force from the moment you save, for new events and for events still running. Recommendations already made stay as they were. The previous version moves to the history.' },
+      { heading: 'What saving does', text: 'Saving sends the new version for approval: it is in force once a second manager approves it (a SuperAdmin may approve its own), for new events and for events still running. Recommendations already made stay as they were. The previous version then moves to the history.' },
       { heading: 'Scope', text: `${scope} A version for the whole plant needs a manager approver for the whole plant.` },
       { heading: 'What carries over', text: 'The consequence markers and the FMEA priority rules are not on this form; they carry over unchanged from the version in force.' },
       { heading: 'Fields', text: 'Each field says what it sets; empty switches an optional trigger off. A value out of range is marked, and saving waits until it is corrected.' },

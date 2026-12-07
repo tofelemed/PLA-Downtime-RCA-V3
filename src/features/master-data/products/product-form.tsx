@@ -5,7 +5,7 @@ import { FormActions } from '../components/form-actions';
 import { TextField } from '../components/text-field';
 import type { FieldErrors } from '../model/field-errors';
 import type { ProductDraft } from './product-form-model';
-import { AvailabilityPart, LegacyPart } from './product-form-parts';
+import { AvailabilityPart } from './product-form-parts';
 import { useOrganizationName } from './use-organization-name';
 
 export interface ProductFormProps {
@@ -18,8 +18,6 @@ export interface ProductFormProps {
   dirty?: boolean;
   isNew: boolean;
   readOnly: boolean;
-  /** an existing product's legacy standard cost, shown read-only (Ask 49.1) */
-  legacyStandardCost?: string | null;
 }
 
 /** For writers of a shared product, the visible line above the buttons (page 49 ruling 8, was an ⓘ). */
@@ -30,10 +28,10 @@ function SharedLine() {
 /**
  * The product's fields in titled parts (page 49 rulings 7, 10, 11): Identity (the plant first on create; an existing
  * product states its plant or organization once, in the band's badge and the header, UI review 49.2), an untitled
- * Description part, "Available to" on create only, and the folded read-only "Legacy values" on an existing product;
- * 40 px; Create / Save changes and Cancel at the foot.
+ * Description part and "Available to" on create only; 40 px; Create / Save changes and Cancel at the foot. The quantity
+ * unit lives on each production profile and costs in the valuation rates (6.4c), so the product has neither.
  */
-export function ProductForm({ draft, errors, onChange, onSave, saving, dirty, isNew, readOnly, legacyStandardCost }: ProductFormProps) {
+export function ProductForm({ draft, errors, onChange, onSave, saving, dirty, isNew, readOnly }: ProductFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSave();
@@ -45,7 +43,6 @@ export function ProductForm({ draft, errors, onChange, onSave, saving, dirty, is
         {isNew && <ActingPlantField editable={!readOnly} />}
         <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange({ name })} error={errors.name} required asText={readOnly} />
         <TextField id="code" label="Code" value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint="Unique across the organization's products." required asText={readOnly} />
-        <TextField id="uom" label="Unit of measure" value={draft.uom} onChange={(uom) => onChange({ uom })} placeholder="e.g. t" asText={readOnly} />
       </FormPart>
       <FormPart>
         <div className="sm:col-span-2">
@@ -53,7 +50,6 @@ export function ProductForm({ draft, errors, onChange, onSave, saving, dirty, is
         </div>
       </FormPart>
       {isNew && <AvailabilityPart value={draft.availability} onChange={(availability) => onChange({ availability })} error={errors.availability} />}
-      {!isNew && <LegacyPart standardCost={legacyStandardCost} />}
       {!readOnly && shared && !isNew && <SharedLine />}
       {!readOnly && <FormActions isNew={isNew} saving={saving} dirty={dirty} cancelTo="/master-data/products" />}
     </form>

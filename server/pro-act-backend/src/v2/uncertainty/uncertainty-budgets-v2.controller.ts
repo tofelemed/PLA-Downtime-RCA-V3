@@ -50,6 +50,7 @@ import {
   BUDGET_WRITERS,
   TOLERANCE_ADOPTERS,
 } from './uncertainty-roles';
+import { PROPOSED_VERSION_NOTE } from '../plant-policies/policy-version-facts';
 
 /**
  * Uncertainty budgets per measurement boundary (SME E4): meter, scale, inventory, conversion and timing
@@ -190,8 +191,10 @@ export class UncertaintyBudgetsV2Controller {
   @Roles(...TOLERANCE_ADOPTERS)
   @ApiOperation({
     summary:
-      'Make the budget’s expanded uncertainty the unit’s absolute reconciliation tolerance (new tolerance version, effective now)',
+      'Propose the budget’s expanded uncertainty as the unit’s absolute reconciliation tolerance (a tolerance version in force once a second person approves it)',
     description:
+      PROPOSED_VERSION_NOTE +
+      'Answers 200 with the proposed version (`policyId`, `state: proposed`). ' +
       'SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. ' +
       'Requires `Idempotency-Key`. Explicit decision, never automatic. 403 SEPARATION_OF_DUTIES for the budget’s author; ' +
       '422 BUDGET_NOT_IN_FORCE (not approved or not effective now), BUDGET_REVIEW_OVERDUE, INVALID_POLICY.',

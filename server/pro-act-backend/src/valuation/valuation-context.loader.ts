@@ -10,6 +10,10 @@ import {
   ValuationPolicySnapshot,
   ValuationRateSnapshot,
 } from '../domain/valuation/valuation.types';
+import {
+  parseValuationPolicy,
+  VALUATION_POLICY_V4_BODY,
+} from '../domain/valuation/valuation-policy';
 import { PolicyVersionRef } from '../periods/entities/actuals-run.entity';
 import { loadReworkInputs } from './rework-inputs.loader';
 import { resolveValuationPolicy, snapshotOf } from './valuation-policy.store';
@@ -102,7 +106,8 @@ function toDemand(row: DemandRow): DemandStatusSnapshot {
 
 export interface LoadedValuation {
   context: ValuationContext;
-  ref: PolicyVersionRef;
+  /** null when the plant has no valuation policy in force (nothing is valued, nothing is recorded) */
+  ref: PolicyVersionRef | null;
 }
 
 export interface ValuationPeriod {
@@ -123,7 +128,7 @@ export interface ValuationOwners {
 /**
  * Freezes what a run's valuation reads (plan 2.6): the `valuation_basis` version in force at the period
  * start, and — only when it is approved — the approved valuation rates of the slices' profiles and the
- * causes' impact codes and, for the economic view (v3), the approved demand statuses of the period's
+ * causes' cost codes and, for the economic view (v3), the approved demand statuses of the period's
  * products, the profiles' rework yields and the unit's approved rework lots with their recovery movements
  * and planning rates (2.8.0). No FX rates (2.9.0, owner decision 9: USD only, nothing is converted). The
  * context is stored on the run and hashed, so an approval changes the next run.
@@ -134,6 +139,11 @@ export async function loadValuationContext(
   owners: ValuationOwners,
 ): Promise<LoadedValuation> {
   const policy = await resolveValuationPolicy(manager, period, period.utcStart);
+  if (!policy) {
+    // no version in force (a read never seeds one, 6.3b): the version 4 template, unapproved, values nothing
+    // with the reason `policy_unapproved`, as the former first-use row did
+    return { context: contextOf(NO_POLICY, { rates: [] }), ref: null };
+  }
   const snapshot = snapshotOf(policy);
   const ref = {
     id: policy.id,
@@ -154,6 +164,12 @@ interface Inputs {
   reworkYields?: ReworkYieldSnapshot[];
   plannedRates?: PlannedRateSnapshot[];
 }
+
+const NO_POLICY = parseValuationPolicy(VALUATION_POLICY_V4_BODY, {
+  id: null,
+  version: null,
+  approved: false,
+});
 
 function contextOf(
   policy: ValuationPolicySnapshot,

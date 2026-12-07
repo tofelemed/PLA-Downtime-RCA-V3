@@ -22,7 +22,7 @@ export interface RuleGroup {
 }
 
 export interface RuleSetAction {
-  set: 'scheduleClass' | 'oeeComponent' | 'impactCodeId' | 'statusLabel';
+  set: 'scheduleClass' | 'oeeComponent' | 'impactCodeId';
   value: string;
 }
 

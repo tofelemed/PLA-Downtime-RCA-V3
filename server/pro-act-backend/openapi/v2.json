@@ -2269,21 +2269,6 @@
             "schema": {
               "type": "boolean"
             }
-          },
-          {
-            "name": "groupKind",
-            "required": false,
-            "in": "query",
-            "description": "failure groups only",
-            "schema": {
-              "enum": [
-                "class",
-                "problem",
-                "cause",
-                "remedy"
-              ],
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -2629,21 +2614,6 @@
             "schema": {
               "type": "boolean"
             }
-          },
-          {
-            "name": "groupKind",
-            "required": false,
-            "in": "query",
-            "description": "failure groups only",
-            "schema": {
-              "enum": [
-                "class",
-                "problem",
-                "cause",
-                "remedy"
-              ],
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -2658,7 +2628,7 @@
         ],
         "summary": "List codes of the caller tenant",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       },
       "post": {
@@ -2696,7 +2666,7 @@
         ],
         "summary": "Create a code (version 1)",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       }
     },
@@ -2725,7 +2695,7 @@
         ],
         "summary": "Get one code (ETag = current version); foreign ids are 404",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       },
       "put": {
@@ -2771,7 +2741,7 @@
         ],
         "summary": "Change a code: records the next version",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       }
     },
@@ -2801,7 +2771,7 @@
         ],
         "summary": "Version history of a code, oldest first",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       }
     },
@@ -2831,7 +2801,7 @@
         ],
         "summary": "What points at a code now (retire impact)",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       }
     },
@@ -2879,7 +2849,7 @@
         ],
         "summary": "Retire a code (end of validity; history and references stay)",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       }
     },
@@ -2988,21 +2958,6 @@
             "description": "Include retired and deactivated codes",
             "schema": {
               "type": "boolean"
-            }
-          },
-          {
-            "name": "groupKind",
-            "required": false,
-            "in": "query",
-            "description": "failure groups only",
-            "schema": {
-              "enum": [
-                "class",
-                "problem",
-                "cause",
-                "remedy"
-              ],
-              "type": "string"
             }
           }
         ],
@@ -3243,726 +3198,6 @@
         ]
       }
     },
-    "/api/v2/failure-code-groups": {
-      "get": {
-        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).",
-        "operationId": "FailureCodeGroupsV2Controller_list_v2",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "Opaque cursor returned as nextCursor by the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 500,
-              "default": 100,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field; prefix \"-\" for descending. Each resource allowlists its fields; id is always the tiebreak",
-            "schema": {
-              "default": "code",
-              "enum": [
-                "code",
-                "-code"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "required": false,
-            "in": "query",
-            "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "to",
-            "required": false,
-            "in": "query",
-            "description": "Window end, ISO 8601 (exclusive)",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "parentId",
-            "required": false,
-            "in": "query",
-            "description": "Direct children of this code",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "rootsOnly",
-            "required": false,
-            "in": "query",
-            "description": "Roots only",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "asOf",
-            "required": false,
-            "in": "query",
-            "description": "Codes valid at this instant (retired ones included)",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "usableAt",
-            "required": false,
-            "in": "query",
-            "description": "reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "includeRetired",
-            "required": false,
-            "in": "query",
-            "description": "Include retired and deactivated codes",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "groupKind",
-            "required": false,
-            "in": "query",
-            "description": "failure groups only",
-            "schema": {
-              "enum": [
-                "class",
-                "problem",
-                "cause",
-                "remedy"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "List codes of the caller tenant",
-        "tags": [
-          "v2 · Failure Code Groups"
-        ]
-      },
-      "post": {
-        "description": "Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). 409 CODE_EXISTS for a duplicate code in the tenant; 422 INVALID_REFERENCE for a parent outside the library/tenant or a retired parent; 422 FIELD_NOT_ALLOWED for fields of another library.",
-        "operationId": "FailureCodeGroupsV2Controller_create_v2",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CodeV2CreateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Create a code (version 1)",
-        "tags": [
-          "v2 · Failure Code Groups"
-        ]
-      }
-    },
-    "/api/v2/failure-code-groups/{id}": {
-      "get": {
-        "operationId": "FailureCodeGroupsV2Controller_get_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get one code (ETag = current version); foreign ids are 404",
-        "tags": [
-          "v2 · Failure Code Groups"
-        ]
-      },
-      "put": {
-        "description": "Requires `If-Match: \"<version>\"` (428/412) and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). A new parent re-paths the subtree; a parent inside the code's own subtree is 422 CODE_CYCLE. Retired codes are 409 CODE_RETIRED.",
-        "operationId": "FailureCodeGroupsV2Controller_change_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CodeV2ChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Change a code: records the next version",
-        "tags": [
-          "v2 · Failure Code Groups"
-        ]
-      }
-    },
-    "/api/v2/failure-code-groups/{id}/versions": {
-      "get": {
-        "description": "Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).",
-        "operationId": "FailureCodeGroupsV2Controller_versions_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Version history of a code, oldest first",
-        "tags": [
-          "v2 · Failure Code Groups"
-        ]
-      }
-    },
-    "/api/v2/failure-code-groups/{id}/references": {
-      "get": {
-        "description": "Active child codes, events coded with it and mapping rules naming it — the counts a retire answers with in 409 CODE_HAS_CHILDREN.",
-        "operationId": "FailureCodeGroupsV2Controller_references_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "What points at a code now (retire impact)",
-        "tags": [
-          "v2 · Failure Code Groups"
-        ]
-      }
-    },
-    "/api/v2/failure-code-groups/{id}/retire": {
-      "post": {
-        "description": "Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). 409 CODE_HAS_CHILDREN with `details.references` (activeChildren, events, mappingRules) while active child codes exist; 409 CODE_RETIRED when already retired.",
-        "operationId": "FailureCodeGroupsV2Controller_retire_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CodeV2RetireDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retire a code (end of validity; history and references stay)",
-        "tags": [
-          "v2 · Failure Code Groups"
-        ]
-      }
-    },
-    "/api/v2/loss-category-defs": {
-      "get": {
-        "description": "Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).",
-        "operationId": "LossCategoryDefsV2Controller_list_v2",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "Opaque cursor returned as nextCursor by the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 500,
-              "default": 100,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field; prefix \"-\" for descending. Each resource allowlists its fields; id is always the tiebreak",
-            "schema": {
-              "default": "code",
-              "enum": [
-                "code",
-                "-code"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "required": false,
-            "in": "query",
-            "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "to",
-            "required": false,
-            "in": "query",
-            "description": "Window end, ISO 8601 (exclusive)",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "parentId",
-            "required": false,
-            "in": "query",
-            "description": "Direct children of this code",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "rootsOnly",
-            "required": false,
-            "in": "query",
-            "description": "Roots only",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "asOf",
-            "required": false,
-            "in": "query",
-            "description": "Codes valid at this instant (retired ones included)",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "usableAt",
-            "required": false,
-            "in": "query",
-            "description": "reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "includeRetired",
-            "required": false,
-            "in": "query",
-            "description": "Include retired and deactivated codes",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "groupKind",
-            "required": false,
-            "in": "query",
-            "description": "failure groups only",
-            "schema": {
-              "enum": [
-                "class",
-                "problem",
-                "cause",
-                "remedy"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "List codes of the caller tenant",
-        "tags": [
-          "v2 · Loss Category Definitions"
-        ]
-      },
-      "post": {
-        "description": "Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). 409 CODE_EXISTS for a duplicate code in the tenant; 422 INVALID_REFERENCE for a parent outside the library/tenant or a retired parent; 422 FIELD_NOT_ALLOWED for fields of another library.",
-        "operationId": "LossCategoryDefsV2Controller_create_v2",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CodeV2CreateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Create a code (version 1)",
-        "tags": [
-          "v2 · Loss Category Definitions"
-        ]
-      }
-    },
-    "/api/v2/loss-category-defs/{id}": {
-      "get": {
-        "operationId": "LossCategoryDefsV2Controller_get_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get one code (ETag = current version); foreign ids are 404",
-        "tags": [
-          "v2 · Loss Category Definitions"
-        ]
-      },
-      "put": {
-        "description": "Requires `If-Match: \"<version>\"` (428/412) and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). A new parent re-paths the subtree; a parent inside the code's own subtree is 422 CODE_CYCLE. Retired codes are 409 CODE_RETIRED.",
-        "operationId": "LossCategoryDefsV2Controller_change_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CodeV2ChangeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Change a code: records the next version",
-        "tags": [
-          "v2 · Loss Category Definitions"
-        ]
-      }
-    },
-    "/api/v2/loss-category-defs/{id}/versions": {
-      "get": {
-        "description": "Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).",
-        "operationId": "LossCategoryDefsV2Controller_versions_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Version history of a code, oldest first",
-        "tags": [
-          "v2 · Loss Category Definitions"
-        ]
-      }
-    },
-    "/api/v2/loss-category-defs/{id}/references": {
-      "get": {
-        "description": "Active child codes, events coded with it and mapping rules naming it — the counts a retire answers with in 409 CODE_HAS_CHILDREN.",
-        "operationId": "LossCategoryDefsV2Controller_references_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "What points at a code now (retire impact)",
-        "tags": [
-          "v2 · Loss Category Definitions"
-        ]
-      }
-    },
-    "/api/v2/loss-category-defs/{id}/retire": {
-      "post": {
-        "description": "Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). 409 CODE_HAS_CHILDREN with `details.references` (activeChildren, events, mappingRules) while active child codes exist; 409 CODE_RETIRED when already retired.",
-        "operationId": "LossCategoryDefsV2Controller_retire_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CodeV2RetireDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retire a code (end of validity; history and references stay)",
-        "tags": [
-          "v2 · Loss Category Definitions"
-        ]
-      }
-    },
     "/api/v2/code-mapping-rules": {
       "get": {
         "description": "All versions by default; `asOf` keeps the version in force per (kind, source code). Each version names who saved it (`createdBy`) and whether it is the one in force now (`inForce`).",
@@ -4029,8 +3264,7 @@
               "enum": [
                 "reason_to_oee",
                 "reason_to_schedule_class",
-                "reason_to_impact",
-                "impact_to_valuation"
+                "reason_to_impact"
               ],
               "type": "string"
             }
@@ -7442,7 +6676,7 @@
         ]
       },
       "post": {
-        "description": "Requires `Idempotency-Key`. profileId xor impactCodeId, of the tenant (422 INVALID_REFERENCE); contribution_margin needs a profile, cost_per_hour an impact code (422 INVALID_OWNER); perUom is the profile quantity unit or \"h\" (422 UOM_MISMATCH).",
+        "description": "Requires `Idempotency-Key`. profileId xor impactCodeId, of the tenant (422 INVALID_REFERENCE); contribution_margin needs a profile, cost_per_hour a cost code (422 INVALID_OWNER); perUom is the profile quantity unit or \"h\" (422 UOM_MISMATCH).",
         "operationId": "ValuationRatesV2Controller_create_v2",
         "parameters": [
           {
@@ -9858,7 +9092,7 @@
     },
     "/api/v2/uncertainty-budgets/{id}/adopt-as-tolerance": {
       "post": {
-        "description": "SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. Explicit decision, never automatic. 403 SEPARATION_OF_DUTIES for the budget’s author; 422 BUDGET_NOT_IN_FORCE (not approved or not effective now), BUDGET_REVIEW_OVERDUE, INVALID_POLICY.",
+        "description": "Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Answers 200 with the proposed version (`policyId`, `state: proposed`). SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. Explicit decision, never automatic. 403 SEPARATION_OF_DUTIES for the budget’s author; 422 BUDGET_NOT_IN_FORCE (not approved or not effective now), BUDGET_REVIEW_OVERDUE, INVALID_POLICY.",
         "operationId": "UncertaintyBudgetsV2Controller_adopt_v2",
         "parameters": [
           {
@@ -9898,7 +9132,7 @@
             "bearer": []
           }
         ],
-        "summary": "Make the budget’s expanded uncertainty the unit’s absolute reconciliation tolerance (new tolerance version, effective now)",
+        "summary": "Propose the budget’s expanded uncertainty as the unit’s absolute reconciliation tolerance (a tolerance version in force once a second person approves it)",
         "tags": [
           "v2 · Reconciliation and approval"
         ]
@@ -11057,8 +10291,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "422": {
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -11353,8 +10587,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "422": {
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -11630,6 +10864,532 @@
         "summary": "Reject a draft version with a reason (another approver than the author); the version in force stays",
         "tags": [
           "v2 · Production periods"
+        ]
+      }
+    },
+    "/api/v2/policy-versions": {
+      "get": {
+        "operationId": "PolicyVersionsV2Controller_list_v2",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as nextCursor by the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort field; prefix \"-\" for descending. Each resource allowlists its fields; id is always the tiebreak",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Window end, ISO 8601 (exclusive)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "description": "The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules, RCA triggers or work reminders",
+            "schema": {
+              "enum": [
+                "month_close",
+                "reconciliation_sla",
+                "coverage_gate",
+                "reconciliation_tolerance",
+                "oee_policy",
+                "rca_policy",
+                "work_reminders"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "Versions of this unit only; absent = every scope the caller sees",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "proposed",
+                "approved",
+                "rejected"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Versions of one plant rule (drafts, approved, rejected), newest first; keyset on createdAt, id",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/policy-versions/current": {
+      "get": {
+        "description": "`inForce` is null while no version was ever approved. 422 PLANT_WIDE_POLICY for a unit of a plant-wide rule (month close, reconciliation deadlines); 422 INVALID_REFERENCE for a unit not of the plant.",
+        "operationId": "PolicyVersionsV2Controller_current_v2",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "description": "The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules, RCA triggers or work reminders",
+            "schema": {
+              "enum": [
+                "month_close",
+                "reconciliation_sla",
+                "coverage_gate",
+                "reconciliation_tolerance",
+                "oee_policy",
+                "rca_policy",
+                "work_reminders"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "A unit of the plant; absent = the plant-wide versions",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The approved version of a plant rule in force now for the plant or a unit (its own, else the plant’s), and the drafts prepared from it",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/policy-versions/{id}": {
+      "get": {
+        "operationId": "PolicyVersionsV2Controller_get_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One plant-rule version; foreign, out-of-scope or other-kind ids are 404",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/policy-versions/{id}/approve": {
+      "post": {
+        "description": "SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers, work reminders: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed. 403 SEPARATION_OF_DUTIES for the author of an uncertainty budget the tolerance draft cites, unless SuperAdmin (SME E4). 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods).",
+        "operationId": "PolicyVersionsV2Controller_approve_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentApproveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve a plant-rule draft: in force from now (or its commissioning backdate); the previous approved version of the scope ends there",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/policy-versions/{id}/reject": {
+      "post": {
+        "description": "SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers, work reminders: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed. ",
+        "operationId": "PolicyVersionsV2Controller_reject_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyVersionRejectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reject a plant-rule draft with a reason; the version in force stays and the draft never comes into force",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/month-close-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). The month calendar and weekend are Plant settings, not part of this rule (a weekendDays field is refused, 400).",
+        "operationId": "WorkflowPoliciesV2Controller_monthClose_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonthClosePolicyCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the plant’s month close: working-day deadlines, open-proposal block, certified days and materiality routing",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/reconciliation-sla-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval).",
+        "operationId": "WorkflowPoliciesV2Controller_reconciliationSla_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconciliationSlaPolicyCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the plant’s reconciliation deadlines: submit, approve and resubmit hours, escalation levels and rejection escalation",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/coverage-gate-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 422 INVALID_REFERENCE for a unit not of the plant; 403 FORBIDDEN_ROLE without a writer role on the unit.",
+        "operationId": "WorkflowPoliciesV2Controller_coverageGate_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverageGatePolicyCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the coverage gate of the plant, or of one unit (`unitId`): required measurement coverage and its estimate rules",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/work-reminder-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until a manager_approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless TenantAdmin or manager_approver; 403 TENANT_SCOPE_REQUIRED without a plant-wide grant; 422 INVALID_POLICY when an escalation does not come after its first reminder; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate). The reminder sweep skips a plant with no approved version.",
+        "operationId": "WorkReminderPoliciesV2Controller_workReminders_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkReminderPolicyCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the plant’s work reminders: due-soon lead and overdue escalation of RCA actions and tasks, uncoded-stop and long-stop hours",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/reconciliation-tolerance-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version of the plant, or of one unit (`unitId`): nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own, shown as `selfDecided`). 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_REFERENCE for a unit not of the plant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver (on the unit for a unit version). Reversible kinds and the uncertainty budgets are carried over; a mode other than `absolute` drops the tolerance’s budget, and `bridgeLimits.absolute: null` drops the bridge-limit budget.",
+        "operationId": "EnginePoliciesV2Controller_tolerance_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToleranceCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the tolerance and coding gates: tolerance mode and value, shift and day coding gates, bridge limits",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/oee-core-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version of the plant, or of one unit (`unitId`): nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own, shown as `selfDecided`). 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_REFERENCE for a unit not of the plant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 403 FORBIDDEN_ROLE unless manager_approver (on the unit for a unit version). Micro-stops, stop events, transition allowance and the ledger view are carried over from the version in force.",
+        "operationId": "EnginePoliciesV2Controller_oeeCore_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OeeCoreCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the OEE core rules: planned stops inside the schedule, derate component and overlap allocation",
+        "tags": [
+          "v2 · Plant rules"
         ]
       }
     },
@@ -12775,8 +12535,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "422": {
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -13574,7 +13334,7 @@
     },
     "/api/v2/reports/downtime": {
       "get": {
-        "description": "Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.",
+        "description": "Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.",
         "operationId": "KpiReportsV2Controller_downtime_v2",
         "parameters": [
           {
@@ -13748,7 +13508,7 @@
     },
     "/api/v2/reports/downtime-bundle": {
       "get": {
-        "description": "Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. Each views token is <groupBy>[:duration|frequency][:<scheduleClass>]; every view equals `/reports/downtime` with that groupBy, metric and scheduleClass (no reason drill: use `/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared.",
+        "description": "Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. Each views token is <groupBy>[:duration|frequency][:<scheduleClass>]; every view equals `/reports/downtime` with that groupBy, metric and scheduleClass (no reason drill: use `/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.",
         "operationId": "KpiReportsV2Controller_downtimeBundle_v2",
         "parameters": [
           {
@@ -14378,7 +14138,7 @@
         ]
       },
       "post": {
-        "description": "Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). USD only (owner decision 9): reportingCurrencies must be [\"USD\"] and the FX fields of versions 1–3 are refused by the request check (422 VALIDATION_FAILED); a body breaking the version 4 rule is 422 INVALID_POLICY. independentImpactCodeIds must be impact codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.",
+        "description": "Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). USD only (owner decision 9): reportingCurrencies must be [\"USD\"] and the FX fields of versions 1–3 are refused by the request check (422 VALIDATION_FAILED); a body breaking the version 4 rule is 422 INVALID_POLICY. independentImpactCodeIds must be cost codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.",
         "operationId": "ValuationPoliciesV2Controller_create_v2",
         "parameters": [
           {
@@ -14534,7 +14294,7 @@
             "name": "metric",
             "required": false,
             "in": "query",
-            "description": "margin = commercial opportunity (contribution margin), standard_cost = standard cost view, operational_cost = cost per hour of downtime, independent_components = margin + time cost of the impact codes the policy marks independent, economic_impact = lost contribution on unrecovered sales + incremental costs (SME V2 / V3). Views are never added to each other. Absent: the default view of the tenant's newest approved valuation policy (SME V8), margin when none is approved.",
+            "description": "margin = commercial opportunity (contribution margin), standard_cost = standard cost view, operational_cost = cost per hour of downtime, independent_components = margin + time cost of the cost codes the policy marks independent, economic_impact = lost contribution on unrecovered sales + incremental costs (SME V2 / V3). Views are never added to each other. Absent: the default view of the tenant's newest approved valuation policy (SME V8), margin when none is approved.",
             "schema": {
               "enum": [
                 "margin",
@@ -14677,11 +14437,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
-          },
           "422": {
-            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -15791,70 +15548,9 @@
         ]
       }
     },
-    "/api/v2/feature-flags": {
-      "get": {
-        "description": "Registry defaults (all off) overlaid with the tenant settings; readable by any tenant member.",
-        "operationId": "FeatureFlagsV2Controller_list_v2",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Every known flag with its value for the caller tenant",
-        "tags": [
-          "v2 · Feature flags"
-        ]
-      }
-    },
-    "/api/v2/feature-flags/{key}": {
-      "put": {
-        "description": "Idempotent set. Needs manager_approver and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); unknown keys are 404.",
-        "operationId": "FeatureFlagsV2Controller_set_v2",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FeatureFlagSetDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Switch one flag for the whole tenant",
-        "tags": [
-          "v2 · Feature flags"
-        ]
-      }
-    },
     "/api/v2/session/bootstrap": {
       "get": {
-        "description": "Branding, feature flags, unread notification count, sites (first 100), the acting plant and the plant directory (every organization and plant the caller may see). Each part is exactly the body of GET /v2/branding, /v2/feature-flags, /v2/notifications/unread-count, /v2/sites?limit=100, /v2/tenants/{acting tenant} and every page of /v2/organizations and /v2/tenants. Read only.",
+        "description": "Branding, unread notification count, sites (first 100), the acting plant and the plant directory (every organization and plant the caller may see). Each part is exactly the body of GET /v2/branding, /v2/notifications/unread-count, /v2/sites?limit=100, /v2/tenants/{acting tenant} and every page of /v2/organizations and /v2/tenants. Read only.",
         "operationId": "SessionBootstrapV2Controller_bootstrap_v2",
         "parameters": [],
         "responses": {
@@ -15953,9 +15649,7 @@
             "schema": {
               "enum": [
                 "coding_default",
-                "status_derivation",
-                "rca_trigger_hint",
-                "validation"
+                "rca_trigger_hint"
               ],
               "type": "string"
             }
@@ -19169,8 +18863,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "422": {
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -22293,8 +21987,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "422": {
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -22310,7 +22004,7 @@
     },
     "/api/v2/rca-policies": {
       "get": {
-        "description": "Keyset pages on the version number (limit 1–100, default 20).",
+        "description": "Keyset pages on the version number (limit 1–100, default 20). Lists proposed and rejected versions too (`state`).",
         "operationId": "RcaPoliciesV2Controller_list_v2",
         "parameters": [
           {
@@ -22360,7 +22054,7 @@
         ]
       },
       "post": {
-        "description": "Requires `Idempotency-Key`. Version n+1 of the scope (tenant-wide, or the unit override); options left out keep the values of the version in force; the previous open version of the same scope ends now. The tenant-wide policy needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); unitId must be a unit of the tenant and the caller’s scope (422 INVALID_REFERENCE); 422 INVALID_POLICY when the body breaks the rca_policy contract.",
+        "description": "Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Version n+1 of the scope (tenant-wide, or the unit override); options left out keep the values of the version in force; the previous open version of the same scope ends when the draft is approved. The tenant-wide policy needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); unitId must be a unit of the tenant and the caller’s scope (422 INVALID_REFERENCE); 422 INVALID_POLICY when the body breaks the rca_policy contract.",
         "operationId": "RcaPoliciesV2Controller_create_v2",
         "parameters": [
           {
@@ -22392,7 +22086,7 @@
             "bearer": []
           }
         ],
-        "summary": "Record a new approved RCA trigger policy version, effective now",
+        "summary": "Propose a new RCA trigger policy version; in force once a second manager approves it",
         "tags": [
           "v2 · RCA policies"
         ]
@@ -24614,8 +24308,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "422": {
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -24631,7 +24325,7 @@
     },
     "/api/v2/micro-stop-policies": {
       "post": {
-        "description": "Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); 422 INVALID_POLICY for a negative or non-numeric class threshold.",
+        "description": "Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); 422 INVALID_POLICY for a negative or non-numeric class threshold.",
         "operationId": "MicroStopPolicyV2Controller_create_v2",
         "parameters": [
           {
@@ -24663,7 +24357,7 @@
             "bearer": []
           }
         ],
-        "summary": "Record new micro-stop settings as an approved oee_policy version, effective now (or from a past effectiveFrom while commissioning)",
+        "summary": "Propose new micro-stop settings as an oee_policy version; in force once a second person approves it (or from a past effectiveFrom while commissioning)",
         "tags": [
           "v2 · Micro-stop policy"
         ]
@@ -24686,8 +24380,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "422": {
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -24703,7 +24397,7 @@
     },
     "/api/v2/transition-allowance-policies": {
       "post": {
-        "description": "Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force; periods already calculated keep the version they used. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED).",
+        "description": "Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Version n+1 of the scope; other oee_policy fields are kept from the version in force; periods already calculated keep the version they used. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED).",
         "operationId": "TransitionAllowanceV2Controller_create_v2",
         "parameters": [
           {
@@ -24735,7 +24429,7 @@
             "bearer": []
           }
         ],
-        "summary": "Record the transition-allowance option as an approved oee_policy version, effective now",
+        "summary": "Propose the transition-allowance option as an oee_policy version; in force once a second person approves it",
         "tags": [
           "v2 · Transition allowance policy"
         ]
@@ -25870,8 +25564,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "422": {
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -25887,7 +25581,7 @@
     },
     "/api/v2/stop-event-policies": {
       "post": {
-        "description": "Requires `Idempotency-Key`. Stated fields replace those in force; other oee_policy fields are kept. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). Already derived / merged / grouped stops keep their state; the new values apply from now on (a commissioning backdate makes the version the one in force from effectiveFrom for later resolution and recalculation; it does not re-derive stops by itself).",
+        "description": "Creates a proposed version (`state: proposed`, `approvedAt: null`) that is not in force; a second person approves it at `POST /v2/policy-versions/{id}/approve` (a SuperAdmin may approve its own draft, shown as `selfDecided`). Requires `Idempotency-Key`. Stated fields replace those in force; other oee_policy fields are kept. Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). Already derived / merged / grouped stops keep their state; the new values apply from approval on (a commissioning backdate makes the version the one in force from effectiveFrom for later resolution and recalculation; it does not re-derive stops by itself).",
         "operationId": "StopEventPolicyV2Controller_create_v2",
         "parameters": [
           {
@@ -25919,7 +25613,7 @@
             "bearer": []
           }
         ],
-        "summary": "Record new stop-event settings as an approved oee_policy version, effective now (or from a past effectiveFrom while commissioning)",
+        "summary": "Propose new stop-event settings as an oee_policy version; in force once a second person approves it (or from a past effectiveFrom while commissioning)",
         "tags": [
           "v2 · Stop events"
         ]
@@ -25981,11 +25675,8 @@
         "operationId": "MonthCloseV2Controller_current_v2",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": ""
-          },
           "422": {
-            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -26016,11 +25707,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
-          },
           "422": {
-            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -26313,8 +26001,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
+          "422": {
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -26451,11 +26139,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": ""
-          },
           "422": {
-            "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
           }
         },
         "security": [
@@ -26772,6 +26457,7 @@
     },
     "/api/v2/production-days/{unitId}/{localDate}": {
       "get": {
+        "description": "The daily coding gate reads the approved tolerance (`dayGate`) of the unit at the first period of the day. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.",
         "operationId": "ProductionDaysV2Controller_get_v2",
         "parameters": [
           {
@@ -26813,7 +26499,7 @@
     },
     "/api/v2/production-days/{unitId}/{localDate}/certify": {
       "post": {
-        "description": "SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 422 DAY_NOT_READY (details list the shifts not approved), 409 DAY_CERTIFIED, 422 CODING_INCOMPLETE when the SME D12 daily coding gate (`dayGate`, warn at 99 % by default) is set to block and fails, 403 SEPARATION_OF_DUTIES for a submitter of one of the shifts. A revise of a shift reopens the day.",
+        "description": "SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 422 DAY_NOT_READY (details list the shifts not approved), 409 DAY_CERTIFIED, 422 CODING_INCOMPLETE when the SME D12 daily coding gate (`dayGate` of the approved tolerance; warn at 99 % when the version names none) is set to block and fails, 403 SEPARATION_OF_DUTIES for a submitter of one of the shifts. A revise of a shift reopens the day. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.",
         "operationId": "ProductionDaysV2Controller_certify_v2",
         "parameters": [
           {
@@ -28766,18 +28452,7 @@
             "type": "object",
             "format": "uuid",
             "nullable": true,
-            "description": "reason: default impact code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
-          },
-          "costPerHour": {
-            "type": "string",
-            "nullable": true,
-            "example": "1250.5",
-            "description": "impact (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
-          },
-          "reportOrder": {
-            "type": "number",
-            "minimum": 0,
-            "description": "loss_category (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
+            "description": "reason: default cost code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
           },
           "code": {
             "type": "string",
@@ -28787,16 +28462,6 @@
           "name": {
             "type": "string",
             "maxLength": 255
-          },
-          "groupKind": {
-            "type": "string",
-            "enum": [
-              "class",
-              "problem",
-              "cause",
-              "remedy"
-            ],
-            "description": "failure (required there) (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
           },
           "effectiveFrom": {
             "type": "string",
@@ -28854,18 +28519,7 @@
             "type": "object",
             "format": "uuid",
             "nullable": true,
-            "description": "reason: default impact code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
-          },
-          "costPerHour": {
-            "type": "string",
-            "nullable": true,
-            "example": "1250.5",
-            "description": "impact (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
-          },
-          "reportOrder": {
-            "type": "number",
-            "minimum": 0,
-            "description": "loss_category (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
+            "description": "reason: default cost code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
           },
           "name": {
             "type": "string",
@@ -28891,23 +28545,22 @@
             "enum": [
               "reason_to_oee",
               "reason_to_schedule_class",
-              "reason_to_impact",
-              "impact_to_valuation"
+              "reason_to_impact"
             ]
           },
           "sourceCodeId": {
             "type": "string",
             "format": "uuid",
-            "description": "Reason code (reason_* kinds) or impact code (impact_to_valuation)"
+            "description": "Reason code"
           },
           "targetValue": {
             "type": "string",
-            "description": "OEE component (reason_to_oee), schedule class (reason_to_schedule_class) or decimal cost per hour (impact_to_valuation)"
+            "description": "OEE component (reason_to_oee) or schedule class (reason_to_schedule_class)"
           },
           "targetCodeId": {
             "type": "string",
             "format": "uuid",
-            "description": "Impact code (reason_to_impact)"
+            "description": "Cost code (reason_to_impact)"
           },
           "effectiveFrom": {
             "type": "string",
@@ -30335,7 +29988,7 @@
               "independent_streams"
             ],
             "default": "single_stream",
-            "description": "shared_capacity / independent_streams are used by plans only behind CONCURRENT_PRODUCTS (D14)"
+            "description": "shared_capacity / independent_streams: plan slices of the stream kinds shared / independent need the unit’s approved profile capacity model (D14)"
           },
           "productMixConstraints": {
             "type": "object",
@@ -30403,7 +30056,7 @@
               "independent_streams"
             ],
             "default": "single_stream",
-            "description": "shared_capacity / independent_streams are used by plans only behind CONCURRENT_PRODUCTS (D14)"
+            "description": "shared_capacity / independent_streams: plan slices of the stream kinds shared / independent need the unit’s approved profile capacity model (D14)"
           },
           "productMixConstraints": {
             "type": "object",
@@ -30754,7 +30407,7 @@
               "shared"
             ],
             "default": "sequential",
-            "description": "independent / shared need CONCURRENT_PRODUCTS (D14); all slices of a version share one kind"
+            "description": "independent / shared need the unit’s approved profile capacity model (independent_streams / shared_capacity) for every slice product, else 422 CONCURRENT_PRODUCTS_DISABLED; all slices of a version share one kind"
           }
         },
         "required": [
@@ -31609,12 +31262,6 @@
             "default": "feed",
             "description": "feed = required supply; alternate = can keep the downstream unit fed on its own"
           },
-          "yieldFactor": {
-            "type": "object",
-            "example": "0.98",
-            "nullable": true,
-            "description": "Downstream output per unit of feed (> 0), default 1"
-          },
           "bufferName": {
             "type": "object",
             "example": "Silo S-1",
@@ -31989,6 +31636,478 @@
             "maxLength": 2000
           }
         }
+      },
+      "PolicyVersionRejectDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "MaterialityDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Route the month to an extra reviewer when a threshold is reached"
+          },
+          "thresholds": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0
+            },
+            "example": {
+              "t": 50
+            },
+            "description": "Unit of measure → adjusted quantity at or above which the month needs the extra review"
+          },
+          "reviewerRoles": {
+            "minItems": 1,
+            "description": "Roles that may give the extra review",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "thresholds",
+          "reviewerRoles"
+        ]
+      },
+      "MonthClosePolicyCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "quantitiesCloseWorkingDay": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Quantities are closed by this working day after month end"
+          },
+          "financeSignOffWorkingDay": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Finance signs off by this working day after month end; not before the quantities close (422 INVALID_POLICY)"
+          },
+          "blockOnOpenProposals": {
+            "type": "boolean",
+            "description": "An open change proposal of the month blocks the close"
+          },
+          "requireCertifiedDays": {
+            "type": "boolean",
+            "description": "Every production day of every unit must be certified before the close"
+          },
+          "materiality": {
+            "$ref": "#/components/schemas/MaterialityDto"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "quantitiesCloseWorkingDay",
+          "financeSignOffWorkingDay",
+          "blockOnOpenProposals",
+          "requireCertifiedDays",
+          "materiality"
+        ]
+      },
+      "EscalationStepDto": {
+        "type": "object",
+        "properties": {
+          "afterHours": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "description": "Hours after the production day ends"
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The role told at this step"
+          }
+        },
+        "required": [
+          "afterHours",
+          "role"
+        ]
+      },
+      "ReconciliationSlaPolicyCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "submitWithinHours": {
+            "type": "number",
+            "description": "Submission due this many hours after the production day ends"
+          },
+          "approveWithinHours": {
+            "type": "number",
+            "description": "Approval due this many hours after the production day ends; not before submission (422 INVALID_POLICY)"
+          },
+          "resubmitWithinHours": {
+            "type": "number",
+            "description": "After a rejection the preparer resubmits within this many hours of it"
+          },
+          "escalations": {
+            "minItems": 1,
+            "maxItems": 5,
+            "description": "Escalation levels in ascending afterHours (else 422 INVALID_POLICY)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EscalationStepDto"
+            }
+          },
+          "rejectionEscalationCount": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The n-th rejection of the same revision escalates"
+          },
+          "rejectionEscalationRole": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The role told at that rejection"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "submitWithinHours",
+          "approveWithinHours",
+          "resubmitWithinHours",
+          "escalations",
+          "rejectionEscalationCount",
+          "rejectionEscalationRole"
+        ]
+      },
+      "CoverageGatePolicyCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "requiredCoverageRatio": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Share of the period the accepted measurement must cover"
+          },
+          "allowProportionalEstimate": {
+            "type": "boolean",
+            "description": "Below the ratio, estimate the uncovered part proportionally"
+          },
+          "countApprovedSubstitutionsAsAccepted": {
+            "type": "boolean",
+            "description": "Approved substitutions count as accepted measurement"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A unit’s own version; absent = the plant-wide version"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "requiredCoverageRatio",
+          "allowProportionalEstimate",
+          "countApprovedSubstitutionsAsAccepted"
+        ]
+      },
+      "WorkReminderPolicyCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "dueLeadDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365,
+            "description": "An RCA action or task is reminded as due this many days before its due date"
+          },
+          "overdueEscalateDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 365,
+            "description": "Overdue this many days → the case team lead or task assigner is told too"
+          },
+          "uncodedAgeHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8760,
+            "description": "An uncoded unplanned stop that ended this many hours ago is reminded to the unit’s operators and production engineers"
+          },
+          "uncodedEscalateHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8760,
+            "description": "The uncoded-stop reminder escalates after this many hours; after uncodedAgeHours (else 422 INVALID_POLICY)"
+          },
+          "longStopHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8760,
+            "description": "An open unplanned stop running this many hours is a long stop: production engineering and plant management of the unit are told"
+          },
+          "longStopEscalateHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 8760,
+            "description": "The long-stop reminder escalates after this many hours; after longStopHours (else 422 INVALID_POLICY)"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "dueLeadDays",
+          "overdueEscalateDays",
+          "uncodedAgeHours",
+          "uncodedEscalateHours",
+          "longStopHours",
+          "longStopEscalateHours"
+        ]
+      },
+      "GateDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "warn",
+              "block"
+            ],
+            "description": "`warn` shows the result; `block` refuses below the target"
+          },
+          "codedRatioTarget": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Share of stopped time that must be coded (0.95 = 95 %)"
+          }
+        },
+        "required": [
+          "mode",
+          "codedRatioTarget"
+        ]
+      },
+      "BridgeLimitsDto": {
+        "type": "object",
+        "properties": {
+          "absolute": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "A bridge line above this quantity (slice unit of measure) is over the limit; null = no limit. Clearing it drops the uncertainty budget that justified it"
+          },
+          "relative": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1,
+            "description": "A bridge line above this share of the slice plan target is over the limit; null = no limit"
+          },
+          "overLimit": {
+            "type": "string",
+            "enum": [
+              "second_review",
+              "refuse"
+            ],
+            "description": "Over the limit: a second independent reviewer before approval, or refused at save"
+          }
+        },
+        "required": [
+          "absolute",
+          "relative",
+          "overLimit"
+        ]
+      },
+      "ToleranceCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "zero",
+              "percent",
+              "absolute"
+            ],
+            "description": "How the approval tolerance is set; any mode but `absolute` drops the uncertainty budget that justified it"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "description": "`percent`: per cent of the slice plan target (0.5 = 0.5 %); `absolute`: quantity in the slice unit of measure; ignored for `zero`"
+          },
+          "epsilon": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "description": "Comparison precision, never a tolerance"
+          },
+          "allowUnaccountedClassification": {
+            "type": "boolean",
+            "description": "Unexplained loss may be classified as unaccounted at approval"
+          },
+          "unaccountedTargetOfShortfall": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Improvement target for unexplained loss as a share of the shortfall (reporting only); null = no target"
+          },
+          "submitGate": {
+            "description": "Shift submission coding gate",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GateDto"
+              }
+            ]
+          },
+          "dayGate": {
+            "description": "Day certification coding gate",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GateDto"
+              }
+            ]
+          },
+          "bridgeLimits": {
+            "$ref": "#/components/schemas/BridgeLimitsDto"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A unit’s own version; absent = the plant-wide version (422 INVALID_REFERENCE for a unit not of the plant)"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "mode",
+          "value",
+          "epsilon",
+          "allowUnaccountedClassification",
+          "unaccountedTargetOfShortfall",
+          "submitGate",
+          "dayGate",
+          "bridgeLimits"
+        ]
+      },
+      "OeeCoreCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "plannedStopsInsideScheduleReduceAvailability": {
+            "type": "boolean",
+            "description": "Planned stops inside the schedule reduce availability"
+          },
+          "derateComponent": {
+            "type": "string",
+            "enum": [
+              "performance",
+              "availability"
+            ],
+            "description": "The OEE component a rate derate counts against"
+          },
+          "overlapAllocation": {
+            "type": "string",
+            "enum": [
+              "equal_share",
+              "first_out"
+            ],
+            "description": "How overlapping stops share time"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A unit’s own version; absent = the plant-wide version (422 INVALID_REFERENCE for a unit not of the plant)"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "plannedStopsInsideScheduleReduceAvailability",
+          "derateComponent",
+          "overlapAllocation"
+        ]
       },
       "ExternalReportLineDto": {
         "type": "object",
@@ -32647,7 +32766,7 @@
                 "rework"
               ]
             },
-            "description": "SME V2: impact code id → scrap | downgrade | rework (impact codes of the tenant, 422 INVALID_REFERENCE)"
+            "description": "SME V2: cost code id → scrap | downgrade | rework (cost codes of the tenant, 422 INVALID_REFERENCE)"
           },
           "defaultQualityDisposition": {
             "type": "string",
@@ -32740,18 +32859,6 @@
           "format"
         ]
       },
-      "FeatureFlagSetDto": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "description": "New value of the flag for the whole tenant"
-          }
-        },
-        "required": [
-          "enabled"
-        ]
-      },
       "RuleV2ValidateDto": {
         "type": "object",
         "properties": {
@@ -32759,9 +32866,7 @@
             "type": "string",
             "enum": [
               "coding_default",
-              "status_derivation",
-              "rca_trigger_hint",
-              "validation"
+              "rca_trigger_hint"
             ]
           },
           "definition": {
@@ -32794,9 +32899,7 @@
             "type": "string",
             "enum": [
               "coding_default",
-              "status_derivation",
-              "rca_trigger_hint",
-              "validation"
+              "rca_trigger_hint"
             ]
           },
           "name": {
@@ -35667,22 +35770,6 @@
             "type": "object",
             "maxLength": 2000,
             "nullable": true
-          },
-          "unitOfMeasure": {
-            "type": "object",
-            "maxLength": 50,
-            "nullable": true,
-            "example": "t"
-          },
-          "capacity": {
-            "type": "object",
-            "nullable": true,
-            "description": "Legacy v1 capacity (decimal string, up to 4 decimals); not used by v2 calculations"
-          },
-          "idealCycleTimeSeconds": {
-            "type": "object",
-            "nullable": true,
-            "description": "Legacy v1 ideal cycle time, seconds per unit (decimal string); not used by v2 calculations"
           }
         },
         "required": [
@@ -35710,19 +35797,6 @@
           "description": {
             "type": "object",
             "maxLength": 2000,
-            "nullable": true
-          },
-          "unitOfMeasure": {
-            "type": "object",
-            "maxLength": 50,
-            "nullable": true
-          },
-          "capacity": {
-            "type": "object",
-            "nullable": true
-          },
-          "idealCycleTimeSeconds": {
-            "type": "object",
             "nullable": true
           }
         }
@@ -35863,21 +35937,10 @@
       "ProductV2CreateDto": {
         "type": "object",
         "properties": {
-          "uom": {
-            "type": "object",
-            "maxLength": 50,
-            "nullable": true,
-            "example": "t"
-          },
           "description": {
             "type": "object",
             "maxLength": 2000,
             "nullable": true
-          },
-          "legacyStandardCost": {
-            "type": "object",
-            "nullable": true,
-            "description": "Unconfirmed legacy cost (decimal string); not used by v2 calculations"
           },
           "code": {
             "type": "string",
@@ -35905,21 +35968,10 @@
       "ProductV2ChangeDto": {
         "type": "object",
         "properties": {
-          "uom": {
-            "type": "object",
-            "maxLength": 50,
-            "nullable": true,
-            "example": "t"
-          },
           "description": {
             "type": "object",
             "maxLength": 2000,
             "nullable": true
-          },
-          "legacyStandardCost": {
-            "type": "object",
-            "nullable": true,
-            "description": "Unconfirmed legacy cost (decimal string); not used by v2 calculations"
           },
           "code": {
             "type": "string",

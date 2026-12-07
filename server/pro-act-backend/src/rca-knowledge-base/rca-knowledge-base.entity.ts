@@ -122,7 +122,7 @@ export class RCAKnowledgeBase {
   @Column({ type: 'simple-json', nullable: true })
   symptoms?: string[];
 
-  @ApiProperty({ description: 'Impact codes', required: false, type: [String] })
+  @ApiProperty({ description: 'Cost codes', required: false, type: [String] })
   @Column({ name: 'impact_codes', type: 'simple-json', nullable: true })
   impactCodes?: string[];
 

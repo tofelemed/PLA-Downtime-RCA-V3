@@ -17,6 +17,9 @@ x-devdb-env: &devdb-env
   DB_PASSWORD: ${DEV_DB_PASSWORD:?Set DEV_DB_PASSWORD (DB_PASSWORD of server/pro-act-backend/.env)}
   JWT_SECRET: ${DEV_JWT_SECRET:?Set DEV_JWT_SECRET (JWT_SECRET of server/pro-act-backend/.env)}
   CREDENTIAL_ENCRYPTION_KEY: ${DEV_CREDENTIAL_ENCRYPTION_KEY:-}
+  # Dev stack only: the dev JWT_SECRET predates the P0 production check (32+ characters) and also
+  # encrypts the stored connection secrets, so it is kept and the containers run in development mode
+  NODE_ENV: development
 
 services:
   postgres:

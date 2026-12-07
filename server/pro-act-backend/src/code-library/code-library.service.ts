@@ -12,7 +12,7 @@ import {
 import { scopedQuery } from '../common/query/scoped-query';
 import { CursorCodec, invalidCursor } from '../v2/common/cursor-codec';
 import { listResponse, ListResponse } from '../v2/common/response';
-import { CodeLibraryKind, FailureGroupKind } from './code-library-kind';
+import { CodeLibraryKind } from './code-library-kind';
 import { CODE_LIBRARY_DESCRIPTORS, CodeRow } from './code-library.descriptors';
 import { codeReferences, CodeReferences } from './code-references';
 import { CodeVersion } from './code-version.entity';
@@ -28,7 +28,6 @@ export interface CodeListQuery {
   /** reason only (D-P7-5): codes usable for an event starting then */
   usableAt?: string;
   includeRetired?: boolean;
-  groupKind?: FailureGroupKind;
 }
 
 const VERSION_LIST_CAP = 500;
@@ -134,20 +133,14 @@ export class CodeLibraryService {
   }
 }
 
-/** Tree filters need a hierarchical library; `groupKind` exists on failure groups only (422 otherwise). */
+/** Tree filters need a hierarchical library; `usableAt` is for reason codes only (422 otherwise). */
 function assertQueryFits(library: CodeLibraryKind, query: CodeListQuery): void {
-  const { hierarchical } = CODE_LIBRARY_DESCRIPTORS[library];
-  const field =
-    !hierarchical && (query.parentId || query.rootsOnly)
-      ? query.parentId
-        ? 'parentId'
-        : 'rootsOnly'
-      : library !== 'failure' && query.groupKind
-        ? 'groupKind'
-        : library !== 'reason' && query.usableAt
-          ? 'usableAt'
-          : null;
-  if (field) throw fieldNotAllowed(library, field);
+  if (library !== 'reason' && query.usableAt) {
+    throw fieldNotAllowed(library, 'usableAt');
+  }
+  if (CODE_LIBRARY_DESCRIPTORS[library].hierarchical) return;
+  if (query.parentId) throw fieldNotAllowed(library, 'parentId');
+  if (query.rootsOnly) throw fieldNotAllowed(library, 'rootsOnly');
 }
 
 export function fieldNotAllowed(
@@ -170,9 +163,6 @@ function applyFilters(
     qb.andWhere('code.parentId = :parentId', { parentId: query.parentId });
   } else if (query.rootsOnly) {
     qb.andWhere('code.parentId IS NULL');
-  }
-  if (query.groupKind) {
-    qb.andWhere('code.groupKind = :groupKind', { groupKind: query.groupKind });
   }
   if (query.usableAt) {
     applyUsableAt(qb, query.usableAt);

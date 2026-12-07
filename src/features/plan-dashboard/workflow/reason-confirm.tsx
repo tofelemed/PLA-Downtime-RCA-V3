@@ -21,15 +21,28 @@ export interface ReasonConfirmProps {
   onConfirm: (reason: string) => Promise<unknown>;
   /** shown inside the dialog, e.g. the refusal of the last attempt */
   children?: ReactNode;
+  /** opt-in: the server's length limits of the trimmed reason (e.g. a plant-rule reject: 3–500) */
+  reasonLength?: { min: number; max: number };
+}
+
+/** Why the trimmed reason cannot be sent yet: empty, or outside the server's limits; null when it can. */
+function reasonProblem(trimmed: string, limits: ReasonConfirmProps['reasonLength']): string | null {
+  if (!trimmed) return 'Enter a reason.';
+  if (limits && trimmed.length < limits.min) return `Enter at least ${limits.min} characters.`;
+  if (limits && trimmed.length > limits.max) return `Use at most ${limits.max} characters (${trimmed.length} now).`;
+  return null;
 }
 
 /**
  * A workflow command that needs a reason: the reason is a required field of its confirmation dialog, focused on open.
  * The trigger has the default 40 px button size, level with the Approve beside it (UI review 57.7).
  */
-export function ReasonConfirm({ trigger, triggerTestId, triggerVariant = 'outline', disabled, describedBy, title, description, confirmLabel, destructive, onConfirm, children }: ReasonConfirmProps) {
+export function ReasonConfirm({ trigger, triggerTestId, triggerVariant = 'outline', disabled, describedBy, title, description, confirmLabel, destructive, onConfirm, children, reasonLength }: ReasonConfirmProps) {
   const [reason, setReason] = useState('');
   const id = useId();
+  const problem = reasonProblem(reason.trim(), reasonLength);
+  // shown once something was typed: an empty field is already marked required
+  const shownProblem = reason && problem ? problem : null;
   const field = useRef<HTMLTextAreaElement>(null);
   return (
     <ConfirmDialog
@@ -43,12 +56,17 @@ export function ReasonConfirm({ trigger, triggerTestId, triggerVariant = 'outlin
       description={description}
       confirmLabel={confirmLabel}
       destructive={destructive}
-      confirmDisabled={!reason.trim()}
+      confirmDisabled={problem !== null}
       onConfirm={() => onConfirm(reason.trim()).then(() => setReason(''))}
     >
       <div className="space-y-1">
         <Label htmlFor={id}>Reason<RequiredMarker /></Label>
-        <Textarea ref={field} id={id} rows={3} data-testid="wf-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <Textarea ref={field} id={id} rows={3} data-testid="wf-reason" value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={shownProblem ? true : undefined} aria-describedby={shownProblem ? `${id}-problem` : undefined} />
+        {shownProblem && (
+          <p id={`${id}-problem`} className="text-xs text-muted-foreground" data-testid="wf-reason-problem">
+            {shownProblem}
+          </p>
+        )}
       </div>
       {children}
     </ConfirmDialog>

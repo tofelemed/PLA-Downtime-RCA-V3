@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { changeBodyOf, LIBRARIES, type CodeForm } from '@/features/codes-admin/model/code-fields';
 import { EMPTY_FORM, toCreateBody, toPatchBody, type EventFormValues } from '@/features/event-hub/model/event-form';
 import { FAILURE_FIELDS } from '@/features/event-hub/model/failure-form';
 import { policyCreateBody, policyFormOf } from '@/features/finance/model/policy-form';
@@ -10,6 +11,7 @@ import { unitBodyOf } from '@/features/master-data/units/unit-form-model';
 import { adjustmentBody, emptyAdjustment } from '@/features/plan-dashboard/model/adjustment-form';
 import { dispositionBody, emptyDisposition } from '@/features/plan-dashboard/model/disposition-form';
 import { rotationChangeBody, rotationEditValuesOf } from '@/features/plans-profiles-calendars/model/rotation-form';
+import { initialPolicyForm, policyCreateBody as plantRuleBody, policyRejectBody } from '@/features/plant-policies/model/policy-form';
 import { emptyPlanForm, planChangeBody, planCreateBody, planNewVersionBody, type PlanFormValues } from '@/features/plans-profiles-calendars/model/plan-form';
 import { buildActionBody, EMPTY_ACTION_FORM } from '@/features/rca/model/action-form';
 import { buildCauseBody } from '@/features/rca/model/cause-form';
@@ -27,6 +29,7 @@ import { dictionaryListQuery } from './queries/failure-dictionary';
  */
 const TZ = 'Asia/Tehran';
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const codeForm: CodeForm = { name: 'Mechanical', description: 'd', category: 'Equipment', oeeComponent: 'availability', scheduleClass: 'unplanned', impactCodeId: ID(5) };
 const failure = Object.fromEntries(FAILURE_FIELDS.map((field) => [field, `${field} text`]));
 
 const downtime: EventFormValues = {
@@ -72,6 +75,24 @@ const period = { utcStart: '2026-10-18T04:30:00.000Z', utcEnd: '2026-10-18T16:30
 
 const rotation = { pattern: { anchorDate: '2026-11-01', cycle: ['Day', null] }, effectiveFrom: '2026-11-10', effectiveTo: '2026-11-20', started: false };
 const rotationEdit = { cycle: 'Day,Night,-', anchorDate: '2026-11-02', effectiveFrom: '2026-11-11', effectiveTo: '' };
+/** The six plant-rule drafts of Plant settings (6.1c, work reminders 6.6), from stored bodies with legacy keys, with a note, a backdate and a unit where the kind takes one. */
+function plantRuleCases() {
+  const backdate = { effectiveFrom: '2026-11-01T00:00:00.000Z', backdateReason: 'Commissioning' };
+  const rules = [
+    { kind: 'month_close', route: '/api/v2/month-close-policies', unit: null, base: { quantitiesCloseWorkingDay: 4, financeSignOffWorkingDay: 5, blockOnOpenProposals: true, requireCertifiedDays: true, materiality: { enabled: true, thresholds: { t: 50 }, reviewerRoles: ['production_accountant'] }, weekendDays: [4, 5] } },
+    { kind: 'reconciliation_sla', route: '/api/v2/reconciliation-sla-policies', unit: null, base: { submitWithinHours: 8, approveWithinHours: 24, resubmitWithinHours: 12, escalations: [{ afterHours: 48, role: 'production_accountant' }], rejectionEscalationCount: 3, rejectionEscalationRole: 'manager_approver' } },
+    { kind: 'coverage_gate', route: '/api/v2/coverage-gate-policies', unit: ID(1), base: { requiredCoverageRatio: 0.98, allowProportionalEstimate: true, countApprovedSubstitutionsAsAccepted: true } },
+    { kind: 'reconciliation_tolerance', route: '/api/v2/reconciliation-tolerance-policies', unit: ID(1), base: { mode: 'percent', value: 0.5, epsilon: 0.000001, allowUnaccountedClassification: true, unaccountedTargetOfShortfall: 0.02, submitGate: { mode: 'block', codedRatioTarget: 0.95 }, bridgeLimits: { absolute: 2.4, relative: 0.01, overLimit: 'refuse', uncertaintyBudgetId: ID(2) }, uncertaintyBudgetId: ID(3), reversibleKinds: ['availability'] } },
+    { kind: 'oee_policy', route: '/api/v2/oee-core-policies', unit: ID(1), base: { plannedStopsInsideScheduleReduceAvailability: true, derateComponent: 'availability', overlapAllocation: 'first_out', microStopSeconds: 60, defaultLedgerView: 'plan' } },
+    { kind: 'work_reminders', route: '/api/v2/work-reminder-policies', unit: null, base: { dueLeadDays: 1, overdueEscalateDays: 7, uncodedAgeHours: 4, uncodedEscalateHours: 24, longStopHours: 2, longStopEscalateHours: 8 } },
+  ] as const;
+  return rules.map(({ kind, route, unit, base }) => ({
+    name: `plant rule draft: ${kind}`,
+    route,
+    method: 'post' as const,
+    body: () => ({ ...plantRuleBody(kind, { ...initialPolicyForm(kind, base, unit), notes: 'HDPE rule' }), ...backdate }),
+  }));
+}
 
 const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put' | 'patch'; body: () => unknown }> = [
   { name: 'crew rotation change (every field, before the start)', route: '/api/v2/crew-rotations/{id}', method: 'patch', body: () => rotationChangeBody(rotation, rotationEdit) },
@@ -92,9 +113,12 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   },
   { name: 'asset create', route: '/api/v2/assets', method: 'post', body: () => assetBodyOf({ ...assetDraftOf(null, ID(1)), code: 'P-101', name: 'Pump', description: 'd', manufacturer: 'm', model: 'x', serialNumber: 's', location: 'l' }) },
   { name: 'asset change', route: '/api/v2/assets/{id}', method: 'patch', body: () => assetBodyOf({ ...assetDraftOf(null, ID(1)), code: 'P-101', name: 'Pump' }) },
-  { name: 'unit create', route: '/api/v2/units', method: 'post', body: () => unitBodyOf({ code: 'EXT1', name: 'Extruder 1', siteId: ID(6), description: 'd', unitOfMeasure: 't', capacity: '12.5', idealCycleTimeSeconds: '3' }) },
-  // page 49: the availability is chosen on Create (Ask 49.2) and the legacy standard cost is no longer sent (Ask 49.1)
-  { name: 'product create', route: '/api/v2/products', method: 'post', body: () => productCreateOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', uom: 't', description: 'd', availability: 'plant' }) },
+  // 6.5 (decision 23): a cost code carries no cost per hour; the reason code its defaults
+  { name: 'cost code change', route: '/api/v2/impact-codes/{id}', method: 'put', body: () => changeBodyOf(LIBRARIES['impact-codes'], codeForm) },
+  { name: 'reason code change', route: '/api/v2/reason-codes/{id}', method: 'put', body: () => changeBodyOf(LIBRARIES['reason-codes'], codeForm) },
+  { name: 'unit create', route: '/api/v2/units', method: 'post', body: () => unitBodyOf({ code: 'EXT1', name: 'Extruder 1', siteId: ID(6), description: 'd' }) },
+  // page 49: the availability is chosen on Create (Ask 49.2); 6.4c: no unit of measure or cost (profiles and valuation rates own them)
+  { name: 'product create', route: '/api/v2/products', method: 'post', body: () => productCreateOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', description: 'd', availability: 'plant' }) },
   { name: 'product change', route: '/api/v2/products/{id}', method: 'patch', body: () => productChangeOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE' }) },
   {
     name: 'RCA template (a stored tree read back with extra keys)',
@@ -150,6 +174,8 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
         { unitId: ID(1), uom: 't' },
       ),
   },
+  ...plantRuleCases(),
+  { name: 'plant rule reject', route: '/api/v2/policy-versions/{id}/reject', method: 'post', body: () => policyRejectBody('Wrong deadline') },
   { name: 'task of an RCA action', route: '/api/v2/tasks', method: 'post', body: () => actionTask({ id: ID(1), title: 'Case' }, { id: ID(2), title: 'Action', ownerId: ID(3), dueDate: '2026-10-30T00:00:00.000Z' }, ID(4)) },
 ];
 
