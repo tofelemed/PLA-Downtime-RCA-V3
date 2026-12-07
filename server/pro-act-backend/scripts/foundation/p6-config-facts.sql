@@ -1,4 +1,7 @@
 -- Task 6.0 (P6, lane D): read-only configuration facts, grouped by tenant code. SELECT only.
+-- PRE-6.5 ONLY: a historic record of the 6.0 data check. It reads tables and columns P6 drops (6.4a-6.7a:
+-- failure_code_groups, loss_category_defs, units.unit_of_measure, impact_codes cost columns, feature_flags),
+-- so it errors on a database migrated past 6.4b. Do not run it after the P6 migrations.
 -- The STOP conditions of Task 6.0 Step 7 read sections 1, 2 and 7 (see docs/foundation/08_PHASE_LOG.md, "P6 start (lane D)").
 -- Run read-only from server/pro-act-backend (the owner starts the container first):
 --   docker exec -e PGOPTIONS="-c default_transaction_read_only=on" -i proact-postgres psql -U postgres -d proact -v ON_ERROR_STOP=1 < scripts/foundation/p6-config-facts.sql > ../../docs/foundation/p6-config-facts.txt
