@@ -11662,6 +11662,86 @@
         ]
       }
     },
+    "/api/v2/reconciliation-tolerance-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version of the plant, or of one unit (`unitId`): nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own, shown as `selfDecided`). 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_REFERENCE for a unit not of the plant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver (on the unit for a unit version). Reversible kinds and the uncertainty budgets are carried over; a mode other than `absolute` drops the tolerance’s budget, and `bridgeLimits.absolute: null` drops the bridge-limit budget.",
+        "operationId": "EnginePoliciesV2Controller_tolerance_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToleranceCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the tolerance and coding gates: tolerance mode and value, shift and day coding gates, bridge limits",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/oee-core-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version of the plant, or of one unit (`unitId`): nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own, shown as `selfDecided`). 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_REFERENCE for a unit not of the plant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 403 FORBIDDEN_ROLE unless manager_approver (on the unit for a unit version). Micro-stops, stop events, transition allowance and the ledger view are carried over from the version in force.",
+        "operationId": "EnginePoliciesV2Controller_oeeCore_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OeeCoreCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the OEE core rules: planned stops inside the schedule, derate component and overlap allocation",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
     "/api/v2/external-production-reports": {
       "post": {
         "description": "Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED: a site document). Lines must name units and products of the tenant (422 INVALID_REFERENCE). Same id + revision with the same content → `outcome: duplicate`; with other content → 409 REPORT_REVISION_CONFLICT. A higher revision supersedes the current one (never summed) and is a correction candidate; a lower one is stored superseded (`stale`). Certified eligibility follows the approved status mapping of the record’s source system in force at import (SME R13, GET /v2/source-status-mappings; `sourceSystem` default `import`); the mapping version is kept on the record.",
@@ -32003,6 +32083,195 @@
           "requiredCoverageRatio",
           "allowProportionalEstimate",
           "countApprovedSubstitutionsAsAccepted"
+        ]
+      },
+      "GateDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "warn",
+              "block"
+            ],
+            "description": "`warn` shows the result; `block` refuses below the target"
+          },
+          "codedRatioTarget": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Share of stopped time that must be coded (0.95 = 95 %)"
+          }
+        },
+        "required": [
+          "mode",
+          "codedRatioTarget"
+        ]
+      },
+      "BridgeLimitsDto": {
+        "type": "object",
+        "properties": {
+          "absolute": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "description": "A bridge line above this quantity (slice unit of measure) is over the limit; null = no limit. Clearing it drops the uncertainty budget that justified it"
+          },
+          "relative": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1,
+            "description": "A bridge line above this share of the slice plan target is over the limit; null = no limit"
+          },
+          "overLimit": {
+            "type": "string",
+            "enum": [
+              "second_review",
+              "refuse"
+            ],
+            "description": "Over the limit: a second independent reviewer before approval, or refused at save"
+          }
+        },
+        "required": [
+          "absolute",
+          "relative",
+          "overLimit"
+        ]
+      },
+      "ToleranceCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "zero",
+              "percent",
+              "absolute"
+            ],
+            "description": "How the approval tolerance is set; any mode but `absolute` drops the uncertainty budget that justified it"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0,
+            "description": "`percent`: per cent of the slice plan target (0.5 = 0.5 %); `absolute`: quantity in the slice unit of measure; ignored for `zero`"
+          },
+          "epsilon": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "description": "Comparison precision, never a tolerance"
+          },
+          "allowUnaccountedClassification": {
+            "type": "boolean",
+            "description": "Unexplained loss may be classified as unaccounted at approval"
+          },
+          "unaccountedTargetOfShortfall": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Improvement target for unexplained loss as a share of the shortfall (reporting only); null = no target"
+          },
+          "submitGate": {
+            "description": "Shift submission coding gate",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GateDto"
+              }
+            ]
+          },
+          "dayGate": {
+            "description": "Day certification coding gate",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GateDto"
+              }
+            ]
+          },
+          "bridgeLimits": {
+            "$ref": "#/components/schemas/BridgeLimitsDto"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A unit’s own version; absent = the plant-wide version (422 INVALID_REFERENCE for a unit not of the plant)"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "mode",
+          "value",
+          "epsilon",
+          "allowUnaccountedClassification",
+          "unaccountedTargetOfShortfall",
+          "submitGate",
+          "dayGate",
+          "bridgeLimits"
+        ]
+      },
+      "OeeCoreCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "plannedStopsInsideScheduleReduceAvailability": {
+            "type": "boolean",
+            "description": "Planned stops inside the schedule reduce availability"
+          },
+          "derateComponent": {
+            "type": "string",
+            "enum": [
+              "performance",
+              "availability"
+            ],
+            "description": "The OEE component a rate derate counts against"
+          },
+          "overlapAllocation": {
+            "type": "string",
+            "enum": [
+              "equal_share",
+              "first_out"
+            ],
+            "description": "How overlapping stops share time"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A unit’s own version; absent = the plant-wide version (422 INVALID_REFERENCE for a unit not of the plant)"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "plannedStopsInsideScheduleReduceAvailability",
+          "derateComponent",
+          "overlapAllocation"
         ]
       },
       "ExternalReportLineDto": {

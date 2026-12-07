@@ -3367,6 +3367,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/reconciliation-tolerance-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the tolerance and coding gates: tolerance mode and value, shift and day coding gates, bridge limits
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version of the plant, or of one unit (`unitId`): nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own, shown as `selfDecided`). 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_REFERENCE for a unit not of the plant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver (on the unit for a unit version). Reversible kinds and the uncertainty budgets are carried over; a mode other than `absolute` drops the tolerance’s budget, and `bridgeLimits.absolute: null` drops the bridge-limit budget.
+         */
+        post: operations["EnginePoliciesV2Controller_tolerance_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/oee-core-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the OEE core rules: planned stops inside the schedule, derate component and overlap allocation
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version of the plant, or of one unit (`unitId`): nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own, shown as `selfDecided`). 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_REFERENCE for a unit not of the plant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 403 FORBIDDEN_ROLE unless manager_approver (on the unit for a unit version). Micro-stops, stop events, transition allowance and the ledger view are carried over from the version in force.
+         */
+        post: operations["EnginePoliciesV2Controller_oeeCore_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/external-production-reports": {
         parameters: {
             query?: never;
@@ -10365,6 +10405,88 @@ export interface components {
             /** @description Why this version (shown in the version history) */
             notes?: string;
         };
+        GateDto: {
+            /**
+             * @description `warn` shows the result; `block` refuses below the target
+             * @enum {string}
+             */
+            mode: "warn" | "block";
+            /** @description Share of stopped time that must be coded (0.95 = 95 %) */
+            codedRatioTarget: number;
+        };
+        BridgeLimitsDto: {
+            /** @description A bridge line above this quantity (slice unit of measure) is over the limit; null = no limit. Clearing it drops the uncertainty budget that justified it */
+            absolute: number | null;
+            /** @description A bridge line above this share of the slice plan target is over the limit; null = no limit */
+            relative: number | null;
+            /**
+             * @description Over the limit: a second independent reviewer before approval, or refused at save
+             * @enum {string}
+             */
+            overLimit: "second_review" | "refuse";
+        };
+        ToleranceCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /**
+             * @description How the approval tolerance is set; any mode but `absolute` drops the uncertainty budget that justified it
+             * @enum {string}
+             */
+            mode: "zero" | "percent" | "absolute";
+            /** @description `percent`: per cent of the slice plan target (0.5 = 0.5 %); `absolute`: quantity in the slice unit of measure; ignored for `zero` */
+            value: number;
+            /** @description Comparison precision, never a tolerance */
+            epsilon: number;
+            /** @description Unexplained loss may be classified as unaccounted at approval */
+            allowUnaccountedClassification: boolean;
+            /** @description Improvement target for unexplained loss as a share of the shortfall (reporting only); null = no target */
+            unaccountedTargetOfShortfall: number | null;
+            /** @description Shift submission coding gate */
+            submitGate: components["schemas"]["GateDto"];
+            /** @description Day certification coding gate */
+            dayGate: components["schemas"]["GateDto"];
+            bridgeLimits: components["schemas"]["BridgeLimitsDto"];
+            /**
+             * Format: uuid
+             * @description A unit’s own version; absent = the plant-wide version (422 INVALID_REFERENCE for a unit not of the plant)
+             */
+            unitId?: string;
+            /** @description Why this version (shown in the version history) */
+            notes?: string;
+        };
+        OeeCoreCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /** @description Planned stops inside the schedule reduce availability */
+            plannedStopsInsideScheduleReduceAvailability: boolean;
+            /**
+             * @description The OEE component a rate derate counts against
+             * @enum {string}
+             */
+            derateComponent: "performance" | "availability";
+            /**
+             * @description How overlapping stops share time
+             * @enum {string}
+             */
+            overlapAllocation: "equal_share" | "first_out";
+            /**
+             * Format: uuid
+             * @description A unit’s own version; absent = the plant-wide version (422 INVALID_REFERENCE for a unit not of the plant)
+             */
+            unitId?: string;
+            /** @description Why this version (shown in the version history) */
+            notes?: string;
+        };
         ExternalReportLineDto: {
             /** Format: uuid */
             unitId: string;
@@ -17339,6 +17461,52 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CoverageGatePolicyCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnginePoliciesV2Controller_tolerance_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToleranceCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    EnginePoliciesV2Controller_oeeCore_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OeeCoreCreateDto"];
             };
         };
         responses: {
