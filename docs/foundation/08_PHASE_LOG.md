@@ -872,3 +872,140 @@ Script `server/pro-act-backend/scripts/foundation/usd-only-facts.sql` (SELECT on
 
 - **In-review revisions that will need resubmission:** 3, all submitted 2026-11-15 (revision 1 of periods `840d8c42…`, `646a6475…`, `940b8f45…`); their submitted runs hold 14, 10 and 14 IRR line valuations.
 - **Pending `outbox` rows with `payload.subject = 'fx_rate'`:** 0 (Task 2.4a's no-op consumer has nothing queued on this database).
+
+## Phase 2 — exit (2.10, Part A)
+
+Task 2.10 of [the P2 plan](../superpowers/plans/2026-11-29-p2-usd-only.md), split by the controller (Docker off): **Part A** = the fix wave of the phase review, the checks that need no Docker (Step 1 without integration), the grep check (Step 2), merge preparation (Step 7) and the decisions entry. **Part B** (Docker + owner go) = integration, Steps 3–6.
+
+- **Date:** 2026-12-07. **Branch:** `fix/foundation-p2-usd` in `D:/HMI_Project_Usama/wt/proact-p2`; base of the exit `5e086a48`; fix wave `15f36fce`.
+- **Machine:** Jest and Vitest with `--maxWorkers=2` (owner: do not overburn the CPU); one run at a time.
+
+### Fix wave (`15f36fce`)
+
+Items 1–11 of the controller's list (`.superpowers/sdd/2026-11-29-p2-usd-only/p2-fix-wave.md`), no HTTP contract change:
+
+1. Ops loss breakdown (`loss-breakdown-cards.tsx`): with a USD total and a not-valued total, the value card shows both tables, the second headed "Not valued" (as Lost production). Test: `report-notes.test.tsx` asserts both tables and no IRR.
+2. `e2e/test-utils/finance-users.ts`: dead `plantOf` removed (`ensureFinanceUsers` is still used).
+3. FX wording in bad-actor help, finance refusal messages and three comments.
+4. No user-visible provisional exchange-rate badge or wording (`ValueFlags`, attributed values, approved impact, bad actors, cause report, portfolio, economic breakdown, help texts); `fxProvisional` stays on the wire (D-P2-2). `CURRENCY_UNMAPPED` reads "This value is not in USD" / "The value is not in USD, so it is not valued." Stored reasons `fx_rate_changed`, `fx_rate_missing`, `fx_rate_provisional`, `fx_average_not_representative` keep labels marked "(before USD only)" (D-P2-8). The dead `FINAL_RATE_EXISTS` / `PROVISIONAL_RATE_UNBOUNDED` messages are removed (no backend sends them). Tests flipped to assert absence.
+5. `docs/HANDOVER_SEED_AND_E2E.md`: FX part of "Valuation, FX and demand status", the F1 "FX rates" section and the USD→IRR seed line removed.
+6. FX comments in `train-catalog.ts`, `catalog-plants.ts`, `docs/HDPE_WORKFLOW_COVERAGE.md`.
+7. Notes below; e2e cases written (not run).
+8. Recorded in `plans/DECISIONS.md` (Phase 2 entry).
+9. `export-v2.dto.ts`, `report-export.dto.ts` descriptions say USD only; `openapi/v2.json` and `src/api/v2/schema.d.ts` regenerated (3 description lines each, no shape change).
+10. `rca-portfolio.service.ts`, `bad-actor-v2.service.ts`: default `REPORTING_CURRENCY`.
+11. Overlong comment lines rewrapped (`baseline-recalc-scope.ts`, `valuation-roles.ts`).
+
+### Notes carried into the exit (fix wave item 7)
+
+- **Queued export jobs across migration 2.6:** an `ops_report` export job queued before `UsdOnlyData` can print IRR-labelled cells under a USD cover (`export_jobs` is not rewritten). **Ruling: acceptable** — the label is honest and such jobs expire normally.
+- **Lost e2e coverage, replaced:** the revaluation-queued check (SME V7) and the `VERSION_OVERLAP` / supersede journey lived only in the deleted FX tests. `e2e/finance-valuation.spec.ts` now has a USD-only demand-status describe: approving on screen shows `revaluation-queued`; a later open-ended draft of the same product is refused with 409 `VERSION_OVERLAP` naming the first, and `supersede: true` closes the first at the draft's start (the response carries the queued revaluation). Written and typechecked, **not run** (Part B Step 5).
+- **J3 retry-safety** (`e2e/personas/reliability-rca-case.spec.ts`): the claimed total is asserted as the USD claim read from `GET /v2/rcas/{id}/outcome` before the attempt + 2,500 (a retry adds its actions to the same case). Not run.
+- **Owner list:** the production reference seed R040 / R050 and its manifest still insert `fx_rates` / IRR content → re-extract after the owner's go (TF-PREP-001). CLAUDE.md's "USD by default with a user option to switch to IRR" rule is superseded by owner decision 9 (owner edit of CLAUDE.md).
+
+### Step 1 — checks without Docker
+
+Backend (`server/pro-act-backend`):
+
+| # | Command | Result | Counts |
+|---|---|---|---|
+| P2-B1 | `npx eslint "{src,test,scripts}/**/*.ts"` | fail (already failing) | 452 problems: 298 errors, 154 warnings; the same 39 files with the same error count per file as the green start (B1) |
+| P2-B2 | `npx tsc --noEmit -p tsconfig.json` | pass | 0 errors |
+| P2-B3 | `npx jest src/domain/ --selectProjects unit --maxWorkers=2` | pass | 97 suites, 1356 tests |
+| P2-B4 | `npx jest src/v2/ --selectProjects unit --maxWorkers=2` | pass | 102 suites, 488 tests |
+| P2-B5 | `npx jest src/calendar/ src/close/ src/notifications/ src/periods/ --selectProjects unit --maxWorkers=2` | pass | 22 suites, 152 tests |
+| P2-B6 | `npx jest src/intake/ src/common/ src/rca-case/ src/exports/ src/auth/ src/integration/ --selectProjects unit --maxWorkers=2` | pass | 101 suites, 829 tests |
+| P2-B7 | `npx jest <every other src/ folder>/ --selectProjects unit --maxWorkers=2` (55 folders, trailing `/` so a folder never picks up its neighbours) | pass | 61 suites, 389 tests |
+| P2-B8 | `npx jest scripts/ --selectProjects unit --maxWorkers=2` | pass | 8 suites, 40 tests |
+| P2-B9 | `npx jest --selectProjects fixtures --maxWorkers=2` | pass | 34 suites, 468 tests |
+
+B3–B8 together: 391 unit suites, 3254 tests (green start 375 / 3176: Tasks 0.5a/0.5b and P2 added suites, P2 deleted `fx-rate-source.dto.spec.ts`). Fixtures 34 suites (green start 35: P2 deleted `valuation-provisional-fx.spec.ts`).
+
+Frontend (repo root, working directory `D:\HMI_Project_Usama\wt\proact-p2`):
+
+| # | Command | Result | Counts |
+|---|---|---|---|
+| P2-F1 | `npm run lint` | pass | 0 errors, 221 warnings (green start 222) |
+| P2-F2 | `npm run typecheck` | pass | 0 errors |
+| P2-F3 | `npx vitest run <folder>/ --maxWorkers=2`, one folder per run fail (green-start list only) | 782 files (5 failed), 5687 tests (17 failed) |
+
+| Folder | Files | Files failed | Tests | Tests failed | Result |
+|---|---|---|---|---|---|
+| `src/api` | 14 | 0 | 91 | 0 | pass |
+| `src/app` | 3 | 0 | 38 | 0 | pass |
+| `src/contexts` | 2 | 0 | 10 | 0 | pass |
+| `src/features/accounting-mode` | 1 | 0 | 4 | 0 | pass |
+| `src/features/admin` | 15 | 1 | 109 | 2 | **fail** (green-start list) |
+| `src/features/analysis-navigation` | 4 | 0 | 40 | 0 | pass |
+| `src/features/approvals` | 14 | 0 | 145 | 0 | pass |
+| `src/features/audit` | 7 | 0 | 45 | 0 | pass |
+| `src/features/auth` | 10 | 2 | 321 | 10 | **fail** (green-start list) |
+| `src/features/codes-admin` | 14 | 0 | 103 | 0 | pass |
+| `src/features/delegations` | 4 | 1 | 36 | 2 | **fail** (green-start list) |
+| `src/features/downtime-analysis` | 47 | 0 | 342 | 0 | pass |
+| `src/features/equipment-setup` | 7 | 0 | 50 | 0 | pass |
+| `src/features/event-hub-v1` | 1 | 0 | 1 | 0 | pass |
+| `src/features/event-hub` | 66 | 0 | 523 | 0 | pass |
+| `src/features/finance` | 8 | 0 | 46 | 0 | pass |
+| `src/features/integration-console` | 30 | 0 | 239 | 0 | pass |
+| `src/features/login` | 0 | 0 | 0 | 0 | no test file |
+| `src/features/master-data` | 62 | 0 | 415 | 0 | pass |
+| `src/features/measurement-uncertainty` | 7 | 0 | 50 | 0 | pass |
+| `src/features/month-close` | 21 | 0 | 196 | 0 | pass |
+| `src/features/notifications` | 2 | 0 | 10 | 0 | pass |
+| `src/features/ops-reports` | 16 | 0 | 62 | 0 | pass |
+| `src/features/permissions` | 1 | 0 | 4 | 0 | pass |
+| `src/features/pla-analytics` | 93 | 1 | 630 | 3 | **fail** (green-start list) |
+| `src/features/plan-dashboard` | 74 | 0 | 458 | 0 | pass |
+| `src/features/plans-profiles-calendars` | 39 | 0 | 258 | 0 | pass |
+| `src/features/plant-selector` | 3 | 0 | 11 | 0 | pass |
+| `src/features/policy-backdate` | 1 | 0 | 4 | 0 | pass |
+| `src/features/rca-knowledge` | 7 | 0 | 61 | 0 | pass |
+| `src/features/rca` | 83 | 0 | 642 | 0 | pass |
+| `src/features/settings` | 7 | 0 | 38 | 0 | pass |
+| `src/features/shell` | 12 | 0 | 70 | 0 | pass |
+| `src/features/tasks` | 7 | 0 | 57 | 0 | pass |
+| `src/features/users` | 8 | 0 | 55 | 0 | pass |
+| `src/features/ux-kit` | 75 | 0 | 449 | 0 | pass |
+| `src/features/v2-foundation` | 1 | 0 | 3 | 0 | pass |
+| `src/features/valuation-breakdown` | 1 | 0 | 8 | 0 | pass |
+| `src/lib` | 6 | 0 | 29 | 0 | pass |
+| `src/pages` | 1 | 0 | 2 | 0 | pass |
+| `src/realtime` | 2 | 0 | 10 | 0 | pass |
+| `src/services` | 2 | 0 | 10 | 0 | pass |
+| `src/styles` | 3 | 0 | 9 | 0 | pass |
+| `src/test` | 1 | 0 | 3 | 0 | pass |
+| **total (44 runs)** | 782 | 5 | 5687 | 17 | every failure is on the green-start list |
+
+**Failures (17), all on the green-start list (F4/F5):** `navigation-items.test.ts` 9 and `page-names.test.ts` 1 (fail every time), `page61-delegations.test.tsx` 2 (fail every time), `pla-analytics-model.test.ts` 3 (fail every time), `page62-admin-panel.test.tsx` 2 (super administrator: times out also alone; plant administrator: load-sensitive). **No failure beyond the green-start list; none caused by P2.**
+
+**Integration not run (Part B):** valuation, reconciliation, exports, rca, migrations groups, plus the files the task reports deferred (`usd-only-checks`, `usd-only-data`, `profiles-migration`, `valuation`, `rca-cases` at the default 300 s hook timeout after removing `SETUP_HOOK_MS`; `exports`, `rca-case-export`, `write-access-coverage`).
+
+### Step 2 — grep check
+
+`grep -rn "IRR\|fx-rates\|FxRate\|useDisplayCurrency" server/pro-act-backend/src src e2e --include=*.ts --include=*.tsx` → 201 lines in 73 files, all in the expected classes:
+
+- **Migrations** (6 files): `Valuation`, `ValuationPolicyV3`, `ProvisionalFxRates`, `LegacyRoleMirrorBackfill`, `UsdOnlyData`, `UsdOnlyCurrencyChecks`.
+- **Stored-history comments and readers** (25 lines in production code): comments saying a stored list or snapshot approved before USD only may hold IRR and is filtered (exports, PDF, RCA outcome / portfolio, reviewed valuation, reversal valuation, money format, approval changes panel, proposal values, `valuation.ts` type), and one refusal text of `valuation-policies.service.ts` ("an IRR-only body cannot be approved") describing a stored version.
+- **Tests:** legacy IRR fixtures fed to USD-only readers, absence assertions (no IRR, no FX tab, no `fx-rates` testid), the hygiene scans themselves, and the audit label of past `FxRates` records (`audit-record-links.test.ts`).
+- `src/api/v2/schema.d.ts` has no hit for these words. No `fx-rates` route, `FxRate` class or `useDisplayCurrency` remains outside migrations and tests.
+
+### Step 7 — merge preparation
+
+P1 has **not** merged into `fix/foundation` (tip `9b6a150a`, Task 1.7; 25 commits since the merge base `6734965f`). `git diff --stat $(git merge-base HEAD fix/foundation) fix/foundation`: 376 files changed, 20 321 insertions, 2 144 deletions. Files both sides changed (16):
+
+`docs/foundation/08_PHASE_LOG.md`, `e2e/test-utils/finance-world.ts`, `server/pro-act-backend/openapi/v2.json`, `server/pro-act-backend/scripts/marun-train/train-catalog.ts`, `server/pro-act-backend/src/exports/export-presentation.ts`, `src/v2/exports/export-v2.dto.ts`, `src/v2/openapi-v2.spec.ts`, `src/v2/rca/rca-actions-v2.dto.ts`, `src/v2/reports/loss-value-components.spec.ts`, `src/v2/reports/rca-portfolio-v2.dto.ts`, `src/v2/v2.module.ts`, `src/v2/valuation/valuation-v2.dto.ts`, `test/integration/bad-actor-report.int-spec.ts`, `test/integration/exports.int-spec.ts`, `src/api/v2/schema.d.ts`, `src/features/equipment-setup/setup-steps.ts`.
+
+The plan's merge list also names `route-guard-inventory.spec.ts`, `payload-contract.test.ts`, `invalidation.ts`, `bad-actor-page.tsx`, `server-role-sets.test.ts`: not yet changed on `fix/foundation` (P1 1.8a / 1.8b not landed) — re-run the intersection at merge time.
+
+- **Regeneration rule:** `openapi/v2.json` and `src/api/v2/schema.d.ts` are never hand-merged: take either side, then run `npm run openapi:v2:update` (backend) and `npm run api:types` (root) and commit both.
+- **`valuation-v2.dto.ts` rule:** P2's deletion of the FX classes wins; P1's instant decorators on every remaining class are kept. Today P1 changes only `ValuationPolicyCreateDto.effectiveFrom` (`@Matches(INSTANT…)` → `@IsInstant()`, `format: 'date-time'`, import of `INSTANT` / `INSTANT_MESSAGE` dropped): take P1's lines there; P2's file uses `INSTANT` nowhere else.
+- **Phase 8 list — shared helpers:** `test/support/dto-validation.ts` exists on `fix/foundation` (P1 1.2, `6960283d`), `src/test/source-scan.ts` does not (P1 1.8a). P1 has not merged here, so the local `rejectedFields` of `src/v2/usd-only-dto.spec.ts` and the local `offenders` of `src/features/ux-kit/format/usd-only-hygiene.test.ts` stay; switching them stays on the Phase 8 list.
+- **Owner:** CLAUDE.md's IRR display rule is superseded by owner decision 9 (owner edit).
+
+### Steps 3–6 — Part B — pending Docker + owner go
+
+- **Step 3** baseline restore, recalculation, compare, and `scripts/foundation/usd-values.sql` (created, SELECT only, not run) before / after on `proact_baseline`: Part B — pending Docker + owner go.
+- **Step 4** explain every diff: Part B — pending Docker + owner go.
+- **Step 5** e2e (`finance-valuation`, `manager-4-finance-flags`, `masterdata-4-finance-refusals`, `reliability-rca-case`): Part B — pending Docker + owner go.
+- **Step 6** role check on screen: Part B — pending Docker + owner go.

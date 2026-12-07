@@ -1953,3 +1953,26 @@ The owner answered the 30 questions of `docs/foundation/05_DECISIONS_NEEDED.md` 
 - **Supersedes the 2026-10-28 rule "OT never re-codes a stop".** A later, higher gateway revision may replace coding the source itself set (reason code, reason split, schedule class) while no person has coded, recoded, split or verified the event since; it goes through the normal coding path as the connector and is kept in the coding history.
 - **Coding a person entered is never overwritten.** If anyone has coded, edited, split or verified the event, a differing source reason raises the review item `source_reason_changed`, as before.
 - Follows the payload contract (`docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md` §4.3); built in Phase 3 (task 3.4).
+
+## 2026-11-29 — Phase 2 USD only: plan decisions D-P2-1…D-P2-10 (owner may override)
+
+Plan decisions taken while building owner decision 9 (USD only) and F3 on branch `fix/foundation-p2-usd` (plan `docs/superpowers/plans/2026-11-29-p2-usd-only.md`, recorded at the phase exit, Task 2.10). None changes an owner decision; the owner may override any of them.
+
+| # | Decision |
+|---|---|
+| D-P2-1 | **Arrays stay.** Responses keep `amounts[]`, `currencies[]`, per-currency totals and `currency` fields, each with one USD entry: the valuation tables key on `currency` and approved snapshots / reviewed content are hashed per-currency arrays. |
+| D-P2-2 | **FX-derived fields frozen until Phase 8.** `fxRateIds` = `[]`, `fxMissingLines` = 0, `fxProvisional` / `provisional` = false, `native`, `nativeAmount`, reviewed-content `fxPolicy` = `'none'` stay in responses, stored shapes and columns; Phase 8 drops them in one contract migration `DropFxColumns`. The frontend never renders them (no "provisional exchange rate" badge or wording). |
+| D-P2-3 | **Policy content is rewritten, not deleted.** `valuation_basis` bodies lose `currency` (except the `XXX` placeholder), the FX keys and IRR (`reportingCurrencies` → `["USD"]`); `rca_policy` bodies with a non-USD cost limit get `costThreshold: null, costCurrency: null` (cost trigger off until finance sets a USD limit). |
+| D-P2-4 | **IRR valuation rates are deleted, not converted.** A line priced only in IRR becomes `rate_missing` on its next recalculation; HDPE-TRAIN rates are already USD, so its USD values do not change (checked with `scripts/foundation/usd-values.sql` before / after, Task 2.10 Part B). |
+| D-P2-5 | **Request currency fields are narrowed, not removed.** `reportingCurrencies` must be `["USD"]`; every `currency` / `claimedCurrency` / `costCurrency` param is `enum: ['USD']`, omitted = USD; FX-only request fields are removed (400 when sent). |
+| D-P2-6 | **Evidence JSON is not rewritten; readers filter.** Line valuations, run valuation contexts, approval snapshots (hash-protected), outbox payloads, audit details and rendered export files keep IRR history; the server reads them through the USD-only readers and the frontend shows USD entries only. `period_change_proposals.before/after` (not protected) is filtered by the migration. |
+| D-P2-7 | **Order differs from the 04 numbering.** The CHECKs run after the delete; 04 row 2.4 is split into 2.4a (FX API) and 2.4b (engine); FX screens go with their backend contract; 04 row 2.8 keeps the display-currency removal. |
+| D-P2-8 | A component priced in another currency (impossible after the CHECKs) is unvalued with reason `currency_not_usd`; the historic reasons `fx_rate_missing`, `fx_rate_provisional`, `fx_average_not_representative` and the proposal / stale reason `fx_rate_changed` keep frontend labels, marked "(before USD only)", for stored history. |
+| D-P2-9 | **Refusal codes.** A non-USD currency is 400 at the DTO; a service answers 422 only for what a DTO cannot see (`INVALID_POLICY`, `CURRENCY_NOT_REPORTED`). |
+| D-P2-10 | **`fx_rates` is dropped in the release that stops reading it** (owner F3). Deviates from `src/database/MIGRATIONS.md` rule 2; deploy note: the old API and worker stop before the migration runs (compose recreate). |
+
+**Also recorded at the phase exit (P2 fix wave item 8):**
+
+- "New version from this" starts from the stored policy body as stored (the source version is never rewritten); the form does not read the IRR or FX keys of versions 1–3, so what is saved follows the version 4 USD-only rules.
+- `claimsInOtherCurrencies` (RCA portfolio) stays in the response, frozen at 0: claims are USD only and stored IRR claims are left out (D-P2-2, dropped in Phase 8).
+- A component left unvalued with `currency_not_usd` keeps the line status `'valued'` (the line itself was priced); the case is unreachable after the currency CHECKs, so no new status is added for it.
