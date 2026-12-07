@@ -381,4 +381,12 @@ describe('code libraries (plan 1.3)', () => {
       expect(json<ErrorBody>(wrong).code).toBe('FIELD_NOT_ALLOWED');
     });
   });
+
+  it('GET /v2/loss-category-defs and /v2/failure-code-groups are 404; reason codes still list (6.4b, C07)', async () => {
+    const get = (path: string) =>
+      http().get(`/api/v2/${path}`).set(bearer(admin));
+    await get('loss-category-defs').expect(404);
+    await get('failure-code-groups').expect(404);
+    await get('reason-codes').expect(200);
+  });
 });

@@ -6,15 +6,11 @@ import {
 import { ImpactCode } from '../impact-code/impact-code.entity';
 import { OEECode } from '../oee-code/oee-code.entity';
 import { ReasonCode } from '../reason-code/reason-code.entity';
-import { CodeLibraryKind, FailureGroupKind } from './code-library-kind';
-import { FailureCodeGroup } from './failure-code-group.entity';
-import { LossCategoryDef } from './loss-category-def.entity';
+import { CodeLibraryKind } from './code-library-kind';
 
 /** Library-specific fields a v2 write may carry (each library allows a subset). */
 export interface CodeExtras {
   category?: string | null;
-  groupKind?: FailureGroupKind;
-  reportOrder?: number;
   defaultOeeComponent?: OeeComponent | null;
   defaultScheduleClass?: ScheduleClass | null;
   defaultImpactCodeId?: string | null;
@@ -74,19 +70,5 @@ export const CODE_LIBRARY_DESCRIPTORS: Readonly<
     hierarchical: false,
     extraFields: ['category'],
     eventColumn: 'oee_code_id',
-  },
-  failure: {
-    kind: 'failure',
-    entity: FailureCodeGroup,
-    hierarchical: true,
-    extraFields: ['groupKind'],
-    eventColumn: null,
-  },
-  loss_category: {
-    kind: 'loss_category',
-    entity: LossCategoryDef,
-    hierarchical: true,
-    extraFields: ['reportOrder'],
-    eventColumn: null,
   },
 };

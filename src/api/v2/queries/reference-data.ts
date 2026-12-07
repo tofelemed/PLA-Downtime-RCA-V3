@@ -11,12 +11,7 @@ import { STALE_TIME } from './stale-times';
 import { useV2InfiniteList } from './use-v2-list';
 import { useV2TenantId } from './use-v2-tenant';
 
-export type CodeLibrary =
-  | 'reason-codes'
-  | 'impact-codes'
-  | 'oee-codes'
-  | 'failure-code-groups'
-  | 'loss-category-defs';
+export type CodeLibrary = 'reason-codes' | 'impact-codes' | 'oee-codes';
 
 export type CodeLibraryFilters = Omit<QueryOf<'/api/v2/reason-codes', 'get'>, 'cursor'>;
 

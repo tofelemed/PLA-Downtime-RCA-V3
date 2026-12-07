@@ -168,9 +168,6 @@ export class LossLine extends TenantOwnedEntity {
   @Column({ name: 'failure_codes', type: 'jsonb', nullable: true })
   failureCodes: Record<string, unknown> | null;
 
-  @Column({ name: 'loss_category_def_id', type: 'uuid', nullable: true })
-  lossCategoryDefId: string | null;
-
   @Column({
     name: 'source',
     type: 'enum',

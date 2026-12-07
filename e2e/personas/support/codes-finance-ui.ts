@@ -7,7 +7,7 @@ import { findRule } from '../../test-utils/codes-world';
  * (`/master-data/codes-rules/:library/:id`), per rule (`/master-data/codes-rules/rules/:id`), per FX rate (`/finance/fx/:id`)
  * and per policy version (`/finance/policies/:id`); destructive and approving actions ask first.
  */
-export type Library = 'reason-codes' | 'impact-codes' | 'oee-codes' | 'failure-code-groups' | 'loss-category-defs';
+export type Library = 'reason-codes' | 'impact-codes' | 'oee-codes';
 
 export const adminRefusal = (page: Page) => page.getByTestId('admin-refusal');
 

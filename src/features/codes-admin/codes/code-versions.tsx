@@ -3,7 +3,7 @@ import { useCodeList, useCodeVersions } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { InForceBadge } from '@/features/ux-kit/in-force-badge';
-import { FAILURE_GROUP_KIND_LABELS, labelOf } from '@/features/ux-kit/labels';
+import { labelOf } from '@/features/ux-kit/labels';
 import { OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels/event-labels';
 import { useUserNames } from '@/features/ux-kit/labels/use-user-names';
 import { Section } from '@/features/ux-kit/page-layout';
@@ -31,7 +31,6 @@ function useValueText(library: CodeLibraryPath) {
     if (key === 'defaults.impactCodeId') return impacts.items.find((entry) => entry.id === text)?.code ?? 'Another impact code';
     if (key === 'defaults.oeeComponent') return labelOf(OEE_COMPONENT_LABELS, text);
     if (key === 'defaults.scheduleClass') return labelOf(SCHEDULE_CLASS_LABELS, text);
-    if (key === 'groupKind') return labelOf(FAILURE_GROUP_KIND_LABELS, text);
     if (typeof value === 'boolean') return value ? 'Yes' : 'No';
     return text;
   };

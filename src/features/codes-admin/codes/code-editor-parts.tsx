@@ -1,6 +1,5 @@
 import { useCodeList } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
-import { Input } from '@/components/ui/input';
 import { Field } from '@/features/integration-console/components/field';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -53,17 +52,6 @@ export function ValuationPart({ code, form, onCost }: { code: CodeDetailView; fo
       <div className="flex items-end pb-2">
         <ValuationLink impactCodeId={code.id} costPerHour={code.costPerHour ?? null} />
       </div>
-    </FormPart>
-  );
-}
-
-/** Order in reports of a loss category. */
-export function ReportsPart({ form, set }: PartProps) {
-  return (
-    <FormPart title="Reports" testId="code-part-reports">
-      <Field id="code-order" label="Order in reports">
-        <Input id="code-order" type="number" min={0} value={form.reportOrder} onChange={(event) => set('reportOrder')(event.target.value)} />
-      </Field>
     </FormPart>
   );
 }

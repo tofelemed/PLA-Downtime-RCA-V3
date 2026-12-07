@@ -1,20 +1,11 @@
 import type { CodeView } from './flags';
 
 /** Libraries of the code management screen (plan 3.8) and their v2 paths. */
-export type CodeLibraryPath =
-  | 'reason-codes'
-  | 'impact-codes'
-  | 'oee-codes'
-  | 'failure-code-groups'
-  | 'loss-category-defs';
-
-export type FailureGroupKind = 'class' | 'problem' | 'cause' | 'remedy';
+export type CodeLibraryPath = 'reason-codes' | 'impact-codes' | 'oee-codes';
 
 /** `CodeV2View` with the library-specific fields (backend `src/code-library/code-view.ts`). */
 export interface CodeDetailView extends CodeView {
   category?: string | null;
-  groupKind?: FailureGroupKind;
-  reportOrder?: number;
   defaults?: {
     oeeComponent: string | null;
     scheduleClass: string | null;

@@ -13,7 +13,6 @@ import type {
   CodeMappingRuleView,
   CodeReferencesView,
   CodeVersionView,
-  FailureGroupKind,
 } from '../types/codes-admin';
 import { sameTenantQuery } from './placeholder';
 import { v2Keys } from './query-keys';
@@ -30,7 +29,6 @@ export type CodeMappingRuleBody = BodyOf<'/api/v2/code-mapping-rules', 'post'>;
 
 export interface CodeListFilters {
   includeRetired?: boolean;
-  groupKind?: FailureGroupKind;
 }
 
 /** Safety stop of `fetchAllPages`: 40 pages of 500 = 20,000 rows, far above any code library. */

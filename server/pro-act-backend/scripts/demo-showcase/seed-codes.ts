@@ -1,13 +1,10 @@
 /**
  * Code libraries of the showcase through the v2 code routes, authored by a master-data admin: impact
- * codes, OEE codes, the reason tree with its defaults, failure codes and loss categories. Codes are found
+ * codes, OEE codes and the reason tree with its defaults. Codes are found
  * by code (also retired ones) and kept; the mapping rules and declarative rules follow in `seed-rules.ts`.
  */
 import {
-  FAILURE_CODES,
-  FailureNode,
   IMPACT_CODES,
-  LOSS_CATEGORIES,
   OEE_CODES,
   REASON_TREE,
   SimpleCode,
@@ -21,12 +18,7 @@ interface CodeRow {
   code: string;
 }
 
-type Library =
-  | 'reason-codes'
-  | 'impact-codes'
-  | 'oee-codes'
-  | 'failure-code-groups'
-  | 'loss-category-defs';
+type Library = 'reason-codes' | 'impact-codes' | 'oee-codes';
 
 const EFFECTIVE_FROM = `${MASTER_DATA_FROM}T00:00:00.000Z`;
 
@@ -69,14 +61,12 @@ async function seedSimple(
   ctx: ShowcaseContext,
   library: Library,
   codes: readonly SimpleCode[],
-  extra: (code: SimpleCode) => Record<string, unknown> = () => ({}),
 ): Promise<Map<string, string>> {
   const known = await existingCodes(ctx.as('authors', 0), library);
   for (const code of codes) {
     const body: Record<string, unknown> & { code: string } = {
       code: code.code,
       name: code.name,
-      ...extra(code),
     };
     if (code.description) body.description = code.description;
     await ensureCode(ctx, library, known, body);
@@ -112,35 +102,9 @@ async function seedReasonTree(ctx: ShowcaseContext): Promise<void> {
   }
 }
 
-async function seedFailureNodes(
-  ctx: ShowcaseContext,
-  known: Map<string, string>,
-  nodes: readonly FailureNode[],
-  parentId: string | null,
-): Promise<void> {
-  for (const node of nodes) {
-    const body: Record<string, unknown> & { code: string } = {
-      code: node.code,
-      name: node.name,
-      groupKind: node.kind,
-    };
-    if (parentId) body.parentId = parentId;
-    const id = await ensureCode(ctx, 'failure-code-groups', known, body);
-    await seedFailureNodes(ctx, known, node.children, id || null);
-  }
-}
-
 export async function seedCodeLibraries(ctx: ShowcaseContext): Promise<void> {
   const impacts = await seedSimple(ctx, 'impact-codes', IMPACT_CODES);
   impacts.forEach((id, code) => ctx.ids.impacts.set(code, id));
   await seedSimple(ctx, 'oee-codes', OEE_CODES);
   await seedReasonTree(ctx);
-  const failures = await existingCodes(
-    ctx.as('authors', 0),
-    'failure-code-groups',
-  );
-  await seedFailureNodes(ctx, failures, FAILURE_CODES, null);
-  await seedSimple(ctx, 'loss-category-defs', LOSS_CATEGORIES, (code) => ({
-    reportOrder: LOSS_CATEGORIES.indexOf(code) + 1,
-  }));
 }

@@ -1,5 +1,3 @@
-import { FAILURE_GROUP_KINDS, FailureGroupKind } from './code-library-kind';
-
 /** Separator of the materialised path (ids from the root, spec §14.2 `path`). */
 export const PATH_SEPARATOR = '/';
 
@@ -32,14 +30,4 @@ export function placement(
  */
 export function wouldCycle(nodeId: string, parent: TreeNode): boolean {
   return pathOf(parent).split(PATH_SEPARATOR).includes(nodeId);
-}
-
-/** Failure groups: a child sits exactly one level below its parent (class → problem → cause → remedy). */
-export function isValidFailureParent(
-  child: FailureGroupKind,
-  parent: FailureGroupKind | null,
-): boolean {
-  const childLevel = FAILURE_GROUP_KINDS.indexOf(child);
-  if (parent === null) return childLevel === 0;
-  return FAILURE_GROUP_KINDS.indexOf(parent) === childLevel - 1;
 }

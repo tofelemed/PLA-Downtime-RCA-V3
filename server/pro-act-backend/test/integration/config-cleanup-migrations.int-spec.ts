@@ -25,6 +25,14 @@ describe('P6 config cleanup migrations', () => {
     return rows.length > 0;
   }
 
+  async function tableExists(table: string): Promise<boolean> {
+    const rows = await query(
+      `SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = $1`,
+      [table],
+    );
+    return rows.length > 0;
+  }
+
   async function constraintExists(
     table: string,
     name: string,
@@ -99,5 +107,39 @@ describe('P6 config cleanup migrations', () => {
     await harness.runMigrations();
     expect(await rowCount('rules', ruleId)).toBe(0);
     expect(await columnExists('plant_flow_routes', 'yield_factor')).toBe(false);
+  });
+
+  it('DropLossCategoryAndFailureGroups: down recreates both tables, their FKs and loss_lines.loss_category_def_id', async () => {
+    const state = async () => [
+      await tableExists('loss_category_defs'),
+      await tableExists('failure_code_groups'),
+      await columnExists('loss_lines', 'loss_category_def_id'),
+    ];
+    expect(await state()).toEqual([false, false, false]);
+    expect(await enumValues('code_library_kind')).not.toEqual(
+      expect.arrayContaining(['loss_category']),
+    );
+    await revertThrough(
+      harness,
+      'DropLossCategoryAndFailureGroups1795300200000',
+    );
+    expect(await state()).toEqual([true, true, true]);
+    expect(
+      await constraintExists(
+        'loss_category_defs',
+        'FK_4e8e4ce35034eb1201676740eeb',
+      ),
+    ).toBe(true);
+    expect(
+      await constraintExists(
+        'failure_code_groups',
+        'FK_2a89de98b2b8da866bdeb4ae537',
+      ),
+    ).toBe(true);
+    expect(await enumValues('code_library_kind')).toEqual(
+      expect.arrayContaining(['loss_category', 'failure']),
+    );
+    await harness.runMigrations();
+    expect(await state()).toEqual([false, false, false]);
   });
 });

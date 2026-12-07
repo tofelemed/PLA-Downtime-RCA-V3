@@ -11,7 +11,7 @@ import { FormPart } from '@/features/ux-kit/form-part';
 import { useCodesSaveFeedback } from '../hooks/use-codes-save-feedback';
 import { changeBodyOf, type CodeForm, formOf, LIBRARIES } from '../model/code-fields';
 import { libraryListPath } from '../model/codes-save-result';
-import { DefaultsPart, PositionPart, ReportsPart, ValuationPart, type PartProps } from './code-editor-parts';
+import { DefaultsPart, PositionPart, ValuationPart, type PartProps } from './code-editor-parts';
 import { CodeRetireAction } from './code-retire-action';
 
 export interface CodeEditorProps {
@@ -79,7 +79,6 @@ export function CodeEditor({ library, code }: CodeEditorProps) {
       {spec.fields.includes('costPerHour') && canViewMoney && (
         <ValuationPart code={code} form={form} onCost={(value) => setForm((current) => ({ ...current, costPerHour: value }))} />
       )}
-      {spec.fields.includes('reportOrder') && <ReportsPart form={form} set={set} />}
       <PositionPart library={library} code={code} />
       <EditorFoot library={library} code={code} onSave={save} saveDisabled={change.isPending || form.name.trim() === ''} />
     </div>

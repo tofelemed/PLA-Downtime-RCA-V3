@@ -69,7 +69,7 @@ function PlantRecordsOverview() {
             <Link className="underline" to="/master-data/hierarchy">Plant hierarchy</Link> — organization, plants, units and assets as a tree.
           </li>
           <li>
-            <Link className="underline" to="/master-data/codes-rules">Codes & rules</Link> — reason, impact and OEE codes, loss categories and rules.
+            <Link className="underline" to="/master-data/codes-rules">Codes & rules</Link> — reason, impact and OEE codes and rules.
           </li>
         </ul>
       </Section>

@@ -69,6 +69,11 @@ describe('who opens a step (UI review 43.1): a master-data step follows its page
     expect(relatedOf('reliability_engineer', 'codes')).toEqual(['Failure dictionary']);
   });
 
+  it('the codes step no longer asks for loss categories (6.4b, C07): the library is gone', () => {
+    expect(setupStep('codes').action).not.toMatch(/loss categor/i);
+    expect(setupStep('codes').action).toContain('reason codes');
+  });
+
   it('a related link outside master data keeps the step\'s own gate; one the reader cannot open is left out', () => {
     expect(relatedOf('SuperAdmin', 'plant')).toEqual(['Plant settings']);
     expect(relatedOf('SuperAdmin', 'unit')).toEqual(['Create production unit']);

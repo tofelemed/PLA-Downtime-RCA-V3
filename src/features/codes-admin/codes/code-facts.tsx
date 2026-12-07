@@ -72,7 +72,6 @@ function ValuationFacts({ code }: { code: CodeDetailView }) {
 /** A code's parts as text for users who cannot change it (a reader, or a retired code); no Move control (defect 1). */
 export function CodeFacts({ library, code }: { library: CodeLibraryPath; code: CodeDetailView }) {
   const { canViewMoney } = useCapabilities();
-  const { number } = useNumberFormat();
   const spec = LIBRARIES[library];
   const codeFacts: Fact[] = [{ label: 'Name', value: code.name }, { label: 'Description', value: orNotSet(code.description) }];
   if (spec.fields.includes('category')) codeFacts.push({ label: 'Category', value: orNotSet(code.category) });
@@ -82,7 +81,6 @@ export function CodeFacts({ library, code }: { library: CodeLibraryPath; code: C
       <FactsPart title="Code" facts={codeFacts} testId="code-part-code" />
       {spec.fields.includes('defaults') && <DefaultFacts code={code} />}
       {spec.fields.includes('costPerHour') && canViewMoney && <ValuationFacts code={code} />}
-      {spec.fields.includes('reportOrder') && <FactsPart title="Reports" facts={[{ label: 'Order in reports', value: number(code.reportOrder ?? 0) }]} testId="code-part-reports" />}
       {spec.hierarchical && <PositionFacts library={library} code={code} />}
     </div>
   );

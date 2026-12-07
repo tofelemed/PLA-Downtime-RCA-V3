@@ -1,4 +1,4 @@
-import type { CodeLibraryPath, CodeMappingRuleKind, FailureGroupKind } from '@/api/v2/types/codes-admin';
+import type { CodeLibraryPath, CodeMappingRuleKind } from '@/api/v2/types/codes-admin';
 import type { RcaLinkType } from '@/api/v2/types/rca';
 import type { RuleKind, RuleOperator, RuleState } from '@/api/v2/types/rules';
 
@@ -7,15 +7,6 @@ export const CODE_LIBRARY_LABELS: Readonly<Record<CodeLibraryPath, string>> = {
   'reason-codes': 'Reason codes',
   'impact-codes': 'Impact codes',
   'oee-codes': 'OEE codes',
-  'failure-code-groups': 'Failure code groups',
-  'loss-category-defs': 'Loss categories',
-};
-
-export const FAILURE_GROUP_KIND_LABELS: Readonly<Record<FailureGroupKind, string>> = {
-  class: 'Failure class',
-  problem: 'Problem',
-  cause: 'Cause',
-  remedy: 'Remedy',
 };
 
 export const CODE_MAPPING_RULE_KIND_LABELS: Readonly<Record<CodeMappingRuleKind, string>> = {

@@ -28,8 +28,6 @@ const OTHER_LIBRARIES: HelpSection = {
   terms: [
     { term: 'Impact codes', text: 'The cost per hour is used only where no approved valuation rate exists.' },
     { term: 'OEE codes', text: 'A flat list of OEE loss codes.' },
-    { term: 'Failure code groups', text: "Failure class → problem → cause → remedy. A stop's failure detail uses the Failure dictionary, not these groups." },
-    { term: 'Loss categories', text: 'Their order in reports.' },
   ],
 };
 
