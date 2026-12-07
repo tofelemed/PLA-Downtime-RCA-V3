@@ -1120,7 +1120,18 @@ Integration specs written in Part A and not yet run:
 - The seven broker files fail with the same counts as the P3-start "no broker" table: `mqtt-adapter-auth` 8, `mqtt-persist-before-ack-spike` 4, `mqtt-subscriber-e2e` 6, `-lifecycle` 5, `-burst` 2, `-redelivery` 3 and `-recovery` 3, 31 tests in all. Every one is `ECONNREFUSED`, and there is the same `MqttSubscriberWorld.stop` teardown dereference.
 - `mqtt-gateway-subscriber` (P3 3.3a) also needs the broker: 2 tests fail with `ECONNREFUSED` on 1884, plus the same teardown dereference. It was not in the P3-start table because the file is new in P3. It cannot be classified without a broker.
 
-**After the fixes:** every failure left is one already there or environmental: 1 + 2 + 31 + 2 = 36 tests.
+**After the fixes, without a broker:** every failure left was one already there or environmental: 1 + 2 + 31 + 2 = 36 tests.
+
+**Broker follow-up:**
+- **Broker:** broker specs run against the dev broker `proact-mqtt-1` (the Compose `mqtt` service; host ports 1884, 1885, 8885 and 8884; the repository `mosquitto.conf`, passwd, acl and certs), on the owner's instruction.
+  - The throwaway `proact-mqtt-test` was used briefly and then stopped by the coordinator. All nine files were re-run, each alone, after `proact-mqtt-1` was healthy.
+  - No broker container was started, stopped or created by this lane.
+- **Teardown fix:** `MqttSubscriberWorld.stop` ends only a connected publisher and always closes the app and harness (`f2f37340`).
+- **Results:** `mqtt-adapter` (17), `mqtt-adapter-auth` (8), `mqtt-persist-before-ack-spike` (4), `mqtt-subscriber-e2e` (6), `-lifecycle` (5), `-burst` (2), `-redelivery` (3), `-recovery` (3) and `mqtt-gateway-subscriber` (2): 50 of 50 pass.
+  - The two `mqtt-adapter` green-start broker tests pass with the dev broker.
+- **Left failing:** only `write-access-coverage` (1, green-start list).
+
+**Ruling (coordinator, concern 1):** a CANCELLED stop is retracted and keeps its last `end_time`; the content of the cancel message is not applied. The handler and the `mqtt-gateway-ordering` spec stay as they are.
 
 **Per file** (time = wall clock of the single-file command):
 
@@ -1141,7 +1152,7 @@ Integration specs written in Part A and not yet run:
 | `mqtt-gateway-measurement` | pass 5 passed, 5 total | 19s | — |  |
 | `mqtt-gateway-ordering` | FAIL 1 failed, 5 passed, 6 total | 22s | pass 6 passed, 6 total (39s) | P3 spec: CANCELLED end_time; fixed d1c8dcd8 |
 | `mqtt-gateway-status` | pass 5 passed, 5 total | 20s | — |  |
-| `mqtt-gateway-subscriber` | FAIL 2 failed, 2 total | 25s | — | environment: no broker (ECONNREFUSED 1884) + MqttSubscriberWorld.stop teardown |
+| `mqtt-gateway-subscriber` | FAIL 2 failed, 2 total | 25s | pass 2 passed, 2 total (21s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
 | `mqtt-feed-monitor` | FAIL 3 failed, 2 passed, 5 total | 23s | pass 5 passed, 5 total (33s) | P3 spec: connection B alerts counted; aged-out case; fixed d1c8dcd8 |
 | `raw-retention` | FAIL 1 failed, 2 passed, 3 total | 27s | pass 3 passed, 3 total (22s) | P3 spec: conflict resolved by revision 3; fixed d1c8dcd8 |
 | `data-retention` | FAIL 1 failed, 5 passed, 6 total | 15s | pass 6 passed, 6 total (9s) | P3 spec: no raw partition to drop; fixed d1c8dcd8 |
@@ -1177,11 +1188,11 @@ Integration specs written in Part A and not yet run:
 | `route-guard-coverage` | pass 4 passed, 4 total | 16s | — |  |
 | `write-access-coverage` | FAIL 1 failed, 2 passed, 3 total | 19s | — | already failing (green-start list) |
 | `mqtt-state-signal` | pass 2 passed, 2 total | 17s | — |  |
-| `mqtt-adapter` | FAIL 2 failed, 15 passed, 17 total | 17s | — | already failing (green-start list, 2 broker tests) |
-| `mqtt-adapter-auth` | FAIL 8 failed, 8 total | 20s | — | environment: no broker (P3 start "no broker" table, same counts) |
-| `mqtt-persist-before-ack-spike` | FAIL 4 failed, 4 total | 6s | — | environment: no broker (P3 start "no broker" table, same counts) |
-| `mqtt-subscriber-e2e` | FAIL 6 failed, 6 total | 25s | — | environment: no broker (P3 start "no broker" table, same counts) |
-| `mqtt-subscriber-lifecycle` | FAIL 5 failed, 5 total | 24s | — | environment: no broker (P3 start "no broker" table, same counts) |
-| `mqtt-subscriber-burst` | FAIL 2 failed, 2 total | 27s | — | environment: no broker (P3 start "no broker" table, same counts) |
-| `mqtt-subscriber-redelivery` | FAIL 3 failed, 3 total | 32s | — | environment: no broker (P3 start "no broker" table, same counts) |
-| `mqtt-subscriber-recovery` | FAIL 3 failed, 3 total | 58s | — | environment: no broker (P3 start "no broker" table, same counts) |
+| `mqtt-adapter` | FAIL 2 failed, 15 passed, 17 total | 17s | pass 17 passed, 17 total (18s, dev broker proact-mqtt-1) | green-start broker tests pass with the dev broker |
+| `mqtt-adapter-auth` | FAIL 8 failed, 8 total | 20s | pass 8 passed, 8 total (20s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-persist-before-ack-spike` | FAIL 4 failed, 4 total | 6s | pass 4 passed, 4 total (21s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-e2e` | FAIL 6 failed, 6 total | 25s | pass 6 passed, 6 total (23s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-lifecycle` | FAIL 5 failed, 5 total | 24s | pass 5 passed, 5 total (23s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-burst` | FAIL 2 failed, 2 total | 27s | pass 2 passed, 2 total (20s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-redelivery` | FAIL 3 failed, 3 total | 32s | pass 3 passed, 3 total (24s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-recovery` | FAIL 3 failed, 3 total | 58s | pass 3 passed, 3 total (23s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
