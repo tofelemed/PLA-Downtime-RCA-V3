@@ -7,6 +7,9 @@ import {
   NIGHT_SHIFT_3NOV,
   OT_MIDNIGHT_3NOV,
 } from '../fixtures/cadence/hdpe-cadence';
+import { PlaDeclaredHandler } from '../../src/intake/adapters/mqtt/gateway/handlers/pla-declared.handler';
+import { decodeMqttMessage } from '../../src/intake/adapters/mqtt/profiles';
+import { NormalizationInput } from '../../src/intake/normalization/normalization-handler';
 import { TOPIC } from '../fixtures/mqtt/gateway';
 import { HOUR } from './support/actuals-world';
 import { declaredPlant } from './support/cadence-world';
@@ -230,10 +233,24 @@ describe('production date and shift on events (4.1, I10)', () => {
     await q(
       `ALTER TABLE production_events ENABLE TRIGGER trg_production_events_day`,
     );
-    const { outcome } = await env.deliver(TOPIC.pla, env.fresh(1)); // same revision: outcome duplicate
-    expect(outcome).toMatchObject({
-      result: { status: 'applied', outcome: 'duplicate' },
+    // intake absorbs a byte-identical redelivery before normalisation; a replay reaches the handler, whose
+    // revision guard answers duplicate for the same revision and content
+    const again = await env.deliver(TOPIC.pla, env.fresh(1));
+    expect(again.accepted.status).toBe('duplicate');
+    const packet = await env.packetOf(
+      TOPIC.pla,
+      env.fresh(1),
+      env.connection,
+      {},
+    );
+    const decoded = decodeMqttMessage(packet);
+    if (!decoded.ok) throw new Error(decoded.detail);
+    const result = await env.app.get(PlaDeclaredHandler).handle({
+      envelope: decoded.envelope,
+      raw: {} as NormalizationInput['raw'],
+      canonicalEventId: null,
     });
+    expect(result).toMatchObject({ status: 'applied', outcome: 'duplicate' });
     expect(await dayOfEventId(SHIFT_DAY)).toEqual({
       production_date: '2026-11-03',
       shift_name: 'Day',
