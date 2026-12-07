@@ -979,7 +979,7 @@ Frontend (repo root, working directory `D:\HMI_Project_Usama\wt\proact-p2`):
 
 **Failures (17), all on the green-start list (F4/F5):** `navigation-items.test.ts` 9 and `page-names.test.ts` 1 (fail every time), `page61-delegations.test.tsx` 2 (fail every time), `pla-analytics-model.test.ts` 3 (fail every time), `page62-admin-panel.test.tsx` 2 (super administrator: times out also alone; plant administrator: load-sensitive). **No failure beyond the green-start list; none caused by P2.**
 
-**Integration not run (Part B):** valuation, reconciliation, exports, rca, migrations groups, plus the files the task reports deferred (`usd-only-checks`, `usd-only-data`, `profiles-migration`, `valuation`, `rca-cases` at the default 300 s hook timeout after removing `SETUP_HOOK_MS`; `exports`, `rca-case-export`, `write-access-coverage`).
+**Integration not run in Part A** (run in Part B-1, below): valuation, reconciliation, exports, rca, migrations groups, plus the files the task reports deferred (`usd-only-checks`, `usd-only-data`, `profiles-migration`, `valuation`, `rca-cases` at the default 300 s hook timeout after removing `SETUP_HOOK_MS`; `exports`, `rca-case-export`, `write-access-coverage`).
 
 ### Step 2 — grep check
 
@@ -1002,6 +1002,87 @@ The plan's merge list also names `route-guard-inventory.spec.ts`, `payload-contr
 - **`valuation-v2.dto.ts` rule:** P2's deletion of the FX classes wins; P1's instant decorators on every remaining class are kept. Today P1 changes only `ValuationPolicyCreateDto.effectiveFrom` (`@Matches(INSTANT…)` → `@IsInstant()`, `format: 'date-time'`, import of `INSTANT` / `INSTANT_MESSAGE` dropped): take P1's lines there; P2's file uses `INSTANT` nowhere else.
 - **Phase 8 list — shared helpers:** `test/support/dto-validation.ts` exists on `fix/foundation` (P1 1.2, `6960283d`), `src/test/source-scan.ts` does not (P1 1.8a). P1 has not merged here, so the local `rejectedFields` of `src/v2/usd-only-dto.spec.ts` and the local `offenders` of `src/features/ux-kit/format/usd-only-hygiene.test.ts` stay; switching them stays on the Phase 8 list.
 - **Owner:** CLAUDE.md's IRR display rule is superseded by owner decision 9 (owner edit).
+
+### Part B-1 — integration (2026-12-07)
+
+On `proact-test-postgres` (127.0.0.1:5434), database `proact_p2_test`, template harness `ebd25d42` (each file clones a migrated template), one file per command: `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p2_test npx jest test/integration/<file> --selectProjects integration --runInBand`. `SETUP_HOOK_MS` was removed from `usd-only-checks` first; it passes at the default 300 s hook timeout.
+
+**Result: 66 files, 386 tests; all pass.** Three files failed on the first run, all caused by P2 (expectations that predate USD only), fixed in `dba10a90` and re-run alone:
+
+- `valuation`: the export row expected `value_1` / `currency_1` / `value_2` / `currency_2`; since 2.7 (decision 11) the row has one `value_usd` column.
+- `approval-decided-read`: expected 27 approval workflows; 26 since 2.4a removed the FX rate workflow.
+- `approval-inbox`: the `ApprovalInboxIndexes` down/up round trip failed with `index "IDX_approval_inbox_fx_rates" does not exist` (`UsdOnlyData` dropped `fx_rates`, D-P2-10). The applied migration is not edited; the round trip now runs in a rolled-back transaction with an empty `fx_rates` stand-in carrying that index.
+
+No failure was already there before P2; no `TEST_DB_TEMPLATE=off` re-run was needed (each failure was a P2 contract change, confirmed by its error).
+
+| File | Result | Tests | Time |
+|---|---|---|---|
+| `usd-only-checks` | pass | 7 passed of 7 | 115s |
+| `usd-only-data` | pass | 5 passed of 5 | 48s |
+| `valuation-backdate` | pass | 5 passed of 5 | 27s |
+| `valuation-economic` | pass | 6 passed of 6 | 26s |
+| `valuation-rates` | pass | 4 passed of 4 | 27s |
+| `valuation-valued-zero` | pass | 3 passed of 3 | 59s |
+| `valuation` | fail → **pass** after fix | first run 1 failed, 8 passed, 9 total; re-run 9 passed | 97s; re-run 42s |
+| `reconciliation-approval` | pass | 9 passed of 9 | 47s |
+| `reconciliation-claims` | pass | 1 passed of 1 | 31s |
+| `reconciliation-draft-lines` | pass | 8 passed of 8 | 52s |
+| `reconciliation-exceptions` | pass | 10 passed of 10 | 35s |
+| `reconciliation-late-corrections` | pass | 6 passed of 6 | 63s |
+| `reconciliation-scope` | pass | 5 passed of 5 | 35s |
+| `reconciliation-sla-notifications` | pass | 5 passed of 5 | 28s |
+| `reconciliation-sla` | pass | 7 passed of 7 | 32s |
+| `declared-reconciliation` | pass | 9 passed of 9 | 41s |
+| `exports` | pass | 11 passed of 11 | 37s |
+| `exports-scope` | pass | 6 passed of 6 | 34s |
+| `ops-report-exports` | pass | 15 passed of 15 | 38s |
+| `production-events-export` | pass | 3 passed of 3 | 20s |
+| `rca-case-export` | pass | 6 passed of 6 | 22s |
+| `rca-action-owners` | pass | 5 passed of 5 | 22s |
+| `rca-action-tasks` | pass | 4 passed of 4 | 19s |
+| `rca-baseline-correction` | pass | 5 passed of 5 | 20s |
+| `rca-cases` | pass | 20 passed of 20 | 26s |
+| `rca-causes` | pass | 8 passed of 8 | 26s |
+| `rca-closure-inbox` | pass | 8 passed of 8 | 33s |
+| `rca-closure-independence` | pass | 4 passed of 4 | 25s |
+| `rca-d17-cost-trigger` | pass | 2 passed of 2 | 33s |
+| `rca-d17-triggers` | pass | 5 passed of 5 | 22s |
+| `rca-history` | pass | 3 passed of 3 | 21s |
+| `rca-investigation-depth` | pass | 4 passed of 4 | 23s |
+| `rca-knowledge-sharing` | pass | 3 passed of 3 | 15s |
+| `rca-knowledge` | pass | 15 passed of 15 | 18s |
+| `rca-policies` | pass | 6 passed of 6 | 21s |
+| `rca-portfolio` | pass | 5 passed of 5 | 27s |
+| `rca-recurrence-watch` | pass | 6 passed of 6 | 18s |
+| `rca-settings-codes` | pass | 1 passed of 1 | 9s |
+| `rca-standby-exposure` | pass | 2 passed of 2 | 9s |
+| `rca-state-exposure` | pass | 4 passed of 4 | 23s |
+| `rca-triggers` | pass | 6 passed of 6 | 45s |
+| `rca-workspace` | pass | 8 passed of 8 | 29s |
+| `money-redaction` | pass | 5 passed of 5 | 22s |
+| `bad-actor-report` | pass | 7 passed of 7 | 20s |
+| `plan-dashboard-reads` | pass | 6 passed of 6 | 19s |
+| `equipment-readiness` | pass | 10 passed of 10 | 18s |
+| `baseline-recalc` | pass | 2 passed of 2 | 21s |
+| `super-admin-approval` | pass | 7 passed of 7 | 23s |
+| `approval-changes` | pass | 5 passed of 5 | 18s |
+| `approval-decided-changes` | pass | 3 passed of 3 | 23s |
+| `approval-decided-read` | fail → **pass** after fix | first run 1 failed, 5 passed, 6 total; re-run 6 passed | 28s; re-run 35s |
+| `approval-decided-states` | pass | 6 passed of 6 | 26s |
+| `approval-inbox-titles` | pass | 3 passed of 3 | 22s |
+| `approval-inbox` | fail → **pass** after fix | first run 1 failed, 11 passed, 12 total; re-run 12 passed | 43s; re-run 39s |
+| `approval-role-scope` | pass | 18 passed of 18 | 53s |
+| `approval-rule-decisions` | pass | 3 passed of 3 | 36s |
+| `migrations` | pass | 6 passed of 6 | 58s |
+| `accounting-migration` | pass | 3 passed of 3 | 50s |
+| `calendar-migration` | pass | 2 passed of 2 | 47s |
+| `exports-migration` | pass | 2 passed of 2 | 44s |
+| `kpi-migration` | pass | 2 passed of 2 | 31s |
+| `periods-migration` | pass | 3 passed of 3 | 37s |
+| `plans-migration` | pass | 4 passed of 4 | 42s |
+| `profiles-migration` | pass | 3 passed of 3 | 33s |
+| `reconciliation-migration` | pass | 2 passed of 2 | 38s |
+| `valuation-migration` | pass | 2 passed of 2 | 34s |
 
 ### Steps 3–6 — Part B — pending Docker + owner go
 
