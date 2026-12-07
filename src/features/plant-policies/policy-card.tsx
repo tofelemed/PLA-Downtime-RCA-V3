@@ -83,7 +83,7 @@ export function PolicyCard({ kind, unitId }: { kind: PlantPolicyKind; unitId: st
       <div className="space-y-3 text-sm">
         {inForce ? <InForceFacts version={inForce} /> : <NotInForce hasDrafts={(current.data?.drafts.length ?? 0) > 0} />}
         <PendingPolicyVersions kind={kind} unitId={unitId} />
-        {unitId === null && <UnitPendingPolicyVersions kind={kind} />}
+        <UnitPendingPolicyVersions kind={kind} shown={unitId === null} />
         {inForce && canDraftPolicy(kind, roles) && (
           <Button size="sm" onClick={() => setDrafting(true)} data-testid="policy-new-version">
             New version

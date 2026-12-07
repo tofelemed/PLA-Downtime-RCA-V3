@@ -17,11 +17,11 @@ function UnitDraft({ version, unitName }: { version: PolicyVersionView; unitName
  * The unit-scoped drafts of a kind on its plant-wide Plant rules card (review M4): an adopted tolerance or a unit
  * coverage gate waits here too, named by its unit, so the approval inbox's link to the card always shows the draft.
  */
-export function UnitPendingPolicyVersions({ kind }: { kind: PlantPolicyKind }) {
+export function UnitPendingPolicyVersions({ kind, shown }: { kind: PlantPolicyKind; /** only a plant-wide card lists them */ shown: boolean }) {
   const proposed = usePolicyVersions(kind, { state: 'proposed' });
   const unitName = useUnitNames();
   const drafts = (proposed.data?.items ?? []).filter((version) => version.unitId !== null);
-  if (drafts.length === 0) return null;
+  if (!shown || drafts.length === 0) return null;
   return (
     <div className="space-y-3 rounded-md bg-surface-raised p-3" data-testid="policy-unit-pending-list">
       {drafts.map((version) => (
