@@ -1077,3 +1077,17 @@ Integration specs written in Part A and not yet run:
 - `mqtt-gateway-measurement`;
 - `raw-retention`;
 - `typed-attribute-mapping`.
+
+## P3 exit — Part B integration (Task 3.11)
+
+- **Database and command:** `proact-test-postgres` (127.0.0.1:5434), database `proact_p3_test`; this was the only lane on the server. From `server/pro-act-backend`, one file per command, strictly in sequence:
+  `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p3_test npx jest test/integration/<file> --selectProjects integration --runInBand`.
+- **Not used:** `proact-postgres` (:5432), the dev stack, docker compose, `npm run test:int`, `testdb:*`, Playwright, seeding and the baseline.
+- **No MQTT broker:** nothing listens on 1884, 1885 or 8885, and the broker may not be started under the Part B rules. The nine broker files run last; a connect refusal there is environmental (as in "P3 start").
+- **Scope:** 59 files, from four sources:
+  - the "not run" lists of the 3.x reports;
+  - the carry lines in progress.md;
+  - the new integration cases of 3.11;
+  - the specs found by grep on mqtt, gateway, intake/ingestion, quarantine, signals, actuals, periods/slices/summaries, source authority, feed monitor, connectivity and retention; plus `migrations`, `api-contract`, `route-guard-coverage` and `write-access-coverage`.
+
+  Files, in run order: `migrations`, `periods-migration`, `legacy-intake-off`, `intake-core`, `intake-api`, `intake-jobs`, `intake-replay`, `intake-pi-pipeline`, `connections-feed`, `mqtt-feeds`, `mqtt-gateway-codes`, `mqtt-gateway-events`, `mqtt-gateway-measurement`, `mqtt-gateway-ordering`, `mqtt-gateway-status`, `mqtt-gateway-subscriber`, `mqtt-feed-monitor`, `raw-retention`, `data-retention`, `typed-attribute-mapping`, `signals-crosswalk`, `pi-signals`, `pi-signal-updates`, `pi-certified-connection`, `pi-certified-frames`, `pi-certified-paging`, `pi-certified-deletes`, `actuals-sample-horizon`, `actuals-role-scope`, `actuals-running-split`, `periods-actuals`, `periods-adjustments`, `periods-adjustment-guard`, `periods-scope`, `period-settle-recompute`, `period-plan-link`, `m1-vertical-slice`, `accounting-runs`, `declared-accounting`, `declared-reconciliation`, `source-authority-maker-checker`, `policy-commissioning-backdate`, `equipment-readiness`, `unit-state`, `measurement-uncertainty`, `event-span-index`, `approval-inbox`, `api-contract`, `route-guard-coverage`, `write-access-coverage`, `mqtt-state-signal`, `mqtt-adapter`, `mqtt-adapter-auth`, `mqtt-persist-before-ack-spike`, `mqtt-subscriber-e2e`, `mqtt-subscriber-lifecycle`, `mqtt-subscriber-burst`, `mqtt-subscriber-redelivery`, `mqtt-subscriber-recovery`.
