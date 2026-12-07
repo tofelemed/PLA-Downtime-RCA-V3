@@ -1954,6 +1954,39 @@ Gateway prerequisites: `docker/mosquitto/acl` already gives `proact-sim` readwri
 - Still open: run the gateway and P2 specs on a stack that has the Demo Org seed, or move them onto the HDPE personas.
 
 
+### Round 2 (2026-12-07): demo organisation seeded into `proact`, blocked specs re-run (P1–P6 e2e)
+
+- **Owner decision (7 Dec).** Seed the demo organisation into `proact` so one database serves every test. HDPE-TRAIN was not touched.
+- **Base and backup.** Base `a9439d00` (P6 merged). pg_dump first: `D:/HMI_Project_Usama/backups/proact-pre-p6-2026-12-07.dump`. The P6 migrations applied cleanly, health is OK and admin sign-in returns 200.
+- **Seeded (additive):**
+  - bootstrap SQL: demo-org and partner-org; Demo Plant, Demo Plant 2 and Partner Plant with the specs' fixed ids, in Asia/Tehran, week start Saturday;
+  - `db:seed-demo-users`;
+  - `db:seed-demo-personas`: 52 users, 87 scopes, units and products;
+  - `db:seed-demo-mqtt -- --demo-plant`: partial, it stops at 404 `LEGACY_INTAKE_OFF`;
+  - `db:seed-demo-showcase -- --demo-plant --skip integration`: 180 periods, 731 events, 5 RCA cases, 14 tasks, 30 of 30 days in USD;
+  - SQL: an approved source_authority v2 with `primarySource: 'pi_output_ef'` on the 3 demo plants. The v1 body was edited in place first and reverted.
+- **Seeder fixes (`7ae9268a`):**
+  - the site calendar is published first;
+  - no `primary_stale` condition;
+  - a coded root cause before closure;
+  - the demo source priority is `pi_output_ef`.
+- **Specs re-run** (≈ 45 files, chunks of ≤ 3, `--workers=2`):
+  - pass after fixes: every P3 gateway spec, every P2 finance spec, masterdata-1..5, the RCA journeys, the planning specs, viewer-1/2, operator, the admin specs, the hdpe-* specs (69 + 14 + 13), a11y 19/19, codes-admin and UX04;
+  - full table in `.superpowers/sdd/2026-11-29-p0-p1-time-foundation/e2e-p1-p3-report.md`, "Round 2".
+- **Commits:** `3d294d85`, `98c7ad2d`, `1942dbd8`, `7ae9268a`, `cebe650a`, `bb152baf`, `a9b35b62`, `a761d6bd`, `6b6242df`, `77a00845`, `cde3b01c`, `5c370171`, `f7115dbf`, and the product commit `eff8916a` (a11y underline on the candidate cause-event link; frontend rebuilt).
+- **Phase regressions: 0.**
+  - The P1 rule "the plant owns the time zone" made the e2e worlds out of date: they placed the day at 06:00 UTC. The new `e2e/test-utils/plant-time.ts` places it at 06:00 plant time.
+- **Still failing:**
+  - redesign, out of date (rewrite): `plan-dashboard-ux05`, `pla-analytics-an02`, `downtime-analysis-an01` (3), `manager-6` AN01 and T24;
+  - P3-intended (legacy intake off): `integration-02`, `integration-06`, `integration-console-ux06`;
+  - data gap: `viewer-3` A1 (the approved export scope now holds unapproved periods);
+  - skipped: the CAL DST case (needs a Europe/Berlin plant);
+  - not run: the :4006 `hdpe-*-workspace` specs.
+- **Open:**
+  - `db:seed-demo-mqtt` and the showcase integration step need a gateway-profile version;
+  - RCA case `370e646c…` is stuck from a pre-fix showcase run;
+  - the Demo Org plants are now visible in the shared dev stack.
+
 ## P6 start (lane D)
 
 Task 6.0 (2026-12-07). Worktree `D:/HMI_Project_Usama/worktrees/p6-config-cleanup`, branch `fix/foundation-p6-config`, created from `39921da7` (P1 Task 1.6).
