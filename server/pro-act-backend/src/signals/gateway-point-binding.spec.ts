@@ -73,6 +73,7 @@ describe('gateway point binding', () => {
         code: 'POINT_UNIT_MISMATCH',
       }) as unknown,
     });
-    expect(String(query.mock.calls[0][0])).not.toContain('resolved_at');
+    const [sql] = query.mock.calls[0] as [string];
+    expect(sql).not.toContain('resolved_at');
   });
 });
