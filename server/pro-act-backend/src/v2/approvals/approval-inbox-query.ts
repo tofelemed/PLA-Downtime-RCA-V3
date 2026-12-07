@@ -168,30 +168,35 @@ function decidableOnly(
     { inboxUserId: context.userId },
   );
 }
-export async function queryInboxRows(
+/** What narrows the inbox rows of one kind, shared by the list, the record read and the badge count. */
+export interface InboxFilter {
+  decidable?: ApprovalInboxQueryDto['decidable'];
+  /** one pending record (the approval detail), still under the caller's role and scope */
+  recordId?: string;
+  /** read the record as decided instead of pending, under the same role and scope (page 42 Ask 42.1) */
+  outcome?: ApprovalOutcomeSql;
+}
+/**
+ * The rows of one kind the caller may see: tenant, pending (or decided) rule, joins, role / record scope and the
+ * decidable rule. Null when the caller's roles can never see the kind, so nothing is queried.
+ */
+export function inboxRowsQuery(
   manager: EntityManager,
   context: RequestContext,
   definition: ApprovalDefinition,
-  page: {
-    query: Pick<ApprovalInboxQueryDto, 'limit' | 'decidable'>;
-    cursor: ApprovalCursor | null;
-    /** one pending record (the approval detail), still under the caller's role and scope */
-    recordId?: string;
-    /** read the record as decided instead of pending, under the same role and scope (page 42 Ask 42.1) */
-    outcome?: ApprovalOutcomeSql;
-  },
-): Promise<InboxRow[]> {
+  filter: InboxFilter,
+): InboxQuery | null {
   const scope = approvalScope(context, definition.roles, definition.unit);
-  if (scope.sql === 'FALSE') return [];
+  if (scope.sql === 'FALSE') return null;
   if (
     definition.kind === 'rca-closure' &&
     !context.isSuperAdmin &&
     !context.roles.includes('manager_approver')
   )
-    return [];
+    return null;
   const qb = scopedQuery(manager.getRepository(definition.entity), 'r', {
     context,
-  }).andWhere(page.outcome ? page.outcome.decided : definition.pending);
+  }).andWhere(filter.outcome ? filter.outcome.decided : definition.pending);
   for (const join of definition.joins ?? [])
     qb.leftJoin(
       manager.connection.getMetadata(join.entity).tablePath,
@@ -205,9 +210,25 @@ export async function queryInboxRows(
       scope.parameters,
     );
   workflowScope(qb, context, definition);
-  if (page.query.decidable === 'true') decidableOnly(qb, context, definition);
-  if (page.recordId)
-    qb.andWhere('r.id = :recordId', { recordId: page.recordId });
+  if (filter.decidable === 'true') decidableOnly(qb, context, definition);
+  if (filter.recordId)
+    qb.andWhere('r.id = :recordId', { recordId: filter.recordId });
+  return qb;
+}
+export async function queryInboxRows(
+  manager: EntityManager,
+  context: RequestContext,
+  definition: ApprovalDefinition,
+  page: Omit<InboxFilter, 'decidable'> & {
+    query: Pick<ApprovalInboxQueryDto, 'limit' | 'decidable'>;
+    cursor: ApprovalCursor | null;
+  },
+): Promise<InboxRow[]> {
+  const qb = inboxRowsQuery(manager, context, definition, {
+    ...page,
+    decidable: page.query.decidable,
+  });
+  if (!qb) return [];
   selectRow(qb, context, definition);
   if (page.outcome) selectOutcome(qb, page.outcome);
   const requestedAt = requestedAtOf(definition);

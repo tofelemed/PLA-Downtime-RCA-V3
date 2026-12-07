@@ -71,6 +71,56 @@
         ]
       }
     },
+    "/api/v2/approval-inbox/count": {
+      "get": {
+        "operationId": "ApprovalInboxV2Controller_count_v2",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "description": "Exact workflow kind returned by an inbox row",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "decidable",
+            "required": false,
+            "in": "query",
+            "description": "Only records the caller may decide (the requester rule applied; the decision command still decides)",
+            "schema": {
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalInboxCountView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "How many records are pending the caller’s approval (the header badge): the list’s role, scope and decidable rules, counted in one aggregate read.",
+        "tags": [
+          "v2 · Approvals"
+        ]
+      }
+    },
     "/api/v2/approval-inbox/{kind}/{id}": {
       "get": {
         "operationId": "ApprovalInboxV2Controller_get_v2",
@@ -27185,6 +27235,18 @@
           "nextCursor",
           "asOf",
           "scope"
+        ]
+      },
+      "ApprovalInboxCountView": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Records pending the caller’s approval under the same role, scope and decidable rules as the inbox list"
+          }
+        },
+        "required": [
+          "count"
         ]
       },
       "ApprovalChangesView": {

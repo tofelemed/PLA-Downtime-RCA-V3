@@ -12,7 +12,7 @@ vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => capa
 vi.mock('@/app/routes', () => ({ preloadRoute: vi.fn() }));
 vi.mock('@/features/shell/use-branding', () => ({ useBranding: () => undefined }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
-vi.mock('@/api/v2/queries/approvals', () => ({ useApprovalInbox: () => ({ query: { data: undefined } }) }));
+vi.mock('@/api/v2/queries/approvals', () => ({ useApprovalInboxCount: () => ({ data: undefined }) }));
 vi.mock('@/features/plant-selector/plant-selector', () => ({ PlantSelector: () => <span>Plant</span> }));
 vi.mock('@/features/shell/plant-timezone-readout', () => ({ PlantTimezoneReadout: () => null }));
 vi.mock('@/features/notifications/notification-bell', () => ({ NotificationBell: () => null }));

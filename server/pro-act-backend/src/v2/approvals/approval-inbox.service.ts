@@ -1,3 +1,4 @@
+import { countInbox } from './approval-inbox-count';
 import { queryInboxRows, toApprovalItem } from './approval-inbox-query';
 import { toDecidedItem } from './approval-outcome-item';
 import { APPROVAL_OUTCOMES } from './approval-outcomes';
@@ -16,6 +17,8 @@ import { VERSION_APPROVALS } from './approval-catalog';
 import { WORKFLOW_APPROVALS } from './approval-workflows';
 import {
   ApprovalChangesView,
+  ApprovalInboxCountQueryDto,
+  ApprovalInboxCountView,
   ApprovalInboxQueryDto,
   ApprovalInboxView,
   ApprovalItemView,
@@ -38,24 +41,33 @@ export class ApprovalInboxService {
     @InjectEntityManager() private readonly manager: EntityManager,
     private readonly changes: ApprovalChangesService,
   ) {}
+  /** The header badge: one aggregate statement over every kind the caller may see, never the rows. */
+  async count(
+    context: RequestContext,
+    query: ApprovalInboxCountQueryDto,
+  ): Promise<ApprovalInboxCountView> {
+    requireTenantId(context);
+    const definitions = definitionsOf(query.kind);
+    return {
+      count: await countInbox(
+        this.manager,
+        context,
+        definitions,
+        query.decidable,
+      ),
+    };
+  }
   async list(
     context: RequestContext,
     query: ApprovalInboxQueryDto,
   ): Promise<ApprovalInboxView> {
     const tenantId = requireTenantId(context);
-    if (
-      query.kind &&
-      !APPROVAL_DEFINITIONS.some((item) => item.kind === query.kind)
-    )
-      throw new BadRequestException('Unknown approval kind');
+    const definitions = definitionsOf(query.kind);
     const binding = cursorBinding(
       context,
       query.decidable === 'true' ? `${query.kind ?? ''}|decidable` : query.kind,
     );
     const cursor = decodeApprovalCursor(query.cursor, binding);
-    const definitions = APPROVAL_DEFINITIONS.filter(
-      (item) => !query.kind || item.kind === query.kind,
-    );
     const pages = await Promise.all(
       definitions.map(async (definition) =>
         (
@@ -163,6 +175,12 @@ export class ApprovalInboxService {
       throw new NotFoundException('This record is not pending your approval');
     return toDecidedItem(context, definition, decided);
   }
+}
+/** Every kind, or the one asked for; 400 for an unknown kind. */
+function definitionsOf(kind: string | undefined) {
+  if (kind && !APPROVAL_DEFINITIONS.some((item) => item.kind === kind))
+    throw new BadRequestException('Unknown approval kind');
+  return APPROVAL_DEFINITIONS.filter((item) => !kind || item.kind === kind);
 }
 function approvalPage(
   all: ApprovalItemView[],

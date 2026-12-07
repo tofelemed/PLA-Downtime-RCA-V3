@@ -1,5 +1,7 @@
 import type { components } from '../schema';
 export type ApprovalItem = components['schemas']['ApprovalItemView'];
+/** The header badge's count-only read (P7 perf A). */
+export type ApprovalInboxCount = components['schemas']['ApprovalInboxCountView'];
 export type ApprovalAction = components['schemas']['ApprovalActionView']['action'];
 export type ApprovalChangeField = components['schemas']['ApprovalChangeFieldView'];
 export type ApprovalChanges = components['schemas']['ApprovalChangesView'];

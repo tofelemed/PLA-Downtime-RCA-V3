@@ -39,6 +39,31 @@ export class ApprovalInboxQueryDto {
   @IsIn(['true', 'false'])
   decidable?: 'true' | 'false';
 }
+/** The header badge's read: the list's `kind` and `decidable` filters, no page. */
+export class ApprovalInboxCountQueryDto {
+  @ApiPropertyOptional({
+    description: 'Exact workflow kind returned by an inbox row',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  kind?: string;
+  @ApiPropertyOptional({
+    enum: ['true', 'false'],
+    description:
+      'Only records the caller may decide (the requester rule applied; the decision command still decides)',
+  })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  decidable?: 'true' | 'false';
+}
+export class ApprovalInboxCountView {
+  @ApiProperty({
+    description:
+      'Records pending the caller’s approval under the same role, scope and decidable rules as the inbox list',
+  })
+  count: number;
+}
 export class ApprovalActionView {
   @ApiProperty({ enum: ['approve', 'retire', 'reject', 'return', 'activate'] })
   action: string;

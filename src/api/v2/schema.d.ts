@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/approval-inbox/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many records are pending the caller’s approval (the header badge): the list’s role, scope and decidable rules, counted in one aggregate read. */
+        get: operations["ApprovalInboxV2Controller_count_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/approval-inbox/{kind}/{id}": {
         parameters: {
             query?: never;
@@ -8119,6 +8136,10 @@ export interface components {
             asOf: string;
             scope: Record<string, never>;
         };
+        ApprovalInboxCountView: {
+            /** @description Records pending the caller’s approval under the same role, scope and decidable rules as the inbox list */
+            count: number;
+        };
         ApprovalChangesView: {
             kind: string;
             id: string;
@@ -12238,6 +12259,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApprovalInboxView"];
+                };
+            };
+        };
+    };
+    ApprovalInboxV2Controller_count_v2: {
+        parameters: {
+            query?: {
+                /** @description Exact workflow kind returned by an inbox row */
+                kind?: string;
+                /** @description Only records the caller may decide (the requester rule applied; the decision command still decides) */
+                decidable?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalInboxCountView"];
                 };
             };
         };

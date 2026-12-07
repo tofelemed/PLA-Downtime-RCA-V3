@@ -4,7 +4,7 @@ import type { ApprovalItem } from '../types/approvals';
 import type { ListResponse } from '../types/envelopes';
 import { v2Keys } from './query-keys';
 import { invalidateForChange } from './invalidation';
-import { removeDecidedApproval } from './approval-inbox-cache';
+import { approvalCountKey, removeDecidedApproval } from './approval-inbox-cache';
 
 type Pages = InfiniteData<ListResponse<ApprovalItem>, string | null>;
 const key = (tenant = 'plant-a', workflow?: string) => v2Keys.list(tenant, 'close', { filters: { kind: 'approval-inbox', workflow } });
@@ -63,5 +63,19 @@ describe('approval inbox freshness after workflow decisions', () => {
     expect(ids(client.getQueryData(key('plant-b')))).toEqual(['profile:one']);
     expect(client.getQueryData(queue)).toEqual({ retained: true });
     client.clear();
+  });
+  it('a confirmed decision keeps the badge count snapshot intact and refetches it with the inbox (P7 perf A)', async () => {
+    const client = new QueryClient();
+    client.setQueryData(key(), pages([row('one')]));
+    client.setQueryData(approvalCountKey('plant-a', 'true'), { count: 4 });
+    await removeDecidedApproval(client, 'plant-a', row('one'));
+    expect(client.getQueryData(approvalCountKey('plant-a', 'true'))).toEqual({ count: 4 });
+    let reads = 0;
+    const observer = new QueryObserver(client, { queryKey: approvalCountKey('plant-a', 'true'), queryFn: async () => { reads += 1; return { count: 3 }; }, staleTime: Infinity });
+    const unsubscribe = observer.subscribe(() => undefined);
+    await invalidateForChange(client, { tenantId: 'plant-a', entityType: 'approval_decision', window: null });
+    expect(reads).toBe(1);
+    expect(client.getQueryData(approvalCountKey('plant-a', 'true'))).toEqual({ count: 3 });
+    unsubscribe(); client.clear();
   });
 });
