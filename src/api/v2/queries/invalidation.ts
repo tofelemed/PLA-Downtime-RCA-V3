@@ -59,8 +59,9 @@ export const RELATED_RESOURCES: Readonly<Record<string, readonly V2Resource[]>> 
   // declared mode: a loss accounting decision changes how periods and events are accounted
   accounting_policy: ['loss-accounting', 'production-periods', 'period-accounting'],
   loss_accounting: ['loss-accounting', 'production-periods', 'period-accounting'],
-  // P4 4.2a: a cadence request or decision (periods are rebuilt from Task 4.5)
-  unit_period_grain: ['unit-period-grains', 'production-periods'],
+  // P4 4.2a: a cadence request or decision. Approving rebuilds periods (4.5), resolves the grain review item (event
+  // revisions) and changes the unit's mode label (loss accounting) and the reports that follow it (P4 review #10)
+  unit_period_grain: ['unit-period-grains', 'production-periods', 'loss-accounting', 'production-events', 'period-accounting', 'reports'],
   // P6 plant rules: a draft or decision changes the rule cards and the reads that follow the rule in force (the stop
   // policy, RCA trigger and tolerance pages read their own kinds, C02)
   plant_policy: ['policy-versions', 'close', 'production-periods', 'period-accounting', 'reliability', 'rca-recommendations', 'uncertainty-budgets'],

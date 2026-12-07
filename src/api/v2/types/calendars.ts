@@ -141,6 +141,8 @@ export interface UnitMaterialization {
   deletedInstances: number;
   unchangedDates: number;
   hash: string;
+  /** stored transition days shortened because the next date now starts earlier */
+  shortenedDates: string[];
 }
 
 export interface CalendarPublishView {

@@ -90,18 +90,30 @@ export async function publishWeeks(
   );
 }
 
-/** Gateway event ids still missing (or a stop still open) among the events of the window. */
-function missing(events: readonly WeekEvent[]): string[] {
+/**
+ * Gateway event ids still missing (or a stop still open) among the events of the window. A PLA dated up to
+ * `WORKFLOW.confirmedThrough` also counts as missing until its CONFIRMED revision 2 is applied (P4 review #1), so
+ * approval never meets `DECLARED_NOT_CONFIRMED` and leila's PATCH never races revision 2.
+ */
+export function missingIntake(events: readonly WeekEvent[]): string[] {
   const stopIds = GATEWAY_STOPS.map(stopEventId);
-  const plaIds = TEST_DAYS.flatMap((date) =>
-    shiftsOf(date).map((shift) => plaEventId(date, shift)),
-  );
   const openStops = stopIds.filter(
     (id) => bySourceId(events, id)?.endTime === null,
   );
+  const unconfirmed = TEST_DAYS.filter(
+    (date) => date <= WORKFLOW.confirmedThrough,
+  )
+    .flatMap((date) => shiftsOf(date).map((shift) => plaEventId(date, shift)))
+    .filter((id) => {
+      const found = bySourceId(events, id);
+      return !!found && found.declaredFigures?.sourceStatus !== 'CONFIRMED';
+    });
+  const plaIds = TEST_DAYS.flatMap((date) =>
+    shiftsOf(date).map((shift) => plaEventId(date, shift)),
+  );
   return [...stopIds, ...plaIds]
     .filter((id) => !bySourceId(events, id))
-    .concat(openStops);
+    .concat(openStops, unconfirmed);
 }
 
 async function gatewayEvents(week: Week): Promise<WeekEvent[]> {
@@ -113,7 +125,7 @@ async function gatewayEvents(week: Week): Promise<WeekEvent[]> {
 
 /**
  * No API reports the intake outbox, so the driver waits on its effect: every gateway stop and PLA stored and every stop
- * closed, twice in a row (the CONFIRMED revisions follow their DETECTED ones on the same connection, in order).
+ * closed and every PLA through 13 Nov CONFIRMED, twice in a row.
  */
 export async function waitForIntake(week: Week): Promise<void> {
   const deadline = Date.now() + WAIT_LIMIT_MS;
@@ -124,7 +136,7 @@ export async function waitForIntake(week: Week): Promise<void> {
         'the intake did not store the test weeks within 20 minutes',
       );
     await sleep(POLL_MS);
-    const left = missing(await gatewayEvents(week));
+    const left = missingIntake(await gatewayEvents(week));
     settled = left.length === 0 ? settled + 1 : 0;
     if (left.length > 0)
       week.ctx.logger.log(
@@ -135,6 +147,6 @@ export async function waitForIntake(week: Week): Promise<void> {
     'gateway events stored',
     0,
     GATEWAY_STOPS.length,
-    'every stop closed, every PLA stored',
+    'every stop closed, every PLA stored, revision 2 confirmed through 13 Nov',
   );
 }

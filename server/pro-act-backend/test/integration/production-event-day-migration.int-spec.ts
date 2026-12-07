@@ -5,6 +5,7 @@ import {
 } from '../fixtures/cadence/hdpe-cadence';
 import { GatewayWorld } from './support/gateway-world';
 import { publishHdpeCalendar } from './support/hdpe-calendar';
+import { revertThrough } from './support/migration-steps';
 
 const PRODUCTION_EVENT_DAY = 'ProductionEventDay1795100000000';
 const FIGURES = JSON.stringify({ planned: 336, actual: 330, shortfall: 6 });
@@ -155,5 +156,24 @@ describe('ProductionEventDay migration backfill (4.1, A03)', () => {
     expect(leftovers).toEqual([]);
     await env.harness.runMigrations();
     expect(await daysOf()).toMatchObject({ stop: ['2026-11-03', null] });
+  });
+
+  it('ProductionEventsUnitDayIndex: up adds the non-partial (tenant, unit, production_date) index, down drops it (P4 review #4)', async () => {
+    const indexDef = async () =>
+      (
+        await q<{ indexdef: string }>(
+          `SELECT indexdef FROM pg_indexes WHERE indexname = 'IDX_production_events_tenant_unit_day'`,
+        )
+      ).map((row) => row.indexdef);
+    expect(await indexDef()).toEqual([
+      expect.stringMatching(/\(tenant_id, unit_id, production_date\)$/),
+    ]);
+    await revertThrough(
+      env.harness,
+      'ProductionEventsUnitDayIndex1795450100000',
+    );
+    expect(await indexDef()).toEqual([]);
+    await env.harness.runMigrations();
+    expect(await indexDef()).toHaveLength(1);
   });
 });

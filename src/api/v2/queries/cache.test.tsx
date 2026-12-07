@@ -96,6 +96,29 @@ describe('v2 cache rules (plan 3.1)', () => {
     );
   });
 
+  it('a cadence approval refreshes the loss accounting mode, event revisions and review items, and reports (P4 review #10)', async () => {
+    for (const resource of ['unit-period-grains', 'production-periods', 'loss-accounting', 'production-events', 'period-accounting', 'reports', 'codes'] as const)
+      seed(client, 'tenant-a', resource);
+    client.setQueryData(v2Keys.detail('tenant-a', 'production-events', 'e1', 'revisions'), { reviewItems: [] });
+    await invalidateForChange(client, { tenantId: 'tenant-a', entityType: 'unit_period_grain', window: null });
+    const invalid = client
+      .getQueryCache()
+      .getAll()
+      .filter((query) => query.state.isInvalidated)
+      .map((query) => `${query.queryKey[2]}/${query.queryKey[3]}`);
+    expect(invalid.sort()).toEqual(
+      [
+        'loss-accounting/list',
+        'period-accounting/list',
+        'production-events/detail',
+        'production-events/list',
+        'production-periods/list',
+        'reports/list',
+        'unit-period-grains/list',
+      ].sort(),
+    );
+  });
+
   it('windows overlap half-open; open bounds always overlap', () => {
     expect(windowsOverlap({ from: '2026-10-09T00:00:00Z', to: '2026-10-09T06:00:00Z' }, { from: '2026-10-09T06:00:00Z', to: null })).toBe(false);
     expect(windowsOverlap({ from: '2026-10-09T00:00:00Z' }, { from: '2026-10-08T00:00:00Z', to: null })).toBe(true);

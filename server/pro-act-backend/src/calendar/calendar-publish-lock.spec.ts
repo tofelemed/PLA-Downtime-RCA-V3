@@ -68,7 +68,10 @@ function serviceReading(stale: CalendarVersion): CalendarPublishService {
     resolve: () => Promise.resolve({ id: 's1', tenantId: 't1' }),
     unitIdsOf: () => Promise.resolve(['u1']),
   };
-  const materializer = { today: () => '2026-12-07', materialize: jest.fn() };
+  const materializer = {
+    today: () => '2026-12-07',
+    materialize: jest.fn().mockResolvedValue([]),
+  };
   return new CalendarPublishService(
     {} as Repository<CalendarVersion>,
     versions as unknown as CalendarVersionsService,

@@ -143,6 +143,7 @@ export class CalendarPublishService {
       unitIds,
       regenerateFrom: command.regenerateFrom,
       actorId: context.userId,
+      shortenedDates: materialization.flatMap((m) => m.shortenedDates),
     });
     if (recalc) await requestRecalculation(tx, recalc);
     return { version, materialization };

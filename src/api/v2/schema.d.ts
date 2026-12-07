@@ -3003,7 +3003,7 @@ export interface paths {
         put?: never;
         /**
          * Draft a loss accounting version from the version in force; fields left out are kept. It applies only once approved (from approval time, or from a past effectiveFrom while commissioning).
-         * @description Requires `Idempotency-Key`. 403 TENANT_SCOPE_REQUIRED for a tenant-wide version without a tenant-wide grant; 422 VALIDATION_FAILED for `grain` or `accountingUnitId` (P4: the PLA cadence owns both); 422 INVALID_REFERENCE (unit, accountingProductId), INVALID_POLICY (the policy parser refuses the merged body); 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED, 409 BACKDATE_REWRITES_HISTORY / BACKDATE_OVERLAPS_CALCULATION (commissioning backdate).
+         * @description Requires `Idempotency-Key`. 403 TENANT_SCOPE_REQUIRED for a tenant-wide version without a tenant-wide grant; 400 VALIDATION_FAILED for `grain` or `accountingUnitId` (P4: the PLA cadence owns both); 422 INVALID_REFERENCE (unit, accountingProductId), INVALID_POLICY (the policy parser refuses the merged body); 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED, 409 BACKDATE_REWRITES_HISTORY / BACKDATE_OVERLAPS_CALCULATION (commissioning backdate).
          */
         post: operations["LossAccountingV2Controller_write_v2"];
         delete?: never;

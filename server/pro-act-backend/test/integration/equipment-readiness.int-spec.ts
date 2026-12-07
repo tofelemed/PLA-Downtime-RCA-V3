@@ -2,7 +2,11 @@ import { SampleStore } from '../../src/signals/sample-store';
 import { randomUUID } from 'crypto';
 import { ActualsWorld, A, MINUTE, SignalSpec } from './support/actuals-world';
 import { plus } from './support/accounting-world';
-import { EquipmentReadinessView } from '../../src/v2/equipment-setup/readiness-v2.view';
+import {
+  READINESS_TO,
+  readinessKit,
+  startWithoutPolicies,
+} from './support/readiness-kit';
 import { OEE_POLICY_DEFAULT } from '../../src/periods/engine-policy-bodies';
 import { SOURCE_AUTHORITY_DEFAULT } from '../../src/periods/policy-bodies';
 import {
@@ -11,53 +15,20 @@ import {
 } from '../../src/periods/loss-accounting-policy';
 import { insertCadenceRows } from './support/cadence-world';
 import { plantPolicyTemplates } from '../../src/policies/plant-policy-seeds';
-import { viewBases } from '../../src/domain/valuation/economic-view';
-import { VALUATION_POLICY_V4_BODY } from '../../src/domain/valuation/valuation-policy';
 import { ReadinessStore } from '../../src/v2/equipment-setup/readiness-store';
 import { ProductionProfile } from '../../src/profiles/entities/production-profile.entity';
 import { ReadinessProfilesService } from '../../src/v2/equipment-setup/readiness-profiles.service';
 import { anonymousContext } from '../../src/common/context/request-context';
 
-/** Only proact_test: actual scoped SQL, approvals and stored telemetry; no broker or live-plant writes. */
+/**
+ * Only proact_test: actual scoped SQL, approvals and stored telemetry; no broker or live-plant writes. The finance
+ * (margin) cases live in equipment-readiness-finance.int-spec.ts (split at 400 lines, P4 review #12).
+ */
 describe('equipment setup automatic readiness', () => {
   const env = new ActualsWorld();
-  const to = plus(A, 5 * MINUTE);
+  const to = READINESS_TO;
   let stateId: string, outputId: string;
-  const query = (extra: Record<string, string> = {}) =>
-    new URLSearchParams({
-      unitId: env.world.unitA1,
-      productId: env.products.p1,
-      from: A,
-      to,
-      connectionId: env.connections.mqtt,
-      ...extra,
-    }).toString();
-  const read = async (extra: Record<string, string> = {}, token = env.admin) =>
-    (
-      await env
-        .get(`equipment-setup/readiness?${query(extra)}`, token)
-        .expect(200)
-    ).body as EquipmentReadinessView;
-  const item = (snapshot: EquipmentReadinessView, id: string) =>
-    snapshot.checks.find((row) => row.id === id)!;
-  /** A plant-wide version from A; `approvedBy` null with `approved` = a system row nobody signed off. */
-  const policy = async (
-    kind: string,
-    body: object,
-    approved = true,
-    approvedBy: string | null = null,
-  ) =>
-    env.rows(
-      `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, scope_key, version, body, effective_from, approved_at, approved_by) VALUES ($1, 1, $2, 'tenant', (SELECT coalesce(max(version), 0) + 1 FROM accounting_policies WHERE tenant_id = $1 AND policy_kind = $2), $3, $4, $5, $6)`,
-      [
-        env.world.tenantA,
-        kind,
-        body,
-        A,
-        approved ? new Date(A) : null,
-        approvedBy,
-      ],
-    );
+  const { query, read, item, policy } = readinessKit(env);
   /** An approved version of the unit's own scope from A, signed off by a person. */
   const unitVersion = (kind: string, unitId: string, body: object) =>
     env.rows(
@@ -75,13 +46,8 @@ describe('equipment setup automatic readiness', () => {
     'work_reminders',
     'loss_accounting',
   ];
-  beforeAll(async () => {
-    await env.start();
-    // The fixture setup may resolve defaults elsewhere; readiness itself must never seed missing policies.
-    await env.rows('DELETE FROM accounting_policies WHERE tenant_id = $1', [
-      env.world.tenantA,
-    ]);
-  });
+  // The fixture setup may resolve defaults elsewhere; readiness itself must never seed missing policies.
+  beforeAll(() => startWithoutPolicies(env));
   afterAll(() => env.stop());
   it('detects missing records while resolving existing published/approved production configuration', async () => {
     const snapshot = await read();
@@ -317,53 +283,6 @@ describe('equipment setup automatic readiness', () => {
     const stale = await read({ to: plus(A, 10 * MINUTE) });
     expect(item(stale, 'state_coverage').status).toBe('needs_attention');
     expect(item(stale, 'state_coverage').coverage).toBeLessThan(1);
-  });
-  it('requires margin approval of a USD margin', async () => {
-    await policy('valuation_basis', VALUATION_POLICY_V4_BODY);
-    const profileId = env.profiles.get(
-      `${env.world.unitA1}:${env.products.p1}`,
-    )!;
-    await env.rows(
-      "INSERT INTO valuation_rates (tenant_id, row_version, profile_id, basis, value, currency, per_uom, effective_from, version, state) VALUES ($1, 1, $2, 'contribution_margin', 100, 'USD', 't', $3, 1, 'draft')",
-      [env.world.tenantA, profileId, A],
-    );
-    const pending = await read();
-    expect(item(pending, 'margin').status).toBe('needs_attention');
-    await env.rows(
-      "UPDATE valuation_rates SET state = 'approved', approved_at = now() WHERE profile_id = $1",
-      [profileId],
-    );
-    expect(item(await read(), 'margin').status).toBe('ready');
-  });
-  it('finance readiness has no exchange-rate check (USD only), also under a stored body that still lists IRR', async () => {
-    expect(
-      (await read()).checks.map((c: { id: string }) => c.id),
-    ).not.toContain('fx');
-    // review focus 5: a stored version 3 body with IRR reads as USD only (owner decision 9); nothing converts
-    await policy('valuation_basis', {
-      ...VALUATION_POLICY_V4_BODY,
-      reportingCurrencies: ['IRR', 'USD'],
-      fxPolicy: 'snapshot',
-    });
-    const snapshot = await read();
-    expect(snapshot.checks.map((c) => c.id)).not.toContain('fx');
-    expect(item(snapshot, 'margin').status).toBe('ready');
-  });
-  it('margin readiness follows the approved economic view, not contribution margin (6.3b)', async () => {
-    // a standard-cost view: the approved contribution margin of the case above is not one of its rates
-    await policy('valuation_basis', {
-      ...VALUATION_POLICY_V4_BODY,
-      defaultBasis: 'standard_cost',
-    });
-    const standard = item(await read(), 'margin');
-    expect(standard.status).toBe('missing');
-    expect(standard.detail).toContain('standard cost');
-    // the economic view prices lost contribution first: the same approved rate covers it
-    expect(viewBases('economic_impact')[0]).toBe('contribution_margin');
-    await policy('valuation_basis', VALUATION_POLICY_V4_BODY);
-    const economic = item(await read(), 'margin');
-    expect(economic.status).toBe('ready');
-    expect(economic.detail).toContain('economic');
   });
   it('checks the remembered plan and period for the selected unit and product without approving them', async () => {
     const plan = await env.approvedPlan(env.world.unitA1);
