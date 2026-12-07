@@ -16,7 +16,7 @@ import { waterfallQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { capacityGapLink, statementLink, waterfallBarLink } from '../model/links';
 import { ClosesBadge, IncompleteNote, WaterfallDetails } from './waterfall-notes';
 import { waterfallBarLabel } from '@/features/plan-dashboard/model/display';
-import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
+import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { DeclaredUnavailable } from '../components/declared-unavailable';
 import { CLOSING, OPENING, waterfallHelp } from '../model/waterfall-help';
 
@@ -52,7 +52,7 @@ function columnsOf(uom: string | null, linkOf: (bar: Bar) => To | null): Array<D
  * "closes to actual" is the server's exact check, excluded slices are counted with their reasons.
  */
 export function WaterfallTab({ scope }: { scope: AnalyticsScope }) {
-  const { isDeclared } = useLossAccountingMode();
+  const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
   if (isDeclared && scope.ledger === 'capacity') return <DeclaredUnavailable />;
   return <ScopeWaterfall scope={scope} />;
 }

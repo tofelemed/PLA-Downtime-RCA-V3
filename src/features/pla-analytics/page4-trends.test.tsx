@@ -20,7 +20,7 @@ vi.mock('@/features/pla-analytics/charts/series-chart', () => ({
 }));
 vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 const mode = vi.hoisted(() => ({ isDeclared: false, isLoading: false }));
-vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: mode.isDeclared, isDay: mode.isDeclared, isLoading: mode.isLoading }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: mode.isDeclared, anyDeclared: mode.isDeclared, isDay: mode.isDeclared, isLoading: mode.isLoading }) }));
 
 const fixture = vi.hoisted(() => ({ empty: false, ratio: 0.98, missing: 3, totals: [] as Array<{ uom: string | null; excludedSlices: number }>, cubic: false }));
 const { PlaAnalyticsPage } = await import('./pla-analytics-page');

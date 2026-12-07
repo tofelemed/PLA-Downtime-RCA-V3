@@ -16,7 +16,7 @@ vi.mock('@/features/event-hub/use-event-hub-env', () => ({
 }));
 vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 const mode = vi.hoisted(() => ({ isDeclared: false }));
-vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: mode.isDeclared, isDay: mode.isDeclared, isLoading: false }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: mode.isDeclared, anyDeclared: mode.isDeclared, isDay: mode.isDeclared, isLoading: false }) }));
 
 const { PlaAnalyticsPage } = await import('../pla-analytics-page');
 const FROM = '2026-10-11T02:30:00.000Z';

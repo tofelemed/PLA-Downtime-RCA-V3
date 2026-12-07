@@ -85,3 +85,16 @@ export function lossChangeHelp(): CardHelpContent {
     ],
   };
 }
+
+/** Plant settings, "PLA cadence" (P4 4.10b, F10): the mode is per unit, never plant-wide. */
+export function cadenceHelp(): CardHelpContent {
+  return {
+    eyebrow: EYEBROW,
+    title: 'About the PLA cadence',
+    sections: [
+      { heading: 'What it shows', text: `Each unit with an approved profile: whether its losses are accounted per shift or per day, from which date, and the mode that applies today. ${CADENCE_INFO}` },
+      { heading: 'Changing it', text: 'Production accounting asks for a cadence from a date, until a date if given (not included). Another approver approves or rejects it here; the request shows the days it rebuilds and the open revisions it cancels. Approved days are never rebuilt.' },
+      RECORDED,
+    ],
+  };
+}

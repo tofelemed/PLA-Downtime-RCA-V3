@@ -17,7 +17,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 vi.mock('./event-hub-frame', () => ({ EventHubFrame: ({ children }: { children: ReactNode }) => children }));
 vi.mock('./hooks/use-asset-options', () => ({ useAssetOptions: (unitIds: readonly string[]) => (unitIds.length > 0 ? [{ value: 'a1', label: 'Main drive and gearbox' }] : []) }));
 vi.mock('@/features/ux-kit/labels/use-user-names', () => ({ useUserNames: () => ({ nameOf: (id: string) => ({ 'u-reza': 'Reza', 'u-farid': 'Farid' })[id] ?? 'Former user', isLoading: false }) }));
-vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: false, isDay: false, isLoading: false }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: false, anyDeclared: false, isDay: false, isLoading: false }) }));
 vi.mock('@/api/v2/queries/failure-dictionary', () => ({ useFailureDictionary: () => world.dictionary }));
 vi.mock('@/api/v2/queries/period-overview', () => ({ usePeriodSummaries: () => ({ data: { pages: [{ items: world.periods }] }, isLoading: false, isError: false, error: null, hasNextPage: false }) }));
 vi.mock('@/api/v2/queries/production-events', async (original) => ({

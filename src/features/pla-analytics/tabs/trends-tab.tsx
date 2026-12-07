@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useProducts } from '@/api/v2/queries/profiles';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
-import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
+import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { resolveView, trendViewsFor } from '../model/view-modes';
@@ -18,7 +18,7 @@ export interface TrendsTabProps { scope: AnalyticsScope; onChange: (patch: Parti
  */
 export function TrendsTab({ scope }: TrendsTabProps) {
   const [params] = useSearchParams();
-  const { isDeclared } = useLossAccountingMode();
+  const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
   const view = resolveView(trendViewsFor(isDeclared), params.get('series'));
   if (view === 'residual') return <ResidualTrendCard scope={scope} declared={isDeclared} />;
   if (view === 'units') return <UnitComparison scope={scope} />;

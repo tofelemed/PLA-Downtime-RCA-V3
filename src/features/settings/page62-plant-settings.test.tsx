@@ -45,10 +45,10 @@ afterEach(() => {
 });
 
 describe('page 62: Plant settings', () => {
-  it('Loss accounting first, then the seven plant rules (P6), display, week and plant, each with one help button; the display help holds the old ⓘ text', async () => {
+  it('Loss accounting first, then the PLA cadence (4.10b), the seven plant rules (P6), display, week and plant, each with one help button; the display help holds the old ⓘ text', async () => {
     show('SuperAdmin');
     const rules = ['Month close', 'Reconciliation deadlines', 'Coverage gate', 'Tolerance and coding gates', 'OEE rules', 'RCA triggers', 'Work reminders'];
-    const order = ['Loss accounting', ...rules, 'Date and number display', 'Reporting week', 'Plant'];
+    const order = ['Loss accounting', 'PLA cadence', ...rules, 'Date and number display', 'Reporting week', 'Plant'];
     for (const title of order) {
       expect(within(await card(title)).getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
     }
