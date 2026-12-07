@@ -9,7 +9,7 @@ import { ensureApprover, reconciliation, saveLines, seedDashboardWorld, type Das
 /**
  * Plan 3.5 exit tests — UX05 engineer and manager journeys on the v2 Plan Dashboard, T36 (separation of
  * duties) and T33 (atomic save) in the UI, RUN_CHANGED rebase, waterfall closure, no writes on open.
- * Flag `v2.planDashboard` is switched on for the demo tenant by the manager (it stays on). Users: the demo
+ * The page is always on (feature flags removed, P6 6.7a). Users: the demo
  * users engineer@acme.com (production engineer) and manager@acme.com (manager approver), plus a second
  * manager approver `e2e-pd-approver@acme.com` registered once by the manager. Data: a new "E2E PD …"
  * unit, product, reason code and plan per run (dashboard-world.ts), one operational day three days ago.
@@ -17,7 +17,6 @@ import { ensureApprover, reconciliation, saveLines, seedDashboardWorld, type Das
 const ENGINEER = { email: 'engineer@acme.com', password: 'demo123' };
 const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
 const APPROVER = { email: 'e2e-pd-approver@acme.com', password: 'E2e-approver-1!' };
-const FLAG = 'v2.planDashboard';
 
 let manager = '';
 let world: DashboardWorld;
@@ -55,16 +54,10 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     const session = await authenticate(MANAGER.email, MANAGER.password);
     manager = session.accessToken;
     const user = session.user as { tenantId: string; organizationId: string };
-    expect((await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true })).status).toBe(200);
     world = await seedDashboardWorld(manager, user.tenantId);
     const engineer = (await authenticate(ENGINEER.email, ENGINEER.password)).accessToken;
     await saveLines(engineer, world.periods.a, world.reasonCodeId, ['50']);
     await ensureApprover(manager, user.tenantId, user.organizationId, APPROVER.email, APPROVER.password);
-  });
-
-  test.afterAll(async () => {
-    // decision for the owner's demo: the period accounting workspace stays switched on for Demo Plant
-    await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true });
   });
 
   test('UX05 engineer: opens the period without writes, sees T15, links a 10 t line to the stop, closes the residual and submits', async ({ page }) => {

@@ -38,7 +38,7 @@ async function createOnce(token: string, path: string, wanted: { name: string; c
   return created.body.id;
 }
 
-/** The finance test tenant, its author (both finance roles there) and `v2.codesAdmin` on there. */
+/** The finance test tenant and its author (both finance roles there). */
 export async function ensureFinanceTenant(superAdmin: string): Promise<{ tenantId: string; organizationId: string; author: string }> {
   const organizationId = await createOnce(superAdmin, '/organizations', FINANCE_ORG);
   const tenantId = await createOnce(superAdmin, '/v2/tenants', FINANCE_TENANT, { organizationId, ...FINANCE_PLANT_SETTINGS });
@@ -48,8 +48,6 @@ export async function ensureFinanceTenant(superAdmin: string): Promise<{ tenantI
   const session = await authenticate(FINANCE_AUTHOR.email, FINANCE_AUTHOR.password);
   const user = session.user as { tenantId?: string } | null;
   if (user?.tenantId !== tenantId) throw new Error(`${FINANCE_AUTHOR.email} is not a member of ${FINANCE_TENANT.name}`);
-  const flag = await call(session.accessToken, 'PUT', '/v2/feature-flags/v2.codesAdmin', { enabled: true });
-  if (flag.status !== 200) throw new Error(`flag: ${flag.status} ${JSON.stringify(flag.body)}`);
   return { tenantId, organizationId, author: session.accessToken };
 }
 

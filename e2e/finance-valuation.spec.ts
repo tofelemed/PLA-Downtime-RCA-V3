@@ -62,8 +62,6 @@ async function addFxDraft(page: Page, source: string, rate: string): Promise<voi
 test.describe('Finance — FX rates and valuation policy approval (plan 3.10 prerequisite)', () => {
   test.beforeAll(async () => {
     manager = (await authenticate(MANAGER.email, MANAGER.password)).accessToken;
-    const flags = await call<{ items: Array<{ key: string; enabled: boolean }> }>(manager, 'GET', '/v2/feature-flags');
-    expect(flags.body.items.find((flag) => flag.key === 'v2.codesAdmin')?.enabled, 'v2.codesAdmin must be on for Demo Plant').toBe(true);
     const superAdmin = (await authenticate(ADMIN.email, ADMIN.password)).accessToken;
     finance = await ensureFinanceUsers(superAdmin, manager, await plantOf(manager));
     await retireE2eFxRates(finance.approver);

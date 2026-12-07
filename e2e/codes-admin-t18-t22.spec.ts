@@ -8,8 +8,7 @@ import { downtime, findCode, findRule, retireRule, seedCodesWorld, type CodesWor
 import { adminRefusal, viewSaved, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openLibrary, openRule, openView, pickSearchOption } from './personas/support/codes-finance-ui';
 
 /**
- * Plan 3.8 exit tests on `/master-data/codes-rules` (flag `v2.codesAdmin`, switched on for the demo tenant by the
- * manager and left on):
+ * Plan 3.8 exit tests on `/master-data/codes-rules` (always on since the feature flags were removed, P6 6.7a):
  * - T18 UI: 3-level reason tree → reload → identical (collapsed tree, paged top level, search); reparent ("Move under") → persisted; a cycle
  *   the API refuses → 422 shown; retire a parent → impact dialog with counts, 409 with counts; a new
  *   mapping version leaves the historical one unchanged; versions and mapping preview; codes of another
@@ -27,7 +26,6 @@ const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
 const ENGINEER = { email: 'engineer@acme.com', password: 'demo123' };
 const ADMIN = { email: 'admin@acme.com', password: 'demo123' };
 const APPROVER = { email: 'e2e-pd-approver@acme.com', password: 'E2e-approver-1!' };
-const FLAG = 'v2.codesAdmin';
 
 let manager = '';
 let approver = '';
@@ -49,7 +47,6 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
     const session = await authenticate(MANAGER.email, MANAGER.password);
     manager = session.accessToken;
     const user = session.user as { tenantId: string; organizationId: string };
-    expect((await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true })).status).toBe(200);
     await ensureApprover(manager, user.tenantId, user.organizationId, APPROVER.email, APPROVER.password);
     approver = (await authenticate(APPROVER.email, APPROVER.password)).accessToken;
     engineer = (await authenticate(ENGINEER.email, ENGINEER.password)).accessToken;
@@ -59,8 +56,6 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
 
   test.afterAll(async () => {
     if (world) await retireRule(approver, `E2E T22 ${world.suffix}`);
-    // decision for the owner's demo: Codes & rules stays switched on for Demo Plant
-    await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true });
   });
 
   test('T18 UI: tree persists, reparent persists, cycle 422, retire impact 409, mapping history, versions, tenant scope', async ({ page }) => {

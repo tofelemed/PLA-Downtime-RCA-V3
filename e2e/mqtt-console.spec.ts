@@ -5,8 +5,7 @@ import { loginViaUI } from './test-utils/auth-helpers';
 import { call, command } from './test-utils/downtime-world';
 
 /**
- * Plan 1.8 WP3 step 5 journey on the integration console MQTT panel (`/connectivity`, flag
- * `v2.integrationConsole`): create an MQTT connection through the four-step wizard against the Compose
+ * Plan 1.8 WP3 step 5 journey on the integration console MQTT panel (`/connectivity`): create an MQTT connection through the four-step wizard against the Compose
  * broker (the API and worker reach it as `mqtt://mqtt:1883` from inside the Compose network; a local
  * API uses `E2E_MQTT_BROKER_URL=mqtt://localhost:1884`), run the CONNACK test, watch the worker create
  * the subscribe job and connect, pause and resume it, save a value map through the merge patch (the
@@ -17,7 +16,6 @@ import { call, command } from './test-utils/downtime-world';
 const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
 /** owner 18 Oct 2026: Integration is SuperAdmin-only, so the console UI steps run as the SuperAdmin */
 const SUPER_ADMIN = { email: 'test@example.com', password: 'Test123!@#' };
-const FLAG = 'v2.integrationConsole';
 const BROKER_URL = process.env.E2E_MQTT_BROKER_URL ?? 'mqtt://mqtt:1883';
 const BASE_URL = process.env.E2E_BASE_URL;
 
@@ -63,7 +61,6 @@ test.describe('Integration console — MQTT panel (plan 1.8 step 5)', () => {
   test.beforeAll(async () => {
     const session = await authenticate(MANAGER.email, MANAGER.password);
     manager = session.accessToken;
-    expect((await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true })).status).toBe(200);
     suffix = randomUUID().slice(0, 8);
     connectionName = `E2E MQTT ${suffix}`;
   });

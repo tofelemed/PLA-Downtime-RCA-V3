@@ -15,7 +15,7 @@ import { JONAS, MDA, PREFIX, listMdaUnits, seedPlanWorld, sessionOf, shortId, ut
  *    nothing is stored. The finance journey itself runs in manager-4-finance-flags.spec.ts.
  * 5. Writes not offered on screen (capability-hidden) and refused by the server (403), never persisted:
  *    plan approval (Charlotte), RCA case (Hiro), valuation policy draft (Felix; finance maintainers
- *    only, SME V1), a connection on Connectivity; period approval, feature flags through the API (403).
+ *    only, SME V1), a connection on Connectivity; period approval through the API (403).
  * 7. Persistence: Felix (another master_data_admin) sees the unit, codes, rule and crew of the earlier
  *    specs after a re-login (hierarchy mappings: masterdata-5). Nothing is deleted or retired.
  */
@@ -74,7 +74,7 @@ test.describe('Master data admin — finance drafts, refusals and persistence', 
     expect(after.length).toBe(before.length);
   });
 
-  test('MDA-05a Charlotte: no approve control on a draft plan on /planning (server 403); period approval and feature flags 403 through the API', async ({ page }) => {
+  test('MDA-05a Charlotte: no approve control on a draft plan on /planning (server 403); period approval 403 through the API', async ({ page }) => {
     const world = await seedPlanWorld(felix, jonas, 'PLN');
     const planName = `${PREFIX}plan ${world.suffix}`;
     const dayStart = Date.parse(`${utcDate(5)}T06:00:00.000Z`);
@@ -108,8 +108,6 @@ test.describe('Master data admin — finance drafts, refusals and persistence', 
     const periodId = periods.status === 200 && itemsOf(periods.body)[0]?.id ? itemsOf(periods.body)[0].id : randomUUID();
     const period = await post<{ code: string }>(charlotte.token, `/v2/production-periods/${periodId}/approve`, {});
     expect([period.status, period.body.code]).toEqual([403, 'FORBIDDEN_ROLE']);
-    const flag = await api<{ code: string }>(charlotte.token, 'PUT', '/v2/feature-flags/v2.rca', { enabled: true });
-    expect([flag.status, flag.body.code]).toEqual([403, 'FORBIDDEN_ROLE']);
   });
 
   test('MDA-05b Hiro: New case is not offered (server 403); Connectivity is not reachable; integration writes are 403', async ({ page }) => {

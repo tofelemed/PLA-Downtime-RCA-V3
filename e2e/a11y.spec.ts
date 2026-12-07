@@ -12,7 +12,6 @@ import { call } from './test-utils/downtime-world';
 const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
 /** owner 18 Oct 2026: Integration is SuperAdmin-only, so its pages are scanned as the SuperAdmin */
 const SUPER_ADMIN = { email: 'test@example.com', password: 'Test123!@#' };
-const FLAGS = ['v2.eventHub', 'v2.downtimeAnalysis', 'v2.plaAnalytics', 'v2.planDashboard', 'v2.rca'];
 const BLOCKING = new Set(['serious', 'critical']);
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
@@ -68,7 +67,6 @@ async function scan(page: Page, path: string, ready: string): Promise<void> {
 test.describe('Accessibility of the main pages (axe, WCAG 2.1 AA, serious / critical fail)', () => {
   test.beforeAll(async () => {
     token = (await authenticate(MANAGER.email, MANAGER.password)).accessToken;
-    for (const flag of FLAGS) await call(token, 'PUT', `/v2/feature-flags/${flag}`, { enabled: true });
   });
 
   test.beforeEach(async ({ page }) => {

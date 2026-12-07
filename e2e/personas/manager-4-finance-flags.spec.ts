@@ -18,9 +18,8 @@ import { ensureFinanceUsers, FINANCE_APPROVER, FINANCE_MAINTAINER, financePage, 
  *    names the revaluation queued. The maintainer drafts a 2099 policy version without an approve control;
  *    the approver signs it off (author/approver SoD is covered by finance-valuation.spec.ts). Demo Plant's
  *    approved policy versions stay as they were.
- * 7. Feature flags: no screen exists for them (the frontend only reads flags), so Anna switches a flag
- *    that is already on through the API (a no-op, never off) and the audit log shows the entry; the
- *    flag-gated menu entries stay visible.
+ * 7. One version of every screen (feature flags were removed, P6 6.7a): the menu entries that used to be
+ *    flag-gated are always visible.
  * Data: FX version source `P-MGR-FX …`, policy version notes `P-MGR-policy …` — kept.
  */
 let mei: Session;
@@ -180,28 +179,7 @@ test.describe('Manager persona — finance approvals and feature flags', () => {
     await approver.context().close();
   });
 
-  test('J7 feature flags: no screen; Anna sets an already-on flag on through the API (no-op, audited); menu entries stay', async ({ page }) => {
-    const flags = await api<{ items: Array<{ key: string; enabled: boolean }> }>(anna.token, 'GET', '/v2/feature-flags');
-    expect(flags.status).toBe(200);
-    expect(flags.body.items.every((flag) => flag.enabled)).toBe(true);
-    const rca = flags.body.items.find((flag) => flag.key === 'v2.rca');
-    expect(rca?.enabled).toBe(true);
-    const since = new Date().toISOString();
-    const set = await api<{ key: string; enabled: boolean }>(anna.token, 'PUT', '/v2/feature-flags/v2.rca', { enabled: true });
-    expect([set.status, set.body.enabled]).toEqual([200, true]);
-    const again = await api<{ items: Array<{ key: string; enabled: boolean }> }>(anna.token, 'GET', '/v2/feature-flags');
-    expect(again.body.items.every((flag) => flag.enabled)).toBe(true);
-
-    interface AuditRow { action: string; entityType: string; details: string | null; userId: string | null }
-    const flagAudit = async (): Promise<AuditRow | null> => {
-      const logs = await api<AuditRow[]>(anna.token, 'GET', `/audit-logs?userId=${anna.userId}&startDate=${encodeURIComponent(since)}&limit=50`);
-      return itemsOf(logs.body).find((log) => (log.details ?? '').includes('feature-flags/v2.rca')) ?? null;
-    };
-    await expect.poll(flagAudit, { timeout: 15_000 }).not.toBeNull(); // the global interceptor logs the mutating request
-    const entry = await flagAudit();
-    expect(entry?.action).toBe('UPDATE');
-    expect(entry?.userId).toBe(anna.userId);
-
+  test('J7 no feature flags (P6 6.7a): the formerly flag-gated menu entries are always shown', async ({ page }) => {
     await loginViaUI(page, ADMINS.anna.email, ADMINS.anna.password);
     // page 43: /master-data redirects to the Setup guide, the menu's Setup entry
     for (const href of ['/downtime', '/planning', '/equipment-setup', '/finance']) await expect(page.locator(`nav a[href="${href}"]`)).toBeVisible();
