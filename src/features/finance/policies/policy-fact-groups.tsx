@@ -31,13 +31,13 @@ function FactGroup({ title, children }: { title: string; children: ReactNode }) 
 
 const settingFacts = (settings: readonly PolicySetting[]) => settings.map((s) => <Fact key={s.label} label={s.label}>{s.text}</Fact>);
 
-/** Names of the impact codes counted as independent cost components (never their ids). */
+/** Names of the cost codes counted as independent cost components (never their ids). */
 function IndependentCodes({ ids }: { ids: readonly string[] }) {
   const impacts = useCodeList('impact-codes', { includeRetired: true });
   if (ids.length === 0) return <>None</>;
   if (impacts.isLoading) return <>Loading…</>;
-  if (impacts.isError) return <InlineError title="Could not load the impact codes." error={impacts.error} onRetry={() => void impacts.refetch()} />;
-  return <>{ids.map((id) => impacts.items.find((entry) => entry.id === id)).map((code) => (code ? `${code.code} · ${code.name}` : 'Unknown impact code')).join(', ')}</>;
+  if (impacts.isError) return <InlineError title="Could not load the cost codes." error={impacts.error} onRetry={() => void impacts.refetch()} />;
+  return <>{ids.map((id) => impacts.items.find((entry) => entry.id === id)).map((code) => (code ? `${code.code} · ${code.name}` : 'Unknown cost code')).join(', ')}</>;
 }
 
 function ViewsGroup({ policy }: { policy: ValuationPolicyView }) {

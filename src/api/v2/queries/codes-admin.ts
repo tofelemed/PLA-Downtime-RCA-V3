@@ -49,7 +49,7 @@ async function fetchAllPages<T>(path: string, query: QueryParams, signal: AbortS
 
 /**
  * Every code of one library of the acting tenant (NFR01: never another tenant's), all pages: the lookup
- * behind pickers (parents, move targets, impact codes) and the code search. Not a displayed table.
+ * behind pickers (parents, move targets, cost codes) and the code search. Not a displayed table.
  */
 export function useCodeList(library: CodeLibraryPath, filters: CodeListFilters = {}) {
   const tenantId = useV2TenantId();
@@ -200,7 +200,7 @@ export function useCreateCodeMappingRule() {
   );
 }
 
-/** Valuation rate versions of an impact code (plan 2.6): the valuation link indicator. */
+/** Valuation rate versions of a cost code (plan 2.6): the valuation link indicator. */
 export function useImpactValuationRates(impactCodeId: string | null) {
   const list = useV2InfiniteList<ValuationRateView>({
     resource: 'profiles',

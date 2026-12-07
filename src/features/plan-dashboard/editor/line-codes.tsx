@@ -6,7 +6,7 @@ import { toneIcon } from '@/features/ux-kit/status-tone';
 
 export interface LineCodesProps {
   reasonCodeId: string | null | undefined;
-  /** omitted for lines that carry no impact code (manual lines) */
+  /** omitted for lines that carry no cost code (manual lines) */
   impactCodeId?: string | null;
   showImpact?: boolean;
   /**

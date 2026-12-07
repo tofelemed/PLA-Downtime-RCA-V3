@@ -1,5 +1,8 @@
 import { grepSources, sourceFiles } from '../../test/support/source-scan';
-import { CODE_LIBRARIES } from '../code-library/code-library-kind';
+import {
+  CODE_LIBRARIES,
+  CODE_MAPPING_RULE_KINDS,
+} from '../code-library/code-library-kind';
 import { RULE_KINDS } from '../rules/grammar/rule-catalog';
 
 /** P6 configuration cleanup (C07, decision 22): fields, kinds and columns nothing reads stay deleted. */
@@ -52,5 +55,35 @@ describe('configuration cleanup hygiene', () => {
         ],
       }),
     ).toEqual([]);
+  });
+
+  it('cost per hour lives only in valuation rates', () => {
+    const pattern =
+      /costPerHour|cost_per_hour|costPerUnit|cost_per_unit|costBasis|cost_basis|impact_to_valuation/;
+    expect(grepSources(pattern)).toContain(
+      'src/database/migrations/1795300500000-CostCodeCostColumns.ts',
+    );
+    expect(
+      grepSources(pattern, {
+        except: [
+          'src/database/migrations/',
+          'src/profiles/',
+          'src/valuation/',
+          'src/domain/valuation/',
+          'src/v2/profiles/',
+          'src/v2/valuation/',
+          // `cost_per_hour` here is the valuation basis / stored view of a valuation rate (decision 23)
+          'src/domain/profiles/profile.types.ts',
+          'src/common/domain-events/domain-event-schemas.ts',
+          'src/v2/pla-reports/pla-reports.dto.ts',
+          'src/v2/reports/loss-value-v2.dto.ts',
+        ],
+      }),
+    ).toEqual([]);
+    expect(CODE_MAPPING_RULE_KINDS).toEqual([
+      'reason_to_oee',
+      'reason_to_schedule_class',
+      'reason_to_impact',
+    ]);
   });
 });

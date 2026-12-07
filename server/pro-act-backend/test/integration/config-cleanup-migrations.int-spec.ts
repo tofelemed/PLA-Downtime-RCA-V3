@@ -252,4 +252,35 @@ describe('P6 config cleanup migrations', () => {
     await harness.runMigrations();
     expect(await legacyColumns()).toEqual([false, false, false, false, false]);
   });
+
+  it('CostCodeCostColumns: up drops the three cost columns and the impact_to_valuation rules and kind; down restores the columns and the enum value', async () => {
+    const costColumns = async () => [
+      await columnExists('impact_codes', 'cost_per_unit'),
+      await columnExists('impact_codes', 'cost_per_hour'),
+      await columnExists('impact_codes', 'cost_basis'),
+    ];
+    const kept = [
+      'reason_to_oee',
+      'reason_to_schedule_class',
+      'reason_to_impact',
+    ];
+    expect(await costColumns()).toEqual([false, false, false]);
+    expect(await enumValues('code_mapping_rule_kind')).toEqual(kept);
+    await revertThrough(harness, 'CostCodeCostColumns1795300500000');
+    expect(await costColumns()).toEqual([true, true, true]);
+    expect(await enumValues('code_mapping_rule_kind')).toEqual([
+      ...kept,
+      'impact_to_valuation',
+    ]);
+    const ruleId = randomUUID();
+    await query(
+      `INSERT INTO "code_mapping_rules" ("id", "tenant_id", "row_version", "rule_kind", "source_code_id", "target_value", "version", "effective_from")
+       VALUES ($1, $2, 1, 'impact_to_valuation', $3, '4200', 1, now())`,
+      [ruleId, randomUUID(), randomUUID()],
+    );
+    await harness.runMigrations();
+    expect(await rowCount('code_mapping_rules', ruleId)).toBe(0);
+    expect(await costColumns()).toEqual([false, false, false]);
+    expect(await enumValues('code_mapping_rule_kind')).toEqual(kept);
+  });
 });

@@ -7,7 +7,10 @@ import {
   Unique,
 } from 'typeorm';
 
-/** Per-tenant, versioned code library (plan 1.3): unique per tenant, history in `code_versions`. */
+/**
+ * Cost codes (decision 23; table `impact_codes`): per-tenant, versioned code library (plan 1.3), unique per
+ * tenant, history in `code_versions`. A cost code carries no cost: cost per hour is a valuation rate.
+ */
 @Entity('impact_codes')
 @Unique('UQ_impact_codes_tenant_code', ['tenantId', 'code'])
 export class ImpactCode {
@@ -25,27 +28,6 @@ export class ImpactCode {
 
   @Column({ name: 'category', type: 'varchar', length: 50, nullable: true })
   category?: string;
-
-  @Column({
-    name: 'cost_per_unit',
-    type: 'decimal',
-    precision: 15,
-    scale: 4,
-    nullable: true,
-  })
-  costPerUnit?: number;
-
-  @Column({
-    name: 'cost_per_hour',
-    type: 'decimal',
-    precision: 15,
-    scale: 4,
-    nullable: true,
-  })
-  costPerHour?: number;
-
-  @Column({ name: 'cost_basis', type: 'varchar', length: 20, nullable: true })
-  costBasis?: string;
 
   @Column({ name: 'severity', type: 'varchar', length: 50, nullable: true })
   severity?: string;

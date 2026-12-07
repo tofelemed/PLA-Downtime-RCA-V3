@@ -10,7 +10,7 @@ export const ERROR_CODE_INFO: Record<IngestionErrorCode, { label: string; sugges
   },
   unknown_template: { label: 'Unknown template', suggestion: 'Map the template in the attribute mapping editor, then replay.' },
   unknown_code: {
-    label: 'Unknown reason / impact code',
+    label: 'Unknown reason / cost code',
     suggestion:
       'The event was created uncoded. Add the code to the code library (later records are coded automatically) or correct the source value, then code this event in the Event Hub; a replay re-checks the record but never changes the codes of an existing event.',
   },

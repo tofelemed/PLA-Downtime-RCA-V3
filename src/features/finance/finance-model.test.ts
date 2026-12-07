@@ -57,7 +57,7 @@ describe('valuation policy form and status', () => {
     expect(policyFormOf(null).economic).toMatchObject({ demandRule: 'demand_constrained_only', fxRateType: 'economic', fxDateRule: 'event_date' });
   });
 
-  it('validates start and currencies; impact codes are sent only for independent components', () => {
+  it('validates start and currencies; cost codes are sent only for independent components', () => {
     const values = { ...policyFormOf(null), effectiveFrom: '2026-11-01T02:30:00.000Z', independentImpactCodeIds: ['c1'] };
     expect(validatePolicyForm(values, NOW)).toEqual({});
     expect(policyCreateBody(values)).toEqual({

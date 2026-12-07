@@ -70,7 +70,7 @@ describe('page 55 — Valuation (owner D24)', () => {
     const codes = [{ id: 'c1', code: 'Q-SCR', name: 'Off-spec scrap' }];
     const shown = hiddenPolicySettings({ fxAverageMaxDeviation: '0.05', qualityDispositions: { c1: 'scrap' }, defaultQualityDisposition: 'downgrade', manualLineHours: true }, codes);
     expect(shown.rates[0]).toEqual({ label: 'Average-rate limit', text: 'An average rate may differ from the daily rates by at most 0.05 (as a share)' });
-    expect(shown.economic.map((s) => s.label)).toEqual(['Quality impact codes', 'Quality loss without a mapped code', 'Manual downtime lines']);
+    expect(shown.economic.map((s) => s.label)).toEqual(['Quality cost codes', 'Quality loss without a mapped code', 'Manual downtime lines']);
     expect(shown.economic[0].text).toMatch(/^Q-SCR · Off-spec scrap: /);
     expect(shown.economic[2].text).toBe('Get an hourly cost');
     const older = hiddenPolicySettings({}, codes);

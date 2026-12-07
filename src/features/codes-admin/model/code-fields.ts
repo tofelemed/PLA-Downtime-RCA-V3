@@ -13,12 +13,12 @@ export interface LibrarySpec {
   label: string;
   hierarchical: boolean;
   /** fields the editor shows besides name and description */
-  fields: ReadonlyArray<'category' | 'defaults' | 'costPerHour'>;
+  fields: ReadonlyArray<'category' | 'defaults' | 'valuation'>;
 }
 
 export const LIBRARIES: Readonly<Record<CodeLibraryPath, LibrarySpec>> = {
   'reason-codes': { path: 'reason-codes', label: 'Reason codes', hierarchical: true, fields: ['category', 'defaults'] },
-  'impact-codes': { path: 'impact-codes', label: 'Impact codes', hierarchical: false, fields: ['category', 'costPerHour'] },
+  'impact-codes': { path: 'impact-codes', label: 'Cost codes', hierarchical: false, fields: ['category', 'valuation'] },
   'oee-codes': { path: 'oee-codes', label: 'OEE codes', hierarchical: false, fields: ['category'] },
 };
 
@@ -40,7 +40,6 @@ export interface CodeForm {
   oeeComponent: string;
   scheduleClass: string;
   impactCodeId: string;
-  costPerHour: string | null;
 }
 
 export function formOf(code: CodeDetailView): CodeForm {
@@ -51,7 +50,6 @@ export function formOf(code: CodeDetailView): CodeForm {
     oeeComponent: code.defaults?.oeeComponent ?? '',
     scheduleClass: code.defaults?.scheduleClass ?? '',
     impactCodeId: code.defaults?.impactCodeId ?? '',
-    costPerHour: code.costPerHour ?? null,
   };
 }
 
@@ -66,7 +64,6 @@ export function changeBodyOf(spec: LibrarySpec, form: CodeForm): CodeChangeBody 
     body.defaultScheduleClass = (orNull(form.scheduleClass) as ScheduleClass | null) ?? null;
     body.defaultImpactCodeId = orNull(form.impactCodeId);
   }
-  if (spec.fields.includes('costPerHour')) body.costPerHour = form.costPerHour;
   return body;
 }
 

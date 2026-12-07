@@ -11,7 +11,6 @@ export interface CodeDetailView extends CodeView {
     scheduleClass: string | null;
     impactCodeId: string | null;
   };
-  costPerHour?: string | null;
 }
 
 /** `GET /{library}/{id}/versions` (oldest first); `snapshot` flattens nested fields as `defaults.x`. */
@@ -53,7 +52,7 @@ export interface CodeMappingPreviewView {
   wouldDiffer: { scheduleClass: number; oeeComponent: number };
 }
 
-export type CodeMappingRuleKind = 'reason_to_oee' | 'reason_to_schedule_class' | 'reason_to_impact' | 'impact_to_valuation';
+export type CodeMappingRuleKind = 'reason_to_oee' | 'reason_to_schedule_class' | 'reason_to_impact';
 
 /** `CodeMappingRuleView` (backend `code-mapping-rule.service.ts`); versions are append-only. */
 export interface CodeMappingRuleView {

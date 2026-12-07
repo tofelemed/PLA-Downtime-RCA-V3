@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
-  IsDecimal,
   IsIn,
   IsNotEmpty,
   IsOptional,
@@ -79,23 +78,12 @@ export class CodeV2FieldsDto {
   @ApiPropertyOptional({
     format: 'uuid',
     nullable: true,
-    description: 'reason: default impact code' + LIBRARY_NOTE,
+    description: 'reason: default cost code' + LIBRARY_NOTE,
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsUUID()
   defaultImpactCodeId?: string | null;
-
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    example: '1250.5',
-    description: 'impact' + LIBRARY_NOTE,
-  })
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsDecimal({ decimal_digits: '0,4' })
-  costPerHour?: string | null;
 }
 
 /** Body of PUT /{library}/{id}: the next version of the code (`code` itself never changes). */

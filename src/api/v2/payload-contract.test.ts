@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { changeBodyOf, LIBRARIES, type CodeForm } from '@/features/codes-admin/model/code-fields';
 import { EMPTY_FORM, toCreateBody, toPatchBody, type EventFormValues } from '@/features/event-hub/model/event-form';
 import { FAILURE_FIELDS } from '@/features/event-hub/model/failure-form';
 import { fxCreateBody } from '@/features/finance/model/fx-form';
@@ -28,6 +29,7 @@ import { dictionaryListQuery } from './queries/failure-dictionary';
  */
 const TZ = 'Asia/Tehran';
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const codeForm: CodeForm = { name: 'Mechanical', description: 'd', category: 'Equipment', oeeComponent: 'availability', scheduleClass: 'unplanned', impactCodeId: ID(5) };
 const failure = Object.fromEntries(FAILURE_FIELDS.map((field) => [field, `${field} text`]));
 
 const downtime: EventFormValues = {
@@ -106,6 +108,9 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   },
   { name: 'asset create', route: '/api/v2/assets', method: 'post', body: () => assetBodyOf({ ...assetDraftOf(null, ID(1)), code: 'P-101', name: 'Pump', description: 'd', manufacturer: 'm', model: 'x', serialNumber: 's', location: 'l' }) },
   { name: 'asset change', route: '/api/v2/assets/{id}', method: 'patch', body: () => assetBodyOf({ ...assetDraftOf(null, ID(1)), code: 'P-101', name: 'Pump' }) },
+  // 6.5 (decision 23): a cost code carries no cost per hour; the reason code its defaults
+  { name: 'cost code change', route: '/api/v2/impact-codes/{id}', method: 'put', body: () => changeBodyOf(LIBRARIES['impact-codes'], codeForm) },
+  { name: 'reason code change', route: '/api/v2/reason-codes/{id}', method: 'put', body: () => changeBodyOf(LIBRARIES['reason-codes'], codeForm) },
   { name: 'unit create', route: '/api/v2/units', method: 'post', body: () => unitBodyOf({ code: 'EXT1', name: 'Extruder 1', siteId: ID(6), description: 'd' }) },
   // page 49: the availability is chosen on Create (Ask 49.2); 6.4c: no unit of measure or cost (profiles and valuation rates own them)
   { name: 'product create', route: '/api/v2/products', method: 'post', body: () => productCreateOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', description: 'd', availability: 'plant' }) },

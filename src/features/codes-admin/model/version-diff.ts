@@ -31,8 +31,7 @@ const LABELS: Readonly<Record<string, string>> = {
   category: 'Category',
   'defaults.oeeComponent': 'Default OEE component',
   'defaults.scheduleClass': 'Default schedule class',
-  'defaults.impactCodeId': 'Default impact code',
-  costPerHour: 'Cost per hour',
+  'defaults.impactCodeId': 'Default cost code',
   code: 'Code',
 };
 

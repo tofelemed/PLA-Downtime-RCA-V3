@@ -152,14 +152,14 @@ function dispositionsOf(value: unknown): Record<string, QualityDisposition> {
   if (value === undefined) return {};
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     throw new ValuationPolicyError(
-      'qualityDispositions must map impact code ids to dispositions',
+      'qualityDispositions must map cost code ids to dispositions',
     );
   const entries = Object.entries(value as Record<string, unknown>);
   return Object.fromEntries(
     entries.map(([id, disposition]) => {
       if (!UUID.test(id))
         throw new ValuationPolicyError(
-          'qualityDispositions keys must be impact code ids',
+          'qualityDispositions keys must be cost code ids',
         );
       return [
         id,

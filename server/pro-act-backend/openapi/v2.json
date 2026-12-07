@@ -2608,7 +2608,7 @@
         ],
         "summary": "List codes of the caller tenant",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       },
       "post": {
@@ -2646,7 +2646,7 @@
         ],
         "summary": "Create a code (version 1)",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       }
     },
@@ -2675,7 +2675,7 @@
         ],
         "summary": "Get one code (ETag = current version); foreign ids are 404",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       },
       "put": {
@@ -2721,7 +2721,7 @@
         ],
         "summary": "Change a code: records the next version",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       }
     },
@@ -2751,7 +2751,7 @@
         ],
         "summary": "Version history of a code, oldest first",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       }
     },
@@ -2781,7 +2781,7 @@
         ],
         "summary": "What points at a code now (retire impact)",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       }
     },
@@ -2829,7 +2829,7 @@
         ],
         "summary": "Retire a code (end of validity; history and references stay)",
         "tags": [
-          "v2 · Impact Codes"
+          "v2 · Cost Codes"
         ]
       }
     },
@@ -3234,8 +3234,7 @@
               "enum": [
                 "reason_to_oee",
                 "reason_to_schedule_class",
-                "reason_to_impact",
-                "impact_to_valuation"
+                "reason_to_impact"
               ],
               "type": "string"
             }
@@ -6325,7 +6324,7 @@
         ]
       },
       "post": {
-        "description": "Requires `Idempotency-Key`. profileId xor impactCodeId, of the tenant (422 INVALID_REFERENCE); contribution_margin needs a profile, cost_per_hour an impact code (422 INVALID_OWNER); perUom is the profile quantity unit or \"h\" (422 UOM_MISMATCH).",
+        "description": "Requires `Idempotency-Key`. profileId xor impactCodeId, of the tenant (422 INVALID_REFERENCE); contribution_margin needs a profile, cost_per_hour a cost code (422 INVALID_OWNER); perUom is the profile quantity unit or \"h\" (422 UOM_MISMATCH).",
         "operationId": "ValuationRatesV2Controller_create_v2",
         "parameters": [
           {
@@ -14046,7 +14045,7 @@
         ]
       },
       "post": {
-        "description": "Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). independentImpactCodeIds must be impact codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.",
+        "description": "Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). independentImpactCodeIds must be cost codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.",
         "operationId": "ValuationPoliciesV2Controller_create_v2",
         "parameters": [
           {
@@ -14202,7 +14201,7 @@
             "name": "metric",
             "required": false,
             "in": "query",
-            "description": "margin = commercial opportunity (contribution margin), standard_cost = standard cost view, operational_cost = cost per hour of downtime, independent_components = margin + time cost of the impact codes the policy marks independent, economic_impact = lost contribution on unrecovered sales + incremental costs (SME V2 / V3). Views are never added to each other. Absent: the default view of the tenant's newest approved valuation policy (SME V8), margin when none is approved.",
+            "description": "margin = commercial opportunity (contribution margin), standard_cost = standard cost view, operational_cost = cost per hour of downtime, independent_components = margin + time cost of the cost codes the policy marks independent, economic_impact = lost contribution on unrecovered sales + incremental costs (SME V2 / V3). Views are never added to each other. Absent: the default view of the tenant's newest approved valuation policy (SME V8), margin when none is approved.",
             "schema": {
               "enum": [
                 "margin",
@@ -28319,13 +28318,7 @@
             "type": "object",
             "format": "uuid",
             "nullable": true,
-            "description": "reason: default impact code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
-          },
-          "costPerHour": {
-            "type": "string",
-            "nullable": true,
-            "example": "1250.5",
-            "description": "impact (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
+            "description": "reason: default cost code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
           },
           "code": {
             "type": "string",
@@ -28392,13 +28385,7 @@
             "type": "object",
             "format": "uuid",
             "nullable": true,
-            "description": "reason: default impact code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
-          },
-          "costPerHour": {
-            "type": "string",
-            "nullable": true,
-            "example": "1250.5",
-            "description": "impact (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
+            "description": "reason: default cost code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)"
           },
           "name": {
             "type": "string",
@@ -28424,23 +28411,22 @@
             "enum": [
               "reason_to_oee",
               "reason_to_schedule_class",
-              "reason_to_impact",
-              "impact_to_valuation"
+              "reason_to_impact"
             ]
           },
           "sourceCodeId": {
             "type": "string",
             "format": "uuid",
-            "description": "Reason code (reason_* kinds) or impact code (impact_to_valuation)"
+            "description": "Reason code"
           },
           "targetValue": {
             "type": "string",
-            "description": "OEE component (reason_to_oee), schedule class (reason_to_schedule_class) or decimal cost per hour (impact_to_valuation)"
+            "description": "OEE component (reason_to_oee) or schedule class (reason_to_schedule_class)"
           },
           "targetCodeId": {
             "type": "string",
             "format": "uuid",
-            "description": "Impact code (reason_to_impact)"
+            "description": "Cost code (reason_to_impact)"
           },
           "effectiveFrom": {
             "type": "string",
@@ -32256,7 +32242,7 @@
                 "rework"
               ]
             },
-            "description": "SME V2: impact code id → scrap | downgrade | rework (impact codes of the tenant, 422 INVALID_REFERENCE)"
+            "description": "SME V2: cost code id → scrap | downgrade | rework (cost codes of the tenant, 422 INVALID_REFERENCE)"
           },
           "defaultQualityDisposition": {
             "type": "string",

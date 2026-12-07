@@ -298,7 +298,7 @@ export class CodeLibraryCommandService {
     if (!owned) {
       throw invalidReference(
         'defaultImpactCodeId',
-        'defaultImpactCodeId is not an impact code of this tenant',
+        'defaultImpactCodeId is not a cost code of this tenant',
       );
     }
   }

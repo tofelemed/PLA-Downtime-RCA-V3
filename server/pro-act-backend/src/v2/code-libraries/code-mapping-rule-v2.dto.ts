@@ -14,15 +14,14 @@ export class CodeMappingRuleV2CreateDto {
 
   @ApiProperty({
     format: 'uuid',
-    description:
-      'Reason code (reason_* kinds) or impact code (impact_to_valuation)',
+    description: 'Reason code',
   })
   @IsUUID()
   sourceCodeId: string;
 
   @ApiPropertyOptional({
     description:
-      'OEE component (reason_to_oee), schedule class (reason_to_schedule_class) or decimal cost per hour (impact_to_valuation)',
+      'OEE component (reason_to_oee) or schedule class (reason_to_schedule_class)',
   })
   @IsOptional()
   @IsString()
@@ -31,7 +30,7 @@ export class CodeMappingRuleV2CreateDto {
 
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'Impact code (reason_to_impact)',
+    description: 'Cost code (reason_to_impact)',
   })
   @IsOptional()
   @IsUUID()

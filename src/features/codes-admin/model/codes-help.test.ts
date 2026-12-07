@@ -43,7 +43,7 @@ describe('page 50 helps', () => {
   });
 
   it('object page helps read under the page\'s own name (C-1)', () => {
-    expect(codeDetailsHelp('impact-codes').eyebrow).toBe('Impact code');
+    expect(codeDetailsHelp('impact-codes').eyebrow).toBe('Cost code');
     expect(ruleDefinitionHelp().eyebrow).toBe('Rule');
   });
 

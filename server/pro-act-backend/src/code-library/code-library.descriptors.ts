@@ -14,7 +14,6 @@ export interface CodeExtras {
   defaultOeeComponent?: OeeComponent | null;
   defaultScheduleClass?: ScheduleClass | null;
   defaultImpactCodeId?: string | null;
-  costPerHour?: string | number | null;
 }
 
 /** The columns every code library shares (legacy tables and the new ones alike). */
@@ -61,7 +60,7 @@ export const CODE_LIBRARY_DESCRIPTORS: Readonly<
     kind: 'impact',
     entity: ImpactCode,
     hierarchical: false,
-    extraFields: ['category', 'costPerHour'],
+    extraFields: ['category'],
     eventColumn: 'impact_code_id',
   },
   oee: {

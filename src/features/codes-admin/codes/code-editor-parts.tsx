@@ -3,7 +3,6 @@ import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin
 import { Field } from '@/features/integration-console/components/field';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { DecimalInput } from '@/features/ux-kit/decimal-input';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels/event-labels';
 import { type CodeForm, LIBRARIES, OEE_COMPONENTS, SCHEDULE_CLASSES } from '../model/code-fields';
@@ -23,7 +22,7 @@ export interface PartProps {
   set: (key: keyof CodeForm) => (value: string | null) => void;
 }
 
-/** Classification defaults of a reason code: OEE component, schedule class and impact code ("Not set" when empty). */
+/** Classification defaults of a reason code: OEE component, schedule class and cost code ("Not set" when empty). */
 export function DefaultsPart({ form, set }: PartProps) {
   const impacts = useCodeList('impact-codes', {});
   const impactOptions = impacts.items.filter((entry) => entry.active).map((entry) => ({ value: entry.id, label: `${entry.code} — ${entry.name}` }));
@@ -35,22 +34,19 @@ export function DefaultsPart({ form, set }: PartProps) {
       <Field id="code-schedule" label="Default schedule class">
         <NativeSelect size="form" id="code-schedule" testId="code-schedule" value={form.scheduleClass} onChange={set('scheduleClass')} placeholder={NOT_SET} options={SCHEDULE_OPTIONS} />
       </Field>
-      <Field id="code-impact" label="Default impact code">
+      <Field id="code-impact" label="Default cost code">
         <NativeSelect size="form" id="code-impact" value={form.impactCodeId} onChange={set('impactCodeId')} placeholder={NOT_SET} options={impactOptions} disabled={impacts.isLoading} />
       </Field>
     </FormPart>
   );
 }
 
-/** The impact code's cost per hour and its valuation status (ruling 20); money roles only. */
-export function ValuationPart({ code, form, onCost }: { code: CodeDetailView; form: CodeForm; onCost: (value: string | null) => void }) {
+/** The cost code's valuation status (ruling 20; decision 23: cost per hour is a valuation rate only); money roles only. */
+export function ValuationPart({ code }: { code: CodeDetailView }) {
   return (
     <FormPart title="Valuation" testId="code-part-valuation">
-      <Field id="code-cost" label="Cost per hour (plant currency)" hint="Used only where no approved valuation rate exists">
-        <DecimalInput id="code-cost" value={form.costPerHour} onChange={onCost} scale={4} />
-      </Field>
-      <div className="flex items-end pb-2">
-        <ValuationLink impactCodeId={code.id} costPerHour={code.costPerHour ?? null} />
+      <div className="sm:col-span-2">
+        <ValuationLink impactCodeId={code.id} />
       </div>
     </FormPart>
   );

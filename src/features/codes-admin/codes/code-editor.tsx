@@ -76,9 +76,7 @@ export function CodeEditor({ library, code }: CodeEditorProps) {
       {feedback.alert}
       <CodePart form={form} set={set} withCategory={spec.fields.includes('category')} />
       {spec.fields.includes('defaults') && <DefaultsPart form={form} set={set} />}
-      {spec.fields.includes('costPerHour') && canViewMoney && (
-        <ValuationPart code={code} form={form} onCost={(value) => setForm((current) => ({ ...current, costPerHour: value }))} />
-      )}
+      {spec.fields.includes('valuation') && canViewMoney && <ValuationPart code={code} />}
       <PositionPart library={library} code={code} />
       <EditorFoot library={library} code={code} onSave={save} saveDisabled={change.isPending || form.name.trim() === ''} />
     </div>

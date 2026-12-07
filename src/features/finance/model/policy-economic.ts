@@ -21,7 +21,7 @@ export interface EconomicFormValues {
   fxAverageMaxDeviation: string;
   /** 'none' = no economic view */
   demandRule: DemandRule | 'none';
-  /** impact code id → disposition */
+  /** cost code id → disposition */
   qualityDispositions: Record<string, QualityDisposition>;
   defaultQualityDisposition: QualityDisposition | 'none';
   manualLineHours: boolean;

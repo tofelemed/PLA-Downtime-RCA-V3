@@ -19,7 +19,7 @@ export interface EconomicFieldsProps {
   onChange: (values: EconomicFormValues) => void;
 }
 
-/** Which impact codes name each disposition; a code belongs to at most one. */
+/** Which cost codes name each disposition; a code belongs to at most one. */
 function DispositionPickers({ values, onChange }: Pick<EconomicFieldsProps, 'values' | 'onChange'>) {
   const idsOf = (d: QualityDisposition) => Object.entries(values.qualityDispositions).filter(([, v]) => v === d).map(([id]) => id);
   const assign = (d: QualityDisposition, ids: string[]) => {

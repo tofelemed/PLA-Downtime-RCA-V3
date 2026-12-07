@@ -6,7 +6,7 @@ export interface PolicySetting {
   text: string;
 }
 
-/** An impact code as the page names it. */
+/** A cost code as the page names it. */
 export interface ImpactCodeName {
   id: string;
   code: string;
@@ -22,7 +22,7 @@ function deviationText(value: unknown): string {
   return `An average rate may differ from the daily rates by at most ${value.trim()} (as a share)`;
 }
 
-/** "Q-SCR · Off-spec scrap: Scrap" per mapped impact code, "None" when no code is mapped. */
+/** "Q-SCR · Off-spec scrap: Scrap" per mapped cost code, "None" when no code is mapped. */
 function dispositionsText(value: unknown, codes: readonly ImpactCodeName[]): string {
   if (!value || typeof value !== 'object') return 'None';
   const entries = Object.entries(value as Record<string, unknown>).filter(([, d]) => typeof d === 'string');
@@ -30,7 +30,7 @@ function dispositionsText(value: unknown, codes: readonly ImpactCodeName[]): str
   return entries
     .map(([id, disposition]) => {
       const code = codes.find((entry) => entry.id === id);
-      return `${code ? `${code.code} · ${code.name}` : 'Unknown impact code'}: ${labelOf(QUALITY_DISPOSITION_LABELS, disposition as string)}`;
+      return `${code ? `${code.code} · ${code.name}` : 'Unknown cost code'}: ${labelOf(QUALITY_DISPOSITION_LABELS, disposition as string)}`;
     })
     .join('; ');
 }
@@ -42,7 +42,7 @@ function manualLinesText(value: unknown): string {
 
 /**
  * The four settings an approver signs that the page did not show (owner D24, page 55 Ask 55.2), from the stored
- * `body`, in words: the average-rate limit, the impact codes valued as scrap, downgrade or rework, the treatment of a
+ * `body`, in words: the average-rate limit, the cost codes valued as scrap, downgrade or rework, the treatment of a
  * quality loss without a mapped code, and whether manual downtime lines get an hourly cost. No rule is applied here.
  */
 export function hiddenPolicySettings(body: Record<string, unknown>, codes: readonly ImpactCodeName[]): { rates: PolicySetting[]; economic: PolicySetting[] } {
@@ -50,7 +50,7 @@ export function hiddenPolicySettings(body: Record<string, unknown>, codes: reado
   return {
     rates: [{ label: 'Average-rate limit', text: deviationText(body.fxAverageMaxDeviation) }],
     economic: [
-      { label: 'Quality impact codes', text: dispositionsText(body.qualityDispositions, codes) },
+      { label: 'Quality cost codes', text: dispositionsText(body.qualityDispositions, codes) },
       { label: 'Quality loss without a mapped code', text: fallback },
       { label: 'Manual downtime lines', text: manualLinesText(body.manualLineHours) },
     ],

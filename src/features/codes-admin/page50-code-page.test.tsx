@@ -32,7 +32,7 @@ const ELEC: CodeDetailView = {
   defaults: { oeeComponent: 'availability', scheduleClass: 'unplanned', impactCodeId: null },
 };
 const ELECTRICAL: CodeDetailView = { ...ELEC, id: 'electrical', code: 'ELEC', name: 'Electrical', parentId: null, path: 'electrical', level: 0 };
-const IMPACT: CodeDetailView = { ...ELEC, id: 'imp', library: 'impact', code: 'IC009', name: 'Unvalued impact', parentId: null, costPerHour: null, defaults: undefined };
+const IMPACT: CodeDetailView = { ...ELEC, id: 'imp', library: 'impact', code: 'IC009', name: 'Unvalued impact', parentId: null, defaults: undefined };
 
 const VERSIONS: CodeVersionView[] = [
   { version: 1, code: 'ELEC-TRIP', name: 'Electrical trip', parentId: 'electrical', snapshot: { name: 'Trip' }, effectiveFrom: '2026-10-12T03:00:00Z', effectiveTo: '2026-11-02T05:45:00Z', createdBy: 'gone', inForce: false },
@@ -155,12 +155,15 @@ describe('page 50 · code page', () => {
     expect(within(versions).getAllByTestId('in-force')).toHaveLength(1);
   });
 
-  it('valuation: an impact code with no rate and no cost reads the warning "Not valued"; an operator gets no Valuation part', async () => {
+  it('valuation: a cost code with no rate reads the warning "Not valued" and says cost per hour is a valuation rate; an operator gets no Valuation part', async () => {
     reply = (call) => (call.url.pathname.includes('valuation') ? jsonResponse(200, listPage([])) : answer(call));
     const admin = show('/master-data/codes-rules/impact-codes/imp');
     const badge = await screen.findByTestId('valuation-link');
     expect(badge).toHaveTextContent('Not valued');
     expect(badge).toHaveAttribute('data-tone', 'warning');
+    expect(screen.getByTestId('valuation-rates-note')).toHaveTextContent('Cost per hour is set as a valuation rate on the profile');
+    expect(screen.getByRole('link', { name: 'Valuation rates' })).toHaveAttribute('href', '/planning/profiles');
+    expect(screen.queryByLabelText(/Cost per hour/)).toBeNull();
     admin.unmount();
     actAs('operator');
     show('/master-data/codes-rules/impact-codes/imp');

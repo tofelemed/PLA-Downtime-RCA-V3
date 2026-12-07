@@ -28,7 +28,7 @@ function useValueText(library: CodeLibraryPath) {
     if (value === null || value === undefined || value === '') return 'Not set';
     const text = String(value);
     if (key === 'parentId') return own.items.find((entry) => entry.id === text)?.code ?? 'Another code';
-    if (key === 'defaults.impactCodeId') return impacts.items.find((entry) => entry.id === text)?.code ?? 'Another impact code';
+    if (key === 'defaults.impactCodeId') return impacts.items.find((entry) => entry.id === text)?.code ?? 'Another cost code';
     if (key === 'defaults.oeeComponent') return labelOf(OEE_COMPONENT_LABELS, text);
     if (key === 'defaults.scheduleClass') return labelOf(SCHEDULE_CLASS_LABELS, text);
     if (typeof value === 'boolean') return value ? 'Yes' : 'No';

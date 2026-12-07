@@ -51,11 +51,11 @@ export function declaredPart(prices: string): HelpSection {
 const VIEW_MEANING: Readonly<Record<UnitValuationMetric, string>> = {
   margin: 'Selling price minus variable cost, times the quantity lost: the cash forgone on output not sold.',
   standard_cost: 'What the quantity lost would have cost to make at standard: an absorption figure, not cash lost.',
-  operational_cost: 'The cost per hour set on each line’s impact code, times the hours lost.',
+  operational_cost: 'The cost per hour valuation rate of each line’s cost code, times the hours lost.',
 };
 
 const VIEWS =
-  'Contribution margin: the cash forgone on output not sold. Standard cost: what the lost output would have cost at standard, an absorption figure, not cash lost. Operational cost: the cost per hour of downtime from the impact codes, times the hours lost. Economic impact: lost contribution on sales actually forgone, plus the extra costs of scrap, downgrade and rework, shown by component. These are alternative costings of the same losses: one is shown at a time, and they are never added together.';
+  'Contribution margin: the cash forgone on output not sold. Standard cost: what the lost output would have cost at standard, an absorption figure, not cash lost. Operational cost: the cost per hour of downtime from the cost codes’ valuation rates, times the hours lost. Economic impact: lost contribution on sales actually forgone, plus the extra costs of scrap, downgrade and rework, shown by component. These are alternative costings of the same losses: one is shown at a time, and they are never added together.';
 
 function fitLines(): string[] {
   return [

@@ -10,7 +10,7 @@ export const SIMULATION_INFO = 'The simulation was recorded. It shows the rule o
 
 /** What each kind does, in the rule catalog's words made plain. */
 export const RULE_KIND_EFFECT: Readonly<Record<RuleKind, string>> = {
-  coding_default: 'On a new event, fills the schedule class, OEE component and impact code that the person and the reason code left open.',
+  coding_default: 'On a new event, fills the schedule class, OEE component and cost code that the person and the reason code left open.',
   rca_trigger_hint: 'Flags an event; an active hint makes the RCA trigger settings recommend an investigation. A person decides.',
 };
 

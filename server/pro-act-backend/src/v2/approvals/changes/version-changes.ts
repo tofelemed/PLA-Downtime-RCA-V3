@@ -109,7 +109,7 @@ export const VERSION_CHANGE_KINDS: Readonly<Record<string, FamilyKind>> = {
           text(row, 'perUom') ? `per ${text(row, 'perUom')}` : null,
       },
       { key: 'basis', label: 'Basis' },
-      { key: 'impactCodeId', label: 'Impact code', ref: 'impact-code' },
+      { key: 'impactCodeId', label: 'Cost code', ref: 'impact-code' },
     ],
   }),
   'transition-standard': version({

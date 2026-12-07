@@ -93,7 +93,7 @@ export const RULE_FIELDS: readonly RuleFieldSpec[] = [
   },
   {
     name: 'impactCodeId',
-    label: 'Impact code',
+    label: 'Cost code',
     type: 'reference',
     references: 'impact_code',
     operators: EQUALITY,
@@ -134,7 +134,7 @@ const SET_TARGETS: Readonly<Record<RuleSetTarget['field'], RuleSetTarget>> = {
   },
   impactCodeId: {
     field: 'impactCodeId',
-    label: 'Impact code',
+    label: 'Cost code',
     references: 'impact_code',
   },
 };
@@ -161,7 +161,7 @@ export const RULE_KIND_SPECS: Readonly<Record<RuleKind, RuleKindSpec>> = {
     ],
     flags: false,
     appliedBy:
-      'v2 event create: fills schedule class, OEE component and impact code the user and the reason code left open',
+      'v2 event create: fills schedule class, OEE component and cost code the user and the reason code left open',
   },
   rca_trigger_hint: {
     kind: 'rca_trigger_hint',

@@ -201,7 +201,7 @@ export class ValuationPolicyCreateDto {
     type: 'object',
     additionalProperties: { type: 'string', enum: [...QUALITY_DISPOSITIONS] },
     description:
-      'SME V2: impact code id → scrap | downgrade | rework (impact codes of the tenant, 422 INVALID_REFERENCE)',
+      'SME V2: cost code id → scrap | downgrade | rework (cost codes of the tenant, 422 INVALID_REFERENCE)',
   })
   @IsOptional()
   @IsObject()

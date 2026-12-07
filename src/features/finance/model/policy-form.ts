@@ -16,7 +16,7 @@ import { economicBody, economicErrors, economicFormOf, type EconomicFormValues }
  * A new valuation policy version (plan 2.6, VAL01, D08). The form starts from an existing version's
  * stored body ("new version from this") or from the SME answers of 14 Oct 2026 (IRR and USD, economic view
  * by default, lost sales only when sold out, FX economic table at the event date). The browser checks only the request shape `POST /valuation-policies` validates;
- * the policy rules (impact codes of the tenant, the parser) are the server's (422).
+ * the policy rules (cost codes of the tenant, the parser) are the server's (422).
  */
 export interface PolicyFormValues {
   defaultBasis: DefaultBasis;

@@ -1688,7 +1688,7 @@ export interface paths {
         put?: never;
         /**
          * Create a draft valuation rate version
-         * @description Requires `Idempotency-Key`. profileId xor impactCodeId, of the tenant (422 INVALID_REFERENCE); contribution_margin needs a profile, cost_per_hour an impact code (422 INVALID_OWNER); perUom is the profile quantity unit or "h" (422 UOM_MISMATCH).
+         * @description Requires `Idempotency-Key`. profileId xor impactCodeId, of the tenant (422 INVALID_REFERENCE); contribution_margin needs a profile, cost_per_hour a cost code (422 INVALID_OWNER); perUom is the profile quantity unit or "h" (422 UOM_MISMATCH).
          */
         post: operations["ValuationRatesV2Controller_create_v2"];
         delete?: never;
@@ -4135,7 +4135,7 @@ export interface paths {
         put?: never;
         /**
          * Create a new (unapproved) valuation policy version
-         * @description Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). independentImpactCodeIds must be impact codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.
+         * @description Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). independentImpactCodeIds must be cost codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.
          */
         post: operations["ValuationPoliciesV2Controller_create_v2"];
         delete?: never;
@@ -8672,14 +8672,9 @@ export interface components {
             defaultScheduleClass?: "planned" | "unplanned" | "external" | "unknown" | null;
             /**
              * Format: uuid
-             * @description reason: default impact code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
+             * @description reason: default cost code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
              */
             defaultImpactCodeId?: Record<string, never> | null;
-            /**
-             * @description impact (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
-             * @example 1250.5
-             */
-            costPerHour?: string | null;
             /** @description Unique per tenant and library */
             code: string;
             name: string;
@@ -8710,14 +8705,9 @@ export interface components {
             defaultScheduleClass?: "planned" | "unplanned" | "external" | "unknown" | null;
             /**
              * Format: uuid
-             * @description reason: default impact code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
+             * @description reason: default cost code (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
              */
             defaultImpactCodeId?: Record<string, never> | null;
-            /**
-             * @description impact (only libraries that have the field accept it; others answer 422 FIELD_NOT_ALLOWED)
-             * @example 1250.5
-             */
-            costPerHour?: string | null;
             name?: string;
         };
         CodeV2RetireDto: {
@@ -8729,17 +8719,17 @@ export interface components {
         };
         CodeMappingRuleV2CreateDto: {
             /** @enum {string} */
-            ruleKind: "reason_to_oee" | "reason_to_schedule_class" | "reason_to_impact" | "impact_to_valuation";
+            ruleKind: "reason_to_oee" | "reason_to_schedule_class" | "reason_to_impact";
             /**
              * Format: uuid
-             * @description Reason code (reason_* kinds) or impact code (impact_to_valuation)
+             * @description Reason code
              */
             sourceCodeId: string;
-            /** @description OEE component (reason_to_oee), schedule class (reason_to_schedule_class) or decimal cost per hour (impact_to_valuation) */
+            /** @description OEE component (reason_to_oee) or schedule class (reason_to_schedule_class) */
             targetValue?: string;
             /**
              * Format: uuid
-             * @description Impact code (reason_to_impact)
+             * @description Cost code (reason_to_impact)
              */
             targetCodeId?: string;
             /**
@@ -10603,7 +10593,7 @@ export interface components {
              * @enum {string}
              */
             demandRule?: "demand_constrained_only" | "all_lost_output";
-            /** @description SME V2: impact code id → scrap | downgrade | rework (impact codes of the tenant, 422 INVALID_REFERENCE) */
+            /** @description SME V2: cost code id → scrap | downgrade | rework (cost codes of the tenant, 422 INVALID_REFERENCE) */
             qualityDispositions?: {
                 [key: string]: "scrap" | "downgrade" | "rework";
             };
@@ -13328,7 +13318,7 @@ export interface operations {
                 from?: string;
                 /** @description Window end, ISO 8601 (exclusive) */
                 to?: string;
-                ruleKind?: "reason_to_oee" | "reason_to_schedule_class" | "reason_to_impact" | "impact_to_valuation";
+                ruleKind?: "reason_to_oee" | "reason_to_schedule_class" | "reason_to_impact";
                 sourceCodeId?: string;
                 /** @description Only the version in force at this instant */
                 asOf?: string;
@@ -18317,7 +18307,7 @@ export interface operations {
                 unitIds?: string[];
                 /** @description Only approved (published) revisions; default: approved when one exists, else the open draft (provisional) */
                 approvedOnly?: boolean;
-                /** @description margin = commercial opportunity (contribution margin), standard_cost = standard cost view, operational_cost = cost per hour of downtime, independent_components = margin + time cost of the impact codes the policy marks independent, economic_impact = lost contribution on unrecovered sales + incremental costs (SME V2 / V3). Views are never added to each other. Absent: the default view of the tenant's newest approved valuation policy (SME V8), margin when none is approved. */
+                /** @description margin = commercial opportunity (contribution margin), standard_cost = standard cost view, operational_cost = cost per hour of downtime, independent_components = margin + time cost of the cost codes the policy marks independent, economic_impact = lost contribution on unrecovered sales + incremental costs (SME V2 / V3). Views are never added to each other. Absent: the default view of the tenant's newest approved valuation policy (SME V8), margin when none is approved. */
                 metric?: "margin" | "standard_cost" | "operational_cost" | "independent_components" | "economic_impact";
                 ledger?: "plan" | "capacity";
                 /** @description kind keeps every loss kind apart (gains and residuals labelled, never netted); other groupings sum the loss kinds only; component (economic_impact only) breaks the economic view down by component in `components` (values stored before valuation 2.8.0 are `not_broken_down`, lines without a value `unvalued`) */

@@ -6,6 +6,5 @@ export const CODE_MAPPING_RULE_KINDS = [
   'reason_to_oee',
   'reason_to_schedule_class',
   'reason_to_impact',
-  'impact_to_valuation',
 ] as const;
 export type CodeMappingRuleKind = (typeof CODE_MAPPING_RULE_KINDS)[number];

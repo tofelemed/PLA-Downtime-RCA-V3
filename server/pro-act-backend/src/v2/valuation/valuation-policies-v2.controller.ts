@@ -93,7 +93,7 @@ export class ValuationPoliciesV2Controller {
     summary: 'Create a new (unapproved) valuation policy version',
     description:
       'Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 ' +
-      'TENANT_SCOPE_REQUIRED). independentImpactCodeIds must be impact codes of the tenant (422 ' +
+      'TENANT_SCOPE_REQUIRED). independentImpactCodeIds must be cost codes of the tenant (422 ' +
       'INVALID_REFERENCE). Older versions are never changed.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })

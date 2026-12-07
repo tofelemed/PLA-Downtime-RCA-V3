@@ -22,7 +22,7 @@ export const POLICY_FIELD_VOCABULARY: FieldVocabulary = {
   backdateReason: { label: 'Reason for backdating' },
   restateApproved: { label: 'Restate approved figures in this range' },
   reportingCurrencies: { label: 'Reporting currencies' },
-  independentImpactCodeIds: { label: 'Independent impact codes' },
+  independentImpactCodeIds: { label: 'Independent cost codes' },
   notes: { label: 'Notes' },
   fxRateType: { label: 'Exchange-rate table', values: FX_RATE_TYPE_LABELS },
   fxDateRule: { label: 'Rate date', values: FX_DATE_RULE_LABELS },

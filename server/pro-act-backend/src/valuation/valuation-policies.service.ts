@@ -242,7 +242,7 @@ export class ValuationPoliciesService {
     return { policy: await this.get(context, id), revaluation };
   }
 
-  /** Independent-component impact codes must be impact codes of the tenant (422 INVALID_REFERENCE). */
+  /** Independent-component cost codes must be cost codes of the tenant (422 INVALID_REFERENCE). */
   private async assertImpactCodes(
     tenantId: string,
     ids: readonly string[],
@@ -256,7 +256,7 @@ export class ValuationPoliciesService {
     if (rows.length !== unique.length) {
       throw invalidReference(
         'independentImpactCodeIds / qualityDispositions',
-        'impact code',
+        'cost code',
       );
     }
   }

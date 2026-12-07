@@ -5,15 +5,14 @@ import type { RuleKind, RuleOperator, RuleState } from '@/api/v2/types/rules';
 /** Labels of codes & rules administration and RCA links (plans 3.8, 3.9). */
 export const CODE_LIBRARY_LABELS: Readonly<Record<CodeLibraryPath, string>> = {
   'reason-codes': 'Reason codes',
-  'impact-codes': 'Impact codes',
+  'impact-codes': 'Cost codes',
   'oee-codes': 'OEE codes',
 };
 
 export const CODE_MAPPING_RULE_KIND_LABELS: Readonly<Record<CodeMappingRuleKind, string>> = {
   reason_to_oee: 'Reason → OEE component',
   reason_to_schedule_class: 'Reason → schedule class',
-  reason_to_impact: 'Reason → impact',
-  impact_to_valuation: 'Impact → valuation',
+  reason_to_impact: 'Reason → cost code',
 };
 
 /** One name per rule kind on every surface (page 50 ruling 12): the rule catalog's own labels. */
