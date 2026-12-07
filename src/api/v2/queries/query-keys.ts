@@ -49,6 +49,7 @@ export type V2Resource =
   | 'uncertainty-budgets'
   | 'source-authority'
   | 'loss-accounting'
+  | 'policy-versions'
   | 'notifications';
 
 export interface V2Window {

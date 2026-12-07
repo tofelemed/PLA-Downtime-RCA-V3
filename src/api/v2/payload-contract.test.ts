@@ -10,6 +10,7 @@ import { templateBodyOf } from '@/features/master-data/rca/template-form-model';
 import { unitBodyOf } from '@/features/master-data/units/unit-form-model';
 import { adjustmentBody, emptyAdjustment } from '@/features/plan-dashboard/model/adjustment-form';
 import { dispositionBody, emptyDisposition } from '@/features/plan-dashboard/model/disposition-form';
+import { initialPolicyForm, policyCreateBody as plantRuleBody, policyRejectBody } from '@/features/plant-policies/model/policy-form';
 import { emptyPlanForm, planChangeBody, planCreateBody, planNewVersionBody, type PlanFormValues } from '@/features/plans-profiles-calendars/model/plan-form';
 import { buildActionBody, EMPTY_ACTION_FORM } from '@/features/rca/model/action-form';
 import { buildCauseBody } from '@/features/rca/model/cause-form';
@@ -69,6 +70,24 @@ const plan: PlanFormValues = {
   changeReason: 'Revised demand',
 };
 const period = { utcStart: '2026-10-18T04:30:00.000Z', utcEnd: '2026-10-18T16:30:00.000Z' };
+
+/** The five plant-rule drafts of Plant settings (6.1c), from stored bodies with legacy keys, with a note, a backdate and a unit where the kind takes one. */
+function plantRuleCases() {
+  const backdate = { effectiveFrom: '2026-11-01T00:00:00.000Z', backdateReason: 'Commissioning' };
+  const rules = [
+    { kind: 'month_close', route: '/api/v2/month-close-policies', unit: null, base: { quantitiesCloseWorkingDay: 4, financeSignOffWorkingDay: 5, blockOnOpenProposals: true, requireCertifiedDays: true, materiality: { enabled: true, thresholds: { t: 50 }, reviewerRoles: ['production_accountant'] }, weekendDays: [4, 5] } },
+    { kind: 'reconciliation_sla', route: '/api/v2/reconciliation-sla-policies', unit: null, base: { submitWithinHours: 8, approveWithinHours: 24, resubmitWithinHours: 12, escalations: [{ afterHours: 48, role: 'production_accountant' }], rejectionEscalationCount: 3, rejectionEscalationRole: 'manager_approver' } },
+    { kind: 'coverage_gate', route: '/api/v2/coverage-gate-policies', unit: ID(1), base: { requiredCoverageRatio: 0.98, allowProportionalEstimate: true, countApprovedSubstitutionsAsAccepted: true } },
+    { kind: 'reconciliation_tolerance', route: '/api/v2/reconciliation-tolerance-policies', unit: ID(1), base: { mode: 'percent', value: 0.5, epsilon: 0.000001, allowUnaccountedClassification: true, unaccountedTargetOfShortfall: 0.02, submitGate: { mode: 'block', codedRatioTarget: 0.95 }, bridgeLimits: { absolute: 2.4, relative: 0.01, overLimit: 'refuse', uncertaintyBudgetId: ID(2) }, uncertaintyBudgetId: ID(3), reversibleKinds: ['availability'] } },
+    { kind: 'oee_policy', route: '/api/v2/oee-core-policies', unit: ID(1), base: { plannedStopsInsideScheduleReduceAvailability: true, derateComponent: 'availability', overlapAllocation: 'first_out', microStopSeconds: 60, defaultLedgerView: 'plan' } },
+  ] as const;
+  return rules.map(({ kind, route, unit, base }) => ({
+    name: `plant rule draft: ${kind}`,
+    route,
+    method: 'post' as const,
+    body: () => ({ ...plantRuleBody(kind, { ...initialPolicyForm(kind, base, unit), notes: 'HDPE rule' }), ...backdate }),
+  }));
+}
 
 const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put' | 'patch'; body: () => unknown }> = [
   { name: 'event create (downtime, failure detail)', route: '/api/v2/production-events', method: 'post', body: () => toCreateBody(downtime, TZ) },
@@ -151,6 +170,8 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
         { unitId: ID(1), uom: 't' },
       ),
   },
+  ...plantRuleCases(),
+  { name: 'plant rule reject', route: '/api/v2/policy-versions/{id}/reject', method: 'post', body: () => policyRejectBody('Wrong deadline') },
   { name: 'task of an RCA action', route: '/api/v2/tasks', method: 'post', body: () => actionTask({ id: ID(1), title: 'Case' }, { id: ID(2), title: 'Action', ownerId: ID(3), dueDate: '2026-10-30T00:00:00.000Z' }, ID(4)) },
 ];
 

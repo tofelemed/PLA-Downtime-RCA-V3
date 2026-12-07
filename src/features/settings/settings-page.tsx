@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { SectionPage } from '@/features/admin/shared/section-page';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { PlantRulesSection } from '@/features/plant-policies/plant-rules-section';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
@@ -58,7 +59,7 @@ function PlantsLink() {
 /**
  * Plant settings (page 62 ruling 3): four cards, each with its one help. Loss accounting comes first (UI review 62.3:
  * the card with accounting weight, the one a production accountant acts on and where a proposed version waits), then
- * date and number display, the reporting week and the plant. The time zone is shown read-only (it is set on the
+ * the plant rules (P6: one card per rule), date and number display, the reporting week and the plant. The time zone is shown read-only (it is set on the
  * plant's sites and calendars).
  */
 export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
@@ -77,6 +78,7 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
       <Section framed id="loss-accounting" title="Loss accounting" help={lossAccountingHelp()} attributes={{ 'data-testid': 'plant-loss-accounting' }}>
         <LossAccountingCard />
       </Section>
+      <PlantRulesSection />
       <Section framed title="Date and number display" titleAside={readOnlyBadge(canManagePlantSettings)} help={displayHelp()} attributes={{ 'data-testid': 'plant-display-settings' }}>
         <DataState state={state} error={tenant.error} onRetry={retry}>
           <CalendarSettingsForm saved={saved} timeZone={zone.timezone} canEdit={canManagePlantSettings} />

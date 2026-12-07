@@ -107,7 +107,7 @@ describe('plant rules: tolerance, coding gates, bridge limits and OEE core (C01,
     const { tolerance } = await engine();
     expect(tolerance).toMatchObject({
       mode: 'percent',
-      value: 0.005,
+      value: 0.5,
       submitGate: { mode: 'block', codedRatioTarget: 0.95 },
       dayGate: { mode: 'warn', codedRatioTarget: 0.99 },
     });

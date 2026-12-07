@@ -23,7 +23,7 @@ export const HDPE_COVERAGE_GATE = {
 export const HDPE_TOLERANCE: EditableTolerance = {
   ...editableTolerance(RECONCILIATION_TOLERANCE_DEFAULT),
   mode: 'percent',
-  value: 0.005,
+  value: 0.5, // per cent points: 0.5 %
   submitGate: { mode: 'block', codedRatioTarget: 0.95 },
   dayGate: { mode: 'warn', codedRatioTarget: 0.99 },
 };

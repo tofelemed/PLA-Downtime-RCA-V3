@@ -53,6 +53,13 @@ export const SOURCE_AUTHORITY_APPROVERS = ['production_accountant'] as const;
 /** v2/loss-accounting/loss-accounting-roles.ts (declared mode: the source authority sets, plus the plant administrator to draft and the manager to approve) */
 export const LOSS_ACCOUNTING_WRITERS = ['integration_admin', 'production_accountant', 'TenantAdmin'] as const;
 export const LOSS_ACCOUNTING_APPROVERS = ['production_accountant', 'manager_approver'] as const;
+/**
+ * policies/plant-policy-roles.ts (D-P6-1): month close, reconciliation deadlines, coverage gate and tolerance are
+ * drafted and approved by production accounting or plant management; OEE rules and RCA triggers by plant management
+ */
+export const PLANT_RULE_WRITERS = ['production_accountant', 'manager_approver'] as const;
+export const PLANT_RULE_APPROVERS = ['production_accountant', 'manager_approver'] as const;
+export const OEE_RCA_RULE_ROLES = ['manager_approver'] as const;
 /** v2/administration/administration-roles.ts (SME R1 / R6: who records delegations of approval roles) */
 export const DELEGATION_WRITERS = ['SuperAdmin', 'OrgAdmin', 'TenantAdmin', 'manager_approver', 'production_accountant', 'finance_approver', 'quality_approver', 'metrology_approver'] as const;
 
@@ -143,6 +150,8 @@ export const APPROVAL_DECIDERS: readonly string[] = [
     ...BUDGET_APPROVERS,
     ...SOURCE_AUTHORITY_APPROVERS,
     ...SOURCE_OWNERS,
+    ...PLANT_RULE_APPROVERS,
+    ...OEE_RCA_RULE_ROLES,
     ...UNIT_IMPACT_RULE_APPROVERS,
     ...RULE_APPROVERS,
     ...FINANCE_APPROVERS,

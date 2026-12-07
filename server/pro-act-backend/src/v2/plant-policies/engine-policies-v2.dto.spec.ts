@@ -171,7 +171,7 @@ describe('drafted engine bodies keep what the route does not edit (F24)', () => 
       relative: 0.01,
       overLimit: 'refuse',
     });
-    expect(drafted).toMatchObject({ mode: 'percent', value: 0.005 });
+    expect(drafted).toMatchObject({ mode: 'percent', value: 0.5 });
   });
 
   it('a draft from the template states every option, the reversible kinds included', () => {
