@@ -28,6 +28,7 @@ import {
   unitNames,
 } from './calendar-basis-sql';
 import { ReportScope } from './report-scope';
+import { responseDayStart } from './day-start-text';
 
 export const CALENDAR_BASIS_LABEL =
   'Calendar basis — no plan or calendar for these units/days';
@@ -79,7 +80,7 @@ export interface CalendarBasisView {
   label: string;
   /** the plant zone */
   timezone: string;
-  /** `HH:mm` start of the window's first production day (the calendar version in force then owns it) */
+  /** `HH:MM:SS` start of the window's first production day (the calendar version in force then owns it) */
   operationalDayStart: string;
   /** null = computed; otherwise the filter that only calculated periods can answer (no units listed) */
   omitted: CalendarOmission | null;
@@ -247,7 +248,7 @@ export async function calendarBasisOf(
     basis: 'calendar',
     label: CALENDAR_BASIS_LABEL,
     timezone: plant.clock.timeZone,
-    operationalDayStart: plant.dayStart,
+    operationalDayStart: responseDayStart(plant.dayStart),
     omitted,
     ...resultViews(results, names),
   };

@@ -1178,6 +1178,8 @@ Same as the 0.3b outcome (14 jobs; actuals reused 14; `validated` 5 = draft 10�
 
 No other difference: no day bucket, week key, month bucket, loss statement, loss tree, OEE, reconciliation trend or change-proposal figure moved. The plan's expected day-bucket diffs (1.9 Step 3) did not appear because the reports already cut HDPE-TRAIN days at the site's 06:00, which equals the plant clock's day start; no month bucket moved because HDPE-TRAIN's `calendar_system` is `gregorian` in the dump (the T12 Persian-month diff applies only to a Persian plant); the week start is unchanged (Saturday, weekend `{4,5}`). No restatement proposal was created. **Defects found: none.**
 
+**Ruling c1 (follow-up):** the public shape is kept — the downtime report's `calendarBasis.operationalDayStart` is written as `HH:MM:SS` again at the response boundary (`responseDayStart`, `src/v2/reports/day-start-text.ts`; the plant clock keeps `HH:MM`), pinned by `day-start-text.spec.ts`; `downtime-calendar-basis.int-spec.ts` now expects `07:00:00` (not re-run). The 4 differences above disappear on the next baseline run; `openapi/v2.json` unchanged.
+
 **Clock-dependence rerun (runbook "Phase 1 only")**: pending — it needs a second run of the same build on another calendar day (`compare-baseline.ts <this $OUT> <second $OUT>`, expect 0 differences).
 
 **Item 9 stand-in count (open `uncoded_backlog` on HDPE-TRAIN in `proact_baseline`)**, read-only session (`default_transaction_read_only=on`):
