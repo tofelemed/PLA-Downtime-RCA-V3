@@ -1,6 +1,6 @@
 import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
 import { eventBandSummary } from '../model/event-band-summary';
-import type { EventFilterState } from '../model/event-filters';
+import { customRangeStart, type EventFilterState } from '../model/event-filters';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { EventFilterLine } from './event-filters-bar';
 import { ExportEventsButton } from './export-events-button';
@@ -45,7 +45,7 @@ export function EventHubBand({ filters, onChange, onReset }: EventHubBandProps) 
         selected={filters.unitIds}
         onChange={(unitIds) => onChange({ ...filters, unitIds: [...unitIds] })}
       />
-      <WindowSelect unitIds={filters.unitIds} label={filters.windowLabel} bounds={{ from: filters.from, to: filters.to }} onChange={chooseWindow} />
+      <WindowSelect unitIds={filters.unitIds} label={filters.windowLabel} bounds={customRangeStart(filters)} onChange={chooseWindow} />
     </PageBand>
   );
 }

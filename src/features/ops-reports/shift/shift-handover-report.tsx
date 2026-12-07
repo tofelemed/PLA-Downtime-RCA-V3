@@ -49,7 +49,7 @@ function HandoverEvents({ data, timeZone }: { data: ShiftHandoverView; timeZone:
   if (data.eventStatus.length === 0 && data.events.length === 0) return <DataState state="empty" detail="No events in this shift." />;
   return (
     <>
-      <EventStatusRows rows={data.eventStatus} />
+      {data.eventStatus.length > 0 && <EventStatusRows rows={data.eventStatus} />}
       <HandoverEventsTable events={data.events} timeZone={timeZone} />
       {data.eventsTruncated && <TruncatedNote data={data} />}
     </>

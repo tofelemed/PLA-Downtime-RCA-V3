@@ -231,6 +231,11 @@ export function shownWindow(state: EventFilterState): { label: string; from: str
   return { label: state.windowLabel, from: state.from, to, relative: state.relativeWindow !== null };
 }
 
+/** Where "Custom range…" starts: the window as shown (a rolling window ends now, not at the internal look-ahead). */
+export function customRangeStart(state: EventFilterState): { from: string | null; to: string | null } {
+  return { from: state.from, to: shownWindow(state).to };
+}
+
 /** E-1: the order a sortable header chooses — its first order when another column sorts, else its other order. */
 export function nextSortOf(current: EventSort, orders: readonly [EventSort, EventSort]): EventSort {
   return current === orders[0] ? orders[1] : orders[0];

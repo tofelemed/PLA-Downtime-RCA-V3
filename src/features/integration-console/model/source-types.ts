@@ -26,7 +26,7 @@ export const SOURCE_TYPE_OPTIONS: readonly SourceTypeOption[] = [
     type: 'mqtt',
     label: 'MQTT',
     availability: 'available',
-    description: 'Broker subscription held by the data intake (stored before it is acknowledged): broker, TLS, topic filters, message profile and identity strategy.',
+    description: 'Subscription to the site’s MQTT gateway, held by the data intake (stored before it is acknowledged): gateway topic prefix and units, broker, TLS and credentials.',
   },
   {
     type: 'kafka',

@@ -3511,6 +3511,7 @@
     },
     "/api/v2/connections/{id}": {
       "get": {
+        "description": "With the same `feed` as its list row (status and the time of its last message), so list and detail agree.",
         "operationId": "ConnectionsV2Controller_get_v2",
         "parameters": [
           {

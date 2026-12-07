@@ -173,6 +173,18 @@ describe('IntakeQueriesV2Service.listConnections feed (page 56 B1)', () => {
     expect(params).toEqual([TENANT, ['a', 'b']]);
   });
 
+  it('role check #9: one connection gets the same feed and last message as its list row', async () => {
+    const stored = [
+      { connectionId: 'a', receivedAt: new Date('2026-11-15T00:00:00Z') },
+    ];
+    const { service } = serviceWith([], [job('a', {})], stored);
+    const feed = await service.connectionFeed(context, connection('a', 'mqtt'));
+    expect(feed?.since).toBe('2026-11-15T00:00:00.000Z');
+    expect(
+      await service.connectionFeed(context, connection('pi', 'pi_web_api')),
+    ).toBeNull();
+  });
+
   it('reads the subscribe jobs of a page in one query, never one per row', async () => {
     const connections = [
       connection('a', 'mqtt'),

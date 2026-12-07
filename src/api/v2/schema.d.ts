@@ -879,7 +879,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One connection (redacted); foreign ids are 404 */
+        /**
+         * One connection (redacted); foreign ids are 404
+         * @description With the same `feed` as its list row (status and the time of its last message), so list and detail agree.
+         */
         get: operations["ConnectionsV2Controller_get_v2"];
         put?: never;
         post?: never;

@@ -38,6 +38,10 @@ describe('page 21: dates and names in the plant short form (rulings 21.6, 21.9, 
     expect(reviewWindowText({ from: '2026-12-31T20:30:00.000Z', to: '2027-03-31T20:30:00.000Z' }, { timeZone: 'Asia/Tehran' })).toBe('1 Jan – 31 Mar 2027');
   });
 
+  it('role check #5: production days from 06:00 end at the exclusive 1 Jan 06:00, read "3 Oct – 31 Dec 2026"', () => {
+    expect(reviewWindowText({ from: '2026-10-03T02:30:00.000Z', to: '2027-01-01T02:30:00.000Z' }, { timeZone: 'Asia/Tehran' })).toBe('3 Oct – 31 Dec 2026');
+  });
+
   it('an asset reads "CODE · Name"; code only or name only alone; neither "Unknown asset"', () => {
     expect(assetText({ assetCode: 'EXT-1', assetName: 'Extruder' })).toBe('EXT-1 · Extruder');
     expect(assetText({ assetCode: 'EXT-1', assetName: null })).toBe('EXT-1');

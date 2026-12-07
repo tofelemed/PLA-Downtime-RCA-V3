@@ -100,6 +100,15 @@ export class IntakeQueriesV2Service {
     });
   }
 
+  /** The feed of one connection, read exactly as its list row (role check #9: list and detail show one last message). */
+  async connectionFeed(
+    context: RequestContext,
+    connection: IntegrationConnection,
+  ): Promise<FeedStatusView | null> {
+    const feeds = await this.feedsOf(context, [connection]);
+    return feeds.get(connection.id) ?? null;
+  }
+
   /**
    * The feed status of each MQTT connection of a page (page 56 B1): their subscribe jobs in one query per page,
    * and their newest stored deliveries in one more (UI review 56.5), never one per row; other source types have no feed.

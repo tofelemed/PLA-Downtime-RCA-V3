@@ -85,7 +85,7 @@ describe('page 55 — the layout items left out (owner D24)', () => {
   it('policy columns (F6–F8): Version with the status badge, or "In force" in its place · Valid short · Default valuation view · "IRR and USD" · Author', async () => {
     open('/finance');
     const rows = await screen.findAllByTestId('policy-row');
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Version', 'Valid', 'Default valuation view', 'Reporting currencies', 'Author']);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Version', 'Valid', 'Default valuation view', 'Reporting currency', 'Author']);
     const v2 = rows.find((r) => r.getAttribute('data-version') === '2')?.closest('tr') as HTMLElement;
     expect(within(v2).queryByTestId('policy-status')).toBeNull();
     expect(within(v2).getByTestId('in-force')).toHaveAttribute('data-state', 'approved');
@@ -132,7 +132,7 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     const version = card('Version 2');
     expect(within(version).queryByTestId('policy-status')).toBeNull();
     expect(within(version).getByTestId('in-force')).toHaveAttribute('data-tone', 'success');
-    expect(within(version).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Views and currencies', 'Economic view', 'Record']);
+    expect(within(version).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Views and currency', 'Economic view', 'Record']);
     expect(version).toHaveTextContent('Default valuation view');
     expect(version).toHaveTextContent('18 Oct 2026 15:40 · Kamran');
     expect(within(headOf(version)).getByTestId('policy-copy')).toBeInTheDocument();

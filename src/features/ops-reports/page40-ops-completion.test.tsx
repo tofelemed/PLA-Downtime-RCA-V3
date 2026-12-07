@@ -190,6 +190,14 @@ describe('page 40 Reports: the shift handover’s own words (UI review 40.1, 40.
     expect(screen.queryByText('Try other dates or units')).toBeNull();
   });
 
+  it('role check #3: a shift with an event but no coding rows shows the event table without an empty state above it', () => {
+    world.handover = { ...handover, eventStatus: [], events: [event], eventsTruncated: false };
+    onReports(<ShiftHandoverReport scope={SCOPE} dayStart="06:00" />);
+    const events = screen.getByTestId('handover-events');
+    expect(within(events).getAllByRole('table')).toHaveLength(1);
+    expect(screen.queryByText('No data for these dates')).toBeNull();
+  });
+
   it('the shift line names the crew once: "Crew A", not "crew Crew A"', () => {
     world.handover = { ...handover, instances: [{ ...handover.instances[0], crewName: 'Crew A' }] };
     onReports(<ShiftHandoverReport scope={SCOPE} dayStart="06:00" />);
