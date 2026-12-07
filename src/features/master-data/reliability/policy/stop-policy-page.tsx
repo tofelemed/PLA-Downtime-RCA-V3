@@ -30,7 +30,7 @@ export function StopPolicyPage() {
     <MasterDataLayout title="Stop and plan policy" eyebrow="Configuration" alsoAllowed={canWriteOeePolicy || canViewAnalysis}>
       <UnitBandField bandLabel="Policy scope" label="Applies to" allLabel="Whole plant" value={unitId} onChange={choose} testId="policy-band" />
       <PolicyVersionStrip key={`strip-${unitId}`} unitId={unitId} format={format} canWrite={canWriteOeePolicy} />
-      <PendingPolicyVersions kind="oee_policy" unitId={unitId || null} />
+      <PendingPolicyVersions kind="oee_policy" unitId={unitId || null} headingLevel={2} />
       {!notConfigured && (
         <>
           <StopEngineSection key={unitId} unitId={unitId} canWrite={canWriteOeePolicy} format={format} />

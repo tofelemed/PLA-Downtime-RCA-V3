@@ -102,7 +102,7 @@ function RcaPolicyScreen() {
           {policy && screen.view === 'inforce' && <InForceView policy={policy} unitScoped={Boolean(screen.scope.unitId)} status={status} />}
         </DataState>
       )}
-      {screen.view === 'inforce' && <PendingPolicyVersions kind="rca_policy" unitId={screen.scope.unitId} />}
+      {screen.view === 'inforce' && <PendingPolicyVersions kind="rca_policy" unitId={screen.scope.unitId} headingLevel={2} />}
       <ViewFootStrip view={screen.view} canWrite={screen.canWrite} />
     </Page>
   );

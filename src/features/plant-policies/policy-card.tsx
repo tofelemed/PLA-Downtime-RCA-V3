@@ -15,6 +15,7 @@ import { toneIcon } from '@/features/ux-kit/status-tone';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { canDraftPolicy, POLICY_KINDS } from './model/policy-kinds';
 import { PendingPolicyVersions } from './pending-policy-versions';
+import { UnitPendingPolicyVersions } from './unit-pending-policy-versions';
 import { PolicyApproverLine } from './policy-approver-line';
 import { PolicyDraftDialog } from './policy-draft-dialog';
 import { usePolicyFacts } from './use-policy-facts';
@@ -82,6 +83,7 @@ export function PolicyCard({ kind, unitId }: { kind: PlantPolicyKind; unitId: st
       <div className="space-y-3 text-sm">
         {inForce ? <InForceFacts version={inForce} /> : <NotInForce hasDrafts={(current.data?.drafts.length ?? 0) > 0} />}
         <PendingPolicyVersions kind={kind} unitId={unitId} />
+        {unitId === null && <UnitPendingPolicyVersions kind={kind} />}
         {inForce && canDraftPolicy(kind, roles) && (
           <Button size="sm" onClick={() => setDrafting(true)} data-testid="policy-new-version">
             New version

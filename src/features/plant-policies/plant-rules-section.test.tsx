@@ -55,6 +55,8 @@ describe('Plant settings: Plant rules (6.1c)', () => {
   let current: Record<PlantPolicyKind, PolicyCurrentView>;
   let calls: V2Call[];
   let approveReply: () => Response;
+  /** unit-scoped drafts by kind: listed by `/policy-versions` (every scope), each read against its unit's version in force */
+  let unitDrafts: Partial<Record<PlantPolicyKind, PolicyVersionView[]>>;
 
   const renderSection = () =>
     render(
@@ -70,8 +72,14 @@ describe('Plant settings: Plant rules (6.1c)', () => {
   function reply(call: V2Call): Response | undefined {
     const path = call.url.pathname;
     if (path.endsWith('/users/directory')) return jsonResponse(200, listPage(USERS));
+    if (path.endsWith('/units')) return jsonResponse(200, listPage([{ id: 'unit-1', name: 'EX-01' }]));
+    const unitId = call.url.searchParams.get('unitId');
+    if (path.endsWith('/policy-versions/current') && unitId) {
+      const drafts = (unitDrafts[kindOf(call)] ?? []).filter((draft) => draft.unitId === unitId);
+      return jsonResponse(200, { kind: kindOf(call), unitId, inForce: version(kindOf(call), { id: `${kindOf(call)}-${unitId}`, unitId }), drafts });
+    }
     if (path.endsWith('/policy-versions/current')) return jsonResponse(200, current[kindOf(call)]);
-    if (path.endsWith('/policy-versions')) return jsonResponse(200, listPage(current[kindOf(call)].drafts));
+    if (path.endsWith('/policy-versions')) return jsonResponse(200, listPage([...current[kindOf(call)].drafts, ...(unitDrafts[kindOf(call)] ?? [])]));
     if (call.method === 'POST' && path.endsWith('/month-close-policies')) {
       const draft = { ...MC_DRAFT, body: call.body ?? {} };
       current.month_close = { ...current.month_close, drafts: [draft] };
@@ -86,6 +94,7 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     current = Object.fromEntries(
       (Object.keys(BODIES) as PlantPolicyKind[]).map((kind) => [kind, { kind, unitId: null, inForce: version(kind), drafts: [] }]),
     ) as Record<PlantPolicyKind, PolicyCurrentView>;
+    unitDrafts = {};
     approveReply = () => {
       const approved = { ...MC_DRAFT, state: 'approved' as const, signedOff: true, approvedBy: 'reza-1', approvedAt: '2026-11-30T07:42:00.000Z' };
       current.month_close = { ...current.month_close, inForce: approved, drafts: [] };
@@ -282,5 +291,18 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.pathname === '/api/v2/policy-versions/mc-seed/approve')).toBe(true));
     await waitFor(() => expect(within(card('month_close')).getByTestId('policy-sign-off')).toHaveTextContent('Signed off'));
     expect(within(card('month_close')).queryByTestId('policy-not-in-force')).toBeNull();
+  });
+
+  it('M4 / M5: a unit’s adopted tolerance draft waits on the plant-wide card, named by its unit under an h3, and reza approves it', async () => {
+    const adopted = version('reconciliation_tolerance', { id: 'tol-u2', unitId: 'unit-1', version: 2, state: 'proposed', basedOnId: 'reconciliation_tolerance-unit-1', createdBy: 'sara-1', effectiveFrom: '2026-12-07T08:00:00.000Z', body: { ...BODIES.reconciliation_tolerance, mode: 'absolute', value: 2 } });
+    unitDrafts = { reconciliation_tolerance: [adopted] };
+    actAs('manager_approver', 'reza-1');
+    renderSection();
+    const tolerance = card('reconciliation_tolerance');
+    const list = await within(tolerance).findByTestId('policy-unit-pending-list');
+    expect(await within(list).findByRole('heading', { level: 3, name: 'Version 2 for EX-01 — awaiting approval' })).toBeInTheDocument();
+    expect(within(list).getByTestId('policy-pending')).toHaveAttribute('data-stale', 'false');
+    fireEvent.click(within(list).getByTestId('policy-approve'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.pathname === '/api/v2/policy-versions/tol-u2/approve')).toBe(true));
   });
 });
