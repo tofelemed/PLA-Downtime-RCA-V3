@@ -31,6 +31,7 @@ export function ReadinessCard({ guide }: { guide: GuideReadiness }) {
   return (
     <Section framed title="Readiness checks" actions={<RefreshChecks guide={guide} />} help={readinessHelp(guide.dayStart)}>
       <div className="space-y-3">
+        {guide.clockError ? <FriendlyErrorAlert error={guide.clockError} onRetry={guide.retryClock} /> : null}
         {readiness.isError && <FriendlyErrorAlert error={readiness.error} onRetry={() => void readiness.refetch()} />}
         {readiness.isFetching && <p role="status" className="text-sm text-muted-foreground">Reading saved configuration and telemetry…</p>}
         {snapshot && <ReadinessResults snapshot={snapshot} timezone={guide.timezone} />}

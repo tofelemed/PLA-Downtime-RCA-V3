@@ -2,7 +2,6 @@ import { useSearchParams } from 'react-router-dom';
 import { useRcaCauseReport } from '@/api/v2/queries/rca-cause-report';
 import type { RcaCauseReportSort } from '@/api/v2/types/rca-cause-report';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { ReportCard } from '@/features/pla-analytics/components/report-card';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
@@ -22,18 +21,17 @@ const SORT_OPTIONS = (Object.keys(SORT_LABELS) as RcaCauseReportSort[]).map((val
 /** The ranking's choices from the URL and its request; without money the ranking is by investigations only. */
 function useCauseReportScreen() {
   const [params, setParams] = useSearchParams();
-  const { currency } = useDisplayCurrency();
   const { canViewMoney } = useCapabilities();
   const filters = filtersFromParams(params);
   const effective = canViewMoney ? filters : { ...filters, sort: 'cases' as const };
-  const query = useRcaCauseReport(causeReportQuery(effective, currency));
+  const query = useRcaCauseReport(causeReportQuery(effective));
   const change = (patch: Partial<CauseReportFilters>) => setParams(paramsFromFilters({ ...filters, ...patch }), { replace: true });
   return { filters: effective, withMoney: canViewMoney, query, report: query.data, change };
 }
 
 /**
  * `/reliability/causes` (item 1.1; page 22): catalogue causes ranked on the server by the investigations naming them,
- * every investigation to date, with the approved loss of those investigations in the display currency; the count drills
+ * every investigation to date, with the approved loss of those investigations in USD; the count drills
  * to the investigations. In the Asset reliability frame: one band line (Units, cause kind), one card with the rank toggle
  * (money roles) and one help, the scope once in the foot strip. Choices live in the URL; order and figures are the
  * server's.

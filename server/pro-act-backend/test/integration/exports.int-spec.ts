@@ -78,12 +78,9 @@ describe('report exports (plan 2.9)', () => {
       gap: '150',
       attributed: '150',
       residual: '0',
-      // SME V8: a new plant's first policy (v3 pilot settings) defaults to the economic view
+      // SME V8: a new plant's first policy (v4: USD only, economic view) defaults to the economic view
       valuation_view: 'economic_impact',
-      value_1: '',
-      currency_1: 'IRR',
-      value_2: '',
-      currency_2: 'USD',
+      value_usd: '',
       valuation_status: 'unvalued',
       valuation_reason: 'policy_unapproved',
     });
@@ -105,11 +102,22 @@ describe('report exports (plan 2.9)', () => {
     expect(file.status).toBe(200);
     expect(file.text.startsWith('%PDF-')).toBe(true);
     expect(file.hash).toBe(done.contentHash);
-    const irr = await env.exportJob(
-      await env.exportDay({ format: 'pdf', currency: 'IRR' }),
-    );
-    expect(irr.presentation).toMatchObject({ currency: 'IRR' });
-    await env.runExports();
+    // USD only (owner decision 9): a PDF in IRR is refused at the DTO, on `currency`
+    const irr = await env
+      .requestExport({
+        reportType: 'period_summary',
+        format: 'pdf',
+        revisionSelector: 'published',
+        from: DAY1,
+        to: NEXT_DAY,
+        unitIds: [env.world.unitA1],
+        currency: 'IRR',
+      })
+      .expect(422);
+    expect(irr.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fieldErrors: [expect.objectContaining({ field: 'currency' })],
+    });
   });
 
   it('refuses a PDF larger than EXPORT_PDF_MAX_SOURCES (422 EXPORT_TOO_LARGE)', async () => {
@@ -131,6 +139,21 @@ describe('report exports (plan 2.9)', () => {
     } finally {
       delete process.env.EXPORT_PDF_MAX_SOURCES;
       resetAppConfigForTests();
+    }
+  });
+
+  it('the CSV header carries value_usd and none of currency_1, value_2, currency_2, fx_provisional', async () => {
+    for (const reportType of ['period_summary', 'loss_lines'] as const) {
+      const jobId = await env.exportDay({ reportType });
+      await env.runExports();
+      const header = (await env.download(jobId)).text
+        .split('\r\n')
+        // the table header row (the `valuation` header record also names the columns, inside one quoted cell)
+        .find((l) => l.split(',').includes('valuation_view'));
+      expect(header).toContain('value_usd');
+      expect(header).not.toMatch(
+        /currency_1|value_2|currency_2|fx_provisional/,
+      );
     }
   });
 

@@ -3,6 +3,8 @@
  * included), with the server's "CODE Name" labels; the sub-reasons of MECHANICAL, the stop counts, a computed plant's
  * lost production and the assets are illustrative, as in the sample. Times are UTC; the plant is Asia/Tehran (+03:30).
  */
+import { plantClockReply } from '@/test/plant-clock-view';
+
 export const FROM = '2026-10-11T02:30:00.000Z';
 export const TO = '2026-11-10T02:30:00.000Z';
 export const WINDOW = `from=${FROM}&to=${TO}&window=Chosen%20dates&units=u1`;
@@ -128,5 +130,8 @@ export function responseOf(url: URL, world: CausesWorld): unknown {
   if (url.pathname.endsWith('/reports/downtime-bundle')) return envelope(bundle(url, world), world);
   if (url.pathname.endsWith('/production-events') && url.searchParams.get('isOpen') !== 'true') return page(STOPS);
   if (url.pathname.endsWith('/sites')) return page([{ id: 's1', name: 'HDPE plant', code: 'HDPE', isDefault: true, operationalDayStart: '06:00:00', timezone: 'Asia/Tehran' }]);
+  // the server plant clock (06:00 Tehran day start) and its production-day ranges (Task 1.8b)
+  const clock = plantClockReply(url);
+  if (clock) return clock;
   return page([]);
 }

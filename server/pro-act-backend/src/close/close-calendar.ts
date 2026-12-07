@@ -15,21 +15,13 @@ export interface PlantCloseCalendar {
   working: WorkingCalendar;
 }
 
-/**
- * The plant's default site, null before the site exists. Its time zone is the one of the latest published
- * site calendar version (the calendar the periods were cut with), else the site's own.
- */
+/** The plant's default site, null before the site exists (its holidays; the zone is the plant clock's). */
 export async function defaultSiteOf(
   manager: EntityManager,
   tenantId: string,
-): Promise<{ id: string; timezone: string } | null> {
-  const rows: Array<{ id: string; timezone: string }> = await manager.query(
-    `SELECT s."id", coalesce(cv."timezone", s."timezone") AS "timezone"
-       FROM "sites" s
-       LEFT JOIN LATERAL (SELECT v."timezone" FROM "calendar_versions" v
-                           WHERE v."site_id" = s."id" AND v."unit_id" IS NULL AND v."state" = 'published'
-                           ORDER BY v."version" DESC LIMIT 1) cv ON true
-      WHERE s."tenant_id" = $1 AND s."is_default" LIMIT 1`,
+): Promise<{ id: string } | null> {
+  const rows: Array<{ id: string }> = await manager.query(
+    `SELECT s."id" FROM "sites" s WHERE s."tenant_id" = $1 AND s."is_default" LIMIT 1`,
     [tenantId],
   );
   return rows[0] ?? null;
@@ -38,13 +30,14 @@ export async function defaultSiteOf(
 /**
  * Holidays of the default site's published calendar versions in force on each date of `[from, from + 60
  * days)` (SME R4: working days count against the approved holiday calendar). Every holiday treatment
- * counts as a non-working day for the close (engineering default). The zone (Task 1.4) and the weekend days
- * (Task 1.6, A23) are the plant clock's.
+ * counts as a non-working day for the close (engineering default). The zone (Task 1.4) is the plant clock's;
+ * the weekend days are the month close row's snapshot when it has one, else the plant clock's (Task 1.6 A23,
+ * 1.9 review fix).
  */
 export async function plantCloseCalendar(
   manager: EntityManager,
   tenantId: string,
-  input: { from: string; clock: PlantClock },
+  input: { from: string; clock: PlantClock; weekendDays: number[] | null },
 ): Promise<PlantCloseCalendar> {
   const to = addDays(input.from, HORIZON_DAYS);
   const site = await defaultSiteOf(manager, tenantId);
@@ -72,7 +65,10 @@ export async function plantCloseCalendar(
   }
   return {
     timezone: input.clock.timeZone,
-    working: { weekendDays: input.clock.settings.weekendDays, holidays },
+    working: {
+      weekendDays: input.weekendDays ?? input.clock.settings.weekendDays,
+      holidays,
+    },
   };
 }
 
@@ -81,9 +77,4 @@ export function endOfLocalDay(localDate: string, timezone: string): Date {
   return DateTime.fromISO(addDays(localDate, 1), { zone: timezone })
     .startOf('day')
     .toJSDate();
-}
-
-/** The plant-local date of an instant. */
-export function localDateOf(instant: Date, timezone: string): string {
-  return DateTime.fromJSDate(instant, { zone: timezone }).toISODate() ?? '';
 }

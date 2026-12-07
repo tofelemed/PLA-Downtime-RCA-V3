@@ -6,7 +6,8 @@
 import type { ApprovedImpactValueView } from './rca';
 
 export type RcaPortfolioCauseKind = 'root' | 'direct' | 'contributing';
-export type RcaPortfolioCurrency = 'USD' | 'IRR';
+/** USD only (owner decision 9): the report is always in USD, so the query names no currency. */
+export type RcaPortfolioCurrency = 'USD';
 
 /** A type (not an interface) so it is a valid set of query parameters. */
 export type RcaPortfolioQuery = {
@@ -14,7 +15,6 @@ export type RcaPortfolioQuery = {
   to: string;
   unitIds?: string[];
   causeKind?: RcaPortfolioCauseKind;
-  currency?: RcaPortfolioCurrency;
   limit?: number;
 };
 

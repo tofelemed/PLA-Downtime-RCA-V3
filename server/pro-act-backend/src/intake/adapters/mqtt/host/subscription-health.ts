@@ -14,6 +14,18 @@ export interface SubscriptionCounters {
   quarantined_open: number;
 }
 
+/**
+ * Why the host keeps a connection's subscription without a client: a duplicate-feed loser or, while
+ * LEGACY_INTAKE_ENABLED is off, a connection of a legacy profile kind (P3 3.2).
+ */
+export type ParkedReason = 'duplicate_feed' | 'legacy_profile_switched_off';
+
+/** A park the host decided on one sweep. */
+export interface Parking {
+  reason: ParkedReason;
+  detail: string;
+}
+
 /** Open `ingestion_exceptions` rows of a connection, split into parking and quarantine (F6). */
 export interface ExceptionCounts {
   parked: number;
@@ -37,7 +49,7 @@ export interface SubscriptionHealth {
   effectiveClientId: string | null;
   configVersion: number | null;
   subscribedTopics: string[];
-  parkedReason: 'duplicate_feed' | null;
+  parkedReason: ParkedReason | null;
   parkedDetail: string | null;
   counters: SubscriptionCounters;
 }
@@ -171,7 +183,7 @@ export class HealthTracker {
     };
   }
 
-  parked(reason: 'duplicate_feed', detail: string): void {
+  parked(reason: ParkedReason, detail: string): void {
     this.health.parkedReason = reason;
     this.health.parkedDetail = detail.slice(0, 500);
   }

@@ -15,6 +15,9 @@ export type EventFacts = Record<string, FactValue>;
  * Typed attribute facts a source delivers that have no event column (plan 1.3, ING04): the raw reason /
  * impact / OEE values as delivered (digital states keep Name and Value), a supplied duration, and the
  * mapping diagnostics. They live in `event_revisions.source_facts` only; codes are resolved from them.
+ * The MQTT gateway (P3 3.3b) adds the plant's production date, shift name, cadence and product code (picked up by
+ * Phase 4), the reason split as sent (P3-6) and the PI provenance (06 §5); P3 3.4 the stop's stated schedule class
+ * and its measured capacity loss, so a revision that corrects only those is a source revision (owner decision N1).
  */
 export const SOURCE_ATTRIBUTE_FACTS = [
   'reason',
@@ -22,6 +25,14 @@ export const SOURCE_ATTRIBUTE_FACTS = [
   'oeeCode',
   'suppliedDurationSeconds',
   'mappingDiagnostics',
+  'productionDate',
+  'shiftName',
+  'cadence',
+  'productCode',
+  'reasonSplit',
+  'piSource',
+  'statedScheduleClass',
+  'capacityLossFraction',
 ] as const;
 
 /** Source facts stored as structures (compared by canonical JSON, never stringified). */
@@ -31,6 +42,8 @@ const STRUCTURED_FIELDS: ReadonlySet<string> = new Set([
   'impactCode',
   'oeeCode',
   'mappingDiagnostics',
+  'reasonSplit',
+  'piSource',
 ]);
 
 /** Fields a source system (PI, CMMS, ...) owns: raw timing and attributes. */
@@ -145,6 +158,7 @@ const NUMERIC_FIELDS: ReadonlySet<string> = new Set([
   'defectiveQuantity',
   'impactFraction',
   'suppliedDurationSeconds',
+  'capacityLossFraction',
 ]);
 
 /**

@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { EVENTS_SQL } from '../../src/accounting/accounting-inputs.loader';
 import { TOUCHING_SQL } from '../../src/accounting/kpi-inputs.loader';
-import { OUTPUT_EVENTS_SQL } from '../../src/periods/actuals-inputs.loader';
+import { OUTPUT_EVENTS_SQL } from '../../src/periods/output-event-rows';
 import { IntegrationHarness } from './harness';
 
 /**

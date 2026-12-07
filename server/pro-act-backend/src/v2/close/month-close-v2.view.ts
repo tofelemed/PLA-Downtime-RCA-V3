@@ -6,7 +6,6 @@ import {
   PendingPeriod,
   UncertifiedDay,
 } from '../../close/month-prerequisites';
-import { localDateOf } from '../../close/close-calendar';
 import { addDays } from '../../domain/calendar/wall-clock';
 import { nextMonth, previousMonth } from '../../domain/close/financial-month';
 import {
@@ -15,6 +14,7 @@ import {
 } from '../../domain/close/materiality';
 import { overdueStages } from '../../domain/close/month-close-machine';
 import { monthCloseSelfDecisions } from '../../domain/close/month-close-self-decisions';
+import { PlantClock } from '../../domain/time/plant-clock';
 
 export interface PersonV2View {
   id: string;
@@ -56,7 +56,7 @@ export interface MonthCloseV2View {
     version: number;
     quantitiesCloseWorkingDay: number;
     financeSignOffWorkingDay: number;
-    /** the plant weekend days (Plant settings, Task 1.6); no longer part of the policy body */
+    /** the weekend days the deadlines count past: the month row's snapshot once acted on, else the plant's (1.9) */
     weekendDays: number[];
     blockOnOpenProposals: boolean;
     requireCertifiedDays: boolean;
@@ -183,13 +183,13 @@ function deadlinesOf(
   };
 }
 
-/** Whether the month has begun: the plant-local date of `asOf` is on or after its first date. */
+/** Whether the month has begun: the production day of `asOf` is on or after its first date (Task 1.7, A24). */
 export function monthStartedAt(
   asOf: Date,
   firstDate: string,
-  timezone: string,
+  clock: PlantClock,
 ): boolean {
-  return localDateOf(asOf, timezone) >= firstDate;
+  return clock.operationalDateAt(asOf) >= firstDate;
 }
 
 function prerequisitesOf(
@@ -209,7 +209,7 @@ function prerequisitesOf(
     monthStarted: monthStartedAt(
       snapshot.asOf,
       snapshot.context.month.firstDate,
-      snapshot.context.calendar.timezone,
+      snapshot.context.clock,
     ),
   };
 }

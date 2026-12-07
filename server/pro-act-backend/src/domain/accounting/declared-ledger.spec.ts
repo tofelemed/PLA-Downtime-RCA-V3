@@ -45,6 +45,8 @@ function productionLoss(
       shortfall: figures.shortfall,
       uom: figures.uom ?? 't',
       measurementQuality: null,
+      weigherFault: null,
+      qualityNote: null,
       sourceStatus: 'CONFIRMED',
       plan: null,
       piSource: null,

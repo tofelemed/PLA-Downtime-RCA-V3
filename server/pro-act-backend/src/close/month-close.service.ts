@@ -35,7 +35,11 @@ import {
 } from './month-close-errors';
 import { applyStep } from './month-close-steps';
 import { loadMonthContext, MonthContext, MonthSelector } from './month-context';
-import { ClosePrerequisites, monthCoverage } from './month-coverage';
+import {
+  ClosePrerequisites,
+  monthCoverage,
+  MonthCoverage,
+} from './month-coverage';
 import { lockMonthCloses } from './month-lock';
 import { adjustmentTotals, monthPrerequisites } from './month-prerequisites';
 import { monthUncovered } from './month-uncovered';
@@ -144,14 +148,12 @@ export class MonthCloseService {
     selector: MonthSelector,
     now: Date,
   ): Promise<MonthCloseSnapshot> {
-    // a plant without a time zone is 422 PLANT_TIMEZONE_MISSING (Task 1.4)
-    const context = await asPlantClockUnprocessable(() =>
-      loadMonthContext(manager, this.policies, { tenantId, selector, now }),
+    const { context, coverage: monthEnd } = await this.contextAndCoverage(
+      manager,
+      { tenantId, selector, now },
     );
     const dates = { tenantId, ...context.month };
-    // the plant clock's zone (`plantCloseCalendar`, Task 1.4)
-    const zone = context.calendar.timezone;
-    const { endsAt, ...coverage } = await monthCoverage(manager, dates, zone);
+    const { endsAt, ...coverage } = monthEnd;
     const prerequisites = {
       ...(await monthPrerequisites(manager, dates)),
       ...coverage,
@@ -169,6 +171,23 @@ export class MonthCloseService {
       names: await namesOf(manager, context.row, history),
       asOf: now,
     };
+  }
+
+  /**
+   * The month context and its coverage, both on the plant clock loaded once. A plant without a time zone is
+   * 422 PLANT_TIMEZONE_MISSING (Task 1.4); without a published calendar the month end (and `current`) cannot
+   * be named: 422 NO_PUBLISHED_CALENDAR (Task 1.7).
+   */
+  private contextAndCoverage(
+    manager: EntityManager,
+    input: { tenantId: string; selector: MonthSelector; now: Date },
+  ): Promise<{ context: MonthContext; coverage: MonthCoverage }> {
+    return asPlantClockUnprocessable(async () => {
+      const context = await loadMonthContext(manager, this.policies, input);
+      const month = { tenantId: input.tenantId, ...context.month };
+      const coverage = await monthCoverage(manager, month, context.clock);
+      return { context, coverage };
+    });
   }
 
   /** The month's row, created under the policy version in force on the first step; locked. */
@@ -191,6 +210,7 @@ export class MonthCloseService {
           state: 'open',
           policyId: context.policy.id,
           policyVersion: context.policy.version,
+          weekendDays: [...context.clock.settings.weekendDays],
           createdBy: actor,
         })
         .orIgnore()

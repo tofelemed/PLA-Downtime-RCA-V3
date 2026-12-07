@@ -1,4 +1,5 @@
 import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import type { CalendarPublishView, CalendarVersionView } from '@/api/v2/types/calendars';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -101,20 +102,30 @@ export function CalendarVersionPage() {
   );
 }
 
-/** The new version's calendar and first values: from `?from=<versionId>` (its days cleared), else `?unitId=` or the site. */
+/**
+ * The new version's calendar and first values: from `?from=<versionId>` (its days cleared), else `?unitId=` or the
+ * site, with the plant clock's day start.
+ */
 function useNewVersionStart(refs: PlanningRefs) {
   const [params] = useSearchParams();
   const fromId = params.get('from');
   const from = useCalendarVersion(fromId);
   const unitId = from.data?.unitId ?? params.get('unitId') ?? '';
   const siteScope: CalendarScope = refs.defaultSiteId ? { siteId: refs.defaultSiteId } : {};
+  const fresh = useFreshDraft(refs.timezone, !fromId);
   return {
     from,
     unitId,
     scope: unitId ? { unitId } : siteScope,
-    waiting: Boolean(fromId && !from.data) || refs.loading,
-    seed: from.data ? { ...draftOf(from.data), effectiveFrom: '' } : newCalendarDraft(refs.timezone),
+    waiting: Boolean(fromId && !from.data) || refs.loading || fresh.loading,
+    seed: from.data ? { ...draftOf(from.data), effectiveFrom: '' } : fresh.draft,
   };
+}
+
+/** A blank draft with the plant clock's day start (empty, not configured, when the plant has none); `needed` waits for it. */
+function useFreshDraft(timezone: string, needed: boolean) {
+  const { clock, loading } = usePlantClock();
+  return { draft: newCalendarDraft(timezone, clock?.dayStart ?? null), loading: needed && loading };
 }
 
 /** `/planning/calendars/new` (`?unitId=` for a unit's own calendar, `?from=<versionId>` to start from a version). */

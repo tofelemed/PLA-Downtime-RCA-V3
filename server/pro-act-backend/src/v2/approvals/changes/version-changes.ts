@@ -6,7 +6,6 @@ import { GradeTransitionStandard } from '../../../profiles/entities/transition-s
 import { UnitStream } from '../../../plant-model/entities/unit-stream.entity';
 import { PlantFlowRoute } from '../../../plant-model/entities/plant-flow-route.entity';
 import { UnitImpactRule } from '../../../plant-model/entities/unit-impact-rule.entity';
-import { FxRate } from '../../../valuation/entities/fx-rate.entity';
 import { DemandStatus } from '../../../valuation/entities/demand-status.entity';
 import { ChangeRow, FieldSpec } from './change-types';
 import { FamilyKind } from './family-changes';
@@ -200,22 +199,6 @@ export const VERSION_CHANGE_KINDS: Readonly<Record<string, FamilyKind>> = {
         format: 'duration',
       },
       { key: 'reason', label: 'Reason' },
-    ],
-  }),
-  'fx-rate': version({
-    entity: FxRate,
-    family: ['rateType', 'fromCurrency', 'toCurrency', 'provisional'],
-    specs: [
-      {
-        key: 'rate',
-        label: 'Rate',
-        format: 'number',
-        unit: (row) =>
-          `${text(row, 'toCurrency') ?? ''} per ${text(row, 'fromCurrency') ?? ''}`,
-      },
-      { key: 'rateType', label: 'Rate type' },
-      { key: 'provisional', label: 'Provisional', format: 'boolean' },
-      { key: 'source', label: 'Source' },
     ],
   }),
   'demand-status': version({

@@ -31,14 +31,14 @@ describe('period grid URL filters and Go to date (UX audit D-5)', () => {
     expect(withGridParam(next, 'state', '').toString()).toBe('tab=periods&date=2026-10-12');
   });
 
-  it('starts the server window at 00:00 plant time of the chosen date, up to the plan end', () => {
-    expect(gridWindow(PLAN, '2026-10-12', TZ)).toEqual({ from: '2026-10-11T20:30:00.000Z', to: PLAN.to });
+  it('starts the server window at the server start of the chosen production day (1.8b), up to the plan end', () => {
+    expect(gridWindow(PLAN, '2026-10-12T02:30:00.000Z')).toEqual({ from: '2026-10-12T02:30:00.000Z', to: PLAN.to });
   });
 
-  it('keeps the plan window without a date or for a date outside the plan', () => {
-    expect(gridWindow(PLAN, '', TZ)).toBe(PLAN);
-    expect(gridWindow(PLAN, '2026-12-01', TZ)).toBe(PLAN);
-    expect(gridWindow(PLAN, '2026-09-01', TZ)).toBe(PLAN);
+  it('keeps the plan window without a date, while its start loads, or for a date outside the plan', () => {
+    expect(gridWindow(PLAN, null)).toBe(PLAN);
+    expect(gridWindow(PLAN, '2026-12-01T02:30:00.000Z')).toBe(PLAN);
+    expect(gridWindow(PLAN, '2026-09-01T02:30:00.000Z')).toBe(PLAN);
   });
 
   it('bounds the date field to the plan window in inclusive plant dates', () => {

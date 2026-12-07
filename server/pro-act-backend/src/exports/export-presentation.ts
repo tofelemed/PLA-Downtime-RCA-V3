@@ -1,5 +1,6 @@
 import { EntityManager } from 'typeorm';
 import { exportBrandOf } from './export-brand';
+import { REPORTING_CURRENCY } from '../domain/valuation/reporting-currency';
 import {
   CALENDAR_SYSTEMS,
   CalendarSystem,
@@ -54,4 +55,16 @@ export async function presentationOf(
     currency: currency ?? DEFAULT_PDF_CURRENCY,
     brand: await exportBrandOf(manager),
   };
+}
+
+/**
+ * The pinned presentation as rendered: USD only (decision 11). `export_jobs.presentation` is stored JSON, so a
+ * job requested before USD only may still name IRR; it renders in USD, and nothing is converted.
+ */
+export function renderedPresentation(
+  stored: ExportPresentation,
+): ExportPresentation {
+  return stored.currency === REPORTING_CURRENCY
+    ? stored
+    : { ...stored, currency: REPORTING_CURRENCY };
 }

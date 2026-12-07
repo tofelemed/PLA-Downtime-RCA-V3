@@ -1,20 +1,11 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { MasterDataCodeResolverService } from './master-data-code-resolver.service';
-import { PiFrameIngestService } from './pi-frame-ingest.service';
 import { PIConnection } from '../pi-connection/pi-connection.entity';
 import { PISyncWatermark } from '../pi-sync-watermark/pi-sync-watermark.entity';
-import { ProductionEvent } from '../production-event/production-event.entity';
-import { ProductionPlan } from '../production-plan/production-plan.entity';
-import { ReasonCode } from '../reason-code/reason-code.entity';
-import { ImpactCode } from '../impact-code/impact-code.entity';
-import { OEECode } from '../oee-code/oee-code.entity';
-import { ProductionEventModule } from '../production-event/production-event.module';
 import { SourceMappingModule } from '../source-mapping/source-mapping.module';
 import { AttributeMappingModule } from '../attribute-mapping/attribute-mapping.module';
-import { CodeLibraryModule } from '../code-library/code-library.module';
+import { IntakeEventsModule } from '../intake/events/intake-events.module';
 import { IntakeModule } from '../intake/intake.module';
-import { RulesModule } from '../rules/rules.module';
 import { PiIntakeBridge } from './pi-intake-bridge';
 import { PiIntervalHandler } from './pi-interval.handler';
 import { PiWebApiAdapter } from './pi-web-api.adapter';
@@ -41,29 +32,20 @@ import { SignalsModule } from '../signals/signals.module';
     TypeOrmModule.forFeature([
       PIConnection,
       PISyncWatermark,
-      ProductionEvent,
-      ProductionPlan,
-      ReasonCode,
-      ImpactCode,
-      OEECode,
       PiPageManifest,
       PiOpenFrame,
       PiSyncJobLink,
     ]),
-    ProductionEventModule,
     SourceMappingModule,
     AttributeMappingModule,
-    CodeLibraryModule,
-    // active `coding_default` rules applied to created source events (plan 3.8)
-    RulesModule,
+    // the shared event-ingest path (code resolution, frame mapping, store; P3 3.1)
+    IntakeEventsModule,
     // durable intake (plan 1.5): the PI adapter and normaliser register themselves on init
     IntakeModule,
     // signals and the measurement normaliser (plan 1.7)
     SignalsModule,
   ],
   providers: [
-    MasterDataCodeResolverService,
-    PiFrameIngestService,
     PiIntervalHandler,
     PiIntakeBridge,
     PiWebApiAdapter,
@@ -83,11 +65,6 @@ import { SignalsModule } from '../signals/signals.module';
     PiSummaryRead,
     PiStreamUpdates,
   ],
-  exports: [
-    MasterDataCodeResolverService,
-    PiLegacyJobLink,
-    // the frame → production event path is shared with the MQTT interval-event handler (plan 1.8)
-    PiFrameIngestService,
-  ],
+  exports: [PiLegacyJobLink],
 })
 export class IntegrationModule {}

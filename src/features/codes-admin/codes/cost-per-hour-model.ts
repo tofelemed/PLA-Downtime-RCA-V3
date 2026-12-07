@@ -1,7 +1,5 @@
 import type { ValuationRateCreateBody } from '@/api/v2/queries/profile-commands';
-
-/** Money values are entered in USD only (owner decision 9): the currency is shown, not chosen. */
-export const COST_PER_HOUR_CURRENCY = 'USD';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 
 export interface CostPerHourValues {
   /** the decimal text the user entered (DecimalInput), or null */
@@ -27,7 +25,7 @@ export function costPerHourBody(impactCodeId: string, values: CostPerHourValues)
     impactCodeId,
     basis: 'cost_per_hour',
     value: values.value as string,
-    currency: COST_PER_HOUR_CURRENCY,
+    currency: REPORTING_CURRENCY, // USD only (owner decision 9): shown, not chosen
     perUom: 'h',
     effectiveFrom: values.effectiveFrom as string,
   };

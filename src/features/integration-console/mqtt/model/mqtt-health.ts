@@ -81,9 +81,24 @@ export interface SubscriptionStatusView {
 
 const idle = (status: SubscriptionStatus, label: string, detail: string | null = null): SubscriptionStatusView => ({ status, tone: 'idle', label, detail });
 
+/** Why the data intake parks a subscription (backend `subscription-health.ts` `ParkedReason`). */
+export type ParkedReason = 'duplicate_feed' | 'legacy_profile_switched_off';
+
+/** The park labels of the backend's `feed-status.ts` `PARKED_LABELS`, word for word (mqtt-model.test.ts keeps them equal). */
+export const PARKED_LABELS: Readonly<Record<ParkedReason, string>> = {
+  duplicate_feed: 'Parked: duplicate feed',
+  legacy_profile_switched_off: 'Parked: legacy profile switched off',
+};
+
+/** The label of a stored park reason; an unknown one reads as plain "Parked", as on the Connectivity list. */
+export function parkedLabelOf(reason: string): string {
+  const known = (Object.keys(PARKED_LABELS) as ParkedReason[]).find((candidate) => candidate === reason);
+  return known ? PARKED_LABELS[known] : 'Parked';
+}
+
 /**
  * One status from the job state and its health (design §8 "health must not lie"): a client that
- * receives but cannot persist is an error, a duplicate-feed park and a disconnect are warnings.
+ * receives but cannot persist is an error, a park (duplicate feed, switched-off legacy profile) and a disconnect are warnings.
  */
 export function subscriptionStatus(job: IngestionJobView | null, health: MqttHealthView, now: number): SubscriptionStatusView {
   if (!job) return idle('no_job', 'No subscription yet', 'The subscription starts within 10 s of activating the connection.');
@@ -91,7 +106,7 @@ export function subscriptionStatus(job: IngestionJobView | null, health: MqttHea
   if (job.state === 'paused') return idle('paused', 'Paused (broker queues in the persistent session)');
   if (job.state === 'stopped') return idle('stopped', 'Stopped (broker session dropped)');
   if (job.state === 'created') return idle('created', 'Created, not started');
-  if (health.parkedReason) return { status: 'parked', tone: 'warning', label: 'Parked: duplicate feed', detail: health.parkedDetail };
+  if (health.parkedReason) return { status: 'parked', tone: 'warning', label: parkedLabelOf(health.parkedReason), detail: health.parkedDetail };
   if (health.persistFailed) return { status: 'persist_failed', tone: 'error', label: 'Receiving but cannot persist', detail: health.persistFailed.error };
   if (job.leaseExpiry !== null && Date.parse(job.leaseExpiry) < now) return { status: 'no_lease', tone: 'warning', label: 'No live lease (waiting for the data intake)', detail: null };
   if (!health.connected) return { status: 'disconnected', tone: 'warning', label: 'Disconnected', detail: health.connectionError };

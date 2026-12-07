@@ -28,7 +28,8 @@ const streamCodeOf = (run: StreamRunView) => (
 /** "Running" for an open run; period writers get "End run" there instead (page 53 ruling 8). */
 function endOf(run: StreamRunView, { refs, times, canWrite }: RunColumnsInput) {
   if (run.endTime) return times.at(run.endTime);
-  return canWrite ? <EndRunAction runId={run.id} timezone={refs.timezone} /> : RUNNING_TEXT;
+  // ending a run converts a typed plant-local time: offered once the plant zone is known (1.9 review fix 10)
+  return canWrite && !refs.loading ? <EndRunAction runId={run.id} timezone={refs.timezone} /> : RUNNING_TEXT;
 }
 
 function wideColumns(input: RunColumnsInput): Column[] {
@@ -55,7 +56,7 @@ function stackedColumn(input: RunColumnsInput): Column {
           { parts: [`Lot ${r.lotCode ?? NO_LOT.toLowerCase()}`], tone: 'muted' },
           { parts: [`${times.at(r.startTime)} – ${r.endTime ? times.at(r.endTime) : RUNNING_TEXT}`], keepWhole: true },
         ]}
-        action={!r.endTime && canWrite ? <EndRunAction runId={r.id} timezone={refs.timezone} /> : undefined}
+        action={!r.endTime && canWrite && !refs.loading ? <EndRunAction runId={r.id} timezone={refs.timezone} /> : undefined}
       />
     ),
   };

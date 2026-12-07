@@ -49,6 +49,8 @@ export interface DecodeConnection {
   /** `integration_connections.config_version` → `provenance.mappingVersion` */
   configVersion: number;
   config: MqttConnectionConfig;
+  /** the plant's IANA zone (`plantTimeZoneOf`); a gateway profile does not start without it, legacy kinds ignore it */
+  plantTimeZone: string | null;
 }
 
 /** One packet as mqtt.js `handleMessage` delivers it, plus the receive time and the binding. */

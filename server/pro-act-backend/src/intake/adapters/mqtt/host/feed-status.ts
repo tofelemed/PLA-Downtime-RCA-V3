@@ -1,4 +1,5 @@
 import { IngestionJobState } from '../../../entities/ingestion-job.entity';
+import { ParkedReason } from './subscription-health';
 
 /** Whether an MQTT connection's feed is receiving (page 56 B1): one status of its subscribe job. */
 export type FeedStatus =
@@ -54,13 +55,26 @@ const BY_STATE: Partial<Record<IngestionJobState, FeedState>> = {
   created: view('created', 'Created, not started'),
 };
 
+const PARKED_LABELS: Readonly<Record<ParkedReason, string>> = {
+  duplicate_feed: 'Parked: duplicate feed',
+  legacy_profile_switched_off: 'Parked: legacy profile switched off',
+};
+
+/** The label of a stored park reason; an unknown one reads as plain "Parked". */
+function parkedLabel(reason: string): string {
+  const known = (Object.keys(PARKED_LABELS) as ParkedReason[]).find(
+    (candidate) => candidate === reason,
+  );
+  return known ? PARKED_LABELS[known] : 'Parked';
+}
+
 function healthStatus(
   job: FeedJob,
   health: Record<string, unknown>,
   now: number,
 ): FeedState {
   if (typeof health.parkedReason === 'string')
-    return view('parked', 'Parked: duplicate feed');
+    return view('parked', parkedLabel(health.parkedReason));
   const failed = health.persistFailed;
   if (typeof failed === 'object' && failed !== null)
     return view('persist_failed', 'Receiving but cannot persist');

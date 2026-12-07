@@ -15,7 +15,7 @@ vi.mock('@/features/event-hub/use-event-hub-env', () => ({
   useEventHubEnv: () => ({ tenantId: 'tenant-a', timezone: 'Asia/Tehran', timezoneIsFallback: false, units: [], unitsLoading: false, allReasonCodes: [], reasonCodes: [], unitName: (id: string) => id, reasonName: (id: string) => id }),
 }));
 vi.mock('@/features/pla-analytics/charts/loss-treemap', () => ({ LossTreemap: () => <div>Treemap</div> }));
-vi.mock('@/features/pla-analytics/hooks/use-production-day-start', () => ({ useProductionDayStart: () => ({ dayStart: '06:00', loading: false }) }));
+vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 
 const { PlaAnalyticsPage } = await import('./pla-analytics-page');
 const FROM = '2026-10-01T00:00:00.000Z';
@@ -161,7 +161,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     }
   });
 
-  it('3.3 · one currency: the opportunities table takes the card width; two currencies: two columns', async () => {
+  it('3.3 · one currency: the opportunities table takes the card width; no USD value: the not-valued lines with their reasons, never a legacy IRR table', async () => {
     const { unmount } = open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities`);
     await screen.findAllByTestId('opportunity-table');
     expect(screen.getByTestId('opportunities')).not.toHaveClass('lg:grid-cols-2');
@@ -171,12 +171,46 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
       const url = new URL(input);
       if (!url.pathname.endsWith('/loss-tree')) return json(envelope(reportData(url)));
       const data = reportData(url) as { groups: unknown[]; totals: Array<Record<string, unknown>> };
-      // no amount in the display currency: every currency table shows (rials and the unvalued lines)
-      return json(envelope({ ...data, groups: [group('R1', 'R1 One', '7', 'IRR'), group('R2', 'R2 Two', '5', null as unknown as string)], totals: [{ ...data.totals[0], unit: 'IRR' }, { ...data.totals[0], unit: null, status: 'unvalued' }] }));
+      // no USD amount (a legacy rial total and lines without a value, as the server sends them: no currency, reason not_valued)
+      const notValued = { ...group('R2', 'R2 Two', '5', null as unknown as string), amount: null, status: 'unvalued', reasons: ['not_valued'] };
+      return json(envelope({ ...data, groups: [group('R1', 'R1 One', '7', 'IRR'), notValued], totals: [{ ...data.totals[0], unit: 'IRR' }, { ...data.totals[0], unit: null, amount: null, status: 'unvalued', reasons: ['not_valued'] }] }));
     }));
     open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities`);
-    expect(await screen.findAllByTestId('opportunity-table')).toHaveLength(2);
-    expect(screen.getByTestId('opportunities')).toHaveClass('lg:grid-cols-2');
+    const card = await screen.findByTestId('opportunities');
+    expect(within(card).getAllByTestId('opportunity-table')).toHaveLength(1);
+    expect(within(card).getByTestId('opportunity-currency')).toHaveAttribute('data-currency', '');
+    expect(card).toHaveTextContent('R2 Two');
+    expect(card).toHaveTextContent('Not valued (no valuation recorded)');
+    expect(card).not.toHaveClass('lg:grid-cols-2');
+    expect(card).not.toHaveTextContent(/IRR|R1 One/);
+  });
+
+  it('loss tree, value: USD and the not-valued lines are offered, a legacy IRR total never; no USD: the not-valued lines with their reasons', async () => {
+    const notValuedTotal = { unit: null, amount: null, lines: 2, groups: 1, status: 'unvalued', fxProvisional: false, reasons: ['not_valued'] };
+    const notValued = { ...group('R2', 'R2 Two', '5', null as unknown as string), amount: null, status: 'unvalued', reasons: ['not_valued'] };
+    const answer = (totals: unknown[], groups: unknown[]) =>
+      vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+        const url = new URL(input);
+        const data = reportData(url) as { groups: unknown[]; totals: unknown[] };
+        if (!url.pathname.endsWith('/loss-tree') || url.searchParams.get('metric') === 'qty') return json(envelope(data));
+        return json(envelope({ ...data, totals, groups }));
+      }));
+    const usdTotal = { unit: 'USD', amount: '140', lines: 12, groups: 1, status: 'valued', fxProvisional: false, reasons: [] };
+    answer([{ ...usdTotal, unit: 'IRR' }, notValuedTotal, usdTotal], [group('R1', 'R1 One', '140', 'USD'), group('R3', 'R3 Rial', '9', 'IRR'), notValued]);
+    const { unmount } = open(`/pla-analytics/losses?${WINDOW}&metric=margin`);
+    const radios = await within(await screen.findByTestId('pla-loss-tree')).findByRole('radiogroup', { name: 'Unit or currency' });
+    expect(within(radios).getAllByRole('radio')).toHaveLength(2);
+    expect(radios).toHaveTextContent('USD');
+    expect(radios).toHaveTextContent('Not valued');
+    expect(radios).not.toHaveTextContent('IRR');
+    unmount();
+    client.clear();
+    answer([{ ...usdTotal, unit: 'IRR' }, notValuedTotal], [group('R3', 'R3 Rial', '9', 'IRR'), notValued]);
+    open(`/pla-analytics/losses?${WINDOW}&metric=margin`);
+    const table = await within(await screen.findByTestId('pla-loss-tree')).findByTestId('loss-table');
+    expect(table).toHaveTextContent('R2 Two');
+    expect(table).toHaveTextContent('Not valued (no valuation recorded)');
+    expect(screen.getByTestId('pla-loss-tree')).not.toHaveTextContent(/IRR|R3 Rial/);
   });
 
   it('3.4 · in the loss events rows "Start investigation" is a flat link, not an outlined button, with the same name', async () => {

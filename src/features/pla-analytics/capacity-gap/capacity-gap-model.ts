@@ -1,6 +1,6 @@
 import type { CapacityGapQuery, CapacityGapReason, CapacityGapRowView, CapacityGapStepView, CapacityKindView } from '@/api/v2/types/capacity-gap';
 import type { RateKind } from '@/api/v2/types/profiles';
-import { type DateDisplayOptions, formatShortDateTime, startOfPlantDayUtc } from '@/lib/dates';
+import { type DateDisplayOptions, formatShortDateTime } from '@/lib/dates';
 import { RATE_KIND_LABELS } from '@/features/ux-kit/labels';
 import { operatingModeLabel } from '@/features/plans-profiles-calendars/model/plan-labels';
 
@@ -121,11 +121,13 @@ export function parseCapacityFilters(params: URLSearchParams): CapacityGapFilter
   };
 }
 
-/** The request: rates in force at the start of the chosen plant date (else now), units and products. */
-export function capacityGapQueryOf(unitIds: readonly string[], filters: CapacityGapFilters, timeZone: string): CapacityGapQuery {
+/**
+ * The request: rates in force at `at`, the server's start of the chosen production day (`GET /v2/plant-clock`, Task
+ * 1.8b; null = now), units and products. The page sends nothing while a chosen date's start is still loading.
+ */
+export function capacityGapQueryOf(unitIds: readonly string[], filters: CapacityGapFilters, at: string | null): CapacityGapQuery {
   const query: CapacityGapQuery = {};
-  const at = filters.asOf ? startOfPlantDayUtc(filters.asOf, timeZone) : null;
-  if (at) query.at = at;
+  if (filters.asOf && at) query.at = at;
   if (unitIds.length > 0) query.unitIds = [...unitIds].sort();
   if (filters.productIds.length > 0) query.productIds = filters.productIds;
   return query;

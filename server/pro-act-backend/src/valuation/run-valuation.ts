@@ -104,10 +104,9 @@ function lineRows(
     lines: readonly LossLineDraft[];
     ids: readonly string[];
     valuations: readonly LineValuation[];
-    context: ValuationContext;
   },
 ): Array<QueryDeepPartialEntity<LossLineValuation>> {
-  const { lines, ids, valuations, context } = run;
+  const { lines, ids, valuations } = run;
   return valuations.flatMap((valuation, i) =>
     valuation.views.flatMap((view) =>
       view.amounts.map((amount) => ({
@@ -132,7 +131,7 @@ function lineRows(
         fxRateIds: amount.fxRateIds,
         valuationDate: valuation.valuationDate,
         // VA-04: the economic parts in this currency (reports break the view down in SQL)
-        components: componentAmounts(view, amount.currency, context),
+        components: componentAmounts(view, amount.currency),
       })),
     ),
   );

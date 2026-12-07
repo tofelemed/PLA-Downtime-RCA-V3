@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { plantClockReply } from '@/test/plant-clock-view';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
@@ -55,6 +56,8 @@ beforeEach(() => {
   configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
   vi.stubGlobal('fetch', vi.fn(async (input: string) => {
     const url = new URL(input);
+    const clock = plantClockReply(url);
+    if (clock) return json(clock);
     // the chosen window is provisional; any earlier window (previous-period comparison) is approved
     if (url.pathname.includes('/reports/')) return json(envelope(REPORT, url.searchParams.get('from') === FROM));
     return json({ items: [], nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
@@ -130,9 +133,8 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
 
   it('dates: From / To typed in the plant format with the calendar button, as on Reports', async () => {
     const { ProductionDateRange } = await import('./components/production-date-range');
-    vi.spyOn(await import('@/features/ux-kit/use-operational-day-start'), 'useOperationalDayStart').mockReturnValue('06:00');
-    render(<ProductionDateRange from="2026-10-17T02:30:00.000Z" to="2026-10-18T02:30:00.000Z" timeZone="Asia/Tehran" onChange={() => undefined} />);
-    expect(screen.getByLabelText('From')).toBeInTheDocument();
+    render(<QueryClientProvider client={client}><ProductionDateRange from="2026-10-17T02:30:00.000Z" to="2026-10-18T02:30:00.000Z" timeZone="Asia/Tehran" onChange={() => undefined} /></QueryClientProvider>);
+    expect(await screen.findByLabelText('From')).toBeInTheDocument();
     expect(screen.getByLabelText('To')).toBeInTheDocument();
     expect(screen.queryByText('To (inclusive)')).toBeNull();
     expect(screen.getByRole('button', { name: 'Open calendar for From' })).toBeInTheDocument();

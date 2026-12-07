@@ -6,51 +6,8 @@ import {
   ReconciliationBody,
   ReconciliationWorld,
 } from './support/reconciliation-world';
+import { MonthCloseBody } from './support/month-close-body';
 import { signToken } from './support/test-app';
-
-interface MonthCloseBody {
-  monthKey: string;
-  calendar: string;
-  firstDate: string;
-  endDate: string;
-  previousMonthKey: string;
-  nextMonthKey: string;
-  state: string;
-  policy: { version: number; weekendDays: number[] };
-  deadlines: {
-    quantitiesDue: string;
-    financeDue: string;
-    quantitiesDueAt: string;
-  };
-  signOffs: {
-    quantitiesClosedBy: { id: string } | null;
-    financeSignedOffBy: { id: string } | null;
-    materialityRequired: boolean;
-    materialityReviewedBy: { id: string } | null;
-    lockedBy: { id: string } | null;
-  };
-  prerequisites: {
-    met: boolean;
-    days: number;
-    certifiedDays: number;
-    periods: number;
-    approved: number;
-    pendingCount: number;
-    pending: Array<{ periodId: string; workflow: string }>;
-    missingPeriodCount: number;
-    uncoveredDayCount: number;
-    uncoveredDays: Array<{ unitName: string | null; shifts: number }>;
-    monthEnded: boolean;
-    monthEndsAt: string;
-    monthStarted: boolean;
-    openProposalCount: number;
-  };
-  materiality: {
-    findings: Array<{ uom: string; quantity: string }>;
-    adjustmentTotals: Array<{ uom: string; quantity: string }>;
-  };
-  history: Array<{ action: string; fromState: string; toState: string }>;
-}
 
 /** Esfand 1405 (20 Feb – 20 Mar 2027) holds the world's 1 Mar 2027 periods; the tenant is Asia/Tehran. */
 const MONTH = '1405-12';
@@ -109,6 +66,7 @@ describe('month close (SME R1 / R4)', () => {
 
   beforeAll(async () => {
     await env.start();
+    await env.persianMonths();
     reason = await env.reasonCode('FEED');
   });
   afterAll(() => env.stop());
@@ -171,7 +129,8 @@ describe('month close (SME R1 / R4)', () => {
       periods: 0,
       missingPeriodCount: 0,
       monthEnded: false,
-      monthEndsAt: '2030-01-19T20:30:00.000Z',
+      // the 06:00 day start after its last production day, 19 Jan (Task 1.7, A24), not local midnight
+      monthEndsAt: '2030-01-20T02:30:00.000Z',
       monthStarted: true,
     });
     // Bahman 1408 starts after the test clock: a future month says it has not started
@@ -186,7 +145,7 @@ describe('month close (SME R1 / R4)', () => {
       .expect(422);
     expect(refused.body).toMatchObject({
       code: 'MONTH_NOT_ENDED',
-      details: { monthEndsAt: '2030-01-19T20:30:00.000Z' },
+      details: { monthEndsAt: '2030-01-20T02:30:00.000Z' },
     });
     expect(await env.rows(`SELECT 1 FROM month_close_actions`)).toHaveLength(0);
   });
@@ -313,6 +272,12 @@ describe('month close (SME R1 / R4)', () => {
     ).body as MonthCloseBody;
     expect(closed.state).toBe('quantities_closed');
     expect(closed.signOffs.materialityRequired).toBe(true);
+    // the row keeps the plant weekend it was created under (1.9 review fix)
+    const [row] = await env.rows<{ weekend_days: number[] }>(
+      `SELECT weekend_days FROM month_closes WHERE month_key = $1`,
+      [MONTH],
+    );
+    expect(row.weekend_days).toEqual([4, 5]);
     const view = await env.view(env.periodB1);
     const revise = await env
       .post(

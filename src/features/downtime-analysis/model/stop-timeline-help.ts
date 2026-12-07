@@ -19,11 +19,11 @@ const WHAT_IT_SHOWS: HelpSection = {
   text: 'One row per unit with a stop in the window, in name order. Each bar is one stop, from its start to its end, clipped to the window and coloured by schedule class. It draws stops, not unit states: running, starved, blocked and standby time are under Configuration › Production rules › Unit state.',
 };
 
-/** "ticks mark production days, which start at 06:00" from the site's production-day start; midnight for calendar days. */
-const ticksLine = (dayStart: string) =>
-  `The row is the window on a time scale; ticks mark ${dayStart === '00:00' ? 'days, which start at midnight' : `production days, which start at ${dayStart}`}, and a window of up to two days is ticked in hours`;
+/** "ticks mark production days, which start at 06:00" from the plant clock's day start; said when it is not configured. */
+const ticksLine = (dayStart: string | null) =>
+  `The row is the window on a time scale; ticks mark ${dayStart === null ? 'production days, once the plant’s production day start is configured' : `production days, which start at ${dayStart}`}, and a window of up to two days is ticked in hours`;
 
-const readIt = (dayStart: string): HelpSection => ({
+const readIt = (dayStart: string | null): HelpSection => ({
   heading: 'How to read it',
   lines: [
     ticksLine(dayStart),
@@ -61,7 +61,7 @@ const MISSING: HelpSection = {
  * read the bars and the axis, the classes with the Overview's definitions, what it follows, where bars lead and why
  * time can be blank. Replaces the card's ⓘ; no figure is printed.
  */
-export function stopTimelineHelp({ dayStart }: { dayStart: string }): CardHelpContent {
+export function stopTimelineHelp({ dayStart }: { dayStart: string | null }): CardHelpContent {
   return {
     eyebrow: 'Downtime analysis',
     title: 'About Stop timeline',

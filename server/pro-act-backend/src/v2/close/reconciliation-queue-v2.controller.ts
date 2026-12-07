@@ -30,6 +30,7 @@ import {
 import { restrictedUnitIds } from '../../common/query/scoped-query';
 import { ListResponse, listResponse } from '../common/response';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
+import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
 export class ReconciliationQueueQueryDto {
   @ApiPropertyOptional({ description: 'nextCursor of the previous page' })
@@ -100,6 +101,7 @@ function toItem(
 }
 
 /** "My queue" of the reconciliation workflow (SME R3 / R6, phase R-C). */
+@ApiPlantClockResponses()
 @ApiTags('v2 · Reconciliation SLA')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)

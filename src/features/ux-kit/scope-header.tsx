@@ -1,7 +1,7 @@
 import { Badge } from '@/components/ui/badge';
-import { toDigits, useCalendarPreference } from '@/lib/dates';
+import { toDigits, useCalendarPreference, zonedParts } from '@/lib/dates';
 import { freshnessOf } from './format/freshness';
-import { formatPlantTime, plantTimeParts } from './format/plant-time';
+import { formatPlantTime } from './format/plant-time';
 
 export interface ScopeHeaderProps {
   /** e.g. "HDPE · unit100" */
@@ -29,7 +29,7 @@ export function ScopeHeader(props: ScopeHeaderProps) {
   const { scopeLabel, timezone, uom, baseline, isProvisional, asOf } = props;
   const now = props.now ?? Date.now();
   const pref = useCalendarPreference();
-  const offset = plantTimeParts(new Date(now).toISOString(), timezone)?.offset;
+  const offset = zonedParts(new Date(now), timezone).offset;
   const freshness = freshnessOf(asOf, now);
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="scope-header">

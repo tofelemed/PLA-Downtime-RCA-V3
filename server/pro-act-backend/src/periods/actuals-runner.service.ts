@@ -1,6 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { createHash } from 'crypto';
 import { DataSource, EntityManager, IsNull } from 'typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { enqueueOutbox } from '../common/outbox/outbox-writer';
@@ -10,7 +9,8 @@ import {
   AccountingPoliciesService,
   ResolvedPolicies,
 } from './accounting-policies.service';
-import { ActualsInputsLoader, PeriodInputs } from './actuals-inputs.loader';
+import { actualsInputHash } from './actuals-input-hash';
+import { ActualsInputsLoader } from './actuals-inputs.loader';
 import { recordAuthorityTransitions } from './authority-transitions.recorder';
 import { ActualsResult } from './entities/actuals-result.entity';
 import { ActualsRun } from './entities/actuals-run.entity';
@@ -20,12 +20,27 @@ import {
   ReadinessState,
 } from './entities/production-period.entity';
 import { computePeriodActuals } from './period-actuals.compute';
+import {
+  saveSignalSummaries,
+  signalSummariesOf,
+} from './period-signal-summaries';
+import {
+  hierarchyLags,
+  SliceSignalCandidate,
+  sliceSignalCandidates,
+} from './slice-signal-candidates';
 
 /** Bumped when the period engine's rules change (recorded on every run). */
 // 2.4.2: SME E3 — lot dispositions classify rejects; rework acceptance and recovery are not first-pass good
 // 2.4.3: SME E7 — ranked measurement sources per boundary, substitution flag, boundary checks, approved estimate rank
 // 2.4.4: SME E6 — outputs attributed to products by stream run and lot (silo / packaging keep the grade made)
-export const ACTUALS_ENGINE_VERSION = '2.4.4';
+// 2.4.5: 3.9 (I06, I07) — manual output events are the `manual` candidate; the stale step-down rule is gone
+// 2.4.6: P3 fix wave — signals hash as their per-slice candidates; summaries keep every signal and lag; horizon by
+//        the read margin; a period past the horizon without summaries keeps its run
+export const ACTUALS_ENGINE_VERSION = '2.4.6';
+
+/** Finding of a run that kept the current run: past the sample horizon, the unit's signals left no summary. */
+export const SIGNAL_SUMMARIES_MISSING = 'signal_summaries_missing';
 
 /** Message type: a period has a new actuals run (2.5 / realtime consumers). */
 export const PERIOD_ACTUALS_COMPUTED = 'PeriodActualsComputed';
@@ -42,6 +57,8 @@ export interface RunOutcome {
   runId: string | null;
   reused: boolean;
   slices: number;
+  /** why the current run was kept without computing (e.g. `signal_summaries_missing`); absent = none */
+  findings?: string[];
 }
 
 /**
@@ -54,6 +71,8 @@ export interface RunOutcome {
  */
 @Injectable()
 export class ActualsRunnerService {
+  private readonly logger = new Logger(ActualsRunnerService.name);
+
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     private readonly policies: AccountingPoliciesService,
@@ -69,27 +88,45 @@ export class ActualsRunnerService {
     );
   }
 
+  /**
+   * `now` decides the sample horizon (3.8b): a period whose sample read lies past it is computed from stored
+   * summaries; when none was stored although the unit has signals, the current run is kept (never computed
+   * without its signals) with the finding `signal_summaries_missing` (P3 fix wave, ruling I-1).
+   */
   async runIn(
     manager: EntityManager,
     periodId: string,
     trigger: { reason: string; requestedBy: string | null },
+    now = new Date(),
   ): Promise<RunOutcome> {
-    const { period, slices } = await lockPeriod(manager, periodId);
-    const policies = await this.policies.resolve(
+    const { period, slices, policies, inputs, candidates } = await this.read(
       manager,
-      { tenantId: period.tenantId, unitId: period.unitId },
-      period.utcStart,
+      periodId,
+      now,
     );
-    const inputs = await this.loader.load(
-      manager,
-      period,
-      maxLagSeconds(policies),
-    );
-    const inputHash = hashOf(slices, inputs, policies);
     const current = period.currentActualsRunId
       ? await manager.findOneBy(ActualsRun, { id: period.currentActualsRunId })
       : null;
+    if (inputs.signalSummariesMissing) {
+      this.logger.warn(
+        `Period ${period.id} is past the sample horizon with no signal summaries; its current run is kept`,
+      );
+      return {
+        runId: current?.id ?? null,
+        reused: current !== null,
+        slices: slices.length,
+        findings: [SIGNAL_SUMMARIES_MISSING],
+      };
+    }
+    const inputHash = actualsInputHash(ACTUALS_ENGINE_VERSION, {
+      slices,
+      inputs,
+      policies,
+      candidates,
+    });
+    const summaries = { period, slices, candidates };
     if (current && current.inputHash === inputHash) {
+      await keepSignalSummaries(manager, summaries, false);
       return { runId: current.id, reused: true, slices: slices.length };
     }
     const results = computePeriodActuals(slices, inputs, policies);
@@ -100,7 +137,49 @@ export class ActualsRunnerService {
       trigger,
       supersedes: current?.id ?? null,
     });
+    await keepSignalSummaries(manager, summaries, true);
     return { runId: run.id, reused: false, slices: slices.length };
+  }
+
+  /**
+   * One-time summary write (P3 fix wave, ruling I-1a): a period whose samples are still inside the horizon gets the
+   * summaries it lacks, in its own lock, without a run. Returns the rows added (0 past the horizon).
+   */
+  async backfillSummaries(periodId: string, now: Date): Promise<number> {
+    return this.dataSource.transaction(async (manager) => {
+      const { period, slices, inputs, candidates } = await this.read(
+        manager,
+        periodId,
+        now,
+      );
+      if (inputs.signalsFrom === 'summaries') return 0;
+      const rows = signalSummariesOf(slices, candidates);
+      await saveSignalSummaries(manager, {
+        periodId: period.id,
+        rows,
+        replace: false,
+      });
+      return rows.length;
+    });
+  }
+
+  /** The locked period, its slices, policies and inputs, and the per-slice signal candidates. */
+  private async read(manager: EntityManager, periodId: string, now: Date) {
+    const { period, slices } = await lockPeriod(manager, periodId);
+    const policies = await this.policies.resolve(
+      manager,
+      { tenantId: period.tenantId, unitId: period.unitId },
+      period.utcStart,
+    );
+    const inputs = await this.loader.load(
+      manager,
+      period,
+      maxLagSeconds(policies),
+      now,
+    );
+    const lags = hierarchyLags(policies.sourceAuthority);
+    const candidates = sliceSignalCandidates(slices, inputs, lags);
+    return { period, slices, policies, inputs, candidates };
   }
 
   private async persist(
@@ -167,6 +246,28 @@ async function lockPeriod(
     order: { windowFrom: 'ASC', productId: 'ASC' },
   });
   return { period, slices };
+}
+
+/**
+ * 3.8b (I13): a sample-based run keeps what each signal said per slice and lag, in its transaction — a new run
+ * replaces the period's summaries, a reused run only fills missing ones (periods computed before summaries
+ * existed). A run past the sample horizon read the summaries (no candidate from samples) and writes nothing.
+ */
+async function keepSignalSummaries(
+  manager: EntityManager,
+  of: {
+    period: ProductionPeriod;
+    slices: PeriodProductSlice[];
+    candidates: SliceSignalCandidate[];
+  },
+  replace: boolean,
+): Promise<void> {
+  if (of.candidates.some((entry) => entry.computedFromSamples === null)) return;
+  await saveSignalSummaries(manager, {
+    periodId: of.period.id,
+    rows: signalSummariesOf(of.slices, of.candidates),
+    replace,
+  });
 }
 
 /** Outbox `PeriodActualsComputed`, committed with the run (2.5 / realtime consumers). */
@@ -252,54 +353,4 @@ function readinessOf(
       new Dec(r.coverageRatio).gte(required),
   );
   return ready ? 'complete_inputs' : 'open';
-}
-
-/** sha256 over everything the results depend on (deterministic JSON). */
-function hashOf(
-  slices: readonly PeriodProductSlice[],
-  inputs: PeriodInputs,
-  policies: ResolvedPolicies,
-): string {
-  const material = {
-    engine: ACTUALS_ENGINE_VERSION,
-    policies: policies.refs,
-    slices: slices.map((s) => [
-      s.id,
-      s.productId,
-      s.windowFrom,
-      s.windowTo,
-      s.quantityUom,
-    ]),
-    events: inputs.events.map((e) => [
-      e.identity,
-      e.revision,
-      e.start,
-      e.end,
-      e.quantity,
-      e.rejects,
-      e.uom,
-      e.streamId ?? null,
-      e.lotCode ?? null,
-    ]),
-    // SME E6: runs attribute outputs to products (a run's end or lot can change)
-    streamRuns: (inputs.streamRuns ?? []).map((r) => [
-      r.id,
-      r.streamId,
-      r.productId,
-      r.lotCode,
-      r.start.getTime(),
-      r.end?.getTime() ?? null,
-    ]),
-    signals: inputs.signals.map((s) => [
-      s.signal.id,
-      s.signal.isAuthority,
-      s.samples.map((x) => [x.at.getTime(), x.value, x.quality]),
-    ]),
-    stops: inputs.stops.map((s) => [s.start, s.end]),
-    adjustments: inputs.adjustments.map((a) => a.id),
-    reports: inputs.reportLines.map((l) => [l.reportId, l.productId]),
-    // approved rows are immutable; a correction is a new id that supersedes the old one
-    dispositions: (inputs.dispositions ?? []).map((d) => d.id),
-  };
-  return createHash('sha256').update(JSON.stringify(material)).digest('hex');
 }

@@ -30,7 +30,7 @@ function useProposalPage() {
 /**
  * `/plans/:planId/periods/:periodId/adjustments/new` (page 11): the eyebrow and title, the band with the period it was
  * opened from, the declared-basis note, then the form — or the no-access state, or the period's load state with Retry.
- * A proposal returns to Actuals & quality at its new row, with the period page's navigation state.
+ * The form waits for the plant zone (it converts typed plant-local times, 1.9 review fix 10). A proposal returns to Actuals & quality at its new row, with the period page's navigation state.
  */
 export function ProposeAdjustmentPage() {
   const { route, canWritePeriods, period, state, ready, exit } = useProposalPage();
@@ -43,10 +43,10 @@ export function ProposeAdjustmentPage() {
       {ready && <DeclaredPeriodNote periodId={route.periodId} view={route.view} text={DECLARED} testId="adjustment-declared-note" />}
       {!canWritePeriods ? (
         <DataState state="no-permission" detail={NO_ACCESS} />
-      ) : ready ? (
+      ) : ready && zone.source !== 'loading' ? (
         <AdjustmentForm period={ready} timezone={zone.timezone} backTo={route.back} backState={route.entryState} onSaved={(saved) => navigate(returnHref(route.back, saved.id), { state: route.entryState })} />
       ) : (
-        <DataState state={state} error={period.error} onRetry={() => void period.refetch()} back={{ to: `/plans/${route.planId}`, label: 'Period accounting' }} />
+        <DataState state={ready ? 'loading' : state} error={period.error} onRetry={() => void period.refetch()} back={{ to: `/plans/${route.planId}`, label: 'Period accounting' }} />
       )}
     </Page>
   );

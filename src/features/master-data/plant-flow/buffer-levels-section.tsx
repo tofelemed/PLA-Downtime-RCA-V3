@@ -49,7 +49,9 @@ export function BufferLevelsSection({ refs, bufferOptions, bufferNameOf = noName
   const times = useOperationTimes(refs.timezone);
   const wide = useMediaQuery('(min-width: 640px)', true);
   const noBuffer = bufferOptions.length === 0 ? 'Approve a route with a buffer first.' : null;
-  const action = canWrite ? <RecordAction disabledReason={noBuffer} onOpen={() => setRecording(true)} /> : undefined;
+  // the dialog converts typed plant-local times: it opens once the plant zone is known (1.9 review fix 10)
+  const reason = refs.loading ? 'Loading the plant time zone…' : noBuffer;
+  const action = canWrite ? <RecordAction disabledReason={reason} onOpen={() => setRecording(true)} /> : undefined;
   return (
     <Section framed title="Buffer levels" actions={action} help={levelsHelp()} attributes={{ 'data-testid': 'buffer-levels-card' }}>
       <DataTable

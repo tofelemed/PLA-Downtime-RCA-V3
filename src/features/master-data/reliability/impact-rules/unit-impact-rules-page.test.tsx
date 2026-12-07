@@ -4,11 +4,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { UnitImpactRuleView } from '@/api/v2/types/unit-impact';
 import { actAs } from '@/test/acting-user';
+import { hdpeClockView } from '@/test/plant-clock-view';
 import { errorBody, jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 import { impactRuleCreateBody, validateImpactRuleForm, emptyImpactRuleForm } from './impact-rule-form-model';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+/** the HDPE plant clock: these pages wait for the server's production day (1.9 review fix 13) */
+const CLOCK = { plantClock: hdpeClockView() };
 
 const { UnitImpactRulesPage } = await import('./unit-impact-rules-page');
 
@@ -28,8 +31,15 @@ function reply(call: V2Call) {
   return undefined;
 }
 
+/** Add rule opens once the plant zone is known (the form converts typed plant-local times, 1.9 review fix 10). */
+async function openAdd() {
+  const add = await screen.findByTestId('impact-rule-new');
+  await waitFor(() => expect(add).toBeEnabled());
+  fireEvent.click(add);
+}
+
 async function fillDraft() {
-  fireEvent.click(screen.getByTestId('impact-rule-new'));
+  await openAdd();
   const form = await screen.findByTestId('impact-rule-form');
   await within(form).findByRole('option', { name: 'Extruder 1' });
   await waitFor(() => expect(within(form).getAllByRole('option', { name: 'P-101 — Feed pump' }).length).toBeGreaterThan(0));
@@ -53,21 +63,21 @@ describe('Unit impact rules page (plan 1.10, SME Q5 + D9)', () => {
   });
 
   it('lists a rule with its share lost and the standby that takes over; a reliability engineer may add one', async () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     actAs('reliability_engineer');
     renderPage();
     const table = await screen.findByRole('table', { name: 'Unit impact rules' });
     expect(await within(table).findByText('Partial: 50 % of the rate')).toBeInTheDocument();
     expect(within(table).getByText(/P-101B — Spare feed pump · within/)).toBeInTheDocument();
     expect(screen.queryByTestId('impact-rule-form')).toBeNull();
-    fireEvent.click(screen.getByTestId('impact-rule-new'));
+    await openAdd();
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Add unit impact rule')).toBeInTheDocument();
     expect(within(dialog).getByTestId('impact-rule-form')).toBeInTheDocument();
   });
 
   it('a new draft rule ends in the result dialog and the form closes; Add another opens a fresh one', async () => {
-    const calls = stubV2Fetch((call) => (call.method === 'POST' && call.url.pathname.endsWith('/unit-impact-rules') ? jsonResponse(201, { ...RULE, id: 'r2', state: 'draft', version: 2 }) : reply(call)));
+    const calls = stubV2Fetch((call) => (call.method === 'POST' && call.url.pathname.endsWith('/unit-impact-rules') ? jsonResponse(201, { ...RULE, id: 'r2', state: 'draft', version: 2 }) : reply(call)), CLOCK);
     actAs('reliability_engineer');
     renderPage();
     await screen.findByRole('table', { name: 'Unit impact rules' });
@@ -88,7 +98,7 @@ describe('Unit impact rules page (plan 1.10, SME Q5 + D9)', () => {
   });
 
   it('honours ?unitId=: the list is filtered on the server, 20 per page, and Add rule preselects the unit', async () => {
-    const calls = stubV2Fetch(reply);
+    const calls = stubV2Fetch(reply, CLOCK);
     actAs('reliability_engineer');
     renderPage('/master-data/unit-impact-rules?unitId=u1');
     await screen.findByRole('table', { name: 'Unit impact rules' });
@@ -96,19 +106,19 @@ describe('Unit impact rules page (plan 1.10, SME Q5 + D9)', () => {
     expect(listCall?.url.searchParams.get('unitId')).toBe('u1');
     expect(listCall?.url.searchParams.get('limit')).toBe('20');
     expect(screen.queryByRole('button', { name: /Load more/ })).toBeNull();
-    fireEvent.click(screen.getByTestId('impact-rule-new'));
+    await openAdd();
     const form = await screen.findByTestId('impact-rule-form');
     await within(form).findByRole('option', { name: 'Extruder 1' });
     expect((within(form).getByLabelText('Unit') as HTMLSelectElement).value).toBe('u1');
   });
 
   it('without a unit in the address every unit is listed and the form starts empty', async () => {
-    const calls = stubV2Fetch(reply);
+    const calls = stubV2Fetch(reply, CLOCK);
     actAs('reliability_engineer');
     renderPage();
     await screen.findByRole('table', { name: 'Unit impact rules' });
     expect(calls.find((c) => c.url.pathname.endsWith('/unit-impact-rules'))?.url.searchParams.has('unitId')).toBe(false);
-    fireEvent.click(screen.getByTestId('impact-rule-new'));
+    await openAdd();
     const form = await screen.findByTestId('impact-rule-form');
     expect((within(form).getByLabelText('Unit') as HTMLSelectElement).value).toBe('');
   });
@@ -117,7 +127,7 @@ describe('Unit impact rules page (plan 1.10, SME Q5 + D9)', () => {
     const overlap = errorBody('VERSION_OVERLAP', 'The rule overlaps an approved version', {
       conflicts: [{ id: 'r1', version: 1, effectiveFrom: '2027-01-01T00:00:00.000Z', effectiveTo: null }],
     });
-    stubV2Fetch((call) => (call.method === 'POST' && call.url.pathname.endsWith('/unit-impact-rules') ? jsonResponse(409, overlap) : reply(call)));
+    stubV2Fetch((call) => (call.method === 'POST' && call.url.pathname.endsWith('/unit-impact-rules') ? jsonResponse(409, overlap) : reply(call)), CLOCK);
     actAs('reliability_engineer');
     renderPage();
     await screen.findByRole('table', { name: 'Unit impact rules' });
@@ -149,7 +159,7 @@ describe('Unit impact rules cleanup', () => {
   });
 
   it('has no description; the table sits in the Rules card; effective dates carry no zone line', async () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     renderPage();
     const card = await screen.findByTestId('impact-rules-card');
     expect(screen.queryByText(/How a stop of one piece of equipment affects its unit/)).toBeNull();
@@ -160,10 +170,10 @@ describe('Unit impact rules cleanup', () => {
   });
 
   it('Add unit impact rule: no ⓘ (its sentence is in the card help), Unit focused, Cancel before Add draft rule, Esc closes', async () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     actAs('reliability_engineer');
     renderPage();
-    fireEvent.click(await screen.findByTestId('impact-rule-new'));
+    await openAdd();
     const dialog = await screen.findByTestId('impact-rule-dialog');
     expect(within(dialog).queryByText('A draft applies after another manager approves it.')).toBeNull();
     expect(within(dialog).queryByRole('button', { name: 'About new impact rules' })).toBeNull();

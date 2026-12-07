@@ -33,12 +33,14 @@ import { RestatementsView } from './restatements-report';
 import { OpsReportsV2Service } from './ops-reports-v2.service';
 import { ProductionByProductView } from './production-by-product';
 import { ShiftHandoverView } from './shift-handover';
+import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
 const SCOPE_NOTE =
   'unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a ' +
   'unit-limited caller gets its own units only. Window ≤ 400 days.';
 
 /** Persona reports R1–R12 (`plans/REPORTS_R1_R12.md`): daily, shift and monthly operating reports. */
+@ApiPlantClockResponses()
 @ApiTags('v2 · Operating reports')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)

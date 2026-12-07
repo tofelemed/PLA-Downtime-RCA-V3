@@ -49,7 +49,8 @@ export type V2Resource =
   | 'source-authority'
   | 'loss-accounting'
   | 'policy-versions'
-  | 'notifications';
+  | 'notifications'
+  | 'plant-clock';
 
 export interface V2Window {
   from?: string;

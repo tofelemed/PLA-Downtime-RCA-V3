@@ -1,6 +1,4 @@
 import type { CalendarSystem } from './calendar-types';
-import { isoDateToJalali } from './jalali';
-import { utcToPlantLocal } from './zoned-time';
 
 /**
  * Months of the plant calendar (`YYYY-MM`): Gregorian months, or Jalali months on a Persian plant
@@ -13,14 +11,6 @@ const JALALI_NAMES = ['Farvardin', 'Ordibehesht', 'Khordad', 'Tir', 'Mordad', 'S
 export const monthNames = (calendar: CalendarSystem): readonly string[] => (calendar === 'persian' ? JALALI_NAMES : GREGORIAN_NAMES);
 
 const pad = (value: number, width: number) => String(value).padStart(width, '0');
-
-/** The current month on the plant clock in the plant calendar. */
-export function currentPlantMonth(timeZone: string, calendar: CalendarSystem, now: Date = new Date()): string {
-  const isoDate = utcToPlantLocal(now.toISOString(), timeZone).slice(0, 10);
-  if (calendar !== 'persian') return isoDate.slice(0, 7);
-  const jalali = isoDateToJalali(isoDate);
-  return jalali ? `${pad(jalali.jy, 4)}-${pad(jalali.jm, 2)}` : isoDate.slice(0, 7);
-}
 
 /** `{ year, month }` of a `YYYY-MM` string; null when malformed. */
 export function parsePlantMonth(value: string): { year: number; month: number } | null {

@@ -16,8 +16,10 @@ import {
   BadActorReportV2Service,
   BadActorReportView,
 } from './bad-actor-v2.service';
+import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
 /** CA8 bad-actor review (SME 14 Oct 2026): top assets / failure modes of a rolling window. */
+@ApiPlantClockResponses()
 @ApiTags('v2 · RCA')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)

@@ -10,7 +10,6 @@ export const WORKSPACE_LABELS: Readonly<Record<string, string>> = {
   'flow-route': 'Plant flow',
   'unit-impact-rule': 'Unit impact rules',
   plan: 'Plan',
-  'fx-rate': 'Exchange rate',
   'valuation-policy': 'Valuation policy',
   'demand-status': 'Demand statuses',
   'source-authority': 'Source priority',

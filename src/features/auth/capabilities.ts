@@ -143,7 +143,7 @@ export interface Capabilities {
   canWriteIntegration: boolean;
   /** RCA trigger policies (manager approvers) */
   canManageRcaPolicies: boolean;
-  /** SME V1: draft valuation policies, FX rates, valuation rates and demand statuses (finance maintainers) */
+  /** SME V1: draft valuation policies, valuation rates and demand statuses (finance maintainers) */
   canMaintainValuation: boolean;
   /** SME V1: approve / retire them (finance approvers, never the author) */
   canApproveValuation: boolean;

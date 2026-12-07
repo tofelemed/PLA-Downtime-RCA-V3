@@ -8,6 +8,11 @@ import { WorkItemResolver } from '../../src/notifications/work-item-resolver';
 import { WorkReminderNotifier } from '../../src/notifications/work-reminder-notifier';
 import { NotificationsV2Module } from '../../src/v2/notifications/notifications-v2.module';
 import { IntegrationHarness } from './harness';
+import {
+  insertUncodedStop,
+  publishSiteDayStart,
+  seedHdpePlant,
+} from './support/hdpe-plant';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
 
@@ -143,6 +148,12 @@ describe('shared work-item notifications', () => {
       modules: [NotificationsV2Module, NotificationResolutionModule],
     });
     resolver = app.get(WorkItemResolver);
+    // the backlog day of a stop no period holds is the plant's production day: a published calendar (Task 1.7)
+    await publishSiteDayStart(harness.dataSource.manager, {
+      tenantId: world.tenantA,
+      timezone: 'UTC',
+      dayStart: '06:00',
+    });
     await seed();
     await app.get(WorkReminderNotifier).notify(world.tenantA, FIRST_RUN);
   });
@@ -329,5 +340,62 @@ describe('shared work-item notifications', () => {
     );
     expect(view.filter((n) => n.kind === 'uncoded_backlog')).toHaveLength(1);
     expect(await resolver.resolve(world.tenantA)).toBe(0);
+  });
+
+  describe('a backlog reminder of a production day (Task 1.7, T14)', () => {
+    let hdpe = { tenantId: '', extruder1Id: '' };
+    let stopId = '';
+    const hdpeOperator = randomUUID();
+
+    /** The open-or-resolved state of the plant's uncoded_backlog work item of `localDate`. */
+    const workItemState = async (localDate: string) => {
+      const rows = await sql<Array<{ resolved: boolean }>>(
+        `SELECT resolved_at IS NOT NULL AS resolved FROM user_notifications
+          WHERE tenant_id = $1 AND kind = 'uncoded_backlog' AND work_item_key = $2`,
+        [hdpe.tenantId, `uncoded:${hdpe.extruder1Id}:${localDate}`],
+      );
+      if (rows.length !== 1)
+        throw new Error(
+          `expected one backlog item of ${localDate}, got ${rows.length}`,
+        );
+      return rows[0].resolved ? 'resolved' : 'open';
+    };
+
+    beforeAll(async () => {
+      const manager = harness.dataSource.manager;
+      hdpe = await seedHdpePlant(manager, world.organizationId);
+      await sql(
+        `INSERT INTO users (id, name, email, password_hash, role, tenant_id, is_active)
+         VALUES ($1, 'HDPE operator', $2, 'x', 'viewer', $3, true)`,
+        [hdpeOperator, `${hdpeOperator}@test.local`, hdpe.tenantId],
+      );
+      await sql(
+        `INSERT INTO user_scopes (tenant_id, user_id, scope_kind, scope_id, role, row_version)
+         VALUES ($1, $2, 'tenant', $1, 'operator', 1)`,
+        [hdpe.tenantId, hdpeOperator],
+      );
+      // 04:00–04:30 local (Asia/Tehran) on 3 Nov, before the 06:00 day start; no production period covers it
+      stopId = await insertUncodedStop(manager, {
+        tenantId: hdpe.tenantId,
+        unitId: hdpe.extruder1Id,
+        start: '2026-11-03T00:30:00Z',
+        end: '2026-11-03T01:00:00Z',
+      });
+      await app
+        .get(WorkReminderNotifier)
+        .notify(hdpe.tenantId, new Date('2026-11-03T06:00:00Z'));
+    });
+
+    it('the backlog reminder of 2 Nov resolves once that stop is coded', async () => {
+      expect(await workItemState('2026-11-02')).toBe('open');
+      expect(await resolver.resolve(hdpe.tenantId)).toBe(0);
+      // the HDPE plant has no reason codes of its own; the resolution reads only coding_state
+      await sql(
+        `UPDATE production_events SET coding_state = 'coded', reason_code_id = NULL WHERE id = $1`,
+        [stopId],
+      );
+      expect(await resolver.resolve(hdpe.tenantId)).toBe(1);
+      expect(await workItemState('2026-11-02')).toBe('resolved');
+    });
   });
 });

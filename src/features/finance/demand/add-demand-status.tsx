@@ -13,8 +13,8 @@ import { useProductName } from './use-product-name';
 const DEMAND_INFO = 'A finance approver other than you approves it before the economic view uses it.';
 
 /**
- * "Add demand status draft": the form in a dialog; a saved draft closes it and opens the result dialog, like
- * an exchange rate draft (a create, and the author learns it still needs another approver).
+ * "Add demand status draft": the form in a dialog; a saved draft closes it and opens the result dialog (a create,
+ * and the author learns it still needs another approver).
  */
 export function AddDemandStatus() {
   const productName = useProductName();

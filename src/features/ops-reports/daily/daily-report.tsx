@@ -4,7 +4,8 @@ import { scopeBase, type AnalyticsScope } from '@/features/pla-analytics/model/a
 import { plantDaysOf } from '@/features/pla-analytics/model/window-range';
 import { formatShortDateRange, useCalendarPreference } from '@/lib/dates';
 import { ReportExportBar } from '../components/report-export-bar';
-import { monthToDateWindow } from '../model/month-to-date';
+import { monthToDateDays } from '../model/month-to-date';
+import { useDaysFrom } from '../use-days-from';
 import { DailyOeeCard } from './daily-oee-card';
 import { EventStatusCard } from './event-status-card';
 import { ProductionTable } from './production-table';
@@ -44,7 +45,7 @@ export function DailyReport({ scope, dayStart }: { scope: AnalyticsScope; daySta
   const env = useEventHubEnv();
   // the month to date counts in the plant's financial calendar (month close policy); none until it is known
   const calendar = useMonthClose('current').data?.calendar;
-  const mtd = calendar ? monthToDateWindow(scope, { dayStart, timeZone: env.timezone, calendar }) : null;
+  const mtd = useDaysFrom(calendar ? monthToDateDays(scope, { dayStart, timeZone: env.timezone, calendar }) : null, scope.to);
   return (
     <div className="space-y-6" data-testid="daily-report">
       <ReportExportBar kind="daily" query={{ ...scopeBase(scope), monthFrom: mtd?.from }} timezone={env.timezone} />

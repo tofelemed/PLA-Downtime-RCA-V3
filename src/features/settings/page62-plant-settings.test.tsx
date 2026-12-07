@@ -5,15 +5,15 @@ import { CrumbReachFromRoutes } from '@/app/routes/crumb-reach-from-routes';
 import { DECLARED, IN_FORCE, PLANT, PROPOSED, stubAdmin, version, VERSIONS, type AdminWorld } from '@/features/admin/page62-test-fixtures';
 import { renderAt } from '@/features/users/page60-test-world';
 import { actAs } from '@/test/acting-user';
-import type { V2Call } from '@/test/v2-fetch';
+import { errorBody, type V2Call } from '@/test/v2-fetch';
 import { DISPLAY_INFO } from './settings-help';
 import { SettingsPage } from './settings-page';
 import { READ_ONLY_REASON } from './week-start-choices';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
-const SITE_ZONE = { timezone: 'Asia/Tehran', source: 'site', loading: false };
-const zone = vi.hoisted(() => ({ value: { timezone: 'Asia/Tehran', source: 'site', loading: false } }));
+const PLANT_ZONE = { timezone: 'Asia/Tehran', source: 'plant', loading: false };
+const zone = vi.hoisted(() => ({ value: { timezone: 'Asia/Tehran', source: 'plant', loading: false } }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => zone.value }));
 
 let calls: V2Call[];
@@ -40,7 +40,7 @@ const EPOCH = '1970-01-01T00:00:00.000Z';
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  zone.value = SITE_ZONE;
+  zone.value = PLANT_ZONE;
   actAs('SuperAdmin');
 });
 
@@ -68,6 +68,17 @@ describe('page 62: Plant settings', () => {
     const patch = calls.find((call) => call.method === 'PATCH');
     expect(patch?.url.pathname).toBe('/api/v2/tenants/tenant-a/display-settings');
     expect(patch?.body).toEqual({ weekendDays: [4, 5] });
+  });
+
+  it('a calendar change refused while a month close is open says so in words, naming the months (1.9 review fix 1)', async () => {
+    const message = 'The month calendar cannot change while a month close is open (1405-08). Lock those months first.';
+    show('SuperAdmin', 'user-1', { displaySettings: { status: 409, body: errorBody('MONTH_CLOSE_OPEN', message, { months: ['1405-08'] }) } });
+    const display = await card('Date and number display');
+    fireEvent.click(within(display).getByRole('radio', { name: /Persian \(Jalali/ }));
+    fireEvent.click(await within(display).findByRole('button', { name: 'Save' }));
+    const alert = await within(display).findByRole('alert');
+    expect(alert).toHaveTextContent('The month calendar cannot change while a month close is open');
+    expect(alert).toHaveTextContent('1405-08');
   });
 
   it('a disabled Save says "No change to save." until something changes', async () => {
@@ -126,6 +137,15 @@ describe('page 62: Plant settings', () => {
     const rows = within(await within(loss).findByTestId('loss-versions')).getAllByTestId('loss-version');
     expect(rows[1]).toHaveTextContent('Built-in default (from the start)');
     expect(loss).not.toHaveTextContent('1970');
+  });
+
+  it('while the plant clock loads the zone is not shown as the plant’s: no "UTC (from the plant record)" (1.9 review fix 10)', async () => {
+    zone.value = { timezone: 'UTC', source: 'loading', loading: true };
+    show('SuperAdmin');
+    const plant = await card('Plant');
+    const shown = within(plant).getByTestId('plant-timezone');
+    expect(shown).toHaveTextContent('Loading…');
+    expect(shown).not.toHaveTextContent('UTC');
   });
 
   it('a plant with no time zone says so in two words, "time zone" (UI review 62.6)', async () => {

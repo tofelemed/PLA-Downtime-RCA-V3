@@ -34,6 +34,7 @@ const plain = (event: StreamedOutputEvent): PeriodOutputEvent => ({
   rejects: event.rejects,
   uom: event.uom,
   distribution: event.distribution ?? null,
+  sourceKind: event.sourceKind ?? null,
 });
 
 /**

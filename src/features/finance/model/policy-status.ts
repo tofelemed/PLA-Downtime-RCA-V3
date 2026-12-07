@@ -29,7 +29,7 @@ export function authorshipOf(policy: ValuationPolicyView, userId: string | null)
  */
 export const validUntilOf = (policy: ValuationPolicyView): string | null => (policy.validUntil === undefined ? policy.effectiveTo : policy.validUntil);
 
-/** "IRR and USD" (page 55 ruling 15), or "None" for the placeholder. */
+/** "USD" (page 55 ruling 15; owner decision 9), or "None" for the placeholder. */
 export const currenciesLabel = (policy: ValuationPolicyView): string =>
   policy.reportingCurrencies.length > 0 ? policy.reportingCurrencies.join(' and ') : 'None';
 

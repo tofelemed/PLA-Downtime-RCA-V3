@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ValuationPolicyView } from '@/api/v2/types/valuation';
 import { ADMINISTRATION_ROUTES } from '@/app/routes/administration';
-import { fxRateText } from './model/fx-rate-text';
 import { inForceBasis, policyFormOf } from './model/policy-form';
 
 const viewer = vi.hoisted(() => ({ id: 'u-darya' as string | null }));
@@ -27,12 +26,6 @@ describe('finance QA fixes (2026-10-19)', () => {
     expect(screen.getByTestId('policy-person')).not.toHaveTextContent('Another user');
     rerender(<PolicyPerson id={null} />);
     expect(screen.getByTestId('policy-person')).toHaveTextContent('System');
-  });
-
-  it('L21: an exchange rate reads with thousands separators and every significant digit', () => {
-    expect(fxRateText({ rate: '600000', fromCurrency: 'USD', toCurrency: 'IRR' })).toBe('1 USD = 600,000 IRR');
-    expect(fxRateText({ rate: '585000.2500000000', fromCurrency: 'USD', toCurrency: 'IRR' })).toBe('1 USD = 585,000.25 IRR');
-    expect(fxRateText({ rate: '0.0000016667', fromCurrency: 'IRR', toCurrency: 'USD' })).toBe('1 IRR = 0.0000016667 USD');
   });
 
   it('L19: a fresh version starts from the basis of the approved version in force', () => {

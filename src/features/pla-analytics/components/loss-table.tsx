@@ -87,7 +87,7 @@ function columnsOf(metric: LossTreeMetric, groupTitle: string, format: NumberFor
       cell: (group) => (
         <>
           {amount.bare ? amountFigure(group, metric, digits) : amountText(group, metric, digits)}
-          <ValueFlags status={group.status} fxProvisional={group.fxProvisional} />
+          <ValueFlags status={group.status} />
         </>
       ),
     },
@@ -104,7 +104,7 @@ function TotalRow({ total, metric, format, bare }: { total: LossTreeTotalView; m
       <td className="px-2 py-1.5">Total ({plural(total.groups, 'group', 'groups', format.number)})</td>
       <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
         {bare ? amountFigure(total, metric, format.digits) : amountText(total, metric, format.digits)}
-        <ValueFlags status={total.status} fxProvisional={total.fxProvisional} />
+        <ValueFlags status={total.status} />
       </td>
       <td className="px-2 py-1.5" />
       <td className="px-2 py-1.5" />

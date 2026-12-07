@@ -7,8 +7,10 @@ import { AnalyticsResponse } from '../common/response';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import { SiteLossQueryDto } from './plant-flow-v2.dto';
 import { SiteLossV2Service } from './site-loss-v2.service';
+import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
 /** SME E2 / Q13: loss consolidated at the site boundary of the material-flow map. */
+@ApiPlantClockResponses()
 @ApiTags('v2 · PLA analytics')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)

@@ -23,6 +23,10 @@ describe('shared analysis context (UX audit B-8)', () => {
     expect(readAnalysisContext('?window=24h')).toEqual({ relativeWindow: '24h' });
     expect(readAnalysisContext('?window=Last%2030%20days')).toEqual({ relativeWindow: '30d' });
     expect(readAnalysisContext(`?from=${TO}&to=${FROM}&approved=x`)).toEqual({});
+    // Task 1.8b: bounds pass the same normalisation as every target (no loose Date.parse); plant dates stay dates
+    expect(readAnalysisContext('?from=October%201%2C%202026&to=2026-10-08')).toEqual({});
+    expect(readAnalysisContext('?from=2026-10-01&to=2026-10-08')).toEqual({ from: '2026-10-01', to: '2026-10-08' });
+    expect(readAnalysisContext('?from=2026-10-01T06:00%2B03:30&to=2026-10-08T02:30:00Z')).toEqual({ from: '2026-10-01T02:30:00.000Z', to: '2026-10-08T02:30:00.000Z' });
   });
 
   it('writes a rolling window as its key only, and round-trips', () => {

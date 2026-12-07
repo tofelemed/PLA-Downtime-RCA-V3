@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useCreateValuationRate } from '@/api/v2/queries/profile-commands';
 import type { ValuationBasis } from '@/api/v2/types/profiles';
 import { DecimalInput } from '@/features/ux-kit/decimal-input';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { VALUATION_BASIS_LABELS } from '@/features/ux-kit/labels';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { FormButtons } from '../components/form-buttons';
@@ -29,11 +30,16 @@ const PROFILE_BASES: readonly ValuationBasis[] = [
   'rework_yield',
 ];
 const BASES = PROFILE_BASES.map((value) => ({ value, label: VALUATION_BASIS_LABELS[value] }));
-/** Rates are entered in IRR or USD (the server refuses other currencies). */
-const CURRENCIES = [
-  { value: 'IRR', label: 'IRR' },
-  { value: 'USD', label: 'USD' },
-];
+
+/** Money values are entered in USD only (owner decision 9): the currency is shown, not chosen. */
+function FixedCurrency() {
+  return (
+    <dl className="self-end space-y-0.5" data-testid="valuation-currency">
+      <dt className="text-sm text-muted-foreground">Currency</dt>
+      <dd className="text-sm">{REPORTING_CURRENCY}</dd>
+    </dl>
+  );
+}
 
 export interface ValuationRateFormProps {
   profileId: string;
@@ -44,8 +50,7 @@ export interface ValuationRateFormProps {
 
 /** A new draft valuation rate: toast and close on success (small inline add), red alert at the top on a refusal. */
 export function ValuationRateForm({ profileId, uom, timezone, onDone }: ValuationRateFormProps) {
-  // page 53 Ask 53.3: no preselected currency; a value is saved only in the currency the user chose
-  const [values, setValues] = useState<ValuationFormValues>({ basis: 'contribution_margin', value: null, currency: '', effectiveFrom: '', effectiveTo: '' });
+  const [values, setValues] = useState<ValuationFormValues>({ basis: 'contribution_margin', value: null, effectiveFrom: '', effectiveTo: '' });
   const [errors, setErrors] = useState<FieldErrors>({});
   const create = useCreateValuationRate();
   const feedback = useSaveFeedback();
@@ -76,9 +81,7 @@ export function ValuationRateForm({ profileId, uom, timezone, onDone }: Valuatio
             A ratio, no currency. Used only where a rework lot has no recorded recovery.
           </p>
         ) : (
-          <FormField id="currency" label="Currency" required error={fieldError('currency')}>
-            <NativeSelect size="form" id="currency" value={values.currency} options={CURRENCIES} placeholder="Choose a currency" onChange={(v) => set('currency', v)} />
-          </FormField>
+          <FixedCurrency />
         )}
       </div>
       <div className="grid gap-2 sm:grid-cols-2">

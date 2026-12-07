@@ -10,6 +10,11 @@ import { PiJobDriver, usePiTestTimings } from './support/pi-certification';
 import { createIntegrationApp } from './support/test-app';
 import { PiWebApiSimulator } from '../simulators/pi-web-api/pi-web-api-simulator';
 import { bulkFrames, minutesAgo } from '../simulators/pi-web-api/sim-fixtures';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 /**
  * Plan 1.6 certification against the PI Web API simulator: T07 paging with a failed page, page

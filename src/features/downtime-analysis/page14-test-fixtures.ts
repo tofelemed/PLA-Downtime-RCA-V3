@@ -3,6 +3,8 @@
  * 10 Nov 12:53 plant time) and, when asked, one ongoing uncoded stop on EXT-Line2 (illustrative, as the sample's
  * `&ongoing=1`). Times are UTC; the plant is Asia/Tehran (+03:30).
  */
+import { plantClockReply } from '@/test/plant-clock-view';
+
 export const FROM = '2026-10-11T09:23:00.000Z';
 export const TO = '2026-11-10T09:23:00.000Z';
 export const WINDOW = `from=${FROM}&to=${TO}&window=Chosen%20dates`;
@@ -72,6 +74,9 @@ const page = (items: unknown[]) => ({ items, nextCursor: null, asOf: TO, scope: 
 export function listBody(url: URL, world: StopsWorld) {
   if (url.pathname.endsWith('/production-events')) return page(world.empty ? [] : world.ongoing ? [ONGOING, ...STOPS] : STOPS);
   if (url.pathname.endsWith('/sites')) return page([{ id: 's1', name: 'HDPE plant', code: 'HDPE', isDefault: true, operationalDayStart: '06:00:00', timezone: 'Asia/Tehran' }]);
+  // the server plant clock (06:00 Tehran day start) and its production-day ranges (Task 1.8b)
+  const clock = plantClockReply(url);
+  if (clock) return clock;
   if (url.pathname.endsWith('/assets')) return page([{ id: 'a1', name: 'Main drive and gearbox', code: 'MDG', unitId: 'u1', status: 'active' }]);
   if (url.pathname.endsWith('/products')) return page([{ id: 'p1', code: 'HD1', name: 'Film grade' }]);
   return page([]);

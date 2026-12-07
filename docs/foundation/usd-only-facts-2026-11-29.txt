@@ -1,0 +1,114 @@
+== tenants ==
+    code    |    name    | is_active 
+------------+------------+-----------
+ HDPE-TRAIN | HDPE plant | t
+(1 row)
+
+== loss_line_valuations: rows by currency (UsdOnlyData deletes every non-USD row) ==
+   tenant   | currency | rows | runs 
+------------+----------+------+------
+ HDPE-TRAIN | IRR      |  664 |   81
+ HDPE-TRAIN | USD      |  664 |   81
+(2 rows)
+
+== period_valuation_totals: rows by currency (UsdOnlyData deletes every non-USD row) ==
+   tenant   | currency | rows | runs 
+------------+----------+------+------
+ HDPE-TRAIN | IRR      |  604 |   81
+ HDPE-TRAIN | USD      |  604 |   81
+(2 rows)
+
+== approved_loss_line_valuations: rows by currency (UsdOnlyData deletes every non-USD row) ==
+   tenant   | currency | rows 
+------------+----------+------
+ HDPE-TRAIN | IRR      |  156
+ HDPE-TRAIN | USD      |  156
+(2 rows)
+
+== approved_valuation_totals: rows by currency (UsdOnlyData deletes every non-USD row) ==
+   tenant   | currency | rows | revisions 
+------------+----------+------+-----------
+ HDPE-TRAIN | IRR      |  121 |        18
+ HDPE-TRAIN | USD      |  121 |        18
+(2 rows)
+
+== valuation_rates: rows by currency and state (UsdOnlyData deletes a non-null non-USD currency; null = non-monetary basis) ==
+   tenant   | currency |  state   | rows 
+------------+----------+----------+------
+ HDPE-TRAIN | USD      | approved |    3
+(1 row)
+
+== fx_rates: rows by state, rate_type and provisional (UsdOnlyData drops the table) ==
+   tenant   |  state   | rate_type | provisional | rows |  pairs  
+------------+----------+-----------+-------------+------+---------
+ HDPE-TRAIN | approved | economic  | f           |    1 | USD>IRR
+(1 row)
+
+== rca_actions with a claimed currency: rows by currency (UsdOnlyData clears a non-USD claim) ==
+   tenant   | claimed_currency | rows | with_amount 
+------------+------------------+------+-------------
+ HDPE-TRAIN | USD              |    1 |           1
+(1 row)
+
+== accounting_policies valuation_basis: every version (changes = the UsdOnlyData body rewrite alters it) ==
+   tenant   | scope  | version | approved | rejected |     effective_from     | effective_to | reporting_currencies | currency | fx_policy |                   fx_keys_present                    | changes 
+------------+--------+---------+----------+----------+------------------------+--------------+----------------------+----------+-----------+------------------------------------------------------+---------
+ HDPE-TRAIN | tenant |       1 | t        | f        | 1970-01-01 00:00:00+00 |              | ["IRR", "USD"]       |          | snapshot  | fxPolicy,fxRateType,fxDateRule,fxAverageMaxDeviation | t
+ HDPE-TRAIN | tenant |       2 | t        | f        | 2026-10-17 02:30:00+00 |              | ["IRR", "USD"]       |          | snapshot  | fxPolicy,fxRateType,fxDateRule,fxAverageMaxDeviation | t
+(2 rows)
+
+== accounting_policies rca_policy: every version (changes = a non-USD cost currency, cleared by UsdOnlyData) ==
+   tenant   | scope  | version | approved | rejected |       effective_from       |        effective_to        | cost_threshold | cost_currency | changes 
+------------+--------+---------+----------+----------+----------------------------+----------------------------+----------------+---------------+---------
+ HDPE-TRAIN | tenant |       1 | t        | f        | 1970-01-01 00:00:00+00     | 2026-10-18 16:18:16.298+00 |                |               | f
+ HDPE-TRAIN | tenant |       2 | t        | f        | 2026-10-18 16:18:16.298+00 |                            |                |               | f
+(2 rows)
+
+== period_change_proposals: rows whose before (or after) values.amounts hold a non-USD entry, by state ==
+   tenant   |  state   | proposals | before_non_usd | after_non_usd | either_non_usd 
+------------+----------+-----------+----------------+---------------+----------------
+ HDPE-TRAIN | open     |         7 |              7 |             0 |              7
+ HDPE-TRAIN | accepted |         8 |              3 |             0 |              3
+(2 rows)
+
+== period_change_proposals: currencies found in before.values.amounts (entry count) ==
+   tenant   | currency | entries | proposals 
+------------+----------+---------+-----------
+ HDPE-TRAIN | IRR      |      10 |        10
+ HDPE-TRAIN | USD      |      10 |        10
+(2 rows)
+
+== accounting_revisions in review (they will need resubmission; irr_rows = non-USD line valuations of the submitted run) ==
+   tenant   |                  id                  |              period_id               | revision |        submitted_at        |           submitted_run_id           | irr_rows 
+------------+--------------------------------------+--------------------------------------+----------+----------------------------+--------------------------------------+----------
+ HDPE-TRAIN | 48053dd5-d3f1-457c-842d-58053b0e279c | 840d8c42-50cd-41bd-bd35-0139289e3762 |        1 | 2026-11-15 18:27:51.346+00 | 8f085e4f-f7ba-4923-858b-8e401ebf10e1 |       14
+ HDPE-TRAIN | 77088e93-d242-481f-9112-4d0ff2530d27 | 646a6475-3bcc-4535-94b6-70583421de84 |        1 | 2026-11-15 18:29:10.165+00 | 7324dfe5-8e23-4146-b1a9-f90940f54013 |       10
+ HDPE-TRAIN | 493e6857-eaaf-4eb0-a367-cd82add6b809 | 940b8f45-1118-4561-80b2-bd84b877d722 |        1 | 2026-11-15 18:29:11.356+00 | d2a03677-c20d-44e7-8292-4d10732956b2 |       14
+(3 rows)
+
+== accounting_revisions in review: count per tenant ==
+   tenant   | in_review 
+------------+-----------
+ HDPE-TRAIN |         3
+(1 row)
+
+== outbox: pending rows (published_at IS NULL) with payload subject fx_rate, by type and state ==
+ tenant | type | state | rows | oldest | newest 
+--------+------+-------+------+--------+--------
+(0 rows)
+
+== summary: rows UsdOnlyData will delete or rewrite, per tenant and table (0 = nothing to do) ==
+   tenant   |                table                |              action               | rows 
+------------+-------------------------------------+-----------------------------------+------
+ HDPE-TRAIN | loss_line_valuations                | delete                            |  664
+ HDPE-TRAIN | period_valuation_totals             | delete                            |  604
+ HDPE-TRAIN | approved_loss_line_valuations       | delete                            |  156
+ HDPE-TRAIN | approved_valuation_totals           | delete                            |  121
+ HDPE-TRAIN | valuation_rates                     | delete                            |    0
+ HDPE-TRAIN | fx_rates                            | delete (table dropped)            |    1
+ HDPE-TRAIN | rca_actions                         | rewrite (claim cleared)           |    0
+ HDPE-TRAIN | accounting_policies valuation_basis | rewrite (body)                    |    2
+ HDPE-TRAIN | accounting_policies rca_policy      | rewrite (cost limit cleared)      |    0
+ HDPE-TRAIN | period_change_proposals             | rewrite (non-USD amounts removed) |   10
+(10 rows)
+

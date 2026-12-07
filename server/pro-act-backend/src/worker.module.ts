@@ -8,11 +8,10 @@ import { SchedulerModule } from './common/scheduling/scheduler.module';
 import { runtimeDataSourceOptions } from './database/data-source';
 import { EventOperationsModule } from './event-operations/event-operations.module';
 import { IntakeModule } from './intake/intake.module';
+import { legacyIntakeModules } from './intake/legacy-intake-modules';
 import { MqttAdapterModule } from './intake/adapters/mqtt/mqtt-adapter.module';
-import { IntegrationModule } from './integration/integration.module';
 import { registerPgTypeParsers } from './database/pg-type-parsers';
 import { WorkerHealthServer } from './health/worker-health.server';
-import { PISyncJobModule } from './pi-sync-job/pi-sync-job.module';
 import { ProfilesModule } from './profiles/profiles.module';
 import { PlansModule } from './plans/plans.module';
 import { PeriodsModule } from './periods/periods.module';
@@ -45,16 +44,15 @@ registerPgTypeParsers();
     // The API process applies migrations on boot; the worker must never race it (migrationsRun: false)
     TypeOrmModule.forRoot(runtimeDataSourceOptions()),
     SchedulerModule.register('worker'),
-    PISyncJobModule,
     IdempotencyModule,
     // audit-table and raw-partition retention (DB-07), disabled until windows are configured
     RetentionModule,
     // bulk coding jobs above the atomic limit (plan 1.4, API04)
     EventOperationsModule,
-    // durable intake (plan 1.5): job runner, replay runner, outbox relay, partition maintenance; the
-    // PI adapter and normaliser come with IntegrationModule
+    // durable intake (plan 1.5): job runner, replay runner, outbox relay, partition maintenance
     IntakeModule,
-    IntegrationModule,
+    // PI adapter, normaliser and v1 sync scheduler, only while LEGACY_INTAKE_ENABLED is on (P3 3.2)
+    ...legacyIntakeModules(),
     // MQTT adapter (plan 1.8); the subscriber host joins with WP3 step 3
     MqttAdapterModule,
     // shift instances kept generated 90 days ahead (plan 2.1)

@@ -80,6 +80,10 @@ export interface StoredPostAction extends PostActionObservation {
   'CHK_rca_actions_window',
   '"verification_window_end" IS NULL OR "verification_window_end" > "verification_window_start"',
 )
+@Check(
+  'CHK_rca_actions_claimed_currency_usd',
+  `"claimed_currency" IS NULL OR "claimed_currency" = 'USD'`,
+)
 @Index('IDX_rca_actions_rca_id', ['rcaId'])
 export class RcaAction extends TenantScopedEntity {
   @Column({ name: 'rca_id', type: 'uuid' })
@@ -195,7 +199,7 @@ export class RcaAction extends TenantScopedEntity {
   @Column({ name: 'verifier_id', type: 'uuid', nullable: true })
   verifierId: string | null;
 
-  /** currency (IRR / USD) of the claimed avoided loss */
+  /** currency of the claimed avoided loss: USD only (owner decision 9), null when nothing is claimed */
   @Column({
     name: 'claimed_currency',
     type: 'varchar',

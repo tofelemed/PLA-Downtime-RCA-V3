@@ -13,7 +13,7 @@ vi.mock('@/features/ux-kit/use-media-query', () => ({ useMediaQuery: (query: str
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Dubai', loading: false }) }));
-vi.mock('@/features/ux-kit/use-operational-day-start', () => ({ useOperationalDayStart: () => '00:00' }));
+vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 vi.mock('@/features/master-data/api/use-record-queries', () => ({
   useRecordLookup: (source: { path: string }) => ({
     items: source.path === '/units' ? [{ id: '10000000-0000-4000-8000-000000000001', code: 'Extruder1', name: 'HDPE Extruder 1' }] : [{ id: '10000000-0000-4000-8000-000000000002', code: 'HD5502', name: 'HDPE film grade' }],

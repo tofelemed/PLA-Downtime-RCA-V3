@@ -25,8 +25,11 @@ export type NormalizationResult =
       outcome: string;
       canonicalEventId: string | null;
       detail?: Record<string, unknown>;
-      /** e.g. an event created uncoded because its reason token is unmapped (`unknown_code`) */
-      quarantine?: LinkedQuarantine;
+      /**
+       * rows kept open next to the applied record, at most one per error code: e.g. a stop created uncoded on its
+       * unit because its reason and equipment codes are unknown (`unknown_code`, `unknown_equipment`)
+       */
+      quarantines?: LinkedQuarantine[];
     }
   | {
       status: 'quarantined';

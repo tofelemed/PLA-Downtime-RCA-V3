@@ -8,12 +8,18 @@ import { MonthCloseState } from '../../domain/close/month-close-machine';
  * end_date)` in the month's calendar, the state, both sign-offs (plant management closes quantities,
  * finance signs off — never the same person), the optional materiality review and the lock. Created by
  * the first command on the month; a month without a row is open. The `month_close` policy version it
- * was first acted on under is kept, so its deadlines do not move with a later policy version.
+ * was first acted on under is kept, and so are the plant's weekend days at row creation (`weekend_days`,
+ * 1.9 review fix), so its deadlines move neither with a later policy version nor with a later weekend edit.
+ * A month without a row (or a row without a snapshot) counts its deadlines on the plant's current weekend.
  */
 @Entity('month_closes')
 @Index('IDX_approval_inbox_month_closes', { synchronize: false })
 @Unique('UQ_month_closes_tenant_first_date', ['tenantId', 'firstDate'])
 @Check('CHK_month_closes_dates', '"end_date" > "first_date"')
+@Check(
+  'CHK_month_closes_weekend_days',
+  `"weekend_days" IS NULL OR ("weekend_days" <@ ARRAY[1,2,3,4,5,6,7]::smallint[] AND cardinality("weekend_days") < 7)`,
+)
 @Check(
   'CHK_month_closes_state',
   `"state" IN ('open', 'quantities_closed', 'finance_signed_off', 'locked')`,
@@ -39,6 +45,15 @@ export class MonthClose extends TenantScopedEntity {
 
   @Column({ name: 'policy_version', type: 'int' })
   policyVersion: number;
+
+  /** the plant's weekend days (ISO weekdays) when the row was created; its deadlines count past them */
+  @Column({
+    name: 'weekend_days',
+    type: 'smallint',
+    array: true,
+    nullable: true,
+  })
+  weekendDays: number[] | null;
 
   @Column({ name: 'quantities_closed_by', type: 'uuid', nullable: true })
   quantitiesClosedBy: string | null;

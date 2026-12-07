@@ -5,6 +5,7 @@ import { WorkItemResolver } from '../../src/notifications/work-item-resolver';
 import { WorkReminderNotifier } from '../../src/notifications/work-reminder-notifier';
 import { NotificationsV2Module } from '../../src/v2/notifications/notifications-v2.module';
 import { IntegrationHarness } from './harness';
+import { publishSiteDayStart } from './support/hdpe-plant';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { createIntegrationApp } from './support/test-app';
 
@@ -66,6 +67,12 @@ describe('work reminders of a recipient who lost the role', () => {
       modules: [NotificationsV2Module, NotificationResolutionModule],
     });
     resolver = app.get(WorkItemResolver);
+    // the backlog day of a stop no period holds is the plant's production day: a published calendar (Task 1.7)
+    await publishSiteDayStart(harness.dataSource.manager, {
+      tenantId: world.tenantA,
+      timezone: 'UTC',
+      dayStart: '06:00',
+    });
     await user(ids.operator, 'viewer', 'operator');
     await user(ids.engineer, 'viewer', 'production_engineer');
     await user(ids.manager, 'Manager');

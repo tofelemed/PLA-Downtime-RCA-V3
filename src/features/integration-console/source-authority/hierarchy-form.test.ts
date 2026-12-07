@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hierarchyDraftBody, initialHierarchyForm, validateHierarchyForm } from './hierarchy-form';
+import { FALLBACK_CONDITIONS, hierarchyDraftBody, initialHierarchyForm, validateHierarchyForm } from './hierarchy-form';
 
 const POLICY = {
   measurement: 'output',
@@ -7,7 +7,7 @@ const POLICY = {
   fallback: null,
   measurementHierarchy: {
     boundary: 'reactor_outlet',
-    conditions: ['primary_missing', 'primary_stale'],
+    conditions: ['primary_missing', 'primary_bad_quality'],
     entries: [
       {
         rank: 2,
@@ -23,10 +23,18 @@ const POLICY = {
 };
 
 describe('source authority hierarchy form', () => {
+  it('3.9 (I07): the step-down conditions are No data, Bad quality and Conflict; there is no Stale', () => {
+    expect(FALLBACK_CONDITIONS.map((c) => [c.value, c.label])).toEqual([
+      ['primary_missing', 'No data'],
+      ['primary_bad_quality', 'Bad quality'],
+      ['primary_conflict', 'Conflict'],
+    ]);
+  });
+
   it('starts from the version in force, best rank first, with its cross-boundary declaration', () => {
     const form = initialHierarchyForm(POLICY, 'unit');
     expect(form.boundary).toBe('reactor_outlet');
-    expect(form.conditions).toEqual(['primary_missing', 'primary_stale']);
+    expect(form.conditions).toEqual(['primary_missing', 'primary_bad_quality']);
     expect(form.entries.map((e) => e.signalSourceKey)).toEqual(['FT-101.TOT', '']);
     expect(form.entries[1]).toMatchObject({ crossBoundary: true, inventoryChangeAccounted: true, evidenceRef: 'silo S-1 PA-2027-03' });
   });

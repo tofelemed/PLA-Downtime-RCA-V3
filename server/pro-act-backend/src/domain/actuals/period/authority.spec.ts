@@ -1,4 +1,5 @@
 import { Dec, ZERO } from '../decimal';
+import { parseSourceAuthority } from '../../../periods/policy-bodies';
 import { selectAuthority } from './authority';
 import { SourceAuthorityPolicy, SourceCandidate } from './period-actuals.types';
 
@@ -12,7 +13,7 @@ const policy: SourceAuthorityPolicy = {
   productId: null,
   primarySource: 'pi_output_ef',
   fallback: {
-    conditions: ['primary_stale', 'primary_bad_quality', 'primary_missing'],
+    conditions: ['primary_bad_quality', 'primary_missing'],
     source: 'mqtt',
   },
   cadenceSeconds: 60,
@@ -113,6 +114,28 @@ describe('selectAuthority (SRC01, D05, T12)', () => {
     expect(selectAuthority(policy, set(incomplete), window).role).toBe(
       'primary',
     );
+  });
+
+  it('I07: a stored stale-only fallback reads as primary_missing and steps down for a primary without data', () => {
+    const stored = parseSourceAuthority({
+      ...policy,
+      fallback: { conditions: ['primary_stale'], source: 'mqtt' },
+    });
+    const mqtt = candidate({ source: 'mqtt', quantity: new Dec(90) });
+    const noData = candidate({
+      available: false,
+      quantity: null,
+      observed: [],
+    });
+    const selection = selectAuthority(
+      stored,
+      { candidates: { pi_output_ef: noData, mqtt }, ambiguous: [] },
+      window,
+    );
+    expect(selection.role).toBe('fallback');
+    expect(selection.findings[0].detail).toMatchObject({
+      reason: 'primary_missing',
+    });
   });
 
   it('never switches without a configured condition', () => {

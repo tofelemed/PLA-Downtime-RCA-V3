@@ -1,8 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';
-import { useCalendarPreference } from '@/lib/dates';
+import { plantLocalToUtc, useCalendarPreference, utcToPlantLocal } from '@/lib/dates';
 import type { EventFormValues } from '../model/event-form';
-import { plantLocalToUtc, utcToPlantLocal } from '../model/plant-local-time';
 import type { EventFormState } from '../hooks/use-event-form';
 import { useEventHubEnv } from '../use-event-hub-env';
 

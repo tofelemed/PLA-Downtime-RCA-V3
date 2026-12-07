@@ -6,7 +6,6 @@
 import { PLAN, PRODUCTS, TIMES } from './train-catalog';
 import {
   CONNECTION_NAME,
-  FX_RATE,
   MICRO_STOP,
   SIGNALS,
   STOP_ENGINE,
@@ -198,8 +197,7 @@ async function checkPolicyAndRates(refs: Refs): Promise<Check[]> {
     (p) => p.approved && p.body.defaultBasis === VALUATION_POLICY.defaultBasis,
   );
   const currencies = policy?.reportingCurrencies.join(',') ?? '';
-  const bothCurrencies =
-    currencies.includes('USD') && currencies.includes('IRR');
+  const usdOnly = currencies === 'USD';
   const rateIds: string[] = [];
   let expected = 0;
   for (const spec of PRODUCTS) {
@@ -212,7 +210,7 @@ async function checkPolicyAndRates(refs: Refs): Promise<Check[]> {
   return [
     check(
       'valuation policy',
-      bothCurrencies,
+      usdOnly,
       policy ? `approved, ${currencies}` : 'none approved',
       policy ? [policy.id] : [],
     ),
@@ -225,24 +223,10 @@ async function checkPolicyAndRates(refs: Refs): Promise<Check[]> {
   ];
 }
 
-async function checkFxAndDemand(refs: Refs): Promise<Check[]> {
-  const { fromCurrency, toCurrency } = FX_RATE;
-  const fx = await refs.reader.listAll<Versioned & { rate: string }>(
-    '/v2/fx-rates',
-    { fromCurrency, toCurrency },
-  );
-  const rate = fx.find(
-    (r) => r.state === 'approved' && Number(r.rate) === Number(FX_RATE.rate),
-  );
+async function checkDemand(refs: Refs): Promise<Check[]> {
   const productId = refs.products.get('HD5502') ?? '';
   const demand = await approvedIds(refs, '/v2/demand-statuses', { productId });
   return [
-    check(
-      'fx USD→IRR 600000',
-      Boolean(rate),
-      rate ? 'approved' : 'missing',
-      rate ? [rate.id] : [],
-    ),
     check(
       'demand HD5502',
       demand.length > 0,
@@ -253,10 +237,7 @@ async function checkFxAndDemand(refs: Refs): Promise<Check[]> {
 }
 
 export async function checkFinance(refs: Refs): Promise<Check[]> {
-  return [
-    ...(await checkPolicyAndRates(refs)),
-    ...(await checkFxAndDemand(refs)),
-  ];
+  return [...(await checkPolicyAndRates(refs)), ...(await checkDemand(refs))];
 }
 
 export async function checkPlan(refs: Refs): Promise<Check[]> {

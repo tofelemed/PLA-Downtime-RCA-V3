@@ -1,8 +1,8 @@
 import type { UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { StatusIcon } from '@/lib/icons';
-import { useCalendarPreference } from '@/lib/dates';
 import { budgetInstant } from '../model/budget-dates';
+import { useBudgetDateContext } from './use-budget-date-context';
 import { BudgetActions } from './budget-actions';
 import { DecisionLine, EvidenceLine } from './budget-lines';
 import { BudgetResult } from './budget-result';
@@ -11,9 +11,9 @@ import { ComponentsTable } from './components-table';
 
 /** "From 13 Oct 02:30", or "13 Oct 02:30 – 2 Nov 10:00" for an ended budget. */
 function EffectiveSpan({ budget, timezone }: { budget: UncertaintyBudgetView; timezone: string }) {
-  const pref = useCalendarPreference();
-  const from = budgetInstant(budget.effectiveFrom, timezone, pref);
-  const text = budget.effectiveTo ? `${from} – ${budgetInstant(budget.effectiveTo, timezone, pref)}` : `From ${from}`;
+  const ctx = useBudgetDateContext(timezone);
+  const from = budgetInstant(budget.effectiveFrom, ctx);
+  const text = budget.effectiveTo ? `${from} – ${budgetInstant(budget.effectiveTo, ctx)}` : `From ${from}`;
   return <span className="text-sm text-muted-foreground" data-testid="budget-span">{text}</span>;
 }
 

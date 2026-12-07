@@ -5,7 +5,7 @@ import { proposalComparison } from './snapshot-figures';
 describe('change proposal labels (Marun E2E)', () => {
   it('a valuation change names the input that changed; other triggers keep their words', () => {
     expect(proposalTriggerText({ trigger: 'valuation_change', detail: { reason: 'valuation_policy_changed' } })).toBe('Valuation policy changed');
-    expect(proposalTriggerText({ trigger: 'valuation_change', detail: { reason: 'fx_rate_changed' } })).toBe('Exchange rate changed');
+    expect(proposalTriggerText({ trigger: 'valuation_change', detail: { reason: 'fx_rate_changed' } })).toBe('Exchange rate changed (before USD only)');
     expect(proposalTriggerText({ trigger: 'valuation_change', detail: {} })).toBe('Valuation input changed');
     expect(proposalTriggerText({ trigger: 'rate_change', detail: { reason: 'profile_baseline_changed' } })).toBe('Rate changed');
   });

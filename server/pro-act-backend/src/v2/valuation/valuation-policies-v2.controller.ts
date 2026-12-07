@@ -93,8 +93,11 @@ export class ValuationPoliciesV2Controller {
     summary: 'Create a new (unapproved) valuation policy version',
     description:
       'Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 ' +
-      'TENANT_SCOPE_REQUIRED). independentImpactCodeIds must be cost codes of the tenant (422 ' +
-      'INVALID_REFERENCE). Older versions are never changed.',
+      'TENANT_SCOPE_REQUIRED). USD only (owner decision 9): reportingCurrencies must be ["USD"] and the FX fields ' +
+      'of versions 1–3 are refused by the request check (422 VALIDATION_FAILED); a body breaking the version 4 rule ' +
+      'is 422 INVALID_POLICY. ' +
+      'independentImpactCodeIds must be cost codes of the tenant (422 INVALID_REFERENCE). Older versions are ' +
+      'never changed.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async create(
@@ -118,7 +121,7 @@ export class ValuationPoliciesV2Controller {
       'SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. ' +
       'Requires `Idempotency-Key`. A tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED); the author ' +
       'cannot approve (403 SEPARATION_OF_DUTIES); 409 INVALID_TRANSITION when already approved; 422 ' +
-      'CURRENCY_UNDECIDED for the XXX placeholder. SME V7: the periods from its start are queued for ' +
+      'CURRENCY_UNDECIDED for a version without USD (the XXX placeholder). SME V7: the periods from its start are queued for ' +
       'revaluation (`revaluation`); approved periods get a change proposal.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })

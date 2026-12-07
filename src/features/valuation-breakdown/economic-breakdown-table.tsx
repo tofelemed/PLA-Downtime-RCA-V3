@@ -1,12 +1,12 @@
 import { Link, type To } from 'react-router-dom';
 import type { EconomicComponentGroupView, LossValueGroupView } from '@/api/v2/types/period-overview';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { DataTable, SplitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
 import { LocalizedNumber } from '@/features/ux-kit/localized-number';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { useCalendarPreference, type DigitSystem } from '@/lib/dates';
-import { breakdownFigure, breakdownNotes, breakdownRows, breakdownStatus, shownCurrency, type BreakdownRow } from './breakdown-model';
+import { breakdownFigure, breakdownNotes, breakdownRows, breakdownStatus, type BreakdownRow } from './breakdown-model';
 
 export interface EconomicBreakdownTableProps {
   components: readonly EconomicComponentGroupView[];
@@ -76,13 +76,12 @@ function TotalRow({ total, currency, parts, digits }: { total: LossValueGroupVie
 
 /**
  * VA-04: the economic view broken down by component as the server summed it (approved revisions, else the open draft),
- * in the display currency (US dollars while the switch is hidden), the figure alone under a heading that names it.
+ * in US dollars (owner decision 9), the figure alone under a heading that names it.
  * Nothing is added up here: the total is the server's, shown only when there are two or more parts (page 7 ruling 7).
  */
 export function EconomicBreakdownTable({ components, caption, total, rowLink, viewLabel }: EconomicBreakdownTableProps) {
-  const display = useDisplayCurrency().currency;
   const { digits } = useCalendarPreference();
-  const currency = shownCurrency(components, display);
+  const currency = REPORTING_CURRENCY;
   if (components.length === 0) return <p className="text-sm text-muted-foreground">No economic value to break down for these periods.</p>;
   const footer = total && components.length > 1 ? <TotalRow total={total} currency={currency} parts={components.length} digits={digits} /> : undefined;
   return (

@@ -237,7 +237,7 @@ describe('page 32: New version (rulings 10–15, Ask 4)', () => {
     expect(badActor).toHaveAccessibleDescription('Unplanned downtime of one asset and failure mode, summed back over the window from each stop; empty = off.');
   });
 
-  it('field messages: an out-of-range field says why; Save says why it is disabled; the currency is asked for', async () => {
+  it('field messages: an out-of-range field says why; Save says why it is disabled; the money limit is in USD, fixed', async () => {
     renderPage('/events/rca-triggers?view=new');
     const card = await formCard();
     const days = card.querySelector('#rca-repeat-days') as HTMLInputElement;
@@ -248,8 +248,14 @@ describe('page 32: New version (rulings 10–15, Ask 4)', () => {
     expect(save).toHaveAttribute('aria-disabled', 'true');
     expect(save).toHaveAccessibleDescription('Correct the marked fields first.');
     fireEvent.change(days, { target: { value: '30' } });
-    fireEvent.change(within(card).getByLabelText('Money limit (approved value, optional)'), { target: { value: '3000' } });
-    expect(within(card).getByLabelText('Money limit currency')).toHaveAccessibleDescription('Choose the money limit’s currency');
+    // USD only (owner decision 9): no currency to choose; the limit is sent in USD
+    expect(within(card).queryByLabelText('Money limit currency')).toBeNull();
+    expect(within(card).getByTestId('rca-cost-currency')).toHaveTextContent('Money limit currencyUSD');
+    fireEvent.change(within(card).getByLabelText('Money limit (approved value, optional)'), { target: { value: '10000' } });
+    expect(save).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(save);
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(posts()[0].body).toMatchObject({ costThreshold: 10000, costCurrency: 'USD' });
   });
 
   it('method picker: groups by name, toggles sent, an empty group not sent, no keys on screen', async () => {

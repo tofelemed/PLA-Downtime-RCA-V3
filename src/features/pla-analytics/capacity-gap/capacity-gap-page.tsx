@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useCapacityGapReport } from '@/api/v2/queries/capacity-gap';
 import type { CapacityGapRowView } from '@/api/v2/types/capacity-gap';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { usePlantDaysWindow } from '@/features/ux-kit/use-plant-days-window';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { WarningNote } from '@/features/ux-kit/report-look';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
@@ -38,6 +39,12 @@ function useCapacityFilters(): [Filters, (patch: Partial<Filters>) => void] {
   return [filters, setFilters];
 }
 
+/** The report at the server's start of the "As of" production day (Task 1.8b); it waits while that start loads. */
+function useCapacityGapQuery(unitIds: readonly string[], filters: Filters) {
+  const asOfDay = usePlantDaysWindow(filters.asOf ? { start: filters.asOf, end: filters.asOf } : null);
+  return useCapacityGapReport(capacityGapQueryOf(unitIds, filters, asOfDay?.from ?? null), !filters.asOf || asOfDay !== null);
+}
+
 /**
  * Capacity gap (plan 1.2, D-T1; page 8): the band (units, products, as of, the exit) and one card with the approved rate
  * kinds of each unit and product side by side and the server's steps and ratios; the instant read is the card header's
@@ -50,7 +57,7 @@ export function CapacityGapPage({ scope, onChange }: CapacityGapPageProps) {
   const { canViewAnalysis } = useCapabilities();
   const { number } = useNumberFormat();
   const [filters, setFilters] = useCapacityFilters();
-  const query = useCapacityGapReport(capacityGapQueryOf(scope.unitIds, filters, env.timezone));
+  const query = useCapacityGapQuery(scope.unitIds, filters);
   const data = query.data;
   const dateOpts = { timeZone: env.timezone, ...pref };
   const { info, help } = capacityGapHelp({ asOfText: data ? formatShortDateTime(data.asOf, dateOpts) : null });

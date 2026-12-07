@@ -10,9 +10,9 @@ import { JONAS, MDA, PREFIX, listMdaUnits, seedPlanWorld, sessionOf, shortId, ut
 
 /**
  * Master data admin persona — journeys 5, 6 and 7:
- * 6. Finance (`/finance`, SME V1 14 Oct 2026): FX and valuation rates are finance's now, so Zara sees no
- *    "Add exchange rate draft" and the server refuses her FX and valuation-rate drafts (403 FORBIDDEN_ROLE);
- *    nothing is stored. The finance journey itself runs in manager-4-finance-flags.spec.ts.
+ * 6. Finance (`/finance`, SME V1 14 Oct 2026; USD only, owner decision 9): valuation rates are finance's
+ *    now, so the server refuses Zara's valuation-rate draft (403 FORBIDDEN_ROLE); the page has no exchange
+ *    rate tab. The finance journey itself runs in manager-4-finance-flags.spec.ts.
  * 5. Writes not offered on screen (capability-hidden) and refused by the server (403), never persisted:
  *    plan approval (Charlotte), RCA case (Hiro), valuation policy draft (Felix; finance maintainers
  *    only, SME V1), a connection on Connectivity; period approval through the API (403).
@@ -24,54 +24,28 @@ let zara: Session;
 let felix: Session;
 let jonas: Session;
 const suffix = shortId();
-const fxSource = `${PREFIX}FX ${suffix}`;
 const policyNotes = `${PREFIX}policy ${suffix}`;
 
 test.describe.configure({ mode: 'serial', timeout: 240_000 });
 
-
-async function openFinance(page: Page, tab: 'fx' | 'policies'): Promise<void> {
+async function openFinance(page: Page, tab: 'policies'): Promise<void> {
   await page.goto(`/finance?tab=${tab}`);
   await expect(page.getByTestId('finance')).toBeVisible({ timeout: 60_000 });
 }
-
-interface FxVersion {
-  id: string;
-  version: number;
-  state: string;
-  source: string | null;
-  effectiveFrom: string;
-}
-
-async function fxVersions(token: string): Promise<FxVersion[]> {
-  const list = await api<{ items: FxVersion[] }>(token, 'GET', '/v2/fx-rates?fromCurrency=USD&toCurrency=IRR&limit=200');
-  expect(list.status).toBe(200);
-  return itemsOf(list.body);
-}
-
-/** An open-ended far-future start of its own: one year after the latest live or drafted version (supersede closes an earlier open-ended one). */
-const nextFxYear = (versions: FxVersion[]): number =>
-  Math.max(5000, ...versions.filter((v) => v.state !== 'retired').map((v) => Number(v.effectiveFrom.slice(0, 4)))) + 1;
 
 test.describe('Master data admin — finance drafts, refusals and persistence', () => {
   test.beforeAll(async () => {
     [charlotte, zara, felix, jonas] = await Promise.all([sessionOf(MDA.charlotte), sessionOf(MDA.zara), sessionOf(MDA.felix), sessionOf(JONAS)]);
   });
 
-  test('MDA-06 SME V1: Zara (master_data_admin) no longer drafts FX or valuation rates: no button, the server refuses (403 FORBIDDEN_ROLE), nothing stored', async ({ page }) => {
-    const before = await fxVersions(zara.token);
+  test('MDA-06 SME V1: Zara (master_data_admin) no longer drafts valuation rates: the server refuses (403 FORBIDDEN_ROLE); no exchange rate tab', async ({ page }) => {
     await loginViaUI(page, MDA.zara.email, MDA.zara.password);
-    await openFinance(page, 'fx');
-    await expect(page.getByTestId('fx-rates-tab')).toBeVisible({ timeout: 20_000 });
-    await expectHidden(page.getByTestId('fx-new'));
-    await page.screenshot({ path: test.info().outputPath('mda-06-fx-new-hidden.png'), fullPage: true });
-    const fx = { fromCurrency: 'USD', toCurrency: 'IRR', rate: '2750000', effectiveFrom: `${nextFxYear(before)}-01-01T00:00:00Z`, source: fxSource };
-    expectRefused(await post(zara.token, '/v2/fx-rates', fx), 'FORBIDDEN_ROLE');
+    await openFinance(page, 'policies');
+    await expect(page.getByTestId('policies-tab')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('fx-rates-tab')).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath('mda-06-finance-usd-only.png'), fullPage: true });
     const rate = { impactCodeId: randomUUID(), basis: 'cost_per_hour', value: '1', currency: 'USD', effectiveFrom: '2099-01-01T00:00:00Z' };
     expectRefused(await post(zara.token, '/v2/valuation-rates', rate), 'FORBIDDEN_ROLE');
-    const after = await fxVersions(zara.token);
-    expect(after.find((v) => v.source === fxSource)).toBeUndefined();
-    expect(after.length).toBe(before.length);
   });
 
   test('MDA-05a Charlotte: no approve control on a draft plan on /planning (server 403); period approval 403 through the API', async ({ page }) => {

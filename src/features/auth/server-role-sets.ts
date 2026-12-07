@@ -83,7 +83,7 @@ export const RCA_WRITERS = ['reliability_engineer', 'manager_approver'] as const
 /** v2/intake/intake-roles.ts (connections, jobs, signals, replay, quarantine) */
 export const INTEGRATION_WRITERS = ['integration_admin', 'manager_approver'] as const;
 
-/** v2/valuation/valuation-roles.ts (SME V1: valuation policies, FX rates, valuation rates, demand statuses) */
+/** v2/valuation/valuation-roles.ts (SME V1: valuation policies, valuation rates, demand statuses) */
 export const FINANCE_MAINTAINERS = ['finance_maintainer'] as const;
 export const FINANCE_APPROVERS = ['finance_approver'] as const;
 

@@ -33,6 +33,11 @@ export interface EventFieldCatalog {
 
 export const NO_TEMPLATE_KEY = '*NoTemplate*';
 
+/** The event types the catalog's templates book (a versioned attribute mapping may name one of them). */
+export function catalogEventTypes(catalog: EventFieldCatalog): string[] {
+  return [...new Set(catalog.templates.map((template) => template.eventType))];
+}
+
 const ALL = ['*'];
 const field = (
   name: string,

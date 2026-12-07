@@ -31,7 +31,8 @@ export function FlowRoutesSection({ refs, routes, anchor, canWrite }: FlowRoutes
   const times = useOperationTimes(refs.timezone);
   const wide = useMediaQuery('(min-width: 640px)', true);
   const action = canWrite ? (
-    <Button type="button" onClick={() => setAdding(true)} data-testid="flow-route-new">
+    // the dialog converts typed plant-local times: it opens once the plant zone is known (1.9 review fix 10)
+    <Button type="button" onClick={() => setAdding(true)} disabled={refs.loading} data-testid="flow-route-new">
       <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
       Add route
     </Button>

@@ -7,7 +7,10 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ConsoleRefusal } from '../components/console-refusal';
 import { SourceRef } from '../components/source-ref';
 import { useMappingDraft } from '../hooks/use-mapping-draft';
-import { NO_TEMPLATE, previewBody } from '../model/mapping-draft';
+import { eventTypeLabel, NO_TEMPLATE, previewBody } from '../model/mapping-draft';
+import { mappingSaveBody } from '../model/mapping-event-type';
+import { useMappingEventType } from '../hooks/use-mapping-event-type';
+import { MappingEventTypeField } from './mapping-event-type-field';
 import { MappingPreview } from './mapping-preview';
 import { MappingRulesTable } from './mapping-rules-table';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
@@ -31,21 +34,26 @@ export function MappingEditor({ connectionId, sample, timezone }: MappingEditorP
   const mapping = useMappingDraft(connectionId, templateName);
   const preview = useAttributePreview();
   const save = useSaveAttributeMapping();
+  const eventType = useMappingEventType(mapping.effective);
+  const changes = mapping.changed.length + (eventType.changed ? 1 : 0);
   const overrideFields = new Set((mapping.effective?.override?.fieldRules ?? []).map((rule) => rule.targetField));
   const runPreview = () => void preview.submit(previewBody({ sample, connectionId, templateName, draft: mapping.changed })).catch(() => null);
   const saveVersion = async () => {
-    const saved = await save.submit({ templateName, connectionId, fieldRules: mapping.changed.map((rule) => ({ ...rule })) }).catch(() => null);
-    if (saved) preview.reset();
+    const saved = await save.submit(mappingSaveBody({ templateName, connectionId, changed: mapping.changed, eventType: eventType.toSave })).catch(() => null);
+    if (!saved) return;
+    preview.reset();
+    eventType.reset();
   };
   const state = dataStateOf(mapping.query);
   return (
     <section aria-label="Mapping editor" className="space-y-3" data-testid="mapping-editor" data-template={templateName}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-semibold">Mapping: {templateName}</h3>
-        {mapping.effective && <Badge variant="secondary">{mapping.effective.eventType}</Badge>}
+        {mapping.effective && <Badge variant="secondary">{eventTypeLabel(mapping.effective.eventType)}</Badge>}
         {mapping.effective?.override && <Badge variant="outline">override v{mapping.effective.override.version} in force</Badge>}
         <span className="text-xs text-muted-foreground">sample <SourceRef value={sample.sourceObjectId} /></span>
       </div>
+      <MappingEventTypeField effective={mapping.effective} catalog={catalog.data} value={eventType.eventType} onChange={eventType.setEventType} />
       <DataState state={state} error={mapping.query.error}>
         <MappingRulesTable draft={mapping.draft} changed={mapping.changed} overrideFields={overrideFields} catalog={catalog.data?.fields ?? []} onPatch={mapping.patch} />
       </DataState>
@@ -53,10 +61,18 @@ export function MappingEditor({ connectionId, sample, timezone }: MappingEditorP
         <Button size="sm" onClick={runPreview} disabled={preview.isPending} data-testid="mapping-preview-run">
           Preview sample
         </Button>
-        <Button size="sm" variant="outline" disabled={mapping.changed.length === 0 || save.isPending} onClick={() => void saveVersion()} data-testid="mapping-save">
-          Save {plural(mapping.changed.length, 'change', 'changes', number)} as a new version
+        <Button size="sm" variant="outline" disabled={changes === 0 || save.isPending} onClick={() => void saveVersion()} data-testid="mapping-save">
+          Save {plural(changes, 'change', 'changes', number)} as a new version
         </Button>
-        <Button size="sm" variant="ghost" disabled={mapping.changed.length === 0} onClick={mapping.reset}>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={changes === 0}
+          onClick={() => {
+            mapping.reset();
+            eventType.reset();
+          }}
+        >
           Discard draft
         </Button>
       </div>

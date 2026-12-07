@@ -5,8 +5,6 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { RcaCauseReportView } from '@/api/v2/types/rca-cause-report';
-import { DisplayCurrencyContext } from '@/features/display-currency/display-currency-context';
-import type { DisplayCurrency } from '@/features/display-currency/display-currency-store';
 import { actAs } from '@/test/acting-user';
 import { bandSummary, causeCasesHref, causeReportQuery, filtersFromParams, KIND_LABELS, paramsFromFilters, SORT_LABELS } from './cause-report-model';
 
@@ -36,12 +34,10 @@ const REPORT: RcaCauseReportView = {
 describe('item 1.1 recurring-cause ranking', () => {
   let urls: URL[];
   let report: RcaCauseReportView;
-  const renderAt = (path: string, currency: DisplayCurrency = 'USD', node: ReactNode = <CauseReportPage />) =>
+  const renderAt = (path: string, node: ReactNode = <CauseReportPage />) =>
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <DisplayCurrencyContext.Provider value={{ currency, setCurrency: () => undefined }}>
-          <MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>
-        </DisplayCurrencyContext.Provider>
+        <MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>
       </QueryClientProvider>,
     );
 
@@ -58,12 +54,12 @@ describe('item 1.1 recurring-cause ranking', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('filters come from the URL with safe defaults; the query follows the display currency (USD default)', () => {
+  it('filters come from the URL with safe defaults; the query names no currency (USD only, owner decision 9)', () => {
     expect(filtersFromParams(new URLSearchParams('kind=bogus&unitId=x&sort=y'))).toEqual({ kind: 'all', unitId: '', sort: 'cases' });
     const chosen = filtersFromParams(new URLSearchParams(`kind=root&unitId=${UNIT}&sort=approvedLoss`));
     expect(paramsFromFilters(chosen)).toEqual({ kind: 'root', unitId: UNIT, sort: 'approvedLoss' });
-    expect(causeReportQuery(chosen, 'IRR')).toEqual({ kind: 'root', unitId: UNIT, sort: 'approvedLoss', currency: 'IRR' });
-    expect(causeReportQuery(filtersFromParams(new URLSearchParams()), 'EUR')).toEqual({ sort: 'cases', currency: 'USD' });
+    expect(causeReportQuery(chosen)).toEqual({ kind: 'root', unitId: UNIT, sort: 'approvedLoss' });
+    expect(causeReportQuery(filtersFromParams(new URLSearchParams()))).toEqual({ sort: 'cases' });
     expect(causeCasesHref('cc-1')).toBe('/rca?causeCodeId=cc-1');
   });
 
@@ -79,7 +75,7 @@ describe('item 1.1 recurring-cause ranking', () => {
     await screen.findByTestId('cause-report');
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/rca-causes'));
     expect(request?.searchParams.get('kind')).toBe('root');
-    expect(request?.searchParams.get('currency')).toBe('USD');
+    expect(request?.searchParams.has('currency')).toBe(false);
     const links = screen.getAllByTestId('cause-report-cases');
     expect(links.map((link) => link.dataset.code)).toEqual(['MIS-01', 'LUB-02', 'OPS-03']);
     expect(links[0]).toHaveAttribute('href', '/rca?causeCodeId=cc-1');
@@ -96,14 +92,14 @@ describe('item 1.1 recurring-cause ranking', () => {
     expect(screen.queryByText(/\b(8|9)\b/)).toBeNull();
   });
 
-  it('IRR display currency asks for and shows IRR; ranking by approved loss is the server sort', async () => {
-    renderAt('/reliability/causes?sort=approvedLoss', 'IRR');
+  it('the request names no currency (USD only, owner decision 9); ranking by approved loss is the server sort', async () => {
+    renderAt('/reliability/causes?sort=approvedLoss');
     await screen.findByTestId('cause-report');
-    expect(screen.getAllByTestId('cause-report-loss')[0]).toHaveTextContent('63,000,000');
-    expect(screen.getByRole('columnheader', { name: 'Approved loss (IRR)' })).toBeInTheDocument();
+    expect(screen.getAllByTestId('cause-report-loss')[0]).toHaveTextContent('1,500.50');
+    expect(screen.getByRole('columnheader', { name: 'Approved loss (USD)' })).toBeInTheDocument();
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/rca-causes'));
     expect(request?.searchParams.get('sort')).toBe('approvedLoss');
-    expect(request?.searchParams.get('currency')).toBe('IRR');
+    expect(request?.searchParams.has('currency')).toBe(false);
     fireEvent.change(screen.getByLabelText('Cause kind'), { target: { value: 'contributing' } });
     await waitFor(() => expect(urls.some((url) => url.searchParams.get('kind') === 'contributing')).toBe(true));
   });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -15,6 +15,7 @@ const { DiagnosticsPanel } = await import('./connections/diagnostics-panel');
 const { ExceptionActions } = await import('./quarantine/exception-actions');
 const { JobRow } = await import('./jobs/job-row');
 const { ConnectionBand } = await import('./connections/connection-band');
+const { ConsoleTabRow } = await import('./console/console-tab-row');
 
 interface Call {
   method: string;
@@ -25,6 +26,8 @@ interface Call {
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const refusal = (code: string) => ({ code, message: code, correlationId: 'corr-1', retryable: false });
+const isCapabilities = (call: Call) => call.url.pathname.endsWith('/v2/intake/capabilities');
+const capabilities = (legacyIntakeEnabled: boolean) => json(200, { legacyIntakeEnabled });
 const SECRET = 'typed-once-test-secret';
 
 const CONNECTION: ConnectionView = {
@@ -54,19 +57,19 @@ describe('integration console flows (plan 3.7)', () => {
   });
 
   it('Kafka is not selectable, MQTT is; a PI connection sends the password once and never keeps it', async () => {
-    reply = () => json(201, CONNECTION);
+    reply = (call) => (isCapabilities(call) ? capabilities(true) : json(201, CONNECTION));
     const onSaved = vi.fn();
     wrap(<ConnectionWizard connection={null} onClose={() => undefined} onSaved={onSaved} />);
     expect(screen.getByTestId('source-type-mqtt')).toBeEnabled();
     expect(screen.getByTestId('source-type-kafka')).toBeDisabled();
     expect(screen.getByTestId('source-type-kafka').textContent).not.toMatch(/Ddd/);
-    fireEvent.click(screen.getByTestId('source-type-pi_web_api'));
+    fireEvent.click(await screen.findByTestId('source-type-pi_web_api'));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'PI sim' } });
     fireEvent.change(screen.getByLabelText('PI Web API URL'), { target: { value: 'http://127.0.0.1:9/piwebapi' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: SECRET } });
     fireEvent.click(screen.getByTestId('connection-save'));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(CONNECTION));
-    const [post] = calls;
+    const post = calls.find((call) => call.method === 'POST') as Call;
     expect(post.url.pathname).toMatch(/\/v2\/connections$/);
     expect(post.body).toMatchObject({ sourceType: 'pi_web_api', secret: SECRET, endpointConfig: { piWebApiUrl: 'http://127.0.0.1:9/piwebapi' } });
     expect(JSON.stringify(post.body?.endpointConfig)).not.toContain(SECRET);
@@ -74,6 +77,35 @@ describe('integration console flows (plan 3.7)', () => {
     expect(JSON.stringify({ ...localStorage })).not.toContain(SECRET);
     expect(JSON.stringify({ ...sessionStorage })).not.toContain(SECRET);
     expect((screen.getByTestId('pi-secret') as HTMLInputElement).value).toBe('');
+  });
+
+  describe('legacy intake switched off (GET /v2/intake/capabilities, P3 3.2)', () => {
+    const settled = async () => {
+      await waitFor(() => expect(calls.some(isCapabilities)).toBe(true));
+      await waitFor(() => expect(client.isFetching()).toBe(0));
+    };
+
+    it('the source-type picker offers only MQTT when legacyIntakeEnabled is false', async () => {
+      reply = (call) => (isCapabilities(call) ? capabilities(false) : json(200, CONNECTION));
+      wrap(<ConnectionWizard connection={null} onClose={() => undefined} onSaved={() => undefined} />);
+      await settled();
+      expect(screen.queryByTestId('source-type-pi_web_api')).toBeNull();
+      const offered = screen.getAllByRole('radio').filter((option) => !(option as HTMLButtonElement).disabled);
+      expect(offered.map((option) => option.getAttribute('data-testid'))).toEqual(['source-type-mqtt']);
+    });
+
+    it('the console shows no Source mappings tab when legacyIntakeEnabled is false, and shows it when true', async () => {
+      reply = (call) => (isCapabilities(call) ? capabilities(false) : json(200, []));
+      const off = wrap(<ConsoleTabRow current="connections" />);
+      await settled();
+      const nav = screen.getByRole('navigation', { name: 'Connectivity tabs' });
+      expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Connections', 'Quarantine']);
+      off.unmount();
+      client.clear();
+      reply = (call) => (isCapabilities(call) ? capabilities(true) : json(200, []));
+      wrap(<ConsoleTabRow current="connections" />);
+      expect(await screen.findByRole('link', { name: 'Source mappings' })).toHaveAttribute('href', expect.stringContaining('tab=mappings'));
+    });
   });
 
   it('a 403 on the diagnostics is shown as a plain role refusal; the code stays out of the text', async () => {

@@ -949,6 +949,985 @@ Task 1.5 (2026-11-30, on top of `fb7b953a`). **Contract change:** `POST /v2/site
 - Frontend: `ERROR_MESSAGES` maps `NO_PUBLISHED_CALENDAR` ("Publish the site calendar first"), `OPERATIONAL_DAY_START_REQUIRED` and the four `DAY_START_*` codes (titles; the server reason naming the units is the text). The setup guide says site calendar first, unit calendars after; the grain help says an existing daily calendar keeps its day start.
 - Hygiene: the scan also catches `s."operational_day_start"` and `SELECT "operational_day_start" … FROM "sites"`.
 
+## 1.7 Close, alerts, work items, SLA and look-backs use the production day (T14)
+
+Task 1.7 (2026-12-07, on top of `39921da7`). **Behaviour change, no route, DTO or response-shape change:** month close reads (`GET /v2/month-closes/:key`, `current`, and every step) are 422 `NO_PUBLISHED_CALENDAR` for a plant without a published site calendar (the month end and `current` are production days); "My queue" (`GET /v2/reconciliation-queue`) is 422 `PLANT_TIMEZONE_MISSING` / `NO_PUBLISHED_CALENDAR` for such a plant. `openapi/v2.json` does not change.
+
+- **Month close:** `current` is the month of `clock.operationalDateAt(now)` (03:00 before a 06:00 day start is the day before), using the clock `loadMonthContext` already loads (A25); `MonthContext.clock` added. `monthCoverage(manager, month, clock)`: `endsAt = max(last shift / period end, clock.dayWindow(last date).end)` (A24); `monthStartedAt(asOf, firstDate, clock)`. `localDateOf` deleted; `defaultSiteOf` returns only the site id, so the hygiene scan's two Task 1.7 exceptions are gone. Deadlines keep `endOfLocalDay` in the plant zone (office working days).
+- **Uncoded backlog (`BACKLOG_SQL`, `UNCODED_BACKLOG`, `REFRESH_UNCODED_BACKLOG`):** the fallback day of a stop no period holds is `plant_operational_date(e.tenant_id, e.start_time)`; a stop whose day is NULL (no published calendar) is skipped by the producer and never matches a reminded day. `JOIN "tenants" t` was read only by the old fallback (`t."timezone"`) in all three statements and is dropped (B-1.7 e).
+- **Look-backs:** queue, SLA due reminders and SLA escalations start at `queueWindowStart(clock, asOf)` = production day of `asOf` − 62; the escalation job's tenant prefilter is `UTC date − 63` (a superset, B-1.7 b); reversible lines start at `period.localDate − 62`.
+- **Engine versions:** none bumped. No accounting, KPI, valuation or actuals calculation changed (month end instant, notifications and list windows only).
+- **Step 5, EXPLAIN ANALYZE (A20): pending, deferred to the P1 phase exit (Task 1.9 Step 2)** by the owner's test policy (Docker off). To run on `proact_baseline` (proact-test-postgres, 127.0.0.1:5434) with this branch's migrations, restored per Task 0.3 Step 8, after the owner's go-ahead: `EXPLAIN (ANALYZE, BUFFERS)` of `BACKLOG_SQL` (`src/notifications/downtime-alerts.ts`) with `$1` = the HDPE-TRAIN tenant id, `$2` = `now() - interval '62 days'`, `$3` = `now() - interval '4 hours'` (the notifier's defaults), and the same for `UNCODED_BACKLOG` (`work-item-resolution-sql.ts`, `$1` tenant, `$2` now). `plant_operational_date` is a `LANGUAGE sql` function with table lookups, not inlined, and runs only for stops no period holds (`coalesce` short-circuits). If the time is over the `plans/ENGINEERING_STANDARDS.md` budget, resolve the date once per (tenant, date) with a `LATERAL` join and measure again.
+
+| # | Command (from `server/pro-act-backend`) | Result | Counts |
+|---|---|---|---|
+| 1.7-a | `npx jest src/v2/close/month-close-v2.view.spec.ts src/close/month-context.spec.ts src/close/plan-coverage-sql.spec.ts src/close/period-plan-sql.spec.ts src/calendar/time-owner-hygiene.spec.ts`; `npx jest src/notifications/role-lost-resolution-sql.spec.ts` | pass | 5 suites / 38 tests; 1 suite / 4 tests |
+| 1.7-b | `npx tsc --noEmit -p tsconfig.json` (includes `test/`) | pass | 0 errors |
+| 1.7-c | `npx eslint` on the 23 touched or new backend `.ts` files | no new error | 0 errors; 2 pre-existing warnings (`request(app.getHttpServer())` in `work-item-resolution.int-spec.ts` and `work-reminder-notifications.int-spec.ts`) |
+| 1.7-d | integration: `month-close`, `work-reminder-notifications`, `work-item-resolution`, `work-item-role-lost` (extended or given a published calendar), and the brief's Step 4 set `month-close-declared`, `reconciliation-*`, `sla-reminders`, `reversal-lines`, `period-plan-link` | **not run** (owner test policy: typecheck only; they run at the P1 phase exit, 1.9) | — |
+
+## P1 exit (Task 1.9)
+
+### Part A — fix wave and full checks without Docker (2026-12-07)
+
+Task 1.9 Part A (on top of `12ee483f`): the 19 items of the P1 review fix wave, then every check that needs no test database. Commits: `5f0643bb` (backend: items 1–3, 6–8, 18), `56639d94` (frontend: items 1, 4, 5, 10–17), `d9fd5a97` (tests that P1 broke; item 19).
+
+**Contract change (flagged):**
+
+- `PATCH /v2/tenants/:id/display-settings` and v1 `PUT /tenants/:id/display-settings`: a `calendarSystem` change is refused **409 `MONTH_CLOSE_OPEN`** (`details.months`, oldest first) while any `month_closes` row of the plant is not `locked`. Other display settings, and a `calendarSystem` equal to the stored one, are not refused. The frontend shows "The month calendar cannot change while a month close is open" with the server reason.
+- Documentation only: the report routes (KPI reports, loss value, bad actors, ops reports, PLA reports, loss statement, site loss), month close and "My queue" (`/v2/reconciliation-queue`) list 422 `PLANT_TIMEZONE_MISSING` / `NO_PUBLISHED_CALENDAR`; the `current` month close summary names the current production day. `openapi/v2.json` and `src/api/v2/schema.d.ts` regenerated.
+- Migration `1794800400000-MonthCloseWeekendSnapshot`: `month_closes.weekend_days smallint[]` (nullable, backfilled from the plant's current weekend, `CHK_month_closes_weekend_days`; `down` drops the check and the column). A stored month close keeps the weekend it was first acted on under; a month without a row uses the plant setting (DECISIONS 2026-12-07 entry amended).
+- **Engine versions:** none bumped. No accounting, KPI, valuation or actuals calculation changed (close deadlines, notification windows, refusals, frontend loading and error states only).
+
+**Fix wave, items by area:**
+
+- Backend: 1 (409 above, `src/tenant/month-close-open-guard.ts`), 2 (snapshot above), 3 (`TenantService.create` stores `weekendDays` sorted), 6 (422s in OpenAPI, `ApiPlantClockResponses()`), 7 (`work-item-resolution.int-spec.ts` codes the HDPE stop with no reason), 8 (SLA escalation prefilter `UTC date − QUEUE_WINDOW_DAYS − 2`), 18 (`month-close.int-spec.ts` 478 → 381 lines; production-day cases in `month-close-production-day.int-spec.ts`, the view type in `test/integration/support/month-close-body.ts`).
+- Frontend: 4 (the plant week panel shows the error with a retry), 5 (close help: the weekend comes from Plant settings and a month keeps the weekend it was first acted on under), 10 (`usePlantTimezone` returns `source: 'loading'` while the clock loads; Event Hub, the plan context, adjustment and disposition forms, delegations, flow routes, impact rules, buffer levels and stream runs wait for the zone), 11 (date-only URL bounds on PLA analytics, Downtime analysis and Event Hub resolve through `usePlantDayRange`: `?from=2026-11-01&to=2026-11-15` → `2026-11-01T02:30Z … 2026-11-16T02:30Z` on HDPE), 12 (Historian passes its zone to `useHistorianParams`, plant midnight), 13 (`stubV2Fetch` answers the plant clock only with `{ plantClock }`), 14 (Reports, Bad actors, the downtime date range and the equipment guide show a failed clock as an error with a retry; "not configured" only for a real 422 `PLANT_TIMEZONE_MISSING` / `NO_PUBLISHED_CALENDAR`, `isPlantNotConfigured`), 15 (`usePlantDayRange` returns `error`; the pickers show a refused range in words and keep the applied window), 16 (`keepPreviousData`), 17 (`monthly-statement.tsx` drops `dayStart`), 19 (no `source: 'site' | 'tenant'` mock was left in the touched suites).
+
+**Release note (item 9):** at rollout, open `uncoded_backlog` work items may resolve as `completed` when their stop's production day moves (the fallback day is now `plant_operational_date`, not the UTC date in the plant zone) or when the plant has no published calendar (such stops are skipped). The controller counts them read-only on HDPE-TRAIN before deploy.
+
+**Note only (no change):** client day-name maths in ops reports (`month-to-date.ts`, `window-range.ts:25`, `use-report-own-params.ts:60`) use today's day start for every day of the window. Acceptable in P1 (one day start per plant on HDPE-TRAIN); server month bounds are a later task.
+
+| # | Command (backend from `server/pro-act-backend`, frontend from `D:\HMI_Project_Usama\ProAct`) | Result | Counts / failures beyond the green start |
+|---|---|---|---|
+| 1.9-a | `npx eslint "{src,test,scripts}/**/*.ts"` | fail, already failing (B1) | 298 errors, 155 warnings (green start 298 / 156); no new error; no new warning in a touched file |
+| 1.9-b | `npx tsc --noEmit -p tsconfig.json` | pass | 0 errors |
+| 1.9-c | `npx jest <group> --selectProjects unit --maxWorkers=2`: `src/domain`; `src/v2`; `src/calendar src/close src/notifications src/periods`; rest of `src` part 1 and part 2 (as B7, B8); `scripts`; `src/config src/asset` (folders with specs not in the B7/B8 lists) | pass | 98 / 1,409; 106 / 499; 29 / 176; 102 / 827; 56 / 371; 7 / 39; 6 / 33 = **404 suites, 3,354 tests**, none failed |
+| 1.9-d | `npx jest --selectProjects fixtures --maxWorkers=2` | pass | 35 suites, 475 tests |
+| 1.9-e | `npm run openapi:v2:update`; root `npm run api:types` | done | `openapi/v2.json` and `src/api/v2/schema.d.ts` regenerated, committed in `5f0643bb` |
+| 1.9-f | root `npm run lint` | pass | 0 errors, 222 warnings (green start 222) |
+| 1.9-g | root `npm run typecheck` | pass | 0 errors |
+| 1.9-h | Vitest, one feature folder per run, `--maxWorkers=2` (35 folders) | no failure beyond the green start | see the folder table; the only failures left are green-start F4 tests: `auth` 10 (navigation-items 9, page-names 1), `delegations` 2 (page61, the `IN_FORCE` fixture date), `pla-analytics` 3 (`pla-analytics-model.test.ts`) |
+| 1.9-i | Vitest `src/api`, `src/lib`, `src/test` | pass | 15 / 99; 7 / 31; 1 / 3 |
+
+Vitest folders (final run of each folder after the fixes; files / tests, failed in brackets):
+
+| Folder | Files | Tests | Failed |
+|---|---|---|---|
+| accounting-mode | 1 | 4 | 0 |
+| admin | 15 | 111 | 0 (the green-start timeouts passed) |
+| analysis-navigation | 5 | 45 | 0 |
+| approvals | 14 | 144 | 0 |
+| audit | 7 | 45 | 0 |
+| auth | 10 | 321 | 10, green start |
+| codes-admin | 14 | 103 | 0 |
+| delegations | 4 | 36 | 2, green start |
+| display-currency | 3 | 10 | 0 |
+| downtime-analysis | 47 | 341 | 0 |
+| equipment-setup | 7 | 50 | 0 |
+| event-hub | 67 | 525 | 0 |
+| event-hub-v1 | 1 | 1 | 0 |
+| finance | 8 | 60 | 0 |
+| integration-console | 30 | 239 | 0 |
+| master-data | 62 | 416 | 0 |
+| measurement-uncertainty | 7 | 50 | 0 |
+| month-close | 22 | 197 | 0 |
+| notifications | 2 | 10 | 0 |
+| ops-reports | 16 | 60 | 0 |
+| permissions | 1 | 4 | 0 |
+| pla-analytics | 93 | 631 | 3, green start |
+| plan-dashboard | 74 | 456 | 0 |
+| plans-profiles-calendars | 38 | 259 | 0 |
+| plant-selector | 3 | 11 | 0 |
+| policy-backdate | 1 | 4 | 0 |
+| rca | 83 | 641 | 0 (the green-start timeouts passed) |
+| rca-knowledge | 7 | 61 | 0 |
+| settings | 8 | 45 | 0 |
+| shell | 12 | 70 | 0 |
+| tasks | 7 | 57 | 0 |
+| users | 8 | 55 | 0 |
+| ux-kit | 77 | 454 | 0 |
+| v2-foundation | 1 | 3 | 0 |
+| valuation-breakdown | 1 | 9 | 0 |
+
+**Failures P1 caused, fixed in this task** (first folder runs): sites-section (1), stops-help (1), master-data reliability suites (15), use-analytics-scope / qa-reports-window / capacity-gap (8), page52 calendar editor (1), page50 code page (1, instant now `.000Z`), measurement uncertainty (6, the short date needs the clock's production day), month-close contracts/sections (5, the month nav's clock call counted as a monthly read), report-tables (3, `useDaysFrom` needs a QueryClient), period-navigation-flows (1, Go to date is the server's production day), page21 bad actors (15, the clock is opt-in in `stubV2Fetch`), raw-formatting scan (1, `toISOString().slice` in `time-window.ts` and `src/test/plant-clock-view.ts`). Most were left by 1.8a/1.8b (the clock read through `stubV2Fetch`'s default answer or not at all), the rest by item 13; all are test-side except the raw-formatting one (`addCalendarDays` instead of slicing). No product behaviour was changed to make a test pass.
+
+### Part B-1 — P1 integration specs (2026-12-07)
+
+On `e44f675b` (template-database harness: each file clones a migrated template). Database `proact_test` on proact-test-postgres (127.0.0.1:5434); proact-postgres not touched. One file per command, in sequence: `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_test npx jest test/integration/<file> --selectProjects integration --runInBand`.
+
+**Scope (76 files, controller ruling; the full suite runs at P8):** the "not run" lists of the 1.5–1.8b reports and the "Carry into Task 1.9" lines of `progress.md`, plus every spec found by `grep -lE "plant_operational_date|plant-clock|plantClock|PlantClock|day_start|dayStart|operational_day_start|weekend|week_start|weekStart|calendarSystem|calendar_system|month_close|month-close|uncoded_backlog|queueWindow|publishSiteDayStart|seedHdpePlant|calendar_version|calendar-versions|/calendars" test/integration/*.int-spec.ts` (40 files) and the spec names on periods, reports, exports, SLA, notifications and work items:
+
+`tenant-display-settings`, `month-close`, `month-close-production-day`, `month-close-weekend-snapshot-migration`, `month-close-declared`, `work-item-resolution`, `work-item-role-lost`, `work-reminder-notifications`, `plant-clock`, `plant-month-key`, `plant-weekend-days-migration`, `db-session-timezone`, `calendar-day-start`, `calendar-day-start-span`, `calendars-api`, `calendars-plant-zone`, `calendar-schedule`, `calendar-migration`, `sites-v2`, `hierarchy-edit-v2`, `loss-accounting-policy`, `loss-accounting-policy-settings`, `loss-accounting-policy-switch`, `downtime-calendar-basis`, `downtime-drill`, `downtime-unknown-time`, `declared-accounting`, `declared-reconciliation`, `loss-statement`, `periods-adjustments`, `periods-adjustment-guard`, `periods-actuals`, `periods-scope`, `period-settle-recompute`, `period-plan-link`, `day-certification`, `baseline-recalc`, `reconciliation-approval`, `reconciliation-claims`, `reconciliation-draft-lines`, `reconciliation-exceptions`, `reconciliation-late-corrections`, `reconciliation-scope`, `reconciliation-sla`, `reconciliation-sla-notifications`, `reconciliation-migration`, `sla-reminders`, `reversal-lines`, `approval-decided-read`, `approval-decided-states`, `approval-inbox-titles`, `change-proposal-manual`, `quality-close-role-scope`, `bad-actor-report`, `pla-reports`, `pla-reports-large-scope`, `kpi-reports-scope`, `ops-reports`, `ops-report-exports`, `capacity-gap-report`, `external-report-source-figures`, `activity-summary`, `exports`, `exports-scope`, `production-events-export`, `admin-config-v2`, `v1-admin-access`, `tenancy`, `demo-oee-policy`, `pi-certified-connection`, `rca-knowledge-sharing`, `accounting-migration`, `periods-migration`, `plans-migration`, `profiles-migration`, `migrations`.
+
+**Part B-1 results:** 76 files, one per run: **75 pass** (6 of them after a test fix), **1 fails as in the integration green start** (`pla-reports-large-scope`). Total wall time about 33 min for the first pass (the template build on the first file included).
+
+| File (`test/integration/*.int-spec.ts`) | Result | Tests (final) | Time |
+|---|---|---|---|
+| `tenant-display-settings` | pass | 6 passed, 6 total | 81s |
+| `month-close` | pass after fix (`0c4dc2cd`); first run 10 failed, 1 passed, 11 total | 11 passed, 11 total | 73s / 22s |
+| `month-close-production-day` | pass | 5 passed, 5 total | 33s |
+| `month-close-weekend-snapshot-migration` | pass | 4 passed, 4 total | 15s |
+| `month-close-declared` | pass after fix (`0c4dc2cd`); first run 4 failed, 4 passed, 8 total | 8 passed, 8 total | 34s / 15s |
+| `work-item-resolution` | pass | 9 passed, 9 total | 16s |
+| `work-item-role-lost` | pass | 5 passed, 5 total | 13s |
+| `work-reminder-notifications` | pass | 8 passed, 8 total | 18s |
+| `plant-clock` | pass | 10 passed, 10 total | 30s |
+| `plant-month-key` | pass | 1 passed, 1 total | 14s |
+| `plant-weekend-days-migration` | pass | 3 passed, 3 total | 16s |
+| `db-session-timezone` | pass | 1 passed, 1 total | 12s |
+| `calendar-day-start` | pass | 10 passed, 10 total | 31s |
+| `calendar-day-start-span` | pass | 5 passed, 5 total | 29s |
+| `calendars-api` | pass | 14 passed, 14 total | 24s |
+| `calendars-plant-zone` | pass | 4 passed, 4 total | 22s |
+| `calendar-schedule` | pass | 7 passed, 7 total | 28s |
+| `calendar-migration` | pass | 2 passed, 2 total | 34s |
+| `sites-v2` | pass | 4 passed, 4 total | 29s |
+| `hierarchy-edit-v2` | pass | 5 passed, 5 total | 35s |
+| `loss-accounting-policy` | pass | 6 passed, 6 total | 40s |
+| `loss-accounting-policy-settings` | pass | 4 passed, 4 total | 34s |
+| `loss-accounting-policy-switch` | pass | 4 passed, 4 total | 30s |
+| `downtime-calendar-basis` | pass | 7 passed, 7 total | 33s |
+| `downtime-drill` | pass | 8 passed, 8 total | 27s |
+| `downtime-unknown-time` | pass | 4 passed, 4 total | 31s |
+| `declared-accounting` | pass | 7 passed, 7 total | 71s |
+| `declared-reconciliation` | pass | 9 passed, 9 total | 45s |
+| `loss-statement` | pass | 8 passed, 8 total | 33s |
+| `periods-adjustments` | pass | 11 passed, 11 total | 29s |
+| `periods-adjustment-guard` | pass | 3 passed, 3 total | 25s |
+| `periods-actuals` | pass | 10 passed, 10 total | 28s |
+| `periods-scope` | pass | 7 passed, 7 total | 24s |
+| `period-settle-recompute` | pass | 1 passed, 1 total | 26s |
+| `period-plan-link` | pass after fix (`0c4dc2cd`); first run 1 failed, 7 passed, 8 total | 8 passed, 8 total | 26s / 15s |
+| `day-certification` | pass | 6 passed, 6 total | 27s |
+| `baseline-recalc` | pass | 2 passed, 2 total | 25s |
+| `reconciliation-approval` | pass | 9 passed, 9 total | 29s |
+| `reconciliation-claims` | pass | 1 passed, 1 total | 25s |
+| `reconciliation-draft-lines` | pass | 8 passed, 8 total | 27s |
+| `reconciliation-exceptions` | pass | 10 passed, 10 total | 25s |
+| `reconciliation-late-corrections` | pass | 6 passed, 6 total | 29s |
+| `reconciliation-scope` | pass | 5 passed, 5 total | 26s |
+| `reconciliation-sla` | pass | 7 passed, 7 total | 25s |
+| `reconciliation-sla-notifications` | pass | 5 passed, 5 total | 22s |
+| `reconciliation-migration` | pass | 2 passed, 2 total | 25s |
+| `sla-reminders` | pass | 4 passed, 4 total | 22s |
+| `reversal-lines` | pass | 4 passed, 4 total | 25s |
+| `approval-decided-read` | pass | 6 passed, 6 total | 18s |
+| `approval-decided-states` | pass | 6 passed, 6 total | 18s |
+| `approval-inbox-titles` | pass | 3 passed, 3 total | 23s |
+| `change-proposal-manual` | pass after fix (`0c4dc2cd`); first run 5 failed, 5 total | 5 passed, 5 total | 24s / 17s |
+| `quality-close-role-scope` | pass after fix (`0c4dc2cd`); first run 2 failed, 9 passed, 11 total | 11 passed, 11 total | 22s / 14s |
+| `bad-actor-report` | pass | 7 passed, 7 total | 33s |
+| `pla-reports` | pass | 14 passed, 14 total | 26s |
+| `pla-reports-large-scope` | **fail, already failing** (integration green start) | 1 failed, 1 passed, 2 total | 20s |
+| `kpi-reports-scope` | pass | 7 passed, 7 total | 19s |
+| `ops-reports` | pass | 16 passed, 16 total | 17s |
+| `ops-report-exports` | pass | 15 passed, 15 total | 21s |
+| `capacity-gap-report` | pass | 5 passed, 5 total | 13s |
+| `external-report-source-figures` | pass | 5 passed, 5 total | 16s |
+| `activity-summary` | pass | 4 passed, 4 total | 12s |
+| `exports` | pass | 11 passed, 11 total | 21s |
+| `exports-scope` | pass | 6 passed, 6 total | 18s |
+| `production-events-export` | pass | 4 passed, 4 total | 12s |
+| `admin-config-v2` | pass | 7 passed, 7 total | 23s |
+| `v1-admin-access` | pass | 8 passed, 8 total | 12s |
+| `tenancy` | pass after fix (`0c4dc2cd`); first run 1 failed, 19 passed, 20 total | 20 passed, 20 total | 16s / 12s |
+| `demo-oee-policy` | pass | 2 passed, 2 total | 10s |
+| `pi-certified-connection` | pass | 5 passed, 5 total | 16s |
+| `rca-knowledge-sharing` | pass | 3 passed, 3 total | 14s |
+| `accounting-migration` | pass | 3 passed, 3 total | 31s |
+| `periods-migration` | pass | 3 passed, 3 total | 27s |
+| `plans-migration` | pass | 4 passed, 4 total | 25s |
+| `profiles-migration` | pass | 3 passed, 3 total | 15s |
+| `migrations` | pass | 6 passed, 6 total | 26s |
+
+**Failures P1 caused, fixed in `0c4dc2cd` (test-only):**
+
+- `month-close` (10), `month-close-declared` (4), `period-plan-link` (1), `change-proposal-manual` (5), `quality-close-role-scope` (2): since Task 1.6 the plant (`tenants.calendar_system`, `weekend_days`) owns the month calendar and the weekend, no longer the `month_close` policy's `financialCalendar`. Tenant A of the plan worlds is Gregorian, so the Solar Hijri keys were refused (422 `MONTH_KEY_AMBIGUOUS`) or read as Gregorian. New `PlanWorld.persianMonths()` (Persian months, Saturday weeks, Thursday–Friday weekend) is called after `env.start()` in the five specs.
+- `tenancy` (1, the 1.6 case "a new plant needs its week settings"): an authenticated caller's own plant is joined before `tenantName` is read (`AuthService.register`, unchanged behaviour), so the case got 201 instead of 400 `PLANT_WEEK_SETTINGS_REQUIRED`. The case now signs a SuperAdmin token without a home plant.
+
+**Already failing (green start), recorded verbatim:**
+
+| File | Test | First error line |
+|---|---|---|
+| `pla-reports-large-scope.int-spec.ts` | PLA analytics over more than 1,500 periods (no period cap) › reconciliation status: 200 with workflow, age and overdue counts of all 1,600 periods | expect(received).toBe(expected) // Object.is equality — Expected: 1600; Received: 0 |
+
+ESLint on the touched test files: 21 errors and 3 warnings, all already there (`tenancy.int-spec.ts` 21 errors as at HEAD; the 1.6 report counts them). tsc: 0 errors.
+
+### Part B-2 / B-3 — baseline compare and EXPLAIN ANALYZE (2026-12-07)
+
+Owner go 7 Dec, throwaway test server only. The run followed the repeatable block in `scripts/foundation/BASELINE_RUNBOOK.md`; nothing touched proact-postgres (5432), the dev stack or any `.env`.
+
+**Run**
+- Build: `npm run build` at `b4dafe1e` (fix/foundation). Server from `dist/src/main.js`, started from an empty `mktemp -d` folder, `PORT=4014` / `WORKER_PORT=4015`, `DB_MIGRATIONS_RUN=true`; stopped afterwards (4014 and 4015 free).
+- Database: `proact_baseline` on proact-test-postgres (127.0.0.1:5434), dropped and restored from `D:/HMI_Project_Usama/backups/proact-2026-11-29-baseline.dump` (27,174,802 bytes, no new dump). Broker and PI connections switched off (4 and 0 rows).
+- Migrations the boot applied: 5, the P1 set — `PlantWeekendDays1794800000000`, `PlantOperationalDateFunction1794800100000`, `SiteDayStartDerived1794800200000`, `TenantWeekSettingsRequired1794800300000`, `MonthCloseWeekendSnapshot1794800400000`.
+- Recalculation 2026-10-31T20:30Z → 2026-11-14T20:30Z as admin@hdpe-train.mpc: `{"queued":14}`, queue empty at the first poll.
+- `$OUT`: `D:/HMI_Project_Usama/backups/baseline-runs/hdpe-2026-11-p1-20261207T120340Z.json` (5302 figures, 151 requests); a copy is committed as `server/pro-act-backend/test/baseline/hdpe-2026-11-asis.p1.json` (new file; the reference is not overwritten). Time facts next to it: identical to `docs/foundation/time-facts-2026-11-29.txt` (diff empty).
+
+**Job outcomes** (`actuals_jobs` of this recalculation)
+
+| state | actuals_reused | calculation | count |
+| --- | --- | --- | --- |
+| completed | true | revision_locked | 9 |
+| completed | true | validated | 5 |
+
+**Engine versions** (runs of this recalculation)
+
+| stage | engine_version | count |
+| --- | --- | --- |
+| calculation | 2.9.0+kpi.2.7.11+val.2.8.1 | 5 |
+
+Same as the 0.3b outcome (14 jobs; actuals reused 14; `validated` 5 = draft 10–14 Nov; `revision_locked` 9 = approved 1–6 Nov and in review 7–9 Nov). P1 changed no accounting, KPI, valuation or actuals logic and bumped no engine, so reuse and the unchanged `RUN_ENGINE_VERSION` are correct (no missed bump).
+
+**Compare** (`compare-baseline.ts test/baseline/hdpe-2026-11-asis.json $OUT`): `4 differences`, exit 1.
+
+| Key | Before → after | Class |
+| --- | --- | --- |
+| `downtime-day/{BAG1,DRY1,Extruder1,POLY1}/calendarBasis/operationalDayStart` | `"06:00:00"` → `"06:00"` | **expected from P1** (T05, Task 1.5 + A12): the calendar basis now takes the day start from the plant clock / calendar version in force (`HH24:MI`), no longer the site's `time` copy. Same instant (06:00); the frontend does not parse this field. |
+
+No other difference: no day bucket, week key, month bucket, loss statement, loss tree, OEE, reconciliation trend or change-proposal figure moved. The plan's expected day-bucket diffs (1.9 Step 3) did not appear because the reports already cut HDPE-TRAIN days at the site's 06:00, which equals the plant clock's day start; no month bucket moved because HDPE-TRAIN's `calendar_system` is `gregorian` in the dump (the T12 Persian-month diff applies only to a Persian plant); the week start is unchanged (Saturday, weekend `{4,5}`). No restatement proposal was created. **Defects found: none.**
+
+**Ruling c1 (follow-up):** the public shape is kept — the downtime report's `calendarBasis.operationalDayStart` is written as `HH:MM:SS` again at the response boundary (`responseDayStart`, `src/v2/reports/day-start-text.ts`; the plant clock keeps `HH:MM`), pinned by `day-start-text.spec.ts`; `downtime-calendar-basis.int-spec.ts` now expects `07:00:00` (not re-run). The 4 differences above disappear on the next baseline run; `openapi/v2.json` unchanged.
+
+**Clock-dependence rerun (runbook "Phase 1 only")**: pending — it needs a second run of the same build on another calendar day (`compare-baseline.ts <this $OUT> <second $OUT>`, expect 0 differences).
+
+**Item 9 stand-in count (open `uncoded_backlog` on HDPE-TRAIN in `proact_baseline`)**, read-only session (`default_transaction_read_only=on`):
+- Before the P1 boot (dump as is): **99 open** items over **21 unit-days** (production days 16–28 Oct and 12–14 Nov), 16 resolved earlier; all 115 are HDPE-TRAIN.
+- After the boot (the resolution job runs every minute; server up about 10 min): **0 resolved** by the new rule, 99 still open. The `UNCODED_BACKLOG` statement run in a rolled-back transaction updates **0 rows**. On this data the rollout resolves nothing: every reminded stop's day is its period's `local_date`, which P1 did not change, and HDPE-TRAIN has a published calendar.
+
+**EXPLAIN (ANALYZE, BUFFERS)** on `proact_baseline` (HDPE volume: 2,339 events, 2,280 stops, 61 periods, 222 notifications; plans in the task report):
+
+| Statement | Execution | Buffers | Index use |
+| --- | --- | --- | --- |
+| `BACKLOG_SQL` (`downtime-alerts.ts`), notifier defaults `$2 = now − 62 d`, `$3 = now − 4 h` | **12.8 ms** (planning 8.4 ms, first call) | 1,341 hit, 0 read | Bitmap Index Scan `IDX_production_events_uncoded_stops` (292 rows); period day per stop by Index Scan Backward `IDX_production_periods_tenant_start` (292 loops, 0.001 ms each) |
+| the same over the plant's whole history | 8.2 ms | 845 hit | same |
+| `UNCODED_BACKLOG` resolution (`work-item-resolution-sql.ts`), rolled back | **16.1 ms** | 923 hit | Hash Anti Join; events by `IDX_production_events_uncoded_stops`, periods by `IDX_production_periods_tenant_start`; seq scan of `user_notifications` (222 rows, cheaper than the partial index at this size) |
+
+Verdict: far under the 500 ms slow-query threshold and the 200 ms scoped-read target; `plant_operational_date` runs only for stops no period holds (the `coalesce` short-circuits). The `LATERAL` per-(tenant, date) fallback of 1.7 Step 5 is **not needed**.
+
+### Part B — pending (test server / owner go)
+
+| Step | What | State |
+|---|---|---|
+| B1 | Integration, one file at a time on the throwaway test database (127.0.0.1:5434): the new and changed specs `tenant-display-settings`, `month-close`, `month-close-production-day`, `month-close-weekend-snapshot-migration`, `work-item-resolution`, then the deferred lists of 1.6 and 1.7 (`work-reminder-notifications`, `work-item-role-lost`, `month-close-declared`, `reconciliation-*`, `sla-reminders`, `reversal-lines`, `period-plan-link`) and the rest of the suite by feature, against the integration green start | done in Part B-1 above (76 files; the rest of the suite runs at P8) |
+| B2 | EXPLAIN ANALYZE of `BACKLOG_SQL` and `UNCODED_BACKLOG` (1.7 Step 5) on `proact_baseline` | done in Part B-2 / B-3 above (12.8 ms / 16.1 ms, indexed) |
+| B3 | Baseline restore (Task 0.3 Step 8), export `hdpe-2026-11-asis.p1.json`, compare and explain every diff (1.9 Steps 2–3) | done in Part B-2 / B-3 above (4 differences, all expected from P1); the second-day clock rerun pending |
+| B4 | Role check on screen (1.9 Step 4): admin, reza, omid, sara, leila, farid | pending — test server / owner go |
+
+## Phase 2 — data check (2.1)
+
+Task 2.1 of [the P2 plan](../superpowers/plans/2026-11-29-p2-usd-only.md): the start check of the USD-only lane and a read-only check of the IRR / FX data that migration `UsdOnlyData` (Task 2.6) deletes or rewrites.
+
+- **Date:** 2026-11-29. **Base:** `6734965f` (Task 0.5b), lane worktree `D:/HMI_Project_Usama/wt/proact-p2`, branch `fix/foundation-p2-usd`. Phase 0 landed: `src/config/app-config.ts` is there and `npx jest src/config` passes (4 suites, 25 tests).
+- **Machine load:** other lanes ran tests on the same machine and the same test container; an integration file took about 4 min (2.7 min at the green start).
+
+### Start check
+
+Backend unit and fixtures (from `server/pro-act-backend`):
+
+| # | Command | Result | Counts |
+|---|---|---|---|
+| U1 | `npx jest src/domain/valuation src/valuation src/v2/valuation --selectProjects unit` | pass | 6 suites, 25 tests |
+| U2 | `npx jest src/exports src/rca-case src/domain/rca src/periods src/reconciliation --selectProjects unit` | pass | 61 suites, 407 tests |
+| U3 | `npx jest test/fixtures/policies.spec.ts test/fixtures/valuation.spec.ts` | pass | 2 suites, 79 tests |
+
+Integration, on the shared throwaway `proact-test-postgres` (127.0.0.1:5434), database `proact_p2_test`. The lane never runs `testdb:up` / `test:int` (the container is shared, P3 ruling C01); each chunk ran as `cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p2_test npm run test:int:ci -- <files>`. `TEST_DB_HOST` and friends are needed: the worktree has no `.env`, and without them the connection falls back to `localhost:5432`, which is `proact-postgres`.
+
+| # | Files (`test/integration/`) | Result | Suites | Tests | Time |
+|---|---|---|---|---|---|
+| I1 | valuation valuation-backdate valuation-economic valuation-migration | pass | 4 (0 failed) | 22 (0 failed) | 998s |
+| I2 | valuation-provisional-fx valuation-rates valuation-valued-zero | **fail** (load, see below) | 3 (1 failed) | 11 (5 failed) | 611s |
+| I2r | valuation-provisional-fx, alone | pass | 1 (0 failed) | 5 (0 failed) | 141s |
+| I3 | exports rca-case-export rca-portfolio rca-d17-cost-trigger | pass | 4 (0 failed) | 21 (0 failed) | 584s |
+| I4 | bad-actor-report approval-inbox equipment-readiness money-redaction | pass | 4 (0 failed) | 31 (0 failed) | 583s |
+| I5 | profiles-api profiles-migration profiles-scope migrations | pass | 4 (0 failed) | 21 (0 failed) | 617s |
+| | **total (19 files)** | pass after the re-run | 19 (0 failed) | 106 (0 failed) | |
+
+`exports`, `rca-case-export`, `bad-actor-report`, `profiles-migration`, `valuation-migration` and `migrations` were in the integration green start and pass again; the other 13 files ran for the first time on this branch (they were among the 190 not run) and pass.
+
+Frontend (working directory `D:\HMI_Project_Usama\wt\proact-p2`):
+
+| # | Command | Result | Counts |
+|---|---|---|---|
+| F1 | `npx vitest run src/features/finance src/features/display-currency src/api/v2` | pass | 25 files, 161 tests |
+
+**Failures not on the green-start list:** none that hold. One load-sensitive integration file, added here so a later task re-runs it alone before counting it:
+
+| File | Tests | First error line | Alone |
+|---|---|---|---|
+| `valuation-provisional-fx.int-spec.ts` | all 5 (provisional FX rates (SME V7) › …), failed in `beforeAll` | thrown: "Exceeded timeout of 300000 ms for a hook." (the schema reset and migrations of `env.start()` ran past 5 min; then "Migration "CoreTenantUuid1794070000000" failed, error: Connection terminated") | pass, 141s |
+
+### IRR / FX data in `proact` (read-only)
+
+Script `server/pro-act-backend/scripts/foundation/usd-only-facts.sql` (SELECT only), run once against the dev database with `PGOPTIONS="-c default_transaction_read_only=on"` (the session refuses writes); output in [usd-only-facts-2026-11-29.txt](usd-only-facts-2026-11-29.txt). One tenant: `HDPE-TRAIN`.
+
+**Rows `UsdOnlyData` will delete or rewrite** (HDPE-TRAIN; "rewrite" counts only rows whose stored content changes):
+
+| Table | Action | Rows | Kept (USD) |
+|---|---|---|---|
+| `loss_line_valuations` | delete IRR | 664 (81 runs) | 664 |
+| `period_valuation_totals` | delete IRR | 604 (81 runs) | 604 |
+| `approved_loss_line_valuations` | delete IRR | 156 | 156 |
+| `approved_valuation_totals` | delete IRR | 121 (18 revisions) | 121 |
+| `valuation_rates` | delete non-USD | 0 | 3 (USD, approved) |
+| `fx_rates` | table dropped | 1 (approved, `economic`, final, USD→IRR) | — |
+| `rca_actions` | clear non-USD claim | 0 | 1 USD claim |
+| `accounting_policies` `valuation_basis` | body rewritten | 2 (v1 and v2, both approved, `["IRR", "USD"]`, all four FX keys, `fxPolicy` `snapshot`, no `currency`) | — |
+| `accounting_policies` `rca_policy` | cost limit cleared | 0 (v1 and v2 approved, `costThreshold` and `costCurrency` null or absent) | — |
+| `period_change_proposals` | IRR amounts removed | 10 (`before` only: 7 open, 3 accepted; `after` has none) | 15 proposals in all |
+
+- **In-review revisions that will need resubmission:** 3, all submitted 2026-11-15 (revision 1 of periods `840d8c42…`, `646a6475…`, `940b8f45…`); their submitted runs hold 14, 10 and 14 IRR line valuations.
+- **Pending `outbox` rows with `payload.subject = 'fx_rate'`:** 0 (Task 2.4a's no-op consumer has nothing queued on this database).
+
+## Phase 2 — exit (2.10, Part A)
+
+Task 2.10 of [the P2 plan](../superpowers/plans/2026-11-29-p2-usd-only.md), split by the controller (Docker off): **Part A** = the fix wave of the phase review, the checks that need no Docker (Step 1 without integration), the grep check (Step 2), merge preparation (Step 7) and the decisions entry. **Part B** (Docker + owner go) = integration, Steps 3–6.
+
+- **Date:** 2026-12-07. **Branch:** `fix/foundation-p2-usd` in `D:/HMI_Project_Usama/wt/proact-p2`; base of the exit `5e086a48`; fix wave `15f36fce`.
+- **Machine:** Jest and Vitest with `--maxWorkers=2` (owner: do not overburn the CPU); one run at a time.
+
+### Fix wave (`15f36fce`)
+
+Items 1–11 of the controller's list (`.superpowers/sdd/2026-11-29-p2-usd-only/p2-fix-wave.md`), no HTTP contract change:
+
+1. Ops loss breakdown (`loss-breakdown-cards.tsx`): with a USD total and a not-valued total, the value card shows both tables, the second headed "Not valued" (as Lost production). Test: `report-notes.test.tsx` asserts both tables and no IRR.
+2. `e2e/test-utils/finance-users.ts`: dead `plantOf` removed (`ensureFinanceUsers` is still used).
+3. FX wording in bad-actor help, finance refusal messages and three comments.
+4. No user-visible provisional exchange-rate badge or wording (`ValueFlags`, attributed values, approved impact, bad actors, cause report, portfolio, economic breakdown, help texts); `fxProvisional` stays on the wire (D-P2-2). `CURRENCY_UNMAPPED` reads "This value is not in USD" / "The value is not in USD, so it is not valued." Stored reasons `fx_rate_changed`, `fx_rate_missing`, `fx_rate_provisional`, `fx_average_not_representative` keep labels marked "(before USD only)" (D-P2-8). The dead `FINAL_RATE_EXISTS` / `PROVISIONAL_RATE_UNBOUNDED` messages are removed (no backend sends them). Tests flipped to assert absence.
+5. `docs/HANDOVER_SEED_AND_E2E.md`: FX part of "Valuation, FX and demand status", the F1 "FX rates" section and the USD→IRR seed line removed.
+6. FX comments in `train-catalog.ts`, `catalog-plants.ts`, `docs/HDPE_WORKFLOW_COVERAGE.md`.
+7. Notes below; e2e cases written (not run).
+8. Recorded in `plans/DECISIONS.md` (Phase 2 entry).
+9. `export-v2.dto.ts`, `report-export.dto.ts` descriptions say USD only; `openapi/v2.json` and `src/api/v2/schema.d.ts` regenerated (3 description lines each, no shape change).
+10. `rca-portfolio.service.ts`, `bad-actor-v2.service.ts`: default `REPORTING_CURRENCY`.
+11. Overlong comment lines rewrapped (`baseline-recalc-scope.ts`, `valuation-roles.ts`).
+
+### Notes carried into the exit (fix wave item 7)
+
+- **Queued export jobs across migration 2.6:** an `ops_report` export job queued before `UsdOnlyData` can print IRR-labelled cells under a USD cover (`export_jobs` is not rewritten). **Ruling: acceptable** — the label is honest and such jobs expire normally.
+- **Lost e2e coverage, replaced:** the revaluation-queued check (SME V7) and the `VERSION_OVERLAP` / supersede journey lived only in the deleted FX tests. `e2e/finance-valuation.spec.ts` now has a USD-only demand-status describe: approving on screen shows `revaluation-queued`; a later open-ended draft of the same product is refused with 409 `VERSION_OVERLAP` naming the first, and `supersede: true` closes the first at the draft's start (the response carries the queued revaluation). Written and typechecked, **not run** (Part B Step 5).
+- **J3 retry-safety** (`e2e/personas/reliability-rca-case.spec.ts`): the claimed total is asserted as the USD claim read from `GET /v2/rcas/{id}/outcome` before the attempt + 2,500 (a retry adds its actions to the same case). Not run.
+- **Owner list:** the production reference seed R040 / R050 and its manifest still insert `fx_rates` / IRR content → re-extract after the owner's go (TF-PREP-001). CLAUDE.md's "USD by default with a user option to switch to IRR" rule is superseded by owner decision 9 (owner edit of CLAUDE.md).
+
+### Step 1 — checks without Docker
+
+Backend (`server/pro-act-backend`):
+
+| # | Command | Result | Counts |
+|---|---|---|---|
+| P2-B1 | `npx eslint "{src,test,scripts}/**/*.ts"` | fail (already failing) | 452 problems: 298 errors, 154 warnings; the same 39 files with the same error count per file as the green start (B1) |
+| P2-B2 | `npx tsc --noEmit -p tsconfig.json` | pass | 0 errors |
+| P2-B3 | `npx jest src/domain/ --selectProjects unit --maxWorkers=2` | pass | 97 suites, 1356 tests |
+| P2-B4 | `npx jest src/v2/ --selectProjects unit --maxWorkers=2` | pass | 102 suites, 488 tests |
+| P2-B5 | `npx jest src/calendar/ src/close/ src/notifications/ src/periods/ --selectProjects unit --maxWorkers=2` | pass | 22 suites, 152 tests |
+| P2-B6 | `npx jest src/intake/ src/common/ src/rca-case/ src/exports/ src/auth/ src/integration/ --selectProjects unit --maxWorkers=2` | pass | 101 suites, 829 tests |
+| P2-B7 | `npx jest <every other src/ folder>/ --selectProjects unit --maxWorkers=2` (55 folders, trailing `/` so a folder never picks up its neighbours) | pass | 61 suites, 389 tests |
+| P2-B8 | `npx jest scripts/ --selectProjects unit --maxWorkers=2` | pass | 8 suites, 40 tests |
+| P2-B9 | `npx jest --selectProjects fixtures --maxWorkers=2` | pass | 34 suites, 468 tests |
+
+B3–B8 together: 391 unit suites, 3254 tests (green start 375 / 3176: Tasks 0.5a/0.5b and P2 added suites, P2 deleted `fx-rate-source.dto.spec.ts`). Fixtures 34 suites (green start 35: P2 deleted `valuation-provisional-fx.spec.ts`).
+
+Frontend (repo root, working directory `D:\HMI_Project_Usama\wt\proact-p2`):
+
+| # | Command | Result | Counts |
+|---|---|---|---|
+| P2-F1 | `npm run lint` | pass | 0 errors, 221 warnings (green start 222) |
+| P2-F2 | `npm run typecheck` | pass | 0 errors |
+| P2-F3 | `npx vitest run <folder>/ --maxWorkers=2`, one folder per run fail (green-start list only) | 782 files (5 failed), 5687 tests (17 failed) |
+
+| Folder | Files | Files failed | Tests | Tests failed | Result |
+|---|---|---|---|---|---|
+| `src/api` | 14 | 0 | 91 | 0 | pass |
+| `src/app` | 3 | 0 | 38 | 0 | pass |
+| `src/contexts` | 2 | 0 | 10 | 0 | pass |
+| `src/features/accounting-mode` | 1 | 0 | 4 | 0 | pass |
+| `src/features/admin` | 15 | 1 | 109 | 2 | **fail** (green-start list) |
+| `src/features/analysis-navigation` | 4 | 0 | 40 | 0 | pass |
+| `src/features/approvals` | 14 | 0 | 145 | 0 | pass |
+| `src/features/audit` | 7 | 0 | 45 | 0 | pass |
+| `src/features/auth` | 10 | 2 | 321 | 10 | **fail** (green-start list) |
+| `src/features/codes-admin` | 14 | 0 | 103 | 0 | pass |
+| `src/features/delegations` | 4 | 1 | 36 | 2 | **fail** (green-start list) |
+| `src/features/downtime-analysis` | 47 | 0 | 342 | 0 | pass |
+| `src/features/equipment-setup` | 7 | 0 | 50 | 0 | pass |
+| `src/features/event-hub-v1` | 1 | 0 | 1 | 0 | pass |
+| `src/features/event-hub` | 66 | 0 | 523 | 0 | pass |
+| `src/features/finance` | 8 | 0 | 46 | 0 | pass |
+| `src/features/integration-console` | 30 | 0 | 239 | 0 | pass |
+| `src/features/login` | 0 | 0 | 0 | 0 | no test file |
+| `src/features/master-data` | 62 | 0 | 415 | 0 | pass |
+| `src/features/measurement-uncertainty` | 7 | 0 | 50 | 0 | pass |
+| `src/features/month-close` | 21 | 0 | 196 | 0 | pass |
+| `src/features/notifications` | 2 | 0 | 10 | 0 | pass |
+| `src/features/ops-reports` | 16 | 0 | 62 | 0 | pass |
+| `src/features/permissions` | 1 | 0 | 4 | 0 | pass |
+| `src/features/pla-analytics` | 93 | 1 | 630 | 3 | **fail** (green-start list) |
+| `src/features/plan-dashboard` | 74 | 0 | 458 | 0 | pass |
+| `src/features/plans-profiles-calendars` | 39 | 0 | 258 | 0 | pass |
+| `src/features/plant-selector` | 3 | 0 | 11 | 0 | pass |
+| `src/features/policy-backdate` | 1 | 0 | 4 | 0 | pass |
+| `src/features/rca-knowledge` | 7 | 0 | 61 | 0 | pass |
+| `src/features/rca` | 83 | 0 | 642 | 0 | pass |
+| `src/features/settings` | 7 | 0 | 38 | 0 | pass |
+| `src/features/shell` | 12 | 0 | 70 | 0 | pass |
+| `src/features/tasks` | 7 | 0 | 57 | 0 | pass |
+| `src/features/users` | 8 | 0 | 55 | 0 | pass |
+| `src/features/ux-kit` | 75 | 0 | 449 | 0 | pass |
+| `src/features/v2-foundation` | 1 | 0 | 3 | 0 | pass |
+| `src/features/valuation-breakdown` | 1 | 0 | 8 | 0 | pass |
+| `src/lib` | 6 | 0 | 29 | 0 | pass |
+| `src/pages` | 1 | 0 | 2 | 0 | pass |
+| `src/realtime` | 2 | 0 | 10 | 0 | pass |
+| `src/services` | 2 | 0 | 10 | 0 | pass |
+| `src/styles` | 3 | 0 | 9 | 0 | pass |
+| `src/test` | 1 | 0 | 3 | 0 | pass |
+| **total (44 runs)** | 782 | 5 | 5687 | 17 | every failure is on the green-start list |
+
+**Failures (17), all on the green-start list (F4/F5):** `navigation-items.test.ts` 9 and `page-names.test.ts` 1 (fail every time), `page61-delegations.test.tsx` 2 (fail every time), `pla-analytics-model.test.ts` 3 (fail every time), `page62-admin-panel.test.tsx` 2 (super administrator: times out also alone; plant administrator: load-sensitive). **No failure beyond the green-start list; none caused by P2.**
+
+**Integration not run in Part A** (run in Part B-1, below): valuation, reconciliation, exports, rca, migrations groups, plus the files the task reports deferred (`usd-only-checks`, `usd-only-data`, `profiles-migration`, `valuation`, `rca-cases` at the default 300 s hook timeout after removing `SETUP_HOOK_MS`; `exports`, `rca-case-export`, `write-access-coverage`).
+
+### Step 2 — grep check
+
+`grep -rn "IRR\|fx-rates\|FxRate\|useDisplayCurrency" server/pro-act-backend/src src e2e --include=*.ts --include=*.tsx` → 201 lines in 73 files, all in the expected classes:
+
+- **Migrations** (6 files): `Valuation`, `ValuationPolicyV3`, `ProvisionalFxRates`, `LegacyRoleMirrorBackfill`, `UsdOnlyData`, `UsdOnlyCurrencyChecks`.
+- **Stored-history comments and readers** (25 lines in production code): comments saying a stored list or snapshot approved before USD only may hold IRR and is filtered (exports, PDF, RCA outcome / portfolio, reviewed valuation, reversal valuation, money format, approval changes panel, proposal values, `valuation.ts` type), and one refusal text of `valuation-policies.service.ts` ("an IRR-only body cannot be approved") describing a stored version.
+- **Tests:** legacy IRR fixtures fed to USD-only readers, absence assertions (no IRR, no FX tab, no `fx-rates` testid), the hygiene scans themselves, and the audit label of past `FxRates` records (`audit-record-links.test.ts`).
+- `src/api/v2/schema.d.ts` has no hit for these words. No `fx-rates` route, `FxRate` class or `useDisplayCurrency` remains outside migrations and tests.
+
+### Step 7 — merge preparation
+
+P1 has **not** merged into `fix/foundation` (tip `9b6a150a`, Task 1.7; 25 commits since the merge base `6734965f`). `git diff --stat $(git merge-base HEAD fix/foundation) fix/foundation`: 376 files changed, 20 321 insertions, 2 144 deletions. Files both sides changed (16):
+
+`docs/foundation/08_PHASE_LOG.md`, `e2e/test-utils/finance-world.ts`, `server/pro-act-backend/openapi/v2.json`, `server/pro-act-backend/scripts/marun-train/train-catalog.ts`, `server/pro-act-backend/src/exports/export-presentation.ts`, `src/v2/exports/export-v2.dto.ts`, `src/v2/openapi-v2.spec.ts`, `src/v2/rca/rca-actions-v2.dto.ts`, `src/v2/reports/loss-value-components.spec.ts`, `src/v2/reports/rca-portfolio-v2.dto.ts`, `src/v2/v2.module.ts`, `src/v2/valuation/valuation-v2.dto.ts`, `test/integration/bad-actor-report.int-spec.ts`, `test/integration/exports.int-spec.ts`, `src/api/v2/schema.d.ts`, `src/features/equipment-setup/setup-steps.ts`.
+
+The plan's merge list also names `route-guard-inventory.spec.ts`, `payload-contract.test.ts`, `invalidation.ts`, `bad-actor-page.tsx`, `server-role-sets.test.ts`: not yet changed on `fix/foundation` (P1 1.8a / 1.8b not landed) — re-run the intersection at merge time.
+
+- **Regeneration rule:** `openapi/v2.json` and `src/api/v2/schema.d.ts` are never hand-merged: take either side, then run `npm run openapi:v2:update` (backend) and `npm run api:types` (root) and commit both.
+- **`valuation-v2.dto.ts` rule:** P2's deletion of the FX classes wins; P1's instant decorators on every remaining class are kept. Today P1 changes only `ValuationPolicyCreateDto.effectiveFrom` (`@Matches(INSTANT…)` → `@IsInstant()`, `format: 'date-time'`, import of `INSTANT` / `INSTANT_MESSAGE` dropped): take P1's lines there; P2's file uses `INSTANT` nowhere else.
+- **Phase 8 list — shared helpers:** `test/support/dto-validation.ts` exists on `fix/foundation` (P1 1.2, `6960283d`), `src/test/source-scan.ts` does not (P1 1.8a). P1 has not merged here, so the local `rejectedFields` of `src/v2/usd-only-dto.spec.ts` and the local `offenders` of `src/features/ux-kit/format/usd-only-hygiene.test.ts` stay; switching them stays on the Phase 8 list.
+- **Owner:** CLAUDE.md's IRR display rule is superseded by owner decision 9 (owner edit).
+
+### Part B-1 — integration (2026-12-07)
+
+On `proact-test-postgres` (127.0.0.1:5434), database `proact_p2_test`, template harness `ebd25d42` (each file clones a migrated template), one file per command: `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p2_test npx jest test/integration/<file> --selectProjects integration --runInBand`. `SETUP_HOOK_MS` was removed from `usd-only-checks` first; it passes at the default 300 s hook timeout.
+
+**Result: 66 files, 386 tests; all pass.** Three files failed on the first run, all caused by P2 (expectations that predate USD only), fixed in `dba10a90` and re-run alone:
+
+- `valuation`: the export row expected `value_1` / `currency_1` / `value_2` / `currency_2`; since 2.7 (decision 11) the row has one `value_usd` column.
+- `approval-decided-read`: expected 27 approval workflows; 26 since 2.4a removed the FX rate workflow.
+- `approval-inbox`: the `ApprovalInboxIndexes` down/up round trip failed with `index "IDX_approval_inbox_fx_rates" does not exist` (`UsdOnlyData` dropped `fx_rates`, D-P2-10). The applied migration is not edited; the round trip now runs in a rolled-back transaction with an empty `fx_rates` stand-in carrying that index.
+
+No failure was already there before P2; no `TEST_DB_TEMPLATE=off` re-run was needed (each failure was a P2 contract change, confirmed by its error).
+
+| File | Result | Tests | Time |
+|---|---|---|---|
+| `usd-only-checks` | pass | 7 passed of 7 | 115s |
+| `usd-only-data` | pass | 5 passed of 5 | 48s |
+| `valuation-backdate` | pass | 5 passed of 5 | 27s |
+| `valuation-economic` | pass | 6 passed of 6 | 26s |
+| `valuation-rates` | pass | 4 passed of 4 | 27s |
+| `valuation-valued-zero` | pass | 3 passed of 3 | 59s |
+| `valuation` | fail → **pass** after fix | first run 1 failed, 8 passed, 9 total; re-run 9 passed | 97s; re-run 42s |
+| `reconciliation-approval` | pass | 9 passed of 9 | 47s |
+| `reconciliation-claims` | pass | 1 passed of 1 | 31s |
+| `reconciliation-draft-lines` | pass | 8 passed of 8 | 52s |
+| `reconciliation-exceptions` | pass | 10 passed of 10 | 35s |
+| `reconciliation-late-corrections` | pass | 6 passed of 6 | 63s |
+| `reconciliation-scope` | pass | 5 passed of 5 | 35s |
+| `reconciliation-sla-notifications` | pass | 5 passed of 5 | 28s |
+| `reconciliation-sla` | pass | 7 passed of 7 | 32s |
+| `declared-reconciliation` | pass | 9 passed of 9 | 41s |
+| `exports` | pass | 11 passed of 11 | 37s |
+| `exports-scope` | pass | 6 passed of 6 | 34s |
+| `ops-report-exports` | pass | 15 passed of 15 | 38s |
+| `production-events-export` | pass | 3 passed of 3 | 20s |
+| `rca-case-export` | pass | 6 passed of 6 | 22s |
+| `rca-action-owners` | pass | 5 passed of 5 | 22s |
+| `rca-action-tasks` | pass | 4 passed of 4 | 19s |
+| `rca-baseline-correction` | pass | 5 passed of 5 | 20s |
+| `rca-cases` | pass | 20 passed of 20 | 26s |
+| `rca-causes` | pass | 8 passed of 8 | 26s |
+| `rca-closure-inbox` | pass | 8 passed of 8 | 33s |
+| `rca-closure-independence` | pass | 4 passed of 4 | 25s |
+| `rca-d17-cost-trigger` | pass | 2 passed of 2 | 33s |
+| `rca-d17-triggers` | pass | 5 passed of 5 | 22s |
+| `rca-history` | pass | 3 passed of 3 | 21s |
+| `rca-investigation-depth` | pass | 4 passed of 4 | 23s |
+| `rca-knowledge-sharing` | pass | 3 passed of 3 | 15s |
+| `rca-knowledge` | pass | 15 passed of 15 | 18s |
+| `rca-policies` | pass | 6 passed of 6 | 21s |
+| `rca-portfolio` | pass | 5 passed of 5 | 27s |
+| `rca-recurrence-watch` | pass | 6 passed of 6 | 18s |
+| `rca-settings-codes` | pass | 1 passed of 1 | 9s |
+| `rca-standby-exposure` | pass | 2 passed of 2 | 9s |
+| `rca-state-exposure` | pass | 4 passed of 4 | 23s |
+| `rca-triggers` | pass | 6 passed of 6 | 45s |
+| `rca-workspace` | pass | 8 passed of 8 | 29s |
+| `money-redaction` | pass | 5 passed of 5 | 22s |
+| `bad-actor-report` | pass | 7 passed of 7 | 20s |
+| `plan-dashboard-reads` | pass | 6 passed of 6 | 19s |
+| `equipment-readiness` | pass | 10 passed of 10 | 18s |
+| `baseline-recalc` | pass | 2 passed of 2 | 21s |
+| `super-admin-approval` | pass | 7 passed of 7 | 23s |
+| `approval-changes` | pass | 5 passed of 5 | 18s |
+| `approval-decided-changes` | pass | 3 passed of 3 | 23s |
+| `approval-decided-read` | fail → **pass** after fix | first run 1 failed, 5 passed, 6 total; re-run 6 passed | 28s; re-run 35s |
+| `approval-decided-states` | pass | 6 passed of 6 | 26s |
+| `approval-inbox-titles` | pass | 3 passed of 3 | 22s |
+| `approval-inbox` | fail → **pass** after fix | first run 1 failed, 11 passed, 12 total; re-run 12 passed | 43s; re-run 39s |
+| `approval-role-scope` | pass | 18 passed of 18 | 53s |
+| `approval-rule-decisions` | pass | 3 passed of 3 | 36s |
+| `migrations` | pass | 6 passed of 6 | 58s |
+| `accounting-migration` | pass | 3 passed of 3 | 50s |
+| `calendar-migration` | pass | 2 passed of 2 | 47s |
+| `exports-migration` | pass | 2 passed of 2 | 44s |
+| `kpi-migration` | pass | 2 passed of 2 | 31s |
+| `periods-migration` | pass | 3 passed of 3 | 37s |
+| `plans-migration` | pass | 4 passed of 4 | 42s |
+| `profiles-migration` | pass | 3 passed of 3 | 33s |
+| `reconciliation-migration` | pass | 2 passed of 2 | 38s |
+| `valuation-migration` | pass | 2 passed of 2 | 34s |
+
+### Part B-2 — baseline (Steps 3–4, 2026-12-07)
+
+The owner decided: baseline only now. Steps 5 and 6 are not done yet (see the end of this section). The run followed the repeatable block in `BASELINE_RUNBOOK.md`. Nothing touched proact-postgres or the dev stack.
+
+**Run**
+- Build: `npm run build` at `027bd209` (branch `fix/foundation-p2-usd`). The server ran from `dist/src/main.js`, started from an empty `mktemp -d` folder (so no `.env` was read), on `PORT=4014` / `WORKER_PORT=4015`.
+- Database: `proact_baseline` on proact-test-postgres (127.0.0.1:5434).
+  - It did not exist before this run. I created it and restored it from `D:/HMI_Project_Usama/backups/proact-2026-11-29-baseline.dump` (read only, no new dump).
+  - Broker and PI connections were switched off (4 and 0 rows).
+- Migrations the boot applied: 2, `UsdOnlyData1794900000000` and `UsdOnlyCurrencyChecks1794900100000`.
+- Recalculation: from 2026-10-31T20:30Z to 2026-11-14T20:30Z, as admin@hdpe-train.mpc. The answer was `{"queued":14}`. The queue was empty at the second poll (about 30 s).
+- `$OUT`: `D:/HMI_Project_Usama/backups/baseline-runs/hdpe-2026-11-p2-20261207T092458Z.json`. It holds 5310 figures from 151 requests. The time facts sit next to it (`…-time-facts.txt`).
+  - At the coordinator's request, a copy is committed as `server/pro-act-backend/test/baseline/hdpe-2026-11-asis.p2.json`. It is a new file. The reference is not overwritten.
+- Reference: `test/baseline/hdpe-2026-11-asis.json`. It is committed on `fix/foundation` (`468ebb50`) and not on this branch, so I read it with `git show` into scratch, read only.
+- The server was stopped afterwards; ports 4014 and 4015 are free.
+
+**Job outcomes** (`actuals_jobs` created by this recalculation)
+
+| state | actuals_reused | calculation | count |
+| --- | --- | --- | --- |
+| completed | true | revision_locked | 9 |
+| completed | true | validated | 5 |
+
+**Engine versions** (runs created by this recalculation)
+
+| stage | engine_version | count |
+| --- | --- | --- |
+| calculation | 2.9.0+kpi.2.7.11+val.2.9.0 | 5 |
+
+- The counts match the 0.3b outcome: 14 jobs, actuals reused 14, `validated` 5 (draft, 10–14 Nov), `revision_locked` 9 (6 approved on 1–6 Nov, 3 in review on 7–9 Nov). No actuals engine changed in P2, so the actuals reuse is correct.
+- The valuation engine changed in P2. The new calculation runs carry `val.2.9.0`, not the baseline's `val.2.8.1`, so the draft days were recomputed by the new engine. There is no missed version bump.
+
+**Compare** (`compare-baseline.ts <reference> $OUT`): `20 differences`, exit 1. Every difference is a `period-change-proposals/Extruder1/<day>/Day` key on the approved days 1–6 Nov. There is no difference in any report figure: loss statement, loss tree, downtime, OEE, or reconciliation trend.
+
+| Day | Keys | Explanation |
+| --- | --- | --- |
+| 1, 2, 4, 6 Nov (proposal open in the dump) | `before`, `after`, `trigger` | The bumped `RUN_ENGINE_VERSION` (val 2.8.1 → 2.9.0) changes the input hash, so the recalculation refreshes the open proposal (decision 3, `workflow-revision-hooks.ts`). `trigger` changes from `event_change` to `recalculation`. `after` differs from the reference only in `inputHash`: same ledgers and slices, no coding changes, no issues. `before` differs only in `values.amounts`: the IRR entry is gone (D-P2-4), while the USD entry is unchanged (1 Nov 2385, 2 Nov 5100, 4 Nov 4260, 6 Nov 9149.99994, all `valued`), and so are the view (`contribution_margin`) and the policy version. |
+| 3, 5 Nov (no proposal in the dump) | `before`, `after`, `state`, `trigger` (all absent → present) | The same hash change opens a new proposal (`state` open, `trigger` recalculation). `after` ledgers and slices equal `before`, with no coding changes and no issues. `before` USD is 4725 (3 Nov) and 4620 (5 Nov), equal to each approved revision's `approved_valuation_totals` contribution margin. There is no non-USD amount. |
+
+- The approved figures stay as they are: all six days remain approved revision 1, and `approved_valuation_totals` is unchanged (see USD values below).
+- In review (7–9 Nov): no new run, as expected. All three were already stale in the dump. The stale reason on 9 Nov was re-stamped `manual_recalculate`, and 7 and 8 Nov keep `loss_event_changed`. The export does not include stale reasons, so this is not a compare difference.
+- Draft (10–14 Nov): recomputed by `val.2.9.0`. All report figures and USD totals are identical to the reference.
+
+**USD values** (`scripts/foundation/usd-values.sql`, read-only session, `default_transaction_read_only=on`)
+- Before: run on the restored dump before the branch booted → `docs/foundation/usd-values-before.txt`.
+- After: run after the recalculation → `docs/foundation/usd-values-after.txt`.
+- `diff`: **identical**.
+  - 137 `run` rows: current run of every revision; 104 approved, 12 in review, 21 draft.
+  - 70 `approved` rows.
+  - All rows are for HDPE-TRAIN.
+- Read revision by revision: there is no difference in any row, including the 5 draft revisions whose `current_run_id` now points at the new `val.2.9.0` runs. No USD figure changed, so no fix was needed.
+
+**Result:** every difference maps to P2. IRR amounts disappear (D-P2-4), and a valuation engine bump refreshes or opens proposals on approved days, with USD before = approved USD and no quantity change. USD values unchanged.
+
+### Steps 5–6 — not done (owner decision 2026-12-07: baseline only now)
+
+- **Step 5** e2e (`finance-valuation`, `manager-4-finance-flags`, `masterdata-4-finance-refusals`, `reliability-rca-case`): not run.
+- **Step 6** role check on screen and dev-stack rebuild: not done. The dev stack was untouched.
+
+## P3 start (Task 3.0, lane C)
+
+- **Date:** 2026-11-29, runs 19:05–21:14 UTC. **Commit:** `6734965f` (0.5b), branch `fix/foundation-p3-mqtt`, worktree `D:/HMI_Project_Usama/wt/proact-p3`. No source change in the worktree; `node_modules` (root and backend) are junctions to the main checkout's.
+- **Phase 0 present (Step 2):** `RAW_RETENTION_DAYS|MQTT_MAX_PAST_DAYS|MQTT_SESSION_EXPIRY_SECONDS` in `src/config/schema/*.ts`: 3 (`mqtt.config.ts` 2, `retention.config.ts` 1). `resetAppConfigForTests` in `src/config/app-config.ts`: 1. `npx jest src/config --selectProjects unit`: pass, 4 suites, 25 tests.
+- **Database:** `proact-test-postgres` (127.0.0.1:5434), database `proact_p3_test`. The container is shared with the P2 lane (`proact_p2_test`, `proact_baseline`); its CPU read 47–180 % during the runs. `testdb:up` was not run; `proact-postgres` was not used.
+- **Integration command** (from `server/pro-act-backend`): `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p3_test npx jest <files> --selectProjects integration --runInBand`. Chunks 01–07 ran the same jest through `npm run test:int:ci -- <files>` with the same five variables exported.
+- **No MQTT broker:** nothing listened on `localhost:1884` (anonymous), `1885` (password) or `8885` (TLS); the Compose `mqtt` service (`proact-mqtt-1`) is exited.
+
+### Unit and Vitest
+
+| # | Command | Result | Counts |
+|---|---|---|---|
+| P3-U1 | `npx jest src/intake src/integration --selectProjects unit` | pass | 40 suites, 482 tests |
+| P3-U2 | `npx jest src/signals src/periods src/domain/actuals --selectProjects unit` | pass | 25 suites, 182 tests |
+| P3-V1 | `npx vitest run src/features/integration-console` (working directory `D:\HMI_Project_Usama\wt\proact-p3`) | pass after a load re-run | 30 files, 239 tests; 1 failed in the folder run and passed when its file ran alone (7 of 7) |
+
+P3-V1 load-sensitive test (not counted): `src/features/integration-console/page56-connection.test.tsx > page 56 — one connection > tabs: five links in work order, no Production loss events tab; the old tab opens Subscription` (5245 ms in the folder run).
+
+### Integration
+
+The specs that the P3 plan names in a Step 2 or Step 4 and that exist today (`mqtt-*`, `intake-*`, `connections-feed`, `pi-*`, `migrations`, `declared-*`, `data-retention`, `actuals*`, `source-authority-maker-checker`, `api-contract`: 31 files), plus the 8 other files on the Task 3.2 flag list (`grep -ln "pi_web_api\|external-production-reports\|attribute-mappings\|kind: 'feeds'\|_json'" test/integration`; chunks 10–11). Files the plan creates later (`mqtt-gateway-*`, `legacy-intake-off`, `mqtt-feed-monitor`, `raw-retention`, `actuals-sample-horizon`) do not exist yet.
+
+| # | Files (`test/integration/`) | Result | Suites | Tests | Time |
+|---|---|---|---|---|---|
+| 01 | migrations api-contract source-authority-maker-checker | **fail** (hook timeout) | 3 (1 failed) | 19 (4 failed) | 789s |
+| 02 | intake-api intake-core intake-jobs intake-pi-pipeline | pass | 4 (0 failed) | 26 (0 failed) | 730s |
+| 03 | intake-replay connections-feed data-retention | pass | 3 (0 failed) | 11 (0 failed) | 292s |
+| 04 | declared-accounting declared-reconciliation actuals-role-scope actuals-running-split | pass | 4 (0 failed) | 31 (0 failed) | 973s |
+| 05 | mqtt-adapter mqtt-adapter-auth mqtt-feeds mqtt-persist-before-ack-spike | **fail** (no broker) | 4 (3 failed) | 34 (14 failed) | 325s |
+| 06 | mqtt-state-signal mqtt-subscriber-burst mqtt-subscriber-e2e mqtt-subscriber-lifecycle | **fail** (no broker) | 4 (3 failed) | 15 (13 failed) | 476s |
+| 07 | mqtt-subscriber-recovery mqtt-subscriber-redelivery pi-certified-connection | **fail** (no broker) | 3 (2 failed) | 11 (6 failed) | 259s |
+| 08 | pi-certified-deletes pi-certified-frames pi-certified-paging pi-real-shape | pass | 4 (0 failed) | 15 (0 failed) | 494s |
+| 09 | pi-signal-updates pi-signals | pass | 2 (0 failed) | 11 (0 failed) | 343s |
+| 10 | external-report-source-figures integration-console periods-adjustments periods-scope | pass | 4 (0 failed) | 34 (0 failed) | 991s |
+| 11 | restatement-source-status security-limits signals-crosswalk typed-attribute-mapping | **fail** (hook timeout) | 4 (1 failed) | 13 (1 failed) | 1121s |
+| 12 | source-authority-maker-checker (alone, re-run of 01) | pass | 1 (0 failed) | 4 (0 failed) | 204s |
+| 13 | signals-crosswalk (alone, re-run of 11) | **fail** (hook timeout) | 1 (1 failed) | 1 (1 failed) | 322s |
+
+Chunk 08 started twice before the run shown: the first attempt was stopped by hand, and the second overlapped a stray chunk-09 run on `proact_p3_test` for about two minutes. Both were discarded; 08 to 13 then ran one at a time.
+
+### P3 start: failures not in the green-start list
+
+**No code regression found.** Every failure is an environment failure (no broker, with its teardown follow-on in `support/mqtt-subscriber-world.ts`, see below) or a `beforeAll` timeout at 300 s; one of the timeouts (`signals-crosswalk`) also failed alone and stays unclassified.
+
+**Hook timeouts.** `beforeAll` (schema reset + all migrations) ran out at 300 s while the P2 lane was migrating on the same container:
+
+| File | Test | First error line | Alone |
+|---|---|---|---|
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › a draft is not in force; only production accounting other than the author approves it | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › a rejection records the reason and keeps the version in force | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › the next approved version of the unit ends the one before it | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `source-authority-maker-checker.int-spec.ts` | source authority maker-checker (owner, 15 Oct 2026) › a plant-wide draft is listed with the unit and approved by plant-wide production accounting | thrown: "Exceeded timeout of 300000 ms for a hook. | pass (chunk 12, 4 of 4) |
+| `signals-crosswalk.int-spec.ts` | SignalsAndSamples crosswalk from historian_tags › seeds exactly the tag bound to one unit, as an unconfigured signal | thrown: "Exceeded timeout of 300000 ms for a hook. | **fail** again, same first error line (chunk 13): unclassified (not in green-start run) |
+
+`signals-crosswalk` (on the Task 3.2 flag list): its `beforeAll` applies all 155 migrations, undoes them back to `SignalsAndSamples1792102400000` (the 10th) and applies them again, about three times the migration work of an ordinary file (about 2.7 min per pass at green start), so it may time out on this machine whatever the code. Task 3.2 re-runs it on an idle container, or on `6734965f` beside its change, before counting it.
+
+**No broker (environment; unclassified, not in green-start run).** 31 tests in 7 files (4 + 8 + 6 + 5 + 2 + 3 + 3), plus 7 suite-level failures in 6 of those files (rows "(suite)"); the two `mqtt-adapter` broker tests are already on the green-start list and failed the same way. Every test-level failure refuses at connect (`ECONNREFUSED` on 1884, 1885 or 8885, or the adapter's `Broker unreachable: …`). The suite-level failures are not all connect refusals: the two in `mqtt-persist-before-ack-spike` are (`AggregateError`), but the five in `mqtt-subscriber-e2e`, `-lifecycle`, `-burst`, `-redelivery` and `-recovery` are a null dereference in teardown: `MqttSubscriberWorld.stop` (`support/mqtt-subscriber-world.ts:103:26`) calls `this.publisher.endAsync()` on a publisher that never connected and throws before `this.app?.close()` and `this.harness.stop()`, so that file's Nest app and harness stay running for the rest of the `--runInBand` chunk. Re-running them on the green-start commit cannot classify them without a broker either; the broker re-run is in "P3 start — with broker" below.
+
+| File | Test | First error line |
+|---|---|---|
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 5) › redelivers exactly the messages whose callback never ran | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 5) › caveat: a callback held longer than 1.5 x keepalive makes the client drop the connection | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 4) › redelivers exactly the messages whose callback never ran | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | [SPIKE MQ04] mqtt.js handleMessage delays PUBACK (protocolVersion 4) › caveat: a callback held longer than 1.5 x keepalive makes the client drop the connection | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | (suite) ● Test suite failed to run (1 of 2) | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-persist-before-ack-spike.int-spec.ts` | (suite) ● Test suite failed to run (2 of 2) | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › connects with the right password | expect(received).toBe(expected) // Object.is equality — Expected: true; Received: false |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › reports a wrong password as FAILED with the broker reason, non-retryable (MQTT protocol 5) | expect(received).toMatch(expected) — Received string: "Broker unreachable: AggregateError" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › reports a wrong password as FAILED with the broker reason, non-retryable (MQTT protocol 4) | expect(received).toMatch(expected) — Received string: "Broker unreachable: AggregateError" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › the read-only subscriber user may subscribe but not publish (ACL) | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1885 — connect ECONNREFUSED 127.0.0.1:1885 |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › connects with the CA (tls.mode caPem) | expect(received).toBe(expected) // Object.is equality — Expected: true; Received: false |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › fails without the CA (tls.mode system) and points at the SAN / servername / CA settings | expect(received).toMatch(expected) — Received string: "Broker unreachable: AggregateError" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › fails with the CA when tls.servername is not in the SAN (IP broker URL: for a DNS host mqtt.js verifies the host itself) | expect(received).toContain(expected) // indexOf — Received string: "Broker unreachable: Error: connect ECONNREFUSED 127.0.0.1:8885" |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › connects without verification in tls.mode insecure (dev only) | expect(received).toBe(expected) // Object.is equality — Expected: true; Received: false |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › creates one running subscribe job per active connection, never due, and connects with the derived client id | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › open event → created; end_ts revision → closed; delete → retracted (one event, source MQTT) | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › parks an unplaceable element as unknown_template and an unresolved reason as a linked unknown_code | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › stores a measurement for a registered signal and quarantines unknown_signal otherwise | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › availability ONLINE / OFFLINE updates the source health and publishes SourceHealthChanged, never a stop | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | MQTT subscriber host end to end (plan 1.8 step 3) › GET /v2/ingestion-jobs/:id exposes the live health; the job commands work on subscribe jobs | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-e2e.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (g) the pull runner never claims a subscribe job, even when it looks due | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (e) a later overlapping connection of the tenant is parked as a duplicate-feed loser; deactivating it retires the subscription | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (f) pause keeps the session (the broker queues), resume drains it, stop drops the session | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › (f) drain unsubscribes, finishes the message in flight and stops the job (audited drained) | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3) › a configuration change restarts the client at the new version with the new filters | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-lifecycle.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) |
+| `mqtt-subscriber-burst.int-spec.ts` | MQTT subscriber: a burst-delivered lifecycle materialises every revision (INT-04c) › open → close → attribute update → delete in one burst: one event, four revisions, retracted | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-burst.int-spec.ts` | MQTT subscriber: a burst-delivered lifecycle materialises every revision (INT-04c) › open → close in one burst: one closed event with two revisions | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-burst.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) |
+| `mqtt-subscriber-redelivery.int-spec.ts` | MQTT subscriber: durable-before-ack, redelivery and poison messages (plan 1.8 step 3) › (b) a persist failure is not acknowledged: the client disconnects, reconnects and the broker redelivers dup=1; accepted once | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-redelivery.int-spec.ts` | MQTT subscriber: durable-before-ack, redelivery and poison messages (plan 1.8 step 3) › (c) a retained re-send is a duplicate and a late older revision is stale: one event, end time kept | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-redelivery.int-spec.ts` | MQTT subscriber: durable-before-ack, redelivery and poison messages (plan 1.8 step 3) › (d) poison messages are quarantined with the decode code and acknowledged; the next message still flows | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-redelivery.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › a wrong password fails the job at config version 1 and later sweeps leave it failed | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › correcting the secret (config version 2) restarts the job: running and connected, audited config_changed | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › a job that fails again at the current version stays failed until an operator starts it | AggregateError: — Errors contained in AggregateError: — connect ECONNREFUSED ::1:1884 — connect ECONNREFUSED 127.0.0.1:1884 |
+| `mqtt-subscriber-recovery.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) |
+
+`mqtt-subscriber-e2e` and `mqtt-subscriber-redelivery` are Step 4 checks of Tasks 3.7 and 3.5: those steps need the Compose broker (`proact-mqtt-1`, ports 1884/1885/8885) running first, or they cannot show green.
+
+Of the four green-start integration failures only the two `mqtt-adapter` tests are in these files; both failed again, same cause (no broker).
+
+## P3 start — with broker (Task 3.1, first step)
+
+- **Date:** 2026-11-30, runs 21:21–21:49 UTC, on the source of `6f1cfb9f` (Task 3.0; the Task 3.1 change was not yet applied). Branch `fix/foundation-p3-mqtt`, worktree `D:/HMI_Project_Usama/wt/proact-p3`.
+- **Broker:** the throwaway `proact-mqtt-test` container with the repository's `docker/mosquitto` configuration and no persistence volume, on the Compose ports `1884` (anonymous), `1885` (password), `8885` (TLS) and `8884` (websocket). The dev broker `proact-mqtt-1` was not started or used.
+- **Database and command:** as in "P3 start" (`proact_p3_test` on proact-test-postgres 127.0.0.1:5434, `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p3_test npx jest <files> --selectProjects integration --runInBand`). The seven broker-dependent files of the "no broker" table plus `mqtt-adapter`, at most three files per chunk, so a Nest app left running by the `MqttSubscriberWorld.stop` teardown bug cannot reach more than its own chunk. proact-test-postgres CPU read about 245 % during B2 (other lanes).
+
+| # | Files (`test/integration/`) | Result | Suites | Tests | Time |
+|---|---|---|---|---|---|
+| B1 | mqtt-persist-before-ack-spike mqtt-adapter-auth mqtt-adapter | **fail** (hook timeout) | 3 (1 failed) | 29 (8 failed) | 593s |
+| B2 | mqtt-subscriber-e2e mqtt-subscriber-lifecycle mqtt-subscriber-burst | pass | 3 (0 failed) | 13 (0 failed) | 548s |
+| B3 | mqtt-subscriber-redelivery mqtt-subscriber-recovery | **fail** (out of shared memory) | 2 (1 failed) | 6 (3 failed) | 177s |
+| B4 | mqtt-adapter-auth (alone, re-run of B1) | pass | 1 (0 failed) | 8 (0 failed) | 156s |
+| B5 | mqtt-subscriber-recovery (alone, re-run of B3) | pass | 1 (0 failed) | 3 (0 failed) | 168s |
+
+Per file with the broker: `mqtt-persist-before-ack-spike` 4 of 4, `mqtt-adapter` 17 of 17 (with the two green-start broker tests), `mqtt-subscriber-e2e` 6 of 6, `mqtt-subscriber-lifecycle` 5 of 5, `mqtt-subscriber-burst` 2 of 2, `mqtt-subscriber-redelivery` 3 of 3, `mqtt-adapter-auth` 8 of 8 alone, `mqtt-subscriber-recovery` 3 of 3 alone.
+
+**Result:** once a broker listens, all 31 tests of the "no broker" table and the two green-start `mqtt-adapter` broker tests pass, and its 7 suite-level failures do not recur (apart from the B3 load case below): they were environment failures, none is a code failure. The two chunk failures are load failures in `beforeAll` (schema reset or migrations while other lanes used the container) and pass alone, so they are not counted:
+
+| File | Test | First error line | Alone |
+|---|---|---|---|
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › connects with the right password | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › reports a wrong password as FAILED with the broker reason, non-retryable (MQTT protocol 5) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › reports a wrong password as FAILED with the broker reason, non-retryable (MQTT protocol 4) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › password listener › the read-only subscriber user may subscribe but not publish (ACL) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › connects with the CA (tls.mode caPem) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › fails without the CA (tls.mode system) and points at the SAN / servername / CA settings | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › fails with the CA when tls.servername is not in the SAN (IP broker URL: for a DNS host mqtt.js verifies the host itself) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-adapter-auth.int-spec.ts` | MQTT adapter test() on the authenticated Compose listeners (plan 1.8 step 4) › TLS listener › connects without verification in tls.mode insecure (dev only) | thrown: "Exceeded timeout of 300000 ms for a hook. (second entry: QueryFailedError: relation "integration_connections" does not exist) | pass (B4, 8 of 8) |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › a wrong password fails the job at config version 1 and later sweeps leave it failed | QueryFailedError: out of shared memory — at IntegrationHarness.resetSchema (harness.ts:123:5) | pass (B5, 3 of 3) |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › correcting the secret (config version 2) restarts the job: running and connected, audited config_changed | QueryFailedError: out of shared memory — at IntegrationHarness.resetSchema (harness.ts:123:5) | pass (B5, 3 of 3) |
+| `mqtt-subscriber-recovery.int-spec.ts` | MQTT subscriber: a failed subscription recovers after the connection is corrected (INT-03d) › a job that fails again at the current version stays failed until an operator starts it | QueryFailedError: out of shared memory — at IntegrationHarness.resetSchema (harness.ts:123:5) | pass (B5, 3 of 3) |
+| `mqtt-subscriber-recovery.int-spec.ts` | (suite) ● Test suite failed to run | TypeError: Cannot read properties of undefined (reading 'endAsync') — at MqttSubscriberWorld.stop (support/mqtt-subscriber-world.ts:103:26) | pass (B5) |
+
+The B3 suite row shows the teardown bug once more: when `beforeAll` fails before the publisher connects, `MqttSubscriberWorld.stop` throws on `this.publisher.endAsync()` and never reaches `this.app?.close()` / `this.harness.stop()`. It was not fixed in Task 3.1 (no Step 4 run was blocked by it); it only shows after an earlier `beforeAll` failure.
+
+**Start state for Task 3.1:** with the broker running, every broker-dependent file is green; the remaining unclassified start failure is `signals-crosswalk` (hook timeout, "P3 start").
+
+## e2e to update in 3.11 (P3, from Task 3.2)
+
+Task 3.2 switches PI Web API, external reports, attribute mappings and the five legacy MQTT profile kinds off by default (`LEGACY_INTAKE_ENABLED=false`). With the default, the console hides the PI source type and the "Source mappings" tab, `external-production-reports*` / `attribute-mappings*` / `field-catalog` answer 404 `LEGACY_INTAKE_OFF`, saving a legacy MQTT profile is 422 `INVALID_ENDPOINT_CONFIG` (problem `PROFILE_KIND_SWITCHED_OFF`), and the subscriber host parks every stored legacy-kind connection (`legacy_profile_switched_off`, "Parked: legacy profile switched off"). The e2e specs below were not run or edited in 3.2 (owner-gated); each needs the change named, or a stack started with `LEGACY_INTAKE_ENABLED=true` until Phase 8 deletes the path.
+
+| File:line | Why it fails with the flag off | Change needed |
+|---|---|---|
+| `e2e/integration-console-ux06.spec.ts:78` | clicks `source-type-pi_web_api`, which is not rendered; the whole UX06 journey (configure, diagnose, discover, map, jobs, quarantine, replay) is a PI journey | run on a flag-on stack, or rewrite as the gateway journey after 3.10 (PI is deleted in P8) |
+| `e2e/personas/integration-02-pi-ux06.spec.ts:57` | same PI wizard click (`source-type-pi_web_api`) | as above |
+| `e2e/personas/integration-02-pi-ux06.spec.ts:188` | opens `?tab=mappings` to find the rule bound during the PI journey; the journey cannot run, and the tab link is hidden (the deep link still opens it) | goes with the PI journey above |
+| `e2e/personas/integration-01-access.spec.ts:32` | expects the "Source mappings" tab link to be visible; it is hidden | expect only Connections and Quarantine (flag off), or run flag-on |
+| `e2e/personas/integration-01-access.spec.ts:84-95` | the wizard saves an MQTT connection with a legacy profile (the default kind / contract template) → 422 `PROFILE_KIND_SWITCHED_OFF`, so `connection-detail` never shows | save a `gateway` profile with the 3.10 wizard |
+| `e2e/personas/integration-06-mappings-reports.spec.ts:74` | clicks `tab-mappings`, which is hidden | open `/connectivity?tab=mappings` directly or run flag-on |
+| `e2e/personas/integration-06-mappings-reports.spec.ts:99,103` | `POST` / `GET /v2/attribute-mappings` → 404 `LEGACY_INTAKE_OFF` | flag-on, or assert 404 `LEGACY_INTAKE_OFF` |
+| `e2e/personas/integration-06-mappings-reports.spec.ts:148,152` | `POST` / `GET /v2/external-production-reports` → 404 `LEGACY_INTAKE_OFF` (INT-10, and the CSV import after it) | flag-on, or assert 404 `LEGACY_INTAKE_OFF` |
+| `e2e/mqtt-console.spec.ts:94` (save at :111) | selects `interval_event_json` → save is 422; the `connected` checks at :126 and :138 then have no connection | gateway profile (3.10 wizard) |
+| `e2e/personas/integration-03-mqtt-wizard.spec.ts:31` (save at :44) | `createMqtt` selects `interval_event_json` → 422; :97 expects `connected`; INT-03b (:116) and INT-03c (:142) also start with `createMqtt`, so their edit-and-save steps (:128, :158) never run | gateway profile (3.10 wizard) |
+| `e2e/personas/integration-04-mqtt-subscription.spec.ts:153-154` | `payloadProfilePatch` on the legacy kind is 422, but with `PROFILE_KIND_SWITCHED_OFF` instead of the value-map problem ("running or stopped") the spec reads | patch a gateway connection, or run flag-on |
+| `e2e/personas/integration-04-mqtt-subscription.spec.ts:159` | the stale-`If-Match` check itself still answers 412 (the revision check runs before validation), but the connection the spec works on is the legacy-kind one integration-03 creates, so the spec cannot reach it; :37, :82, :97 and :165 expect `connected` and :123 expects `data-kind interval_event_json` | follow the integration-03 change (gateway connection) |
+| `e2e/personas/integration-05-quarantine.spec.ts:47` | expects the persona connection (integration-03's legacy kind) `connected`; it cannot be created, and a stored one is parked | follow the integration-03 change |
+| `e2e/personas/manager-5-users-mqtt.spec.ts:118` | expects the demo MQTT connection (a legacy kind) `connected` after resume; it is parked (`data-status parked`) | expect parked with the flag off, or use a gateway connection |
+| `e2e/downtime-mqtt-journey.spec.ts:213-227` | HDPE-TRAIN's downtime connection is a legacy `feeds` profile: the host parks it, so the page reads "Parked: legacy profile switched off" instead of "Connected" (:227); :217 and :223 read the job and its topics | move the HDPE connection to the gateway profile (3.10 / 3.11), then expect Connected on it |
+
+Checked and expected to stay green (verify in the 3.11 run):
+
+- `e2e/personas/engineer-refusals.spec.ts:57`: the engineer's `POST /v2/connections` with `pi_web_api` is refused 403 `FORBIDDEN_ROLE` by the role guard, which runs before the source-type check.
+- `e2e/personas/integration-01-access.spec.ts:62-72`: the engineer's legacy-kind create is refused 403 `FORBIDDEN_ROLE` by the role guard, before validation.
+- `e2e/hdpe-route-surface.spec.ts:30`: only allowlists `attribute-mappings/preview` as a read-only POST; no static route calls a guarded endpoint (the attribute-mapping editor sits on a PI connection's discovery tab, not on a static route).
+
+
+## P3 exit — Part A (Task 3.11)
+
+- **Date:** 2026-12-07. **Branch:** `fix/foundation-p3-mqtt`, worktree `D:/HMI_Project_Usama/wt/proact-p3`, from `3868f1c9`. **Fix-wave commits:** `08d3574b` (ingestion and gateway health, contract change), `7dd7a0a5` (actuals), `11f3d779` (connectivity, contract text change), `14607dc5` (e2e for the gateway tabs), `b4ca5687` (lint fix in a new spec), `5e3fa52e` (Vitest hygiene fix).
+- **Scope of Part A:** the P3 fix wave items 1–23 and the checks below, without Docker. Integration, Playwright, the baseline compare and the role checks were not run (Part B).
+- **Engine:** `ACTUALS_ENGINE_VERSION` 2.4.5 → 2.4.6 (items 13–16, one bump).
+- **New migrations (each with `down`):** `1795000800000-AttributeMappingEventType`, `1795000900000-OpenQuarantineAndAlertIndexes`, `1795001000000-SignalSummaryLagAndLabel`, `1795001100000-PointIssueResolvedAt`. `1795000600000-RawObservationsDailyPartitions` was edited in place (item 9: indexes before the partition drops). It is new in this branch and has been applied nowhere. No migration that exists on `fix/foundation` was edited.
+- **Contract changes:**
+  - `08d3574b`:
+    - attribute mapping versions take `eventType`;
+    - gateway health returns `alertsNextCursor`;
+    - new route `GET /v2/connections/:id/gateway-health/alerts`.
+  - `11f3d779`: the text of the `POST /v2/signals` description changed.
+  - Both commits regenerated `openapi/v2.json` and `src/api/v2/schema.d.ts`.
+  - The MQTT payload contract (`contracts/mqtt/1.0`, the in-code schemas, doc 06) is unchanged.
+
+### Part A checks
+
+| # | Command | Result | Counts | Against the green start |
+|---|---|---|---|---|
+| X1 | `npx eslint "{src,test,scripts}/**/*.ts"` (backend) | **fail** (already failing) | 452 problems: 298 errors, 154 warnings | same 298 errors in the same 39 files as B1 (one new error in `gateway-point-binding.spec.ts` was fixed in `b4ca5687`); 2 fewer warnings |
+| X2 | `npx tsc --noEmit -p tsconfig.json` (backend) | pass | 0 errors | — |
+| X3 | `npx jest src/domain --selectProjects unit --maxWorkers=2` | pass | 94 suites, 1351 tests | — |
+| X4 | `npx jest src/v2 --selectProjects unit --maxWorkers=2` | pass | 104 suites, 485 tests | — |
+| X5 | `npx jest src/calendar src/close src/notifications src/periods src/accounting --selectProjects unit --maxWorkers=2` | pass | 26 suites, 176 tests | — |
+| X6 | `npx jest src/intake src/integration src/signals --selectProjects unit --maxWorkers=2` | pass | 77 suites, 925 tests | — |
+| X7 | `npx jest src/common src/rca-case src/exports src/auth src/config src/database --selectProjects unit --maxWorkers=2` | pass | 67 suites, 386 tests | — |
+| X8 | `npx jest <every other src folder> src/app.module src/main src/worker src/realtime.gateway --selectProjects unit --maxWorkers=2` | pass | 66 suites, 446 tests | — |
+| X9 | `npx jest scripts --selectProjects unit --maxWorkers=2` | pass | 7 suites, 39 tests | — |
+| X10 | `npx jest --selectProjects fixtures --maxWorkers=2` | pass | 35 suites, 475 tests | B10 475 |
+| X11 | `npm run lint` (root) | pass | 0 errors, 216 warnings | F1: 222 warnings |
+| X12 | `npm run typecheck` (root: app, node, e2e) | pass | 0 errors | — |
+| X13 | `npx vitest run src/features/<folder> --maxWorkers=2`, one folder per run (36 folders, working directory `D:\HMI_Project_Usama\wt\proact-p3`) | **fail** (already failing) | 757 files (5 failed), 5532 tests (16 failed); after the rename fix (`5e3fa52e`) 4 files, 15 tests fail | all 15 remaining failures are on the green-start list (F4/F5); see below |
+| X14 | `npx vitest run src/api --maxWorkers=2` | pass | 14 files, 91 tests | — |
+| X15 | `npx vitest run src/lib --maxWorkers=2` | pass | 6 files, 29 tests | F3 (with src/api): 20 files, 120 tests |
+| X16 | `npx vitest run src/test --maxWorkers=2` | pass | 1 file, 3 tests | — |
+
+**About the X3–X9 groups.** The groups together cover all 426 unit suites (`npx jest --selectProjects unit --listTests`). Jest reads each path as a pattern, so `src/rca` in X8 also matches `src/rca-case`, and a few suites ran twice. That is why the groups add up to 441 suites.
+
+**Vitest failures (X13).**
+
+Caused by P3 and fixed:
+- `integration-console-hygiene.test.ts > no deleted MQTT profile module is imported` failed because item 21 restored `coverageSummaryText` as `mqtt/model/coverage-text.ts`, a file name on the 3.10 deleted-module list.
+- The file was renamed `mqtt/model/state-coverage-summary.ts` (`5e3fa52e`).
+- Re-run of `src/features/integration-console`: 30 files, 213 tests, pass. That is 239 at the green start; 3.10 deleted the profile-editor tests.
+
+Already failing (verbatim on the green-start list; not changed by P3):
+
+| Folder | Failing tests |
+|---|---|
+| `auth` | `navigation-items.test.ts`: 9 tests (every item is still listed, in section order; the seven "a legacy … user in its home plant sees the same menu as before"; every item has its own icon). `page-names.test.ts`: the h1 of /equipment-setup is its menu name. |
+| `delegations` | `page61-delegations.test.tsx`: phone rows …; revoke: a reason is required … |
+| `pla-analytics` | `pla-analytics-model.test.ts`: falls back to the last 7 days …; U2c: a rolling window key …; the dashboard window rolls with the clock … |
+
+The green start's load-sensitive and time-out failures did not recur:
+- `admin`, `downtime-analysis`, `plan-dashboard`, `rca` and `shell` all passed;
+- `pla-analytics` failed only its 3 assertion tests.
+
+**Folder filter.** The folder filter had no trailing `/`, so:
+- `rca` also ran `rca-knowledge` (90 files);
+- `event-hub` also ran `event-hub-v1` (68 files);
+- `src/features/login` has no test file.
+
+Those files are counted twice in the totals.
+
+### Item 5: worker metrics are not public
+
+The worker's health and metrics port `:4005` (`/health`, `/metrics`) is not routed publicly:
+- `docker-compose.yml` and `deploy/docker-compose.forge.yml` publish no `ports:` for the worker service;
+- `docker/nginx/default.conf.template` proxies only `/api` and `/socket.io` (to the backend) and `/piwebapi`.
+
+The port is therefore reachable only inside the Compose network.
+
+### Item 22: checked, not changed
+
+The MQTT connection form already enforces the gateway transport limits:
+- `INT_RANGES` in `mqtt-validation.ts` keeps the session expiry at 86400 seconds or more (tested in `mqtt-model.test.ts`);
+- `transportBlock` in `mqtt-form.ts` never sends an `availabilityTopic`.
+
+### Owner-visible notes
+
+- **Dev HDPE gateway connection.** A stored gateway connection whose `mqtt.sessionExpirySeconds` is below 86400, or that has an `availabilityTopic`, is parked `config_invalid` by the subscriber host (3.8a). Before the deploy, check the dev HDPE gateway connection. If it is affected, it needs the owner-approved re-save in the console (the connection form writes 86400 and no availability topic). `e2e/personas/hdpe-mqtt-workspace.spec.ts` now expects that connection to be a gateway connection: its tabs are Gateway health, Message types and Code aliases.
+- **Source authority body.** Existing tenants keep their stored `source_authority` body (D05: PI event frames primary). The new MQTT default of 3.9 applies only to tenants seeded after it. The schema description now says so (item 19).
+- **Signal summary backfill.** About a minute after a worker starts, the one-time `SignalSummaryBackfillJob` writes the signal summaries of every computed period that has none and whose samples are still kept. It creates no runs. A period that is already past the sample horizon without summaries keeps its current run, and its recompute returns the finding `signal_summaries_missing`.
+- **Point issues.** Binding a gateway point now marks its issues resolved instead of deleting them. Re-binding an already-bound point to a signal of another unit is refused with 422 `POINT_UNIT_MISMATCH`, and the message names the plant unit.
+
+### Part B
+
+**Pending — test server / owner go.** Part B covers:
+- the integration files of the fix wave, one at a time;
+- the e2e specs rewritten in item 23 (`mqtt-console`, `personas/integration-03`, `-04`, `-07`, `personas/hdpe-mqtt-workspace`) and the rest of the 3.2 carry list above;
+- the baseline compare;
+- the role checks.
+
+Integration specs written in Part A and not yet run:
+- `actuals-sample-horizon`;
+- `mqtt-feed-monitor`;
+- `mqtt-gateway-status`;
+- `mqtt-gateway-measurement`;
+- `raw-retention`;
+- `typed-attribute-mapping`.
+
+## P3 exit — Part B integration (Task 3.11)
+
+- **Database and command:** `proact-test-postgres` (127.0.0.1:5434), database `proact_p3_test`; this was the only lane on the server. From `server/pro-act-backend`, one file per command, strictly in sequence:
+  `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres TEST_DB_NAME=proact_p3_test npx jest test/integration/<file> --selectProjects integration --runInBand`.
+- **Not used:** `proact-postgres` (:5432), the dev stack, docker compose, `npm run test:int`, `testdb:*`, Playwright, seeding and the baseline.
+- **No MQTT broker:** nothing listens on 1884, 1885 or 8885, and the broker may not be started under the Part B rules. The nine broker files run last; a connect refusal there is environmental (as in "P3 start").
+- **Scope:** 59 files, from four sources:
+  - the "not run" lists of the 3.x reports;
+  - the carry lines in progress.md;
+  - the new integration cases of 3.11;
+  - the specs found by grep on mqtt, gateway, intake/ingestion, quarantine, signals, actuals, periods/slices/summaries, source authority, feed monitor, connectivity and retention; plus `migrations`, `api-contract`, `route-guard-coverage` and `write-access-coverage`.
+
+  Files, in run order: `migrations`, `periods-migration`, `legacy-intake-off`, `intake-core`, `intake-api`, `intake-jobs`, `intake-replay`, `intake-pi-pipeline`, `connections-feed`, `mqtt-feeds`, `mqtt-gateway-codes`, `mqtt-gateway-events`, `mqtt-gateway-measurement`, `mqtt-gateway-ordering`, `mqtt-gateway-status`, `mqtt-gateway-subscriber`, `mqtt-feed-monitor`, `raw-retention`, `data-retention`, `typed-attribute-mapping`, `signals-crosswalk`, `pi-signals`, `pi-signal-updates`, `pi-certified-connection`, `pi-certified-frames`, `pi-certified-paging`, `pi-certified-deletes`, `actuals-sample-horizon`, `actuals-role-scope`, `actuals-running-split`, `periods-actuals`, `periods-adjustments`, `periods-adjustment-guard`, `periods-scope`, `period-settle-recompute`, `period-plan-link`, `m1-vertical-slice`, `accounting-runs`, `declared-accounting`, `declared-reconciliation`, `source-authority-maker-checker`, `policy-commissioning-backdate`, `equipment-readiness`, `unit-state`, `measurement-uncertainty`, `event-span-index`, `approval-inbox`, `api-contract`, `route-guard-coverage`, `write-access-coverage`, `mqtt-state-signal`, `mqtt-adapter`, `mqtt-adapter-auth`, `mqtt-persist-before-ack-spike`, `mqtt-subscriber-e2e`, `mqtt-subscriber-lifecycle`, `mqtt-subscriber-burst`, `mqtt-subscriber-redelivery`, `mqtt-subscriber-recovery`.
+
+
+### P3 exit — Part B results
+
+**First run:** 59 files, 331 tests. 41 files passed; 18 failed. 285 tests passed, 46 failed.
+
+**Failures caused by P3, fixed** (each file then re-run alone):
+- **Code:** `actuals-sample-horizon`, in commit `41a785ea`.
+  - The actuals input hash serialised the stored summary columns in the order the object's keys came in. jsonb hands `segments` back in its own key order, so a period past the sample horizon hashed differently from its sample-based run. It made a new run (`reused: false`) where the 3.11 ruling I-2 says the run is kept.
+  - The stored columns now enter the hash as key-sorted JSON (`canonicalJson`). A unit case was added (`period-signal-summaries.spec.ts`).
+  - The same spec also deleted `measurement_samples` rows, which the immutability trigger refuses. It now drops the sample partitions, as retention does.
+- **Specs**, in commit `d1c8dcd8`. These assertions were stale after P3 code changes, or wrong:
+  - `mqtt-gateway-events`: 3.5 revision-first ordering.
+  - `mqtt-gateway-ordering`: a CANCELLED stop keeps the `end_time` of revision 1.
+  - `mqtt-feed-monitor`: it counted connection B's alerts; the aged-out case did not allow for the 20 Nov run raising the 17–19 Nov shifts again.
+  - `raw-retention`: revision 3 resolves the earlier conflict.
+  - `data-retention`: the irrecoverable cutoff is now the bound of a dropped partition.
+  - `typed-attribute-mapping`: v2 validation is 422.
+  - `measurement-uncertainty`: engine 2.4.6.
+- **Re-run after the hash fix:** `periods-actuals`, `actuals-running-split`, `actuals-role-scope`, `period-settle-recompute`, `m1-vertical-slice`, `accounting-runs` and `measurement-uncertainty`. All green.
+
+**Already failing, recorded, not fixed:**
+- `write-access-coverage` › "marks only the reviewed routes @ReadOnlyAllowed()": unexpected `ReportExportsV2Controller.create`. This is on the integration green-start list.
+- `mqtt-adapter`: 2 broker tests, "connects with MQTT protocol version 5/4 using a throwaway client id". These are on the green-start list.
+
+**Environment (no MQTT broker):**
+- The seven broker files fail with the same counts as the P3-start "no broker" table: `mqtt-adapter-auth` 8, `mqtt-persist-before-ack-spike` 4, `mqtt-subscriber-e2e` 6, `-lifecycle` 5, `-burst` 2, `-redelivery` 3 and `-recovery` 3, 31 tests in all. Every one is `ECONNREFUSED`, and there is the same `MqttSubscriberWorld.stop` teardown dereference.
+- `mqtt-gateway-subscriber` (P3 3.3a) also needs the broker: 2 tests fail with `ECONNREFUSED` on 1884, plus the same teardown dereference. It was not in the P3-start table because the file is new in P3. It cannot be classified without a broker.
+
+**After the fixes, without a broker:** every failure left was one already there or environmental: 1 + 2 + 31 + 2 = 36 tests.
+
+**Broker follow-up:**
+- **Broker:** broker specs run against the dev broker `proact-mqtt-1` (the Compose `mqtt` service; host ports 1884, 1885, 8885 and 8884; the repository `mosquitto.conf`, passwd, acl and certs), on the owner's instruction.
+  - The throwaway `proact-mqtt-test` was used briefly and then stopped by the coordinator. All nine files were re-run, each alone, after `proact-mqtt-1` was healthy.
+  - No broker container was started, stopped or created by this lane.
+- **Teardown fix:** `MqttSubscriberWorld.stop` ends only a connected publisher and always closes the app and harness (`f2f37340`).
+- **Results:** `mqtt-adapter` (17), `mqtt-adapter-auth` (8), `mqtt-persist-before-ack-spike` (4), `mqtt-subscriber-e2e` (6), `-lifecycle` (5), `-burst` (2), `-redelivery` (3), `-recovery` (3) and `mqtt-gateway-subscriber` (2): 50 of 50 pass.
+  - The two `mqtt-adapter` green-start broker tests pass with the dev broker.
+- **Left failing:** only `write-access-coverage` (1, green-start list).
+
+**Ruling (coordinator, concern 1):** a CANCELLED stop is retracted and keeps its last `end_time`; the content of the cancel message is not applied. The handler and the `mqtt-gateway-ordering` spec stay as they are.
+
+**Per file** (time = wall clock of the single-file command):
+
+| File | First run | Time | Re-run after fixes | Note |
+|---|---|---|---|---|
+| `migrations` | pass 6 passed, 6 total | 60s | — |  |
+| `periods-migration` | pass 3 passed, 3 total | 62s | — |  |
+| `legacy-intake-off` | pass 9 passed, 9 total | 34s | — |  |
+| `intake-core` | pass 11 passed, 11 total | 12s | — |  |
+| `intake-api` | pass 4 passed, 4 total | 16s | — |  |
+| `intake-jobs` | pass 7 passed, 7 total | 10s | — |  |
+| `intake-replay` | pass 4 passed, 4 total | 18s | — |  |
+| `intake-pi-pipeline` | pass 4 passed, 4 total | 14s | — |  |
+| `connections-feed` | pass 2 passed, 2 total | 18s | — |  |
+| `mqtt-feeds` | pass 6 passed, 6 total | 33s | — |  |
+| `mqtt-gateway-codes` | pass 11 passed, 11 total | 27s | — |  |
+| `mqtt-gateway-events` | FAIL 1 failed, 7 passed, 8 total | 37s | pass 8 passed, 8 total (21s) | P3 spec stale after 3.5; fixed d1c8dcd8 |
+| `mqtt-gateway-measurement` | pass 5 passed, 5 total | 19s | — |  |
+| `mqtt-gateway-ordering` | FAIL 1 failed, 5 passed, 6 total | 22s | pass 6 passed, 6 total (39s) | P3 spec: CANCELLED end_time; fixed d1c8dcd8 |
+| `mqtt-gateway-status` | pass 5 passed, 5 total | 20s | — |  |
+| `mqtt-gateway-subscriber` | FAIL 2 failed, 2 total | 25s | pass 2 passed, 2 total (21s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-feed-monitor` | FAIL 3 failed, 2 passed, 5 total | 23s | pass 5 passed, 5 total (33s) | P3 spec: connection B alerts counted; aged-out case; fixed d1c8dcd8 |
+| `raw-retention` | FAIL 1 failed, 2 passed, 3 total | 27s | pass 3 passed, 3 total (22s) | P3 spec: conflict resolved by revision 3; fixed d1c8dcd8 |
+| `data-retention` | FAIL 1 failed, 5 passed, 6 total | 15s | pass 6 passed, 6 total (9s) | P3 spec: no raw partition to drop; fixed d1c8dcd8 |
+| `typed-attribute-mapping` | FAIL 1 failed, 4 passed, 5 total | 17s | pass 5 passed, 5 total (16s) | P3 spec (3.11): v2 validation is 422; fixed d1c8dcd8 |
+| `signals-crosswalk` | pass 1 passed, 1 total | 29s | — |  |
+| `pi-signals` | pass 7 passed, 7 total | 30s | — |  |
+| `pi-signal-updates` | pass 4 passed, 4 total | 22s | — |  |
+| `pi-certified-connection` | pass 5 passed, 5 total | 12s | — |  |
+| `pi-certified-frames` | pass 5 passed, 5 total | 13s | — |  |
+| `pi-certified-paging` | pass 3 passed, 3 total | 24s | — |  |
+| `pi-certified-deletes` | pass 3 passed, 3 total | 31s | — |  |
+| `actuals-sample-horizon` | FAIL 1 failed, 1 total | 23s | FAIL 1 failed, 1 total (29s); pass 1 passed, 1 total (19s) | P3 code: hash key order (41a785ea) + spec DELETE on immutable samples |
+| `actuals-role-scope` | pass 14 passed, 14 total | 28s | pass 14 passed, 14 total (55s) |  |
+| `actuals-running-split` | pass 1 passed, 1 total | 32s | pass 1 passed, 1 total (17s) |  |
+| `periods-actuals` | pass 10 passed, 10 total | 21s | pass 10 passed, 10 total (20s) |  |
+| `periods-adjustments` | pass 11 passed, 11 total | 20s | — |  |
+| `periods-adjustment-guard` | pass 3 passed, 3 total | 17s | — |  |
+| `periods-scope` | pass 7 passed, 7 total | 19s | — |  |
+| `period-settle-recompute` | pass 1 passed, 1 total | 17s | pass 1 passed, 1 total (27s) |  |
+| `period-plan-link` | pass 8 passed, 8 total | 17s | — |  |
+| `m1-vertical-slice` | pass 1 passed, 1 total | 17s | pass 1 passed, 1 total (36s) |  |
+| `accounting-runs` | pass 11 passed, 11 total | 20s | pass 11 passed, 11 total (27s) |  |
+| `declared-accounting` | pass 7 passed, 7 total | 31s | — |  |
+| `declared-reconciliation` | pass 9 passed, 9 total | 24s | — |  |
+| `source-authority-maker-checker` | pass 4 passed, 4 total | 17s | — |  |
+| `policy-commissioning-backdate` | pass 3 passed, 3 total | 16s | — |  |
+| `equipment-readiness` | pass 9 passed, 9 total | 18s | — |  |
+| `unit-state` | pass 4 passed, 4 total | 27s | — |  |
+| `measurement-uncertainty` | FAIL 1 failed, 6 passed, 7 total | 29s | pass 7 passed, 7 total (25s); pass 7 passed, 7 total (22s) | P3 spec: engine version 2.4.6; fixed d1c8dcd8 |
+| `event-span-index` | pass 3 passed, 3 total | 14s | — |  |
+| `approval-inbox` | pass 11 passed, 11 total | 22s | — |  |
+| `api-contract` | pass 9 passed, 9 total | 20s | — |  |
+| `route-guard-coverage` | pass 4 passed, 4 total | 16s | — |  |
+| `write-access-coverage` | FAIL 1 failed, 2 passed, 3 total | 19s | — | already failing (green-start list) |
+| `mqtt-state-signal` | pass 2 passed, 2 total | 17s | — |  |
+| `mqtt-adapter` | FAIL 2 failed, 15 passed, 17 total | 17s | pass 17 passed, 17 total (18s, dev broker proact-mqtt-1) | green-start broker tests pass with the dev broker |
+| `mqtt-adapter-auth` | FAIL 8 failed, 8 total | 20s | pass 8 passed, 8 total (20s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-persist-before-ack-spike` | FAIL 4 failed, 4 total | 6s | pass 4 passed, 4 total (21s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-e2e` | FAIL 6 failed, 6 total | 25s | pass 6 passed, 6 total (23s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-lifecycle` | FAIL 5 failed, 5 total | 24s | pass 5 passed, 5 total (23s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-burst` | FAIL 2 failed, 2 total | 27s | pass 2 passed, 2 total (20s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-redelivery` | FAIL 3 failed, 3 total | 32s | pass 3 passed, 3 total (24s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+| `mqtt-subscriber-recovery` | FAIL 3 failed, 3 total | 58s | pass 3 passed, 3 total (23s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
 ## P6 start (lane D)
 
 Task 6.0 (2026-12-07). Worktree `D:/HMI_Project_Usama/worktrees/p6-config-cleanup`, branch `fix/foundation-p6-config`, created from `39921da7` (P1 Task 1.6).

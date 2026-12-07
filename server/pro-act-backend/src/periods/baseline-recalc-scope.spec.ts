@@ -1,4 +1,8 @@
-import { baselineRecalcScope } from './baseline-recalc-scope';
+import {
+  baselineRecalcScope,
+  revaluationWindow,
+  VALUATION_SUBJECTS,
+} from './baseline-recalc-scope';
 import { OPEN_ENDED } from './period-recalc';
 
 const FROM = '2027-03-01T00:00:00.000Z';
@@ -122,20 +126,27 @@ describe('baselineRecalcScope (LA-03)', () => {
     ).toBeNull();
   });
 
-  it('SME V7: an approved FX rate revalues every unit over whole months (the month average depends on it)', () => {
-    const scope = baselineRecalcScope(
-      'fx-1',
-      {
-        subject: 'fx_rate',
-        effectiveFrom: '2027-03-10T00:00:00.000Z',
-        effectiveTo: '2027-03-20T00:00:00.000Z',
-      },
-      { profileUnits: units, importWindow: null },
-    );
-    expect(scope).toEqual({
-      unitIds: null,
-      from: new Date('2027-02-28T00:00:00.000Z'),
-      to: new Date('2027-04-02T00:00:00.000Z'),
+  // review focus 4 (USD only, owner decision 9): an FX message queued before the deploy is a no-op
+  it('a BaselineChanged message for an FX rate queued before USD-only recalculates nothing', () => {
+    expect(
+      baselineRecalcScope(
+        'fx-0001',
+        { subject: 'fx_rate', effectiveFrom: '2026-10-01T00:00:00Z' },
+        { profileUnits: new Map(), importWindow: null },
+      ),
+    ).toBeNull();
+    expect(VALUATION_SUBJECTS).toEqual(['valuation_policy', 'demand_status']);
+  });
+
+  it('a valuation policy revalues exactly its validity, no month widening', () => {
+    expect(
+      revaluationWindow(
+        new Date('2026-11-01T02:30:00Z'),
+        new Date('2026-12-01T02:30:00Z'),
+      ),
+    ).toEqual({
+      from: new Date('2026-11-01T02:30:00Z'),
+      to: new Date('2026-12-01T02:30:00Z'),
     });
   });
 

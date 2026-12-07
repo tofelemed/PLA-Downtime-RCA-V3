@@ -18,12 +18,13 @@ const describeRun = (policy: RetentionPolicy, result: RetentionResult) =>
   `Retention (request log ${window(policy.requestLogDays)}, audit trail ${window(policy.auditTrailDays)}, ` +
   `raw ${window(policy.rawDays)}, samples ${window(policy.sampleDays)}) deleted ${result.requestLog} ` +
   `request-log and ${result.auditTrail} audit-trail row(s); dropped raw partitions: ` +
-  `${result.rawPartitions.join(', ') || 'none'}; dropped sample partitions: ` +
+  `${result.rawPartitions.join(', ') || 'none'}; pruned ${result.rawIdentities} raw identity row(s) and ` +
+  `${result.sourceObjects} source object(s); dropped sample partitions: ` +
   `${result.samplePartitions.join(', ') || 'none'}`;
 
 /**
- * Daily data retention (DB-07, worker/all roles): the audit request log, the audit trail and old raw
- * observation and signal sample partitions, by the windows of `readRetentionPolicy` (configuration
+ * Daily data retention (DB-07, worker/all roles): the audit request log, the audit trail, old raw
+ * observation partitions with their delivery identities and source objects (P3 3.8a) and signal sample partitions, by the windows of `readRetentionPolicy` (configuration
  * defaults: audit tables 30 days, raw observations 30 days, samples 90 days). A failure is logged and the
  * next run tries again.
  */

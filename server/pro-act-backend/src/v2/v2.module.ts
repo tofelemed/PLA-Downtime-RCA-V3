@@ -3,6 +3,7 @@ import { ApprovalChangesService } from './approvals/changes/approval-changes.ser
 import { ApprovalInboxV2Controller } from './approvals/approval-inbox-v2.controller';
 import { EquipmentReadinessV2Controller } from './equipment-setup/equipment-readiness-v2.controller';
 import { EQUIPMENT_READINESS_SERVICES } from './equipment-setup/readiness-providers';
+import { IntakeCapabilitiesV2Controller } from './intake/intake-capabilities-v2.controller';
 import { MqttPreviewV2Controller } from './intake/mqtt-preview-v2.controller';
 import { MqttPreviewV2Service } from './intake/mqtt-preview-v2.service';
 import { Module } from '@nestjs/common';
@@ -64,6 +65,13 @@ import { IngestionJob } from '../intake/entities/ingestion-job.entity';
 import { IntegrationConnection } from '../intake/entities/integration-connection.entity';
 import { ReplayRun } from '../intake/entities/replay-run.entity';
 import { ConnectionsV2Controller } from './intake/connections-v2.controller';
+import { CodeAliasesV2Controller } from './intake/code-aliases-v2.controller';
+import { CodeAliasesModule } from '../intake/adapters/mqtt/gateway/codes/code-aliases.module';
+import { GatewayHealthV2Controller } from './intake/gateway-health-v2.controller';
+import {
+  GATEWAY_HEALTH_ENTITIES,
+  GatewayHealthV2Service,
+} from './intake/gateway-health-v2.service';
 import { IngestionExceptionsV2Controller } from './intake/ingestion-exceptions-v2.controller';
 import { IngestionJobsV2Controller } from './intake/ingestion-jobs-v2.controller';
 import { IntakeQueriesV2Service } from './intake/intake-queries-v2.service';
@@ -163,7 +171,6 @@ import { KpiReportsV2Controller } from './reports/kpi-reports-v2.controller';
 import { KpiReportsV2Service } from './reports/kpi-reports-v2.service';
 import { ValuationModule } from '../valuation/valuation.module';
 import { DemandStatusesV2Controller } from './valuation/demand-statuses-v2.controller';
-import { FxRatesV2Controller } from './valuation/fx-rates-v2.controller';
 import { FinanceTextCorrectionsV2Controller } from './valuation/finance-text-corrections-v2.controller';
 import { ValuationPoliciesV2Controller } from './valuation/valuation-policies-v2.controller';
 import { BadActorReportV2Controller } from './reports/bad-actor-v2.controller';
@@ -229,6 +236,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
       IngestionJobTransition,
       IngestionException,
       ReplayRun,
+      ...GATEWAY_HEALTH_ENTITIES,
       Signal,
       Site,
       CalendarVersion,
@@ -252,6 +260,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     AttributeMappingModule,
     EventOperationsModule,
     IntakeModule,
+    CodeAliasesModule,
     SignalsModule,
     CalendarModule,
     ProfilesModule,
@@ -293,7 +302,10 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     CodeMappingRulesV2Controller,
     JobsV2Controller,
     ConnectionsV2Controller,
+    CodeAliasesV2Controller,
+    GatewayHealthV2Controller,
     MqttPreviewV2Controller,
+    IntakeCapabilitiesV2Controller,
     IngestionJobsV2Controller,
     IngestionExceptionsV2Controller,
     ReplayRunsV2Controller,
@@ -338,7 +350,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     ExportsV2Controller,
     DeliveriesV2Controller,
     KpiReportsV2Controller,
-    FxRatesV2Controller,
     DemandStatusesV2Controller,
     FinanceTextCorrectionsV2Controller,
     ValuationPoliciesV2Controller,
@@ -384,6 +395,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     AttributeMappingPreviewService,
     IntakeQueriesV2Service,
     MqttPreviewV2Service,
+    GatewayHealthV2Service,
     SignalsV2Service,
     CalendarsV2Service,
     CalendarInForceV2Service,

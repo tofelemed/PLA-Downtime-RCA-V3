@@ -57,7 +57,7 @@ describe('approval inbox freshness after workflow decisions', () => {
     client.setQueryData(key('plant-b'), pages([row('one')]));
     const queue = v2Keys.list('plant-a', 'close', { filters: { kind: 'reconciliation-queue' } });
     client.setQueryData(queue, { retained: true });
-    await invalidateForChange(client, { tenantId: 'plant-a', entityType: 'fx_rate' });
+    await invalidateForChange(client, { tenantId: 'plant-a', entityType: 'valuation_policy' });
     expect(client.getQueryData(key())).toBeUndefined();
     expect(client.getQueryData(key('plant-a', 'profile'))).toBeUndefined();
     expect(ids(client.getQueryData(key('plant-b')))).toEqual(['profile:one']);

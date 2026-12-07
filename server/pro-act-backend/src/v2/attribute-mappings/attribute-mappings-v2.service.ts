@@ -18,6 +18,8 @@ export interface AttributeMappingVersionView {
   connectionId: string | null;
   version: number;
   fieldRules: FieldRule[];
+  /** the event type this version gives the template; null = the catalog's or legacy mapping's */
+  eventType: string | null;
   effectiveFrom: string;
   effectiveTo: string | null;
 }
@@ -25,7 +27,8 @@ export interface AttributeMappingVersionView {
 /** The rules a template maps with now: catalog defaults < legacy overrides < versioned override. */
 export interface EffectiveTemplateMapping {
   templateName: string;
-  eventType: string;
+  /** null: no mapping names the template; its frames are quarantined `unknown_template` */
+  eventType: string | null;
   rules: FieldRule[];
   override: AttributeMappingVersionView | null;
 }
@@ -89,6 +92,7 @@ export class AttributeMappingsV2Service {
           connectionId: dto.connectionId ?? null,
           version: (latest?.version ?? 0) + 1,
           fieldRules: rules,
+          eventType: dto.eventType ?? null,
           effectiveFrom: dto.effectiveFrom
             ? new Date(dto.effectiveFrom)
             : new Date(),
@@ -125,6 +129,7 @@ function toVersionView(
     connectionId: row.connectionId,
     version: row.version,
     fieldRules: row.fieldRules,
+    eventType: row.eventType,
     effectiveFrom: row.effectiveFrom.toISOString(),
     effectiveTo: row.effectiveTo?.toISOString() ?? null,
   };

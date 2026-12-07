@@ -5,6 +5,8 @@
  * window already on minute boundaries is unchanged, a rolling one maps to the same key for a minute,
  * and nothing inside the requested window is ever cut off.
  */
+import { addCalendarDays, startOfPlantDayUtc } from '@/lib/dates/zoned-time';
+
 export const MINUTE_MS = 60_000;
 
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
@@ -21,30 +23,36 @@ function roundInstant(value: string | undefined | null, direction: 'down' | 'up'
   return rounded === ms && !SECONDS_LESS_ZONED.test(value) ? value : new Date(rounded).toISOString();
 }
 
-function isCalendarDay(day: string): boolean {
-  const ms = Date.parse(`${day}T00:00:00Z`);
-  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === day;
-}
+/** `YYYY-MM-DD` digits that name a real day (2026-02-30 rolls over to another day, so it does not). */
+const isCalendarDay = (day: string): boolean => addCalendarDays(day, 0) === day;
+
+/** True for a date-only address bound (`2026-11-01`). */
+export const isUrlDate = (value: string | null | undefined): boolean => typeof value === 'string' && URL_DATE.test(value.trim());
 
 /**
  * A window bound read from an address (`from` / `to` of a bookmark or an old link) in the API's shape
- * (`toISOString()`, R4). A date-only bound is UTC midnight, as the server read such links before; a seconds-less
- * zoned time keeps its instant; a `+` the query string decoded to a space is restored. An offset-less time is not
- * guessed in the browser's zone: it, an impossible date and anything unreadable give null (the page's default window).
+ * (`toISOString()`, R4). A date-only bound is the start of that plant day, 00:00 in `timeZone` (the server plant
+ * clock's zone, Task 1.8b), else UTC midnight while the zone is unknown; a seconds-less zoned time keeps its instant;
+ * a `+` the query string decoded to a space is restored. An offset-less time is not guessed in the browser's zone:
+ * it, an impossible date and anything unreadable give null (the page's default window).
  */
-export function urlInstant(value: string | null | undefined): string | null {
+export function urlInstant(value: string | null | undefined, timeZone?: string): string | null {
   if (!value) return null;
   const text = value.trim().replace(/ (\d{2}:\d{2})$/, '+$1');
   if (!URL_DATE.test(text) && !URL_ZONED.test(text)) return null;
   const ms = Date.parse(text);
   if (Number.isNaN(ms) || !isCalendarDay(text.slice(0, 10))) return null;
+  if (URL_DATE.test(text) && timeZone) return startOfPlantDayUtc(text, timeZone);
   return new Date(ms).toISOString();
 }
 
-/** The `from` / `to` window of an address in the API's shape (`urlInstant`), or null when absent, unreadable or not ordered. */
-export function urlWindow(params: URLSearchParams): { from: string; to: string } | null {
-  const from = urlInstant(params.get('from'));
-  const to = urlInstant(params.get('to'));
+/**
+ * The `from` / `to` window of an address in the API's shape (`urlInstant`, date-only bounds on the plant clock of
+ * `timeZone` when known), or null when absent, unreadable or not ordered.
+ */
+export function urlWindow(params: URLSearchParams, timeZone?: string): { from: string; to: string } | null {
+  const from = urlInstant(params.get('from'), timeZone);
+  const to = urlInstant(params.get('to'), timeZone);
   return from && to && Date.parse(from) < Date.parse(to) ? { from, to } : null;
 }
 

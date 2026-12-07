@@ -20,7 +20,7 @@ import { recordBaselineChanges } from './profile-events';
 import { ProfileReferences } from './profile-references';
 import { ProfilesService, validityOf } from './profiles.service';
 import { approveVersion, nextVersion, retireVersion } from './versioning';
-import { reportingCurrencies } from '../valuation/valuation-policy.store';
+import { isReportingCurrency } from '../domain/valuation/reporting-currency';
 
 export interface NewValuationRate {
   profileId?: string;
@@ -57,7 +57,7 @@ export class ValuationRatesService {
   ): Promise<ValuationRate> {
     const owner = await this.ownerOf(context, input);
     this.assertWritable(context, owner.profileId);
-    const currency = await this.currencyOf(owner.tenantId, input);
+    const currency = this.currencyOf(input);
     const validity = validityOf(input);
     return this.rates.manager.transaction(async (manager) => {
       const key = {
@@ -85,13 +85,10 @@ export class ValuationRatesService {
   }
 
   /**
-   * The value's currency after checking the value: a money basis needs a reporting currency and a value
-   * ≥ 0; a ratio (`rework_yield`, SME V2) has none and lies in (0, 1].
+   * The value's currency after checking the value: a money basis needs USD and a value ≥ 0; a ratio
+   * (`rework_yield`, SME V2) has none and lies in (0, 1].
    */
-  private async currencyOf(
-    tenantId: string,
-    input: NewValuationRate,
-  ): Promise<string | null> {
+  private currencyOf(input: NewValuationRate): string | null {
     const value = toDec(input.value);
     if (RATIO_BASES.has(input.basis)) {
       if (value === null || value.lte(0) || value.gt(1)) {
@@ -105,21 +102,14 @@ export class ValuationRatesService {
     if (value === null || value.isNegative()) {
       throw invalid('INVALID_VALUE', 'value must be a decimal ≥ 0');
     }
-    await this.assertReportedCurrency(tenantId, input.currency ?? '');
+    this.assertReportedCurrency(input.currency ?? '');
     return input.currency ?? null;
   }
 
-  /** D08 (2026-10-09): rates are entered in a reporting currency of the tenant's valuation policy (IRR or USD). */
-  private async assertReportedCurrency(
-    tenantId: string,
-    currency: string,
-  ): Promise<void> {
-    const allowed = await reportingCurrencies(this.rates.manager, tenantId);
-    if (!allowed.includes(currency)) {
-      throw invalid(
-        'CURRENCY_NOT_REPORTED',
-        `currency must be one of the reporting currencies (${allowed.join(', ') || 'none decided'})`,
-      );
+  /** Rates are entered in USD only (owner decision 9, 29 Nov 2026); an absent currency is refused here. */
+  private assertReportedCurrency(currency: string): void {
+    if (!isReportingCurrency(currency)) {
+      throw invalid('CURRENCY_NOT_REPORTED', 'currency must be USD');
     }
   }
 

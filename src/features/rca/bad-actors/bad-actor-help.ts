@@ -36,7 +36,7 @@ const WHEN_MISSING: HelpSection = {
   heading: 'When figures are missing',
   terms: [
     { term: 'Totals are incomplete', text: 'Periods of the window whose loss is not included: not approved yet, or no approved plan or declared target covers them.' },
-    { term: 'Not valued', text: 'No approved price or exchange rate applies to the asset’s lines; never shown as 0.' },
+    { term: 'Not valued', text: 'No approved price applies to the asset’s lines; never shown as 0.' },
     { term: 'No approved value', text: 'The asset has no approved loss line to value.' },
     { term: 'No approved loss or stops in this window', text: 'No asset has approved loss or an incident in the window.' },
   ],
@@ -65,7 +65,7 @@ function figuresOf(report: BadActorReportView): HelpSection {
       { term: withUnit('Approved lost quantity', report.uom), text: 'Approved loss lines of the asset; “—” when it has none.' },
       {
         term: withUnit('Approved value', report.currency),
-        text: 'The same lines in one valuation view (see Data basis); “Not valued” when no approved price applies, never 0; “partly valued” when some lines are; “provisional exchange rate” until the final rate is approved.',
+        text: 'The same lines in one valuation view (see Data basis); “Not valued” when no approved price applies, never 0; “partly valued” when some lines are.',
       },
       { term: 'Incidents', text: 'Unplanned stops and failure work orders starting in the window; a repeat incident counts once.' },
       { term: 'Unplanned downtime', text: 'Each unplanned stop’s own time in the window.' },

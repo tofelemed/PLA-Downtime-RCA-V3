@@ -11,7 +11,7 @@ vi.mock('@/api/v2/queries/use-v2-tenant', () => ({ useV2TenantId: () => 'tenant-
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => caps }));
 vi.mock('@/features/event-hub/event-hub-env', () => ({ EventHubEnvProvider: ({ children }: { children: ReactNode }) => children }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'Asia/Tehran', timezoneIsFallback: false, units: [], unitsLoading: false, unitName: (id: string) => id }) }));
-vi.mock('@/features/pla-analytics/hooks/use-production-day-start', () => ({ useProductionDayStart: () => ({ dayStart: '06:00', loading: false }) }));
+vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 vi.mock('./report-view-body', () => ({ ReportViewBody: ({ view }: { view: string }) => <div data-testid="shown-view">{view}</div> }));
 
 const { ReportsV2Page } = await import('./reports-page');

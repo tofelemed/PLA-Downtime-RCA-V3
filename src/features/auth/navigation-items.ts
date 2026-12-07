@@ -123,7 +123,7 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { name: 'Calendars & crews', href: '/setup/calendars', icon: EntityIcon.shiftCalendar, section: 'setup', capability: 'canViewAnalysis', activeAlso: ['/planning/calendars'], description: 'Shift calendars, crews and rotations' },
   { name: 'Profiles & rates', href: '/setup/profiles', icon: EntityIcon.product, section: 'setup', capability: 'canViewAnalysis', activeAlso: ['/planning/profiles'], description: 'Unit and product profiles, production rates, grade transitions and streams' },
   { name: 'RCA library', href: '/master-data/rca/templates', icon: EntityIcon.rcaLibrary, section: 'setup', capability: 'canReachRcaLibrary', activeAlso: ['/master-data/rca/'], description: 'Investigation templates, the cause library and verification checklists' },
-  { name: 'Valuation', href: '/finance', icon: EntityIcon.finance, section: 'setup', capability: 'canViewAnalysis', description: 'Valuation policy and exchange rates' },
+  { name: 'Valuation', href: '/finance', icon: EntityIcon.finance, section: 'setup', capability: 'canViewAnalysis', description: 'Valuation policy and demand statuses' },
   // owner 18 Oct 2026: the whole Integration section is SuperAdmin-only (menu and routes); approvers of Source
   // Priority / Source Status Rules reach those two review pages from the approvals inbox (route gates below)
   { name: 'Connectivity', href: '/connectivity', icon: EntityIcon.connection, section: 'integration', capability: 'canReachIntegration', description: 'Connections, ingestion jobs and mappings' },

@@ -68,6 +68,8 @@ export interface EnvelopeValues {
       timebase: 's' | 'min' | 'h' | 'd';
     };
   };
+  /** a batch of samples with their own times and quality (MQTT gateway `measurement`, P3-1); ≤ 500 */
+  samples?: EnvelopeSample[];
   state?: {
     stateRef: string;
     value: string | number | boolean;
@@ -87,6 +89,18 @@ export interface EnvelopeQuality {
   sourceFlags?: string[];
   reason?: string | null;
   degraded?: boolean;
+}
+
+/** One sample of `values.samples`: a source point's value at its own time. */
+export interface EnvelopeSample {
+  signalRef: string;
+  observedAt: string;
+  /** a number, a digital state name, or null with `systemState` */
+  value: number | string | null;
+  unit: string | null;
+  quality: EnvelopeQuality;
+  /** the source's system state name (PI `I/O Timeout`, …) when `value` is null */
+  systemState?: string;
 }
 
 export interface EnvelopeProvenance {

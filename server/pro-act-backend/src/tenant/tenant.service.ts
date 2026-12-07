@@ -21,6 +21,7 @@ import {
   DISPLAY_SETTING_LABELS,
 } from './tenant-display-settings';
 import { provisionPlant } from './plant-provisioning';
+import { assertNoOpenMonthClose } from './month-close-open-guard';
 
 /** A new plant: its week start and weekend days are chosen by the caller, never defaulted (Task 1.6, A19). */
 export type NewTenantData = Partial<Tenant> & {
@@ -91,7 +92,11 @@ export class TenantService {
    * `createdBy`, C04); the realtime notice goes out only after the commit.
    */
   async create(data: NewTenantData, createdBy: string | null): Promise<Tenant> {
-    const tenant = this.tenantRepository.create({ id: randomUUID(), ...data });
+    const tenant = this.tenantRepository.create({
+      id: randomUUID(),
+      ...data,
+      weekendDays: sortedDays(data.weekendDays),
+    });
     const saved = await this.tenantRepository.manager.transaction(
       async (manager) => {
         const inserted = await manager.getRepository(Tenant).save(tenant);
@@ -115,7 +120,8 @@ export class TenantService {
   /**
    * Calendar, digit display, week start and weekend days of one tenant. Same rule as a tenant-owned app
    * setting: SuperAdmin, or a TenantAdmin / manager approver acting in that tenant. Only these columns change; the change is
-   * audited with its old and new values under the edited plant.
+   * audited with its old and new values under the edited plant. A month calendar change is 409 MONTH_CLOSE_OPEN
+   * while a month close of the plant is not locked.
    */
   async updateDisplaySettings(
     caller: RequestContext,
@@ -137,9 +143,13 @@ export class TenantService {
     if (dto.calendarSystem) changes.calendarSystem = dto.calendarSystem;
     if (dto.digits) changes.digits = dto.digits;
     if (dto.weekStart) changes.weekStart = dto.weekStart;
-    if (dto.weekendDays)
-      changes.weekendDays = [...dto.weekendDays].sort((a, b) => a - b);
+    if (dto.weekendDays) changes.weekendDays = sortedDays(dto.weekendDays);
     if (!Object.keys(changes).length) return tenant;
+    if (
+      changes.calendarSystem &&
+      changes.calendarSystem !== tenant.calendarSystem
+    )
+      await assertNoOpenMonthClose(this.tenantRepository.manager, tenant.id);
     await this.tenantRepository.update(tenant.id, changes);
     const updated = (await this.findOne(tenant.id)) ?? {
       ...tenant,
@@ -172,6 +182,11 @@ export class TenantService {
       this.realtimeGateway.broadcastEntityEvent('Deleted', 'tenant', { id });
     }
   }
+}
+
+/** Weekend days ascending (1 = Monday … 7 = Sunday), the one stored order. */
+function sortedDays(days: number[]): number[] {
+  return [...days].sort((a, b) => a - b);
 }
 
 function isVisibleTo(caller: RequestContext, tenant: Tenant): boolean {

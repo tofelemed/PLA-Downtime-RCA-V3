@@ -44,6 +44,10 @@ import { ProductionProfile } from './production-profile.entity';
 )
 @Check('CHK_valuation_rates_currency', `"currency" ~ '^[A-Z]{3}$'`)
 @Check(
+  'CHK_valuation_rates_currency_usd',
+  `"currency" IS NULL OR "currency" = 'USD'`,
+)
+@Check(
   'CHK_valuation_rates_approved_at',
   `"state" <> 'approved' OR "approved_at" IS NOT NULL`,
 )
@@ -87,7 +91,7 @@ export class ValuationRate extends TenantScopedEntity {
   })
   value: string;
 
-  /** ISO 4217; null only for a ratio basis (`rework_yield`, SME V2 2.8.0) */
+  /** USD only (owner decision 9); null only for a ratio basis (`rework_yield`, SME V2 2.8.0) */
   @Column({ name: 'currency', type: 'varchar', length: 3, nullable: true })
   currency: string | null;
 

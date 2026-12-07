@@ -1,20 +1,24 @@
-import { useAuth } from '@/contexts/AuthContext';
-import { usePlantSelection } from '@/contexts/PlantSelectionContext';
-import { choosePlantTimezone, PlantTimezone, useSites } from '@/api/v2/queries/reference-data';
-import { useActingTenant } from '@/features/settings/use-tenant-display-settings';
+import { usePlantClock } from '@/api/v2/queries/plant-clock';
+
+export interface PlantTimezone {
+  /** the zone to format and convert with; while `source` is `loading` it is an inert 'UTC', never shown or used as plant time */
+  timezone: string;
+  /**
+   * `plant`: the server plant clock's zone; `utc-fallback` (the clock failed) is labelled in the UI, never silently
+   * assumed; `loading`: the clock has not answered yet, so no zone is known (1.9 review fix 10)
+   */
+  source: 'plant' | 'utc-fallback' | 'loading';
+}
 
 /**
- * The plant display timezone (D03): default site, else the acting plant's tenant setting — the fresh
- * plant record (refetched after a settings save), then the selected plant's or session's snapshot
- * (CLAUDE.md) while it loads — else a labelled UTC fallback.
+ * The plant display timezone (D03), from the server plant clock (Task 1.8a). While the clock loads `source` is
+ * `loading`: a form that converts typed plant-local times waits (loading state or disabled submit), a display may show
+ * a skeleton. Only a failed clock (no plant zone, 422 PLANT_TIMEZONE_MISSING) is a labelled UTC fallback.
  */
 export function usePlantTimezone(): PlantTimezone & { loading: boolean } {
-  const { session } = useAuth();
-  const { selection } = usePlantSelection();
-  const sites = useSites();
-  const plant = useActingTenant();
-  const acting = selection?.tenant?.id ? selection.tenant : session?.tenant;
-  const snapshot = (acting as { timezone?: string | null } | null | undefined)?.timezone;
-  const tenantTimezone = plant.data?.timezone ?? snapshot;
-  return { ...choosePlantTimezone(sites.data?.items, tenantTimezone), loading: sites.isLoading };
+  const { clock, loading, error } = usePlantClock();
+  if (clock?.timeZone) return { timezone: clock.timeZone, source: 'plant', loading };
+  // an answer without a zone is as unknown as a failed one
+  if (error || clock) return { timezone: 'UTC', source: 'utc-fallback', loading: false };
+  return { timezone: 'UTC', source: 'loading', loading: true };
 }

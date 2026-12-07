@@ -6,33 +6,19 @@ describe('restatementValues (QA audit P-2: a value-only restatement shows its va
       {
         view: 'economic_impact',
         policyVersion: 1,
-        amounts: [
-          { currency: 'USD', amount: '5040', status: 'valued' },
-          { currency: 'IRR', amount: '3024000000', status: 'valued' },
-        ],
+        amounts: [{ currency: 'USD', amount: '5040', status: 'valued' }],
       },
       {
         view: 'contribution_margin',
         policyVersion: 2,
-        amounts: [
-          { currency: 'USD', amount: '5250', status: 'valued' },
-          { currency: 'IRR', amount: '3150000000', status: 'valued' },
-        ],
+        amounts: [{ currency: 'USD', amount: '5250', status: 'valued' }],
       },
     );
     expect(values).toEqual({
       oldView: 'economic_impact',
       newView: 'contribution_margin',
       viewChanged: true,
-      currencies: [
-        { currency: 'USD', old: '5040', new: '5250', delta: '210' },
-        {
-          currency: 'IRR',
-          old: '3024000000',
-          new: '3150000000',
-          delta: '126000000',
-        },
-      ],
+      currencies: [{ currency: 'USD', old: '5040', new: '5250', delta: '210' }],
     });
   });
 

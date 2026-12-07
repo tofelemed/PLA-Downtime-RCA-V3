@@ -1,7 +1,7 @@
 import { useNavigate, type To } from 'react-router-dom';
 import { ResponsiveContainer, Tooltip, Treemap } from 'recharts';
 import type { LossTreeGroupView } from '@/api/v2/types/pla-analytics';
-import { currencyDigits } from '@/features/display-currency/money-format';
+import { USD_DIGITS } from '@/features/ux-kit/format/money-format';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
 import { TreemapTile } from './treemap-tile';
@@ -44,7 +44,7 @@ export function LossTreemap({ groups, unit, linkOf }: { groups: readonly LossTre
             if (to) navigate(to);
           }}
         >
-          <Tooltip formatter={(_value: unknown, _name: string, item: { payload?: Leaf }) => `${decimal(item.payload?.amount, currencyDigits(unit))} ${unit ?? ''}`} />
+          <Tooltip formatter={(_value: unknown, _name: string, item: { payload?: Leaf }) => `${decimal(item.payload?.amount, USD_DIGITS)} ${unit ?? ''}`} />
         </Treemap>
       </ResponsiveContainer>
     </ChartFigure>

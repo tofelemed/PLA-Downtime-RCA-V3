@@ -82,6 +82,10 @@ export const INGESTION_ERROR_LABELS: Readonly<Record<IngestionErrorCode, string>
   stale_timestamp: 'Time stamp too old',
   topic_not_allowed: 'Topic not allowed',
   unmapped_value: 'Value has no mapping',
+  unknown_equipment: 'Unknown equipment',
+  unknown_product: 'Unknown product',
+  reason_split_invalid: 'Reason split cannot be applied',
+  uom_mismatch: 'Unit of measure differs from the production profile',
 };
 
 export const EXCEPTION_STATE_LABELS: Readonly<Record<ExceptionState, string>> = {

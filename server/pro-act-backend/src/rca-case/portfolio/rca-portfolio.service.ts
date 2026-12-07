@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { RequestContext } from '../../common/context/request-context';
+import { REPORTING_CURRENCY } from '../../domain/valuation/reporting-currency';
 import { DefaultBasis } from '../../domain/valuation/valuation.types';
 import { invalid } from '../../profiles/profile-errors';
 import { namedReportUnits } from '../../v2/reports/report-scope';
@@ -158,8 +159,8 @@ const positionOf = (row: RowRecord): PortfolioPosition => ({
  * window, grouped by the catalogue code of their causes of one kind (root by default; an Uncoded row for
  * the rest), keyset-paged by number of cases. Per row: cases by status, the approved loss of their linked
  * events and loss lines (the case outcome's `approvedOf`, so the figures match the case and the
- * recurring-cause report), actions (same overdue rule as `GET /v2/rca-actions`), verdicts, claims in the
- * asked currency and realised differences. Facts are read once per page; the approved impact once per row.
+ * recurring-cause report), actions (same overdue rule as `GET /v2/rca-actions`), verdicts, USD claims
+ * and realised differences. Facts are read once per page; the approved impact once per row.
  */
 @Injectable()
 export class RcaPortfolioService {
@@ -174,7 +175,7 @@ export class RcaPortfolioService {
     const limit = query.limit ?? 20;
     const rows = await this.rows(context, query, { ...window, limit });
     const page = rows.slice(0, limit);
-    const currency = query.currency ?? 'USD';
+    const currency = query.currency ?? REPORTING_CURRENCY;
     const built = await this.items(tenantId, page, currency);
     const last = page[page.length - 1];
     return {
@@ -249,7 +250,7 @@ export class RcaPortfolioService {
           lines: impact.lines,
           values: impact.values.filter((v) => v.currency === currency),
         },
-        ...portfolioFigures(row.rca_ids, facts, currency),
+        ...portfolioFigures(row.rca_ids, facts),
       });
     }
     return { items, view, basis };

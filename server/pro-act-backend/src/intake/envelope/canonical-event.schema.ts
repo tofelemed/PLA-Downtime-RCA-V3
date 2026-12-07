@@ -133,7 +133,12 @@ export const CANONICAL_EVENT_SCHEMA = {
       if: { properties: { kind: { const: 'measurement' } } },
       then: {
         required: ['values'],
-        properties: { values: { type: 'object', required: ['sample'] } },
+        properties: {
+          values: {
+            type: 'object',
+            anyOf: [{ required: ['sample'] }, { required: ['samples'] }],
+          },
+        },
       },
     },
     {

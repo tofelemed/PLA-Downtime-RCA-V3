@@ -18,7 +18,7 @@ vi.mock('@/features/event-hub/use-event-hub-env', () => ({
 vi.mock('@/features/pla-analytics/charts/series-chart', () => ({
   SeriesChart: ({ series, below }: { series: ReadonlyArray<{ label: string }>; below?: ReactNode }) => <><output data-testid="chart-series">{series.map((entry) => entry.label).join(';')}</output>{below}</>,
 }));
-vi.mock('@/features/pla-analytics/hooks/use-production-day-start', () => ({ useProductionDayStart: () => ({ dayStart: '06:00', loading: false }) }));
+vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 const mode = vi.hoisted(() => ({ isDeclared: false, isLoading: false }));
 vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: mode.isDeclared, isDay: mode.isDeclared, isLoading: mode.isLoading }) }));
 

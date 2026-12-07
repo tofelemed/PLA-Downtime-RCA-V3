@@ -177,7 +177,7 @@ describe('ProfilesAndRates migration: legacy seed and no-overlap constraints', (
     await expect(
       harness.dataSource.query(
         `INSERT INTO valuation_rates (tenant_id, profile_id, impact_code_id, basis, value, currency, per_uom,
-           effective_from, version, row_version) VALUES ($1, NULL, NULL, 'standard_cost', 1, 'IRR', 't', now(), 1, 1)`,
+           effective_from, version, row_version) VALUES ($1, NULL, NULL, 'standard_cost', 1, 'USD', 't', now(), 1, 1)`,
         [tenantA],
       ),
     ).rejects.toMatchObject({ code: '23514' });

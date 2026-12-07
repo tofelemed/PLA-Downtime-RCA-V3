@@ -16,12 +16,6 @@ export interface ImpactCodeName {
 /** An older version that does not state a setting reads "Not stated" (the help says how valuation then decides). */
 const NOT_STATED = 'Not stated';
 
-/** The stored ratio as typed ("0.05 of the daily rates"), never converted here; words for an older version without it. */
-function deviationText(value: unknown): string {
-  if (typeof value !== 'string' || value.trim() === '') return NOT_STATED;
-  return `An average rate may differ from the daily rates by at most ${value.trim()} (as a share)`;
-}
-
 /** "Q-SCR · Off-spec scrap: Scrap" per mapped cost code, "None" when no code is mapped. */
 function dispositionsText(value: unknown, codes: readonly ImpactCodeName[]): string {
   if (!value || typeof value !== 'object') return 'None';
@@ -41,14 +35,14 @@ function manualLinesText(value: unknown): string {
 }
 
 /**
- * The four settings an approver signs that the page did not show (owner D24, page 55 Ask 55.2), from the stored
- * `body`, in words: the average-rate limit, the cost codes valued as scrap, downgrade or rework, the treatment of a
- * quality loss without a mapped code, and whether manual downtime lines get an hourly cost. No rule is applied here.
+ * The economic-view settings an approver signs that the page did not show (owner D24, page 55 Ask 55.2), from the
+ * stored `body`, in words: the cost codes valued as scrap, downgrade or rework, the treatment of a quality loss
+ * without a mapped code, and whether manual downtime lines get an hourly cost. No rule is applied here. (The
+ * average-rate limit left with the FX settings: USD only, owner decision 9.)
  */
-export function hiddenPolicySettings(body: Record<string, unknown>, codes: readonly ImpactCodeName[]): { rates: PolicySetting[]; economic: PolicySetting[] } {
+export function hiddenPolicySettings(body: Record<string, unknown>, codes: readonly ImpactCodeName[]): { economic: PolicySetting[] } {
   const fallback = typeof body.defaultQualityDisposition === 'string' ? labelOf(QUALITY_DISPOSITION_LABELS, body.defaultQualityDisposition) : NOT_STATED;
   return {
-    rates: [{ label: 'Average-rate limit', text: deviationText(body.fxAverageMaxDeviation) }],
     economic: [
       { label: 'Quality cost codes', text: dispositionsText(body.qualityDispositions, codes) },
       { label: 'Quality loss without a mapped code', text: fallback },

@@ -35,7 +35,7 @@ describe('manual shift target entry', () => {
 });
 describe('reduced holiday working windows', () => {
   it('requires explicit hours for new calendar edits and sends them unchanged', () => {
-    const draft = { ...newCalendarDraft(zone), effectiveFrom: '2026-10-01', holidays: [{ date: '2026-10-17', name: 'Short shift', treatment: 'reduced' as const }] };
+    const draft = { ...newCalendarDraft(zone, '06:00'), effectiveFrom: '2026-10-01', holidays: [{ date: '2026-10-17', name: 'Short shift', treatment: 'reduced' as const }] };
     expect(validateCalendarDraft(draft)['holidays.0.workingIntervals']).toBeTruthy();
     const complete = { ...draft, holidays: [{ ...draft.holidays[0], workingIntervals: [{ startLocal: '06:00', endLocal: '10:00' }] }] };
     expect(validateCalendarDraft(complete)).toEqual({});

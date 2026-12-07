@@ -18,9 +18,11 @@ import {
   BadActorGroup,
   BadActorRank,
 } from '../../domain/rca/bad-actor';
+import { REPORTING_CURRENCIES } from '../../domain/valuation/reporting-currency';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-export const BAD_ACTOR_CURRENCIES = ['USD', 'IRR'] as const;
+/** USD only (owner decision 9). */
+export const BAD_ACTOR_CURRENCIES = REPORTING_CURRENCIES;
 
 /** `GET /reports/bad-actors`: CA8 monthly bad-actor review (top assets / failure modes). */
 export class BadActorReportQueryDto {
@@ -62,7 +64,8 @@ export class BadActorReportQueryDto {
   @ApiPropertyOptional({
     enum: BAD_ACTOR_CURRENCIES,
     default: 'USD',
-    description: 'Currency of the value column and the value ranking',
+    description:
+      'Currency of the value column and the value ranking: USD only (422 VALIDATION_FAILED otherwise); omitted = USD',
   })
   @IsOptional()
   @IsIn(BAD_ACTOR_CURRENCIES)

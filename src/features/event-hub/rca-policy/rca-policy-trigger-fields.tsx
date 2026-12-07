@@ -1,6 +1,7 @@
 import { Input } from '@/components/ui/input';
 import { FormField } from '@/features/ux-kit/form-field';
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import type { DraftErrors, RcaPolicyDraft } from './rca-policy-draft';
 import { REPEAT_MATCH_LABELS } from './rca-policy-text';
 
@@ -81,20 +82,24 @@ export function TriggerFields({ draft, set, errors }: TriggerFieldsProps) {
   );
 }
 
-const CURRENCY_OPTIONS: ReadonlyArray<readonly [RcaPolicyDraft['costCurrency'], string]> = [
-  ['', 'Choose…'],
-  ['USD', 'USD'],
-  ['IRR', 'IRR'],
-];
+/** The money limit's currency, shown, not chosen: USD only (owner decision 9). */
+function FixedCostCurrency() {
+  return (
+    <dl className="space-y-0.5" data-testid="rca-cost-currency">
+      <dt className="text-sm text-muted-foreground">Money limit currency</dt>
+      <dd className="text-sm">{REPORTING_CURRENCY}</dd>
+    </dl>
+  );
+}
 
-/** Critical assets and the money limit (finance sets the amount with its currency). */
+/** Critical assets and the money limit (finance sets the amount, in USD). */
 export function OverrideFields({ draft, set, errors }: TriggerFieldsProps) {
   return (
     <>
       <TextField id="rca-critical" label="Critical asset criticalities" hint="Comma-separated asset criticality values, e.g. Critical." value={draft.criticalities} numeric={false} onChange={(v) => set('criticalities', v)} />
       <TextField id="rca-critical-factor" label="Critical-asset threshold factor" hint="0.5 halves the duration, quantity and bad-actor thresholds." value={draft.criticalFactor} error={errors.criticalFactor} onChange={(v) => set('criticalFactor', v)} />
       <TextField id="rca-cost" label="Money limit (approved value, optional)" hint="Empty = no cost trigger; finance sets the amount." value={draft.costThreshold} error={errors.costThreshold} onChange={(v) => set('costThreshold', v)} />
-      <Choice id="rca-cost-currency" label="Money limit currency" value={draft.costCurrency} options={CURRENCY_OPTIONS} error={errors.costCurrency} onChange={(v) => set('costCurrency', v)} />
+      <FixedCostCurrency />
     </>
   );
 }

@@ -79,7 +79,7 @@ describe('profile writes and the unit scope', () => {
           impactCodeId: env.impactCodes.iA,
           basis: 'cost_per_hour',
           value: '1000',
-          currency: 'IRR',
+          currency: 'USD',
           effectiveFrom: '2026-10-01T00:00:00Z',
         },
         unitFinance,

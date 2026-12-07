@@ -9,7 +9,7 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useCrumbReach } from '@/features/ux-kit/page-layout/crumb-reach';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
+import { type PlantTimezone, usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { LossAccountingCard } from './loss-accounting/loss-accounting-card';
 import { CalendarSettingsForm } from './calendar-settings-form';
 import { FactList } from './fact-list';
@@ -17,19 +17,22 @@ import { displayHelp, lossAccountingHelp, plantHelp, weekHelp } from './settings
 import { ReportingWeekForms } from './reporting-week-forms';
 import { calendarPreferenceOf, useActingTenant } from './use-tenant-display-settings';
 
-const ZONE_SOURCE: Record<string, string> = {
-  site: 'from the default site',
-  tenant: 'from the plant record',
+const ZONE_SOURCE: Readonly<Record<Exclude<PlantTimezone['source'], 'loading'>, string>> = {
+  plant: 'from the plant record',
   'utc-fallback': 'no plant time zone is set; times show in UTC',
 };
 const PLANTS_PAGE = '/setup/plants';
 
 function PlantFacts({ organization, code, zone }: { organization?: string | null; code?: string | null; zone: ReturnType<typeof usePlantTimezone> }) {
-  const timeZone = (
-    <span data-testid="plant-timezone">
-      <span className="font-medium">{zone.timezone}</span> <span className="text-muted-foreground">({ZONE_SOURCE[zone.source]})</span>
-    </span>
-  );
+  // while the clock loads no zone is shown as the plant's (1.9 review fix 10)
+  const timeZone =
+    zone.source === 'loading' ? (
+      <span data-testid="plant-timezone">Loading…</span>
+    ) : (
+      <span data-testid="plant-timezone">
+        <span className="font-medium">{zone.timezone}</span> <span className="text-muted-foreground">({ZONE_SOURCE[zone.source]})</span>
+      </span>
+    );
   return (
     <FactList
       facts={[

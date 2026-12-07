@@ -1,11 +1,10 @@
 /**
  * Guide lesson 21 / E2E §14, authored by the finance maintainer (Darya) and approved by the finance
- * approver (Kamran): the valuation policy (USD and IRR, contribution margin by default, economic view for
+ * approver (Kamran), USD only: the valuation policy (contribution margin by default, economic view for
  * sold-out products), the profile valuation rates (contribution margin 150 USD/t for both grades,
- * downgrade price difference 80 USD/t for HD5502), the illustrative FX 600,000 IRR per USD and HD5502's
- * sold-out demand status for October 2026.
+ * downgrade price difference 80 USD/t for HD5502) and HD5502's sold-out demand status for October 2026.
  */
-import { DEMAND, FX_RATE, VALUATION_POLICY } from './train-catalog-setup';
+import { DEMAND, VALUATION_POLICY } from './train-catalog-setup';
 import { PRODUCTS, TIMES } from './train-catalog';
 import { known, TrainContext } from './train-context';
 
@@ -18,10 +17,6 @@ interface PolicyRow {
 interface VersionedRow {
   id: string;
   state: string;
-}
-
-interface FxRow extends VersionedRow {
-  rate: string;
 }
 
 /** Approves `draft` as Kamran (never its author Darya). */
@@ -114,26 +109,6 @@ async function ensureValuationRates(ctx: TrainContext): Promise<void> {
   }
 }
 
-async function ensureFx(ctx: TrainContext): Promise<void> {
-  const { rateType, fromCurrency, toCurrency } = FX_RATE;
-  const rows = await ctx
-    .as('darya')
-    .listAll<FxRow>('/v2/fx-rates', { rateType, fromCurrency, toCurrency });
-  const same = rows.filter((r) => Number(r.rate) === Number(FX_RATE.rate));
-  if (same.some((r) => r.state === 'approved')) {
-    ctx.tally.kept('fx rates');
-    return;
-  }
-  ctx.tally.created('fx rates');
-  if (ctx.dryRun) return;
-  const draft =
-    same.find((r) => r.state === 'draft') ??
-    (await ctx
-      .as('darya')
-      .post<FxRow>('/v2/fx-rates', { ...FX_RATE }, 'fx USD IRR rate'));
-  await approve(ctx, 'fx-rates', draft.id);
-}
-
 async function ensureDemand(ctx: TrainContext): Promise<void> {
   const productId = ctx.ids.products.get(DEMAND.productCode);
   if (!known(ctx, productId, `product ${DEMAND.productCode}`)) return;
@@ -162,6 +137,5 @@ async function ensureDemand(ctx: TrainContext): Promise<void> {
 export async function seedFinance(ctx: TrainContext): Promise<void> {
   await ensurePolicy(ctx);
   await ensureValuationRates(ctx);
-  await ensureFx(ctx);
   await ensureDemand(ctx);
 }

@@ -1,4 +1,4 @@
-import { createServer, Server } from 'http';
+import { createServer, Server, ServerResponse } from 'http';
 import type { NextFunction, Request, Response } from 'express';
 import { collectDefaultMetrics, Gauge, Histogram, Registry } from 'prom-client';
 import { DataSource } from 'typeorm';
@@ -77,6 +77,17 @@ export function metricsPort(
   return config.METRICS_PORT;
 }
 
+/** Answers with the registry in the Prometheus text format (500 when collecting fails); shared by both servers. */
+export async function writeMetrics(res: ServerResponse): Promise<void> {
+  try {
+    const body = await metricsRegistry.metrics();
+    res.writeHead(200, { 'Content-Type': metricsRegistry.contentType });
+    res.end(body);
+  } catch {
+    res.writeHead(500).end();
+  }
+}
+
 /** Plain HTTP server answering `GET /metrics` with the registry (Prometheus text format). */
 export function startMetricsServer(port: number): Server {
   collectDefaultMetrics({ register: metricsRegistry });
@@ -85,13 +96,7 @@ export function startMetricsServer(port: number): Server {
       res.writeHead(404).end();
       return;
     }
-    metricsRegistry
-      .metrics()
-      .then((body) => {
-        res.writeHead(200, { 'Content-Type': metricsRegistry.contentType });
-        res.end(body);
-      })
-      .catch(() => res.writeHead(500).end());
+    void writeMetrics(res);
   });
   return server.listen(port);
 }

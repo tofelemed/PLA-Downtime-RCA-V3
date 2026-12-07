@@ -1,6 +1,7 @@
 import { Ledger, LossKind } from '../accounting/accounting.types';
 import { Dec } from '../actuals/decimal';
 import { provisionalMark } from './currency-amounts';
+import { CURRENCY_NOT_USD } from './fx';
 import {
   INDEPENDENT_VIEW,
   LineValuation,
@@ -30,14 +31,15 @@ export interface ValuationTotal {
   view: TotalsView;
   currency: string;
   uom: string | null;
-  /** Σ valued lines in this currency; null when nothing is valued or an FX rate is missing (T45) */
+  /** Σ valued lines in this currency; null when nothing is valued or a valued line has no amount in it (T45) */
   amount: Dec | null;
   /** Σ components priced in this currency itself (no conversion) — always available */
   nativeAmount: Dec;
   valuedLines: number;
   unvaluedLines: number;
+  /** valued lines without an amount in this currency (`currency_not_usd`; stored history: `fx_rate_missing`) */
   fxMissingLines: number;
-  /** SME V7: valued lines converted with a provisional FX rate (their amounts are in `amount`) */
+  /** stored history only (SME V7, before valuation 2.9.0): valued lines converted with a provisional FX rate */
   fxProvisionalLines: number;
   unvaluedQuantity: Dec;
   unvaluedSeconds: Dec;
@@ -46,10 +48,17 @@ export interface ValuationTotal {
   fxRateIds: string[];
 }
 
-/** SME V7 reason on a total or report whose amount includes provisional-rate conversions. */
+/** SME V7 reason on a total or report whose amount includes provisional-rate conversions (stored history). */
 export const FX_PROVISIONAL = 'fx_rate_provisional';
 
 type Slot = { view: TotalsView; valuation: LineViewValuation };
+
+/** Why a valued line has no amount in a currency: its own reason, else that nothing states it in that currency. */
+function missingReason(
+  ...amounts: ReadonlyArray<{ reason: string | null } | undefined>
+): string {
+  return amounts.find((a) => a?.reason)?.reason ?? CURRENCY_NOT_USD;
+}
 
 /** VAL02 `independent_components`: margin + time cost of one line, only when both are valued. */
 function combined(
@@ -70,7 +79,7 @@ function combined(
       return {
         currency: a.currency,
         amount: unvalued ? null : amount,
-        reason: unvalued?.reason ?? (amount ? null : 'fx_rate_missing'),
+        reason: unvalued?.reason ?? (amount ? null : missingReason(a, b)),
         fxRateIds: [...new Set([...a.fxRateIds, ...(b?.fxRateIds ?? [])])],
         native: a.native && Boolean(b?.native),
         ...provisionalMark(Boolean(a.provisional || b?.provisional)),
@@ -146,7 +155,7 @@ function accumulate(
     .reduce((sum, c) => sum.plus(c.amount), total.nativeAmount);
   if (!amount || amount.amount === null) {
     total.fxMissingLines += 1;
-    addReason(total, amount?.reason ?? 'fx_rate_missing');
+    addReason(total, missingReason(amount));
     return;
   }
   total.amount = (total.amount ?? new Dec(0)).plus(amount.amount);
@@ -179,9 +188,12 @@ function finish(total: ValuationTotal): ValuationTotal {
  * Valuation totals of a run (plan 2.6 step 3) per slice, ledger, loss kind, view and reporting currency.
  * Views are never added to each other (VAL02) — the only sum across views is the `independent_components`
  * row for cost codes the policy marks independent; kinds are never netted (gains and residuals keep
- * their own rows). Missing prices keep their quantity (`unvaluedQuantity`, T38); a missing FX rate makes
- * the currency total null (`fx_rate_missing`) while `nativeAmount` keeps the per-currency sum (T45); a
- * provisional-rate conversion is summed but counted (`fxProvisionalLines`, reason `fx_rate_provisional`, V7).
+ * their own rows). Missing prices keep their quantity (`unvaluedQuantity`, T38); a valued line without an
+ * amount in the currency (`currency_not_usd`; stored lines: `fx_rate_missing`) makes the total null while
+ * `nativeAmount` keeps the per-currency sum (T45). Stored lines converted with a provisional FX rate (before
+ * 2.9.0) are summed but counted (`fxProvisionalLines`, reason `fx_rate_provisional`, V7). Totals pair
+ * `policy.currencies[i]` with each line's `amounts[i]`: stored history is read through `runValuationContext`
+ * and `loadLineValuation`, which filter both lists to USD together (review focus 1).
  */
 export function valuationTotals(
   lines: readonly TotalsLine[],

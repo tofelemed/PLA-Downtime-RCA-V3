@@ -87,7 +87,7 @@ function policy(
     overrideRole: 'integration_admin',
     measurementHierarchy: {
       boundary: 'reactor_outlet',
-      conditions: ['primary_missing', 'primary_stale', 'primary_bad_quality'],
+      conditions: ['primary_missing', 'primary_bad_quality'],
       entries,
     },
   };

@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { configureV2Session } from '@/api/v2/config';
 import { actAs } from '@/test/acting-user';
+import { plantClockReply } from '@/test/plant-clock-view';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -12,7 +13,6 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 vi.mock('@/features/event-hub/event-hub-env', () => ({ EventHubEnvProvider: ({ children }: { children: ReactNode }) => children }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ units: [], unitsLoading: false }) }));
 vi.mock('@/features/pla-analytics/reports/reports-header', () => ({ ReportsHeader: () => <h1>Reports</h1> }));
-vi.mock('@/features/pla-analytics/hooks/use-production-day-start', () => ({ useProductionDayStart: () => ({ dayStart: '06:00', loading: false }) }));
 // the Reports filter row now carries the report picker (Reports cleanup, 24 Oct 2026): render only that slot
 vi.mock('@/features/pla-analytics/reports/reports-filters', () => ({ ReportsFilters: ({ picker }: { picker: ReactNode }) => <>{picker}</> }));
 vi.mock('@/features/pla-analytics/reports/production-report', () => ({ OeeByDay: () => null, DowntimeReasonCard: () => null }));
@@ -53,6 +53,9 @@ describe('Work summary under Audit Logs', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       const request = new URL(url);
       calls.push(request);
+      // the Reports page waits for the server plant clock and its production days (Task 1.8b)
+      const clock = plantClockReply(request);
+      if (clock) return json(clock);
       if (request.pathname.endsWith('/reports/activity-summary')) return json({ data: activity, from: FROM, to: TO, asOf: TO });
       if (request.pathname.endsWith('/audit-logs/summary')) return json({ total: 3, byAction: [{ key: 'UPDATE', count: 3 }], byEntityType: [], byDay: [] });
       return json({ items: [], nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
@@ -141,8 +144,10 @@ describe('Work summary under Audit Logs', () => {
     expect(within(screen.getByTestId('audit-filters')).getByLabelText('From')).toBeInTheDocument();
   });
 
-  it('removes Work summary from Reports while retaining the production reports', () => {
+  it('removes Work summary from Reports while retaining the production reports', async () => {
     open(`/reports?${WINDOW}`);
+    // the Reports page waits for the server plant clock first (Task 1.8b)
+    await screen.findByTestId('report-view');
     const reports = () => within(screen.getByTestId('report-view')).getAllByRole('option').map((option) => option.textContent);
     // Reports opens on Daily production (owner D22, page 40 Ask 2)
     expect(reports()).toEqual(expect.arrayContaining(['Daily production', 'Reconciliation', 'Loss value']));

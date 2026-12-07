@@ -1,15 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
-/** Body of PATCH /fx-rates/:id/source: the corrected description of the rate's source. */
-export class FxSourceCorrectionDto {
-  @ApiProperty({ maxLength: 255 })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  source: string;
-}
-
 /** Body of PATCH /demand-statuses/:id/evidence: the corrected evidence text. */
 export class DemandEvidenceCorrectionDto {
   @ApiProperty({ maxLength: 2000 })

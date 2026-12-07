@@ -6,7 +6,6 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import { V2ApiError } from '@/api/v2/errors';
 import type { EventAttributedLossesView, ProductionEventView } from '@/api/v2/types/events';
-import { DisplayCurrencyContext } from '@/features/display-currency/display-currency-context';
 import { actAs } from '@/test/acting-user';
 import { formValuesOf, type EventFormValues } from './model/event-form';
 import { EventHubEnvContext, type EventHubEnv } from './use-event-hub-env';
@@ -61,19 +60,17 @@ const STOP = {
 } as unknown as ProductionEventView;
 
 let client: QueryClient;
-function Providers({ children, currency = 'USD' }: { children: ReactNode; currency?: 'USD' | 'IRR' }) {
+function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
-      <DisplayCurrencyContext.Provider value={{ currency, setCurrency: () => undefined }}>
-        <EventHubEnvContext.Provider value={ENV}>{children}</EventHubEnvContext.Provider>
-      </DisplayCurrencyContext.Provider>
+      <EventHubEnvContext.Provider value={ENV}>{children}</EventHubEnvContext.Provider>
     </QueryClientProvider>
   );
 }
-const wrap = (node: ReactNode, currency: 'USD' | 'IRR' = 'USD') =>
+const wrap = (node: ReactNode) =>
   render(
     <MemoryRouter>
-      <Providers currency={currency}>{node}</Providers>
+      <Providers>{node}</Providers>
     </MemoryRouter>,
   );
 
@@ -151,7 +148,7 @@ const LOSSES: EventAttributedLossesView = {
 };
 
 describe('G-2(b) attributed losses of an event', () => {
-  it('lists each period with its status tone, quantities and the value in the display currency (USD)', () => {
+  it('lists each period with its status tone, quantities and the value in US dollars', () => {
     losses.query = stub(LOSSES);
     wrap(<AttributedLossesCard event={STOP} />);
     const rows = screen.getAllByTestId('attributed-period');
@@ -190,12 +187,14 @@ describe('G-2(b) attributed losses of an event', () => {
     expect(screen.getByTestId('attributed-valuation-view').textContent).toMatch(/^Value basis: Economic impact/);
   });
 
-  it('shows IRR when the user switched the display currency, naming a provisional exchange rate', () => {
-    losses.query = stub(LOSSES);
-    wrap(<AttributedLossesCard event={STOP} />, 'IRR');
-    const first = within(screen.getAllByTestId('attributed-period')[0]);
-    expect(first.getByTestId('attributed-value')).toHaveTextContent('63,000,000 IRR');
-    expect(first.getByTestId('attributed-fx-provisional')).toHaveTextContent('provisional exchange rate on 2 lines');
+  it('USD only (owner decision 9): a stored IRR value is never shown, and a period holding only IRR states no value', () => {
+    const legacyOnly = { ...LOSSES.items[0], values: (LOSSES.items[0].values ?? []).slice(1) };
+    losses.query = stub({ ...LOSSES, items: [LOSSES.items[0], legacyOnly] });
+    wrap(<AttributedLossesCard event={STOP} />);
+    const [first, second] = screen.getAllByTestId('attributed-period').map((row) => within(row));
+    expect(first.getByTestId('attributed-value')).toHaveTextContent('1,500.00 USD');
+    expect(screen.getByTestId('attributed-losses')).not.toHaveTextContent('63,000,000');
+    expect(second.getByTestId('attributed-no-value')).toHaveTextContent('No value stated for this period.');
   });
 
   it('says when nothing is valued and when the list was cut by the server', () => {

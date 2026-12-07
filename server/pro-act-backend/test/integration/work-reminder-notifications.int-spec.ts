@@ -1,10 +1,18 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import * as request from 'supertest';
+import { uncodedBacklogRows } from '../../src/notifications/downtime-alerts';
+import { HolderCache } from '../../src/notifications/notification-rows';
+import { WORK_REMINDER_DEFAULT } from '../../src/domain/notifications/work-reminder-policy';
 import { WorkReminderJob } from '../../src/notifications/work-reminder.job';
 import { WorkReminderNotifier } from '../../src/notifications/work-reminder-notifier';
 import { NotificationsV2Module } from '../../src/v2/notifications/notifications-v2.module';
 import { IntegrationHarness } from './harness';
+import {
+  insertUncodedStop,
+  publishSiteDayStart,
+  seedHdpePlant,
+} from './support/hdpe-plant';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
 
@@ -197,6 +205,12 @@ describe('work and downtime reminders (item 6)', () => {
       modules: [NotificationsV2Module],
     });
     notifier = app.get(WorkReminderNotifier);
+    // a stop no period holds is grouped by the plant's production day: tenant A needs a published calendar (Task 1.7)
+    await publishSiteDayStart(harness.dataSource.manager, {
+      tenantId: world.tenantA,
+      timezone: 'UTC',
+      dayStart: '06:00',
+    });
     await seedPeople();
     await seedWork();
     await seedStops();
@@ -289,5 +303,60 @@ describe('work and downtime reminders (item 6)', () => {
   it('the job sweeps every active plant and is idempotent', async () => {
     const job = app.get(WorkReminderJob);
     expect(await job.sweep(new Date(DUE.getTime() + 8 * DAY_MS))).toBe(0);
+  });
+
+  describe('the uncoded backlog of a stop no period holds is its production day (Task 1.7, T14)', () => {
+    const backlog = (tenantId: string, asOf: Date) =>
+      uncodedBacklogRows(harness.dataSource.manager, {
+        tenantId,
+        asOf,
+        timings: { ...WORK_REMINDER_DEFAULT, lookbackDays: 62 }, // the template reminders; 62-day look-back
+        holders: new HolderCache(() => Promise.resolve([ids.owner])),
+      });
+
+    it('an uncoded Extruder1 stop at 04:00 local on 3 Nov without a period is backlog of production day 2 Nov', async () => {
+      // HDPE: Asia/Tehran, site calendar 06:00; 04:00–04:30 local on 3 Nov is before the day start of 3 Nov
+      const hdpe = await seedHdpePlant(
+        harness.dataSource.manager,
+        world.organizationId,
+      );
+      await insertUncodedStop(harness.dataSource.manager, {
+        tenantId: hdpe.tenantId,
+        unitId: hdpe.extruder1Id,
+        start: '2026-11-03T00:30:00Z',
+        end: '2026-11-03T01:00:00Z',
+      });
+      const rows = await backlog(
+        hdpe.tenantId,
+        new Date('2026-11-03T06:00:00Z'),
+      );
+      expect(rows.map((r) => r.detail)).toEqual([
+        expect.objectContaining({
+          unitName: 'HDPE Extruder 1',
+          localDate: '2026-11-02',
+          stops: 1,
+          uncodedSeconds: 1800,
+        }),
+      ]);
+    });
+
+    it('a stop whose production day cannot be named (no published calendar) is skipped', async () => {
+      const hdpe = await seedHdpePlant(
+        harness.dataSource.manager,
+        world.organizationId,
+        {
+          publishCalendar: false,
+        },
+      );
+      await insertUncodedStop(harness.dataSource.manager, {
+        tenantId: hdpe.tenantId,
+        unitId: hdpe.extruder1Id,
+        start: '2026-11-03T00:30:00Z',
+        end: '2026-11-03T01:00:00Z',
+      });
+      expect(
+        await backlog(hdpe.tenantId, new Date('2026-11-03T06:00:00Z')),
+      ).toEqual([]);
+    });
   });
 });

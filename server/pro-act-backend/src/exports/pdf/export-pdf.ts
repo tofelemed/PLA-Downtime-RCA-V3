@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ExportJob } from '../entities/export-job.entity';
+import { renderedPresentation } from '../export-presentation';
 import { ExportHeader, RenderSource } from '../export-report';
 import { rcaCaseDocumentOf } from '../rca-case/rca-case-pdf';
 import { writeReportPdf } from '../report/report-pdf';
@@ -26,11 +27,12 @@ export function exportHeaderOf(job: ExportJob): ExportHeader {
   };
 }
 
-/** The pinned presentation as drawn: Persian digits only when the font has their glyphs. */
+/** The pinned presentation as drawn: in USD, Persian digits only when the font has their glyphs. */
 export function drawnPresentation(
-  presentation: ExportPresentation,
+  pinned: ExportPresentation,
   fonts: PdfFonts,
 ): ExportPresentation {
+  const presentation = renderedPresentation(pinned);
   return fonts.unicode ? presentation : { ...presentation, digits: 'latin' };
 }
 
@@ -112,7 +114,10 @@ export class ExportPdfWriter {
       generatedAt: job.createdAt,
     };
     return job.format === 'xlsx'
-      ? writeReportXlsx({ ...base, presentation: job.presentation }, sink)
+      ? writeReportXlsx(
+          { ...base, presentation: renderedPresentation(job.presentation) },
+          sink,
+        )
       : writeReportPdf({ ...base, fonts }, sink);
   }
 }

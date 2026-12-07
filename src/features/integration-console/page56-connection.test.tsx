@@ -19,18 +19,13 @@ const { APPROVED_SOURCE_HELP, DERIVED_STOPS_HELP } = await import('./mqtt/model/
 
 const CONNECTION: ConnectionView = {
   ...MQTT_CONNECTION,
-  displayName: 'Marun OT feeds (UI e2e)',
+  displayName: 'Marun HDPE gateway (UI e2e)',
   endpointConfig: {
-    mqtt: { ...(MQTT_CONNECTION.endpointConfig.mqtt as Record<string, unknown>), topics: [] },
-    payloadProfile: {
-      kind: 'feeds',
-      feeds: [
-        { id: 'pla-extruder1', purpose: 'pla', topic: 'proact/marun/hdpe/pla', unitId: 'u1', productId: 'p1', fields: {} },
-        { id: 'downtime-hdpe', purpose: 'downtime', topic: 'proact/marun/hdpe/downtime', durationUnit: 'min', fields: {} },
-      ],
-    },
+    mqtt: { ...(MQTT_CONNECTION.endpointConfig.mqtt as Record<string, unknown>), topics: ['proact/marun/hdpe/#'] },
+    payloadProfile: { kind: 'gateway', schemaVersion: '1.0', topicPrefix: 'proact/marun/hdpe', eventIdPrefix: 'MRN-HDPE-', monitoring: { plaUnits: ['Extruder1'], plaDueMinutes: 30, confirmDueMinutes: 120 } },
   },
 };
+const UNIT = { id: 'u1', code: 'Extruder1', name: 'Extruder 1' };
 
 const JOB = {
   id: 'j1', connectionId: 'c1', scope: { mode: 'subscribe' }, state: 'running', leaseOwner: 'host-1', leaseExpiry: '2099-01-01T00:00:00Z', heartbeatAt: '2026-10-28T16:10:00Z',
@@ -46,6 +41,8 @@ function reply(call: V2Call) {
   if (path.endsWith('/connections')) return jsonResponse(200, listPage([CONNECTION]));
   if (path.endsWith('/ingestion-jobs')) return jsonResponse(200, listPage([JOB]));
   if (path.endsWith('/signals')) return jsonResponse(200, listPage([SIGNAL]));
+  if (path.endsWith('/units')) return jsonResponse(200, listPage([UNIT]));
+  if (path.endsWith('/intake/capabilities')) return jsonResponse(200, { legacyIntakeEnabled: false, gateway: { schemaVersion: '1.0', messageTypes: [{ messageType: 'pla_declared', topic: '<prefix>/pla', retained: false, schemaId: 'pla_declared.schema.json' }] } });
   return undefined;
 }
 
@@ -72,22 +69,22 @@ describe('page 56 — one connection', () => {
     show();
     expect(screen.getByRole('heading', { level: 1, name: 'Connection' })).toBeInTheDocument();
     const band = screen.getByRole('group', { name: 'Connection' });
-    expect(await within(band).findByTestId('connection-endpoint')).toHaveTextContent('mqtt://mqtt:1883 · MQTT 5 · user lab · 2 feeds (PLA, downtime)');
+    expect(await within(band).findByTestId('connection-endpoint')).toHaveTextContent('mqtt://mqtt:1883 · MQTT 5 · user lab · gateway proact/marun/hdpe');
     expect(band).toHaveTextContent('Settings version 1 · Credential stored (write-only)');
     expect(within(band).getByTestId('connection-active')).toHaveTextContent('Active');
     expect(within(band).getByTestId('connection-edit')).toHaveTextContent('Edit');
     expect(within(band).getByTestId('connection-toggle')).toHaveTextContent('Deactivate');
-    const events = within(band).getByRole('link', { name: 'Production loss events' });
+    const events = await within(band).findByRole('link', { name: 'Production loss events' });
     expect(events.getAttribute('href')).toBe('/events?kinds=production_loss&units=u1');
     expect(events.querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(within(band).getByRole('link', { name: 'All connections' })).toHaveAttribute('href', '/connectivity');
-    expect(document.title).toMatch(/^Marun OT feeds \(UI e2e\) · Connection/);
+    expect(document.title).toMatch(/^Marun HDPE gateway \(UI e2e\) · Connection/);
   });
 
-  it('tabs: five links in work order, no Production loss events tab; the old tab opens Subscription', async () => {
+  it('tabs: seven links in work order, no Production loss events or Message profile tab; the old tab opens Subscription', async () => {
     show('?tab=production-loss-events');
     const nav = await screen.findByRole('navigation', { name: 'Connection tabs' });
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Subscription', 'Quarantine', 'Message profile', 'Signals', 'Setup readiness']);
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Subscription', 'Gateway health', 'Message types', 'Code aliases', 'Quarantine', 'Signals', 'Setup readiness']);
     expect(within(nav).getByRole('link', { name: 'Subscription' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('link', { name: /^Production loss events$/, current: 'page' })).toBeNull();
   });
@@ -111,11 +108,12 @@ describe('page 56 — one connection', () => {
     for (const link of links) expect(link.getAttribute('href')).toBe('/connectivity/connections/c1?tab=quarantine');
   });
 
-  it('words: no payload, server or worker on Subscription, Message profile and Signals; the backfill help names the data engineering team', async () => {
-    for (const tab of ['', '?tab=profile', '?tab=signals']) {
+  it('words: no payload, server or worker on Subscription, Message types and Signals; the backfill help names the data engineering team', async () => {
+    for (const tab of ['', '?tab=message-types', '?tab=signals']) {
       const view = show(tab);
       await screen.findByRole('navigation', { name: 'Connection tabs' });
-      await screen.findByText(tab === '?tab=signals' ? 'EXT1 throughput' : tab === '?tab=profile' ? 'Save profile' : 'Subscription health');
+      if (tab === '?tab=message-types') await screen.findByText('proact/marun/hdpe/pla');
+      else await screen.findByText(tab === '?tab=signals' ? 'EXT1 throughput' : 'Subscription health');
       expect(document.body.textContent, tab).not.toMatch(/payload|server|worker/i);
       if (tab === '?tab=signals') {
         fireEvent.click(screen.getByRole('button', { name: 'Preview EXT1 throughput' }));
@@ -145,11 +143,4 @@ describe('page 56 — one connection', () => {
     expect(JSON.stringify([DERIVED_STOPS_HELP, APPROVED_SOURCE_HELP])).not.toMatch(/engine|authority”/);
   });
 
-  it('profile guard: an edited feed, then the Signals tab, asks first', async () => {
-    show('?tab=profile');
-    const topics = await screen.findAllByTestId('feed-topic');
-    fireEvent.change(topics[0], { target: { value: 'proact/marun/hdpe/pla2' } });
-    fireEvent.click(screen.getByRole('link', { name: 'Signals' }));
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Leave this page?');
-  });
 });

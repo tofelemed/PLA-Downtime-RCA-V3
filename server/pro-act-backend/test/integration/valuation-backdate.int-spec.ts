@@ -18,8 +18,7 @@ const REASON = 'Commissioning: test baseline is contribution margin';
 const CONTENT = {
   defaultBasis: 'contribution_margin',
   timeBasisRule: 'exclusive',
-  reportingCurrencies: ['IRR', 'USD'],
-  fxPolicy: 'snapshot',
+  reportingCurrencies: ['USD'],
 };
 
 /**

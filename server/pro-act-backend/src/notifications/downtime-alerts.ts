@@ -42,24 +42,28 @@ interface BacklogRow {
 }
 
 /**
- * Closed uncoded unplanned stops that ended at least the first level ago, per unit and plant production day
- * (the day of the unit's period holding the stop's start, else the start's date in plant time). Uses
- * IDX_production_events_uncoded_stops and UQ_production_periods_unit_start.
+ * Closed uncoded unplanned stops that ended at least the first level ago, per unit and plant production day:
+ * the day of the unit's period holding the stop's start, else the production day of the start on the plant
+ * clock (`plant_operational_date`, Task 1.7: 04:00 before a 06:00 day start is the day before). A stop whose
+ * day cannot be named (no published site calendar) is skipped. Uses IDX_production_events_uncoded_stops and
+ * UQ_production_periods_unit_start; `plant_operational_date` runs only for stops no period holds.
  */
 const BACKLOG_SQL = `SELECT e."unit_id"::text AS "unit_id", u."name" AS "unit_name",
-       to_char(coalesce(pd."local_date", (e."start_time" AT TIME ZONE coalesce(t."timezone", 'UTC'))::date), 'YYYY-MM-DD') AS "local_date",
+       to_char(d."local_date", 'YYYY-MM-DD') AS "local_date",
        count(*)::int AS "stops",
        sum(extract(epoch FROM e."end_time" - e."start_time"))::float8 AS "uncoded_seconds",
        min(e."end_time") AS "oldest_end"
   FROM "production_events" e
-  JOIN "tenants" t ON t."id" = e."tenant_id"
   LEFT JOIN "units" u ON u."id" = e."unit_id"
   LEFT JOIN LATERAL (SELECT p."local_date" FROM "production_periods" p
                       WHERE p."tenant_id" = e."tenant_id" AND p."unit_id" = e."unit_id"
                         AND p."utc_start" <= e."start_time" AND p."utc_end" > e."start_time"
                       ORDER BY p."utc_start" DESC LIMIT 1) pd ON true
+  CROSS JOIN LATERAL (SELECT coalesce(pd."local_date",
+                                      "plant_operational_date"(e."tenant_id", e."start_time")) AS "local_date") d
  WHERE e."tenant_id" = $1 AND e."coding_state" = 'uncoded' AND e."physical_state" = 'closed'
    AND e."end_time" >= $2 AND e."end_time" <= $3 AND ${UNPLANNED}
+   AND d."local_date" IS NOT NULL
  GROUP BY 1, 2, 3
  ORDER BY 3, 1`;
 

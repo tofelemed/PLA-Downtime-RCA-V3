@@ -138,7 +138,7 @@ describe('page 50 · code page', () => {
     const url = new URL(link.getAttribute('href') ?? '', 'http://app');
     expect(url.pathname).toBe('/events');
     expect(url.searchParams.get('reasons')).toBe('elec');
-    expect(url.searchParams.get('from')).toBe(PREVIEW.from);
+    expect(new Date(url.searchParams.get('from') ?? '').toISOString()).toBe(new Date(PREVIEW.from).toISOString());
   });
 
   it('who: the mapping history and the version history name who saved each version, with the server\'s "In force"', async () => {

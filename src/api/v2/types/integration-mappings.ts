@@ -93,6 +93,8 @@ export interface AttributeMappingVersionView {
   connectionId: string | null;
   version: number;
   fieldRules: FieldRule[];
+  /** the event type this version gives the template; null = the catalog's or legacy mapping's */
+  eventType: string | null;
   effectiveFrom: string;
   effectiveTo: string | null;
 }
@@ -100,7 +102,8 @@ export interface AttributeMappingVersionView {
 /** GET /attribute-mappings item: effective rules per template, with the override in force. */
 export interface EffectiveTemplateMapping {
   templateName: string;
-  eventType: string;
+  /** null: no mapping names the template; its frames are quarantined `unknown_template` (D13) */
+  eventType: string | null;
   rules: FieldRule[];
   override: AttributeMappingVersionView | null;
 }
@@ -114,7 +117,8 @@ export interface MappingDiagnostic {
 /** POST /attribute-mappings/preview. */
 export interface AttributeMappingPreviewView {
   templateName: string;
-  eventType: string;
+  /** null: no mapping names the template; its frames are quarantined `unknown_template` (D13) */
+  eventType: string | null;
   rules: FieldRule[];
   draftFields: string[];
   columns: Record<string, unknown>;

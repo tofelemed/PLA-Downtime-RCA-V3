@@ -1,6 +1,6 @@
 import { EntityManager } from 'typeorm';
 import { addDays } from '../domain/calendar/wall-clock';
-import { endOfLocalDay } from './close-calendar';
+import { PlantClock } from '../domain/time/plant-clock';
 import { planCoveredSql } from './plan-coverage-sql';
 import {
   MonthDates,
@@ -22,8 +22,8 @@ export interface MonthCoverage {
   missingPeriodCount: number;
   missingPeriods: MissingPeriod[];
   /**
-   * When the month is over: the later of the end of its last local date and the end of its last shift or
-   * period (a production day runs past local midnight, e.g. 06:00 → 06:00).
+   * When the month is over: the later of the day start after its last production day (Task 1.7, A24: the
+   * end of that day's window, e.g. 06:00 → 06:00) and the end of its last shift or period (one that closes late).
    */
   endsAt: Date;
 }
@@ -88,21 +88,24 @@ async function missingPeriods(
   };
 }
 
-/** The month's periods still to be created and the instant the month is over (plant time zone). */
+/**
+ * The month's periods still to be created and the instant the month is over (plant clock). Without a published
+ * calendar the clock throws NO_PUBLISHED_CALENDAR: no production day, no month end.
+ */
 export async function monthCoverage(
   manager: EntityManager,
   month: MonthDates,
-  timezone: string,
+  clock: PlantClock,
 ): Promise<MonthCoverage> {
   const params = [month.tenantId, month.firstDate, month.endDate];
   const missing = await missingPeriods(manager, params);
   const [{ last_end }]: Array<{ last_end: Date | string | null }> =
     await manager.query(LAST_END, params);
-  const localEnd = endOfLocalDay(addDays(month.endDate, -1), timezone);
+  const dayEnd = clock.dayWindow(addDays(month.endDate, -1)).end;
   const lastEnd = last_end ? new Date(last_end) : null;
   return {
     missingPeriodCount: missing.count,
     missingPeriods: missing.items,
-    endsAt: lastEnd && lastEnd > localEnd ? lastEnd : localEnd,
+    endsAt: lastEnd && lastEnd > dayEnd ? lastEnd : dayEnd,
   };
 }

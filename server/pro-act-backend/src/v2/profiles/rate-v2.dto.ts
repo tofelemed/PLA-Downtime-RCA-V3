@@ -27,6 +27,7 @@ import {
   VersionState,
 } from '../../domain/profiles/profile.types';
 import { MAX_IMPORT_ROWS } from '../../domain/profiles/rate-import-rows';
+import { REPORTING_CURRENCIES } from '../../domain/valuation/reporting-currency';
 import { ListQueryDto } from '../common/list-query.dto';
 import { FocusParam } from '../common/focus-param';
 import { DECIMAL, EffectiveDto } from './profile-v2.dto';
@@ -95,12 +96,14 @@ export class ValuationRateCreateDto extends EffectiveDto {
   value: string;
 
   @ApiPropertyOptional({
-    example: 'IRR',
+    enum: REPORTING_CURRENCIES,
+    example: 'USD',
     description:
-      'ISO 4217; required for money bases, omitted for rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)',
+      'USD only (owner decision 9; 422 VALIDATION_FAILED otherwise); required for money bases, omitted for ' +
+      'rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)',
   })
   @ValidateIf((dto: ValuationRateCreateDto) => dto.basis !== 'rework_yield')
-  @Matches(/^[A-Z]{3}$/, { message: 'currency must be an ISO 4217 code' })
+  @IsIn(REPORTING_CURRENCIES, { message: 'currency must be USD' })
   currency?: string;
 
   @ApiPropertyOptional({

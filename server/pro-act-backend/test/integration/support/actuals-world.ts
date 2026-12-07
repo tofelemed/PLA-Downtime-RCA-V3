@@ -76,6 +76,24 @@ export interface SignalSpec {
 }
 
 /**
+ * The tenant `source_authority` body these worlds were written against: the D05 default before P3 3.9 (PI output
+ * event frames first, the PI counter when they are stale, bad or missing). Pinned as tenant v1 so the accounting
+ * specs keep their meaning under the MQTT product default; specs of the MQTT default state their own policy.
+ */
+export const PRE_MQTT_SOURCE_AUTHORITY = {
+  measurement: 'output',
+  productId: null,
+  primarySource: 'pi_output_ef',
+  fallback: {
+    conditions: ['primary_stale', 'primary_bad_quality', 'primary_missing'],
+    source: 'pi_counter',
+  },
+  cadenceSeconds: 60,
+  conflictTolerance: 0,
+  overrideRole: 'integration_admin',
+} as const;
+
+/**
  * World of the plan 2.4 integration specs, on top of the plan 2.3 world (tenants A/B, units A1–A3, a
  * D03 3 × 8 h calendar for 1–5 Mar 2027, approved profiles of A1/A2 × P1/P2): an approved profile of
  * A3 × P1 only (default-product slices), a PI and an MQTT connection of tenant A, and helpers for
@@ -96,6 +114,21 @@ export class ActualsWorld extends PlanWorld {
         `INSERT INTO integration_connections (id, tenant_id, source_type, display_name, row_version)
          VALUES ($1, $2, $3, $4, 1)`,
         [id, this.world.tenantA, type, `${type} test`],
+      );
+    }
+    await this.pinSourceAuthority();
+  }
+
+  /** Tenant v1 of `source_authority` for tenants A and B, as the world assumes (see PRE_MQTT_SOURCE_AUTHORITY). */
+  private async pinSourceAuthority(): Promise<void> {
+    for (const tenantId of [this.world.tenantA, this.world.tenantB]) {
+      await this.rows(
+        `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body,
+                effective_from, approved_at)
+         SELECT $1, 1, 'source_authority', NULL, 'tenant', 1, $2::jsonb, '1970-01-01T00:00:00Z', now()
+          WHERE NOT EXISTS (SELECT 1 FROM accounting_policies WHERE tenant_id = $1
+                              AND policy_kind = 'source_authority' AND unit_id IS NULL)`,
+        [tenantId, JSON.stringify(PRE_MQTT_SOURCE_AUTHORITY)],
       );
     }
   }

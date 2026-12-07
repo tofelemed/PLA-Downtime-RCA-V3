@@ -11,7 +11,7 @@ import {
 export interface ApprovedValueCell {
   view: ValuationView;
   currency: string;
-  /** null = unvalued or no approved FX rate at approval (never zero) */
+  /** null = unvalued, or not stated in this currency at approval (never zero) */
   amount: Dec | null;
   status: string;
   reason: string | null;
@@ -66,7 +66,8 @@ function amountIn(
   return {
     currency,
     amount: cell.amount === null ? null : cell.amount.mul(ratio),
-    reason: cell.amount === null ? (cell.reason ?? 'fx_rate_missing') : null,
+    reason:
+      cell.amount === null ? (cell.reason ?? REVERSED_CURRENCY_MISSING) : null,
     fxRateIds: [],
     native: false,
   };
@@ -110,10 +111,11 @@ function viewOf(
 /**
  * SME R9 reversal valuation (valuation 2.8.1, common practice for a correcting entry): a reversal carries
  * the reversed line's **approved** value with the opposite sign, pro rata to the reversed quantity
- * (`reversal quantity / approved quantity`, negative), on the same views and in the same currencies as
- * approved — the FX of the original approval included. It is never re-priced at the reversing period's
- * rates. No stored valuation → every view `unvalued` (`reversed_line_unvalued`); a reporting currency the
- * original was not valued in → null amount (`reversed_line_currency_missing`). Pure.
+ * (`reversal quantity / approved quantity`, negative), on the same views as approved and in each reporting
+ * currency of the context (USD only from 2.9.0: an IRR cell of an approval before it is never carried). It is
+ * never re-priced at the reversing period's rates. No stored valuation → every view `unvalued`
+ * (`reversed_line_unvalued`); a reporting currency the original was not valued in → null amount
+ * (`reversed_line_currency_missing`). Pure.
  */
 export function reversalValuation(
   quantity: Dec,

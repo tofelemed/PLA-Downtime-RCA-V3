@@ -8,8 +8,10 @@ import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import { LossValueReportView } from './loss-value-report';
 import { LossValueReportQueryDto } from './loss-value-v2.dto';
 import { LossValueReportV2Service } from './loss-value-v2.service';
+import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
-/** Valuation report of plan 2.6 (VAL01–VAL03): loss value per view, reporting currency and group. */
+/** Valuation report of plan 2.6 (VAL01–VAL03): loss value per view and group, in USD (owner decision 9). */
+@ApiPlantClockResponses()
 @ApiTags('v2 · Valuation')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)
@@ -21,11 +23,11 @@ export class LossValueReportV2Controller {
   @Get('loss-value')
   @ApiOperation({
     summary:
-      'Loss value of one view (margin, standard cost, operational cost) per group and reporting currency (IRR, USD)',
+      'Loss value of one view (margin, standard cost, operational cost) per group, in USD (the reporting currency)',
     description:
-      'Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional); ' +
-      'views are never added to each other; an amount is null when a contributing line has no approved FX rate ' +
-      '(fx_rate_missing) or nothing is valued; unvalued quantities are listed per unit of measure. unitIds must be ' +
+      'Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional), ' +
+      'in USD; views are never added to each other; an amount is null when a contributing line has no USD amount ' +
+      'or nothing is valued; unvalued quantities are listed per unit of measure. unitIds must be ' +
       'units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its ' +
       'own units only. Window ≤ 400 days by period start.',
   })

@@ -1,9 +1,10 @@
-import { addCalendarDays, isoDateToJalali, jalaliToIsoDate, plantLocalToUtc, utcToPlantLocal } from '@/lib/dates';
+import type { LocalDateRange } from '@/features/ux-kit/date-inputs';
+import { addCalendarDays, isoDateToJalali, jalaliToIsoDate, utcToPlantLocal } from '@/lib/dates';
 
 /** The plant's financial calendar (month close policy): the months a month-to-date window counts in. */
 export type FinancialCalendar = 'gregorian' | 'persian';
 
-/** How production days are cut: the day start (`HH:mm`, plant clock), the plant time zone, the financial calendar. */
+/** How production days are named: the server clock's day start (`HH:mm`), the plant time zone, the financial calendar. */
 export interface PlantDays {
   dayStart: string;
   timeZone: string;
@@ -30,15 +31,14 @@ export function monthStartOf(date: string, calendar: FinancialCalendar): string 
 }
 
 /**
- * Month to date of a report window (R1): from the first production day of the financial month (the month
- * close's calendar) the window ends in, to the window's end. Null when unknown.
+ * Month to date of a report window (R1): the production days from the first of the financial month (the month
+ * close's calendar) the window ends in, to the window's last production day; the server cuts their window
+ * (`useDaysFrom`, Task 1.8b). Null when unknown.
  */
-export function monthToDateWindow(window: { to: string }, days: PlantDays): { from: string; to: string } | null {
+export function monthToDateDays(window: { to: string }, days: PlantDays): LocalDateRange | null {
   const last = lastProductionDate(window.to, days.dayStart, days.timeZone);
   const first = last ? monthStartOf(last, days.calendar) : null;
-  if (!first) return null;
-  const from = plantLocalToUtc(`${first}T${days.dayStart}`, days.timeZone);
-  return from ? { from, to: window.to } : null;
+  return last && first ? { start: first, end: last } : null;
 }
 
 /** The first date (Gregorian `YYYY-MM-DD`) of the plant month 11 months before the one holding `date`. */
@@ -55,13 +55,11 @@ function twelveMonthsBack(date: string, calendar: FinancialCalendar): string | n
 
 /**
  * The 12 plant months ending with the month the window ends in (R12 scorecard, months as the server groups
- * them: Solar Hijri months on a Persian-calendar plant, Gregorian otherwise), from that first production
- * day to the window's end.
+ * them: Solar Hijri months on a Persian-calendar plant, Gregorian otherwise): the production days from that
+ * month's first to the window's last; the server cuts their window. Null when unknown.
  */
-export function twelveMonthWindow(window: { to: string }, days: PlantDays): { from: string; to: string } | null {
+export function twelveMonthDays(window: { to: string }, days: PlantDays): LocalDateRange | null {
   const last = lastProductionDate(window.to, days.dayStart, days.timeZone);
   const first = last ? twelveMonthsBack(last, days.calendar) : null;
-  if (!first) return null;
-  const from = plantLocalToUtc(`${first}T${days.dayStart}`, days.timeZone);
-  return from ? { from, to: window.to } : null;
+  return last && first ? { start: first, end: last } : null;
 }

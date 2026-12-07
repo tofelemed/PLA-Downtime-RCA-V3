@@ -25,6 +25,7 @@ import {
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
+import { LegacyIntakeGuard } from '../../intake/legacy-intake.guard';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import {
   AttributeMappingPreviewService,
@@ -52,9 +53,10 @@ class AttributeMappingQueryDto {
 
 const MAPPING_WRITERS = ['integration_admin', 'manager_approver'] as const;
 
+/** PI attribute mappings and the field catalog; 404 LEGACY_INTAKE_OFF while LEGACY_INTAKE_ENABLED is off (P3 3.2). */
 @ApiTags('v2 · Attribute Mappings')
 @ApiBearerAuth()
-@UseGuards(TenantQueryParamGuard)
+@UseGuards(TenantQueryParamGuard, LegacyIntakeGuard)
 @Controller({ version: '2' })
 export class AttributeMappingsV2Controller {
   constructor(

@@ -72,3 +72,8 @@ export function formatValue(value: unknown): string {
   const name = (value as { name?: unknown }).name;
   return typeof name === 'string' ? name : JSON.stringify(value);
 }
+
+/** The event type a template maps to; null when no mapping names it (its frames are quarantined, D13). */
+export function eventTypeLabel(eventType: string | null): string {
+  return eventType ?? 'No event type (quarantined)';
+}

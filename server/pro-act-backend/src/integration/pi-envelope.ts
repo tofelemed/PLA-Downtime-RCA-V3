@@ -1,7 +1,7 @@
 import { CanonicalEnvelope } from '../intake/envelope/canonical-envelope';
 import { payloadHash } from '../intake/envelope/envelope-validator';
 import { IntakeBinding } from '../intake/intake.types';
-import type { PiEventFrame } from './pi-frame-ingest.service';
+import type { PiEventFrame } from '../intake/events/frame-types';
 import { piEndTimeIso } from './pi/pi-time';
 
 /** What the PI bridge retains for one frame: the frame as PI delivered it and its attribute values. */

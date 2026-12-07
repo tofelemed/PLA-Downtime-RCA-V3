@@ -1,3 +1,4 @@
+import { useLegacyIntakeEnabled } from '@/api/v2/queries/intake-capabilities';
 import type { SourceType } from '@/api/v2/types/integrations';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { SOURCE_TYPE_OPTIONS } from '../model/source-types';
@@ -5,14 +6,17 @@ import { SOURCE_TYPE_OPTIONS } from '../model/source-types';
 const AVAILABILITY_LABEL = { available: 'Available', scheduled: 'Not available yet', planned: 'Planned' } as const;
 
 /**
- * Source type choice of the wizard: PI Web API and MQTT are selectable; types without an adapter (Kafka,
- * OPC UA) are shown disabled with the reason, never as controls that would do nothing. Availability is a neutral
- * badge (classification, page 56 ruling 10).
+ * Source type choice of the wizard: MQTT is selectable, PI Web API only while the server runs the legacy intake
+ * paths (`GET /v2/intake/capabilities`, P3 3.2); types without an adapter (Kafka, OPC UA) are shown disabled with
+ * the reason, never as controls that would do nothing. Availability is a neutral badge (classification, page 56
+ * ruling 10).
  */
 export function SourceTypePicker({ onPick }: { onPick: (type: SourceType) => void }) {
+  const legacyIntake = useLegacyIntakeEnabled();
+  const options = SOURCE_TYPE_OPTIONS.filter((option) => legacyIntake || option.type !== 'pi_web_api');
   return (
     <div role="radiogroup" aria-label="Source type" className="grid gap-2 sm:grid-cols-2">
-      {SOURCE_TYPE_OPTIONS.map((option) => {
+      {options.map((option) => {
         const enabled = option.availability === 'available';
         return (
           <button

@@ -5,7 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { BadActorReportView } from '@/api/v2/types/bad-actors';
 import { actAs } from '@/test/acting-user';
-import { CalendarPreferenceContext, currentPlantMonth, shiftPlantMonth } from '@/lib/dates';
+import { CalendarPreferenceContext, shiftPlantMonth } from '@/lib/dates';
+import { plantClockReply } from '@/test/plant-clock-view';
 import { badActorQuery, failureModeText, filtersFromParams } from './bad-actor-model';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -51,18 +52,19 @@ describe('CA8 bad-actor review', () => {
     report = REPORT;
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       urls.push(new URL(url));
+      // the server's current plant month is the band's latest month (Task 1.8b)
+      const clock = plantClockReply(new URL(url), { monthKey: '2026-12', calendarSystem: 'gregorian' });
+      if (clock) return json(200, clock);
       return json(200, { data: report, calculationRunId: null, policyVersion: null, dataQuality: { missingCount: 0, provisionalCount: 0, notes: [] }, coverage: { from: REPORT.from, to: REPORT.to, ratio: 1 }, isProvisional: false, asOf: '2027-04-01T00:00:00Z', scope: { tenantId: 'tenant-a' } });
     }));
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('filters come from the URL with safe defaults; the money column follows the display currency (USD default)', () => {
+  it('filters come from the URL with safe defaults; the query names no currency (USD only, owner decision 9)', () => {
     expect(filtersFromParams(new URLSearchParams('month=2027-3&rankBy=x&limit=7'), '2027-03')).toEqual({ month: '2027-03', groupBy: 'asset', rankBy: 'quantity', limit: 5 });
-    expect(badActorQuery({ month: '2027-03', groupBy: 'failure_mode', rankBy: 'stops', limit: 10 }, 'IRR')).toEqual({ month: '2027-03', groupBy: 'failure_mode', rankBy: 'stops', limit: 10, currency: 'IRR' });
-    expect(currentPlantMonth('Asia/Tehran', 'gregorian', new Date('2027-03-31T21:00:00Z'))).toBe('2027-04');
-    // a Persian plant reviews Jalali months: 2026-10-15 is in Mehr 1405; one month back is Shahrivar
-    expect(currentPlantMonth('Asia/Tehran', 'persian', new Date('2026-10-15T08:00:00Z'))).toBe('1405-07');
+    expect(badActorQuery({ month: '2027-03', groupBy: 'failure_mode', rankBy: 'stops', limit: 10 })).toEqual({ month: '2027-03', groupBy: 'failure_mode', rankBy: 'stops', limit: 10 });
+    // a Persian plant reviews Jalali months: one month back from Farvardin 1405 is Esfand 1404
     expect(shiftPlantMonth('1405-01', 1)).toBe('1404-12');
     expect(failureModeText('mode:seal leak')).toBe('seal leak');
     expect(failureModeText('reason:r1')).toMatch(/Reason code/);
@@ -82,16 +84,16 @@ describe('CA8 bad-actor review', () => {
     expect(picked).toEqual(['1405-06']);
   });
 
-  it('asks the server for the ranking and shows its rows as sent: provisional rate, unvalued, trigger state and case link', async () => {
+  it('asks the server for the ranking and shows its rows as sent: no exchange-rate hint (USD only), unvalued, trigger state and case link', async () => {
     renderPage();
     await screen.findByTestId('bad-actor-report');
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/bad-actors'));
     expect(request?.searchParams.get('month')).toBe('2027-03');
-    expect(request?.searchParams.get('currency')).toBe('USD');
+    expect(request?.searchParams.has('currency')).toBe(false);
     expect(screen.getAllByTestId('bad-actor-asset').map((cell) => cell.dataset.key)).toEqual(['a1', 'p1']);
     expect(screen.getAllByTestId('bad-actor-asset')[1].getAttribute('href')).toContain('assets=p1');
     const values = screen.getAllByTestId('bad-actor-value');
-    expect(values[0].textContent).toMatch(/provisional exchange rate/);
+    expect(values[0].textContent).not.toMatch(/exchange rate/);
     expect(values[1].textContent).toContain('Not valued');
     expect(screen.getAllByTestId('bad-actor-trigger').map((cell) => cell.dataset.state)).toEqual(['over_threshold', 'fired']);
     expect(screen.getByTestId('event-rca-chip').getAttribute('href')).toBe('/rca/c9');

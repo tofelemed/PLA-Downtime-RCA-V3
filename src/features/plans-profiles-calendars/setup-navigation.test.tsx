@@ -99,7 +99,8 @@ describe('Setup sub-pages keep the list context', () => {
     unmount();
     // page 52 ruling 14: no back button on the version pages; Cancel returns to the same unit
     wrap(<NewCalendarVersionPage />, `/planning/calendars/new?unitId=u1&${back('/setup/calendars?unitId=u1')}`, '/planning/calendars/new');
+    // the editor opens once the plant clock has answered (its day start seeds a new version, Task 1.8a)
+    expect(await screen.findByTestId('calendar-cancel')).toHaveAttribute('href', '/setup/calendars?unitId=u1');
     expect(screen.queryByTestId('page-back')).toBeNull();
-    expect(screen.getByTestId('calendar-cancel')).toHaveAttribute('href', '/setup/calendars?unitId=u1');
   });
 });

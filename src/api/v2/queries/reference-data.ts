@@ -39,7 +39,7 @@ export function useAllCodes(library: CodeLibrary, filters: CodeLibraryFilters = 
   return { ...query, complete: query.isSuccess && !hasNextPage };
 }
 
-/** Sites of the tenant with their IANA timezone (plan 2.1); the default site sets the plant timezone. */
+/** Sites of the tenant with their IANA timezone (plan 2.1); the plant timezone is the plant clock's (`usePlantTimezone`). */
 export function useSites() {
   const tenantId = useV2TenantId();
   return useQuery({
@@ -50,18 +50,4 @@ export function useSites() {
       fromSessionBootstrap('sites', async () =>
         (await v2Request<ListResponse<SiteView>>({ method: 'GET', path: '/sites', query: { limit: 100 }, signal })).data),
   });
-}
-
-export interface PlantTimezone {
-  timezone: string;
-  /** where it came from; `utc-fallback` is labelled in the UI, never silently assumed */
-  source: 'site' | 'tenant' | 'utc-fallback';
-}
-
-/** Display timezone (§3.3, D03): default site, else the tenant's, else UTC flagged as a fallback. */
-export function choosePlantTimezone(sites: readonly SiteView[] | undefined, tenantTimezone?: string | null): PlantTimezone {
-  const site = sites?.find((entry) => entry.isDefault) ?? sites?.[0];
-  if (site && !site.timezoneFallback) return { timezone: site.timezone, source: 'site' };
-  if (tenantTimezone) return { timezone: tenantTimezone, source: 'tenant' };
-  return { timezone: 'UTC', source: 'utc-fallback' };
 }

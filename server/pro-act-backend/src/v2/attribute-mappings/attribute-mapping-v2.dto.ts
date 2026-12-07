@@ -15,11 +15,17 @@ import {
 } from 'class-validator';
 import { IsInstant } from '../../common/validation/instant.validator';
 import {
+  catalogEventTypes,
+  EVENT_FIELD_CATALOG,
+} from '../../attribute-mapping/event-field-catalog';
+import {
   DURATION_UNITS,
   DurationUnit,
   FIELD_VALUE_TYPES,
   FieldValueType,
 } from '../../attribute-mapping/field-rule';
+
+const CATALOG_EVENT_TYPES = catalogEventTypes(EVENT_FIELD_CATALOG);
 
 export class FieldRuleDto {
   @ApiProperty({ description: 'Attribute name as delivered (case-sensitive)' })
@@ -90,6 +96,16 @@ export class AttributeMappingV2CreateDto {
   @ValidateNested({ each: true })
   @Type(() => FieldRuleDto)
   fieldRules: FieldRuleDto[];
+
+  @ApiPropertyOptional({
+    enum: CATALOG_EVENT_TYPES,
+    description:
+      'Event type of the template (default: the catalog or legacy mapping). Maps a template no mapping names ' +
+      '(quarantined unknown_template); replay the quarantined records afterwards.',
+  })
+  @IsOptional()
+  @IsIn(CATALOG_EVENT_TYPES)
+  eventType?: string;
 
   @ApiPropertyOptional({
     format: 'date-time',

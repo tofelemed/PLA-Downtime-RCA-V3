@@ -11,6 +11,7 @@ import { FORM_SELECT_CLASS, FormPart } from '@/features/ux-kit/form-part';
 import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { RCA_ACTION_TYPES } from '@/api/v2/types/rca-workflow';
 import { RCA_ACTION_TYPE_LABELS } from '@/features/ux-kit/labels/rca-labels';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { RcaErrorAlert } from '../components/rca-error-alert';
 import { FormFooter } from '../case/components/form-controls';
 import { useRcaFormat } from '../use-rca-format';
@@ -42,11 +43,12 @@ function TextInput({ id, label, value, onChange, inputMode, placeholder, require
 
 const TYPE_OPTIONS: Array<[string, string]> = [['', 'Not chosen yet'], ...RCA_ACTION_TYPES.map((type): [string, string] => [type, RCA_ACTION_TYPE_LABELS[type]])];
 const METRIC_OPTIONS: Array<[string, string]> = [['', 'None'], ['recurrences', 'Recurrences'], ['downtime_seconds', 'Downtime']];
-const CURRENCY_OPTIONS: Array<[string, string]> = [['', 'No currency'], ['IRR', 'IRR'], ['USD', 'USD']];
+/** A claim is in USD only (owner decision 9). */
+const CURRENCY_OPTIONS: Array<[string, string]> = [['', 'No currency'], [REPORTING_CURRENCY, REPORTING_CURRENCY]];
 const BASELINE_HINT = 'Counted from the same-mode history before the verification window.';
 
 const asMetric = (value: string): Form['baselineMetric'] => (value === 'recurrences' || value === 'downtime_seconds' ? value : '');
-const asCurrency = (value: string): Form['claimedCurrency'] => (value === 'IRR' || value === 'USD' ? value : '');
+const asCurrency = (value: string): Form['claimedCurrency'] => (value === REPORTING_CURRENCY ? REPORTING_CURRENCY : '');
 
 interface PartProps {
   form: Form;

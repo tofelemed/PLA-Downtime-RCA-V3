@@ -11,14 +11,14 @@ function formatUtcOffset(timeZone: string, at: Date): string {
 const UTC_FALLBACK = 'Plant time zone unknown — times in UTC';
 
 /**
- * The plant timezone and its current UTC offset; a labelled warning when the zone is unknown (UTC fallback),
- * never while the sites are still loading. Below 768 px the readout hides, but the warning stays as its glyph,
+ * The plant timezone and its current UTC offset; a labelled warning when the zone is unknown (UTC fallback);
+ * nothing while the plant clock is still loading. Below 768 px the readout hides, but the warning stays as its glyph,
  * named by the sentence and showing it on hover and focus (UI review 0.3, design §9 "Partial").
  */
 export function PlantTimezoneReadout() {
   const { timezone, source, loading } = usePlantTimezone();
+  if (loading) return null;
   if (source === 'utc-fallback') {
-    if (loading) return null;
     return (
       <>
         <span role="status" className="hidden items-center gap-1 whitespace-nowrap text-xs text-warning md:inline-flex">

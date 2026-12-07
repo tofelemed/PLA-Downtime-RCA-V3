@@ -262,6 +262,17 @@ export class PlanWorld {
     return id;
   }
 
+  /**
+   * Tenant A with Persian months and a Thursday–Friday weekend (a Tehran plant): since Task 1.6 the plant, not the
+   * month-close policy, owns the month calendar and the weekend, so Solar Hijri month keys need this setting.
+   */
+  async persianMonths(): Promise<void> {
+    await this.rows(
+      `UPDATE tenants SET calendar_system = 'persian', week_start = 'saturday', weekend_days = '{4,5}' WHERE id = $1`,
+      [this.world.tenantA],
+    );
+  }
+
   private async seedCalendar(): Promise<void> {
     // the plant owns the zone (Task 1.4): tenant A runs on Asia/Tehran before its calendar is written
     await this.rows(

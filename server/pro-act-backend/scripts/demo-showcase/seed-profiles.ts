@@ -3,7 +3,7 @@
  * and the USD valuation rates: contribution margin and standard cost per tonne per profile, cost per hour
  * per impact code. Profiles and rates: a master-data admin authors, a manager approves; valuation rates:
  * a finance maintainer authors, a finance approver approves (SME V1). Never the author. The
- * approved valuation policy and the approved USD→IRR FX rate of the plant are reused, never changed.
+ * approved USD-only valuation policy of the plant is reused, never changed.
  */
 import { MASTER_DATA_FROM, PLANNING_FACTOR, UnitSpec } from './catalog-plants';
 import { PersonaSession } from './showcase-client';

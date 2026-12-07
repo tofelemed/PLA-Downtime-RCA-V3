@@ -18,10 +18,6 @@ const EXCEPT = [
   'src/v2/calendars/calendar-v2.view.ts',
   // dead code, deleted in P8.1
   'src/periods/external-reports.service.ts',
-  // `defaultSiteOf` zone: its last reader moves to the plant clock in Task 1.7 (month-context 'current' branch)
-  'src/close/close-calendar.ts',
-  // owner Task 1.7: `monthFor('current')` takes the month of `clock.operationalDateAt(now)`
-  'src/close/month-context.ts',
   // owner P2 Task 2.4b: MONTH_SQL is the FX period-average month (T11), deleted with the average window
   'src/valuation/valuation-context.loader.ts',
 ];

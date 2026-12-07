@@ -1,6 +1,8 @@
 import { AdapterError } from '../adapter-error';
 import { parseBrokerUrl } from './broker-url';
+import { transportBlockOf } from './gateway/gateway-transport';
 import { effectiveClientId } from './mqtt-config';
+import { switchedOffKindOf } from './payload-profile';
 import { topicFiltersOverlap } from './topic-filter';
 
 /** Another active MQTT connection of the same tenant (id, name and stored endpoint configuration). */
@@ -33,12 +35,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** The comparable parts of a configuration; null when it has no parsable broker (never a duplicate). */
+/** The comparable parts of a configuration (gateway transport defaults applied); null without a parsable broker. */
 function feedOf(
   config: Readonly<Record<string, unknown>>,
   connectionId: string | null,
 ): Feed | null {
-  const block = config.mqtt;
+  const block = transportBlockOf(config);
   if (!isRecord(block)) return null;
   const broker = parseBrokerUrl(block.brokerUrl);
   if (!broker) return null;
@@ -71,6 +73,8 @@ function overlapOf(first: string[], second: string[]): string | null {
  * Duplicate-feed guard (design §3, reference CHG-062): the same normalised endpoint and either an
  * overlapping topic filter or the same effective client id as another active MQTT connection of the
  * tenant. A duplicated feed would double every event; the same client id would evict the live subscriber.
+ * A peer of a switched-off legacy profile kind (`switchedOffKindOf`, P3 3.2) never counts: it holds no broker
+ * session, at save time or in the subscriber host.
  */
 export function findDuplicateFeed(
   candidate: FeedCandidate,
@@ -80,6 +84,7 @@ export function findDuplicateFeed(
   if (!mine) return null;
   for (const peer of peers) {
     if (peer.id === candidate.connectionId) continue;
+    if (switchedOffKindOf(peer.endpointConfig.payloadProfile)) continue;
     const theirs = feedOf(peer.endpointConfig, peer.id);
     if (!theirs || theirs.endpoint !== mine.endpoint) continue;
     const overlap = overlapOf(mine.topics, theirs.topics);

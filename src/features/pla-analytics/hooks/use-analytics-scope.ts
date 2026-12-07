@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { usePlantClock } from '@/api/v2/queries/plant-clock';
+import { useProductionDayParams } from '@/features/ux-kit/use-url-plant-days';
 import { parseScope, SCOPE_PARAMS, scopeToParams, type AnalyticsScope, type ScopeDefaults } from '../model/analytics-scope';
 
 export interface AnalyticsScopeState {
@@ -31,12 +33,14 @@ export function useAnalyticsScope(defaults: AnalyticsScopeDefaults = {}): Analyt
   const [params, setParams] = useSearchParams();
   const [openedAt] = useState(() => Date.now());
   const approvedByDefault = defaults.approvedByDefault ?? false;
-  const zone = defaults.productionDays?.timeZone;
-  const dayStart = defaults.productionDays?.dayStart;
+  const productionDays = defaults.productionDays;
+  const timeZone = usePlantClock().clock?.timeZone;
   const startUnits = defaults.startUnitIds?.join(',') ?? '';
+  // date-only bounds read as whole production days, cut by the server (1.9 review fix 11)
+  const days = useProductionDayParams(params);
   const scope = useMemo(
-    () => parseScope(params, openedAt, { approvedByDefault, productionDays: zone && dayStart ? { timeZone: zone, dayStart } : undefined, startUnitIds: startUnits ? startUnits.split(',') : undefined }),
-    [params, openedAt, approvedByDefault, zone, dayStart, startUnits],
+    () => parseScope(days, openedAt, { approvedByDefault, productionDays, timeZone, startUnitIds: startUnits ? startUnits.split(',') : undefined }),
+    [days, openedAt, approvedByDefault, productionDays, timeZone, startUnits],
   );
 
   useEffect(() => {

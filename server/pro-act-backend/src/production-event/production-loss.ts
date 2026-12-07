@@ -32,8 +32,16 @@ function toNumber(value: string | number | null | undefined): number | null {
 }
 
 /**
+ * The quantity a declared shortfall books: the shortfall itself, or 0 for a negative one (P3-7, 06 §4.2:
+ * overproduction is stored with its signed figures, never as a loss).
+ */
+export function declaredQuantity(figures: DeclaredFigures): number {
+  return Math.max(figures.shortfall, 0);
+}
+
+/**
  * The figures are the source of truth for the quantity: without a stated quantity it becomes the
- * shortfall; a stated quantity that differs from the shortfall is 422 (VALIDATION_FAILED) naming both.
+ * declared quantity; a stated quantity that differs from it is 422 (VALIDATION_FAILED) naming both.
  */
 export function resolveLossColumns(input: {
   quantity?: string | number | null;
@@ -42,21 +50,19 @@ export function resolveLossColumns(input: {
   const figures = input.declaredFigures ?? null;
   const stated = toNumber(input.quantity);
   if (!figures) return { quantity: stated, declaredFigures: null };
-  if (
-    stated !== null &&
-    Math.abs(stated - figures.shortfall) > QUANTITY_EPSILON
-  ) {
+  const expected = declaredQuantity(figures);
+  if (stated !== null && Math.abs(stated - expected) > QUANTITY_EPSILON) {
     throw invalid(
       'quantity',
-      `quantity ${stated} differs from declaredFigures.shortfall ${figures.shortfall}; send one of them or equal values`,
+      `quantity ${stated} differs from ${expected}, the loss of declaredFigures.shortfall ${figures.shortfall}; send one of them or equal values`,
     );
   }
-  return { quantity: figures.shortfall, declaredFigures: figures };
+  return { quantity: expected, declaredFigures: figures };
 }
 
 /**
- * A production loss has an end (so it is closed), declared figures with a shortfall of 0 or more (a
- * negative one is refused, whatever path wrote it) and a quantity equal to the shortfall.
+ * A production loss has an end (so it is closed), declared figures and a quantity equal to the declared
+ * quantity: a negative shortfall only with quantity 0 (P3-7), whatever path wrote it.
  */
 export function assertProductionLossValid(effective: {
   endTime: Date | null;
@@ -71,13 +77,16 @@ export function assertProductionLossValid(effective: {
       'A production loss event needs declaredFigures',
     );
   }
-  if (effective.columns.declaredFigures.shortfall < 0) {
-    throw invalid(
-      'declaredFigures.shortfall',
-      'The declared shortfall cannot be negative',
-    );
-  }
   if (effective.columns.quantity === null) {
     throw invalid('quantity', 'A production loss event needs a quantity');
+  }
+  if (
+    effective.columns.declaredFigures.shortfall < 0 &&
+    effective.columns.quantity !== 0
+  ) {
+    throw invalid(
+      'declaredFigures.shortfall',
+      'A negative declared shortfall (overproduction) is stored with quantity 0, never as a loss',
+    );
   }
 }

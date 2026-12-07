@@ -6,7 +6,8 @@ import { DecimalInput } from '@/features/ux-kit/decimal-input';
 import { FormField } from '@/features/ux-kit/form-field';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { useCodesSaveFeedback } from '../hooks/use-codes-save-feedback';
-import { COST_PER_HOUR_CURRENCY, costPerHourBody, costPerHourErrors, type CostPerHourErrors, type CostPerHourValues } from './cost-per-hour-model';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
+import { costPerHourBody, costPerHourErrors, type CostPerHourErrors, type CostPerHourValues } from './cost-per-hour-model';
 
 /**
  * A new cost per hour of a cost code (6.5 c1, decision 23): a draft valuation rate the cost code owns, in USD per
@@ -29,7 +30,7 @@ export function CostPerHourForm({ impactCodeId, onDone }: { impactCodeId: string
     <div className="space-y-3" data-testid="cost-per-hour-form">
       {feedback.alert}
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField id="cost-per-hour-value" label={`Cost per hour (${COST_PER_HOUR_CURRENCY}/h)`} required error={errors.value}>
+        <FormField id="cost-per-hour-value" label={`Cost per hour (${REPORTING_CURRENCY}/h)`} required error={errors.value}>
           <DecimalInput id="cost-per-hour-value" value={values.value} onChange={(value) => setValues((prev) => ({ ...prev, value }))} />
         </FormField>
         <DateTimeInput

@@ -2,7 +2,7 @@ import type { AttributeMappingPreviewView } from '@/api/v2/types/integration-map
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { PlantTime } from '@/features/ux-kit/plant-time';
-import { formatValue } from '../model/mapping-draft';
+import { eventTypeLabel, formatValue } from '../model/mapping-draft';
 
 const DURATION_FACT = 'suppliedDurationSeconds';
 
@@ -40,7 +40,7 @@ export function MappingPreview({ preview, timezone }: { preview: AttributeMappin
   return (
     <section aria-label="Mapping preview" className="space-y-3 rounded-md border p-3" data-testid="mapping-preview" data-diagnostics={preview.diagnostics.length}>
       <p className="text-sm">
-        {preview.eventType} event · <PlantTime iso={preview.startTime} tz={timezone} withDate withZone={false} /> →{' '}
+        {preview.eventType === null ? eventTypeLabel(null) : `${preview.eventType} event`} · <PlantTime iso={preview.startTime} tz={timezone} withDate withZone={false} /> →{' '}
         {preview.endTime ? <PlantTime iso={preview.endTime} tz={timezone} withDate withZone={false} /> : 'open'} · duration from timestamps:{' '}
         {preview.durationSeconds === null ? 'open' : <DurationText seconds={preview.durationSeconds} />}
       </p>

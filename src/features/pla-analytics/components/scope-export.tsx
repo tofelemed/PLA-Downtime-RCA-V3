@@ -13,7 +13,6 @@ import { exportFileName, plantFileDay } from '@/features/ux-kit/format/export-fi
 import { PlantTime } from '@/features/ux-kit/plant-time';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { saveBlob } from '@/features/ux-kit/save-blob';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { EXPORT_STATE_LABELS } from '../model/display';
 
 const log = createLogger('plaAnalyticsExport');
@@ -23,7 +22,7 @@ export interface ScopeExportProps {
   request: ExportRequest | null;
   label: string;
   timezone: string;
-  /** csv (default): every column; pdf: a printable report in the plant calendar and the display currency */
+  /** csv (default): every column; pdf: a printable report in the plant calendar, money in USD */
   format?: 'csv' | 'pdf';
   testId?: string;
   /** why there is no request (`exportBlockedReason`): the disabled button's tooltip and accessible description */
@@ -70,15 +69,14 @@ const DISABLED_HINT = 'Exports contain approved figures only: choose approved re
 /**
  * Asynchronous export of the shown scope (2.9 job, AN03): queued with the page's window and units, polled
  * until done, then the file is downloaded: CSV (header: generated time, status, revision and run per row) or
- * PDF (rendered on the server in the plant calendar, money in the user's display currency). Failures read
+ * PDF (rendered on the server in the plant calendar, money in USD, owner decision 9). Failures read
  * in plain language.
  */
 export function ScopeExport({ request: base, label, timezone, format = 'csv', testId = 'scope-export', disabledReason, reasonShownAt }: ScopeExportProps) {
   const ownId = useId();
   const reasonId = reasonShownAt ?? ownId;
   const reason = base ? null : (disabledReason ?? DISABLED_HINT);
-  const { currency } = useDisplayCurrency();
-  const request: ExportRequest | null = base && format === 'pdf' ? { ...base, format: 'pdf', currency } : base;
+  const request: ExportRequest | null = base && format === 'pdf' ? { ...base, format: 'pdf' } : base;
   const exporter = useCreateExport();
   const [jobId, setJobId] = useState<string | null>(null);
   const [failure, setFailure] = useState<unknown>(null);

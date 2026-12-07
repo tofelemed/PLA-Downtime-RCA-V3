@@ -3,6 +3,9 @@ import { seedEventWorld } from './support/seed-event-world';
 
 const VALUATION = 'Valuation1792880000000';
 const TABLES = ['fx_rates', 'loss_line_valuations', 'period_valuation_totals'];
+/** `UsdOnlyData` (P2 Task 2.6) dropped `fx_rates` at head; the per-run valuation tables stay. */
+const HEAD_TABLES = ['loss_line_valuations', 'period_valuation_totals'];
+const FX_KEY = /^fx/;
 
 interface PolicyRow {
   tenant_id: string;
@@ -15,7 +18,9 @@ interface PolicyRow {
  * Migration `Valuation` (plan 2.6 step 1): the FX rate table, the per-run valuation tables with their
  * immutability triggers, `calculation_runs.valuation_context`, and the `valuation_basis` policy kind seeded
  * per existing tenant as version 1 (the XXX placeholder, kept as history) and version 2 (IRR and USD, D08),
- * both unapproved; `down()` removes all of it and up re-applies; the schema matches the entities.
+ * both unapproved; `down()` removes all of it and up re-applies; the schema matches the entities. At head,
+ * `UsdOnlyData` (P2 Task 2.6, owner decision 9) has dropped `fx_rates` and rewritten the seeded bodies to USD
+ * only without FX keys.
  */
 describe('Valuation migration', () => {
   const harness = new IntegrationHarness();
@@ -50,14 +55,15 @@ describe('Valuation migration', () => {
   });
   afterAll(() => harness.stop());
 
-  it('up: tables, triggers and run column exist; the schema matches the entities', async () => {
+  it('up: tables, triggers and run column exist (fx_rates dropped by UsdOnlyData); the schema matches the entities', async () => {
     expect(await executed()).toBe(true);
-    for (const table of TABLES) expect(await present(table)).toBe(true);
+    for (const table of HEAD_TABLES) expect(await present(table)).toBe(true);
+    expect(await present('fx_rates')).toBe(false);
     expect(await triggers()).toBe(2);
     expect(await harness.pendingSchemaChanges()).toEqual([]);
   });
 
-  it('seeds every existing tenant with v1 (XXX history), v2 (IRR, USD) and v3 (SME pilot settings), all unapproved; down removes everything', async () => {
+  it('seeds every existing tenant with v1 (XXX history), v2 and v3 (SME pilot settings), all unapproved and USD only at head; down removes everything', async () => {
     // a migration round trip: the plants carry no plant-rule rows (Task 6.3a)
     const world = await seedEventWorld(harness.dataSource, {
       plantRules: false,
@@ -78,17 +84,18 @@ describe('Valuation migration', () => {
       // ValuationPolicyV3 (SME V1-V8): unapproved until a finance approver signs it off
       [3, null],
     ]);
-    expect(rows[0].body).toMatchObject({ currency: 'XXX', fxPolicy: 'none' });
-    expect(rows[1].body).toMatchObject({
-      reportingCurrencies: ['IRR', 'USD'],
-      fxPolicy: 'snapshot',
-    });
+    // UsdOnlyData: the XXX placeholder keeps its currency, every FX key goes, the others report USD only
+    expect(rows[0].body).toMatchObject({ currency: 'XXX' });
+    expect(rows[1].body).toMatchObject({ reportingCurrencies: ['USD'] });
     expect(rows[2].body).toMatchObject({
       defaultBasis: 'economic_impact',
-      reportingCurrencies: ['IRR', 'USD'],
+      reportingCurrencies: ['USD'],
       demandRule: 'demand_constrained_only',
-      fxRateType: 'economic',
     });
+    expect(rows[1].body).not.toHaveProperty('currency');
+    expect(rows[2].body).not.toHaveProperty('currency');
+    for (const { body } of rows)
+      expect(Object.keys(body).filter((key) => FX_KEY.test(key))).toEqual([]);
     expect(
       (await policies()).filter((r) => r.tenant_id === world.tenantB),
     ).toHaveLength(3);

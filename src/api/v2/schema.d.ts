@@ -990,6 +990,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/connections/{id}/code-aliases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The aliases of a connection
+         * @description Any member of the tenant. Ordered by field and source code. A foreign connection is 404.
+         */
+        get: operations["CodeAliasesV2Controller_list_v2"];
+        put?: never;
+        /**
+         * Bind a code the gateway sends to a code of the plant
+         * @description Applied to every later message of the connection, and to a replay of a quarantined one (bind EXT1 → Extruder1, then replay the unknown_unit item). 422 ALIAS_CONNECTION_NOT_GATEWAY when the connection is not a gateway connection; 422 ALIAS_TARGET_UNKNOWN when the target is not a unit, asset, reason or product code of the plant (a shift name is not checked); 409 ALIAS_EXISTS when the connection already aliases that field and source code (ignoring case).
+         */
+        post: operations["CodeAliasesV2Controller_create_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/connections/{id}/code-aliases/{aliasId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove an alias
+         * @description Later messages are looked up as sent. Events already stored keep their codes. Another id is 404.
+         */
+        delete: operations["CodeAliasesV2Controller_remove_v2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/connections/{id}/gateway-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The gateway health of a connection
+         * @description Any member of the tenant. Each gateway with its last heartbeat (offline when OFFLINE or silent for more than 3 × its heartbeat interval at the time of the read), the newest arrival per message type and unit, the measurement points that need a person, and the first page of open feed alerts, newest raised first (gateway offline, PLA missing for a shift, PLA left DETECTED; alertsNextCursor pages on in …/alerts). A foreign connection is 404.
+         */
+        get: operations["GatewayHealthV2Controller_read_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/connections/{id}/gateway-health/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The open feed alerts of a connection, newest raised first
+         * @description Any member of the tenant. Keyset pages over the open alerts (cursor from alertsNextCursor of the health read or nextCursor of the previous page). A foreign connection is 404.
+         */
+        get: operations["GatewayHealthV2Controller_alerts_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/connections/{id}/mqtt-preview": {
         parameters: {
             query?: never;
@@ -1004,6 +1088,26 @@ export interface paths {
          * @description Uses the saved payload profile, timestamp/quality/identity validation and tenant/unit-scoped signal lookup. Does not prove actual ingestion, event mapping, output authority or period accounting readiness.
          */
         post: operations["MqttPreviewV2Controller_preview_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/intake/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which intake paths this deployment runs (any plant member)
+         * @description `legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, `sourceType pi_web_api` is refused (422 SOURCE_TYPE_SWITCHED_OFF), the legacy MQTT profile kinds are refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_SWITCHED_OFF) and external-production-reports, attribute-mappings and field-catalog answer 404 LEGACY_INTAKE_OFF. `gateway` lists the message types of the MQTT gateway contract (payload profile kind `gateway`).
+         */
+        get: operations["IntakeCapabilitiesV2Controller_capabilities_v2"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1173,7 +1277,7 @@ export interface paths {
         put?: never;
         /**
          * Create a signal (or the next version of the signal of the same source key)
-         * @description Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must belong to the tenant (422 INVALID_REFERENCE); a next version starts after the current one.
+         * @description Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must belong to the tenant (422 INVALID_REFERENCE); a gateway point the gateway sends (or last sent) under another plant unit is 422 POINT_UNIT_MISMATCH, also when it is already bound; binding marks the listed issues of the point resolved; a next version starts after the current one.
          */
         post: operations["SignalsV2Controller_create_v2"];
         delete?: never;
@@ -3924,84 +4028,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/fx-rates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List FX rate versions (keyset on effectiveFrom, id) */
-        get: operations["FxRatesV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Create a draft FX rate version (1 fromCurrency = rate toCurrency)
-         * @description Requires `Idempotency-Key`. FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). 422 SAME_CURRENCY, INVALID_VALUE (rate ≤ 0), PROVISIONAL_RATE_UNBOUNDED (a provisional rate without effectiveTo).
-         */
-        post: operations["FxRatesV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/fx-rates/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get one FX rate version; foreign ids are 404 */
-        get: operations["FxRatesV2Controller_get_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/fx-rates/{id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve a draft FX rate version (final or provisional)
-         * @description FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). Requires `Idempotency-Key`. SuperAdmin may approve its own draft; other authors cannot (403 SEPARATION_OF_DUTIES). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same key, unless `supersede` closes the predecessor exactly at its effectiveFrom (half-open). SME V7: approving (or retiring an approved) rate queues a recalculation of the periods it values — its whole months, every unit — and `revaluation` says so; approved periods get a change proposal, never an overwrite. SME V7: final and provisional versions never overlap their own kind; a provisional draft is refused with 409 FINAL_RATE_EXISTS where an approved final rate covers part of its window. A final rate wins over a provisional one, so approving it revalues what the provisional rate valued.
-         */
-        post: operations["FxRatesV2Controller_approve_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/fx-rates/{id}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retire a draft or approved FX rate version
-         * @description FX rates apply to every unit: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). SME V7: approving (or retiring an approved) rate queues a recalculation of the periods it values — its whole months, every unit — and `revaluation` says so; approved periods get a change proposal, never an overwrite.
-         */
-        post: operations["FxRatesV2Controller_retire_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/demand-statuses": {
         parameters: {
             query?: never;
@@ -4080,26 +4106,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/fx-rates/{id}/source": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Correct the source text of an FX rate version
-         * @description Corrects descriptive text only (QA re-test N3): figures, validity, state and approval are unchanged, so nothing is revalued and an approved version stays approved; the change is in the audit log. Finance maintainers with a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); foreign ids are 404.
-         */
-        patch: operations["FinanceTextCorrectionsV2Controller_fxSource_v2"];
-        trace?: never;
-    };
     "/api/v2/demand-statuses/{id}/evidence": {
         parameters: {
             query?: never;
@@ -4155,7 +4161,7 @@ export interface paths {
         put?: never;
         /**
          * Create a new (unapproved) valuation policy version
-         * @description Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). independentImpactCodeIds must be cost codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.
+         * @description Requires `Idempotency-Key`. Tenant-wide setting: a tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED). USD only (owner decision 9): reportingCurrencies must be ["USD"] and the FX fields of versions 1–3 are refused by the request check (422 VALIDATION_FAILED); a body breaking the version 4 rule is 422 INVALID_POLICY. independentImpactCodeIds must be cost codes of the tenant (422 INVALID_REFERENCE). Older versions are never changed.
          */
         post: operations["ValuationPoliciesV2Controller_create_v2"];
         delete?: never;
@@ -4192,7 +4198,7 @@ export interface paths {
         put?: never;
         /**
          * Record the finance approval of a valuation policy version
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. A tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED); the author cannot approve (403 SEPARATION_OF_DUTIES); 409 INVALID_TRANSITION when already approved; 422 CURRENCY_UNDECIDED for the XXX placeholder. SME V7: the periods from its start are queued for revaluation (`revaluation`); approved periods get a change proposal.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. A tenant-wide grant is required (403 TENANT_SCOPE_REQUIRED); the author cannot approve (403 SEPARATION_OF_DUTIES); 409 INVALID_TRANSITION when already approved; 422 CURRENCY_UNDECIDED for a version without USD (the XXX placeholder). SME V7: the periods from its start are queued for revaluation (`revaluation`); approved periods get a change proposal.
          */
         post: operations["ValuationPoliciesV2Controller_approve_v2"];
         delete?: never;
@@ -4209,8 +4215,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Loss value of one view (margin, standard cost, operational cost) per group and reporting currency (IRR, USD)
-         * @description Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional); views are never added to each other; an amount is null when a contributing line has no approved FX rate (fx_rate_missing) or nothing is valued; unvalued quantities are listed per unit of measure. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.
+         * Loss value of one view (margin, standard cost, operational cost) per group, in USD (the reporting currency)
+         * @description Sums the stored valuation totals of the shown runs (approved revision, else the open draft — provisional), in USD; views are never added to each other; an amount is null when a contributing line has no USD amount or nothing is valued; unvalued quantities are listed per unit of measure. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.
          */
         get: operations["LossValueReportV2Controller_lossValue_v2"];
         put?: never;
@@ -5031,7 +5037,7 @@ export interface paths {
         };
         /**
          * Cases of your scope opened in a window, by coded cause: approved loss, actions, verdicts, claims and realised differences
-         * @description Rows group the cases by the catalogue code of their causes of `causeKind` (root by default); cases without one form the Uncoded row (key `uncoded`). Keyset pages ordered by number of cases (`limit` ≤ 50, `cursor`). Approved loss = linked events and loss lines, approved revisions only, in `currency` (USD default, IRR); claimed avoided loss is the owners’ figure in that currency; realised difference is per verification metric. The three are never added together. Money is left out for roles without it.
+         * @description Rows group the cases by the catalogue code of their causes of `causeKind` (root by default); cases without one form the Uncoded row (key `uncoded`). Keyset pages ordered by number of cases (`limit` ≤ 50, `cursor`). Approved loss = linked events and loss lines, approved revisions only, in USD (the only currency, owner decision 9); claimed avoided loss is the owners’ figure in USD; realised difference is per verification metric. The three are never added together. Money is left out for roles without it.
          */
         get: operations["RcaPortfolioV2Controller_report_v2"];
         put?: never;
@@ -6333,8 +6339,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Calendar system and digits of a plant
-         * @description Super administrators, or a plant administrator / manager approver acting in the plant (403 FORBIDDEN_ROLE).
+         * Calendar system, digits, week start and weekend days of a plant
+         * @description Super administrators, or a plant administrator / manager approver acting in the plant (403 FORBIDDEN_ROLE). A calendarSystem change is 409 MONTH_CLOSE_OPEN while a month close of the plant is not locked (`details.months`).
          */
         patch: operations["PlantsV2Controller_updateDisplaySettings_v2"];
         trace?: never;
@@ -7539,7 +7545,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The month close of the month containing today (plant time) */
+        /** The month close of the month containing the current production day (plant clock) */
         get: operations["MonthCloseV2Controller_current_v2"];
         put?: never;
         post?: never;
@@ -8259,6 +8265,10 @@ export interface components {
              */
             uom?: string;
             measurementQuality?: Record<string, never> | null;
+            /** @description The plant's weigher was faulty, so the actual is an estimate (MQTT gateway measurement_quality.weigher_fault) */
+            weigherFault?: boolean | null;
+            /** @description The plant's note on how the actual was measured or substituted (MQTT gateway measurement_quality.note) */
+            qualityNote?: string | null;
             /**
              * @description OT status, e.g. DETECTED or CONFIRMED
              * @example CONFIRMED
@@ -8626,6 +8636,11 @@ export interface components {
             /** @description Merged field by field over the catalog defaults (only the listed target fields change) */
             fieldRules: components["schemas"]["FieldRuleDto"][];
             /**
+             * @description Event type of the template (default: the catalog or legacy mapping). Maps a template no mapping names (quarantined unknown_template); replay the quarantined records afterwards.
+             * @enum {string}
+             */
+            eventType?: "ProductionLoss" | "IOW" | "SOL" | "APM" | "FailureWO" | "ProductionOutput";
+            /**
              * Format: date-time
              * @description Start of validity (default now)
              */
@@ -8785,6 +8800,113 @@ export interface components {
              */
             dryRun: boolean;
         };
+        CodeAliasV2View: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            field: "unit" | "equipment" | "reason" | "shift" | "product";
+            /** @description The code the gateway sends. */
+            sourceCode: string;
+            /** @description The plant's code it stands for. */
+            targetCode: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            createdBy: string | null;
+        };
+        CodeAliasListV2View: {
+            items: components["schemas"]["CodeAliasV2View"][];
+        };
+        CreateCodeAliasV2Dto: {
+            /** @enum {string} */
+            field: "unit" | "equipment" | "reason" | "shift" | "product";
+            /**
+             * @description The code the gateway sends (matched ignoring case).
+             * @example EXT1
+             */
+            sourceCode: string;
+            /**
+             * @description The plant's code it stands for: a unit, asset (equipment), reason or product code of the plant; a shift name is not checked (Phase 4 checks it against the calendar).
+             * @example Extruder1
+             */
+            targetCode: string;
+        };
+        GatewayHealthGatewayV2View: {
+            gatewayId: string;
+            bootId: string;
+            /** @enum {string} */
+            state: "ONLINE" | "OFFLINE";
+            /**
+             * Format: date-time
+             * @description The last heartbeat's published_at.
+             */
+            publishedAt: string;
+            /**
+             * Format: date-time
+             * @description The last heartbeat's receive time.
+             */
+            receivedAt: string;
+            heartbeatIntervalS: number;
+            piConnected: boolean | null;
+            bufferedMessages: number | null;
+            /** @description OFFLINE, or no heartbeat received for more than 3 × heartbeatIntervalS (06 §4.3), at the time of the read. */
+            offline: boolean;
+            /** Format: date-time */
+            offlineSince: string | null;
+        };
+        GatewayHealthArrivalV2View: {
+            /** @enum {string} */
+            messageType: "pla_declared" | "downtime_stop" | "measurement" | "gateway_status";
+            /** @description '' for gateway_status. */
+            unitCode: string;
+            /** Format: date-time */
+            lastReceivedAt: string;
+            /** Format: date-time */
+            lastPublishedAt: string;
+            /** @description The event_id of the newest message (gateway_status: the gateway id). */
+            lastEventId: string;
+            /** @description Accepted messages of this type and unit so far. */
+            messages: number;
+        };
+        GatewayHealthPointIssueV2View: {
+            point: string;
+            unitCode: string;
+            /** @enum {string} */
+            issue: "unmapped" | "uom_mismatch";
+            deliveredUom: string | null;
+            /** Format: date-time */
+            lastSeen: string;
+            samples: number;
+        };
+        GatewayHealthAlertV2View: {
+            /** @enum {string} */
+            kind: "gateway_offline" | "pla_missing" | "pla_unconfirmed";
+            /** @description '' for a gateway alert. */
+            unitCode: string;
+            /**
+             * Format: date
+             * @description Plant date of the shift.
+             */
+            productionDate: string | null;
+            shiftName: string | null;
+            /** Format: date-time */
+            dueAt: string;
+            /** Format: date-time */
+            raisedAt: string;
+        };
+        GatewayHealthV2View: {
+            gateways: components["schemas"]["GatewayHealthGatewayV2View"][];
+            arrivals: components["schemas"]["GatewayHealthArrivalV2View"][];
+            pointIssues: components["schemas"]["GatewayHealthPointIssueV2View"][];
+            /** @description The first page of open feed alerts, newest raised first; alertsNextCursor continues in GET …/gateway-health/alerts. */
+            alerts: components["schemas"]["GatewayHealthAlertV2View"][];
+            /** @description Cursor of the next page of open alerts; null when all are shown. */
+            alertsNextCursor: string | null;
+        };
+        GatewayHealthAlertPageV2View: {
+            items: components["schemas"]["GatewayHealthAlertV2View"][];
+            nextCursor: string | null;
+        };
         MqttPreviewV2Dto: {
             topic: string;
             /** @description Raw JSON payload text; decoded by the saved profile */
@@ -8796,6 +8918,26 @@ export interface components {
             receivedAt: string;
             /** @default false */
             retained: boolean;
+        };
+        GatewayMessageTypeV2View: {
+            /** @enum {string} */
+            messageType: "pla_declared" | "downtime_stop" | "measurement" | "gateway_status";
+            /** @description Where the gateway publishes it; `<prefix>` is the connection topicPrefix (`<prefix>/pla`, `<prefix>/measurement/{unit_code}`). */
+            topic: string;
+            /** @description Published retained (gateway_status only). */
+            retained: boolean;
+            /** @description `$id` of its closed JSON Schema. */
+            schemaId: string;
+        };
+        GatewayCapabilitiesV2View: {
+            /** @enum {string} */
+            schemaVersion: "1.0";
+            messageTypes: components["schemas"]["GatewayMessageTypeV2View"][];
+        };
+        IntakeCapabilitiesV2View: {
+            /** @description LEGACY_INTAKE_ENABLED: PI Web API connections, external reports, attribute mappings and the legacy MQTT profile kinds are available. False (the default): the MQTT gateway is the only plant-data source. */
+            legacyIntakeEnabled: boolean;
+            gateway: components["schemas"]["GatewayCapabilitiesV2View"];
         };
         JobCommandV2Dto: {
             reason?: string;
@@ -9327,10 +9469,11 @@ export interface components {
             /** @example 42.5 */
             value: string;
             /**
-             * @description ISO 4217; required for money bases, omitted for rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)
-             * @example IRR
+             * @description USD only (owner decision 9; 422 VALIDATION_FAILED otherwise); required for money bases, omitted for rework_yield (a ratio: recovered per reworked quantity, 0 < value ≤ 1)
+             * @example USD
+             * @enum {string}
              */
-            currency?: string;
+            currency?: "USD";
             /** @description Defaults to the profile quantityUom (must match it) or "h" for cost_per_hour */
             perUom?: string;
         };
@@ -10001,7 +10144,7 @@ export interface components {
              */
             boundary: string;
             /** @description When a lower rank may replace a better one */
-            conditions: ("primary_stale" | "primary_bad_quality" | "primary_missing" | "primary_conflict")[];
+            conditions: ("primary_bad_quality" | "primary_missing" | "primary_conflict")[];
             entries: components["schemas"]["HierarchyEntryDto"][];
         };
         SourceAuthorityVersionDto: {
@@ -10460,15 +10603,15 @@ export interface components {
              */
             reportType: "period_summary" | "loss_lines" | "rca_case";
             /**
-             * @description `csv`: every column, ISO UTC times, both reporting currencies. `pdf`: a printable report on the plant clock, calendar and digits, money in `currency`; at most EXPORT_PDF_MAX_SOURCES (500) period revisions (422 EXPORT_TOO_LARGE).
+             * @description `csv`: every column, ISO UTC times, money in USD. `pdf`: a printable report on the plant clock, calendar and digits, money in USD; at most EXPORT_PDF_MAX_SOURCES (500) period revisions (422 EXPORT_TOO_LARGE).
              * @enum {string}
              */
             format: "csv" | "pdf";
             /**
-             * @description PDF only: the reporting currency money is printed in (default USD). Ignored for CSV.
+             * @description PDF only: money is printed in USD only (owner decision 9), the only accepted value and the default (USD). Ignored for CSV.
              * @enum {string}
              */
-            currency?: "USD" | "IRR";
+            currency?: "USD";
             /**
              * @description `published`: the latest approved revision of every period overlapping [from, to) (needs from/to, optional unitIds). `revision_ids`: the named approved revisions (needs revisionIds only). Draft or in-review content is never exported. `case`: reportType rca_case only (needs rcaId only; PDF only, 422 FORMAT_NOT_SUPPORTED for CSV).
              * @enum {string}
@@ -10490,41 +10633,6 @@ export interface components {
             revisionIds?: string[];
             /** @description The RCA case to export (reportType rca_case only) */
             rcaId?: string;
-        };
-        FxRateCreateDto: {
-            /**
-             * Format: date-time
-             * @example 2026-10-01T02:30:00Z
-             */
-            effectiveFrom: string;
-            /**
-             * Format: date-time
-             * @description Exclusive end; absent or null = open-ended
-             * @example 2027-01-01T02:30:00Z
-             */
-            effectiveTo?: Record<string, never> | null;
-            /**
-             * @description SME V5: the rate table by purpose — economic (treasury evidenced conversion basis), group_reporting (group translation policy) or budget. Name the market or fixing in `source`, not here.
-             * @default economic
-             * @enum {string}
-             */
-            rateType: "economic" | "group_reporting" | "budget";
-            /** @example USD */
-            fromCurrency: string;
-            /** @example IRR */
-            toCurrency: string;
-            /**
-             * @description Units of toCurrency per 1 fromCurrency; > 0, ≤ 10 decimals
-             * @example 500000
-             */
-            rate: string;
-            /** @description Where the rate comes from (market or fixing, free text). Required on new drafts (owner D24, page 55 Ask 55.3); rates stored before have none ("Not stated"). */
-            source: string;
-            /**
-             * @description SME V7: an authorised provisional rate for dates whose final rate is not approved yet (effectiveTo required, 422 PROVISIONAL_RATE_UNBOUNDED). Converts only where no final rate covers the date; every value it produces is marked provisional and revalued when the final rate is approved.
-             * @default false
-             */
-            provisional: boolean;
         };
         DemandStatusCreateDto: {
             /**
@@ -10548,9 +10656,6 @@ export interface components {
             /** @description What substantiates it: unmet orders, inventory cover, ability to catch up, affected market */
             evidence: string;
         };
-        FxSourceCorrectionDto: {
-            source: string;
-        };
         DemandEvidenceCorrectionDto: {
             evidence: string;
         };
@@ -10567,30 +10672,13 @@ export interface components {
             /** @enum {string} */
             timeBasisRule: "exclusive" | "independent_components";
             /**
+             * @description USD only (owner decision 9, 29 Nov 2026): exactly ["USD"]. The FX fields of versions 1–3 (fxPolicy, fxRateType, fxDateRule, fxAverageMaxDeviation) are no longer accepted (422 VALIDATION_FAILED).
              * @example [
-             *       "IRR",
              *       "USD"
              *     ]
              */
-            reportingCurrencies: string[];
-            /** @enum {string} */
-            fxPolicy: "none" | "snapshot";
+            reportingCurrencies: "USD"[];
             independentImpactCodeIds?: string[];
-            /**
-             * @description SME V5 (version 3): the FX rate table that converts (default economic)
-             * @enum {string}
-             */
-            fxRateType?: "economic" | "group_reporting" | "budget";
-            /**
-             * @description SME V6: event_date (rate at each loss, summed into the month) or period_average (local-month average)
-             * @enum {string}
-             */
-            fxDateRule?: "event_date" | "period_average";
-            /**
-             * @description period_average only: refuse the average when a rate of the month deviates more than this ratio
-             * @example 0.05
-             */
-            fxAverageMaxDeviation?: Record<string, never> | null;
             /**
              * @description SME V3: presence enables the economic view; demand_constrained_only charges lost contribution only where an approved demand status says the product was sold out
              * @enum {string}
@@ -10635,10 +10723,10 @@ export interface components {
              */
             format: "pdf" | "xlsx";
             /**
-             * @description The reporting currency money is printed in (default USD)
+             * @description Money is printed in USD only (owner decision 9): the only accepted value and the default (USD)
              * @enum {string}
              */
-            currency?: "USD" | "IRR";
+            currency?: "USD";
         };
         RuleV2ValidateDto: {
             /** @enum {string} */
@@ -11044,8 +11132,11 @@ export interface components {
             baseline?: components["schemas"]["RcaActionBaselineDto"] | null;
             /** @description The owner's claimed avoided loss (decimal string); never added to approved loss */
             claimedAvoidedLoss?: Record<string, never> | null;
-            /** @enum {string|null} */
-            claimedCurrency?: "IRR" | "USD" | null;
+            /**
+             * @description USD only (422 VALIDATION_FAILED otherwise); required with claimedAvoidedLoss
+             * @enum {string|null}
+             */
+            claimedCurrency?: "USD" | null;
             /** @description Item 5: id of the case recommendation this action implements (422 INVALID_REFERENCE when the case has no such recommendation); null unlinks */
             recommendationId?: Record<string, never> | null;
             /** @description F-9: why the action is cancelled; accepted only with status cancelled (or on a cancelled action, 422 CANCEL_REASON_WITHOUT_CANCEL otherwise). Optional; who and when are recorded by the server. */
@@ -11086,8 +11177,11 @@ export interface components {
             baseline?: components["schemas"]["RcaActionBaselineDto"] | null;
             /** @description The owner's claimed avoided loss (decimal string); never added to approved loss */
             claimedAvoidedLoss?: Record<string, never> | null;
-            /** @enum {string|null} */
-            claimedCurrency?: "IRR" | "USD" | null;
+            /**
+             * @description USD only (422 VALIDATION_FAILED otherwise); required with claimedAvoidedLoss
+             * @enum {string|null}
+             */
+            claimedCurrency?: "USD" | null;
             /** @description Item 5: id of the case recommendation this action implements (422 INVALID_REFERENCE when the case has no such recommendation); null unlinks */
             recommendationId?: Record<string, never> | null;
             /** @description F-9: why the action is cancelled; accepted only with status cancelled (or on a cancelled action, 422 CANCEL_REASON_WITHOUT_CANCEL otherwise). Optional; who and when are recorded by the server. */
@@ -11462,10 +11556,10 @@ export interface components {
             /** @description Approved valued impact at or above this fires the cost trigger; null disables it */
             costThreshold?: Record<string, never> | null;
             /**
-             * @description Currency of costThreshold (required with it; finance sets both, D17)
+             * @description Currency of costThreshold (required with it; finance sets both, D17): USD only (422 VALIDATION_FAILED otherwise)
              * @enum {string|null}
              */
-            costCurrency?: "IRR" | "USD" | null;
+            costCurrency?: "USD" | null;
             /** @description D17: approved lost quantity of one event at or above this share of the unit daily plan fires (0.01 = 1 %); null off */
             lostQuantityShareOfDailyPlan?: Record<string, never> | null;
             /**
@@ -13595,6 +13689,118 @@ export interface operations {
             };
         };
     };
+    CodeAliasesV2Controller_list_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeAliasListV2View"];
+                };
+            };
+        };
+    };
+    CodeAliasesV2Controller_create_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCodeAliasV2Dto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeAliasV2View"];
+                };
+            };
+        };
+    };
+    CodeAliasesV2Controller_remove_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                aliasId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GatewayHealthV2Controller_read_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayHealthV2View"];
+                };
+            };
+        };
+    };
+    GatewayHealthV2Controller_alerts_v2: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor returned as alertsNextCursor / nextCursor by the previous page */
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayHealthAlertPageV2View"];
+                };
+            };
+        };
+    };
     MqttPreviewV2Controller_preview_v2: {
         parameters: {
             query?: never;
@@ -13615,6 +13821,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    IntakeCapabilitiesV2Controller_capabilities_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeCapabilitiesV2View"];
+                };
             };
         };
     };
@@ -13724,7 +13949,7 @@ export interface operations {
                 /** @description Window end, ISO 8601 (exclusive) */
                 to?: string;
                 state?: "open" | "resolved" | "irrecoverable";
-                errorCode?: "unknown_template" | "unknown_code" | "unknown_unit" | "mapping_ambiguous" | "mapping_invalid_target" | "schema_invalid" | "unit_conflict" | "duration_conflict" | "order_conflict" | "no_handler" | "processing_failed" | "unknown_signal" | "topic_shape" | "not_json" | "too_large" | "unsupported_version" | "identity_mismatch" | "future_timestamp" | "stale_timestamp" | "topic_not_allowed" | "unmapped_value";
+                errorCode?: "unknown_template" | "unknown_code" | "unknown_unit" | "mapping_ambiguous" | "mapping_invalid_target" | "schema_invalid" | "unit_conflict" | "duration_conflict" | "order_conflict" | "no_handler" | "processing_failed" | "unknown_signal" | "topic_shape" | "not_json" | "too_large" | "unsupported_version" | "identity_mismatch" | "future_timestamp" | "stale_timestamp" | "topic_not_allowed" | "unmapped_value" | "unknown_equipment" | "unknown_product" | "reason_split_invalid" | "uom_mismatch";
                 connectionId?: string;
                 sourceObjectId?: string;
             };
@@ -16401,6 +16626,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     SourceAuthorityV2Controller_current_v2: {
@@ -17810,6 +18042,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     KpiReportsV2Controller_downtime_v2: {
@@ -17846,6 +18085,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17889,6 +18135,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     KpiReportsV2Controller_reliability_v2: {
@@ -17917,122 +18170,8 @@ export interface operations {
                 };
                 content?: never;
             };
-        };
-    };
-    FxRatesV2Controller_list_v2: {
-        parameters: {
-            query?: {
-                /** @description Opaque cursor returned as nextCursor by the previous page */
-                cursor?: string;
-                limit?: number;
-                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
-                sort?: string;
-                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
-                from?: string;
-                /** @description Window end, ISO 8601 (exclusive) */
-                to?: string;
-                rateType?: "economic" | "group_reporting" | "budget";
-                fromCurrency?: string;
-                toCurrency?: string;
-                state?: "draft" | "approved" | "retired";
-                /** @description SME V7: only provisional (true) or only final (false) rates */
-                provisional?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FxRateCreateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_get_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_approve_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApproveDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FxRatesV2Controller_retire_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18150,29 +18289,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FinanceTextCorrectionsV2Controller_fxSource_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FxSourceCorrectionDto"];
-            };
-        };
         responses: {
             200: {
                 headers: {
@@ -18347,6 +18463,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     BadActorReportV2Controller_badActors_v2: {
@@ -18358,8 +18481,8 @@ export interface operations {
                 /** @description quantity = approved lost quantity (D14, the unit of measure with the most approved loss); value = approved value of the policy default view in `currency` (unvalued groups last, never zero); stops = unplanned stops and failure work orders */
                 rankBy?: "quantity" | "value" | "stops";
                 limit?: number;
-                /** @description Currency of the value column and the value ranking */
-                currency?: "USD" | "IRR";
+                /** @description Currency of the value column and the value ranking: USD only (422 VALIDATION_FAILED otherwise); omitted = USD */
+                currency?: "USD";
                 /** @description Repeat for several units; units of the tenant and of the caller’s scope (422 INVALID_REFERENCE). Omitted: every unit the caller may read. */
                 unitIds?: string[];
             };
@@ -18430,6 +18553,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_eventStatus_v2: {
@@ -18456,6 +18586,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_shiftHandover_v2: {
@@ -18475,6 +18612,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18506,6 +18650,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_qualityDispositions_v2: {
@@ -18532,6 +18683,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_transitionPerformance_v2: {
@@ -18553,6 +18711,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18586,6 +18751,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_chronicSporadic_v2: {
@@ -18608,6 +18780,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18639,6 +18818,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_codingCompliance_v2: {
@@ -18660,6 +18846,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18691,6 +18884,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_planAdherence_v2: {
@@ -18717,6 +18917,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     OpsReportsV2Controller_monthlyScorecard_v2: {
@@ -18738,6 +18945,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19453,7 +19667,8 @@ export interface operations {
                 unitId?: string;
                 /** @description cases: by number of cases (server ranking); approvedLoss: the top `limit` codes by cases, ordered by their approved loss in `currency` (unvalued last) */
                 sort?: "cases" | "approvedLoss";
-                currency?: string;
+                /** @description Currency of the approvedLoss ordering: USD only (422 VALIDATION_FAILED otherwise) */
+                currency?: "USD";
                 limit?: number;
             };
             header?: never;
@@ -19481,8 +19696,8 @@ export interface operations {
                 unitIds?: string[];
                 /** @description The cause kind whose catalogue code groups the cases; cases without such a code form the Uncoded row */
                 causeKind?: "direct" | "contributing" | "root";
-                /** @description Approved loss and claims are reported in this currency only (nothing converted) */
-                currency?: "USD" | "IRR";
+                /** @description Approved loss and claims are reported in this currency only (nothing converted): USD only (422 VALIDATION_FAILED otherwise); omitted = USD */
+                currency?: "USD";
                 limit?: number;
                 /** @description Opaque cursor returned as nextCursor by the previous page */
                 cursor?: string;
@@ -20398,6 +20613,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     PlaReportsV2Controller_lossTree_v2: {
@@ -20431,6 +20653,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     PlaReportsV2Controller_linesWithoutEvent_v2: {
@@ -20459,6 +20688,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     PlaReportsV2Controller_reconciliationTrend_v2: {
@@ -20481,6 +20717,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20514,6 +20757,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     PlaReportsV2Controller_actualsQuality_v2: {
@@ -20535,6 +20785,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23494,6 +23751,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     MonthCloseV2Controller_reviewMateriality_v2: {
@@ -23515,6 +23779,13 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23546,6 +23817,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     MonthCloseV2Controller_lock_v2: {
@@ -23572,6 +23850,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     MonthCloseV2Controller_reopen_v2: {
@@ -23593,6 +23878,13 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23920,6 +24212,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

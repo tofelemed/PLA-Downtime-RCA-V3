@@ -9,7 +9,6 @@ import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { Layout } from "./components/Layout";
 import { LoginForm } from "./components/LoginForm";
 import { PlantSelectionProvider } from "./contexts/PlantSelectionContext";
-import { DisplayCurrencyProvider } from "@/features/display-currency/display-currency-provider";
 import { CalendarPreferenceProvider } from "@/features/settings/calendar-preference-provider";
 import { createAppQueryClient } from "./app/query-client";
 import { PROTECTED_ROUTES } from "./app/routes";
@@ -122,22 +121,20 @@ const App = () => (
           <UnsavedChangesDialogHost />
           <AuthProvider>
             <PlantSelectionProvider>
-              <DisplayCurrencyProvider>
-                <CalendarPreferenceProvider>
-                  <GlobalErrorListeners />
-                  <V2SessionBridge />
-                  <PeriodDraftBoundary />
-                  <RcaDraftBoundary />
-                  <RealtimeBridge />
-                  <BrowserRouter>
-                    <AppRouteBoundary>
-                      <CrumbReachFromRoutes routes={PROTECTED_ROUTES}>
-                        <AppRoutes />
-                      </CrumbReachFromRoutes>
-                    </AppRouteBoundary>
-                  </BrowserRouter>
-                </CalendarPreferenceProvider>
-              </DisplayCurrencyProvider>
+              <CalendarPreferenceProvider>
+                <GlobalErrorListeners />
+                <V2SessionBridge />
+                <PeriodDraftBoundary />
+                <RcaDraftBoundary />
+                <RealtimeBridge />
+                <BrowserRouter>
+                  <AppRouteBoundary>
+                    <CrumbReachFromRoutes routes={PROTECTED_ROUTES}>
+                      <AppRoutes />
+                    </CrumbReachFromRoutes>
+                  </AppRouteBoundary>
+                </BrowserRouter>
+              </CalendarPreferenceProvider>
             </PlantSelectionProvider>
           </AuthProvider>
         </TooltipProvider>

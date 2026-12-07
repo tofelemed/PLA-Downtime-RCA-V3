@@ -14,9 +14,7 @@ import { resolveMonthKey } from '../domain/close/month-key';
 import { loadPlantClock } from '../calendar/plant-clock.service';
 import { PlantClock } from '../domain/time/plant-clock';
 import {
-  defaultSiteOf,
   endOfLocalDay,
-  localDateOf,
   plantCloseCalendar,
   PlantCloseCalendar,
 } from './close-calendar';
@@ -33,19 +31,20 @@ export interface MonthContext {
   policy: PolicyInForce<MonthClosePolicy>;
   row: MonthClose | null;
   calendar: PlantCloseCalendar;
+  /** the plant clock, loaded once per context (A25): production days of the month and its end */
+  clock: PlantClock;
   deadlines: CloseDeadlines;
   dueAt: { quantities: Date; finance: Date };
 }
 
-/** `current` = the month containing the plant-local date of `now`. */
+/** `current` = the month containing the production day of `now` (Task 1.7: 03:00 before a 06:00 start is yesterday). */
 export type MonthSelector = { key: string } | 'current';
 
-async function monthFor(
-  manager: EntityManager,
-  input: { tenantId: string; selector: MonthSelector; now: Date },
+function monthFor(
+  input: { selector: MonthSelector; now: Date },
   clock: PlantClock,
-): Promise<FinancialMonth> {
-  const { tenantId, selector, now } = input;
+): FinancialMonth {
+  const { selector, now } = input;
   const calendar = clock.settings.calendarSystem;
   if (selector !== 'current') {
     const resolved = resolveMonthKey(selector.key, calendar);
@@ -58,8 +57,7 @@ async function monthFor(
     }
     return financialMonth(resolved.key, calendar);
   }
-  const site = await defaultSiteOf(manager, tenantId);
-  return monthOfDate(localDateOf(now, site?.timezone ?? 'UTC'), calendar);
+  return monthOfDate(clock.operationalDateAt(now), calendar);
 }
 
 /** The month a stored row was acted on (its calendar and dates win over a later version). */
@@ -75,9 +73,11 @@ function monthOfRow(row: MonthClose): FinancialMonth {
 /**
  * The month of a selector in the plant's month calendar, under the `month_close` version in force now; once a
  * month was acted on, the version and dates stored on its row win (a closed month keeps its stored calendar).
- * The plant clock is loaded once (A25): its month calendar names the month, its zone (Task 1.4) and weekend
- * days (Task 1.6) set the deadlines, so a weekend edit moves the deadlines of months not yet closed. A plant
- * without a zone throws PLANT_TIMEZONE_MISSING.
+ * The plant clock is loaded once (A25): its month calendar names the month, its zone (Task 1.4) sets the
+ * deadlines; the weekend days are the row's snapshot once the month was acted on, else the plant's (Task 1.6,
+ * 1.9 review fix), so a weekend edit moves only the deadlines of months without a row; its production day names
+ * the `current` month (Task 1.7). A plant without a zone throws PLANT_TIMEZONE_MISSING,
+ * `current` without a published calendar NO_PUBLISHED_CALENDAR.
  */
 export async function loadMonthContext(
   manager: EntityManager,
@@ -87,7 +87,7 @@ export async function loadMonthContext(
   const { tenantId, now } = input;
   const clock = await loadPlantClock(manager, tenantId);
   const inForce = await policies.monthClose(manager, tenantId, now);
-  const candidate = await monthFor(manager, input, clock);
+  const candidate = monthFor(input, clock);
   const row = await manager.findOneBy(MonthClose, {
     tenantId,
     firstDate: candidate.firstDate,
@@ -99,6 +99,7 @@ export async function loadMonthContext(
   const calendar = await plantCloseCalendar(manager, tenantId, {
     from: month.endDate,
     clock,
+    weekendDays: row?.weekendDays ?? null,
   });
   const deadlines = closeDeadlines(month, policy.policy, calendar.working);
   return {
@@ -107,6 +108,7 @@ export async function loadMonthContext(
     policy,
     row,
     calendar,
+    clock,
     deadlines,
     dueAt: dueAtOf(deadlines, calendar.timezone),
   };

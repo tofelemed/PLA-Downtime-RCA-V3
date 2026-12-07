@@ -18,7 +18,7 @@ import { labelOf, SIGNAL_TYPE_LABELS } from '@/features/ux-kit/labels';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { FLAT_EXIT } from '../components/band-links';
 import { IntegrationCard } from '../components/integration-card';
-import { coverageSummaryText } from './model/coverage-text';
+import { coverageSummaryText } from './model/state-coverage-summary';
 import { APPROVED_SOURCE_HELP, COVERAGE_HELP, DERIVED_STOPS_HELP, REMAINING_SETUP_HELP, UNIT_SIGNALS_HELP } from './model/setup-help';
 
 interface ReadinessProps {

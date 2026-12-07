@@ -33,8 +33,8 @@ import {
 import { CommissioningBackdateDto } from '../common/commissioning-backdate.dto';
 
 const BOUNDARY = /^[A-Za-z0-9_.-]{1,64}$/;
+/** I07 (3.9): no `primary_stale` — a new version names `primary_missing` for "no data". */
 const CONDITIONS: readonly FallbackCondition[] = [
-  'primary_stale',
   'primary_bad_quality',
   'primary_missing',
   'primary_conflict',

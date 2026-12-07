@@ -7,7 +7,7 @@ const textOf = (help: ReturnType<typeof decisionHelp>) =>
 const NO_CODES = /server|\bkind\b|manager_approver|production_accountant|finance_approver|quality_approver/i;
 
 describe('decisionHelp (page 42 rulings 14, 18)', () => {
-  it('says what the decision does for each of the 33 workflows', () => {
+  it('says what the decision does for each of the 32 workflows', () => {
     for (const [kind] of APPROVAL_KINDS) {
       expect(DECISION_EFFECTS[kind], kind).toBeTruthy();
       expect(decisionHelp(kind).sections.find((section) => section.heading === 'What your decision does')?.text).toBe(DECISION_EFFECTS[kind]);

@@ -40,18 +40,40 @@ const LOCAL_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAYS = /^\s*[1-7](\s*,\s*[1-7])*\s*$/;
 
-/** D03 defaults offered for a new site calendar: the plant zone, 06:00 day start, three 8-hour shifts. */
-export function newCalendarDraft(timezone: string): CalendarDraft {
+/** The D03 shape's first shift start when the plant has no day start configured. */
+const D03_FIRST_START = '06:00';
+const SHIFT_HOURS = 8;
+const SHIFT_NAMES = ['A', 'B', 'C'] as const;
+
+/** `HH:mm` `hours` after `time`, on a 24-hour clock (`22:00` + 8 h → `06:00`). */
+function laterLocal(time: string, hours: number): string {
+  const [h, m] = time.split(':').map(Number);
+  return `${String((h + hours) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+/** The D03 three 8-hour shifts, the first starting at the production day start (06/14/22 at 06:00, 07/15/23 at 07:00). */
+function d03Templates(dayStart: string | null): TemplateRow[] {
+  const first = dayStart && LOCAL_TIME.test(dayStart) ? dayStart : D03_FIRST_START;
+  return SHIFT_NAMES.map((name, i) => ({
+    name,
+    startLocal: laterLocal(first, i * SHIFT_HOURS),
+    endLocal: laterLocal(first, (i + 1) * SHIFT_HOURS),
+    days: '',
+  }));
+}
+
+/**
+ * Defaults offered for a new calendar: the plant zone, the plant clock's day start (empty — not configured — when the
+ * plant has no calendar in force, never a guessed time; the field is required) and the D03 three 8-hour shifts moved
+ * by that day start (carried ruling, Task 1.8b), the 06:00 shape while none is configured.
+ */
+export function newCalendarDraft(timezone: string, dayStart: string | null): CalendarDraft {
   return {
     timezone,
-    operationalDayStart: '06:00',
+    operationalDayStart: dayStart ?? '',
     effectiveFrom: '',
     effectiveTo: '',
-    templates: [
-      { name: 'A', startLocal: '06:00', endLocal: '14:00', days: '' },
-      { name: 'B', startLocal: '14:00', endLocal: '22:00', days: '' },
-      { name: 'C', startLocal: '22:00', endLocal: '06:00', days: '' },
-    ],
+    templates: d03Templates(dayStart),
     holidays: [],
     exclusions: [],
   };

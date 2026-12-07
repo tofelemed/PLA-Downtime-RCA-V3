@@ -1,4 +1,4 @@
-import type { PiEventFrame } from '../pi-frame-ingest.service';
+import type { PiEventFrame } from '../../intake/events/frame-types';
 import { normalizeFrame, withElementPath } from './pi-frame-shape';
 
 const frame = (extra: Record<string, unknown>): PiEventFrame => ({

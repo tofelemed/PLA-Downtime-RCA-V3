@@ -15,7 +15,7 @@ vi.mock('@/features/plan-dashboard/components/waterfall-chart', () => ({ Waterfa
 vi.mock('@/features/pla-analytics/charts/series-chart', () => ({
   SeriesChart: ({ series }: { series: ReadonlyArray<{ label: string; colour?: string }> }) => <output data-testid="chart-series">{series.map((entry) => `${entry.label}=${entry.colour ?? ''}`).join(';')}</output>,
 }));
-vi.mock('@/features/pla-analytics/hooks/use-production-day-start', () => ({ useProductionDayStart: () => ({ dayStart: '06:00', loading: false }) }));
+vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 
 const fixture = vi.hoisted(() => ({ overdue: true }));
 const { PlaAnalyticsPage } = await import('./pla-analytics-page');

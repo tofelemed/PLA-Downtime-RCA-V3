@@ -59,7 +59,11 @@ export interface DeclaredFigures {
   shortfall: number;
   uom: string;
   measurementQuality: string | null;
-  /** OT status, e.g. `DETECTED` | `CONFIRMED` */
+  /** the plant's weigher was faulty, so the actual is an estimate (MQTT gateway, P3); a PATCH carries it back unchanged */
+  weigherFault?: boolean | null;
+  /** the plant's note on how the actual was measured or substituted (MQTT gateway, P3) */
+  qualityNote?: string | null;
+  /** OT status, e.g. `DETECTED` | `CONFIRMED` | `CORRECTED` */
   sourceStatus: string | null;
   plan: { source: string | null; planId: string | null; revision: number | null; approved: boolean | null } | null;
   piSource: { actualTag: string | null; eventFrameId: string | null } | null;
@@ -236,13 +240,14 @@ export interface ProductionEventHistoryView {
 /** One currency's value of the loss an event carries in one period revision (backend `AttributedValueV2View`). */
 export interface AttributedValueView {
   currency: string;
-  /** decimal string; null when any line is not valued or lacks an FX rate (never estimated) */
+  /** decimal string; null when any line is not valued (never estimated) */
   amount: string | null;
   valuedLines: number;
   unvaluedLines: number;
-  /** valued lines converted with an authorised provisional FX rate */
+  /** 0 since USD only (D-P2-2; dropped in Phase 8); never rendered */
   provisionalLines: number;
   status: 'valued' | 'unvalued' | 'mixed';
+  /** frozen false since USD only (D-P2-2; dropped in Phase 8); never rendered */
   fxProvisional: boolean;
   /**
    * owner D30: why the amount is exactly zero, as a stored code (`demand_not_constrained`); null otherwise and for

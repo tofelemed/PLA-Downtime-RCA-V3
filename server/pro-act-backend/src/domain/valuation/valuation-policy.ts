@@ -1,10 +1,12 @@
 import {
+  isReportingCurrency,
+  REPORTING_CURRENCIES,
+  ReportingCurrency,
+} from './reporting-currency';
+import {
   DEMAND_RULES,
   DefaultBasis,
   EconomicRules,
-  FX_DATE_RULES,
-  FX_RATE_TYPES,
-  FxRule,
   QUALITY_DISPOSITIONS,
   QualityDisposition,
   ValuationPolicySnapshot,
@@ -12,65 +14,69 @@ import {
 
 export class ValuationPolicyError extends Error {}
 
-/** `valuation_basis` body (contracts/policies/valuation_basis.schema.json, D08). */
-export interface ValuationPolicyBody {
+/**
+ * `valuation_basis` body from version 4 (contracts/policies/valuation_basis.schema.json `bodyV4`; owner decision 9,
+ * 29 Nov 2026: USD only). Stored versions 1–3 may also carry the `LEGACY_BODY_KEYS`; the parser reads them as USD only.
+ * A type (not an interface) so that a body is a `Record<string, unknown>` for `assertUsdOnlyBody`.
+ */
+export type ValuationPolicyBody = {
   defaultBasis: DefaultBasis;
   timeBasisRule: 'exclusive' | 'independent_components';
-  /** v1 only: a single tenant currency (`XXX` = undecided) */
-  currency?: string;
-  /** from version 2: every valued loss is reported in each of these (D08 2026-10-09: IRR and USD) */
-  reportingCurrencies?: string[];
-  fxPolicy: 'none' | 'snapshot';
+  /** always `["USD"]`; a list because stored history and the responses keep the per-currency shape (D-P2-1) */
+  reportingCurrencies: ReportingCurrency[];
   independentImpactCodeIds?: string[];
-  /** from version 3 (SME V5 / V6): which FX table and which date basis convert the values */
-  fxRateType?: FxRule['rateType'];
-  fxDateRule?: FxRule['dateRule'];
-  fxAverageMaxDeviation?: string | null;
-  /** from version 3 (SME V2–V4): the economic view */
+  /** SME V2–V4 (from version 3): the economic view */
   demandRule?: EconomicRules['demandRule'];
   qualityDispositions?: Record<string, QualityDisposition>;
   defaultQualityDisposition?: QualityDisposition | null;
   manualLineHours?: boolean;
-}
-
-/** The seeded version 1 (contracts default of 2026-10-07): placeholder currency, kept as history. */
-export const VALUATION_POLICY_V1_BODY: ValuationPolicyBody = {
-  defaultBasis: 'contribution_margin',
-  timeBasisRule: 'exclusive',
-  currency: 'XXX',
-  fxPolicy: 'none',
-};
-
-/** D08 Q2 answer of 2026-10-09 (`valuation_basis.v2.default.json`): IRR and USD through approved FX rates. */
-export const VALUATION_POLICY_V2_BODY: ValuationPolicyBody = {
-  defaultBasis: 'contribution_margin',
-  timeBasisRule: 'exclusive',
-  reportingCurrencies: ['IRR', 'USD'],
-  fxPolicy: 'snapshot',
-  independentImpactCodeIds: [],
 };
 
 /**
- * SME answers of 14 Oct 2026 (`valuation_basis.v3.default.json`): the economic view is the default
- * management value (V8), lost output is lost contribution only when demand was constrained (V3), FX from
- * the `economic` table at the event date (V5 / V6; a month average is refused beyond 5 % deviation),
- * manual downtime lines get hours only from their evidenced events (V4). Quality dispositions are left to
- * finance (no default: unmapped quality lines stay unvalued). Seeded unapproved; finance approves.
+ * `valuation_basis.v4.default.json`: the SME answers of 14 Oct 2026 without FX — the economic view is the default
+ * management value (V8), lost output is lost contribution only when demand was constrained (V3), manual downtime lines
+ * get hours only from their evidenced events (V4); no quality disposition default (finance maps impact codes). Seeded
+ * unapproved; a finance approver (never the author) approves it (V1).
  */
-export const VALUATION_POLICY_V3_BODY: ValuationPolicyBody = {
+export const VALUATION_POLICY_V4_BODY: ValuationPolicyBody = {
   defaultBasis: 'economic_impact',
   timeBasisRule: 'exclusive',
-  reportingCurrencies: ['IRR', 'USD'],
-  fxPolicy: 'snapshot',
+  reportingCurrencies: ['USD'],
   independentImpactCodeIds: [],
-  fxRateType: 'economic',
-  fxDateRule: 'event_date',
-  fxAverageMaxDeviation: '0.05',
   demandRule: 'demand_constrained_only',
   qualityDispositions: {},
   defaultQualityDisposition: null,
   manualLineHours: true,
 };
+
+/** Keys of stored versions 1–3 (the v1 currency and the FX rule); a new version never carries them. */
+export const LEGACY_BODY_KEYS = [
+  'currency',
+  'fxPolicy',
+  'fxRateType',
+  'fxDateRule',
+  'fxAverageMaxDeviation',
+] as const;
+
+/** A new version's body: reporting currencies exactly `["USD"]` and none of the legacy keys (422 `INVALID_POLICY`). */
+export function assertUsdOnlyBody(
+  body: Readonly<Record<string, unknown>>,
+): void {
+  const list = body.reportingCurrencies;
+  if (
+    !Array.isArray(list) ||
+    list.length !== 1 ||
+    !isReportingCurrency(list[0])
+  )
+    throw new ValuationPolicyError(
+      `reportingCurrencies must be ${JSON.stringify(REPORTING_CURRENCIES)}`,
+    );
+  const legacy = LEGACY_BODY_KEYS.find((key) => body[key] !== undefined);
+  if (legacy)
+    throw new ValuationPolicyError(
+      `${legacy} is no longer accepted (USD only)`,
+    );
+}
 
 const CURRENCY = /^[A-Z]{3}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -99,8 +105,8 @@ function strings(value: unknown, pattern: RegExp, field: string): string[] {
   return [...new Set(value as string[])];
 }
 
-/** Reporting currencies of a body: the v2 list, else the v1 currency unless it is the `XXX` placeholder. */
-function currenciesOf(value: Record<string, unknown>): string[] {
+/** Currencies a stored body names: the v2+ list, else the v1 currency unless it is the `XXX` placeholder. */
+function storedCurrenciesOf(value: Record<string, unknown>): string[] {
   if (value.reportingCurrencies !== undefined) {
     const list = strings(
       value.reportingCurrencies,
@@ -117,35 +123,6 @@ function currenciesOf(value: Record<string, unknown>): string[] {
     );
   }
   return value.currency === 'XXX' ? [] : [value.currency];
-}
-
-const RATIO = /^(0(\.\d{1,6})?|1(\.0{1,6})?)$/;
-
-/** v3 FX rule, only when the body names one (v1 / v2 bodies keep their snapshot unchanged). */
-function fxRuleOf(value: Record<string, unknown>): FxRule | undefined {
-  if (value.fxRateType === undefined && value.fxDateRule === undefined)
-    return undefined;
-  const deviation = value.fxAverageMaxDeviation ?? null;
-  if (
-    deviation !== null &&
-    (typeof deviation !== 'string' || !RATIO.test(deviation))
-  )
-    throw new ValuationPolicyError(
-      'fxAverageMaxDeviation must be a ratio between 0 and 1',
-    );
-  return {
-    rateType: oneOf(
-      value.fxRateType ?? 'economic',
-      FX_RATE_TYPES,
-      'fxRateType',
-    ),
-    dateRule: oneOf(
-      value.fxDateRule ?? 'event_date',
-      FX_DATE_RULES,
-      'fxDateRule',
-    ),
-    maxAverageDeviation: deviation,
-  };
 }
 
 function dispositionsOf(value: unknown): Record<string, QualityDisposition> {
@@ -189,7 +166,10 @@ function economicOf(value: Record<string, unknown>): EconomicRules | undefined {
   };
 }
 
-/** Parses a stored body into what valuation applies; refuses a malformed body instead of guessing. */
+/**
+ * Parses a stored body into what valuation applies; refuses a malformed body instead of guessing. USD only (owner
+ * decision 9): a stored IRR entry is dropped, the FX keys of versions 1–3 are ignored and nothing is converted.
+ */
 export function parseValuationPolicy(
   body: unknown,
   ref: { id: string | null; version: number | null; approved: boolean },
@@ -198,12 +178,11 @@ export function parseValuationPolicy(
     throw new ValuationPolicyError('policy body must be an object');
   }
   const value = body as Record<string, unknown>;
-  const currencies = currenciesOf(value);
-  const fx = fxRuleOf(value);
+  const currencies = storedCurrenciesOf(value).filter(isReportingCurrency);
   const economic = economicOf(value);
   return {
     ...ref,
-    // VAL01: an undecided currency (`XXX`) can never be in production use, approved or not
+    // VAL01: a version without USD (the `XXX` placeholder, an IRR-only body) is never in production use, approved or not
     approved: ref.approved && currencies.length > 0,
     defaultBasis: defaultBasisOf(value.defaultBasis, economic),
     timeBasisRule: oneOf(
@@ -212,13 +191,12 @@ export function parseValuationPolicy(
       'timeBasisRule',
     ),
     currencies,
-    fxPolicy: oneOf(value.fxPolicy, ['none', 'snapshot'], 'fxPolicy'),
+    fxPolicy: 'none',
     independentImpactCodeIds: strings(
       value.independentImpactCodeIds,
       UUID,
       'independentImpactCodeIds',
     ),
-    ...(fx ? { fx } : {}),
     ...(economic ? { economic } : {}),
   };
 }

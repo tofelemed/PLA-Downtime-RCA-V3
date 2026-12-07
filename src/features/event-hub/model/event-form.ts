@@ -6,7 +6,7 @@ import type { ProductionEventView } from '@/api/v2/types/events';
 import { declaredCreateFields, declaredErrors, declaredPatchFields, declaredValuesOf, EMPTY_DECLARED, type DeclaredValues } from './declared-form';
 import { parseDurationInput } from './duration-input';
 import { EMPTY_FAILURE, failureCreateFields, failurePatchFields, failureValuesOf, type FailureValues } from './failure-form';
-import { plantLocalToUtc, utcToPlantLocal } from './plant-local-time';
+import { plantLocalToUtc, utcToPlantLocal } from '@/lib/dates';
 import { EMPTY_QUALITY, qualityCreateFields, qualityPatchFields, qualityValuesOf, type QualityValues } from './quality-form';
 import { EMPTY_REASON_FORM, reasonFormErrors, reasonPatchFields, reasonValuesOf, type ReasonFormValues } from './reason-form';
 

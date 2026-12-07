@@ -4,8 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { RcaCaseView } from '@/api/v2/types/rca';
-import { DisplayCurrencyContext } from '@/features/display-currency/display-currency-context';
-import type { DisplayCurrency } from '@/features/display-currency/display-currency-store';
 import { actAs } from '@/test/acting-user';
 import { CaseWorkspaceContext } from './case-context';
 
@@ -27,16 +25,14 @@ describe('item 2.5 case "Export PDF"', () => {
   let posts: unknown[];
   let jobState: ReturnType<typeof job>;
   let refuse: boolean;
-  const renderButton = (currency: DisplayCurrency = 'USD') =>
+  const renderButton = () =>
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <DisplayCurrencyContext.Provider value={{ currency, setCurrency: () => undefined }}>
-          <MemoryRouter>
-            <CaseWorkspaceContext.Provider value={{ rca: CASE, readOnly: true, canWrite: false, closed: true, basePath: '/rca/c1' }}>
-              <CaseExportPdf />
-            </CaseWorkspaceContext.Provider>
-          </MemoryRouter>
-        </DisplayCurrencyContext.Provider>
+        <MemoryRouter>
+          <CaseWorkspaceContext.Provider value={{ rca: CASE, readOnly: true, canWrite: false, closed: true, basePath: '/rca/c1' }}>
+            <CaseExportPdf />
+          </CaseWorkspaceContext.Provider>
+        </MemoryRouter>
       </QueryClientProvider>,
     );
 
@@ -62,11 +58,12 @@ describe('item 2.5 case "Export PDF"', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('requests the case PDF in the display currency, follows the job and downloads the file', async () => {
-    renderButton('IRR');
+  it('requests the case PDF without a currency (USD only, owner decision 9), follows the job and downloads the file', async () => {
+    renderButton();
     fireEvent.click(screen.getByTestId('case-export-pdf-start'));
     await waitFor(() => expect(screen.getByTestId('case-export-pdf')).toHaveAttribute('data-state', 'completed'));
-    expect(posts).toEqual([{ reportType: 'rca_case', format: 'pdf', revisionSelector: 'case', rcaId: 'c1', currency: 'IRR' }]);
+    expect(posts).toEqual([{ reportType: 'rca_case', format: 'pdf', revisionSelector: 'case', rcaId: 'c1' }]);
+    expect(posts[0]).not.toHaveProperty('currency');
     expect(screen.getByTestId('case-export-pdf-state')).toHaveTextContent('PDF ready');
     fireEvent.click(screen.getByTestId('case-export-pdf-download'));
     await waitFor(() => expect(saved.names).toEqual(['traverse-forge-investigation-gearbox-failure-on-e-201-job-1234.pdf']));
@@ -87,7 +84,7 @@ describe('item 2.5 case "Export PDF"', () => {
     fireEvent.click(screen.getByTestId('case-export-pdf-start'));
     await waitFor(() => expect(screen.getByTestId('case-export-pdf-state')).toHaveTextContent('Preparing the PDF…'));
     expect(screen.getByTestId('case-export-pdf-start')).toBeDisabled();
-    expect(posts[0]).toMatchObject({ currency: 'USD' });
+    expect(posts[0]).not.toHaveProperty('currency');
   });
 
   it('a refused request says so in plain words', async () => {

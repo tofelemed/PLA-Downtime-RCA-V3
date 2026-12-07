@@ -1,6 +1,6 @@
 /**
  * Valuation policy of a showcase plant that has none approved yet (Demo Plant 2): contribution margin,
- * exclusive time basis, reported in USD only (the plant has no FX rate), authored by a finance
+ * exclusive time basis, reported in USD only, authored by a finance
  * maintainer and approved by a finance approver (SME V1). A plant with an approved policy keeps it.
  */
 import { MASTER_DATA_FROM } from './catalog-plants';
@@ -28,7 +28,6 @@ export async function seedValuationPolicy(ctx: ShowcaseContext): Promise<void> {
         defaultBasis: 'contribution_margin',
         timeBasisRule: 'exclusive',
         reportingCurrencies: ['USD'],
-        fxPolicy: 'none',
         effectiveFrom: `${MASTER_DATA_FROM}T00:00:00.000Z`,
         backdateReason:
           'Showcase setup: the plant is valued from its master-data start',

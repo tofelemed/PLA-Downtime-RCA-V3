@@ -9,6 +9,7 @@ import {
   attributeOutputs,
 } from '../domain/actuals/period/output-attribution';
 import { distributeOutputEvents } from '../domain/actuals/period/output-distribution';
+import { manualCandidate } from '../domain/actuals/period/manual-candidate';
 import {
   ActualsSource,
   ApprovedAdjustment,
@@ -42,12 +43,7 @@ export function computePeriodActuals(
   const results = new Map<string, SliceActuals>();
   for (const slice of slices) {
     const window = { from: slice.windowFrom, to: slice.windowTo };
-    const shared = slices.some(
-      (other) =>
-        other.id !== slice.id &&
-        other.windowFrom < slice.windowTo &&
-        other.windowTo > slice.windowFrom,
-    );
+    const shared = sharesWindow(slice, slices);
     const set = candidatesOf(slice, window, inputs, { policies, shared });
     results.set(
       slice.id,
@@ -77,14 +73,16 @@ function candidatesOf(
 ): CandidateSet {
   const candidates: CandidateSet['candidates'] = {};
   const ambiguous: ActualsSource[] = [];
-  candidates.pi_output_ef = outputCandidate(slice, window, inputs, context);
-  const bySource = new Map<ActualsSource, SignalInput[]>();
-  for (const input of inputs.signals) {
-    const product = input.signal.productId;
-    if (product !== null && product !== slice.productId) continue;
-    if (product === null && context.shared) continue;
-    bySource.set(input.source, [...(bySource.get(input.source) ?? []), input]);
-  }
+  candidates.pi_output_ef = outputCandidate(slice, window, inputs, {
+    ...context,
+    source: 'pi_output_ef',
+  });
+  // 3.9 (I06): people-entered output, used only when a version names manual explicitly
+  candidates.manual = outputCandidate(slice, window, inputs, {
+    ...context,
+    source: 'manual',
+  });
+  const bySource = signalGroupsOf(slice, inputs, context.shared);
   for (const [source, group] of bySource) {
     const chosen = authoritative(group);
     if (!chosen) ambiguous.push(source);
@@ -124,7 +122,11 @@ function rankedSignalCandidates(
       from: new Date(window.from.getTime() + lagMs),
       to: new Date(window.to.getTime() + lagMs),
     };
-    const candidate = signalCandidateOf(chosen, shifted);
+    // past the sample horizon: the candidate a sample-based run stored for this lag (none stored → no rank)
+    const candidate = chosen.summary
+      ? copyOf(chosen.summary.candidates[lagSeconds])
+      : signalCandidateOf(chosen, shifted);
+    if (!candidate) continue;
     byRank[entry.rank] = {
       ...candidate,
       observed: candidate.observed.map((piece) => ({
@@ -136,18 +138,67 @@ function rankedSignalCandidates(
   return byRank;
 }
 
+/** Whether another active slice of the period overlaps the slice's window (concurrent products, §3.1). */
+export function sharesWindow(
+  slice: PeriodProductSlice,
+  slices: readonly PeriodProductSlice[],
+): boolean {
+  return slices.some(
+    (other) =>
+      other.id !== slice.id &&
+      other.windowFrom < slice.windowTo &&
+      other.windowTo > slice.windowFrom,
+  );
+}
+
+/**
+ * The signal inputs a slice may use, by policy source: the slice's product or, when the slice has the
+ * window to itself, product-less signals; a stored summary (3.8b) counts for its own slice only.
+ */
+export function signalGroupsOf(
+  slice: PeriodProductSlice,
+  inputs: PeriodInputs,
+  shared: boolean,
+): Map<ActualsSource, SignalInput[]> {
+  const bySource = new Map<ActualsSource, SignalInput[]>();
+  for (const input of inputs.signals) {
+    const product = input.signal.productId;
+    if (input.summary && input.summary.sliceId !== slice.id) continue;
+    if (product !== null && product !== slice.productId) continue;
+    if (product === null && shared) continue;
+    bySource.set(input.source, [...(bySource.get(input.source) ?? []), input]);
+  }
+  return bySource;
+}
+
 /** The flagged signal, else the only one; several unflagged → null (ambiguous, never summed). */
-function authoritative(group: readonly SignalInput[]): SignalInput | null {
+export function authoritative(
+  group: readonly SignalInput[],
+): SignalInput | null {
   const flagged = group.filter((input) => input.signal.isAuthority);
   if (flagged.length === 1) return flagged[0];
   if (flagged.length === 0 && group.length === 1) return group[0];
   return null;
 }
 
-function signalCandidateOf(
+/** A stored candidate as a fresh object (its findings list is extended downstream); null when none is stored. */
+function copyOf(stored: SourceCandidate | undefined): SourceCandidate | null {
+  return stored ? { ...stored, findings: [...stored.findings] } : null;
+}
+
+/**
+ * A signal's candidate over the window: the 1.7 engine over its samples, or — past the sample horizon —
+ * the summary stored for the slice by an earlier sample-based run (3.8b; the window is the slice's, lag 0).
+ */
+export function signalCandidateOf(
   input: SignalInput,
   window: Window,
 ): SourceCandidate {
+  if (input.summary) {
+    return (
+      copyOf(input.summary.candidates[0]) ?? unattributable(input.source, false)
+    );
+  }
   if (input.truncated) {
     return {
       ...unattributable(input.source, true),
@@ -182,34 +233,47 @@ function signalCandidateOf(
 }
 
 /**
- * Production-output candidate of a slice. SME E6: outputs attributed to a product (lot or stream) go
- * to that product's slices only, so they stay usable when products share the window; unit-level
- * outputs are attributable only to a slice that has the window to itself (§3.1, unchanged).
+ * Production-output candidate of a slice: every output event (`pi_output_ef`) or only the people-entered
+ * ones (`manual`, 3.9). SME E6: outputs attributed to a product (lot or stream) go to that product's
+ * slices only, so they stay usable when products share the window; unit-level outputs are attributable
+ * only to a slice that has the window to itself (§3.1, unchanged).
  */
 function outputCandidate(
   slice: PeriodProductSlice,
   window: Window,
   inputs: PeriodInputs,
-  context: { policies: ResolvedPolicies; shared: boolean },
+  context: {
+    policies: ResolvedPolicies;
+    shared: boolean;
+    source: OutputSource;
+  },
 ): SourceCandidate {
-  const attributed = attributeOutputs(inputs.events, inputs.streamRuns ?? []);
+  const { source } = context;
+  const attributed = attributeOutputs(
+    inputs.events,
+    inputs.streamRuns ?? [],
+  ).filter((o) => source !== 'manual' || o.event.sourceKind === 'manual');
   const own = attributed.filter((o) => o.productId === slice.productId);
   const unit = attributed.filter((o) => o.productId === null);
   const allow = context.policies.coverageGate.allowProportionalEstimate;
+  const build = source === 'manual' ? manualCandidate : distributeOutputEvents;
   const distribute = (events: readonly AttributedOutput[]) =>
-    distributeOutputEvents(
+    build(
       events.map((o) => o.event),
       window,
       allow,
       inputs.stops,
     );
   if (!context.shared) return distribute([...own, ...unit]);
-  if (own.length === 0) return unattributable('pi_output_ef', unit.length > 0);
+  if (own.length === 0) return unattributable(source, unit.length > 0);
   const candidate = distribute(own);
   if (unit.length > 0)
-    candidate.findings.push(unattributable('pi_output_ef', true).findings[0]);
+    candidate.findings.push(unattributable(source, true).findings[0]);
   return candidate;
 }
+
+/** Sources read from production output events. */
+type OutputSource = 'pi_output_ef' | 'manual';
 
 /** A source that has data the slice cannot use (shared window, cap exceeded). */
 function unattributable(
@@ -218,7 +282,10 @@ function unattributable(
 ): SourceCandidate {
   return {
     source,
-    method: source === 'pi_output_ef' ? 'output_events' : 'counter_delta',
+    method:
+      source === 'pi_output_ef' || source === 'manual'
+        ? 'output_events'
+        : 'counter_delta',
     label: source,
     basis: 'gross',
     quantity: null,

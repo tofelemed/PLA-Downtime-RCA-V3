@@ -31,3 +31,32 @@ describe('work reminders in the bell (item 6)', () => {
     expect(notificationText({ ...backlog, detail: { ...backlog.detail, stops: 1 } }, {}).body).toBe('Extruder 1 · 2026-10-17: 1 stop waiting for a reason');
   });
 });
+
+describe('gateway feed alerts in the bell (P3 3.7)', () => {
+  const detail = { connectionId: 'c1', unitCode: 'Extruder1', productionDate: '2026-11-03', shiftName: 'Day', gatewayId: null, eventId: null };
+
+  it('a missing PLA names the unit, the plant date and the shift and opens the connection', () => {
+    const n = base('feed_pla_missing', 'gateway_feed_alert', 'a1', detail);
+    expect(notificationText(n, {})).toEqual({
+      title: 'PLA declaration missing',
+      body: 'Extruder1 · 3 Nov 2026 · Day: no PLA message from the gateway',
+      href: '/connectivity/connections/c1',
+    });
+    expect(notificationText(n, { calendar: 'persian', digits: 'persian' }).body).toBe('Extruder1 · ۱۲ Aban ۱۴۰۵ · Day: no PLA message from the gateway');
+  });
+
+  it('an unconfirmed PLA opens its event; an offline gateway names the gateway', () => {
+    const unconfirmed = base('feed_pla_unconfirmed', 'gateway_feed_alert', 'a2', { ...detail, eventId: 'e1' });
+    expect(notificationText(unconfirmed, {})).toEqual({
+      title: 'PLA declaration not confirmed',
+      body: 'Extruder1 · 3 Nov 2026 · Day: the declaration is still DETECTED',
+      href: '/events/e1',
+    });
+    const offline = base('feed_gateway_offline', 'gateway_feed_alert', 'a3', { connectionId: 'c1', unitCode: null, gatewayId: 'mrn-hdpe-pi2mqtt-gw01' });
+    expect(notificationText(offline, {})).toEqual({
+      title: 'Gateway offline',
+      body: 'mrn-hdpe-pi2mqtt-gw01 stopped reporting; PLA and stop messages may arrive late',
+      href: '/connectivity/connections/c1',
+    });
+  });
+});

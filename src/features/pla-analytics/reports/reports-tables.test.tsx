@@ -22,7 +22,6 @@ const ready = (data: unknown) => ({ data, isLoading: false, isError: false, erro
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC', timezoneIsFallback: false, units: [], unitName: (id: string) => id }) }));
-vi.mock('@/features/display-currency/use-display-currency', () => ({ useDisplayCurrency: () => ({ currency: 'USD' }) }));
 vi.mock('@/api/v2/queries/reports', () => ({
   useOeeReport: () => ready(responses.oee),
   useReport: () => ready(responses.value),

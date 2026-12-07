@@ -1,3 +1,5 @@
+import { HDPE_GATEWAY_PROFILE } from '../../../../test/fixtures/mqtt/gateway';
+import { resetAppConfigForTests } from '../../../config/app-config';
 import { exampleMqttConfig } from './mqtt-config.example';
 import {
   effectiveClientId,
@@ -5,10 +7,20 @@ import {
   validateMqttConfig,
 } from './mqtt-config';
 
+// P3 3.2: these cases drive the legacy MQTT profile kinds, switched off by default
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
+
 const PEM = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----';
 const KEY = `${PEM}\n-----BEGIN PRIVATE KEY-----\nx\n-----END PRIVATE KEY-----`;
 
 type Overrides = Parameters<typeof exampleMqttConfig>[0];
+
+/** The HDPE-TRAIN gateway connection with `mqtt` over the stored transport block. */
+const gatewayConfig = (mqtt: Record<string, unknown>) => ({
+  mqtt: { brokerUrl: 'mqtts://broker.test:8883', ...mqtt },
+  payloadProfile: HDPE_GATEWAY_PROFILE,
+});
 
 /** Every rule of design §3 as a table: override → expected field in the first problem. */
 const CASES: Array<[string, Overrides, string]> = [
@@ -302,5 +314,43 @@ describe('validateMqttConfig (design §3 rules)', () => {
     expect(effectiveClientId(undefined, 'c1')).toBe('proact-c1');
     expect(effectiveClientId('  ', 'c1')).toBe('proact-c1');
     expect(effectiveClientId('line1', 'c1')).toBe('line1');
+  });
+
+  it('a gateway connection keeps its broker session at least MQTT_SESSION_EXPIRY_SECONDS', () => {
+    expect(parseMqttConfig(gatewayConfig({})).mqtt.sessionExpirySeconds).toBe(
+      86400,
+    );
+    expect(() =>
+      parseMqttConfig(gatewayConfig({ sessionExpirySeconds: 3600 })),
+    ).toThrow(/sessionExpirySeconds: must be at least 86400/);
+    expect(
+      validateMqttConfig(gatewayConfig({ sessionExpirySeconds: 3600 })),
+    ).toEqual([
+      'mqtt.sessionExpirySeconds: must be at least 86400 (MQTT_SESSION_EXPIRY_SECONDS) for a gateway connection',
+    ]);
+    expect(
+      validateMqttConfig(gatewayConfig({ sessionExpirySeconds: 172_800 })),
+    ).toEqual([]);
+    // a legacy profile keeps any session length
+    expect(
+      validateMqttConfig(
+        exampleMqttConfig({ mqtt: { sessionExpirySeconds: 3600 } }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('refuses an availabilityTopic on a gateway connection (gateway_status carries availability)', () => {
+    expect(
+      validateMqttConfig(
+        gatewayConfig({ availabilityTopic: 'proact/marun/hdpe/availability' }),
+      ),
+    ).toEqual([
+      'mqtt.availabilityTopic: not allowed for a gateway connection (gateway_status carries availability)',
+    ]);
+    expect(() =>
+      parseMqttConfig(
+        gatewayConfig({ availabilityTopic: 'proact/marun/hdpe/availability' }),
+      ),
+    ).toThrow(/mqtt\.availabilityTopic: not allowed for a gateway connection/);
   });
 });

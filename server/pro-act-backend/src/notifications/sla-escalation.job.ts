@@ -3,6 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { QUEUE_WINDOW_DAYS } from '../close/reconciliation-queue.service';
+import { addDays } from '../domain/calendar/wall-clock';
 import { ShutdownCoordinator } from '../common/scheduling/shutdown-coordinator.service';
 import { SlaEscalationNotifier } from './sla-escalation-notifier';
 
@@ -32,13 +33,18 @@ export class SlaEscalationJob {
   }
 
   async sweep(now: Date = new Date()): Promise<number> {
-    const since = new Date(now.getTime() - QUEUE_WINDOW_DAYS * 86_400_000);
+    // a superset of every plant's window: west of UTC with a late day start, a production day can be two
+    // days behind the UTC date; each plant's notifier applies its exact window from its production day (Task 1.7)
+    const since = addDays(
+      now.toISOString().slice(0, 10),
+      -QUEUE_WINDOW_DAYS - 2,
+    );
     const tenants: Array<{ tenant_id: string }> = await this.dataSource.query(
       `SELECT t."id" AS "tenant_id" FROM "tenants" t
         WHERE EXISTS (SELECT 1 FROM "production_periods" p
                        WHERE p."tenant_id" = t."id" AND p."local_date" >= $1::date)
         ORDER BY t."id"`,
-      [since.toISOString().slice(0, 10)],
+      [since],
     );
     let created = 0;
     for (const { tenant_id: tenantId } of tenants) {

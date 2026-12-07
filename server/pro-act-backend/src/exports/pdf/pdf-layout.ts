@@ -135,9 +135,6 @@ function sectionBlocks(section: PdfSection): PdfBlock[] {
 function headerOf(input: LayoutInput): Header {
   const { header, presentation } = input;
   const { from, to } = header.filters;
-  const provisional = input.sections.some(
-    (s) => s.label.tone === 'provisional',
-  );
   return {
     title: `${REPORT_TITLES[header.reportType]} · ${presentation.plantName}`,
     subtitle: `${
@@ -145,8 +142,8 @@ function headerOf(input: LayoutInput): Header {
         ? plantRange(from, to, presentation)
         : 'Named approved revisions'
     }${basisNote(input.bases ?? [])}`,
-    status: provisional ? 'APPROVED · PROVISIONAL FX' : 'APPROVED',
-    tone: provisional ? 'provisional' : 'approved',
+    status: 'APPROVED',
+    tone: 'approved',
   };
 }
 

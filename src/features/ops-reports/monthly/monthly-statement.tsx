@@ -12,7 +12,8 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { LossBreakdownCards } from '../components/loss-breakdown-cards';
 import { ReportExportBar } from '../components/report-export-bar';
-import { monthWindow } from '../model/month-window';
+import { monthDays } from '../model/month-window';
+import { usePlantDaysWindow } from '@/features/ux-kit/use-plant-days-window';
 import { MonthStatusCard } from './month-status-card';
 import { RestatementsCard } from './restatements-card';
 import { useDeclaredCapacity } from '@/features/pla-analytics/reports/use-declared-capacity';
@@ -42,12 +43,12 @@ function StatementBody({ view, scope }: { view: MonthCloseView; scope: Analytics
  * category and reason in quantity and value, unvalued lines (in the value cards) and restatements.
  * Exported as a designed PDF or a workbook. The month is the band's (`?month=`, page 40 ruling 4).
  */
-export function MonthlyStatement({ scope, dayStart }: { scope: AnalyticsScope; dayStart: string }) {
+export function MonthlyStatement({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const { month } = useStatementMonth();
   const query = useMonthClose(month);
   const view = query.data;
-  const span = view ? monthWindow(view, dayStart, env.timezone) : null;
+  const span = usePlantDaysWindow(view ? monthDays(view) : null);
   const pref = useCalendarPreference();
   return (
     <div className="space-y-4" data-testid="monthly-statement">

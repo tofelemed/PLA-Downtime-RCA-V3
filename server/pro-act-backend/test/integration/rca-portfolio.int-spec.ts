@@ -30,7 +30,7 @@ const DAY_MS = 86_400_000;
 /**
  * Item 2.1 on real Postgres: the loss → cause → action → outcome portfolio groups the cases opened in the
  * window by the catalogue code of their causes of one kind (an Uncoded row for the rest), keyset-paged by
- * number of cases; approved loss from the approved ledger only, in the asked currency only; actions with
+ * number of cases; approved loss from the approved ledger only, in USD only; actions with
  * the overdue rule of `GET /v2/rca-actions`; verdicts, claims and realised differences kept apart; the
  * caller's units and tenant only.
  */
@@ -80,7 +80,7 @@ describe('RCA loss → cause → action → outcome portfolio (item 2.1)', () =>
       `INSERT INTO approved_loss_line_valuations (tenant_id, row_version, approved_line_id, view, currency, amount, status)
        SELECT a.tenant_id, 1, a.id, 'contribution_margin', c.currency, c.amount, 'valued'
          FROM approved_loss_lines a
-        CROSS JOIN (VALUES ('USD', 100::numeric), ('IRR', 4200000::numeric)) AS c(currency, amount)
+        CROSS JOIN (VALUES ('USD', 100::numeric)) AS c(currency, amount)
         WHERE a.tenant_id = $1 AND a.cause_event_id = $2
        ON CONFLICT DO NOTHING`,
       [env.world.tenantA, stop],
@@ -110,8 +110,8 @@ describe('RCA loss → cause → action → outcome portfolio (item 2.1)', () =>
     );
     await action(cases.c2, 'status, claimed_avoided_loss, claimed_currency', [
       'in_progress',
-      '63000000',
-      'IRR',
+      '250.5',
+      'USD',
     ]);
     await action(cases.c2, 'status, post_action', [
       'done',
@@ -154,7 +154,7 @@ describe('RCA loss → cause → action → outcome portfolio (item 2.1)', () =>
     ]);
   });
 
-  it('keeps approved loss, claims and realised differences apart, in the asked currency only', async () => {
+  it('keeps approved loss, claims and realised differences apart, in USD only', async () => {
     const [x] = (await portfolio('&limit=1')).items;
     expect(x.actions).toEqual({
       total: 3,
@@ -170,23 +170,32 @@ describe('RCA loss → cause → action → outcome portfolio (item 2.1)', () =>
       pending: 2,
     });
     expect(x.claimedAvoided).toEqual([
-      { currency: 'USD', amount: '1500', actions: 1 },
+      { currency: 'USD', amount: '1750.5', actions: 2 },
     ]);
-    expect(x.claimsInOtherCurrencies).toBe(1);
+    expect(x.claimsInOtherCurrencies).toBe(0);
     expect(x.realized).toEqual([
       { metric: 'recurrences', difference: '3', cases: 1 },
     ]);
     expect(x.approvedLoss.lines).toBeGreaterThan(0);
     expect(x.approvedLoss.values?.map((v) => v.currency)).toEqual(['USD']);
-    const [irr] = (await portfolio('&limit=1&currency=IRR')).items;
-    expect(irr.approvedLoss.values?.map((v) => v.currency)).toEqual(['IRR']);
-    expect(irr.claimedAvoided).toEqual([
-      { currency: 'IRR', amount: '63000000', actions: 1 },
-    ]);
     const [y] = (await portfolio('&causeKind=root')).items.filter(
       (r) => r.key === codeY,
     );
     expect(y.approvedLoss).toEqual({ lines: 0, values: [] });
+  });
+
+  it('?currency=IRR is refused at the DTO (422 VALIDATION_FAILED); without currency the report is in USD', async () => {
+    const window = 'from=2026-11-01T02:30:00Z&to=2026-11-15T02:30:00Z';
+    const irr = await env
+      .get(`reports/rca-portfolio?${window}&currency=IRR`)
+      .expect(422);
+    expect(irr.body).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fieldErrors: [expect.objectContaining({ field: 'currency' })],
+    });
+    expect(
+      (await env.get(`reports/rca-portfolio?${window}`).expect(200)).body,
+    ).toMatchObject({ currency: 'USD' });
   });
 
   it('is scoped to the caller units and tenant; the window counts a case by its opening', async () => {

@@ -73,7 +73,7 @@ export function UnitImpactRulesPage() {
         help={impactRulesHelp()}
         actions={
           canWriteUnitImpactRules ? (
-            <Button onClick={add.open} data-testid="impact-rule-new">
+            <Button onClick={add.open} disabled={refs.loading} data-testid="impact-rule-new">
               <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
               Add rule
             </Button>

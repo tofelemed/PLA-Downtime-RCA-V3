@@ -37,6 +37,8 @@ function reply(call: V2Call) {
   if (path.endsWith('/connections')) return jsonResponse(200, listPage([FEED_MQTT, MEASURE_MQTT, OLD_PI]));
   if (path.endsWith('/ingestion-exceptions')) return jsonResponse(200, listPage(ITEMS));
   if (path.endsWith('/source-mappings')) return jsonResponse(200, listPage([RULE]));
+  // the legacy intake paths are on, so the Source mappings tab shows (P3 3.2)
+  if (path.endsWith('/intake/capabilities')) return jsonResponse(200, { legacyIntakeEnabled: true });
   return undefined;
 }
 
@@ -68,9 +70,10 @@ describe('page 56 — the Connectivity console', () => {
     expect(document.title).toMatch(/^Integration · Connectivity/);
   });
 
-  it('tab row: three links, the current one marked; each link carries only its own tab', () => {
+  it('tab row: three links, the current one marked; each link carries only its own tab', async () => {
     show('/connectivity?inactive=yes');
     const nav = screen.getByRole('navigation', { name: 'Connectivity tabs' });
+    await within(nav).findByRole('link', { name: 'Source mappings' });
     const links = within(nav).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual(['Connections', 'Quarantine', 'Source mappings']);
     expect(links[0]).toHaveAttribute('aria-current', 'page');
@@ -189,12 +192,12 @@ describe('page 56 — the Connectivity console', () => {
     for (const text of ['Marun OT feeds (UI e2e)', 'Pelletizer1', 'HDPE/Pelletizer1', '3 occurrences · last 28 Oct 16:30']) expect(row).toHaveTextContent(text);
   });
 
-  it('foot strip: Next: Quarantine →, Next: Source mappings →, none on the last tab', () => {
+  it('foot strip: Next: Quarantine →, Next: Source mappings →, none on the last tab', async () => {
     const one = show();
     expect(screen.getByRole('link', { name: 'Next: Quarantine →' })).toBeInTheDocument();
     one.unmount();
     const two = show('/connectivity?tab=quarantine');
-    expect(screen.getByRole('link', { name: 'Next: Source mappings →' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Next: Source mappings →' })).toBeInTheDocument();
     two.unmount();
     show('/connectivity?tab=mappings');
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();

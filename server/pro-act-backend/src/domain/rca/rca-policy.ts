@@ -10,6 +10,10 @@ import {
   stringList,
 } from './policy-values';
 import {
+  isReportingCurrency,
+  REPORTING_CURRENCIES,
+} from '../valuation/reporting-currency';
+import {
   parseEffectiveness,
   parseFiveWhy,
   parseFmea,
@@ -27,7 +31,8 @@ export const REPEAT_MATCHES = [
   'asset_mode_and_mechanism',
 ] as const;
 export type RepeatMatch = (typeof REPEAT_MATCHES)[number];
-export const COST_CURRENCIES = ['IRR', 'USD'] as const;
+/** The money limit's currency: USD only (owner decision 9, 29 Nov 2026). */
+export const COST_CURRENCIES = REPORTING_CURRENCIES;
 
 /** D17: production thresholds of critical assets are multiplied by `thresholdFactor` (0.5 = halved). */
 export interface CriticalAssetRule {
@@ -100,27 +105,33 @@ export const RCA_POLICY_DEFAULT: RcaPolicy = {
 
 /**
  * The money limit and its currency. A D13 version could store a threshold without currency (the cost
- * trigger was not built then): it stays inert (no currency, nothing compares). New versions name both
- * (`assertCostCurrency`).
+ * trigger was not built then): it stays inert (no currency, nothing compares). A limit stored in another
+ * currency (IRR history, owner decision 9) switches the cost trigger off until finance sets a USD limit;
+ * it never throws (review focus 5). New versions name both (`assertCostCurrency`).
  */
 function parseCost(
   raw: Raw,
 ): Pick<RcaPolicy, 'costThreshold' | 'costCurrency'> {
   const costThreshold = nullableNumber(raw.costThreshold, 'costThreshold');
-  const currency = raw.costCurrency ?? null;
-  return {
-    costThreshold,
-    costCurrency:
-      costThreshold === null || currency === null
-        ? null
-        : oneOf(currency, COST_CURRENCIES, 'costCurrency'),
-  };
+  const currency: unknown = raw.costCurrency ?? null;
+  if (costThreshold === null || currency === null) {
+    return { costThreshold, costCurrency: null };
+  }
+  if (!isReportingCurrency(currency)) {
+    return { costThreshold: null, costCurrency: null };
+  }
+  return { costThreshold, costCurrency: currency };
 }
 
-/** A new version with a money limit names its currency (finance sets both, D17). */
+/** A new version with a money limit names its currency, USD (finance sets both, D17). */
 export function assertCostCurrency(policy: RcaPolicy): void {
-  if (policy.costThreshold !== null && !policy.costCurrency) {
-    throw new RcaPolicyError('costCurrency is required with a costThreshold');
+  if (
+    policy.costThreshold !== null &&
+    !isReportingCurrency(policy.costCurrency)
+  ) {
+    throw new RcaPolicyError(
+      'costCurrency is required with a costThreshold (USD)',
+    );
   }
 }
 

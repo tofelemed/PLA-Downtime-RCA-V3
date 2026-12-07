@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.traverse-forge.local/mqtt/1.0/pla_declared.schema.json",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "message_type", "event_id", "event_revision", "published_at", "unit_code",
+    "production_date", "cadence", "period_start", "period_end", "product_code",
+    "planned", "actual_good", "shortfall", "status"],
+  "properties": {
+    "schema_version": { "$ref": "common.schema.json#/$defs/schema_version" },
+    "message_type": { "const": "pla_declared" },
+    "event_id": { "$ref": "common.schema.json#/$defs/event_id" },
+    "event_revision": { "$ref": "common.schema.json#/$defs/revision" },
+    "published_at": { "$ref": "common.schema.json#/$defs/instant" },
+    "unit_code": { "$ref": "common.schema.json#/$defs/code" },
+    "production_date": { "$ref": "common.schema.json#/$defs/date" },
+    "cadence": { "enum": ["shift", "day"] },
+    "shift_name": { "$ref": "common.schema.json#/$defs/code", "examples": ["Day", "Night"] },
+    "period_start": { "$ref": "common.schema.json#/$defs/boundary" },
+    "period_end": { "$ref": "common.schema.json#/$defs/boundary" },
+    "product_code": { "$ref": "common.schema.json#/$defs/code" },
+    "planned": { "$ref": "common.schema.json#/$defs/quantity" },
+    "actual_good": { "$ref": "common.schema.json#/$defs/quantity" },
+    "shortfall": { "$ref": "common.schema.json#/$defs/quantity" },
+    "status": { "enum": ["DETECTED", "CONFIRMED", "CORRECTED", "CANCELLED"] },
+    "reasons": { "type": "array", "minItems": 1, "maxItems": 20, "items": {
+      "type": "object", "additionalProperties": false, "required": ["reason_code"],
+      "properties": {
+        "reason_code": { "$ref": "common.schema.json#/$defs/code" },
+        "quantity": { "$ref": "common.schema.json#/$defs/quantity" },
+        "share": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 } },
+      "oneOf": [{ "required": ["quantity"] }, { "required": ["share"] }] } },
+    "measurement_quality": { "type": "object", "additionalProperties": false,
+      "required": ["flag", "weigher_fault"], "properties": {
+        "flag": { "enum": ["GOOD", "QUESTIONABLE", "SUBSTITUTED", "BAD"] },
+        "weigher_fault": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 500 } } },
+    "pi_source": { "$ref": "common.schema.json#/$defs/pi_source" }
+  },
+  "if": { "properties": { "cadence": { "const": "shift" } } },
+  "then": { "required": ["shift_name"] },
+  "else": { "not": { "required": ["shift_name"] } }
+}

@@ -3,8 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useRcaLinks, useRcaOutcome } from '@/api/v2/queries/rca-cases';
 import type { ApprovedImpactView, RcaLinkView } from '@/api/v2/types/rca';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { currencyDigits, entriesInCurrency } from '@/features/display-currency/money-format';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
+import { USD_DIGITS, usdEntries } from '@/features/ux-kit/format/money-format';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { plural } from '@/features/ux-kit/format/plural';
 import { Quantity } from '@/features/ux-kit/quantity';
@@ -41,17 +40,16 @@ function TriggerText({ link, others }: { link: RcaLinkView; others: number }) {
 }
 
 /**
- * "Approved loss 28.00 t · 4,200.00 USD", the server's approved historical loss: quantities, then the display currency
+ * "Approved loss 28.00 t · 4,200.00 USD", the server's approved historical loss: quantities, then US dollars
  * (money roles only; the server leaves the values out too, QA re-test N1). It opens the Outcome card where its basis
  * stands (Ask 5 A).
  */
 function ApprovedLossText({ impact }: { impact: ApprovedImpactView }) {
-  const { currency } = useDisplayCurrency();
   const { canViewMoney } = useCapabilities();
   const { basePath } = useCaseWorkspace();
   const { state } = useLocation();
   if (impact.lines === 0) return <span data-testid="case-approved-loss">No approved loss yet</span>;
-  const money = canViewMoney ? entriesInCurrency(impact.values ?? [], (row) => row.currency, currency) : [];
+  const money = canViewMoney ? usdEntries(impact.values ?? [], (row) => row.currency) : [];
   return (
     <span data-testid="case-approved-loss">
       <Link className={LINK_CLASS} to={`${basePath}/links#outcome`} state={state}>
@@ -66,7 +64,7 @@ function ApprovedLossText({ impact }: { impact: ApprovedImpactView }) {
         {money.map((row) => (
           <Fragment key={row.currency}>
             {' · '}
-            {row.amount === null ? `${row.currency} not valued` : <Quantity value={row.amount} uom={row.currency} fractionDigits={currencyDigits(row.currency)} />}
+            {row.amount === null ? `${row.currency} not valued` : <Quantity value={row.amount} uom={row.currency} fractionDigits={USD_DIGITS} />}
           </Fragment>
         ))}
       </Link>

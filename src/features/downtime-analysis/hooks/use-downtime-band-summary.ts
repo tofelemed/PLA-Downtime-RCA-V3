@@ -1,5 +1,5 @@
+import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { useProductionDayStart } from '@/features/pla-analytics/hooks/use-production-day-start';
 import { bandSummaryOf, unitsSummaryOf, windowSummaryOf } from '@/features/pla-analytics/model/band-summary';
 import { plantDaysOf } from '@/features/pla-analytics/model/window-range';
 import { formatShortDateRange, useCalendarPreference } from '@/lib/dates';
@@ -22,7 +22,7 @@ export interface SummaryShown {
 export function useDowntimeBandSummary(filters: DowntimeFilters, shown: SummaryShown, narrowed: readonly string[]): string {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
-  const { dayStart } = useProductionDayStart();
+  const dayStart = usePlantClockDay().dayStart;
   const days = plantDaysOf({ from: filters.from, to: filters.to }, env.timezone, dayStart);
   const nameOf = (id: string) => env.units.find((unit) => unit.id === id)?.name ?? env.unitName(id);
   const scope = bandSummaryOf({

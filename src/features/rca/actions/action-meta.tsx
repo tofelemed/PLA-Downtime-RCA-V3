@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import type { RcaActionView } from '@/api/v2/types/rca';
-import { currencyDigits } from '@/features/display-currency/money-format';
+import { USD_DIGITS } from '@/features/ux-kit/format/money-format';
 import { labelOf, useUserNames } from '@/features/ux-kit/labels';
 import { RCA_ACTION_TYPE_LABELS } from '@/features/ux-kit/labels/rca-labels';
 import { Quantity } from '@/features/ux-kit/quantity';
@@ -55,7 +55,7 @@ export function ActionMeta({ action }: { action: RcaActionView }) {
       <MetaItem label="Verification method">{methodText(action.verificationMethod)}</MetaItem>
       {claim && (
         <MetaItem label="Claimed avoided loss">
-          <Quantity value={claim.amount} uom={claim.currency} fractionDigits={currencyDigits(claim.currency)} />
+          <Quantity value={claim.amount} uom={claim.currency} fractionDigits={USD_DIGITS} />
         </MetaItem>
       )}
     </dl>

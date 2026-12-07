@@ -91,8 +91,8 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 | 1.2 | `@IsInstant` / `@IsOperationalDate` everywhere | — | ☑ | ☑ | ☑ | 6960283d, d621d03e | contract change; 122 timestamp fields and 19 date fields now strictly checked |
 | 1.3 | Plant clock + `GET /v2/plant-clock` | — | ☑ | ☑ | ☑ | 3f7de7a1 | contract change; plant clock, weekend days, SQL plant_operational_date |
 | 1.4 | Time zone single owner = plant | T13 | ☑ | ☑ | ☑ | 4d824264, fb7b953a | contract change; sites and calendars follow the plant zone |
-| 1.5 | Day start single owner = calendar version | T05, T06 | ☑ | ◐ | ☑ | 33531f8f | contract change; day start on a shift start; override needs a site calendar |
-| 1.6 | Week start, weekend, month calendar = plant settings | T12, Tehran rules | ☐ | ☐ | ☐ | | |
+| 1.5 | Day start single owner = calendar version | T05, T06 | ☑ | ☑ | ☑ | 33531f8f..034b733c | contract change; day start on a shift start; override needs a site calendar |
+| 1.6 | Week start, weekend, month calendar = plant settings | T12, Tehran rules | ◐ | ☐ | ☐ | | |
 | 1.7 | Operational-day fixes | T14 | ☐ | ☐ | ☐ | | |
 | 1.8a | Frontend plant-clock hook, duplicates deleted | — | ☐ | ☐ | ☐ | | |
 | 1.8b | Frontend windows from the server | — | ☐ | ☐ | ☐ | | |
@@ -108,9 +108,9 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 | 2.4a | Remove FX API, service, entity, screens | P09, P10, T11 | ☑ | ☑ | ☑ | 48fb1ae9 | contract change; FX routes removed (404) |
 | 2.4b | Valuation engine without FX; history readers USD only | P09, P10 | ☑ | ☑ | ☑ | 5a3a5a9e | VALUATION_ENGINE_VERSION 2.9.0; approved history read in USD only |
 | 2.6 | Delete IRR data, drop `fx_rates` (runs before 2.5) | — | ☑ | ☑ | ☑ | 2ffec0e1 | migration proven on a seeded test DB; not yet run on dev (owner go at stack rebuild) |
-| 2.5 | USD CHECK constraints | — | ☑ | ◐ | ◐ | | d6967ac7; review: 1 Important (spec breaks on the next migration) — fix round 1 written, uncommitted (paused). Three neighbouring integration files passed only with a 900 s setup limit (load) |
-| 2.7 | Exports USD only | — | ☐ | ☐ | ☐ | | also fixes write-access-coverage (parked from 0.4) |
-| 2.8 | Frontend: remove currency switch and FX | — | ☐ | ☐ | ☐ | | |
+| 2.5 | USD CHECK constraints | — | ☑ | ☑ | ☑ | | d6967ac7..7d9cbdc4; review fix 1 clean. Unit/typecheck/lint green; its integration specs run at the P2 exit. Three neighbouring integration files passed only with a 900 s setup limit (load) |
+| 2.7 | Exports USD only | — | ☑ | ☑ | ☑ | | also fixes write-access-coverage (parked from 0.4) |
+| 2.8 | Frontend: remove currency switch and FX | — | ◐ | ☐ | ☐ | | |
 | 2.9 | Seeders and e2e | — | ☐ | ☐ | ☐ | | e2e after owner go |
 | 2.10 | Phase 2 exit | — | ☐ | ☐ | ☐ | | |
 
@@ -123,9 +123,9 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 | 3.2 | Non-MQTT paths behind a flag | — | ☑ | ☑ | ☑ | ae094af6, 87192446 | contract change; LEGACY_INTAKE_ENABLED off by default |
 | 3.3a | Contract schemas, message-type registry, decoder | — | ☑ | ☑ | ☑ | 9376b51e, ff2463b9 | contract change; 06 schemas, registry, gateway decoder |
 | 3.3b | Gateway event handlers (PLA, downtime) | — | ☑ | ☑ | ☑ | | f7eccfd7; review approved (0 Critical/Important); carries to 3.3c/3.4/3.5/3.7/3.11 in the P3 ledger. Contract: `DeclaredFiguresDto` + `weigherFault`, `qualityNote` (OpenAPI regenerated). month-close-declared passed only with a longer setup timeout (load) |
-| 3.3c | Measurement batches, gateway status | — | ◐ | ☐ | ☐ | | half written, uncommitted (paused) |
-| 3.4 | Code mapping + alias table (N1 re-coding) | — | ☐ | ☐ | ☐ | | |
-| 3.5 | Ingestion correctness | I01, I02, I03, I09, I11 | ☐ | ☐ | ☐ | | |
+| 3.3c | Measurement batches, gateway status | — | ☑ | ☑ | ☑ | | 4d77735a; review approved; unit/typecheck/lint green; its integration specs run at the P3 exit |
+| 3.4 | Code mapping + alias table (N1 re-coding) | — | ☑ | ☑ | ☑ | | |
+| 3.5 | Ingestion correctness | I01, I02, I03, I09, I11 | ◐ | ☐ | ☐ | | |
 | 3.6 | Unmapped message never a loss | D13 | ☐ | ☐ | ☐ | | |
 | 3.7 | Gateway health + feed monitoring | I15 | ☐ | ☐ | ☐ | | |
 | 3.8a | Raw MQTT 30 days, daily partitions | I16 | ☐ | ☐ | ☐ | | |

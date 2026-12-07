@@ -205,7 +205,7 @@ describe('Downtime KPIs on a calendar basis (plan 2.3)', () => {
       '2026-11-02T03:30:00.000Z',
       '2026-11-04T03:30:00.000Z',
     );
-    expect(report.operationalDayStart).toBe('07:00');
+    expect(report.operationalDayStart).toBe('07:00:00');
     const [unit] = report.units;
     expect(unit.days).toEqual([
       {

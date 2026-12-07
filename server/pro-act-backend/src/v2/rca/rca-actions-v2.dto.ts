@@ -38,9 +38,11 @@ import {
   RcaActionType,
 } from '../../rca/entities/rca-action.entity';
 import { ListQueryDto } from '../common/list-query.dto';
+import { REPORTING_CURRENCIES } from '../../domain/valuation/reporting-currency';
 
 const DECIMAL = /^\d{1,16}(\.\d{1,8})?$/;
-export const CLAIM_CURRENCIES = ['IRR', 'USD'] as const;
+/** A claim is in USD only (owner decision 9). */
+export const CLAIM_CURRENCIES = REPORTING_CURRENCIES;
 
 export class RcaActionBaselineDto {
   @ApiProperty({ enum: BASELINE_METRICS })
@@ -251,7 +253,12 @@ export class RcaActionV2CreateDto {
   @Matches(DECIMAL)
   claimedAvoidedLoss?: string | null;
 
-  @ApiPropertyOptional({ enum: CLAIM_CURRENCIES, nullable: true })
+  @ApiPropertyOptional({
+    enum: CLAIM_CURRENCIES,
+    nullable: true,
+    description:
+      'USD only (422 VALIDATION_FAILED otherwise); required with claimedAvoidedLoss',
+  })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
   @IsIn(CLAIM_CURRENCIES)

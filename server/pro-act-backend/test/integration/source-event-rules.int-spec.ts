@@ -2,11 +2,11 @@ import { Type } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { AttributeMappingService } from '../../src/attribute-mapping/attribute-mapping.service';
 import { IntegrationModule } from '../../src/integration/integration.module';
+import { FrameIngestService } from '../../src/intake/events/frame-ingest.service';
 import {
   FrameContext,
   PiEventFrame,
-  PiFrameIngestService,
-} from '../../src/integration/pi-frame-ingest.service';
+} from '../../src/intake/events/frame-types';
 import { TenantMappingResolver } from '../../src/source-mapping/source-mapping.service';
 import { DerivedStopEngineService } from '../../src/stop-events/derived-stop-engine.service';
 import { A, SignalSpec } from './support/actuals-world';
@@ -106,7 +106,7 @@ describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () =
 
   it('fills the open axes of an MQTT-created event with the declarative_rule basis', async () => {
     const delivered = frame(-300, -270);
-    const ingest = env.app.get(PiFrameIngestService);
+    const ingest = env.app.get(FrameIngestService);
     const result = await ingest.ingest(await mqttContext(), delivered, {});
     expect(result.outcome).toBe('created');
     const event = await classified('"event_id"', delivered.WebId);
@@ -137,7 +137,7 @@ describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () =
   it('keeps the rule basis of untouched axes when a PATCH sets a new reason code (item 8 Q2)', async () => {
     const delivered = frame(-190, -180);
     await env.app
-      .get(PiFrameIngestService)
+      .get(FrameIngestService)
       .ingest(await mqttContext(), delivered, {});
     const event = await classified('"event_id"', delivered.WebId);
     const read = await env.get(`production-events/${event.id}`).expect(200);
@@ -164,7 +164,7 @@ describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () =
       ...frame(-160, -150),
       TemplateName: 'IOW Deviation',
     };
-    const ingest = env.app.get(PiFrameIngestService);
+    const ingest = env.app.get(FrameIngestService);
     await ingest.ingest(await mqttContext(), delivered, {});
     const event = await classified('"event_id"', delivered.WebId);
     expect(event).toMatchObject({
@@ -205,7 +205,7 @@ describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () =
   it('never overwrites the schedule class the delivered reason code states', async () => {
     const delivered = frame(-240, -200);
     await env.app
-      .get(PiFrameIngestService)
+      .get(FrameIngestService)
       .ingest(await mqttContext(), delivered, {
         ReasonCode: { Name: 'Planned cleaning', Value: 7, IsSystem: false },
       });

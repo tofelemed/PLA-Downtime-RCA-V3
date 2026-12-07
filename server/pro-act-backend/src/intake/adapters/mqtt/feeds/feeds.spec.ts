@@ -1,3 +1,4 @@
+import { resetAppConfigForTests } from '../../../../config/app-config';
 import { validateEnvelope } from '../../../envelope/envelope-validator';
 import { DecodeResult } from '../decode-result';
 import { parseMqttConfig, validateMqttConfig } from '../mqtt-config';
@@ -8,6 +9,10 @@ import {
   examplePacket,
 } from '../mqtt-decode.example';
 import { decodeMqttMessage } from '../profiles';
+
+// P3 3.2: these cases drive the legacy MQTT profile kinds, switched off by default
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 const UNIT_ID = '11111111-1111-4111-8111-111111111111';
 const PRODUCT_ID = '22222222-2222-4222-8222-222222222222';
@@ -89,6 +94,7 @@ function decode(
         connectionId: EXAMPLE_CONNECTION_ID,
         configVersion: 1,
         config,
+        plantTimeZone: null,
       },
     ),
   );
@@ -314,6 +320,7 @@ describe('MQTT feeds', () => {
           connectionId: EXAMPLE_CONNECTION_ID,
           configVersion: 1,
           config,
+          plantTimeZone: null,
         },
       ),
     );

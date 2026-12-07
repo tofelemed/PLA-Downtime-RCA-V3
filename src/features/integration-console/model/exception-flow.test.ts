@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { INGESTION_ERROR_LABELS } from '@/features/ux-kit/labels';
 import { ERROR_CODE_INFO } from './exception-flow';
 
 describe('quarantine suggestions (page 56 rulings 13 and 14)', () => {
@@ -25,5 +26,18 @@ describe('quarantine suggestions (page 56 rulings 13 and 14)', () => {
     expect(ERROR_CODE_INFO.too_large.suggestion).toContain('Max message size');
     expect(ERROR_CODE_INFO.stale_timestamp.suggestion).toContain('Max age');
     expect(ERROR_CODE_INFO.future_timestamp.suggestion).toContain('Max future skew');
+  });
+
+  it('explain the gateway code mapping items (P3 3.4)', () => {
+    for (const code of ['unknown_equipment', 'unknown_product', 'reason_split_invalid', 'uom_mismatch'] as const) {
+      expect(INGESTION_ERROR_LABELS[code], code).toBeTruthy();
+      expect(ERROR_CODE_INFO[code].label, code).toBeTruthy();
+    }
+    expect(ERROR_CODE_INFO.unknown_equipment.suggestion).toMatch(/kept on its unit/i);
+    expect(ERROR_CODE_INFO.unknown_equipment.suggestion).toMatch(/equipment alias/i);
+    expect(ERROR_CODE_INFO.unknown_product.suggestion).toMatch(/product alias/i);
+    expect(ERROR_CODE_INFO.reason_split_invalid.suggestion).toMatch(/the data engineering team/i);
+    expect(ERROR_CODE_INFO.uom_mismatch.suggestion).toMatch(/production profile/i);
+    expect(ERROR_CODE_INFO.unknown_unit.suggestion).toMatch(/unit alias/i);
   });
 });

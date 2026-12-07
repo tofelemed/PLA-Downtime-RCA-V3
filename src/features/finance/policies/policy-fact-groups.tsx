@@ -3,7 +3,7 @@ import { useCodeList } from '@/api/v2/queries/codes-admin';
 import type { ValuationPolicyView } from '@/api/v2/types/valuation';
 import { InlineError } from '@/features/ux-kit/errors/inline-error';
 import { policyNoteText } from '@/features/ux-kit/format/built-in-default';
-import { DEFAULT_BASIS_LABELS, DEMAND_RULE_LABELS, FX_DATE_RULE_LABELS, FX_POLICY_LABELS, FX_RATE_TYPE_LABELS, labelOf, TIME_BASIS_RULE_LABELS } from '@/features/ux-kit/labels';
+import { DEFAULT_BASIS_LABELS, DEMAND_RULE_LABELS, labelOf, TIME_BASIS_RULE_LABELS } from '@/features/ux-kit/labels';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
 import { Fact } from '../components/fact';
 import { PolicyPerson } from '../components/policy-person';
@@ -12,12 +12,6 @@ import { hiddenPolicySettings, type PolicySetting } from '../model/policy-settin
 import { currenciesLabel, validUntilOf } from '../model/policy-status';
 
 const bodyText = (value: unknown): string | null => (typeof value === 'string' ? value : null);
-
-/** A setting an older version does not state: the default valuation uses, named (page 55 F15). */
-function stated(labels: Readonly<Record<string, string>>, value: unknown, fallback: string): string {
-  const text = bodyText(value);
-  return text ? labelOf(labels, text) : `Not stated: valuation uses ${labelOf(labels, fallback)}`;
-}
 
 /** One titled group of facts: a sub-heading, no frame (ruling 11). */
 function FactGroup({ title, children }: { title: string; children: ReactNode }) {
@@ -90,8 +84,9 @@ function RecordGroup({ policy }: { policy: ValuationPolicyView }) {
 }
 
 /**
- * Every stored setting of a policy version in four titled groups (page 55 ruling 11, Ask 55.2): views and currencies,
- * exchange rates, the economic view and the record; the settings the page used to hide join their groups.
+ * Every stored setting of a policy version in three titled groups (page 55 ruling 11, Ask 55.2): views and currencies,
+ * the economic view and the record; the settings the page used to hide join their groups. No FX facts: money is USD
+ * only (owner decision 9); the FX keys of stored versions 1–3 are not shown.
  */
 export function PolicyFactGroups({ policy }: { policy: ValuationPolicyView }) {
   const impacts = useCodeList('impact-codes', { includeRetired: true });
@@ -100,12 +95,6 @@ export function PolicyFactGroups({ policy }: { policy: ValuationPolicyView }) {
   return (
     <div className="space-y-4" data-testid="policy-facts">
       <ViewsGroup policy={policy} />
-      <FactGroup title="Exchange rates">
-        <Fact label="Currency conversion">{labelOf(FX_POLICY_LABELS, bodyText(body.fxPolicy))}</Fact>
-        <Fact label="Exchange-rate table">{stated(FX_RATE_TYPE_LABELS, body.fxRateType, 'economic')}</Fact>
-        <Fact label="Rate date">{stated(FX_DATE_RULE_LABELS, body.fxDateRule, 'event_date')}</Fact>
-        {settingFacts(more.rates)}
-      </FactGroup>
       <FactGroup title="Economic view">
         <Fact label="Lost sales">{bodyText(body.demandRule) ? labelOf(DEMAND_RULE_LABELS, bodyText(body.demandRule)) : 'No economic view'}</Fact>
         {settingFacts(more.economic)}

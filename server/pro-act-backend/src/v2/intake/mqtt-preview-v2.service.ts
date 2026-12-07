@@ -11,11 +11,17 @@ import { IntegrationConnection } from '../../intake/entities/integration-connect
 import { CanonicalEnvelope } from '../../intake/envelope/canonical-envelope';
 import { parseMqttConfig } from '../../intake/adapters/mqtt/mqtt-config';
 import { decodeMqttMessage } from '../../intake/adapters/mqtt/profiles';
+import { plantTimeZoneOf } from '../../intake/adapters/mqtt/gateway/gateway-profile';
 import { declaredIdentityGap } from '../../domain/events/declared-figures';
 import { declaredFiguresOf } from '../../intake/adapters/mqtt/handlers/pla-declared-figures';
 import { Signal } from '../../signals/entities/signal.entity';
 import { sameUnit } from '../../signals/measurement-value';
 import { MqttPreviewV2Dto } from './mqtt-preview-v2.dto';
+import {
+  GATEWAY_BINDING_STATUS,
+  gatewayFactsOf,
+  messageTypeOf,
+} from './mqtt-preview-gateway';
 
 @Injectable()
 export class MqttPreviewV2Service {
@@ -31,14 +37,18 @@ export class MqttPreviewV2Service {
         code: 'MQTT_REQUIRED',
         message: 'Choose an MQTT connection',
       });
-    const decoded = decodePacket(connection, context, body);
+    const zone = await plantTimeZoneOf(
+      this.signals.manager,
+      requireTenantId(context),
+    );
+    const decoded = decodePacket(connection, context, body, zone);
     if (!decoded.ok)
       return { ok: false, code: decoded.code, detail: decoded.detail };
     const envelope = decoded.envelope;
     const sourceKey =
       envelope.values?.sample?.signalRef ?? envelope.values?.state?.stateRef;
     const binding =
-      sourceKey && !envelope.sourceControls?.mqtt?.availability
+      sourceKey && !boundElsewhere(envelope)
         ? await this.binding(context, {
             id,
             sourceKey,
@@ -67,6 +77,7 @@ function decodePacket(
   connection: IntegrationConnection,
   context: RequestContext,
   body: MqttPreviewV2Dto,
+  plantTimeZone: string | null,
 ) {
   const config = parseMqttConfig(connection.endpointConfig);
   return decodeMqttMessage({
@@ -75,6 +86,7 @@ function decodePacket(
       connectionId: connection.id,
       configVersion: connection.configVersion,
       config,
+      plantTimeZone,
     },
     topic: body.topic,
     payload: Buffer.from(body.payload, 'utf8'),
@@ -95,7 +107,17 @@ function feedOf(
     : null;
 }
 
+/** Availability and gateway messages are not read through a signal binding of their source key. */
+function boundElsewhere(envelope: CanonicalEnvelope): boolean {
+  return (
+    envelope.sourceControls?.mqtt?.availability === true ||
+    messageTypeOf(envelope) !== null
+  );
+}
+
 function bindingStatus(envelope: CanonicalEnvelope, binding: Signal | null) {
+  const messageType = messageTypeOf(envelope);
+  if (messageType) return GATEWAY_BINDING_STATUS[messageType];
   if (envelope.sourceControls?.mqtt?.availability) return 'source_health_only';
   const feed = feedOf(envelope);
   if (feed)
@@ -122,6 +144,8 @@ function previewView(envelope: CanonicalEnvelope, binding: Signal | null) {
       envelope.values?.state?.stateRef ??
       null,
     availability: envelope.sourceControls?.mqtt?.availability === true,
+    messageType: messageTypeOf(envelope),
+    gateway: gatewayFactsOf(envelope),
     feed: feedOf(envelope),
     /** what a feed read from the message (PLA: declared figures; downtime: unit, equipment, status) */
     feedFacts: feedOf(envelope) ? feedFactsOf(envelope) : null,

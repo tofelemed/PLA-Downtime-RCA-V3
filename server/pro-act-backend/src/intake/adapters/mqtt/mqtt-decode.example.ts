@@ -5,7 +5,8 @@ import { exampleMqttConfig } from './mqtt-config.example';
 /**
  * Reference inputs of the decoding layer (plan 1.8 WP3 step 2) for the unit specs and the fixture
  * suite under `test/fixtures/mqtt`: a decode connection built from `exampleMqttConfig` and a packet
- * as mqtt.js would hand it over. Deep-copied on every call.
+ * as mqtt.js would hand it over. Deep-copied on every call. The plant time zone is what `plantTimeZoneOf` reads for
+ * a tenant without one (null), which the legacy kinds ignore.
  */
 export const EXAMPLE_TENANT_ID = '0b5a6f3e-2d4c-4b8a-9e1f-7c6d5e4f3a2b';
 export const EXAMPLE_CONNECTION_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
@@ -16,12 +17,14 @@ type ConfigOverrides = Parameters<typeof exampleMqttConfig>[0];
 export function exampleDecodeConnection(
   overrides: ConfigOverrides = {},
   configVersion = 3,
+  plantTimeZone: string | null = null,
 ): DecodeConnection {
   return {
     tenantId: EXAMPLE_TENANT_ID,
     connectionId: EXAMPLE_CONNECTION_ID,
     configVersion,
     config: parseMqttConfig(exampleMqttConfig(overrides)),
+    plantTimeZone,
   };
 }
 

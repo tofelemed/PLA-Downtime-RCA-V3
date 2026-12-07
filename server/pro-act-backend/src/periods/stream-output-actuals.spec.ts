@@ -39,7 +39,11 @@ const sliceOf = (
 
 const policies: ResolvedPolicies = {
   coverageGate: { ...COVERAGE_GATE_DEFAULT, requiredCoverageRatio: 0 },
-  sourceAuthority: SOURCE_AUTHORITY_DEFAULT,
+  // output-event actuals: pi_output_ef primary (the default is one MQTT source since 3.9)
+  sourceAuthority: {
+    ...SOURCE_AUTHORITY_DEFAULT,
+    primarySource: 'pi_output_ef',
+  },
   refs: [],
   sourceAuthorityId: 'policy-1',
 };

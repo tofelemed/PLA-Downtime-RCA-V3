@@ -14,8 +14,6 @@ function productionDate(iso: string, timeZone: string, dayStart: string): string
 }
 
 const midnight = (date: string | null, timeZone: string) => (date ? plantLocalToUtc(`${date}T00:00`, timeZone) : null);
-const dayStartOf = (iso: string | null, timeZone: string, dayStart: string) =>
-  iso ? plantLocalToUtc(`${utcToPlantLocal(iso, timeZone).slice(0, 10)}T${dayStart}`, timeZone) : null;
 
 /** The midnight after the production day that contains the last instant before `to` (the window is half-open). */
 function lastDayEnd(to: string, timeZone: string, dayStart: string): string | null {
@@ -27,17 +25,13 @@ function lastDayEnd(to: string, timeZone: string, dayStart: string): string | nu
 /**
  * Owner decision 2026-10-19 "Production-day boundaries" (QA L20): the date fields of the downtime window pick
  * production days (06:00–06:00 plant time), not calendar days. The shared date-range input works on plant
- * midnights; these two maps translate between its midnights and the production-day bounds of the filters,
- * so the window 17 Oct 06:00 – 18 Oct 06:00 reads From 17 Oct, To 17 Oct.
+ * midnights; this map shows the production days of the filters' window on its midnights, so the window
+ * 17 Oct 06:00 – 18 Oct 06:00 reads From 17 Oct, To 17 Oct. Picked days go to the server for their window
+ * (`usePickedPlantDays`, Task 1.8b); the day start here only names the days.
  */
 export function toCalendarDayRange(range: InstantBoundsRange, timeZone: string, dayStart: string): InstantBoundsRange {
   return {
     from: range.from ? midnight(productionDate(range.from, timeZone, dayStart), timeZone) : null,
     to: range.to ? lastDayEnd(range.to, timeZone, dayStart) : null,
   };
-}
-
-/** The input's plant-midnight range → the same days as production-day bounds (`[first day start, day after last day start)`). */
-export function toProductionDayRange(range: InstantBoundsRange, timeZone: string, dayStart: string): InstantBoundsRange {
-  return { from: dayStartOf(range.from, timeZone, dayStart), to: dayStartOf(range.to, timeZone, dayStart) };
 }

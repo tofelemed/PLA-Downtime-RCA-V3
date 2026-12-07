@@ -137,11 +137,10 @@ describe('page 53 — Profiles & rates (owner D24)', () => {
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ supersede: false });
   });
 
-  it('valuation currency (Ask 53.3): nothing preselected; an empty currency is refused in words; the rework yield needs none', () => {
-    const base = { basis: 'contribution_margin' as const, value: '150', currency: '', effectiveFrom: '2026-11-01T06:00', effectiveTo: '' };
-    expect(validateValuationForm(base, 'Asia/Tehran').currency).toBe('Choose the currency of this value.');
-    expect(validateValuationForm({ ...base, currency: 'USD' }, 'Asia/Tehran').currency).toBeUndefined();
-    expect(validateValuationForm({ ...base, basis: 'rework_yield' as const, value: '0.8' }, 'Asia/Tehran').currency).toBeUndefined();
+  it('valuation currency (owner decision 9, replaces Ask 53.3): USD only, nothing to choose, so no currency message; the rework yield has none', () => {
+    const base = { basis: 'contribution_margin' as const, value: '150', effectiveFrom: '2026-11-01T06:00', effectiveTo: '' };
+    expect(validateValuationForm(base, 'Asia/Tehran')).toEqual({});
+    expect(validateValuationForm({ ...base, basis: 'rework_yield' as const, value: '0.8' }, 'Asia/Tehran')).toEqual({});
   });
 
   it('import page: eyebrow, the note above Import, the card "Rate file" with its own labels', async () => {

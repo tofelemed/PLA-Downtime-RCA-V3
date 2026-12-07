@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ReadPage, ReadRequest } from '../../intake/adapters/adapter.interface';
 import { piFrameEnvelope, PiFramePayload } from '../pi-envelope';
-import { PiEventFrame } from '../pi-frame-ingest.service';
+import { PiEventFrame } from '../../intake/events/frame-types';
 import { PiFrameReader, PiSource } from './pi-frame-reader';
 import { PiSearchScope, searchFramePage } from './pi-frame-search';
 import { PiJobScope } from './pi-job-scope';

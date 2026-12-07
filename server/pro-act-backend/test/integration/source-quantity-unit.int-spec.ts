@@ -4,7 +4,7 @@ import { Server } from 'http';
 import * as request from 'supertest';
 import { AttributeMappingService } from '../../src/attribute-mapping/attribute-mapping.service';
 import { IntegrationModule } from '../../src/integration/integration.module';
-import { PiFrameIngestService } from '../../src/integration/pi-frame-ingest.service';
+import { FrameIngestService } from '../../src/intake/events/frame-ingest.service';
 import { mqttFrameOf } from '../../src/intake/adapters/mqtt/handlers/mqtt-frame';
 import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
 import {
@@ -235,7 +235,7 @@ describe('source quantity unit through MQTT normalization and replay', () => {
       .accept({ tenantId: world.tenantA, connectionId }, candidate);
     const { frame } = mqttFrameOf(candidate);
     // Simulate the earlier normalizer's scalar input; retain the original envelope with its unit.
-    await app.get(PiFrameIngestService).ingest(
+    await app.get(FrameIngestService).ingest(
       {
         tenantId: world.tenantA,
         sourceSystem: 'MQTT',

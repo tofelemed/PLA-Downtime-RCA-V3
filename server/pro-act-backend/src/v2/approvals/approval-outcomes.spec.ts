@@ -51,8 +51,11 @@ const decisionWords = (sql: string) => [
 ];
 
 describe('decided-record outcomes (page 42 Ask 42.1, owner D22)', () => {
-  it('every one of the 33 inbox workflows says how its decision is recorded (six plant rules, D-P6-1)', () => {
+  it('every one of the 33 inbox workflows says how its decision is recorded (seven plant rules, D-P6-1; USD only: no fx-rate)', () => {
     expect(DEFINITIONS).toHaveLength(33);
+    expect(DEFINITIONS.map((definition) => definition.kind)).not.toContain(
+      'fx-rate',
+    );
     for (const definition of DEFINITIONS) {
       const outcome = APPROVAL_OUTCOMES[definition.kind];
       expect(outcome).toBeDefined();

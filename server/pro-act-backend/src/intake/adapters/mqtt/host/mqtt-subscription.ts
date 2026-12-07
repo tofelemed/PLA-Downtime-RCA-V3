@@ -6,12 +6,16 @@ import { ShutdownCoordinator } from '../../../../common/scheduling/shutdown-coor
 import { IntegrationConnection } from '../../../entities/integration-connection.entity';
 import { IntakeService } from '../../../intake.service';
 import { JobLease, recordTransition } from '../../../jobs/job-lease';
-import { adapterErrorOf } from '../../adapter-error';
+import { AdapterError, adapterErrorOf } from '../../adapter-error';
+import { plantTimeZoneOf, plantZoneProblem } from '../gateway/gateway-profile';
+import { DecodeConnection } from '../decode-result';
+import { GatewayArrivals } from '../gateway/monitoring/gateway-arrivals';
 import { MqttConnectionConfig } from '../mqtt-config';
 import { MqttAdapter } from '../mqtt.adapter';
 import { MessagePersister } from './message-persister';
 import { DisconnectMode, MqttSession } from './mqtt-session';
-import { HealthTracker } from './subscription-health';
+import { HealthTracker, Parking } from './subscription-health';
+import { restartReasonOf, RunningBinding } from './subscription-restart';
 import {
   claimSubscription,
   countExceptions,
@@ -26,6 +30,7 @@ export interface SubscriptionDeps {
   dataSource: DataSource;
   adapter: MqttAdapter;
   intake: IntakeService;
+  arrivals: GatewayArrivals;
   shutdown: ShutdownCoordinator;
   /** `runnerIdentity()` of this process */
   owner: string;
@@ -36,20 +41,19 @@ export interface SubscriptionDeps {
 export interface SubscriptionView {
   connection: IntegrationConnection;
   job: SubscribeJobRow;
-  /** why this connection is a duplicate-feed loser (null = it may run) */
-  parked: string | null;
+  /** why this connection may not run: a duplicate-feed loser or a switched-off legacy kind (null = it may run) */
+  parked: Parking | null;
 }
 
-interface Running {
-  configVersion: number;
-  config: MqttConnectionConfig;
-}
+type Prepared = Awaited<ReturnType<MqttAdapter['prepare']>> & {
+  decodeConnection: DecodeConnection;
+};
 
 /**
  * One MQTT subscription hosted in the worker (design §6): holds the job lease, ONE client per
  * connection, the persist-before-ack pipeline and the live health; follows the job state (pause =
  * disconnect with the session kept, resume = reconnect, drain = unsubscribe then stop, stop = session
- * dropped), restarts on `config_version`, parks duplicate-feed losers, retries retryable connect failures
+ * dropped), restarts on `config_version` or a plant time zone change (gateway profiles), parks what the host parks, retries retryable connect failures
  * with exponential backoff and jitter, and fails the job on non-retryable ones (auth, TLS, egress). A
  * failed job records the configuration version it failed at; the host restarts it once the connection
  * moves past that version (`failed-job-recovery.ts`).
@@ -60,7 +64,7 @@ export class MqttSubscription {
   private lease: JobLease | null = null;
   private session: MqttSession | null = null;
   private persister: MessagePersister | null = null;
-  private running: Running | null = null;
+  private running: RunningBinding | null = null;
   private view: SubscriptionView | null = null;
   private reconnectTimer: NodeJS.Timeout | null = null;
   private attempt = 0;
@@ -83,7 +87,7 @@ export class MqttSubscription {
   async reconcile(view: SubscriptionView): Promise<void> {
     if (!this.view) this.health.seed(view.job.health);
     this.view = view;
-    if (view.parked !== null) return this.park(view);
+    if (view.parked !== null) return this.park(view.job, view.parked);
     this.health.unparked();
     switch (view.job.state) {
       case 'running':
@@ -122,20 +126,22 @@ export class MqttSubscription {
     return this.suspend('keep');
   }
 
-  private async park(view: SubscriptionView): Promise<void> {
+  private async park(job: SubscribeJobRow, parking: Parking): Promise<void> {
     await this.closeClient('keep');
-    this.health.parked('duplicate_feed', view.parked ?? '');
-    if (!this.lease && !(await this.claim(view.job))) return;
+    this.health.parked(parking.reason, parking.detail);
+    if (!this.lease && !(await this.claim(job))) return;
     await this.heartbeat();
   }
 
   private async ensureRunning(view: SubscriptionView): Promise<void> {
     if (!this.lease && !(await this.claim(view.job))) return;
-    const version = view.connection.configVersion;
-    if (this.running && this.running.configVersion !== version) {
-      this.logger.log(
-        `Configuration version ${this.running.configVersion} → ${version}: restarting the client`,
-      );
+    const { configVersion, tenantId } = view.connection;
+    const manager = this.deps.dataSource.manager;
+    const restart =
+      this.running &&
+      (await restartReasonOf(manager, tenantId, this.running, configVersion));
+    if (restart) {
+      this.logger.log(`${restart}: restarting the client`);
       await this.closeClient('keep');
     }
     if (this.session || this.reconnectTimer || this.starting) return;
@@ -196,25 +202,41 @@ export class MqttSubscription {
     return true;
   }
 
+  /**
+   * The plant time zone, then the client: a gateway profile without a zone fails retryably before its secret is
+   * revealed, and starts on the first sweep after the plant has one.
+   */
+  private async prepare(connection: IntegrationConnection): Promise<Prepared> {
+    const { tenantId, id: connectionId, configVersion } = connection;
+    const zone = await plantTimeZoneOf(this.deps.dataSource.manager, tenantId);
+    const problem = plantZoneProblem(connection.endpointConfig, zone);
+    if (problem) throw new AdapterError(problem, 'PLANT_ZONE_MISSING', true);
+    const prepared = await this.deps.adapter.prepare(connection, 'subscribe');
+    const { config } = prepared;
+    const decodeConnection = { tenantId, connectionId, configVersion, config };
+    return {
+      ...prepared,
+      decodeConnection: { ...decodeConnection, plantTimeZone: zone },
+    };
+  }
+
   private async start(view: SubscriptionView): Promise<void> {
-    let prepared: Awaited<ReturnType<MqttAdapter['prepare']>>;
+    let prepared: Prepared;
     this.starting = true;
     this.health.preparing(view.connection.configVersion);
     try {
-      prepared = await this.deps.adapter.prepare(view.connection, 'subscribe');
+      prepared = await this.prepare(view.connection);
     } catch (error) {
       this.starting = false;
       return this.onStartFailure(error);
     }
     this.starting = false;
-    const { config, target } = prepared;
-    const decodeConnection = {
-      tenantId: view.connection.tenantId,
-      connectionId: view.connection.id,
+    const { config, target, decodeConnection } = prepared;
+    this.running = {
       configVersion: view.connection.configVersion,
       config,
+      plantTimeZone: decodeConnection.plantTimeZone,
     };
-    this.running = { configVersion: view.connection.configVersion, config };
     this.persister = new MessagePersister(
       { ...this.deps, health: this.health, logger: this.logger },
       decodeConnection,

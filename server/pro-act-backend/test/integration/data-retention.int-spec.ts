@@ -13,8 +13,8 @@ const DAY_MS = 86_400_000;
 /**
  * DB-07: retention of the audit request log, the append-only audit trail and old raw observation and
  * signal sample partitions. The windows come from the configuration (audit 30 d, raw 30 d, samples 90 d
- * by default); a null window keeps that table. Only what is older than the window goes — in batches for the audit tables, by whole monthly partition for raw observations and
- * samples (never the current month) — and the audit trail stays append-only for everything else.
+ * by default); a null window keeps that table. Only what is older than the window goes — in batches for the audit tables, by whole partition for raw observations (daily since P3 3.8a)
+ * and samples (never the current month) — and the audit trail stays append-only for everything else.
  */
 describe('data retention (DB-07)', () => {
   const harness = new IntegrationHarness();
@@ -117,6 +117,8 @@ describe('data retention (DB-07)', () => {
       auditTrail: 0,
       rawPartitions: [],
       samplePartitions: [],
+      rawIdentities: 0,
+      sourceObjects: 0,
     });
     expect(await rawPartitions()).toEqual(before);
     expect(await samplePartitions()).toEqual(samplesBefore);
@@ -130,20 +132,22 @@ describe('data retention (DB-07)', () => {
       sampleDays: null,
       batchSize: 1,
     });
-    // cutoff 2027-03-03: January and February (upper bound 1 Mar) go, March stays
+    // cutoff 2027-03-03: the January and February days go, the March day stays (daily partitions, P3 3.8a)
     expect(result).toEqual({
       requestLog: 3,
       auditTrail: 1,
       rawPartitions: expect.arrayContaining([
-        'raw_observations_y2027m01',
-        'raw_observations_y2027m02',
+        'raw_observations_d20270115',
+        'raw_observations_d20270215',
       ]) as unknown,
       samplePartitions: [],
+      rawIdentities: 0,
+      sourceObjects: 0,
     });
     expect(await samplePartitions()).toContain('measurement_samples_y2027m01');
     const partitions = await rawPartitions();
-    expect(partitions).toContain('raw_observations_y2027m03');
-    expect(partitions).not.toContain('raw_observations_y2027m02');
+    expect(partitions).toContain('raw_observations_d20270315');
+    expect(partitions).not.toContain('raw_observations_d20270215');
     const [{ n: logs }] = await query<Array<{ n: number }>>(
       `SELECT count(*)::int AS n FROM audit_logs WHERE tenant_id = $1`,
       [tenantId],
@@ -252,5 +256,76 @@ describe('data retention (DB-07)', () => {
     samples = await samplePartitions();
     expect(samples).toContain('measurement_samples_y2027m06');
     expect(samples).not.toContain('measurement_samples_y2027m03');
+  });
+
+  it('prunes delivery identities and source objects at the raw window and expires their open exceptions (P3 3.8a)', async () => {
+    const connection = randomUUID();
+    const identity = (messageId: string, daysAgo: number) =>
+      query(
+        `INSERT INTO raw_identities (tenant_id, connection_id, message_id, raw_id, received_at)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [tenantId, connection, messageId, randomUUID(), ago(daysAgo)],
+      );
+    const sourceObject = (objectId: string, daysAgo: number) =>
+      query(
+        `INSERT INTO source_objects (tenant_id, row_version, connection_id, source_object_id, kind, latest_raw_id,
+           latest_received_at, latest_hash, latest_observed_at, first_seen, last_seen)
+         VALUES ($1, 1, $2, $3, 'downtime', $4, $5, 'h', $5, $5, $5)`,
+        [tenantId, connection, objectId, randomUUID(), ago(daysAgo)],
+      );
+    const exception = (objectId: string, daysAgo: number) =>
+      query<Array<{ id: string }>>(
+        `INSERT INTO ingestion_exceptions (tenant_id, row_version, connection_id, source_object_id, raw_id,
+           raw_received_at, error_code, detail, first_seen, last_seen)
+         VALUES ($1, 1, $2, $3, $4, $5, 'order_conflict', '{"reason":"same revision"}', $5, $5)
+         RETURNING id::text AS id`,
+        [tenantId, connection, objectId, randomUUID(), ago(daysAgo)],
+      );
+    for (const [id, days] of [
+      ['m-old-1', 31],
+      ['m-old-2', 45],
+      ['m-new', 29],
+    ] as const) {
+      await identity(id, days);
+    }
+    await sourceObject('downtime:old', 31);
+    await sourceObject('downtime:new', 29);
+    const [expired] = await exception('downtime:old', 31);
+    const [kept] = await exception('downtime:new', 29);
+    // an exception turns irrecoverable only when its raw day partition is actually dropped
+    await query(`SELECT raw_observations_ensure_partition($1::timestamptz)`, [
+      ago(31),
+    ]);
+
+    const result = await service().apply(now, { ...off, rawDays: 30 });
+
+    expect(result).toMatchObject({ rawIdentities: 2, sourceObjects: 1 });
+    const left = await query<Array<{ message_id: string }>>(
+      `SELECT message_id FROM raw_identities WHERE connection_id = $1`,
+      [connection],
+    );
+    expect(left.map((row) => row.message_id)).toEqual(['m-new']);
+    const objects = await query<Array<{ source_object_id: string }>>(
+      `SELECT source_object_id FROM source_objects WHERE connection_id = $1`,
+      [connection],
+    );
+    expect(objects.map((row) => row.source_object_id)).toEqual([
+      'downtime:new',
+    ]);
+    const states = await query<
+      Array<{ id: string; state: string; reason: string }>
+    >(
+      `SELECT id::text AS id, state::text AS state, detail->>'reason' AS reason
+         FROM ingestion_exceptions WHERE connection_id = $1 ORDER BY raw_received_at`,
+      [connection],
+    );
+    expect(states).toEqual([
+      {
+        id: expired.id,
+        state: 'irrecoverable',
+        reason: 'raw message expired (RAW_RETENTION_DAYS)',
+      },
+      { id: kept.id, state: 'open', reason: 'same revision' },
+    ]);
   });
 });

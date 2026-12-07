@@ -1,6 +1,11 @@
 import { ActualsJobsService } from '../../src/periods/actuals-jobs.service';
 import { A, ActualsWorld, NEXT_DAY } from './support/actuals-world';
 import { ApiError, DAY1 } from './support/plan-world';
+import { resetAppConfigForTests } from '../../src/config/app-config';
+
+// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
+process.env.LEGACY_INTAKE_ENABLED = 'true';
+resetAppConfigForTests();
 
 /**
  * Periods, adjustments, recomputes and reports under the unit scope (WF05): a manager approver whose

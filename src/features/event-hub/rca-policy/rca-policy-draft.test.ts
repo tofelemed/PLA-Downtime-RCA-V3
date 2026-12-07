@@ -34,11 +34,20 @@ describe('page 32: a message per trigger field (ruling 13), from the same checks
     expect(inputOf(draft({ cumulativeHours: '8', cumulativeDays: '' }), null)).toBeNull();
   });
 
-  it('the money limit needs its currency; an empty limit is valid', () => {
-    expect(draftErrors(draft({ costThreshold: '3000', costCurrency: '' }))).toEqual({ costCurrency: 'Choose the money limit’s currency' });
-    expect(draftErrors(draft({ costThreshold: 'abc', costCurrency: 'USD' }))).toEqual({ costThreshold: 'Enter an amount, or leave it empty' });
-    expect(draftErrors(draft({ costThreshold: '', costCurrency: '' }))).toEqual({});
-    expect(inputOf(draft({ costThreshold: '3000', costCurrency: '' }), null)).toBeNull();
+  it('the money limit is an amount in USD (owner decision 9); an empty limit is valid', () => {
+    expect(draftErrors(draft({ costThreshold: '10000' }))).toEqual({});
+    expect(inputOf(draft({ costThreshold: '10000' }), null)).toMatchObject({ costThreshold: 10000, costCurrency: 'USD' });
+    expect(draftErrors(draft({ costThreshold: 'abc' }))).toEqual({ costThreshold: 'Enter an amount, or leave it empty' });
+    expect(inputOf(draft({ costThreshold: 'abc' }), null)).toBeNull();
+    expect(draftErrors(draft({ costThreshold: '' }))).toEqual({});
+    expect(inputOf(draft({ costThreshold: '' }), null)).toMatchObject({ costThreshold: null, costCurrency: null });
+  });
+
+  it('a D13 limit stored without currency (cost trigger off) starts the new version empty, never as a USD limit', () => {
+    const d13 = { ...HDPE_V2, costThreshold: 5000, costCurrency: null };
+    expect(draftOf(d13).costThreshold).toBe('');
+    expect(inputOf(draftOf(d13), null)).toMatchObject({ costThreshold: null, costCurrency: null });
+    expect(draftOf(DEMO_V2).costThreshold).toBe('3000');
   });
 
   it('an empty optional share is valid (the trigger is off)', () => {

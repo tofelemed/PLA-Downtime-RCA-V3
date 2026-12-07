@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useRcaOutcome } from '@/api/v2/queries/rca-cases';
 import type { RcaOutcomeView } from '@/api/v2/types/rca';
-import { currencyDigits } from '@/features/display-currency/money-format';
+import { USD_DIGITS } from '@/features/ux-kit/format/money-format';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { Quantity } from '@/features/ux-kit/quantity';
@@ -30,7 +30,7 @@ function Claimed({ data }: { data: RcaOutcomeView }) {
     <ul className="text-sm">
       {claims.map((claim) => (
         <li key={claim.currency}>
-          <Quantity value={claim.amount} uom={claim.currency} fractionDigits={currencyDigits(claim.currency)} /> ({plural(claim.actions, 'action', 'actions')})
+          <Quantity value={claim.amount} uom={claim.currency} fractionDigits={USD_DIGITS} /> ({plural(claim.actions, 'action', 'actions')})
         </li>
       ))}
     </ul>

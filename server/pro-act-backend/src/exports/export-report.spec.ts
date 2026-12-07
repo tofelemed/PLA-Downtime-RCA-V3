@@ -89,17 +89,18 @@ function source(): RenderSource {
   };
 }
 
+/** A snapshot approved before USD only: IRR listed first (unvalued), USD valued; the export keeps USD only. */
 function valuation(): NonNullable<RenderSource['reviewed']['valuation']> {
-  const amounts = (irr: string) => [
-    { currency: 'IRR', amount: irr, reason: null, fxRateIds: [] },
-    { currency: 'USD', amount: null, reason: 'fx_rate_missing', fxRateIds: [] },
+  const amounts = (usd: string) => [
+    { currency: 'IRR', amount: null, reason: 'fx_rate_missing', fxRateIds: [] },
+    { currency: 'USD', amount: usd, reason: null, fxRateIds: [] },
   ];
-  const view = (irr: string) => ({
+  const view = (usd: string) => ({
     view: 'contribution_margin',
     status: 'valued',
     reason: null,
     rateVersionIds: ['rate-1'],
-    amounts: amounts(irr),
+    amounts: amounts(usd),
   });
   return {
     engineVersion: '2.6.0',
@@ -125,7 +126,7 @@ function valuation(): NonNullable<RenderSource['reviewed']['valuation']> {
         sliceId: SLICE,
         kind: 'availability',
         quantity: '150',
-        views: [view('15000.125')],
+        views: [view('1234.505')],
       },
     ],
     slices: [
@@ -133,21 +134,6 @@ function valuation(): NonNullable<RenderSource['reviewed']['valuation']> {
         sliceId: SLICE,
         view: 'contribution_margin',
         currency: 'IRR',
-        amount: '15000.125',
-        nativeAmount: '15000.125',
-        status: 'valued',
-        reasons: [],
-        unvaluedQuantity: '0',
-        unvaluedSeconds: '0',
-        valuedLines: 2,
-        unvaluedLines: 0,
-        fxMissingLines: 0,
-        fxRateIds: [],
-      },
-      {
-        sliceId: SLICE,
-        view: 'contribution_margin',
-        currency: 'USD',
         amount: null,
         nativeAmount: '0',
         status: 'mixed',
@@ -157,6 +143,21 @@ function valuation(): NonNullable<RenderSource['reviewed']['valuation']> {
         valuedLines: 2,
         unvaluedLines: 0,
         fxMissingLines: 2,
+        fxRateIds: [],
+      },
+      {
+        sliceId: SLICE,
+        view: 'contribution_margin',
+        currency: 'USD',
+        amount: '1234.505',
+        nativeAmount: '1234.505',
+        status: 'valued',
+        reasons: [],
+        unvaluedQuantity: '0',
+        unvaluedSeconds: '0',
+        valuedLines: 2,
+        unvaluedLines: 0,
+        fxMissingLines: 0,
         fxRateIds: [],
       },
     ],
@@ -179,14 +180,13 @@ describe('export report rows (plan 2.9, AN03)', () => {
       gap: '150',
       residual: '0',
       actuals_quality: 'good',
-      value_1: null,
-      currency_1: null,
+      value_usd: null,
       valuation_status: 'unvalued',
     });
     expect(row).toHaveLength(REPORT_COLUMNS.period_summary.length);
   });
 
-  it('valued snapshot: each currency rounded half-even to its minor units (IRR 0), status and reason per row (plan 2.6)', () => {
+  it('valued snapshot: one USD value rounded half-even to cents; the IRR entry of an old snapshot adds nothing (2.7)', () => {
     const valued = source();
     valued.reviewed.valuation = valuation();
     const [summary] = reportRows('period_summary', valued);
@@ -194,74 +194,53 @@ describe('export report rows (plan 2.9, AN03)', () => {
       summary[REPORT_COLUMNS.period_summary.indexOf(name)];
     expect([
       s('valuation_view'),
-      s('value_1'),
-      s('currency_1'),
-      s('value_2'),
-      s('currency_2'),
+      s('value_usd'),
       s('valuation_status'),
       s('valuation_reason'),
-    ]).toEqual([
-      'contribution_margin',
-      '15000',
-      'IRR',
-      null,
-      'USD',
-      'mixed',
-      'fx_rate_missing',
-    ]);
+    ]).toEqual(['contribution_margin', '1234.50', 'valued', null]);
     const rows = reportRows('loss_lines', valued);
     const l = (row: number, name: string) =>
       rows[row][REPORT_COLUMNS.loss_lines.indexOf(name)];
-    expect([l(1, 'value_1'), l(1, 'valuation_status')]).toEqual([
-      '15000',
+    expect([l(1, 'value_usd'), l(1, 'valuation_status')]).toEqual([
+      '1234.50',
       'valued',
     ]);
-    expect([l(0, 'value_1'), l(0, 'valuation_reason')]).toEqual([
-      '0',
-      'fx_rate_missing',
+    expect([l(0, 'value_usd'), l(0, 'valuation_reason')]).toEqual([
+      '0.00',
+      null,
     ]);
   });
 
-  it('SME V7: fx_provisional is true on rows whose value used a provisional FX rate, false otherwise', () => {
-    const valued = source();
-    const base = valuation();
-    const usd = {
-      currency: 'USD',
-      amount: '50',
-      reason: null,
-      fxRateIds: ['fx-p'],
-      provisional: true as const,
-    };
-    valued.reviewed.valuation = {
-      ...base,
-      lines: base.lines.map((line) =>
-        line.id === 'manual-1'
-          ? {
-              ...line,
-              views: line.views.map((v) => ({
-                ...v,
-                amounts: [v.amounts[0], usd],
-              })),
-            }
-          : line,
-      ),
-      slices: base.slices.map((t) => ({
-        ...t,
-        fxProvisionalLines: 1,
-        reasons: ['fx_rate_provisional'],
-      })),
-    };
-    const [summary] = reportRows('period_summary', valued);
-    expect(
-      summary[REPORT_COLUMNS.period_summary.indexOf('fx_provisional')],
-    ).toBe('true');
-    const rows = reportRows('loss_lines', valued);
-    const col = REPORT_COLUMNS.loss_lines.indexOf('fx_provisional');
-    expect(rows.map((r) => r[col])).toEqual(['false', 'true']);
-    const [plain] = reportRows('period_summary', source());
-    expect(plain[REPORT_COLUMNS.period_summary.indexOf('fx_provisional')]).toBe(
-      'false',
+  it('the header record names the one USD value column and its 2-decimal presentation', () => {
+    const header = new Map(
+      headerRecords({
+        jobId: 'job-1',
+        reportType: 'period_summary',
+        revisionSelector: 'published',
+        filters: { from: null, to: null, unitIds: null, revisionIds: null },
+        requestedAt: '2027-03-02T00:00:00.000Z',
+        requestedBy: 'user-1',
+        sourceCount: 1,
+        labels: null,
+      }).map(([key, value]) => [key, value]),
     );
+    expect(header.get('valuation')).toBe(
+      'per row (valuation_view, value_usd, valuation_status, valuation_reason); USD rounded to 2 decimals for presentation, totals computed from unrounded values',
+    );
+  });
+
+  it('decision 11: no second currency and no fx_provisional column in either report', () => {
+    for (const columns of [
+      REPORT_COLUMNS.period_summary,
+      REPORT_COLUMNS.loss_lines,
+    ]) {
+      expect(columns).toContain('value_usd');
+      expect(columns.join(',')).not.toMatch(
+        /value_1|currency_1|value_2|currency_2|fx_provisional/,
+      );
+    }
+    const [row] = reportRows('period_summary', source());
+    expect(row).toHaveLength(REPORT_COLUMNS.period_summary.length);
   });
 
   it('loss lines: candidates with their decision, and only lines carrying their own quantity', () => {

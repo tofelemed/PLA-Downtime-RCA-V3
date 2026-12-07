@@ -102,6 +102,30 @@ export class DeclaredFiguresDto {
   measurementQuality?: string | null;
 
   @ApiPropertyOptional({
+    type: Boolean,
+    nullable: true,
+    description:
+      "The plant's weigher was faulty, so the actual is an estimate (MQTT gateway measurement_quality.weigher_fault)",
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsBoolean()
+  weigherFault?: boolean | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: 500,
+    description:
+      "The plant's note on how the actual was measured or substituted (MQTT gateway measurement_quality.note)",
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @MaxLength(500)
+  qualityNote?: string | null;
+
+  @ApiPropertyOptional({
     nullable: true,
     maxLength: 64,
     example: 'CONFIRMED',

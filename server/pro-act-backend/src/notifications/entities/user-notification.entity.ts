@@ -5,7 +5,8 @@ import { User } from '../../users/user.entity';
 
 /**
  * `sla_reminder`: SME R3 due reminder of the preparer / checker; `sla_escalation`: R3 / R6 escalation;
- * item 6: due / overdue RCA actions and tasks, uncoded stop backlog of a unit and day, long open stops.
+ * item 6: due / overdue RCA actions and tasks, uncoded stop backlog of a unit and day, long open stops;
+ * `feed_*` (P3 3.7, I15): a gateway offline, a shift's PLA declaration missing or left unconfirmed.
  */
 export const NOTIFICATION_KINDS = [
   'sla_reminder',
@@ -17,6 +18,9 @@ export const NOTIFICATION_KINDS = [
   'task_overdue',
   'uncoded_backlog',
   'long_open_stop',
+  'feed_gateway_offline',
+  'feed_pla_missing',
+  'feed_pla_unconfirmed',
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -55,7 +59,7 @@ export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 @Index('IDX_user_notifications_user', ['userId'])
 @Check(
   'CHK_user_notifications_kind',
-  `"kind" IN ('sla_reminder', 'sla_escalation', 'source_fallback', 'rca_action_due', 'rca_action_overdue', 'task_due', 'task_overdue', 'uncoded_backlog', 'long_open_stop')`,
+  `"kind" IN ('sla_reminder', 'sla_escalation', 'source_fallback', 'rca_action_due', 'rca_action_overdue', 'task_due', 'task_overdue', 'uncoded_backlog', 'long_open_stop', 'feed_gateway_offline', 'feed_pla_missing', 'feed_pla_unconfirmed')`,
 )
 export class UserNotification extends TenantScopedEntity {
   @Column({ name: 'user_id', type: 'uuid' })

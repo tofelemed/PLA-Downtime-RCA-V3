@@ -21,7 +21,11 @@ export interface ValuedLine {
   ledger: string;
   kind: string;
   quantity: string;
-  valuation: { policyVersion: number | null; views: ViewValuation[] } | null;
+  valuation: {
+    engineVersion: string;
+    policyVersion: number | null;
+    views: ViewValuation[];
+  } | null;
 }
 
 export interface ValuationTotalBody {

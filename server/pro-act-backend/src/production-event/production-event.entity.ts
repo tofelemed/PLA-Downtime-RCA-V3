@@ -22,6 +22,7 @@ import { OEECode } from '../oee-code/oee-code.entity';
 import { RCA } from '../rca/rca.entity';
 import { ReasonCode } from '../reason-code/reason-code.entity';
 import { Product } from '../product/product.entity';
+import { IntegrationConnection } from '../intake/entities/integration-connection.entity';
 import {
   CODING_STATES,
   CodingState,
@@ -165,6 +166,16 @@ export const DURATION_SECONDS_EXPRESSION =
 @Index('IDX_production_events_tenant_event_id', ['tenantId', 'eventId'], {
   where: '"event_id" IS NOT NULL',
 })
+/** P3-2 / I03: a gateway event is found by its connection and id (two sites never collide) */
+@Index(
+  'IDX_production_events_source_identity',
+  ['tenantId', 'sourceConnectionId', 'eventId'],
+  { where: '"source_connection_id" IS NOT NULL' },
+)
+@Check(
+  'CHK_production_events_source_event_revision',
+  '"source_event_revision" >= 1',
+)
 @Index('IDX_production_events_reason_code_id', ['reasonCodeId'])
 @Index('IDX_production_events_asset_id', ['assetId'])
 export class ProductionEvent {
@@ -726,6 +737,26 @@ export class ProductionEvent {
   /** identical source deliveries absorbed without a revision (ING01) */
   @Column({ name: 'duplicate_deliveries', type: 'int', default: 0 })
   duplicateDeliveries: number;
+
+  /** P3-2: the intake connection that delivers this event (null for manual events and pre-P3 PI events) */
+  @Column({ name: 'source_connection_id', type: 'uuid', nullable: true })
+  sourceConnectionId?: string | null;
+
+  /** typed by its id only: the connection's `Record<string, unknown>` config breaks TypeORM's deep-partial types */
+  @ManyToOne(() => IntegrationConnection, { onDelete: 'SET NULL' })
+  @JoinColumn({
+    name: 'source_connection_id',
+    foreignKeyConstraintName: 'FK_production_events_source_connection',
+  })
+  sourceConnection?: Pick<IntegrationConnection, 'id'>;
+
+  /** P3-2: the gateway's own `event_revision` last applied (not `current_source_revision`, our revision counter) */
+  @Column({ name: 'source_event_revision', type: 'int', nullable: true })
+  sourceEventRevision?: number | null;
+
+  /** P3-2: content hash of that revision (every field except `published_at`, 06 §4.3) */
+  @Column({ name: 'source_content_hash', type: 'text', nullable: true })
+  sourceContentHash?: string | null;
 
   /** field → `event_coding.revision` that overrode the source value */
   @Column({ name: 'user_overrides', type: 'jsonb', default: () => "'{}'" })

@@ -11,7 +11,7 @@ type ValueRow = LossValueReportView['groups'][number];
 
 export interface LossValueTableProps {
   report: Pick<LossValueReportView, 'groups' | 'total'>;
-  /** the shown currencies: US dollars, else every reported one (nothing is converted) */
+  /** the shown currencies: US dollars only (owner decision 9; nothing is converted) */
   currencies: readonly string[];
   unitName: (id: string) => string;
   /** a unit row's drill (Loss valuation, ruling 11); none on Reports, where the name stays text */
@@ -36,7 +36,7 @@ function ValueCell({ value }: { value: CurrencyValueView | undefined }) {
   return (
     <>
       <LocalizedNumber text={valueFigure(value)} />
-      <ValueFlags status={value.status} fxProvisional={value.fxProvisional} />
+      <ValueFlags status={value.status} />
     </>
   );
 }

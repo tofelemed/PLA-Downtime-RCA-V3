@@ -1,4 +1,5 @@
 import { addCalendarDays } from '@/lib/dates';
+import { plantClockReply } from '@/test/plant-clock-view';
 
 /**
  * Page 13 test world: HDPE-TRAIN's live downtime bundle of the sample (all units, production days 13 Oct – 11 Nov
@@ -94,6 +95,9 @@ export function listBody(url: URL, state?: Pick<WorldState, 'openStop'>) {
   const page = (items: unknown[]) => ({ items, nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
   if (url.pathname.endsWith('/production-events') && url.searchParams.get('isOpen') === 'true') return page(state?.openStop ? [OPEN_STOP] : []);
   if (url.pathname.endsWith('/sites')) return page([{ id: 's1', name: 'HDPE plant', code: 'HDPE', isDefault: true, operationalDayStart: '06:00:00', timezone: 'Asia/Tehran' }]);
+  // the server plant clock (06:00 Tehran day start) and its production-day ranges (Task 1.8b)
+  const clock = plantClockReply(url);
+  if (clock) return clock;
   if (url.pathname.endsWith('/products')) return page([{ id: 'p1', code: 'HD1', name: 'Film grade' }]);
   return page([]);
 }

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { PolicyVersionView } from '@/api/v2/types/plant-policies';
+import { plantClockReply } from '@/test/plant-clock-view';
 import type { ToleranceInForceView, UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
 import { UncertaintyPage } from './uncertainty-page';
 import { LocationProbe } from './page38-location-probe';
@@ -86,6 +87,8 @@ export function stubUncertainty(replies: Replies, calls: Call[]) {
     const call = { method: init.method ?? 'GET', url: new URL(url), body: init.body ? JSON.parse(String(init.body)) : null };
     calls.push(call);
     if (call.method === 'POST') return replies.post ? replies.post(call) : json(200, { ...IN_FORCE, policyId: 'p', version: 4 });
+    const clock = plantClockReply(call.url);
+    if (clock) return json(200, clock);
     const read = readReply(call, replies);
     if (read) return read;
     const items = replies.budgets();

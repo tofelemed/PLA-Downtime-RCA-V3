@@ -183,11 +183,7 @@ describe('plant rules: maker-checker write path (C01, D-P6-1)', () => {
 
   beforeAll(async () => {
     await env.start();
-    // since Task 1.6 the plant owns the month calendar: tenant A closes Persian months (Saturday weeks, Thu–Fri weekend)
-    await env.rows(
-      `UPDATE tenants SET calendar_system = 'persian', week_start = 'saturday', weekend_days = '{4,5}' WHERE id = $1`,
-      [env.world.tenantA],
-    );
+    await env.persianMonths(); // the plant owns the month calendar (Task 1.6): 1405-08 is a Persian key
     reason = await env.reasonCode('FEED');
     await env.lossEvent(env.world.unitA1, plus(A, HOUR), 0.25);
     await env.settle();

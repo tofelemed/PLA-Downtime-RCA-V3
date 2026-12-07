@@ -174,7 +174,12 @@ export type IngestionErrorCode =
   | 'future_timestamp'
   | 'stale_timestamp'
   | 'topic_not_allowed'
-  | 'unmapped_value';
+  | 'unmapped_value'
+  // MQTT gateway code mapping (P3 3.4): linked to an applied event
+  | 'unknown_equipment'
+  | 'unknown_product'
+  | 'reason_split_invalid'
+  | 'uom_mismatch';
 
 export type ExceptionState = 'open' | 'resolved' | 'irrecoverable';
 

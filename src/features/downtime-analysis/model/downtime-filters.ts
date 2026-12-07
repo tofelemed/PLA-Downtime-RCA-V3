@@ -68,19 +68,22 @@ export function hasAbsoluteWindow(params: URLSearchParams): boolean {
 /** True when the URL names its window (explicit bounds or a rolling key); otherwise the default applies. */
 export const hasWindowParams = (params: URLSearchParams) => hasAbsoluteWindow(params) || relativeWindowOf(params.get('window')) !== null;
 
-function windowOf(params: URLSearchParams, now: number): Pick<DowntimeFilters, 'from' | 'to' | 'windowLabel' | 'relativeWindow'> {
+function windowOf(params: URLSearchParams, now: number, timeZone?: string): Pick<DowntimeFilters, 'from' | 'to' | 'windowLabel' | 'relativeWindow'> {
   const name = params.get('window');
-  const bounds = urlWindow(params);
+  const bounds = urlWindow(params, timeZone);
   if (bounds) return { ...bounds, windowLabel: relativeWindowOf(name)?.label ?? name ?? 'Custom window', relativeWindow: null };
   const relative = relativeWindowOf(name) ?? DEFAULT_PRESET;
   return { ...presetWindow(relative.hours, now), windowLabel: relative.label, relativeWindow: relative.key };
 }
 
-/** Filters from the URL; a rolling or missing window (the default preset) is resolved at `now`. */
-export function parseFilters(params: URLSearchParams, now: number): DowntimeFilters {
+/**
+ * Filters from the URL; a rolling or missing window (the default preset) is resolved at `now`; a date-only `from` /
+ * `to` starts at 00:00 plant time of `timeZone` (the server plant clock's zone), else UTC midnight while it is unknown.
+ */
+export function parseFilters(params: URLSearchParams, now: number, timeZone?: string): DowntimeFilters {
   return {
     unitIds: list(params.get('units')).sort(),
-    ...windowOf(params, now),
+    ...windowOf(params, now, timeZone),
     scheduleClass: oneOf(SCHEDULE_FILTERS, params.get('class'), 'all'),
     includeMicroStops: params.get('micro') === '1',
     approvedOnly: params.get('approved') === '1',

@@ -31,6 +31,10 @@ describe('minute-stable windows', () => {
     expect(urlInstant('yesterday')).toBeNull();
     expect(urlInstant('2026-02-30')).toBeNull();
     expect(urlInstant(null)).toBeNull();
+    // Task 1.8b: with the plant clock's zone, a date-only bound is 00:00 plant time of that day, never UTC midnight
+    expect(urlInstant('2026-11-01', 'Asia/Tehran')).toBe('2026-10-31T20:30:00.000Z');
+    expect(urlInstant('2026-11-01T02:30:00Z', 'Asia/Tehran')).toBe('2026-11-01T02:30:00.000Z');
+    expect(urlInstant('2026-02-30', 'Asia/Tehran')).toBeNull();
   });
 
   it('two rolling windows computed within one minute share a key', () => {

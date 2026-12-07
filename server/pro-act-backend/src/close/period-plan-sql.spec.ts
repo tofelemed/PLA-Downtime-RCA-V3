@@ -12,6 +12,7 @@ import { monthPrerequisites } from './month-prerequisites';
 import { periodPlanIdSql } from './period-plan-sql';
 import { ReconciliationQueueService } from './reconciliation-queue.service';
 import { WorkflowPoliciesService } from './workflow-policies.service';
+import { hdpeClockRows } from '../../test/support/plant-clock-rows';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 
@@ -37,7 +38,9 @@ function recordingManager(): { manager: EntityManager; sql: string[] } {
 async function queueSql(): Promise<string> {
   const sql: string[] = [];
   const dataSource = {
-    manager: {},
+    manager: {
+      query: (text: string) => Promise.resolve(hdpeClockRows(text) ?? []),
+    },
     query: jest.fn((text: string) => {
       sql.push(text);
       return Promise.resolve([]);
@@ -58,11 +61,13 @@ async function queueSql(): Promise<string> {
   return sql[0];
 }
 
-/** The statements of one SLA notification run (due reminders, then escalations) over an empty plant. */
+/** The statements of one SLA notification run (due reminders, then escalations) over an empty plant; the plant clock's own reads are answered, not recorded. */
 async function slaNotificationSql(): Promise<string[]> {
   const sql: string[] = [];
   const manager = {
     query: jest.fn((text: string) => {
+      const clockRows = hdpeClockRows(text);
+      if (clockRows) return Promise.resolve(clockRows);
       sql.push(text);
       return Promise.resolve([]);
     }),

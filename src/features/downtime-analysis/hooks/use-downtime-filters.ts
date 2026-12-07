@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import { useWindowClock } from '@/features/event-hub/hooks/use-window-clock';
+import { useProductionDayParams } from '@/features/ux-kit/use-url-plant-days';
 import { hasAbsoluteWindow, hasWindowParams, parseFilters, toSearchParams, type DowntimeFilters } from '../model/downtime-filters';
 import { DRILL_PARAM } from '../model/reason-drill';
 
@@ -28,7 +30,10 @@ const DRILL_KEEPING: ReadonlyArray<keyof DowntimeFilters> = ['metric', 'trendBy'
 export function useDowntimeFilters(): DowntimeFiltersState {
   const [params, setParams] = useSearchParams();
   const [now, refreshWindow] = useWindowClock(!hasAbsoluteWindow(params));
-  const filters = useMemo(() => parseFilters(params, now), [params, now]);
+  const timeZone = usePlantClock().clock?.timeZone;
+  // date-only bounds read as whole production days, cut by the server (1.9 review fix 11)
+  const days = useProductionDayParams(params);
+  const filters = useMemo(() => parseFilters(days, now, timeZone), [days, now, timeZone]);
 
   useEffect(() => {
     if (!hasWindowParams(params)) setParams((current) => withOthers(filters, current), { replace: true });
