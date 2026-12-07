@@ -1,5 +1,5 @@
 import { authenticate } from './api-helpers';
-import { call, command } from './downtime-world';
+import { call } from './downtime-world';
 import { grantPlantRole } from './finance-users';
 
 /**
@@ -7,13 +7,11 @@ import { grantPlantRole } from './finance-users';
  * its test draft lives in a dedicated "E2E Test Tenant finance" (created once by the SuperAdmin, reused)
  * with its own author `e2e-finance-author@acme.com` (TenantAdmin there, granted finance_maintainer and
  * finance_approver so the separation-of-duties refusal is the one tested, SME V1) — never in Demo Plant,
- * whose policy versions are the owner's finance decision. FX rates of Demo Plant are only touched in a dedicated past window
- * (2001-01-01 → 2001-01-02 on the plant clock, source "E2E finance …"), retired again at the end.
+ * whose policy versions are the owner's finance decision. USD only (owner decision 9): there are no FX rates.
  */
 export const FINANCE_TENANT = { name: 'E2E Test Tenant finance', code: 'E2E-TENANT-FINANCE' };
 const FINANCE_ORG = { name: 'E2E Test Org finance', code: 'E2E-ORG-FINANCE' };
 export const FINANCE_AUTHOR = { email: 'e2e-finance-author@acme.com', password: 'E2e-finance-1!' };
-export const E2E_FX_SOURCE = 'E2E finance';
 
 interface Named {
   id: string;
@@ -48,24 +46,6 @@ export async function ensureFinanceTenant(superAdmin: string): Promise<{ tenantI
   const flag = await call(session.accessToken, 'PUT', '/v2/feature-flags/v2.codesAdmin', { enabled: true });
   if (flag.status !== 200) throw new Error(`flag: ${flag.status} ${JSON.stringify(flag.body)}`);
   return { tenantId, organizationId, author: session.accessToken };
-}
-
-interface FxRow {
-  id: string;
-  state: string;
-  source: string | null;
-}
-
-/** Retires every not-yet-retired "E2E finance …" FX version of the tenant (a finance approver's token, SME V1). */
-export async function retireE2eFxRates(financeApprover: string): Promise<number> {
-  const list = await call<{ items: FxRow[] }>(financeApprover, 'GET', '/v2/fx-rates?fromCurrency=USD&toCurrency=IRR&limit=200');
-  if (list.status !== 200) throw new Error(`fx-rates: ${list.status}`);
-  const open = list.body.items.filter((row) => row.state !== 'retired' && (row.source ?? '').startsWith(E2E_FX_SOURCE));
-  for (const row of open) {
-    const retired = await command(financeApprover, `/v2/fx-rates/${row.id}/retire`, {});
-    if (retired.status !== 200) throw new Error(`retire ${row.id}: ${retired.status} ${JSON.stringify(retired.body)}`);
-  }
-  return open.length;
 }
 
 export interface PolicySummary {

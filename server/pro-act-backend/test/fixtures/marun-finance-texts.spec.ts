@@ -1,12 +1,10 @@
 import {
   COURSE_WORDING,
   demandCorrections,
-  fxCorrections,
   policyCorrections,
 } from '../../scripts/marun-train/finance-text-plan';
 import {
   DEMAND,
-  FX_RATE,
   VALUATION_POLICY,
 } from '../../scripts/marun-train/train-catalog-setup';
 import { PLAN } from '../../scripts/marun-train/train-catalog';
@@ -15,7 +13,6 @@ import { PLAN } from '../../scripts/marun-train/train-catalog';
 describe('marun-train finance texts', () => {
   it('the seeder catalogue texts carry no course wording', () => {
     const texts = [
-      FX_RATE.source,
       DEMAND.evidence,
       VALUATION_POLICY.notes,
       VALUATION_POLICY.backdateReason,
@@ -25,21 +22,6 @@ describe('marun-train finance texts', () => {
   });
 
   it('plans one correction per stale record and none for plain ones (second run changes nothing)', () => {
-    const fx = fxCorrections([
-      {
-        id: 'f1',
-        source:
-          'Illustrative training rate of the Marun student guide (lesson 21): 600,000 IRR per USD',
-      },
-      { id: 'f2', source: FX_RATE.source },
-    ]);
-    expect(fx).toEqual([
-      {
-        label: 'FX rate f1 source',
-        path: '/v2/fx-rates/f1/source',
-        body: { source: FX_RATE.source },
-      },
-    ]);
     expect(
       demandCorrections([
         {

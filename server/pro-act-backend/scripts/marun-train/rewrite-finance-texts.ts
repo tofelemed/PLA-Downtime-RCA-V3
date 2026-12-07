@@ -1,8 +1,8 @@
 /**
  * QA re-test N3 (plans/DECISIONS.md "QA round 3: master data"): rewrites the course wording ("training",
- * "guide lesson 21", "student guide") out of HDPE-TRAIN's live finance texts — the FX rate source, the
- * demand status evidence and the valuation policy notes / backdate reason — through the public API as the
- * finance maintainer Darya (`PATCH …/source`, `…/evidence`, `…/text`: text only, figures and approvals
+ * "guide lesson 21", "student guide") out of HDPE-TRAIN's live finance texts — the demand status
+ * evidence and the valuation policy notes / backdate reason — through the public API as the
+ * finance maintainer Darya (`PATCH …/evidence`, `…/text`: text only, figures and approvals
  * unchanged, nothing revalued, audited). Idempotent: a record whose text is already plain is left alone, so
  * a second run changes nothing. Requires the backend release that carries those PATCH routes.
  *
@@ -15,8 +15,6 @@ import { parseCliArgs } from '../../src/common/cli/cli-args';
 import {
   DemandRow,
   demandCorrections,
-  fxCorrections,
-  FxRow,
   policyCorrections,
   PolicyRow,
   TextCorrection,
@@ -49,16 +47,11 @@ async function openPlant(ctx: TrainContext): Promise<void> {
 async function plannedCorrections(
   reader: TrainSession,
 ): Promise<TextCorrection[]> {
-  const [rates, statuses, policies] = await Promise.all([
-    reader.listAll<FxRow>('/v2/fx-rates'),
+  const [statuses, policies] = await Promise.all([
     reader.listAll<DemandRow>('/v2/demand-statuses'),
     reader.listAll<PolicyRow>('/v2/valuation-policies'),
   ]);
-  return [
-    ...fxCorrections(rates),
-    ...demandCorrections(statuses),
-    ...policyCorrections(policies),
-  ];
+  return [...demandCorrections(statuses), ...policyCorrections(policies)];
 }
 
 async function main(): Promise<void> {

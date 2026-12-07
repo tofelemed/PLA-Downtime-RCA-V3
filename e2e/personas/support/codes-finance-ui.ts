@@ -4,7 +4,7 @@ import { findRule } from '../../test-utils/codes-world';
 /**
  * UI steps of `/master-data/codes-rules` and `/finance` after the T5 redesign: one library at a time (`?library=`),
  * a tree that starts collapsed (deep codes are found with the search, `?q=`), a page per code
- * (`/master-data/codes-rules/:library/:id`), per rule (`/master-data/codes-rules/rules/:id`), per FX rate (`/finance/fx/:id`)
+ * (`/master-data/codes-rules/:library/:id`), per rule (`/master-data/codes-rules/rules/:id`)
  * and per policy version (`/finance/policies/:id`); destructive and approving actions ask first.
  */
 export type Library = 'reason-codes' | 'impact-codes' | 'oee-codes' | 'failure-code-groups' | 'loss-category-defs';
@@ -96,18 +96,6 @@ export async function fillDateTime(page: Page, legend: string, isoLocal: string)
   const group = page.getByRole('group').filter({ hasText: legend }).first();
   await group.getByPlaceholder('YYYY-MM-DD').fill(date);
   await group.getByPlaceholder('HH:MM').fill(time.slice(0, 5));
-}
-
-/** Adds an exchange rate draft through the dialog; "View rate" in the result dialog opens the new rate's page. */
-export async function addFxDraft(page: Page, input: { rate: string; from: string; source: string }): Promise<void> {
-  await page.goto('/finance?tab=fx');
-  await page.getByTestId('fx-new').click({ timeout: 60_000 });
-  await page.fill('#rate', input.rate);
-  await fillDateTime(page, 'Valid from', input.from);
-  await page.fill('#fxSource', input.source);
-  await page.getByTestId('fx-save').click();
-  await page.getByRole('dialog', { name: 'Exchange rate draft saved' }).getByRole('link', { name: 'View rate' }).click({ timeout: 20_000 });
-  await expect(page.getByTestId('fx-detail')).toBeVisible({ timeout: 20_000 });
 }
 
 /** The row of a rule version in the Versions tab (its rollback button sits in another cell of the row). */
