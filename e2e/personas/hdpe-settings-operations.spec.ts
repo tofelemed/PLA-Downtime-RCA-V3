@@ -6,7 +6,10 @@ const MANAGER = 'jonas.weber@demo.acme.com';
 /** owner 18 Oct 2026: Integration is SuperAdmin-only; Source Status Rules stays open to its source owner (production_accountant) */
 const SOURCE_OWNER = 'sara.nouri@demo.acme.com';
 const PLANT_PATH = `/v2/tenants/${PLANTS.demo.id}`;
-const WINDOW = { from: '2026-10-01T00:00:00.000Z', to: '2026-10-16T00:00:00.000Z' };
+/** The demo showcase seeds a rolling window (30 days back from the seed day): read fifteen whole days inside it. */
+const DAY_MS = 86_400_000;
+const TODAY = Math.floor(Date.now() / DAY_MS) * DAY_MS;
+const WINDOW = { from: new Date(TODAY - 20 * DAY_MS).toISOString(), to: new Date(TODAY - 5 * DAY_MS).toISOString() };
 interface DisplaySettings {
   calendarSystem: 'gregorian' | 'persian';
   digits: 'latin' | 'persian';
@@ -34,7 +37,7 @@ async function assertWeeklyBuckets(token: string, unitId: string, day: number): 
   expect(report.body.data.groups.length).toBeGreaterThan(0);
   for (const group of report.body.data.groups) {
     // The public contract uses ISO week numbers on Monday and Saturday dates for Iranian weeks.
-    if (day === 1) expect(group.key).toMatch(/^2026-W(?:40|41|42)$/);
+    if (day === 1) expect(group.key).toMatch(/^\d{4}-W\d{2}$/);
     else expect(new Date(`${group.key}T12:00:00Z`).getUTCDay()).toBe(6);
   }
 }
@@ -138,9 +141,14 @@ test('in-app notifications support opening one unread item and marking all read'
   const id = new URL(marked.url()).pathname.split('/').at(-2);
   const list = await call<{ items: NotificationView[] }>(candidate!.token, 'GET', '/v2/notifications?limit=20');
   expect(list.body.items.find((item) => item.id === id)?.read).toBe(true);
-  await page.getByTestId('notification-bell').click();
+  // Opening an item closes the list and may navigate; reopen until the header shows Mark all read.
+  const readAll = page.getByTestId('notification-read-all');
+  await expect(async () => {
+    if (!(await readAll.isVisible())) await page.getByTestId('notification-bell').click();
+    await expect(readAll).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   const all = page.waitForResponse((r) => r.url().endsWith('/notifications/read-all') && r.request().method() === 'POST');
-  await page.getByTestId('notification-read-all').click();
+  await readAll.click();
   expect((await all).ok()).toBe(true);
   await expect(page.getByTestId('notification-unread')).toHaveCount(0);
   const count = await call<{ unread: number }>(candidate!.token, 'GET', '/v2/notifications/unread-count');
