@@ -1,7 +1,11 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 import { RLS_POLICY_EXPRESSION } from './1793910000000-RlsPolicyInitPlan';
 
-const REMOVED_LIBRARIES = ['failure', 'loss_category'];
+/** Literal lists: migrations bind no parameters and read no catalog to build SQL (db/README.md release recipe). */
+const REMOVED_LIBRARIES = `'failure', 'loss_category'`;
+/** `code_library_kind` in its order (`1791756800000`), without and with the two removed libraries. */
+const KEPT_LIBRARY_KINDS = ['reason', 'impact', 'oee'];
+const ALL_LIBRARY_KINDS = [...KEPT_LIBRARY_KINDS, 'failure', 'loss_category'];
 const DROPPED_TABLES = ['loss_category_defs', 'failure_code_groups'];
 
 /** `loss_category_defs` and `failure_code_groups` as `1791756800000-HierarchyMappingAndCodeLibraries.ts` created them. */
@@ -10,8 +14,8 @@ const RECREATE: readonly string[] = [
   `CREATE INDEX "IDX_830758bdb0fa45d45b34d17938" ON "loss_category_defs" ("tenant_id") `,
   `CREATE INDEX "IDX_loss_category_defs_tenant_path" ON "loss_category_defs" ("tenant_id", "path") `,
   `CREATE INDEX "IDX_loss_category_defs_tenant_parent" ON "loss_category_defs" ("tenant_id", "parent_id") `,
-  `CREATE TYPE "public"."failure_code_group_kind" AS ENUM('class', 'problem', 'cause', 'remedy')`,
-  `CREATE TABLE "failure_code_groups" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "tenant_id" uuid NOT NULL, "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "created_by" uuid, "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_by" uuid, "row_version" integer NOT NULL, "group_kind" "public"."failure_code_group_kind" NOT NULL, "code" character varying(50) NOT NULL, "name" character varying(255) NOT NULL, "description" text, "parent_id" uuid, "path" text, "level" integer NOT NULL DEFAULT '0', "version" integer NOT NULL DEFAULT '1', "effective_from" TIMESTAMP WITH TIME ZONE, "effective_to" TIMESTAMP WITH TIME ZONE, "is_active" boolean NOT NULL DEFAULT true, CONSTRAINT "UQ_failure_code_groups_tenant_kind_code" UNIQUE ("tenant_id", "group_kind", "code"), CONSTRAINT "PK_40cf6d405479f4279147894018f" PRIMARY KEY ("id"))`,
+  `CREATE TYPE "failure_code_group_kind" AS ENUM('class', 'problem', 'cause', 'remedy')`,
+  `CREATE TABLE "failure_code_groups" ("id" uuid NOT NULL DEFAULT uuid_generate_v4(), "tenant_id" uuid NOT NULL, "created_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "created_by" uuid, "updated_at" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updated_by" uuid, "row_version" integer NOT NULL, "group_kind" "failure_code_group_kind" NOT NULL, "code" character varying(50) NOT NULL, "name" character varying(255) NOT NULL, "description" text, "parent_id" uuid, "path" text, "level" integer NOT NULL DEFAULT '0', "version" integer NOT NULL DEFAULT '1', "effective_from" TIMESTAMP WITH TIME ZONE, "effective_to" TIMESTAMP WITH TIME ZONE, "is_active" boolean NOT NULL DEFAULT true, CONSTRAINT "UQ_failure_code_groups_tenant_kind_code" UNIQUE ("tenant_id", "group_kind", "code"), CONSTRAINT "PK_40cf6d405479f4279147894018f" PRIMARY KEY ("id"))`,
   `CREATE INDEX "IDX_4a07909a5653e70d2e5e883550" ON "failure_code_groups" ("tenant_id") `,
   `CREATE INDEX "IDX_failure_code_groups_tenant_path" ON "failure_code_groups" ("tenant_id", "path") `,
   `CREATE INDEX "IDX_failure_code_groups_tenant_parent" ON "failure_code_groups" ("tenant_id", "parent_id") `,
@@ -37,20 +41,16 @@ export class DropLossCategoryAndFailureGroups1795300200000
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
-      `DELETE FROM "code_versions" WHERE "library"::text = ANY($1)`,
-      [REMOVED_LIBRARIES],
+      `DELETE FROM "code_versions" WHERE "library"::text IN (${REMOVED_LIBRARIES})`,
     );
-    const kept = (await libraryKinds(queryRunner)).filter(
-      (value) => !REMOVED_LIBRARIES.includes(value),
-    );
-    await rebuildLibraryKind(queryRunner, kept);
+    await rebuildLibraryKind(queryRunner, KEPT_LIBRARY_KINDS);
     await queryRunner.query(
       `ALTER TABLE "loss_lines" DROP COLUMN "loss_category_def_id"`,
     );
     for (const table of DROPPED_TABLES) {
       await queryRunner.query(`DROP TABLE "${table}"`);
     }
-    await queryRunner.query(`DROP TYPE "public"."failure_code_group_kind"`);
+    await queryRunner.query(`DROP TYPE "failure_code_group_kind"`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
@@ -69,23 +69,14 @@ export class DropLossCategoryAndFailureGroups1795300200000
     await queryRunner.query(
       `ALTER TABLE "loss_lines" ADD "loss_category_def_id" uuid`,
     );
-    const current = await libraryKinds(queryRunner);
-    await rebuildLibraryKind(queryRunner, [...current, ...REMOVED_LIBRARIES]);
+    await rebuildLibraryKind(queryRunner, ALL_LIBRARY_KINDS);
   }
-}
-
-/** The values of `code_library_kind`, in their order. */
-async function libraryKinds(queryRunner: QueryRunner): Promise<string[]> {
-  const rows = (await queryRunner.query(
-    `SELECT e.enumlabel AS "value" FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
-      WHERE t.typname = 'code_library_kind' ORDER BY e.enumsortorder`,
-  )) as Array<{ value: string }>;
-  return rows.map((row) => row.value);
 }
 
 /**
  * Rebuilds enum `code_library_kind` with `values` (rename / create / retype / drop, as
- * `policy-kind-enum.ts`); the column type change rebuilds `UQ_code_versions_library_code_version`.
+ * `policy-kind-enum.ts`); the column type change rebuilds `UQ_code_versions_library_code_version`. Type names are
+ * unqualified so the same SQL runs in `public` (dev) and `forge` (production export).
  */
 async function rebuildLibraryKind(
   queryRunner: QueryRunner,
@@ -93,13 +84,11 @@ async function rebuildLibraryKind(
 ): Promise<void> {
   const list = values.map((value) => `'${value}'`).join(', ');
   await queryRunner.query(
-    `ALTER TYPE "public"."code_library_kind" RENAME TO "code_library_kind_old"`,
+    `ALTER TYPE "code_library_kind" RENAME TO "code_library_kind_old"`,
   );
+  await queryRunner.query(`CREATE TYPE "code_library_kind" AS ENUM(${list})`);
   await queryRunner.query(
-    `CREATE TYPE "public"."code_library_kind" AS ENUM(${list})`,
+    `ALTER TABLE "code_versions" ALTER COLUMN "library" TYPE "code_library_kind" USING "library"::"text"::"code_library_kind"`,
   );
-  await queryRunner.query(
-    `ALTER TABLE "code_versions" ALTER COLUMN "library" TYPE "public"."code_library_kind" USING "library"::"text"::"public"."code_library_kind"`,
-  );
-  await queryRunner.query(`DROP TYPE "public"."code_library_kind_old"`);
+  await queryRunner.query(`DROP TYPE "code_library_kind_old"`);
 }

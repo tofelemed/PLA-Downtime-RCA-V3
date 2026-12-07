@@ -50,7 +50,7 @@ export class CostCodeCostColumns1795300500000 implements MigrationInterface {
 /**
  * Rebuilds enum `code_mapping_rule_kind` with `values` (rename / create / retype / drop, as
  * `policy-kind-enum.ts`); the column type change rebuilds the unique constraint on (tenant, kind, source,
- * version).
+ * version). Type names are unqualified so the same SQL runs in `public` (dev) and `forge` (production export).
  */
 async function rebuildMappingRuleKind(
   queryRunner: QueryRunner,
@@ -58,14 +58,14 @@ async function rebuildMappingRuleKind(
 ): Promise<void> {
   const list = values.map((value) => `'${value}'`).join(', ');
   await queryRunner.query(
-    `ALTER TYPE "public"."code_mapping_rule_kind" RENAME TO "code_mapping_rule_kind_old"`,
+    `ALTER TYPE "code_mapping_rule_kind" RENAME TO "code_mapping_rule_kind_old"`,
   );
   await queryRunner.query(
-    `CREATE TYPE "public"."code_mapping_rule_kind" AS ENUM(${list})`,
+    `CREATE TYPE "code_mapping_rule_kind" AS ENUM(${list})`,
   );
   await queryRunner.query(
-    `ALTER TABLE "code_mapping_rules" ALTER COLUMN "rule_kind" TYPE "public"."code_mapping_rule_kind" ` +
-      `USING "rule_kind"::"text"::"public"."code_mapping_rule_kind"`,
+    `ALTER TABLE "code_mapping_rules" ALTER COLUMN "rule_kind" TYPE "code_mapping_rule_kind" ` +
+      `USING "rule_kind"::"text"::"code_mapping_rule_kind"`,
   );
-  await queryRunner.query(`DROP TYPE "public"."code_mapping_rule_kind_old"`);
+  await queryRunner.query(`DROP TYPE "code_mapping_rule_kind_old"`);
 }

@@ -1,6 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-const REMOVED_KINDS = ['status_derivation', 'validation'];
+/** The removed kinds as a SQL literal list: migrations bind no parameters (db/README.md release recipe). */
+const REMOVED_KINDS = `'status_derivation', 'validation'`;
 const KEPT_KINDS = ['coding_default', 'rca_trigger_hint'];
 const ALL_KINDS = [
   'coding_default',
@@ -20,18 +21,15 @@ export class DropUnreadPolicyConfig1795300100000 implements MigrationInterface {
   name = 'DropUnreadPolicyConfig1795300100000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    const removed = `SELECT "id" FROM "rules" WHERE "kind"::text = ANY($1)`;
+    const removed = `SELECT "id" FROM "rules" WHERE "kind"::text IN (${REMOVED_KINDS})`;
     await queryRunner.query(
       `DELETE FROM "rule_runs" WHERE "rule_id" IN (${removed})`,
-      [REMOVED_KINDS],
     );
     await queryRunner.query(
       `DELETE FROM "rule_versions" WHERE "rule_id" IN (${removed})`,
-      [REMOVED_KINDS],
     );
     await queryRunner.query(
-      `DELETE FROM "rules" WHERE "kind"::text = ANY($1)`,
-      [REMOVED_KINDS],
+      `DELETE FROM "rules" WHERE "kind"::text IN (${REMOVED_KINDS})`,
     );
     await rebuildRuleKind(queryRunner, KEPT_KINDS);
     await queryRunner.query(
@@ -55,19 +53,18 @@ export class DropUnreadPolicyConfig1795300100000 implements MigrationInterface {
 
 /**
  * Rebuilds enum `rule_kind` with `values` (rename / create / retype / drop, as `policy-kind-enum.ts`);
- * the column type change rebuilds `IDX_rules_tenant_kind_state`.
+ * the column type change rebuilds `IDX_rules_tenant_kind_state`. Type names are unqualified so the same SQL
+ * runs in `public` (dev) and `forge` (production export).
  */
 async function rebuildRuleKind(
   queryRunner: QueryRunner,
   values: readonly string[],
 ): Promise<void> {
   const list = values.map((value) => `'${value}'`).join(', ');
+  await queryRunner.query(`ALTER TYPE "rule_kind" RENAME TO "rule_kind_old"`);
+  await queryRunner.query(`CREATE TYPE "rule_kind" AS ENUM(${list})`);
   await queryRunner.query(
-    `ALTER TYPE "public"."rule_kind" RENAME TO "rule_kind_old"`,
+    `ALTER TABLE "rules" ALTER COLUMN "kind" TYPE "rule_kind" USING "kind"::"text"::"rule_kind"`,
   );
-  await queryRunner.query(`CREATE TYPE "public"."rule_kind" AS ENUM(${list})`);
-  await queryRunner.query(
-    `ALTER TABLE "rules" ALTER COLUMN "kind" TYPE "public"."rule_kind" USING "kind"::"text"::"public"."rule_kind"`,
-  );
-  await queryRunner.query(`DROP TYPE "public"."rule_kind_old"`);
+  await queryRunner.query(`DROP TYPE "rule_kind_old"`);
 }
