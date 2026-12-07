@@ -60,6 +60,8 @@ test.describe('Integration admin — MQTT wizard', () => {
     await expect(page.locator('#mqtt-broker-error')).toContainText('mqtt://host');
     await page.screenshot({ path: test.info().outputPath('int-03a-broker-validation.png') });
     await page.getByRole('button', { name: 'Cancel' }).click();
+    // the wizard holds typed changes, so Cancel asks before it discards them
+    await page.getByRole('alertdialog', { name: 'Leave this page?' }).getByRole('button', { name: 'Leave and discard' }).click();
     await expect(page.getByTestId('connection-wizard')).toBeHidden();
 
     await createMqtt(page, { name: mainName, label: 'main', brokerUrl: BROKER.plain, password: BROKER.password });
@@ -70,7 +72,8 @@ test.describe('Integration admin — MQTT wizard', () => {
     expect(connection?.endpointConfig.mqtt?.topics).toEqual([`${namespace}/#`]);
     expect(connection?.endpointConfig.payloadProfile).toMatchObject({ kind: 'gateway', topicPrefix: namespace, eventIdPrefix: main.eventIdPrefix });
     const connectionId = connection?.id ?? '';
-    await expect(page.getByTestId('connection-endpoint')).toContainText(`client id proact-${connectionId}`);
+    // QA L24: the derived client id `proact-<id>` is internal; the band names the gateway prefix
+    await expect(page.getByTestId('connection-endpoint')).toContainText(`gateway ${namespace}`);
     saveState({ suffix, namespace, eventIdPrefix: main.eventIdPrefix, connectionId, connectionName: mainName });
 
     await page.getByTestId('run-diagnostics').click();
