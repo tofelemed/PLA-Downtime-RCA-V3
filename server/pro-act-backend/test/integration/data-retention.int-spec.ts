@@ -292,6 +292,10 @@ describe('data retention (DB-07)', () => {
     await sourceObject('downtime:new', 29);
     const [expired] = await exception('downtime:old', 31);
     const [kept] = await exception('downtime:new', 29);
+    // an exception turns irrecoverable only when its raw day partition is actually dropped
+    await query(`SELECT raw_observations_ensure_partition($1::timestamptz)`, [
+      ago(31),
+    ]);
 
     const result = await service().apply(now, { ...off, rawDays: 30 });
 

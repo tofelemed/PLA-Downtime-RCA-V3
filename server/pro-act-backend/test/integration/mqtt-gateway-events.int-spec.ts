@@ -198,8 +198,9 @@ describe('MQTT gateway PLA and downtime events (P3 3.3b)', () => {
   });
 
   it('a lower revision published later is out_of_order; the same revision with other content is order_conflict', async () => {
-    // until 3.5 intake orders a source object by `published_at` first, so both reach the event-level guard; each
-    // carries other content than what was stored before (a restamped copy keeps its message id: a duplicate)
+    // since 3.5 intake orders a gateway source object by its revision first (06 §4.3): the late lower revision is kept
+    // raw as `stale` (no normalization), the same revision with other content is quarantined order_conflict at intake;
+    // each carries other content than what was stored before (a restamped copy keeps its message id: a duplicate)
     const stop = { event_id: 'MRN-HDPE-EXT1-DT-20261103T1205Z-B' };
     await env.deliver(TOPIC.downtime, env.fresh(4, stop));
     await env.deliver(TOPIC.downtime, env.fresh(5, stop));
@@ -210,9 +211,7 @@ describe('MQTT gateway PLA and downtime events (P3 3.3b)', () => {
         minutesAfterNow(1),
       ),
     );
-    expect(late.outcome).toMatchObject({
-      result: { status: 'applied', outcome: 'out_of_order' },
-    });
+    expect(late.outcome).toBeNull();
     const changed = await env.deliver(
       TOPIC.downtime,
       withPublishedAt(
@@ -220,9 +219,13 @@ describe('MQTT gateway PLA and downtime events (P3 3.3b)', () => {
         minutesAfterNow(2),
       ),
     );
-    expect(changed.outcome).toMatchObject({
-      result: { status: 'quarantined', errorCode: 'order_conflict' },
-    });
+    expect(changed.outcome).toBeNull();
+    expect(await env.rawOutcomes(`downtime:${stop.event_id}`)).toEqual([
+      'accepted',
+      'revision',
+      'stale',
+      'conflict',
+    ]);
     const [event, ...others] = await env.events(`downtime:${stop.event_id}`);
     expect(others).toEqual([]);
     expect(event).toMatchObject({

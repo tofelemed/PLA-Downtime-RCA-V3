@@ -123,10 +123,11 @@ describe('MQTT gateway ingestion ordering (P3 3.5)', () => {
     });
     const [stop, ...others] = await env.events(`${EXT1_STOP}-3`);
     expect(others).toEqual([]);
+    // CANCELLED retracts the stop as revision 1 left it (open): the cancelled revision's end_time is not applied
     expect(stop).toMatchObject({
       physical_state: 'retracted',
       source_event_revision: 2,
-      end_time: new Date('2026-11-03T12:32:03Z'),
+      end_time: null,
     });
     const conflicts = (await env.openExceptions('order_conflict')).filter(
       (row) => row.source_object_id === `${EXT1_STOP}-3`,

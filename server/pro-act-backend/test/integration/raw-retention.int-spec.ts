@@ -83,7 +83,13 @@ describe('raw MQTT retention: 30 days, daily partitions (P3 3.8a)', () => {
   });
 
   it('an open exception whose raw message expired ends irrecoverable', async () => {
-    const [open] = await env.openExceptions('order_conflict');
+    // revision 3 applied above resolved the revision 2 conflict; a same-revision change of revision 3 opens a new one
+    await env.deliver(
+      TOPIC.downtime,
+      env.fresh(6, { end_time: '2026-11-03T12:29:03Z' }),
+    );
+    const [open, ...others] = await env.openExceptions('order_conflict');
+    expect(others).toEqual([]);
     await retention.expireQuarantines(addDays(new Date(), 1), 1000);
     const [row] = await env.rows<{ state: string; reason: string }>(
       `SELECT "state"::text AS "state", "detail"->>'reason' AS "reason" FROM "ingestion_exceptions" WHERE "id" = $1`,

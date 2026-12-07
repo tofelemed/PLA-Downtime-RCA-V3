@@ -1,3 +1,4 @@
+import { ACTUALS_ENGINE_VERSION } from '../../src/periods/actuals-runner.service';
 import { randomUUID } from 'crypto';
 import { A, ActualsWorld, SliceActualsBody } from './support/actuals-world';
 import { ApiError, DAY1, DAY3 } from './support/plan-world';
@@ -183,7 +184,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
       `SELECT engine_version FROM actuals_runs WHERE period_id = $1 ORDER BY computed_at DESC LIMIT 1`,
       [detail.data.id],
     );
-    expect(runs[0].engine_version).toBe('2.4.5');
+    expect(runs[0].engine_version).toBe(ACTUALS_ENGINE_VERSION);
   });
 
   it('E7: the hierarchy API drafts a version and refuses inconsistent ranks', async () => {

@@ -76,7 +76,10 @@ describe('MQTT feed monitor and gateway health (P3 3.7)', () => {
         shiftName: 'Day',
       }),
     );
-    const open = await env.alerts('feed:');
+    // connection B (same profile, a second site) has its own alerts; the health read is connection A's
+    const open = (await env.alerts('feed:')).filter(
+      (alert) => alert.connection_id === env.connection,
+    );
     expect(body.alerts).toHaveLength(
       open.filter((alert) => alert.cleared_at === null).length,
     );
@@ -86,7 +89,9 @@ describe('MQTT feed monitor and gateway health (P3 3.7)', () => {
   });
 
   it('GET gateway-health/alerts pages the open alerts newest raised first', async () => {
-    const open = (await env.alerts('feed:')).filter((a) => !a.cleared_at);
+    const open = (await env.alerts('feed:')).filter(
+      (a) => !a.cleared_at && a.connection_id === env.connection,
+    );
     expect(open.length).toBeGreaterThan(1);
     const first = (
       await env
@@ -131,13 +136,14 @@ describe('MQTT feed monitor and gateway health (P3 3.7)', () => {
   });
 
   it('open PLA alerts older than the look-back are cleared as aged_out, their notifications resolved', async () => {
+    // the 20 Nov run raises the shifts of 17-19 Nov afresh; the alerts of early November are the aged ones
     await monitor.runOnce(new Date('2026-11-20T00:00:00Z'));
     const pla = await env.rows<{
       cleared_at: Date | null;
       detail: Record<string, unknown>;
     }>(
       `SELECT "cleared_at", "detail" FROM "gateway_feed_alerts"
-        WHERE "tenant_id" = $1 AND "kind" IN ('pla_missing', 'pla_unconfirmed')`,
+        WHERE "tenant_id" = $1 AND "kind" IN ('pla_missing', 'pla_unconfirmed') AND "due_at" < '2026-11-10'`,
       [env.world.tenantA],
     );
     expect(pla.length).toBeGreaterThan(0);
@@ -145,7 +151,8 @@ describe('MQTT feed monitor and gateway health (P3 3.7)', () => {
     expect(pla.map((row) => row.detail.clearedReason)).toContain('aged_out');
     const open = await env.rows<{ id: string }>(
       `SELECT "id" FROM "user_notifications"
-        WHERE "tenant_id" = $1 AND "kind" IN ('feed_pla_missing', 'feed_pla_unconfirmed') AND "resolved_at" IS NULL`,
+        WHERE "tenant_id" = $1 AND "kind" IN ('feed_pla_missing', 'feed_pla_unconfirmed') AND "resolved_at" IS NULL
+          AND "entity_id" IN (SELECT "id" FROM "gateway_feed_alerts" WHERE "due_at" < '2026-11-10')`,
       [env.world.tenantA],
     );
     expect(open).toEqual([]);

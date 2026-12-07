@@ -240,7 +240,7 @@ describe('typed attribute mapping (plan 1.3, T05)', () => {
         .set(bearer(admin))
         .set('Idempotency-Key', randomUUID())
         .send({ templateName: 'V1 Loss', fieldRules: [], eventType: 'Nope' })
-        .expect(400);
+        .expect(422);
       const saved = await http()
         .post('/api/v2/attribute-mappings')
         .set(bearer(admin))
