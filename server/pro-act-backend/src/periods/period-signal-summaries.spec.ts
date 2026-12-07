@@ -129,13 +129,25 @@ const candidatesOf = (signals: SignalInput[], policy = sourceAuthority) =>
  * The inputs a later run past the horizon reads: the rows the sample-based run stores, through JSON as Postgres
  * hands them back, loaded by `loadSignalSummaries`.
  */
+/** Object keys in reverse order, deeply: jsonb hands stored objects back in its own key order. */
+function reversedKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(reversedKeys);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .reverse()
+      .map(([key, inner]) => [key, reversedKeys(inner)]),
+  );
+}
+
 async function storedInputs(
   signals: SignalInput[],
   policy = sourceAuthority,
+  readBack: (value: unknown) => unknown = (value) => value,
 ): Promise<SignalInput[]> {
   const rows = signalSummariesOf([slice], candidatesOf(signals, policy));
   const back = rows.map((row) => ({
-    ...(JSON.parse(JSON.stringify(row)) as typeof row),
+    ...(readBack(JSON.parse(JSON.stringify(row))) as typeof row),
     slice_id: row.sliceId,
     signal_id: row.signalId,
     lag_seconds: row.lagSeconds,
@@ -259,6 +271,18 @@ describe('actualsInputHash across the sample horizon (P3 fix wave)', () => {
       });
     const stored = await storedInputs([fq1001, fq1002], withLag);
     expect(hashOf(stored)).toBe(hashOf([fq1001, fq1002]));
+  });
+
+  it('does not depend on the key order the stored summaries come back in', async () => {
+    const hashOf = (signals: SignalInput[]) =>
+      actualsInputHash('2.4.6', {
+        slices: [slice],
+        inputs: inputs(signals),
+        policies: policiesOf(sourceAuthority),
+        candidates: candidatesOf(signals),
+      });
+    const stored = await storedInputs([fq1001], sourceAuthority, reversedKeys);
+    expect(hashOf(stored)).toBe(hashOf([fq1001]));
   });
 
   it('changes when a signal figure changes', () => {

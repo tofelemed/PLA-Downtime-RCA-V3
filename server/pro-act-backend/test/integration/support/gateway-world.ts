@@ -163,15 +163,27 @@ export class GatewayWorld extends GatewayWorldReads {
    * Drops the `raw_observations` partitions whose upper bound is at or before `at`, as raw retention does
    * (3.8b). Changes the file's cloned database for good: single-test files only.
    */
-  async dropRawPartitionsBefore(at: Date): Promise<void> {
+  dropRawPartitionsBefore(at: Date): Promise<void> {
+    return this.dropPartitionsBefore('raw_observations', at);
+  }
+
+  /** Drops the `measurement_samples` partitions whose upper bound is at or before `at`, as sample retention does. */
+  dropSamplePartitionsBefore(at: Date): Promise<void> {
+    return this.dropPartitionsBefore('measurement_samples', at);
+  }
+
+  private async dropPartitionsBefore(
+    parent: 'raw_observations' | 'measurement_samples',
+    at: Date,
+  ): Promise<void> {
     const old = await this.rows<{ name: string }>(
       `SELECT "name" FROM (
          SELECT c."relname" AS "name",
                 (regexp_match(pg_get_expr(c."relpartbound", c."oid"), 'TO \\(''([^'']+)''\\)'))[1]::timestamptz AS "upper"
            FROM pg_inherits i JOIN pg_class c ON c."oid" = i."inhrelid"
-          WHERE i."inhparent" = 'raw_observations'::regclass) p
+          WHERE i."inhparent" = $2::regclass) p
         WHERE p."upper" <= $1`,
-      [at],
+      [at, parent],
     );
     for (const { name } of old) await this.rows(`DROP TABLE "${name}"`);
   }

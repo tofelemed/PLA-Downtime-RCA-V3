@@ -98,9 +98,7 @@ describe('Period actuals past the sample horizon (P3 3.8b)', () => {
       .get(SignalSummaryBackfillJob)
       .backfill(new Date('2027-01-02T00:00:00Z'));
     expect(backfill).toMatchObject({ periods: 1, rows: 1, failed: 0 });
-    await env.rows('DELETE FROM measurement_samples WHERE signal_id = $1', [
-      signalId,
-    ]); // samples expired
+    await env.dropSamplePartitionsBefore(new Date('2027-01-01T00:00:00Z')); // samples expired (rows are immutable)
     const past = await runAt(new Date('2027-02-11T00:00:00Z')); // past the 90-day horizon → summaries
     expect(await actual()).toEqual([321.4, 'counter_delta']);
     expect(past).toMatchObject({ runId: kept.runId, reused: true });

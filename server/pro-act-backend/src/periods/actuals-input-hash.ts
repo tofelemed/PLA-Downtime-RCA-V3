@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { canonicalJson } from '../common/idempotency/idempotency.service';
 import { ResolvedPolicies } from './accounting-policies.service';
 import { PeriodInputs } from './actuals-inputs.loader';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
@@ -58,7 +59,8 @@ export function actualsInputHash(
       c.input.signal.sourceKey,
       c.input.source,
       c.lagSeconds,
-      storedColumnsOf(c.candidate),
+      // key-sorted: a stored summary comes back from jsonb in its own key order
+      canonicalJson(storedColumnsOf(c.candidate)),
     ]),
     stops: inputs.stops.map((s) => [s.start, s.end]),
     adjustments: inputs.adjustments.map((a) => a.id),
