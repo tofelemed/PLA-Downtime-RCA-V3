@@ -1,4 +1,5 @@
 import { clip } from '../../time/interval-algebra';
+import { sameUom } from '../../units/uom';
 import { Dec, formatDec, secondsBetween, ZERO } from '../decimal';
 import { PeriodFinding, Window } from './period-actuals.types';
 
@@ -60,9 +61,6 @@ export interface AlignedDispositions {
   ids: string[];
 }
 
-const norm = (value: string | null) =>
-  value?.replace(/\s+/g, '').toLowerCase() ?? '';
-
 function emptyClasses(): Record<DispositionClass, Dec> {
   return Object.fromEntries(
     DISPOSITION_CLASSES.map((c) => [c, ZERO]),
@@ -100,7 +98,7 @@ export function alignDispositions(
   for (const lot of lots) {
     const quantity = quantityInside(lot, window);
     if (quantity.lte(ZERO)) continue;
-    if (uom && lot.uom && norm(uom) !== norm(lot.uom)) {
+    if (uom && lot.uom && !sameUom(uom, lot.uom)) {
       findings.push({
         code: 'disposition_uom_mismatch',
         severity: 'problem',

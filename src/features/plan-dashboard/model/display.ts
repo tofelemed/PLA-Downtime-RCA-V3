@@ -40,6 +40,8 @@ export const FLAG_LABELS: Readonly<Record<string, string>> = {
   'quality_class:transition_off_grade': 'Transition off-grade',
   declared_loss_missing: 'OT has not sent this day’s production loss',
   declared_identity_mismatch: 'Planned − actual ≠ shortfall (review)',
+  uom_missing: 'Unit of measure missing — figures not used',
+  transition_uom_mismatch: 'Off-grade unit differs from the standard — time share used',
   declared_actual_missing: 'OT actual missing — measured good used',
   capacity_not_applicable: 'Capacity figures not available (declared basis)',
   duplicate_declared_loss: 'Two production loss events cover this period',

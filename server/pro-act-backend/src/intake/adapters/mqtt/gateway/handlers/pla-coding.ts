@@ -1,3 +1,4 @@
+import { sameUom } from '../../../../../domain/units/uom';
 import { ReasonWeight } from '../../../../../domain/events/reason-weights';
 import { LinkedQuarantine } from '../../../../normalization/normalization-handler';
 import type {
@@ -24,9 +25,9 @@ const NO_CODING: PlaCoding = { columns: {}, quarantines: [] };
 /** The split as the handler reads it, or why it cannot be read: a quantity in another unit than the shortfall. */
 function splitItemsOf(message: PlaDeclaredMessage): ReasonSplitItem[] | string {
   const reasons = message.reasons ?? [];
-  const uom = message.shortfall.uom.toLowerCase();
+  const uom = message.shortfall.uom;
   const foreign = reasons.find(
-    (item) => item.quantity && item.quantity.uom.toLowerCase() !== uom,
+    (item) => item.quantity && !sameUom(item.quantity.uom, uom),
   );
   if (foreign?.quantity) {
     return `Reason ${foreign.reasonCode} is in "${foreign.quantity.uom}", the shortfall in "${message.shortfall.uom}"`;
@@ -116,14 +117,12 @@ export async function profileUomsOf(
   return [...new Set(chosen.map((row) => row.quantity_uom))];
 }
 
-/** `uom_mismatch` when the unit's profiles count in other units than the message (case-insensitive). */
+/** `uom_mismatch` when the unit's profiles count in other units than the message (ignoring case and spaces, 5.4). */
 export function uomCheckOf(
   uoms: readonly string[],
   delivered: string,
 ): LinkedQuarantine | null {
   if (uoms.length === 0) return null;
-  const matches = uoms.some(
-    (uom) => uom.toLowerCase() === delivered.toLowerCase(),
-  );
+  const matches = uoms.some((uom) => sameUom(uom, delivered));
   return matches ? null : uomMismatch(delivered, uoms);
 }

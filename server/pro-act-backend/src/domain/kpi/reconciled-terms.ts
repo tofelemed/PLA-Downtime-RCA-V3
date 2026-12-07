@@ -1,3 +1,4 @@
+import { uomEquals } from '../units/uom';
 import { Dec } from '../actuals/decimal';
 import { LedgerTotals, SliceInput } from '../accounting/accounting.types';
 import { ReconciledTerms } from './reconciled-oee';
@@ -87,7 +88,7 @@ export function sumReconciled(
   const gap = perSlice.find((p) => p.terms.incompleteReason)?.terms
     .incompleteReason;
   if (gap) return incomplete(gap, uom, null);
-  if (perSlice.some((p) => p.terms.uom !== uom))
+  if (perSlice.some((p) => !uomEquals(p.terms.uom, uom)))
     return incomplete('uom_mismatch', null, null);
   const terms = perSlice.map((p) => p.terms);
   const total = (pick: (t: ReconciledTerms) => Dec | null) =>

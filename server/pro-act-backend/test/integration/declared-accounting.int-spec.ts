@@ -56,6 +56,7 @@ describe('declared-mode calculation run (spec §4.4)', () => {
           planned: 120,
           actual: 112.5,
           shortfall: 7.5,
+          uom: 't',
           sourceStatus: 'CONFIRMED',
         },
       })
@@ -174,6 +175,7 @@ describe('declared mode: the policy accounting product (two profiles, no plan)',
           planned: 240,
           actual: 208,
           shortfall: 32,
+          uom: 't',
           sourceStatus: 'CONFIRMED',
         },
       })
@@ -243,6 +245,7 @@ describe('declared day target from the day plan leaves of its product (P06)', ()
           planned: 2000,
           actual: 1900,
           shortfall: 100,
+          uom: 't',
           sourceStatus: 'CONFIRMED',
         },
       })

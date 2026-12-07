@@ -18,6 +18,7 @@ export interface EventRow {
   impact_mode: string;
   impact_fraction: string | null;
   quantity: string | null;
+  quantity_uom: string | null;
   reason_code_id: string | null;
   /** D-T5 weighted reasons (jsonb) */
   reason_weights: unknown;
@@ -49,7 +50,7 @@ export interface EventRow {
 
 /** Columns of a loss event with its asset type, reason code and latest revision. */
 const EVENT_SELECT = `SELECT e."id", e."unit_id", e."occurrence_id", e."physical_type", e."start_time", e."end_time", e."schedule_class",
-       e."oee_component", e."impact_mode", e."impact_fraction"::text AS "impact_fraction", e."quantity"::text AS "quantity",
+       e."oee_component", e."impact_mode", e."impact_fraction"::text AS "impact_fraction", e."quantity"::text AS "quantity", e."quantity_uom",
        e."reason_code_id", e."reason_weights", e."impact_code_id", e."failure_mode", e."asset_id", e."planned_end_time", e."row_version",
        e."from_product_id", e."to_product_id", e."catalyst_family", e."operating_mode", e."stream_code", e."recovery_of_event_id",
        e."failure_severity", e."disposition_class", a."asset_type", rc."code" AS "reason_code",
@@ -133,6 +134,7 @@ export function toEvent(
     impactMode: row.impact_mode,
     impactFraction: row.impact_fraction,
     quantity: row.quantity,
+    quantityUom: row.quantity_uom,
     reasonCodeId: row.reason_code_id,
     reasonWeights: storedReasonWeights(row.reason_weights),
     impactCodeId: row.impact_code_id,

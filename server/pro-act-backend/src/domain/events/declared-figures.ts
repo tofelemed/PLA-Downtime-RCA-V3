@@ -10,7 +10,8 @@ export interface DeclaredFigures {
   planned: number | null;
   actual: number | null;
   shortfall: number;
-  uom: string;
+  /** 5.4 (P05): null when the figures name no unit (flag `uom_missing`); never defaulted to t */
+  uom: string | null;
   measurementQuality: string | null;
   /** the plant's weigher was faulty, so the actual is an estimate (gateway `measurement_quality.weigher_fault`) */
   weigherFault: boolean | null;
@@ -29,7 +30,6 @@ export interface DeclaredFigures {
 
 /** OT statuses that confirm the figures (06 §3.1): `CORRECTED` = changed after confirmation and acknowledged again (I18). */
 export const DECLARED_CONFIRMED_STATUSES = ['CONFIRMED', 'CORRECTED'] as const;
-export const DECLARED_DEFAULT_UOM = 't';
 
 /** True for a status of `DECLARED_CONFIRMED_STATUSES`. */
 export function isConfirmedStatus(status: string | null): boolean {
@@ -90,7 +90,7 @@ export function parseDeclaredFigures(raw: unknown): DeclaredFigures | null {
     planned: numberOrNull(value.planned),
     actual: numberOrNull(value.actual),
     shortfall,
-    uom: textOrNull(value.uom) ?? DECLARED_DEFAULT_UOM,
+    uom: textOrNull(value.uom),
     measurementQuality: textOrNull(value.measurementQuality),
     weigherFault: booleanOrNull(value.weigherFault),
     qualityNote: textOrNull(value.qualityNote),

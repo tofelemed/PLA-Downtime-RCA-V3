@@ -1,3 +1,4 @@
+import { uomEquals } from '../../../../domain/units/uom';
 import { DateTime } from 'luxon';
 import { GatewayMessageTypeName } from './message-types/message-type';
 import { isOperationalDate } from '../../../../domain/time/instant';
@@ -88,12 +89,15 @@ function nonNegativeFigures(message: Message): GatewaySemanticProblem | null {
   return null;
 }
 
-/** `planned`, `actual_good` and `shortfall` are one balance, so one unit. */
+const sameUnit = (a: unknown, b: unknown) =>
+  typeof a === 'string' && typeof b === 'string' ? uomEquals(a, b) : a === b;
+
+/** `planned`, `actual_good` and `shortfall` are one balance, so one unit (compared ignoring case and spaces, 5.4). */
 function oneUnit(message: Message): GatewaySemanticProblem | null {
   const planned = quantityOf(message, 'planned')?.uom;
   for (const field of ['actual_good', 'shortfall']) {
     const uom = quantityOf(message, field)?.uom;
-    if (uom === undefined || uom === planned) continue;
+    if (uom === undefined || sameUnit(uom, planned)) continue;
     return {
       path: `/${field}/uom`,
       detail: `/${field}/uom ${JSON.stringify(uom)} differs from /planned/uom ${JSON.stringify(planned)}`,

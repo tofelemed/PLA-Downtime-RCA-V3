@@ -31,7 +31,7 @@ const END = new Date('2027-03-04T02:30:00Z');
 
 function productionLoss(
   id: string,
-  figures: { shortfall: number; uom?: string },
+  figures: { shortfall: number; uom?: string | null },
 ): LossEvent {
   return {
     eventId: id,
@@ -55,7 +55,7 @@ function productionLoss(
       planned: 1000,
       actual: 1000 - figures.shortfall,
       shortfall: figures.shortfall,
-      uom: figures.uom ?? 't',
+      uom: figures.uom === undefined ? 't' : figures.uom,
       measurementQuality: null,
       weigherFault: null,
       qualityNote: null,
@@ -208,6 +208,32 @@ describe('computeDeclaredAccounting', () => {
     expect(result.lines).toEqual([]);
     expect(result.totals[0].flags).toContain('uom_mismatch');
     expect(result.totals[0].residual).toBeNull();
+  });
+
+  it('5.4 (P05): T on the figures and t on the slice still books the lines', () => {
+    const result = computeDeclaredAccounting(
+      input([productionLoss('a', { shortfall: 32, uom: 'T' })]),
+    );
+    expect(result.lines.filter((l) => l.kind !== 'residual')).not.toEqual([]);
+    expect(result.totals[0].flags).not.toContain('uom_mismatch');
+  });
+
+  it('5.4 (P05): a missing uom books no line and flags uom_missing', () => {
+    const result = computeDeclaredAccounting(
+      input([productionLoss('a', { shortfall: 32, uom: null })]),
+    );
+    expect(result.lines).toEqual([]);
+    expect(result.totals[0].flags).toContain('uom_missing');
+  });
+
+  it('5.4: a slice without a unit books no declared line and flags uom_missing', () => {
+    const result = computeDeclaredAccounting(
+      input([productionLoss('a', { shortfall: 32 })], {
+        slices: [{ ...slice('S1'), uom: null }],
+      }),
+    );
+    expect(result.lines).toEqual([]);
+    expect(result.totals[0].flags).toContain('uom_missing');
   });
 
   it('has no result without a slice', () => {

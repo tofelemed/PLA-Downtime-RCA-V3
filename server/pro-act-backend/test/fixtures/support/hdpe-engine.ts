@@ -44,6 +44,7 @@ export const HDPE_STANDARD: TransitionStandard = {
   toProductId: TRAIN_B,
   referenceSeconds: '7200',
   referenceOffgradeQuantity: null,
+  offgradeUom: null,
   from: LONG_AGO,
   to: null,
 };

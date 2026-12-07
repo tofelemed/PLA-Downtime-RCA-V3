@@ -8243,10 +8243,10 @@ export interface components {
              */
             shortfall: number;
             /**
-             * @description Default 't'
+             * @description Unit of the figures (required, 5.4): compared with the slice unit ignoring case and spaces, never converted
              * @example t
              */
-            uom?: string;
+            uom: string;
             measurementQuality?: Record<string, never> | null;
             /** @description The plant's weigher was faulty, so the actual is an estimate (MQTT gateway measurement_quality.weigher_fault) */
             weigherFault?: boolean | null;

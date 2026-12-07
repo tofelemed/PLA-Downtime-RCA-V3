@@ -60,6 +60,8 @@ const downtime: EventFormValues = {
 };
 
 const quality: EventFormValues = { ...downtime, physicalType: 'quality_loss', quantity: '12.5', quantityUom: 't', dispositionClass: 'rework' };
+/** 5.4: a declared production loss; the API requires the figures' unit */
+const declaredLoss: EventFormValues = { ...downtime, physicalType: 'production_loss', declaredPlanned: '336', declaredActual: '321.4', declaredShortfall: '14.6', declaredStatus: 'CONFIRMED' };
 
 const dirtyTree = [
   { id: 'n1', name: 'Drive', code: 'DRV', category: 'Equipment', note: 'v1', finding: true, type: 'legacy', level: 1, children: [{ id: 'n2', name: 'Bearing', code: 'BRG', category: 'Equipment', x: 10, y: 20 }] },
@@ -100,6 +102,7 @@ function plantRuleCases() {
 const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put' | 'patch'; body: () => unknown }> = [
   { name: 'event create (downtime, failure detail)', route: '/api/v2/production-events', method: 'post', body: () => toCreateBody(downtime, TZ) },
   { name: 'event create (quality loss)', route: '/api/v2/production-events', method: 'post', body: () => toCreateBody(quality, TZ) },
+  { name: 'event create (production loss, declared figures with their unit)', route: '/api/v2/production-events', method: 'post', body: () => toCreateBody(declaredLoss, TZ) },
   {
     name: 'event edit (every field changed, with a change reason)',
     route: '/api/v2/production-events/{id}',

@@ -27499,7 +27499,8 @@
           "uom": {
             "type": "string",
             "example": "t",
-            "description": "Default 't'"
+            "maxLength": 50,
+            "description": "Unit of the figures (required, 5.4): compared with the slice unit ignoring case and spaces, never converted"
           },
           "measurementQuality": {
             "type": "object",
@@ -27542,7 +27543,8 @@
           }
         },
         "required": [
-          "shortfall"
+          "shortfall",
+          "uom"
         ]
       },
       "CreateProductionEventV2Dto": {

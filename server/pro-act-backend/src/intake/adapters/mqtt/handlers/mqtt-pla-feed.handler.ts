@@ -129,7 +129,7 @@ export class MqttPlaFeedHandler implements NormalizationHandler, OnModuleInit {
       endTime: String(envelope.endTime),
       description: DESCRIPTION,
       quantity: figures.shortfall,
-      quantityUom: figures.uom,
+      quantityUom: figures.uom ?? undefined,
       declaredFigures: figures,
     };
     const [existing] = await this.dataSource.query<Array<{ id: string }>>(

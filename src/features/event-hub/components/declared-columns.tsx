@@ -58,7 +58,7 @@ export function DeclaredLossCell({ event, stacked = false }: { event: Production
 /** The phone row's line (page 29 ruling 18): "Declared loss 25.00 t · planned 240.00 · actual 215.00", parts it has only. */
 export function DeclaredLossLine({ event }: { event: ProductionEventView }) {
   const figure = useDeclaredFigure(event);
-  const uom = event.declaredFigures?.uom ?? 't';
+  const uom = event.declaredFigures?.uom || '—';
   const shortfall = figure('shortfall');
   const parts = [shortfall && `Declared loss ${shortfall} ${uom}`, figure('planned') && `planned ${figure('planned')}`, figure('actual') && `actual ${figure('actual')}`].filter(Boolean);
   return <span data-testid="event-declared-line">{parts.join(' · ')}</span>;

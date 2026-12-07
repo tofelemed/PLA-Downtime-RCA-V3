@@ -1,3 +1,4 @@
+import { uomKey } from '../../domain/units/uom';
 import { EntityManager } from 'typeorm';
 import { Dec, formatDec, toDec } from '../../domain/actuals/decimal';
 import { LOSS_VALUE_KINDS } from '../../domain/valuation/reconciled-valuation';
@@ -156,7 +157,9 @@ function groupView(key: string, rows: readonly CellRow[]): LossValueGroupView {
   const currencies = [...new Set(rows.map((r) => r.currency))].sort();
   const first = currencies[0];
   const uoms = [
-    ...new Set(rows.filter((r) => r.currency === first).map((r) => r.uom)),
+    ...new Set(
+      rows.filter((r) => r.currency === first).map((r) => uomKey(r.uom)),
+    ),
   ];
   return {
     key,
@@ -167,7 +170,9 @@ function groupView(key: string, rows: readonly CellRow[]): LossValueGroupView {
       ),
     ),
     unvalued: uoms.map((uom) => {
-      const own = rows.filter((r) => r.currency === first && r.uom === uom);
+      const own = rows.filter(
+        (r) => r.currency === first && uomKey(r.uom) === uom,
+      );
       return {
         uom,
         quantity: formatDec(sum(own.map((r) => r.unvalued_quantity))),

@@ -3,8 +3,8 @@ import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsInt,
-  IsNotEmpty,
   IsNumber,
+  Length,
   IsOptional,
   IsString,
   MaxLength,
@@ -87,12 +87,15 @@ export class DeclaredFiguresDto {
   @Min(0)
   shortfall!: number;
 
-  @ApiPropertyOptional({ example: 't', description: "Default 't'" })
-  @IsOptional()
+  @ApiProperty({
+    example: 't',
+    maxLength: 50,
+    description:
+      'Unit of the figures (required, 5.4): compared with the slice unit ignoring case and spaces, never converted',
+  })
   @IsString()
-  @IsNotEmpty()
-  @MaxLength(32)
-  uom?: string;
+  @Length(1, 50)
+  uom!: string;
 
   @ApiPropertyOptional({ nullable: true, maxLength: 64 })
   @IsOptional()

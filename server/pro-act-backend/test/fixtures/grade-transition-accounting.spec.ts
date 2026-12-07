@@ -49,6 +49,7 @@ function standard(extra: Partial<TransitionStandard> = {}): TransitionStandard {
     toProductId: 'B',
     referenceSeconds: '7560',
     referenceOffgradeQuantity: null,
+    offgradeUom: null,
     from: at(-1000),
     to: null,
     ...extra,
@@ -165,7 +166,10 @@ describe('GT01 grade transition against the transition matrix (engine 2.5.6)', (
 
   it('a reference off-grade of 30 t bounds the off-grade allowance', () => {
     const r = want('referenceOffgrade30');
-    const lines = run([standard({ referenceOffgradeQuantity: '30' })]).lines;
+    const lines = run(
+      [standard({ referenceOffgradeQuantity: '30', offgradeUom: 't' })],
+      { event: { quantityUom: 't' } },
+    ).lines;
     expect(total(lines, 'capacity', 'transition_allowance', 'quality')).toBe(
       r.allowanceOffGrade,
     );

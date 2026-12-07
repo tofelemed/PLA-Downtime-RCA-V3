@@ -57,7 +57,8 @@ export interface DeclaredFigures {
   planned: number | null;
   actual: number | null;
   shortfall: number;
-  uom: string;
+  /** stored figures may have no unit (5.4: never defaulted to t; the day's accounting flags `uom_missing`); a write always sends one */
+  uom: string | null;
   measurementQuality: string | null;
   /** the plant's weigher was faulty, so the actual is an estimate (MQTT gateway, P3); a PATCH carries it back unchanged */
   weigherFault?: boolean | null;

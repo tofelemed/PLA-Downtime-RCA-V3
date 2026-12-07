@@ -1,3 +1,4 @@
+import { normUom } from '../../units/uom';
 import type { SourceKind } from '../../events/event-classification';
 import { Dec, formatDec, toDec, ZERO } from '../decimal';
 import type { OutputOrigin } from './output-origin';
@@ -333,7 +334,7 @@ function commonUom(
   findings: PeriodFinding[],
 ): string | null | undefined {
   const units = new Set(
-    events.map((event) => event.uom?.trim().toLowerCase() ?? ''),
+    events.map((event) => (event.uom ? normUom(event.uom) : '')),
   );
   units.delete('');
   if (units.size <= 1) return [...units][0] ?? null;

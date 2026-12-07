@@ -5,7 +5,6 @@ import {
 } from '../../../envelope/canonical-envelope';
 
 const DEFAULT_STATUS = 'REPORTED';
-const DEFAULT_UOM = 't';
 
 function find(
   attributes: readonly EnvelopeAttribute[],
@@ -84,7 +83,8 @@ export function declaredFiguresOf(
       planned: numberOf(attributes, 'Planned'),
       actual: numberOf(attributes, 'Actual'),
       shortfall,
-      uom: find(attributes, 'Shortfall')?.unit ?? DEFAULT_UOM,
+      // 5.4 (P05, legacy intake only): no unit stays null, never t
+      uom: find(attributes, 'Shortfall')?.unit ?? null,
       measurementQuality: textOf(attributes, 'MeasurementQuality'),
       // the legacy feed contract carries neither (the gateway's `measurement_quality` does, P3 3.3b)
       weigherFault: null,

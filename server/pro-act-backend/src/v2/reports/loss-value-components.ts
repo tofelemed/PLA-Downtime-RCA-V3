@@ -1,3 +1,4 @@
+import { uomKey } from '../../domain/units/uom';
 import { EntityManager } from 'typeorm';
 import { Dec, formatDec, toDec } from '../../domain/actuals/decimal';
 import { params, SHOWN } from './report-sql';
@@ -131,7 +132,7 @@ function groupOf(
 ): ComponentGroupView {
   const currencies = [...new Set(rows.map((r) => r.currency))].sort();
   const first = rows.filter((r) => r.currency === currencies[0]);
-  const uoms = [...new Set(first.map((r) => r.uom))];
+  const uoms = [...new Set(first.map((r) => uomKey(r.uom)))];
   return {
     key,
     currencies: currencies.map((c) =>
@@ -145,7 +146,7 @@ function groupOf(
     quantities: uoms.map((uom) => ({
       uom,
       quantity: formatDec(
-        sum(first.filter((r) => r.uom === uom).map((r) => r.quantity)),
+        sum(first.filter((r) => uomKey(r.uom) === uom).map((r) => r.quantity)),
       ),
     })),
   };

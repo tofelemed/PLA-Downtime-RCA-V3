@@ -31,7 +31,9 @@ import { segmentSlice } from './segmentation';
 // 2.10.1: P4 4.7 — flag declared_actual_estimated when the OT actual comes from a faulty weigher or a substituted value
 // 2.10.2: P4 4.9 (P06) — a declared day slice's plan target sums only the day's plan leaves of its product
 // 2.11.0: P5 5.1 (P01) — transitionAllowanceInPlan default loss (decision 20): transition time is a plan-ledger loss, within / over standard
-export const ACCOUNTING_ENGINE_VERSION = '2.11.0';
+// 2.11.1: P5 5.4 (P04, P05) — declared figures need the slice unit (uom_missing / uom_mismatch), units compared
+//         ignoring case and spaces, a transition off-grade in another unit uses the time share (transition_uom_mismatch)
+export const ACCOUNTING_ENGINE_VERSION = '2.11.1';
 
 function computeSlices(
   input: PeriodAccountingInput,
