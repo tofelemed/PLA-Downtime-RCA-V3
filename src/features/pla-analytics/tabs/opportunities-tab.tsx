@@ -1,6 +1,6 @@
 import { useLossTree } from '@/api/v2/queries/pla-analytics';
 import type { LossTreeView } from '@/api/v2/types/pla-analytics';
-import { usdEntries } from '@/features/ux-kit/format/money-format';
+import { usdOrNotValued } from '@/features/ux-kit/format/money-format';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { LOSS_BREAKDOWN_EYEBROW, shownMetricLabel, truncationText } from '../model/display';
@@ -44,7 +44,8 @@ export function OpportunitiesTab({ scope }: OpportunitiesTabProps) {
 }
 
 function Currencies({ data, scope }: { data: LossTreeView; scope: AnalyticsScope }) {
-  const totals = usdEntries(data.totals, (t) => t.unit);
+  // US dollars and the not-valued lines with their reasons; never a legacy currency (owner decision 9)
+  const totals = data.metric === 'qty' ? data.totals : usdOrNotValued(data.totals, (t) => t.unit);
   return (
     // two columns only for two currency tables; one table takes the card's width (UI review 3.3)
     <div className={cn('grid min-w-0 gap-4', totals.length > 1 && 'lg:grid-cols-2')} data-testid="opportunities" data-metric={data.metric}>

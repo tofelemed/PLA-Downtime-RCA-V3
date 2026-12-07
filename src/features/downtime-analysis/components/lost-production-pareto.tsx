@@ -15,7 +15,7 @@ import { noPeriodText } from '../model/empty-text';
 import { lostProductionHelp } from '../model/lost-production-help';
 import { LOST_PRODUCTION_METRICS, lostProductionQuery, type LostProductionMetric } from '../model/lost-production';
 import { ReportCard } from './report-card';
-import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
+import { usdOrNotValued } from '@/features/ux-kit/format/money-format';
 
 const METRIC_TEXT: Record<LostProductionMetric, string> = { qty: 'Lost quantity', value: 'Lost value' };
 
@@ -73,13 +73,15 @@ export function LostProductionPareto({ filters }: { filters: DowntimeFilters }) 
 }
 
 /**
- * QA N2: a value view shows the US dollar table only (owner decision 9; a legacy amount in another currency is
- * never shown). Quantities: one per unit of measure.
+ * QA N2: a value view shows the US dollar table and the not-valued lines with their reasons (owner decision 9; a
+ * legacy amount in another currency is never shown). Quantities: one per unit of measure.
  */
 function shownTotals(data: LossTreeView): LossTreeView['totals'] {
   if (data.metric === 'qty') return data.totals;
-  return data.totals.filter((total) => total.unit === REPORTING_CURRENCY);
+  return usdOrNotValued(data.totals, (total) => total.unit);
 }
+
+const tableHeading = (unit: string | null, metric: string) => unit ?? (metric === 'qty' ? 'Unknown unit' : 'Not valued');
 
 /**
  * One ranked table per unit of measure or currency (amounts in different units are never added). A reason opens its
@@ -92,7 +94,7 @@ export function LostProductionBody({ data, filters, declared = false }: { data: 
     <div className="space-y-3">
       {totals.map((total) => (
         <div key={total.unit ?? '-'} className="space-y-1">
-          {totals.length > 1 && <p className="text-sm font-medium">{total.unit ?? 'Unknown unit'}</p>}
+          {totals.length > 1 && <p className="text-sm font-medium">{tableHeading(total.unit, data.metric)}</p>}
           <LossTable
             groups={data.groups.filter((g) => g.unit === total.unit)}
             total={total}

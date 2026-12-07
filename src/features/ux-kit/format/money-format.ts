@@ -24,3 +24,15 @@ export function formatCurrencyAmount(amount: string, currency: string, digits?: 
 export function usdEntries<T>(entries: readonly T[], currencyOf: (entry: T) => string | null): T[] {
   return entries.filter((entry) => currencyOf(entry) === REPORTING_CURRENCY);
 }
+
+/**
+ * The value groups of a loss tree that may be shown: the US dollar one and the "not valued" one (no currency: lines
+ * without a value, with their reasons). Only a stored amount in another currency (legacy IRR) is dropped, so a window
+ * before finance approves a policy still shows its not-valued lines rather than nothing.
+ */
+export function usdOrNotValued<T>(entries: readonly T[], currencyOf: (entry: T) => string | null): T[] {
+  return entries.filter((entry) => {
+    const currency = currencyOf(entry);
+    return currency === null || currency === REPORTING_CURRENCY;
+  });
+}

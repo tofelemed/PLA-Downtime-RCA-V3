@@ -10,7 +10,7 @@ import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { scopeForMoneyAccess } from '../model/money-access';
 import { inSentence, LOSS_BREAKDOWN_EYEBROW, LOSS_GROUP_LABELS, shownMetricLabel } from '../model/display';
 import { lossLinesNote, lossGroupLink, noLinkReason } from '../model/links';
-import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
+import { REPORTING_CURRENCY, usdOrNotValued } from '@/features/ux-kit/format/money-format';
 
 /** What the total and the shares cover, and why it is not the statement's figure (pla-sme §3.10, SME check D4). */
 const TREE_TOTALS = {
@@ -54,11 +54,11 @@ export function LossTreeTab({ scope: shown }: LossTreeTabProps) {
 }
 
 function LossTreeBody({ data, scope }: { data: LossTreeView; scope: AnalyticsScope }) {
-  const units = data.totals.map((t) => t.unit);
-  const currency = REPORTING_CURRENCY;
-  const [chosen, setChosen] = useState<string | null>(null);
-  const fallback = units.includes(currency) ? currency : (units[0] ?? null);
-  const unit = chosen !== null && units.includes(chosen) ? chosen : fallback;
+  // value: US dollars and the not-valued lines only; a legacy currency is never offered (owner decision 9)
+  const units = (data.metric === 'qty' ? data.totals : usdOrNotValued(data.totals, (t) => t.unit)).map((t) => t.unit);
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  const fallback = units.includes(REPORTING_CURRENCY) ? REPORTING_CURRENCY : (units[0] ?? null);
+  const unit = chosen !== undefined && units.includes(chosen) ? chosen : fallback;
   const groups = data.groups.filter((g) => g.unit === unit);
   return (
     <div className="space-y-2" data-testid="loss-tree" data-group-by={data.groupBy} data-metric={data.metric}>
@@ -67,7 +67,7 @@ function LossTreeBody({ data, scope }: { data: LossTreeView; scope: AnalyticsSco
           {units.map((u) => (
             <label key={u ?? '-'} className="flex items-center gap-1">
               <input type="radio" name="loss-unit" checked={u === unit} onChange={() => setChosen(u)} />
-              {u ?? 'unknown unit'}
+              {u ?? (data.metric === 'qty' ? 'unknown unit' : 'Not valued')}
             </label>
           ))}
         </div>

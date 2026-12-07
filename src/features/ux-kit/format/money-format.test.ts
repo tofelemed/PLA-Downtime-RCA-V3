@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CurrencyValueView } from '@/api/v2/types/period-overview';
 import { formatMoney } from '@/features/plan-dashboard/model/display';
 import { VALUATION_REASON_LABELS } from '@/features/ux-kit/labels/workflow-labels';
-import { REPORTING_CURRENCY, USD_DIGITS, formatCurrencyAmount, usdEntries } from './money-format';
+import { REPORTING_CURRENCY, USD_DIGITS, formatCurrencyAmount, usdEntries, usdOrNotValued } from './money-format';
 
 describe('money format (USD only, owner decision 9)', () => {
   it('formats USD with two decimals', () => {
@@ -28,5 +28,11 @@ describe('usdEntries', () => {
     expect(usdEntries(legacy, (e) => e.currency)).toEqual([{ currency: 'USD', amount: '8400' }]);
     expect(usdEntries([legacy[0]], (e) => e.currency)).toEqual([]);
     expect(usdEntries([], (e: { currency: string }) => e.currency)).toEqual([]);
+  });
+
+  it('usdOrNotValued keeps the USD and the not-valued (no currency) groups and drops only another currency', () => {
+    const totals = [{ unit: 'IRR' }, { unit: null }, { unit: 'USD' }];
+    expect(usdOrNotValued(totals, (t) => t.unit)).toEqual([{ unit: null }, { unit: 'USD' }]);
+    expect(usdOrNotValued([{ unit: 'IRR' }, { unit: null }], (t) => t.unit)).toEqual([{ unit: null }]);
   });
 });

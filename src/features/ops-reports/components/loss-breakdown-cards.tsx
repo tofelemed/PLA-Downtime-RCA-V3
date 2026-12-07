@@ -23,10 +23,14 @@ export interface LossBreakdownProps {
   kinds?: LossTreeQuery['kinds'];
 }
 
-/** The unit a breakdown is shown in: US dollars for value (owner decision 9), else the first unit of measure. */
+/**
+ * The unit a breakdown is shown in: for value US dollars, else the not-valued lines (no currency) so a window before
+ * valuation shows them with their reasons (owner decision 9; a legacy currency never); for quantity the first unit.
+ */
 function shownUnit(data: LossTreeView | undefined, metric: 'qty' | 'value'): string | null {
-  if (metric === 'value') return REPORTING_CURRENCY;
-  return data?.totals[0]?.unit ?? null;
+  const units = data?.totals.map((t) => t.unit) ?? [];
+  if (metric === 'qty') return units[0] ?? null;
+  return units.includes(REPORTING_CURRENCY) || !units.includes(null) ? REPORTING_CURRENCY : null;
 }
 
 /** The plan-ledger loss lines by one grouping, in quantity or in the default valuation: one server read each. */
