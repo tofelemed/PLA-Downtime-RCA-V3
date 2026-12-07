@@ -151,6 +151,7 @@ export function engineInput(
     periodExclusionKind: period.exclusionKind,
     schedule: inputs.schedule,
     events: inputs.events,
+    period: inputs.period,
     slices: inputs.slices,
     asOf: inputs.asOf,
     transitionStandards: inputs.transitionStandards,

@@ -31,6 +31,16 @@ export function hashOf(
       e.reasonCode ?? null,
     ]),
     excluded: [period.isExcluded, period.exclusionKind],
+    // I10: the declared match reads the period's date, shift and grain and the windows of its date's periods
+    declaredPeriod: [
+      inputs.period.localDate,
+      inputs.period.shiftName,
+      inputs.period.grain,
+      inputs.period.dateWindows.map((w) => [
+        w.start.getTime(),
+        w.end.getTime(),
+      ]),
+    ],
     schedule: inputs.schedule.map((s) => [
       s.start.getTime(),
       s.end.getTime(),

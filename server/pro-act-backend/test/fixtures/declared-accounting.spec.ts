@@ -32,6 +32,9 @@ interface FixtureEvent {
   reasonWeights?: ReasonWeight[];
   quantity?: string;
   declaredFigures?: Record<string, unknown>;
+  /** I10: the event's production date; absent = the fixture period's date */
+  productionDate?: string;
+  shiftName?: string | null;
 }
 
 interface FixtureLine {
@@ -95,7 +98,7 @@ const fixture = (id: string) =>
     fs.readFileSync(path.join(__dirname, `${id}.json`), 'utf8'),
   ) as Fixture;
 
-function lossEvent(given: FixtureEvent): LossEvent {
+function lossEvent(given: FixtureEvent, localDate: string): LossEvent {
   const declared = given.type === 'production_loss';
   return {
     eventId: given.id,
@@ -117,7 +120,11 @@ function lossEvent(given: FixtureEvent): LossEvent {
     impactCodeId: null,
     failureMode: null,
     ...(declared
-      ? { declaredFigures: parseDeclaredFigures(given.declaredFigures) }
+      ? {
+          declaredFigures: parseDeclaredFigures(given.declaredFigures),
+          productionDate: given.productionDate ?? localDate,
+          shiftName: given.shiftName ?? null,
+        }
       : {}),
   };
 }
@@ -151,12 +158,15 @@ function inputOf(fx: Fixture, given: FixtureCase): PeriodAccountingInput {
     end: new Date(fx.window.end),
   };
   const { policy } = given.inputs;
+  // the fixtures' window is the HDPE production day from 06:00 Asia/Tehran (02:30Z): its date is the UTC date
+  const localDate = fx.window.start.slice(0, 10);
   return {
     window,
+    period: { localDate, shiftName: null, grain: 'day', dateWindows: [window] },
     periodExcluded: false,
     periodExclusionKind: null,
     schedule: [],
-    events: given.inputs.events.map(lossEvent),
+    events: given.inputs.events.map((e) => lossEvent(e, localDate)),
     slices: [sliceOf(given.inputs.slice, window)],
     asOf: window.end,
     reasonComponents: fx.reasonComponents,
@@ -200,8 +210,8 @@ function expectTotals(totals: LedgerTotals, expected: FixtureCase['expected']) {
 }
 
 describe('declared-mode accounting (D01–D09)', () => {
-  it('records the engine version of declared mode', () => {
-    expect(ACCOUNTING_ENGINE_VERSION).toBe('2.9.0');
+  it('records the engine version of declared mode (2.10.0: matched by production date and shift, P4 4.6)', () => {
+    expect(ACCOUNTING_ENGINE_VERSION).toBe('2.10.0');
   });
 
   for (const id of FIXTURES) {

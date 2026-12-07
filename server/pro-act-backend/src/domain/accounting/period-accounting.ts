@@ -26,7 +26,9 @@ import { segmentSlice } from './segmentation';
 //        equal_share) is split across its weighted reasons, one line per (cause event, reason); unweighted = 2.7.0
 // 2.9.0: declared mode (loss_accounting lossBasis = declared) — the plan ledger is the OT system's declared
 //        shortfall split by reason share; stops give no lines, no capacity ledger (computed mode = 2.8.0)
-export const ACCOUNTING_ENGINE_VERSION = '2.9.0';
+// 2.10.0: P4 I10 — a declared event is matched to the period by production date and shift, never by window
+//        (flags declared_grain_mismatch, declared_date_window_mismatch); computed mode = 2.9.0
+export const ACCOUNTING_ENGINE_VERSION = '2.10.0';
 
 function computeSlices(
   input: PeriodAccountingInput,

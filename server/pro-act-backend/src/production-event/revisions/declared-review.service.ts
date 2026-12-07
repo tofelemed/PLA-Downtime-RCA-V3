@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { declaredIdentityGap } from '../../domain/events/declared-figures';
 import { AccountingPoliciesService } from '../../periods/accounting-policies.service';
+import { matchedPeriodOf } from '../../periods/date-periods';
 import { ProductionEvent } from '../production-event.entity';
 import { EventReviewItem, ReviewItemKind } from './event-review-item.entity';
 
@@ -26,7 +27,7 @@ export class DeclaredReviewService {
     const wanted = new Map<ReviewItemKind, boolean>([
       ['declared_identity_mismatch', await this.identityBroken(manager, event)],
       ['duplicate_declared_loss', others.length > 0],
-      ['declared_window_mismatch', !(await windowIsPeriod(manager, event))],
+      ['declared_window_mismatch', !(await hasMatchedPeriod(manager, event))],
     ]);
     for (const [kind, raised] of wanted) {
       if (raised) await openOnce(manager, event, kind, sourceRevisionId);
@@ -75,18 +76,31 @@ async function overlappingOthers(
   return rows.map((r) => ({ id: r.id, tenantId: r.tenant_id }));
 }
 
-/** True when a non-excluded period of the unit is exactly `[start, end)`. */
-async function windowIsPeriod(
+/**
+ * True when a non-excluded current period is the event's (I10: by unit, production date and shift, `matchedPeriodOf`).
+ * The date and shift are read back: the trigger `trg_production_events_day` sets them on write.
+ */
+async function hasMatchedPeriod(
   manager: EntityManager,
   event: ProductionEvent,
 ): Promise<boolean> {
-  const rows: unknown[] = await manager.query(
-    `SELECT 1 FROM "current_production_periods"
-      WHERE "tenant_id" = $1 AND "unit_id" = $2 AND "utc_start" = $3 AND "utc_end" = $4
-        AND "is_excluded" = false LIMIT 1`,
-    [event.tenantId, event.unitId, event.startTime, event.endTime],
+  if (!event.tenantId || !event.unitId) return false;
+  const [day] = await manager.query<
+    Array<{ production_date: string | null; shift_name: string | null }>
+  >(
+    `SELECT to_char("production_date", 'YYYY-MM-DD') AS "production_date", "shift_name"
+       FROM "production_events" WHERE "id" = $1`,
+    [event.id],
   );
-  return rows.length > 0;
+  const matched = await matchedPeriodOf(manager, {
+    tenantId: event.tenantId,
+    unitId: event.unitId,
+    productionDate: day?.production_date ?? null,
+    shiftName: day?.shift_name ?? null,
+    start: event.startTime,
+    end: event.endTime ?? null,
+  });
+  return matched !== null && !matched.isExcluded;
 }
 
 async function openOnce(

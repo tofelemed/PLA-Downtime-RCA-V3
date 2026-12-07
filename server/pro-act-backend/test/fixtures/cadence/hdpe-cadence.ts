@@ -1,7 +1,12 @@
 import { DateTime } from 'luxon';
+import type {
+  DeclaredEventKey,
+  DeclaredPeriodKey,
+} from '../../../src/domain/accounting/declared-match';
 import type { CadenceRow } from '../../../src/domain/cadence/unit-cadence';
 import { addDays } from '../../../src/domain/calendar/wall-clock';
 import type { InstancePiece } from '../../../src/domain/periods/period-builder';
+import type { BoundedInterval } from '../../../src/domain/time/interval-algebra';
 
 /**
  * P4 cadence windows of the HDPE-TRAIN plant (Asia/Tehran, UTC+03:30, day start 06:00, Day 06:00–18:00 and
@@ -162,3 +167,47 @@ export function newYorkPieces(
   }
   return pieces;
 }
+
+/** A fixture window as a bounded interval. */
+export const win = (w: CadenceWindow): BoundedInterval => ({
+  start: new Date(w.start),
+  end: new Date(w.end),
+});
+
+/** The 3 Nov Day shift period, its Night shift period and its production day period (P4 4.6). */
+export const DAY_SHIFT_KEY: DeclaredPeriodKey = {
+  localDate: '2026-11-03',
+  shiftName: 'Day',
+  grain: 'shift',
+  window: win(DAY_SHIFT_3NOV),
+};
+export const NIGHT_KEY: DeclaredPeriodKey = {
+  localDate: '2026-11-03',
+  shiftName: 'Night',
+  grain: 'shift',
+  window: win(NIGHT_SHIFT_3NOV),
+};
+export const DAY3_KEY: DeclaredPeriodKey = {
+  localDate: '2026-11-03',
+  shiftName: null,
+  grain: 'day',
+  window: win(DAY_3NOV),
+};
+
+/** The windows of the 3 Nov shift periods, by start. */
+export const SHIFT_WINDOWS_3NOV: readonly BoundedInterval[] = [
+  win(DAY_SHIFT_3NOV),
+  win(NIGHT_SHIFT_3NOV),
+];
+
+/** A declared event's matching key: production date, shift name and window. Test data only. */
+export const ev = (
+  productionDate: string,
+  shiftName: string | null,
+  w: CadenceWindow,
+): DeclaredEventKey => ({
+  productionDate,
+  shiftName,
+  start: new Date(w.start),
+  end: new Date(w.end),
+});

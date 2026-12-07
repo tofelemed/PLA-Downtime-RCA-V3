@@ -85,7 +85,7 @@
       }
     },
     {
-      "name": "an event of another window is not the period's",
+      "name": "an event of another production date is not the period's (I10)",
       "inputs": {
         "policy": {
           "lossBasis": "declared",
@@ -113,7 +113,8 @@
               "uom": "t",
               "sourceStatus": "CONFIRMED"
             },
-            "reasonCodeId": "R1"
+            "reasonCodeId": "R1",
+            "productionDate": "2027-03-04"
           }
         ]
       },

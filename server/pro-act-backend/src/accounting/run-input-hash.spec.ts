@@ -43,6 +43,12 @@ function inputs(
     flow: null,
     flowMaterial: [],
     reasonComponents: {},
+    period: {
+      localDate: '2027-03-01',
+      shiftName: 'A',
+      grain: 'shift',
+      dateWindows: [{ start, end }],
+    },
     fingerprint: {
       periodId: 'p1',
       window: { start: start.toISOString(), end: end.toISOString() },

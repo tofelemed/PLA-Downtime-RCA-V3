@@ -15,6 +15,16 @@ import {
   stopsCrossCheckFlag,
 } from './declared-lines';
 import { computePeriodAccounting } from './period-accounting';
+import {
+  DAY3_KEY,
+  DAY_3NOV,
+  DAY_SHIFT_KEY,
+  OT_MIDNIGHT_3NOV,
+  SHIFT_WINDOWS_3NOV,
+  win,
+} from '../../../test/fixtures/cadence/hdpe-cadence';
+import type { DeclaredPeriodKey } from './declared-match';
+import type { CadenceWindow } from '../../../test/fixtures/cadence/hdpe-cadence';
 
 const START = new Date('2027-03-03T02:30:00Z');
 const END = new Date('2027-03-04T02:30:00Z');
@@ -39,6 +49,8 @@ function productionLoss(
     reasonCodeId: 'R1',
     impactCodeId: null,
     failureMode: null,
+    productionDate: '2027-03-03',
+    shiftName: null,
     declaredFigures: {
       planned: 1000,
       actual: 1000 - figures.shortfall,
@@ -79,6 +91,12 @@ function input(
     events,
     slices: [slice('S1')],
     asOf: END,
+    period: {
+      localDate: '2027-03-03',
+      shiftName: null,
+      grain: 'day',
+      dateWindows: [{ start: START, end: END }],
+    },
     reasonComponents: { R1: 'availability' },
     policy: {
       microStopSeconds: 60,
@@ -221,5 +239,85 @@ describe('computed mode', () => {
     const result = computePeriodAccounting(computed);
     expect(result.lines.some((l) => l.cause?.eventId === 'a')).toBe(false);
     expect(result.lines.some((l) => l.basis === 'declared')).toBe(false);
+  });
+});
+
+/** P4 4.6 (I10): HDPE-TRAIN 3 Nov 2026, HD5502 figures in t. Test data only. */
+describe('declared events matched by production date and shift (I10)', () => {
+  const declaredInput = (given: {
+    period: DeclaredPeriodKey;
+    events: LossEvent[];
+  }): PeriodAccountingInput => {
+    const { window, ...key } = given.period;
+    const base = input(given.events);
+    return {
+      ...base,
+      window,
+      asOf: window.end,
+      slices: [{ ...slice('S1'), window }],
+      period: {
+        ...key,
+        dateWindows: key.grain === 'day' ? [window] : SHIFT_WINDOWS_3NOV,
+      },
+    };
+  };
+  const lossEvent = (
+    productionDate: string,
+    shiftName: string | null,
+    w: CadenceWindow,
+    figures: { planned: number; actual: number; shortfall: number },
+  ): LossEvent => {
+    const base = productionLoss('pl', { shortfall: figures.shortfall });
+    return {
+      ...base,
+      productionDate,
+      shiftName,
+      start: win(w).start,
+      end: win(w).end,
+      declaredFigures: base.declaredFigures && {
+        ...base.declaredFigures,
+        ...figures,
+      },
+    };
+  };
+  const planTotals = (period: DeclaredPeriodKey, event: LossEvent) => {
+    const result = computePeriodAccounting(
+      declaredInput({ period, events: [event] }),
+    );
+    return result.totals.find((t) => t.ledger === 'plan');
+  };
+  const HD5502 = { planned: 672, actual: 618, shortfall: 54 };
+
+  it('I10: the 00:00–24:00 OT day books the 06:00 day period, flagged declared_date_window_mismatch', () => {
+    const totals = planTotals(
+      DAY3_KEY,
+      lossEvent('2026-11-03', null, OT_MIDNIGHT_3NOV, HD5502),
+    );
+    expect(totals && formatDec(totals.target ?? new Dec(0))).toBe('672');
+    expect(totals && formatDec(totals.actual ?? new Dec(0))).toBe('618');
+    expect(totals?.flags).toContain('declared_date_window_mismatch');
+  });
+
+  it('R2: a day message under shift grain leaves the Day shift missing and says why', () => {
+    const totals = planTotals(
+      DAY_SHIFT_KEY,
+      lossEvent('2026-11-03', null, DAY_3NOV, HD5502),
+    );
+    expect(totals?.flags).toEqual(
+      expect.arrayContaining([
+        'declared_loss_missing',
+        'declared_grain_mismatch',
+      ]),
+    );
+  });
+
+  it('an event of the period window but another production date is not the period’s', () => {
+    const chosen = chooseDeclaredEvent(
+      declaredInput({
+        period: DAY3_KEY,
+        events: [lossEvent('2026-11-04', null, DAY_3NOV, HD5502)],
+      }),
+    );
+    expect(chosen).toMatchObject({ event: null, grainMismatch: false });
   });
 });
