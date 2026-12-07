@@ -976,3 +976,104 @@ Checked and expected to stay green (verify in the 3.11 run):
 - `e2e/personas/integration-01-access.spec.ts:62-72`: the engineer's legacy-kind create is refused 403 `FORBIDDEN_ROLE` by the role guard, before validation.
 - `e2e/hdpe-route-surface.spec.ts:30`: only allowlists `attribute-mappings/preview` as a read-only POST; no static route calls a guarded endpoint (the attribute-mapping editor sits on a PI connection's discovery tab, not on a static route).
 
+
+## P3 exit — Part A (Task 3.11)
+
+- **Date:** 2026-12-07. **Branch:** `fix/foundation-p3-mqtt`, worktree `D:/HMI_Project_Usama/wt/proact-p3`, from `3868f1c9`. **Fix-wave commits:** `08d3574b` (ingestion and gateway health, contract change), `7dd7a0a5` (actuals), `11f3d779` (connectivity, contract text change), `14607dc5` (e2e for the gateway tabs), `b4ca5687` (lint fix in a new spec), `5e3fa52e` (Vitest hygiene fix).
+- **Scope of Part A:** the P3 fix wave items 1–23 and the checks below, without Docker. Integration, Playwright, the baseline compare and the role checks were not run (Part B).
+- **Engine:** `ACTUALS_ENGINE_VERSION` 2.4.5 → 2.4.6 (items 13–16, one bump).
+- **New migrations (each with `down`):** `1795000800000-AttributeMappingEventType`, `1795000900000-OpenQuarantineAndAlertIndexes`, `1795001000000-SignalSummaryLagAndLabel`, `1795001100000-PointIssueResolvedAt`. `1795000600000-RawObservationsDailyPartitions` was edited in place (item 9: indexes before the partition drops). It is new in this branch and has been applied nowhere. No migration that exists on `fix/foundation` was edited.
+- **Contract changes:**
+  - `08d3574b`:
+    - attribute mapping versions take `eventType`;
+    - gateway health returns `alertsNextCursor`;
+    - new route `GET /v2/connections/:id/gateway-health/alerts`.
+  - `11f3d779`: the text of the `POST /v2/signals` description changed.
+  - Both commits regenerated `openapi/v2.json` and `src/api/v2/schema.d.ts`.
+  - The MQTT payload contract (`contracts/mqtt/1.0`, the in-code schemas, doc 06) is unchanged.
+
+### Part A checks
+
+| # | Command | Result | Counts | Against the green start |
+|---|---|---|---|---|
+| X1 | `npx eslint "{src,test,scripts}/**/*.ts"` (backend) | **fail** (already failing) | 452 problems: 298 errors, 154 warnings | same 298 errors in the same 39 files as B1 (one new error in `gateway-point-binding.spec.ts` was fixed in `b4ca5687`); 2 fewer warnings |
+| X2 | `npx tsc --noEmit -p tsconfig.json` (backend) | pass | 0 errors | — |
+| X3 | `npx jest src/domain --selectProjects unit --maxWorkers=2` | pass | 94 suites, 1351 tests | — |
+| X4 | `npx jest src/v2 --selectProjects unit --maxWorkers=2` | pass | 104 suites, 485 tests | — |
+| X5 | `npx jest src/calendar src/close src/notifications src/periods src/accounting --selectProjects unit --maxWorkers=2` | pass | 26 suites, 176 tests | — |
+| X6 | `npx jest src/intake src/integration src/signals --selectProjects unit --maxWorkers=2` | pass | 77 suites, 925 tests | — |
+| X7 | `npx jest src/common src/rca-case src/exports src/auth src/config src/database --selectProjects unit --maxWorkers=2` | pass | 67 suites, 386 tests | — |
+| X8 | `npx jest <every other src folder> src/app.module src/main src/worker src/realtime.gateway --selectProjects unit --maxWorkers=2` | pass | 66 suites, 446 tests | — |
+| X9 | `npx jest scripts --selectProjects unit --maxWorkers=2` | pass | 7 suites, 39 tests | — |
+| X10 | `npx jest --selectProjects fixtures --maxWorkers=2` | pass | 35 suites, 475 tests | B10 475 |
+| X11 | `npm run lint` (root) | pass | 0 errors, 216 warnings | F1: 222 warnings |
+| X12 | `npm run typecheck` (root: app, node, e2e) | pass | 0 errors | — |
+| X13 | `npx vitest run src/features/<folder> --maxWorkers=2`, one folder per run (36 folders, working directory `D:\HMI_Project_Usama\wt\proact-p3`) | **fail** (already failing) | 757 files (5 failed), 5532 tests (16 failed); after the rename fix (`5e3fa52e`) 4 files, 15 tests fail | all 15 remaining failures are on the green-start list (F4/F5); see below |
+| X14 | `npx vitest run src/api --maxWorkers=2` | pass | 14 files, 91 tests | — |
+| X15 | `npx vitest run src/lib --maxWorkers=2` | pass | 6 files, 29 tests | F3 (with src/api): 20 files, 120 tests |
+| X16 | `npx vitest run src/test --maxWorkers=2` | pass | 1 file, 3 tests | — |
+
+**About the X3–X9 groups.** The groups together cover all 426 unit suites (`npx jest --selectProjects unit --listTests`). Jest reads each path as a pattern, so `src/rca` in X8 also matches `src/rca-case`, and a few suites ran twice. That is why the groups add up to 441 suites.
+
+**Vitest failures (X13).**
+
+Caused by P3 and fixed:
+- `integration-console-hygiene.test.ts > no deleted MQTT profile module is imported` failed because item 21 restored `coverageSummaryText` as `mqtt/model/coverage-text.ts`, a file name on the 3.10 deleted-module list.
+- The file was renamed `mqtt/model/state-coverage-summary.ts` (`5e3fa52e`).
+- Re-run of `src/features/integration-console`: 30 files, 213 tests, pass. That is 239 at the green start; 3.10 deleted the profile-editor tests.
+
+Already failing (verbatim on the green-start list; not changed by P3):
+
+| Folder | Failing tests |
+|---|---|
+| `auth` | `navigation-items.test.ts`: 9 tests (every item is still listed, in section order; the seven "a legacy … user in its home plant sees the same menu as before"; every item has its own icon). `page-names.test.ts`: the h1 of /equipment-setup is its menu name. |
+| `delegations` | `page61-delegations.test.tsx`: phone rows …; revoke: a reason is required … |
+| `pla-analytics` | `pla-analytics-model.test.ts`: falls back to the last 7 days …; U2c: a rolling window key …; the dashboard window rolls with the clock … |
+
+The green start's load-sensitive and time-out failures did not recur:
+- `admin`, `downtime-analysis`, `plan-dashboard`, `rca` and `shell` all passed;
+- `pla-analytics` failed only its 3 assertion tests.
+
+**Folder filter.** The folder filter had no trailing `/`, so:
+- `rca` also ran `rca-knowledge` (90 files);
+- `event-hub` also ran `event-hub-v1` (68 files);
+- `src/features/login` has no test file.
+
+Those files are counted twice in the totals.
+
+### Item 5: worker metrics are not public
+
+The worker's health and metrics port `:4005` (`/health`, `/metrics`) is not routed publicly:
+- `docker-compose.yml` and `deploy/docker-compose.forge.yml` publish no `ports:` for the worker service;
+- `docker/nginx/default.conf.template` proxies only `/api` and `/socket.io` (to the backend) and `/piwebapi`.
+
+The port is therefore reachable only inside the Compose network.
+
+### Item 22: checked, not changed
+
+The MQTT connection form already enforces the gateway transport limits:
+- `INT_RANGES` in `mqtt-validation.ts` keeps the session expiry at 86400 seconds or more (tested in `mqtt-model.test.ts`);
+- `transportBlock` in `mqtt-form.ts` never sends an `availabilityTopic`.
+
+### Owner-visible notes
+
+- **Dev HDPE gateway connection.** A stored gateway connection whose `mqtt.sessionExpirySeconds` is below 86400, or that has an `availabilityTopic`, is parked `config_invalid` by the subscriber host (3.8a). Before the deploy, check the dev HDPE gateway connection. If it is affected, it needs the owner-approved re-save in the console (the connection form writes 86400 and no availability topic). `e2e/personas/hdpe-mqtt-workspace.spec.ts` now expects that connection to be a gateway connection: its tabs are Gateway health, Message types and Code aliases.
+- **Source authority body.** Existing tenants keep their stored `source_authority` body (D05: PI event frames primary). The new MQTT default of 3.9 applies only to tenants seeded after it. The schema description now says so (item 19).
+- **Signal summary backfill.** About a minute after a worker starts, the one-time `SignalSummaryBackfillJob` writes the signal summaries of every computed period that has none and whose samples are still kept. It creates no runs. A period that is already past the sample horizon without summaries keeps its current run, and its recompute returns the finding `signal_summaries_missing`.
+- **Point issues.** Binding a gateway point now marks its issues resolved instead of deleting them. Re-binding an already-bound point to a signal of another unit is refused with 422 `POINT_UNIT_MISMATCH`, and the message names the plant unit.
+
+### Part B
+
+**Pending — test server / owner go.** Part B covers:
+- the integration files of the fix wave, one at a time;
+- the e2e specs rewritten in item 23 (`mqtt-console`, `personas/integration-03`, `-04`, `-07`, `personas/hdpe-mqtt-workspace`) and the rest of the 3.2 carry list above;
+- the baseline compare;
+- the role checks.
+
+Integration specs written in Part A and not yet run:
+- `actuals-sample-horizon`;
+- `mqtt-feed-monitor`;
+- `mqtt-gateway-status`;
+- `mqtt-gateway-measurement`;
+- `raw-retention`;
+- `typed-attribute-mapping`.
