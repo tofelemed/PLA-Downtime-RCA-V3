@@ -1144,11 +1144,61 @@ On `e44f675b` (template-database harness: each file clones a migrated template).
 
 ESLint on the touched test files: 21 errors and 3 warnings, all already there (`tenancy.int-spec.ts` 21 errors as at HEAD; the 1.6 report counts them). tsc: 0 errors.
 
+### Part B-2 / B-3 — baseline compare and EXPLAIN ANALYZE (2026-12-07)
+
+Owner go 7 Dec, throwaway test server only. The run followed the repeatable block in `scripts/foundation/BASELINE_RUNBOOK.md`; nothing touched proact-postgres (5432), the dev stack or any `.env`.
+
+**Run**
+- Build: `npm run build` at `b4dafe1e` (fix/foundation). Server from `dist/src/main.js`, started from an empty `mktemp -d` folder, `PORT=4014` / `WORKER_PORT=4015`, `DB_MIGRATIONS_RUN=true`; stopped afterwards (4014 and 4015 free).
+- Database: `proact_baseline` on proact-test-postgres (127.0.0.1:5434), dropped and restored from `D:/HMI_Project_Usama/backups/proact-2026-11-29-baseline.dump` (27,174,802 bytes, no new dump). Broker and PI connections switched off (4 and 0 rows).
+- Migrations the boot applied: 5, the P1 set — `PlantWeekendDays1794800000000`, `PlantOperationalDateFunction1794800100000`, `SiteDayStartDerived1794800200000`, `TenantWeekSettingsRequired1794800300000`, `MonthCloseWeekendSnapshot1794800400000`.
+- Recalculation 2026-10-31T20:30Z → 2026-11-14T20:30Z as admin@hdpe-train.mpc: `{"queued":14}`, queue empty at the first poll.
+- `$OUT`: `D:/HMI_Project_Usama/backups/baseline-runs/hdpe-2026-11-p1-20261207T120340Z.json` (5302 figures, 151 requests); a copy is committed as `server/pro-act-backend/test/baseline/hdpe-2026-11-asis.p1.json` (new file; the reference is not overwritten). Time facts next to it: identical to `docs/foundation/time-facts-2026-11-29.txt` (diff empty).
+
+**Job outcomes** (`actuals_jobs` of this recalculation)
+
+| state | actuals_reused | calculation | count |
+| --- | --- | --- | --- |
+| completed | true | revision_locked | 9 |
+| completed | true | validated | 5 |
+
+**Engine versions** (runs of this recalculation)
+
+| stage | engine_version | count |
+| --- | --- | --- |
+| calculation | 2.9.0+kpi.2.7.11+val.2.8.1 | 5 |
+
+Same as the 0.3b outcome (14 jobs; actuals reused 14; `validated` 5 = draft 10–14 Nov; `revision_locked` 9 = approved 1–6 Nov and in review 7–9 Nov). P1 changed no accounting, KPI, valuation or actuals logic and bumped no engine, so reuse and the unchanged `RUN_ENGINE_VERSION` are correct (no missed bump).
+
+**Compare** (`compare-baseline.ts test/baseline/hdpe-2026-11-asis.json $OUT`): `4 differences`, exit 1.
+
+| Key | Before → after | Class |
+| --- | --- | --- |
+| `downtime-day/{BAG1,DRY1,Extruder1,POLY1}/calendarBasis/operationalDayStart` | `"06:00:00"` → `"06:00"` | **expected from P1** (T05, Task 1.5 + A12): the calendar basis now takes the day start from the plant clock / calendar version in force (`HH24:MI`), no longer the site's `time` copy. Same instant (06:00); the frontend does not parse this field. |
+
+No other difference: no day bucket, week key, month bucket, loss statement, loss tree, OEE, reconciliation trend or change-proposal figure moved. The plan's expected day-bucket diffs (1.9 Step 3) did not appear because the reports already cut HDPE-TRAIN days at the site's 06:00, which equals the plant clock's day start; no month bucket moved because HDPE-TRAIN's `calendar_system` is `gregorian` in the dump (the T12 Persian-month diff applies only to a Persian plant); the week start is unchanged (Saturday, weekend `{4,5}`). No restatement proposal was created. **Defects found: none.**
+
+**Clock-dependence rerun (runbook "Phase 1 only")**: pending — it needs a second run of the same build on another calendar day (`compare-baseline.ts <this $OUT> <second $OUT>`, expect 0 differences).
+
+**Item 9 stand-in count (open `uncoded_backlog` on HDPE-TRAIN in `proact_baseline`)**, read-only session (`default_transaction_read_only=on`):
+- Before the P1 boot (dump as is): **99 open** items over **21 unit-days** (production days 16–28 Oct and 12–14 Nov), 16 resolved earlier; all 115 are HDPE-TRAIN.
+- After the boot (the resolution job runs every minute; server up about 10 min): **0 resolved** by the new rule, 99 still open. The `UNCODED_BACKLOG` statement run in a rolled-back transaction updates **0 rows**. On this data the rollout resolves nothing: every reminded stop's day is its period's `local_date`, which P1 did not change, and HDPE-TRAIN has a published calendar.
+
+**EXPLAIN (ANALYZE, BUFFERS)** on `proact_baseline` (HDPE volume: 2,339 events, 2,280 stops, 61 periods, 222 notifications; plans in the task report):
+
+| Statement | Execution | Buffers | Index use |
+| --- | --- | --- | --- |
+| `BACKLOG_SQL` (`downtime-alerts.ts`), notifier defaults `$2 = now − 62 d`, `$3 = now − 4 h` | **12.8 ms** (planning 8.4 ms, first call) | 1,341 hit, 0 read | Bitmap Index Scan `IDX_production_events_uncoded_stops` (292 rows); period day per stop by Index Scan Backward `IDX_production_periods_tenant_start` (292 loops, 0.001 ms each) |
+| the same over the plant's whole history | 8.2 ms | 845 hit | same |
+| `UNCODED_BACKLOG` resolution (`work-item-resolution-sql.ts`), rolled back | **16.1 ms** | 923 hit | Hash Anti Join; events by `IDX_production_events_uncoded_stops`, periods by `IDX_production_periods_tenant_start`; seq scan of `user_notifications` (222 rows, cheaper than the partial index at this size) |
+
+Verdict: far under the 500 ms slow-query threshold and the 200 ms scoped-read target; `plant_operational_date` runs only for stops no period holds (the `coalesce` short-circuits). The `LATERAL` per-(tenant, date) fallback of 1.7 Step 5 is **not needed**.
+
 ### Part B — pending (test server / owner go)
 
 | Step | What | State |
 |---|---|---|
 | B1 | Integration, one file at a time on the throwaway test database (127.0.0.1:5434): the new and changed specs `tenant-display-settings`, `month-close`, `month-close-production-day`, `month-close-weekend-snapshot-migration`, `work-item-resolution`, then the deferred lists of 1.6 and 1.7 (`work-reminder-notifications`, `work-item-role-lost`, `month-close-declared`, `reconciliation-*`, `sla-reminders`, `reversal-lines`, `period-plan-link`) and the rest of the suite by feature, against the integration green start | done in Part B-1 above (76 files; the rest of the suite runs at P8) |
-| B2 | EXPLAIN ANALYZE of `BACKLOG_SQL` and `UNCODED_BACKLOG` (1.7 Step 5) on `proact_baseline` | pending — test server / owner go |
-| B3 | Baseline restore (Task 0.3 Step 8), export `hdpe-2026-11-asis.p1.json`, compare and explain every diff (1.9 Steps 2–3) | pending — test server / owner go |
+| B2 | EXPLAIN ANALYZE of `BACKLOG_SQL` and `UNCODED_BACKLOG` (1.7 Step 5) on `proact_baseline` | done in Part B-2 / B-3 above (12.8 ms / 16.1 ms, indexed) |
+| B3 | Baseline restore (Task 0.3 Step 8), export `hdpe-2026-11-asis.p1.json`, compare and explain every diff (1.9 Steps 2–3) | done in Part B-2 / B-3 above (4 differences, all expected from P1); the second-day clock rerun pending |
 | B4 | Role check on screen (1.9 Step 4): admin, reza, omid, sara, leila, farid | pending — test server / owner go |
