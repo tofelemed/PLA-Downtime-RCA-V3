@@ -73,7 +73,7 @@ const plan: PlanFormValues = {
 };
 const period = { utcStart: '2026-10-18T04:30:00.000Z', utcEnd: '2026-10-18T16:30:00.000Z' };
 
-/** The five plant-rule drafts of Plant settings (6.1c), from stored bodies with legacy keys, with a note, a backdate and a unit where the kind takes one. */
+/** The six plant-rule drafts of Plant settings (6.1c, work reminders 6.6), from stored bodies with legacy keys, with a note, a backdate and a unit where the kind takes one. */
 function plantRuleCases() {
   const backdate = { effectiveFrom: '2026-11-01T00:00:00.000Z', backdateReason: 'Commissioning' };
   const rules = [
@@ -82,6 +82,7 @@ function plantRuleCases() {
     { kind: 'coverage_gate', route: '/api/v2/coverage-gate-policies', unit: ID(1), base: { requiredCoverageRatio: 0.98, allowProportionalEstimate: true, countApprovedSubstitutionsAsAccepted: true } },
     { kind: 'reconciliation_tolerance', route: '/api/v2/reconciliation-tolerance-policies', unit: ID(1), base: { mode: 'percent', value: 0.5, epsilon: 0.000001, allowUnaccountedClassification: true, unaccountedTargetOfShortfall: 0.02, submitGate: { mode: 'block', codedRatioTarget: 0.95 }, bridgeLimits: { absolute: 2.4, relative: 0.01, overLimit: 'refuse', uncertaintyBudgetId: ID(2) }, uncertaintyBudgetId: ID(3), reversibleKinds: ['availability'] } },
     { kind: 'oee_policy', route: '/api/v2/oee-core-policies', unit: ID(1), base: { plannedStopsInsideScheduleReduceAvailability: true, derateComponent: 'availability', overlapAllocation: 'first_out', microStopSeconds: 60, defaultLedgerView: 'plan' } },
+    { kind: 'work_reminders', route: '/api/v2/work-reminder-policies', unit: null, base: { dueLeadDays: 1, overdueEscalateDays: 7, uncodedAgeHours: 4, uncodedEscalateHours: 24, longStopHours: 2, longStopEscalateHours: 8 } },
   ] as const;
   return rules.map(({ kind, route, unit, base }) => ({
     name: `plant rule draft: ${kind}`,
