@@ -144,3 +144,26 @@ describe('workflow command contracts', () => {
   it('uses If-Match for rule activation', () => { const request = approvalCommand({ item: item({ resource: 'rules', actions: [{ action: 'activate', disabledReason: null }] }), action: 'activate', reason: 'Reviewed rule', supersede: false }); expect(request.ifMatch).toBe('"3"'); expect(request.body).toEqual({ reason: 'Reviewed rule' }); });
   it('blocks commands absent from the record and forbids unsupported command resources', () => { expect(() => approvalCommand({ item: item({ actions: [] }), action: 'approve', reason: '', supersede: false })).toThrow(/not available/); expect(() => approvalCommand({ item: item({ resource: 'users' }), action: 'approve', reason: '', supersede: false })).toThrow(/workspace/); });
 });
+describe('plant-rule drafts in the inbox', () => {
+  const draft = () => item({ id: 'pv-1', commandId: 'pv-1', kind: 'month-close-policy', kindLabel: 'Month close', title: 'Month close · version 2', summary: '{}', state: 'proposed', unitId: null, unitName: null, resource: 'policy-versions', reviewHref: '/admin?tab=settings#plant-rule-month_close', supersede: false, version: null, actions: [{ action: 'approve', disabledReason: null }, { action: 'reject', disabledReason: null }] });
+  it('approves with an empty body and rejects with the trimmed reason', () => {
+    expect(approvalCommand({ item: draft(), action: 'approve', reason: '', supersede: false })).toEqual({ path: '/policy-versions/pv-1/approve', body: {} });
+    expect(approvalCommand({ item: draft(), action: 'reject', reason: ' too early ', supersede: false })).toEqual({ path: '/policy-versions/pv-1/reject', body: { reason: 'too early' } });
+    expect(() => approvalCommand({ item: draft(), action: 'reject', reason: '', supersede: false })).toThrow(/reason/);
+  });
+  it('a SuperAdmin approves its own draft from the inbox (N3 revised)', async () => {
+    rows = [draft()]; mount(); await screen.findByText('Month close · version 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' })); const dialog = await screen.findByRole('alertdialog'); await within(dialog).findByTestId('approval-changes');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(posts()[0].url.pathname).toMatch(/\/policy-versions\/pv-1\/approve$/); expect(posts()[0].body).toEqual({}); expect(posts()[0].headers.get('Idempotency-Key')).toBeTruthy();
+  });
+  it('rejecting shows the reason field, which travels with the decision', async () => {
+    rows = [draft()]; mount(); await screen.findByRole('button', { name: 'Reject' });
+    fireEvent.click(screen.getByRole('button', { name: 'Reject' })); const dialog = await screen.findByRole('alertdialog'); await within(dialog).findByTestId('approval-changes');
+    fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'too early' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(posts()[0].url.pathname).toMatch(/\/policy-versions\/pv-1\/reject$/); expect(posts()[0].body).toEqual({ reason: 'too early' });
+  });
+});
