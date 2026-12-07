@@ -30,7 +30,6 @@ export function ApprovedLossCell({ row, currency, withCurrency }: MoneyCellProps
     <span className="inline-flex flex-col items-end" data-testid="portfolio-approved" data-status={value.status}>
       <Amount amount={value.amount} currency={value.currency} withCurrency={withCurrency} />
       {value.status === 'mixed' && <span className="text-xs text-muted-foreground">(partly valued)</span>}
-      {value.fxProvisional && <span className="text-xs text-warning">(provisional exchange rate)</span>}
     </span>
   );
 }

@@ -32,7 +32,6 @@ const FIGURES: HelpSection = {
   terms: [
     { term: 'Amount', text: 'Lost quantity of the reason’s availability loss lines, in the unit the heading names' },
     { term: 'Lost value', text: 'The same lines in one valuation view, named under the currency in the heading; views are never added. Lines without an approved price read “Not valued (reason)”, never 0; “partly valued” when some are' },
-    { term: 'provisional rate', text: 'Converted with a provisional exchange rate; revalued when the final rate is approved' },
     { term: 'Share · Cumulative', text: 'The row’s share of the total shown, and that share added to every larger row before it' },
     { term: 'Lines', text: 'Loss lines behind the row' },
   ],

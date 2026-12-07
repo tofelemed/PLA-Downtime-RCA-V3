@@ -8,10 +8,10 @@ export type BadActorTriggerState = 'fired' | 'over_threshold' | 'below' | 'off';
 
 export interface BadActorValueView {
   currency: string;
-  /** null when nothing is valued or an exchange rate is missing — never 0 */
+  /** null when nothing is valued — never 0 */
   amount: string | null;
   status: 'valued' | 'unvalued' | 'mixed';
-  /** SME V7: converted (partly) with a provisional exchange rate */
+  /** frozen false since USD only (D-P2-2; dropped in Phase 8); never rendered */
   fxProvisional: boolean;
 }
 

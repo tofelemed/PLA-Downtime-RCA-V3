@@ -157,7 +157,7 @@ describe('page 21: the table (rulings S7, S8, 21.5–21.7)', () => {
     const value = screen.getAllByTestId('bad-actor-value')[0];
     expect(value.textContent?.startsWith('30,000.00')).toBe(true);
     expect(value).not.toHaveTextContent('USD');
-    expect(value).toHaveTextContent('(provisional exchange rate)');
+    expect(value).not.toHaveTextContent(/exchange rate/);
     const firstRow = within(bodyRows()[0]).getAllByRole('cell');
     expect(firstRow[2].textContent).toBe('100.00');
     expect(screen.getAllByTestId('bad-actor-value')[1]).toHaveTextContent('Not valued');

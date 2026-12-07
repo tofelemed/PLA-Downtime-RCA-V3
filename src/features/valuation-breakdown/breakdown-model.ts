@@ -39,16 +39,13 @@ export function breakdownFigure(row: { key: string; value: Pick<EconomicComponen
   return formatDecimal(row.value.amount, USD_DIGITS, digits);
 }
 
-/** Status words shown with a value: partly valued, provisional FX. */
-export function breakdownStatus(value: { status: string; fxProvisional?: boolean } | null): string | null {
-  if (!value) return null;
-  const parts = [value.status === 'mixed' ? 'partly valued' : null, value.fxProvisional ? 'provisional FX rate' : null];
-  const shown = parts.filter((p): p is string => p !== null);
-  return shown.length > 0 ? shown.join(' · ') : null;
+/** Status words shown with a value: partly valued (USD only: no exchange-rate word). */
+export function breakdownStatus(value: { status: string } | null): string | null {
+  return value?.status === 'mixed' ? 'partly valued' : null;
 }
 
-/** The Notes of a part: its status words, then the reasons a value is missing, each once (the provisional rate is a status word). */
-export function breakdownNotes(value: Pick<EconomicComponentValueView, 'status' | 'fxProvisional' | 'reasons'> | null): string {
+/** The Notes of a part: its status words, then the reasons a value is missing, each once (a stored provisional-rate reason is not shown). */
+export function breakdownNotes(value: Pick<EconomicComponentValueView, 'status' | 'reasons'> | null): string {
   const reasons = (value?.reasons ?? []).filter((reason) => reason !== 'fx_rate_provisional').map(valuationReasonLabel);
   return [breakdownStatus(value), ...reasons].filter(Boolean).join(' · ');
 }

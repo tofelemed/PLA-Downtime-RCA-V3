@@ -34,12 +34,11 @@ export function AssetLink({ item, report }: { item: BadActorItemView; report: Ba
   );
 }
 
-/** "(partly valued)", "(provisional exchange rate)": the value's hints, kept beside the figure. */
+/** "(partly valued)": the value's hint, kept beside the figure (USD only: no exchange-rate hint). */
 function ValueHints({ value }: { value: NonNullable<BadActorItemView['value']> }) {
   return (
     <>
       {value.status === 'mixed' && <span className="ml-1 text-xs text-muted-foreground">(partly valued)</span>}
-      {value.fxProvisional && <span className="ml-1 text-xs text-warning">(provisional exchange rate)</span>}
     </>
   );
 }

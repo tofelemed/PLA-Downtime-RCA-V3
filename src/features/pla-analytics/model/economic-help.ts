@@ -17,7 +17,7 @@ const FIGURES: HelpSection = {
     { term: 'Component', text: 'One economic part, in the report’s order. “Not broken down” and “Not valued” come last.' },
     { term: 'Value (USD) · Economic impact', text: 'The part’s value in US dollars. Salvage is negative: it reduces the cost of scrap. A part with a missing value reads “Not valued”; its reasons are in Notes.' },
     { term: 'Quantity', text: 'The quantity the part applies to, in each unit of measure.' },
-    { term: 'Notes', text: '“partly valued”, “provisional FX rate”, and the reasons a value is missing.' },
+    { term: 'Notes', text: '“partly valued” and the reasons a value is missing.' },
     { term: 'Total', text: 'The economic-impact total, with the number of parts it covers. Not shown when the table has a single row.' },
   ],
 };

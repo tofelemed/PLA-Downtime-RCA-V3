@@ -82,7 +82,7 @@ describe('CA8 bad-actor review', () => {
     expect(picked).toEqual(['1405-06']);
   });
 
-  it('asks the server for the ranking and shows its rows as sent: provisional rate, unvalued, trigger state and case link', async () => {
+  it('asks the server for the ranking and shows its rows as sent: no exchange-rate hint (USD only), unvalued, trigger state and case link', async () => {
     renderPage();
     await screen.findByTestId('bad-actor-report');
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/bad-actors'));
@@ -91,7 +91,7 @@ describe('CA8 bad-actor review', () => {
     expect(screen.getAllByTestId('bad-actor-asset').map((cell) => cell.dataset.key)).toEqual(['a1', 'p1']);
     expect(screen.getAllByTestId('bad-actor-asset')[1].getAttribute('href')).toContain('assets=p1');
     const values = screen.getAllByTestId('bad-actor-value');
-    expect(values[0].textContent).toMatch(/provisional exchange rate/);
+    expect(values[0].textContent).not.toMatch(/exchange rate/);
     expect(values[1].textContent).toContain('Not valued');
     expect(screen.getAllByTestId('bad-actor-trigger').map((cell) => cell.dataset.state)).toEqual(['over_threshold', 'fired']);
     expect(screen.getByTestId('event-rca-chip').getAttribute('href')).toBe('/rca/c9');

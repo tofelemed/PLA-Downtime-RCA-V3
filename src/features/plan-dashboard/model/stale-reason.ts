@@ -13,7 +13,7 @@ const TRIGGER_LABELS: Readonly<Record<string, string>> = {
   profile_baseline_changed: 'rates changed',
   calendar_republished: 'calendar republished',
   valuation_policy_changed: 'valuation policy changed',
-  fx_rate_changed: 'exchange rate changed',
+  fx_rate_changed: 'exchange rate changed (before USD only)', // stored history (USD only)
   demand_status_changed: 'demand status changed',
   baseline_correction_approved: 'baseline correction approved',
   unit_state_mapping_changed: 'unit state mapping changed',

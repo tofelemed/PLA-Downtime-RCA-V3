@@ -152,7 +152,7 @@ describe('RCA flows (v2 case workspace)', () => {
     actAs('SuperAdmin');
   });
 
-  it('SME V7 / V8: the approved impact names its view (economic impact) and a provisional exchange rate', async () => {
+  it('SME V8: the approved impact names its view (economic impact); a stored fxProvisional is never shown (USD only)', async () => {
     const outcome: RcaOutcomeView = {
       rcaId: 'c1',
       approvedHistoricalLoss: {
@@ -170,7 +170,8 @@ describe('RCA flows (v2 case workspace)', () => {
     wrap(<OutcomePanel rcaId="c1" />);
     await screen.findByTestId('approved-impact');
     expect(screen.getByTestId('approved-impact-view').textContent).toContain('Economic impact');
-    expect(screen.getByTestId('approved-impact-provisional').textContent).toMatch(/provisional exchange rate/);
+    expect(screen.queryByTestId('approved-impact-provisional')).toBeNull();
+    expect(screen.getByTestId('approved-impact')).not.toHaveTextContent(/exchange rate/);
   });
 
   it('saves the definition with If-Match and only the declared scalar fields', async () => {

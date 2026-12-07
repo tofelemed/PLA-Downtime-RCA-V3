@@ -60,7 +60,6 @@ export function LossCell({ item, currency, withCurrency = false }: { item: RcaCa
             <NumberText value={value.amount} fractionDigits={USD_DIGITS} />
           )}
           {value.status === 'mixed' && <span className="ml-1 text-xs text-muted-foreground">(partly valued)</span>}
-          {value.fxProvisional && <span className="ml-1 text-xs text-warning">(provisional exchange rate)</span>}
         </span>
       ))}
     </span>

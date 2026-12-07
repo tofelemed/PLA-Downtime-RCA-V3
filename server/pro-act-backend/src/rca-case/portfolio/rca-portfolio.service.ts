@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { RequestContext } from '../../common/context/request-context';
+import { REPORTING_CURRENCY } from '../../domain/valuation/reporting-currency';
 import { DefaultBasis } from '../../domain/valuation/valuation.types';
 import { invalid } from '../../profiles/profile-errors';
 import { namedReportUnits } from '../../v2/reports/report-scope';
@@ -174,7 +175,7 @@ export class RcaPortfolioService {
     const limit = query.limit ?? 20;
     const rows = await this.rows(context, query, { ...window, limit });
     const page = rows.slice(0, limit);
-    const currency = query.currency ?? 'USD';
+    const currency = query.currency ?? REPORTING_CURRENCY;
     const built = await this.items(tenantId, page, currency);
     const last = page[page.length - 1];
     return {

@@ -145,10 +145,8 @@ The showcase seeder works only through the public API, acting as the personas: o
     - a few periods fail with `STALE_SUBMISSION` or `OPEN_REVIEW_ITEMS`, which is expected
 12. **`close`**: day certification and month close (last month closed and locked if its prerequisites hold), one data hold, an escalated period.
 13. **`valuation-finance`**:
-    - weekly USD→IRR FX rates: economic about 1.03 M, group_reporting about 285 k
-    - one provisional rate that a final rate later replaces
-    - one rate approved late
-    - HDPE prices and costs, demand status (PE100 sold out last month), a v3 policy
+    - USD only (owner decision 9): no exchange rates
+    - HDPE prices and costs in USD, demand status (PE100 sold out last month), a demo valuation policy
 14. **`reliability-records`**: a standby pump log with one failed start, CMMS work orders for the 30 longest breakdowns.
 15. **`rca`**: 5 cases, one in each workflow state (Draft, Analysis, Monitoring, Closure Review, Closed), including one effective fix and one not-effective fix, and a shared lesson.
 16. **`tasks`**, **`integration`** (MQTT connections and simulator runs), **`partner-events`**, **`verify`**.
@@ -183,7 +181,7 @@ The showcase seeder works only through the public API, acting as the personas: o
   - **Contract change (flagged) — CSV valuation columns, 8 → 4 (P2 Task 2.7, decision 11):** `valuation_view, value_1, currency_1, value_2, currency_2, valuation_status, valuation_reason, fx_provisional` become `valuation_view, value_usd, valuation_status, valuation_reason`. The currency is in the column name; a consumer reading `value_1` / `currency_1` or `fx_provisional` must switch to `value_usd`. Specs that read export columns need the new header.
   - **RCA:** status changes only through `POST /v2/rcas/{id}/transitions`; a typed baseline is refused.
   - **Dispositions:** only `quality_approver` approves; managers get 403.
-  - **Valuation, FX and demand status:** only finance maintainers author and finance approvers approve; managers get 403.
+  - **Valuation and demand status:** only finance maintainers author and finance approvers approve; managers get 403.
   - **Uncertainty budgets and source authority:** maker-checker.
 - **Test data pile-up:** fixture cleanup often gets 409, so test units, codes and orgs accumulate (389 units, 568 codes after many runs). Lists then run past their page size. Prefer unique per-run names and search over paging assumptions.
 
@@ -307,15 +305,12 @@ Each line is a journey. Use a different persona for author and approver wherever
   - Specs: `plan-dashboard-ux05`, `viewer-3`; PDF **NEW**
 
 ### F. Valuation (finance)
-- **F1. FX rates:**
-  - tables: economic, group_reporting, budget
-  - maker-checker: `finance_maintainer` authors, `finance_approver` approves; managers get 403
-  - overlap → 409; a provisional rate (end date required) replaced by the final one; a late approval queues revaluation
-  - Specs: `finance-valuation`, `manager-4`, `masterdata-4`
-- **F2. Valuation policy v3:**
-  - economic view, lost sales only when demand-constrained, event-date FX vs period average (refused when off by more than 5 %)
+- **F1. (removed)** Exchange rates are gone: money is USD only (owner decision 9).
+- **F2. Valuation policy (USD only):**
+  - maker-checker: `finance_maintainer` authors, `finance_approver` approves; managers get 403; overlap → 409 `VERSION_OVERLAP`; approving a valuation rate queues revaluation
+  - economic view, lost sales only when demand-constrained
   - quality disposition map
-  - Spec: `manager-4`
+  - Specs: `finance-valuation`, `manager-4`, `masterdata-4`
 - **F3. Valuation rates:** margin, variable cost, salvage, disposal, downgrade difference, rework cost, rework yield (a 0–1 ratio with no currency). **NEW**
 - **F4. Demand status:** sold out per product and month, with evidence and maker-checker. **NEW**
 - **F5. Reports:**
@@ -387,7 +382,7 @@ The final wave (branch `worktree-agent-a049d612a9717eb52`) is merged. Add e2e co
 - **Unit impact rules** (Master data → Unit impact rules; `GET|POST /v2/unit-impact-rules`, `/{id}/approve`, `/{id}/retire`): maker-checker per (unit, asset) with full stop / fractional rate / none and an optional standby. A standby run that starts within 60 s and outlasts the stop makes the impact `none`. An impact a person states on the event is `stated` and is never replaced. The Event Hub shows a hint when the impact was derived.
 - **Analog thresholds** on unit-state mappings: stopped / reduced rate / running bands with hysteresis. `reduced_rate` counts as running time; spans at least as long as the debounce become slowdown events (`slowdowns` in `GET /v2/derived-stops/preview`).
 - **Actuals source fallback:** when a run switches to a substitute source, production accounting and integration admins get a `source_fallback` notification (bell); it ends when a rerun uses the primary again.
-- **Reversal valuation:** a reversal line carries the reversed line's approved value with the opposite sign, at the original FX. A reversed line with no stored value shows unvalued `reversed_line_unvalued`.
+- **Reversal valuation:** a reversal line carries the reversed line's approved value with the opposite sign. A reversed line with no stored value shows unvalued `reversed_line_unvalued`.
 - **Daily 99 % coding gate:** day certification shows the coding verdict (`codingGate`). Default mode is warn; with `reconciliation_tolerance.dayGate.mode = block` certifying returns 422 `CODING_INCOMPLETE`.
 - **Delegations:** `metrology_approver` can now be delegated.
 

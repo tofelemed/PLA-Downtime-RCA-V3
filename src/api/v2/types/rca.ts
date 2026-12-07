@@ -205,7 +205,7 @@ export interface ApprovedImpactValueView {
   /** absent on evidence packages frozen before SME V7 / V8 */
   provisionalLines?: number;
   status?: 'valued' | 'unvalued' | 'mixed';
-  /** SME V7: converted (partly) with a provisional exchange rate */
+  /** frozen false since USD only (D-P2-2; dropped in Phase 8); never rendered */
   fxProvisional?: boolean;
 }
 

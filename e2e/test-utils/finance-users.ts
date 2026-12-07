@@ -5,7 +5,7 @@ import { loginViaUI } from './auth-helpers';
 import { call } from './downtime-world';
 
 /**
- * SME V1 (14 Oct 2026): valuation policies, FX rates, valuation rates and demand statuses are drafted by a
+ * SME V1 (14 Oct 2026): valuation policies, valuation rates and demand statuses are drafted by a
  * `finance_maintainer` and approved by a `finance_approver` (never the author); manager approvers get 403
  * FORBIDDEN_ROLE. E2E specs create their own finance users: registered as Analysts in the plant, then
  * granted the finance scope role in that plant through `POST /v2/user-scopes` (a SuperAdmin acting there, or
@@ -24,13 +24,6 @@ export const FINANCE_APPROVER: E2eAccount = { name: 'E2E finance approver', emai
 export interface Plant {
   tenantId: string;
   organizationId: string;
-}
-
-/** The acting plant of a token's user (its home tenant). */
-export async function plantOf(token: string): Promise<Plant> {
-  const profile = await call<Plant>(token, 'GET', '/auth/profile');
-  if (profile.status !== 200) throw new Error(`profile: ${profile.status} ${JSON.stringify(profile.body)}`);
-  return { tenantId: profile.body.tenantId, organizationId: profile.body.organizationId };
 }
 
 /** Registers `account` as an Analyst of the plant (409 = it exists). */

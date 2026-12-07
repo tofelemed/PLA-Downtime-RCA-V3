@@ -54,6 +54,16 @@ function resume(): void {
   caseTitle = state.caseTitle;
 }
 
+/** The case's claimed avoided loss in USD as the server sums it (0 when nothing is claimed yet). */
+async function usdClaimed(token: string, caseId: string): Promise<number> {
+  const outcome = await call<{ claimedAvoided: Array<{ currency: string; amount: string }> }>(token, 'GET', `/v2/rcas/${caseId}/outcome`);
+  expect(outcome.status).toBe(200);
+  return Number(outcome.body.claimedAvoided.find((claim) => claim.currency === 'USD')?.amount ?? '0');
+}
+
+/** A USD amount as the outcome prints it, for display comparison only ("2,500.00"). */
+const usdFigure = (amount: number) => amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
   test.describe.configure({ mode: 'serial' });
   test.beforeAll(async () => {
@@ -222,6 +232,9 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
 
   test('J3 RCA03 (viktor, jonas): action verified against its baseline, claims in USD, closure approved by jonas → event shows RCA completed', async ({ page, browser }) => {
     resume();
+    if (!viktor) viktor = await apiLogin(REL_USERS.viktor);
+    // a retry adds its actions to the same case: the claimed total is asserted as the claim before this attempt + 2,500
+    const claimedBefore = await usdClaimed(viktor.token, world.caseId);
     await uiLogin(page, REL_USERS.viktor);
     await openCase(page, world.caseId, 'actions');
     await page.getByTestId('new-action-disclosure').locator('summary').click();
@@ -252,7 +265,7 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await expect(page.getByTestId('action-row').filter({ hasText: seal })).toContainText('1,500.00');
 
     await page.getByTestId('tab-links').click(); // the outcome sits under "Links & outcome"
-    await expect(page.getByTestId('outcome-claimed')).toContainText('2,500.00');
+    await expect(page.getByTestId('outcome-claimed')).toContainText(usdFigure(claimedBefore + 2500));
     await expect(page.getByTestId('outcome-claimed')).not.toContainText('IRR');
     await expect(page.getByTestId('outcome-realized')).toContainText(realign);
     await expect(page.getByTestId('outcome-panel')).toContainText('Approved historical loss');

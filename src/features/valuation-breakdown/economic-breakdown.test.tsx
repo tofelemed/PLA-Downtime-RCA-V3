@@ -37,7 +37,7 @@ describe('VA-04 economic breakdown (display only: the server sums)', () => {
     expect(breakdownFigure({ key: 'displaced_contribution', value: value('USD', null) })).toBe('Not valued');
     expect(breakdownFigure(rows[2])).toBe('—');
     expect(breakdownFigure({ key: 'rework_cost', value: null })).toBe('—');
-    expect(breakdownStatus(rows[1].value)).toBe('provisional FX rate');
+    expect(breakdownStatus(rows[1].value)).toBeNull();
     expect(breakdownStatus(value('USD', null, { status: 'mixed' }))).toBe('partly valued');
   });
 
@@ -102,7 +102,7 @@ describe('page 7 economic table (rulings 12, 13, 14)', () => {
     const footer = screen.getByTestId('breakdown-total');
     expect(footer.closest('tfoot')).not.toBeNull();
     const cells = within(footer).getAllByRole('cell');
-    expect(cells.map((cell) => cell.textContent)).toEqual(['Total (3 components)', '3,600.00', '', 'partly valued · provisional FX rate']);
+    expect(cells.map((cell) => cell.textContent)).toEqual(['Total (3 components)', '3,600.00', '', 'partly valued']);
     unmount();
     const one = render(<EconomicBreakdownTable components={[GROUPS[0]]} caption="Breakdown" total={total('600')} />);
     expect(screen.queryByTestId('breakdown-total')).toBeNull();

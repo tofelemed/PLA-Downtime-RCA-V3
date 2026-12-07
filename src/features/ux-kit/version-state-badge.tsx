@@ -3,7 +3,7 @@ import { labelOf, VERSION_STATE_LABELS, VERSION_STATE_TONES } from './labels';
 import { StatusBadge } from './status-badge';
 import { toneIcon, toneOf } from './status-tone';
 
-/** Plan, profile, rate, FX and calendar version states (calendars are published, not approved). */
+/** Plan, profile, rate and calendar version states (calendars are published, not approved). */
 const STATE_LABELS: Readonly<Record<string, string>> = { ...VERSION_STATE_LABELS, published: 'Published' };
 
 export interface VersionStateBadgeProps {

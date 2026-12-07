@@ -45,8 +45,8 @@ export class CreateExportDto {
   @ApiProperty({
     enum: REQUESTABLE_FORMATS,
     description:
-      '`csv`: every column, ISO UTC times, both reporting currencies. `pdf`: a printable report on the ' +
-      'plant clock, calendar and digits, money in `currency`; at most EXPORT_PDF_MAX_SOURCES (500) period ' +
+      '`csv`: every column, ISO UTC times, money in USD. `pdf`: a printable report on the ' +
+      'plant clock, calendar and digits, money in USD; at most EXPORT_PDF_MAX_SOURCES (500) period ' +
       'revisions (422 EXPORT_TOO_LARGE).',
   })
   @IsIn(REQUESTABLE_FORMATS)
@@ -54,7 +54,7 @@ export class CreateExportDto {
 
   @ApiPropertyOptional({
     enum: PDF_CURRENCIES,
-    description: `PDF only: the reporting currency money is printed in (default ${DEFAULT_PDF_CURRENCY}). Ignored for CSV.`,
+    description: `PDF only: money is printed in USD only (owner decision 9), the only accepted value and the default (${DEFAULT_PDF_CURRENCY}). Ignored for CSV.`,
   })
   @IsOptional()
   @IsIn(PDF_CURRENCIES)

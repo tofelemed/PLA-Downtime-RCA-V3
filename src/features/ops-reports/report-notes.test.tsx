@@ -92,4 +92,24 @@ describe('Operating reports: notes behind an ⓘ, no captions, no Provisional ch
       lossWorld.valueTree = null;
     }
   });
+
+  it('Loss breakdowns, value with USD and not-valued lines: both tables, the second headed "Not valued" (P2 fix wave 1)', () => {
+    const line = (key: string, unit: string | null, amount: string | null) => ({ key, label: `${key} name`, unit, amount, share: null, cumulativeShare: null, lines: 1, status: amount === null ? 'unvalued' : 'valued', fxProvisional: false, reasons: amount === null ? ['not_valued'] : [] });
+    const total = (unit: string | null, amount: string | null) => ({ unit, amount, lines: 1, groups: 1, status: amount === null ? 'unvalued' : 'valued', fxProvisional: false, reasons: amount === null ? ['not_valued'] : [] });
+    lossWorld.money = true;
+    lossWorld.valueTree = { groupBy: 'reason', metric: 'margin', groups: [line('R1', 'USD', '900'), line('R2', null, null), line('R3', 'IRR', '5')], totals: [total('USD', '900'), total(null, null), total('IRR', '5')] };
+    try {
+      onReports(<LossBreakdownCards scope={SCOPE} groupBy="reason" title="Top 5 losses" testId="t" />);
+      expect(screen.getByTestId('t-value-table')).toHaveTextContent('R1 name');
+      const notValued = screen.getByTestId('t-value-table-not-valued');
+      expect(notValued).toHaveTextContent('R2 name');
+      expect(notValued).toHaveTextContent('Not valued (no valuation recorded)');
+      const card = screen.getByTestId('t-value');
+      expect(card).toHaveTextContent('Not valued');
+      expect(card).not.toHaveTextContent(/IRR|R3 name/);
+    } finally {
+      lossWorld.money = false;
+      lossWorld.valueTree = null;
+    }
+  });
 });

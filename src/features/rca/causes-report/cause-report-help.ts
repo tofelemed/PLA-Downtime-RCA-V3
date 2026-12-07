@@ -36,7 +36,7 @@ const CAUSE_TERMS: readonly HelpTerm[] = [
 ];
 const LOSS_TERM: HelpTerm = {
   term: 'Approved loss',
-  text: 'The approved loss of the events and loss lines linked to those investigations, the same figure as each investigation’s outcome; “No approved loss” when none is linked; “Not valued” when no approved price applies, never 0; “partly valued” and “provisional exchange rate” as on the outcome.',
+  text: 'The approved loss of the events and loss lines linked to those investigations, the same figure as each investigation’s outcome; “No approved loss” when none is linked; “Not valued” when no approved price applies, never 0; “partly valued” as on the outcome.',
 };
 
 const DRILL_TERM: HelpTerm = {

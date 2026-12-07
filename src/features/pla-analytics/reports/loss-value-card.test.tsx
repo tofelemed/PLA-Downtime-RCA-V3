@@ -87,14 +87,14 @@ describe('Loss value card (page 7 rulings 4–11, every host)', () => {
     expect(within(card()).queryByTestId('report-value-total')).toBeNull();
   });
 
-  it('rows and total carry the valuation flags', () => {
+  it('rows and total carry the valuation flags; a stored fxProvisional is never shown (USD only)', () => {
     respond({ groups: [group('u1', [usd('1500', { status: 'mixed' })]), group('u2', [usd('2000', { fxProvisional: true })])], total: group('total', [usd('3500', { status: 'mixed', fxProvisional: true })]) });
     onReports(<LossValueCard scope={SCOPE} />);
     expect(row('u1')).toHaveTextContent('partly valued');
-    expect(within(row('u2')).getByTestId('fx-provisional-mark')).toHaveTextContent('provisional rate');
+    expect(within(row('u2')).queryByTestId('fx-provisional-mark')).toBeNull();
     const total = within(card()).getByTestId('report-value-total');
     expect(total).toHaveTextContent('partly valued');
-    expect(within(total).getByTestId('fx-provisional-mark')).toHaveTextContent('provisional rate');
+    expect(total).not.toHaveTextContent(/provisional rate|exchange rate/);
   });
 
   it('Not valued is a warning status badge beside the title', () => {

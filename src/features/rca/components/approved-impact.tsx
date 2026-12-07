@@ -23,7 +23,7 @@ export interface ApprovedImpactProps {
  * Approved historical loss from the ledger (approved revisions only, in the value view the server names —
  * older packages: contribution margin): one row per loss kind and unit, then the value in the user's display
  * currency, the currency said once ("4,200.00 USD"; the server reports each reporting currency); a currency without a
- * full valuation says so, and a provisional exchange rate is named. The basis sentence is the server's (QA M3).
+ * full valuation says so. The basis sentence is the server's (QA M3).
  */
 export function ApprovedImpact({ impact, viewNote, basisInHelp = false }: ApprovedImpactProps) {
   const { number } = useNumberFormat();
@@ -65,11 +65,6 @@ function ApprovedImpactValues({ impact, viewNote }: ApprovedImpactProps) {
               </span>
             ) : (
               <Quantity value={row.amount} uom={row.currency} fractionDigits={USD_DIGITS} />
-            )}
-            {row.fxProvisional && (
-              <span className="ml-1 text-xs text-warning" data-testid="approved-impact-provisional">
-                (provisional exchange rate; revalued when the final rate is approved)
-              </span>
             )}
           </li>
         ))}

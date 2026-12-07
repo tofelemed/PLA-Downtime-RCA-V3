@@ -36,7 +36,7 @@ function ValueCell({ value }: { value: CurrencyValueView | undefined }) {
   return (
     <>
       <LocalizedNumber text={valueFigure(value)} />
-      <ValueFlags status={value.status} fxProvisional={value.fxProvisional} />
+      <ValueFlags status={value.status} />
     </>
   );
 }

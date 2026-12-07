@@ -73,7 +73,6 @@ function figureSection(metric: UnitValuationMetric, viewLabel: string): HelpSect
       { term: `Value (USD) · ${viewLabel}`, text: VIEW_MEANING[metric] },
       { term: 'Total', text: 'The total of the unit rows, with the number of units it covers, shown on every page of the table. Not shown when the table has a single row: that row is the total.' },
       { term: 'partly valued', text: 'Some loss lines of the row have no price. The amount covers the priced lines only.' },
-      { term: 'provisional rate', text: 'Converted with a provisional exchange rate authorised by finance. Revalued when the final rate is approved.' },
       { term: 'Not valued (reason)', text: 'No amount could be given; the reason names the missing input. Never shown as 0. The “Not valued” badge beside the title means nothing in this view is valued for these periods.' },
     ],
   };
