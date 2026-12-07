@@ -190,14 +190,14 @@ export async function createTestOrganization(
 }
 
 /**
- * Create test tenant
+ * Create test tenant (a SuperAdmin token: its plant-rule drafts are approved with it)
  */
 export async function createTestTenant(
   token: string,
   organizationId: string,
   name: string = `Test Tenant ${Date.now()}`
 ): Promise<NamedEntityRef> {
-  return apiRequest('/v2/tenants', {
+  const tenant = await apiRequest<NamedEntityRef>('/v2/tenants', {
     method: 'POST',
     token,
     headers: { 'Idempotency-Key': randomUUID() },
@@ -211,6 +211,46 @@ export async function createTestTenant(
       weekendDays: [4, 5],
     }),
   });
+  await approvePlantRuleDrafts(token, tenant.id);
+  return tenant;
+}
+
+/** The seven plant rules a new plant gets a draft of (6.3a, owner N4). */
+const PLANT_RULE_KINDS = ['month_close', 'reconciliation_sla', 'coverage_gate', 'reconciliation_tolerance', 'oee_policy', 'rca_policy', 'work_reminders'];
+/** The other policy drafts a new plant gets, listed and approved through their own module routes. */
+const MODULE_POLICY_ROUTES = ['/v2/loss-accounting/versions', '/v2/source-authority/versions'];
+
+interface DraftRow { id: string; state: string }
+
+async function proposedDrafts(token: string, tenantId: string, path: string): Promise<DraftRow[]> {
+  const page = await apiRequest<{ items: DraftRow[] }>(path, { token, headers: { 'X-Tenant-Id': tenantId } });
+  return page.items.filter((row) => row.state === 'proposed');
+}
+
+/**
+ * Signs off every pending plant-rule draft of a plant with a SuperAdmin token (owner N3 revised: a SuperAdmin
+ * may approve its own drafts). Since 6.3a a new plant's rules are drafts and every rule read answers 422
+ * POLICY_NOT_APPROVED until approved (N4), so each e2e world that creates a plant calls this after creating it.
+ * Idempotent: only drafts still proposed are approved.
+ */
+export async function approvePlantRuleDrafts(superAdminToken: string, tenantId: string): Promise<number> {
+  const lists = [
+    ...PLANT_RULE_KINDS.map((kind) => ({ list: `/v2/policy-versions?kind=${kind}&state=proposed&limit=100`, approve: '/v2/policy-versions' })),
+    ...MODULE_POLICY_ROUTES.map((route) => ({ list: `${route}?limit=100`, approve: route })),
+  ];
+  let approved = 0;
+  for (const { list, approve } of lists) {
+    for (const draft of await proposedDrafts(superAdminToken, tenantId, list)) {
+      await apiRequest(`${approve}/${draft.id}/approve`, {
+        method: 'POST',
+        token: superAdminToken,
+        headers: { 'X-Tenant-Id': tenantId, 'Idempotency-Key': randomUUID() },
+        body: JSON.stringify({}),
+      });
+      approved += 1;
+    }
+  }
+  return approved;
 }
 
 /**

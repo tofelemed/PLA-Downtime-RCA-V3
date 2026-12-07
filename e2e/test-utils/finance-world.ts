@@ -1,4 +1,4 @@
-import { authenticate } from './api-helpers';
+import { approvePlantRuleDrafts, authenticate } from './api-helpers';
 import { randomUUID } from 'node:crypto';
 import { call, command } from './downtime-world';
 import { grantPlantRole } from './finance-users';
@@ -42,6 +42,8 @@ async function createOnce(token: string, path: string, wanted: { name: string; c
 export async function ensureFinanceTenant(superAdmin: string): Promise<{ tenantId: string; organizationId: string; author: string }> {
   const organizationId = await createOnce(superAdmin, '/organizations', FINANCE_ORG);
   const tenantId = await createOnce(superAdmin, '/v2/tenants', FINANCE_TENANT, { organizationId, ...FINANCE_PLANT_SETTINGS });
+  // its plant rules are drafts until signed off (6.3a, N4); idempotent for a reused plant
+  await approvePlantRuleDrafts(superAdmin, tenantId);
   const registered = await call(superAdmin, 'POST', '/auth/register', { name: 'E2E finance author', ...FINANCE_AUTHOR, role: 'TenantAdmin', tenantId, organizationId });
   if (registered.status !== 201 && registered.status !== 409) throw new Error(`register author: ${registered.status} ${JSON.stringify(registered.body)}`);
   for (const role of ['finance_maintainer', 'finance_approver']) await grantPlantRole(superAdmin, tenantId, FINANCE_AUTHOR.email, role);

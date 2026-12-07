@@ -6,7 +6,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { apiRequest, authenticate, AuthTokens, NamedEntityRef } from './api-helpers';
+import { apiRequest, approvePlantRuleDrafts, authenticate, AuthTokens, NamedEntityRef } from './api-helpers';
 
 export interface TestFixture {
   tokens: AuthTokens;
@@ -51,6 +51,8 @@ export async function createTestFixture(): Promise<TestFixture> {
       weekendDays: [4, 5],
     }),
   });
+  // a new plant's rules are drafts until signed off (6.3a, N4); the SuperAdmin approves them (N3 revised)
+  await approvePlantRuleDrafts(tokens.accessToken, tenant.id);
 
   // Create unit
   const unit = await apiRequest<NamedEntityRef>('/units', {
