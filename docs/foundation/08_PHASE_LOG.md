@@ -1928,3 +1928,28 @@ Integration specs written in Part A and not yet run:
 | `mqtt-subscriber-burst` | FAIL 2 failed, 2 total | 27s | pass 2 passed, 2 total (20s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
 | `mqtt-subscriber-redelivery` | FAIL 3 failed, 3 total | 32s | pass 3 passed, 3 total (24s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
 | `mqtt-subscriber-recovery` | FAIL 3 failed, 3 total | 58s | pass 3 passed, 3 total (23s, dev broker proact-mqtt-1) | no broker in the first run; passes with the dev broker |
+
+## P1–P3 e2e (merged)
+
+Run on 7 Dec 2026 against the rebuilt dev stack (frontend :8070, API :4004, DB `proact`, HDPE-TRAIN only; broker proact-mqtt-1), branch `fix/foundation` from `e60de7cd`. Chunks of at most three spec files, `--workers=2`. Report: `.superpowers/sdd/2026-11-29-p0-p1-time-foundation/e2e-p1-p3-report.md`.
+
+### Scope
+
+From the ledgers ("e2e not run" in progress.md and task reports of P1, P2, P3, plus this log's 3.2 carry table and the P2 Step 5 list):
+
+- P1: e2e utils `test-utils/api-helpers.ts`, `finance-world.ts`, `test-fixtures.ts` (via their specs); `personas/masterdata-3-planning`, `support/engineer-world.ts` (1.9 list).
+- P2: `finance-valuation`, `personas/manager-4-finance-flags`, `personas/masterdata-4-finance-refusals`, `personas/reliability-rca-case`, `personas/hdpe-settings-operations` (with `support/codes-finance-ui.ts`, `test-utils/finance-users.ts`).
+- P3 item 23 (the five rewrites + `support/gateway-world.ts`): `mqtt-console`, `personas/integration-03-mqtt-wizard`, `personas/integration-04-mqtt-subscription`, `personas/integration-07-defect-burst-lifecycle`, `personas/hdpe-mqtt-workspace`.
+- P3 3.2 carry: `integration-console-ux06`, `hdpe-route-surface`, `downtime-mqtt-journey`, `personas/integration-01-access`, `-02-pi-ux06`, `-05-quarantine`, `-06-mappings-reports`, `personas/engineer-refusals`, `personas/manager-5-users-mqtt`.
+
+Grep-found (plant day / week / weekend / calendar / month close / backlog; currency / USD / valuation; mqtt / gateway / quarantine), not already listed: `a11y`, `marun-hdpe-tiers-readonly`, `pla-analytics-an02`, `plans-profiles-calendars-plan03`, `pla-declared-mode`, `rca-integration-rca01-03`, and in `personas/`: `engineer-planning`, `hdpe-accounting-operations`, `hdpe-locked-month-readonly`, `hdpe-month-close-workspace`, `manager-1-plans`, `manager-6-analytics`, `viewer-3-allowed-and-boundary`, `masterdata-5-hierarchy-mapping`, `operator-scope-and-roles`, `reliability-refusals`, `viewer-2-refusals`.
+
+Gateway prerequisites: `docker/mosquitto/acl` already gives `proact-sim` readwrite on `proact/#` (the running broker has the same file), so no broker change. `server/pro-act-backend/scripts/mqtt/publish-gateway.ts` exists. The gateway specs also need demo unit `unit100` in Demo Plant.
+
+### Results (7 Dec 2026)
+
+- Ran: `downtime-mqtt-journey`, `marun-hdpe-tiers-readonly`, `pla-declared-mode` (HDPE personas, `MARUN_E2E_PASSWORD`) — final 10/10, 4/4, 5/5 pass. Evidence chunks of the demo specs (`mqtt-console`, `personas/integration-03`, `finance-valuation`, `personas/manager-4`, `personas/hdpe-settings-operations`, `personas/integration-04`) all fail in setup at login (401).
+- Phase regressions: none. Spec fixes in `313e3dec`: the HDPE `feeds` connection reads "Parked: legacy profile switched off" (P3 3.2, intended); short date links and "Open stop on …" (pre-existing redesign); Capacity gap shows the declared-plant notice (pre-existing). `pla-declared-mode` failed once under two workers (page stuck loading plants) and passed alone: flake.
+- Environment / data gap: the dev DB holds only HDPE-TRAIN and its 14 `@hdpe-train.mpc` users. Every other spec in scope signs in as `manager@acme.com`, `test@example.com` or `*@demo.acme.com` and uses Demo Plant / `unit100`, none of which exist. This covers the five P3 gateway rewrites, all P2 finance specs and P1 `masterdata-3-planning`. No seeding was done (ask-first rule, Marun-only DB). The `hdpe-*-workspace` specs self-skip without the :4006 API.
+- Still open: run the gateway and P2 specs on a stack that has the Demo Org seed, or move them onto the HDPE personas.
+
