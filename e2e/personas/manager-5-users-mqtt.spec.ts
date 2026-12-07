@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
-import { CONSOLE_ADMIN, selectConnection } from './support/integration-world';
+import { CONSOLE_ADMIN, loadState, selectConnection } from './support/integration-world';
 import { api, itemsOf } from './support/manager-api';
 import { ADMINS, MANAGERS, PASSWORD, PREFIX, sessionOf, shortId, utcDate, type Session } from './support/manager-users';
 
@@ -18,7 +18,8 @@ import { ADMINS, MANAGERS, PASSWORD, PREFIX, sessionOf, shortId, utcDate, type S
  * Data: user `P-MGR-operator …` (`p-mgr-operator-….@demo.acme.com`) — kept; two audited job commands.
  * The SuperAdmin-grant check (J8c) runs last so that a failure there never blocks J9.
  */
-const MQTT_DEMO = 'Demo: MQTT events (simulator)';
+/** P3: the plant's gateway connection of integration-03 (the legacy demo events connection is parked and not seeded). */
+const mqttDemo = (): string => loadState().connectionName;
 let anna: Session;
 const suffix = shortId();
 const operator = { email: `p-mgr-operator-${suffix}@demo.acme.com`, password: PASSWORD, name: `${PREFIX}operator ${suffix}` };
@@ -31,7 +32,7 @@ async function openUsers(page: Page): Promise<void> {
 }
 
 /** The Name field; required fields add a screen-reader " (required)" to the label. */
-const nameField = (page: Page) => page.getByRole('textbox', { name: /^Name( \(required\))?$/ });
+const nameField = (page: Page) => page.getByRole('textbox', { name: /^Name( \(?required\)?)?$/ });
 /** Page 60: the legacy role of a new user is its "Sign-in type" (a select of the roles the server lets the caller grant). */
 const signInType = (page: Page) => page.getByRole('combobox', { name: /Sign-in type/ });
 
@@ -101,7 +102,7 @@ test.describe('Manager persona — users and the MQTT demo connection', () => {
     await page.goto('/connectivity');
     await expect(page.getByTestId('integration-console')).toBeVisible({ timeout: 60_000 });
     // the connections table is paged; the name opens the connection's own page
-    await selectConnection(page, MQTT_DEMO);
+    await selectConnection(page, mqttDemo());
     await expect(page.getByTestId('connection-detail')).toHaveAttribute('data-source-type', 'mqtt');
     const connectionId = (await page.getByTestId('connection-detail').getAttribute('data-connection-id')) ?? '';
     expect(connectionId).not.toBe('');
