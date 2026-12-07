@@ -1,6 +1,6 @@
 /**
- * The demo plant's equipment, codes and measurement points: the unit the demo feed is about, the reason / impact /
- * OEE codes its stops name and the two measurement points bound as signals. The feed itself speaks contract 1.0
+ * The demo plant's equipment, codes and measurement points: the unit the demo feed is about, the reason / impact
+ * codes its stops name and the two measurement points bound as signals. The feed itself speaks contract 1.0
  * through one gateway-profile connection (`demo-gateway-plan.ts`); legacy intake is off since P3.
  */
 import { Equipment, SIM_CODE_VALUES } from '../mqtt/sim-messages';
@@ -30,14 +30,12 @@ export interface CodePlan {
 export const SIM_CODES: {
   reason: CodePlan[];
   impact: CodePlan;
-  oee: CodePlan;
 } = {
   reason: [
     { code: SIM_CODE_VALUES.reasons[0], name: 'Mechanical' },
     { code: SIM_CODE_VALUES.reasons[1], name: 'Electrical' },
   ],
   impact: { code: SIM_CODE_VALUES.impact, name: 'Equipment Failure' },
-  oee: { code: SIM_CODE_VALUES.oee, name: 'Unplanned Downtime' },
 };
 
 export interface SignalPlan {

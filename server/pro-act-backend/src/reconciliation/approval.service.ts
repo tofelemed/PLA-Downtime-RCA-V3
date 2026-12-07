@@ -329,11 +329,5 @@ async function assertDeclaredApprovable(
   if (declaredFiguresMissing(state.reconciliation, state.slices.length)) {
     throw workflowIssues([NO_DECLARED_FIGURES]);
   }
-  const { period } = state;
-  await assertDeclaredConfirmed(manager, {
-    tenantId: period.tenantId,
-    unitId: period.unitId,
-    from: period.utcStart,
-    to: period.utcEnd,
-  });
+  await assertDeclaredConfirmed(manager, state.period);
 }

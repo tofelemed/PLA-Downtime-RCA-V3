@@ -1,7 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { MigrationInterface, QueryRunner } from 'typeorm';
-import { CODE_LIBRARIES } from '../code-library/code-library-kind';
 import { DropUnreadPolicyConfig1795300100000 } from './migrations/1795300100000-DropUnreadPolicyConfig';
 import { DropLossCategoryAndFailureGroups1795300200000 } from './migrations/1795300200000-DropLossCategoryAndFailureGroups';
 import { CostCodeCostColumns1795300500000 } from './migrations/1795300500000-CostCodeCostColumns';
@@ -56,13 +55,13 @@ describe('P6 migrations follow the db/ release recipe', () => {
     },
   );
 
-  it('DropLossCategoryAndFailureGroups rebuilds code_library_kind with the libraries the code knows, in order', async () => {
+  it('DropLossCategoryAndFailureGroups rebuilds code_library_kind with the libraries known at its timestamp, in order (oee is dropped later by DropOeeCodesAndCadence)', async () => {
     const statements = await statementsOf(MIGRATIONS[1][1]);
     const created = statements
       .map((s) => s.sql)
       .filter((sql) => sql.startsWith('CREATE TYPE "code_library_kind"'));
     expect(created).toEqual([
-      `CREATE TYPE "code_library_kind" AS ENUM(${CODE_LIBRARIES.map((l) => `'${l}'`).join(', ')})`,
+      `CREATE TYPE "code_library_kind" AS ENUM('reason', 'impact', 'oee')`,
       `CREATE TYPE "code_library_kind" AS ENUM('reason', 'impact', 'oee', 'failure', 'loss_category')`,
     ]);
   });

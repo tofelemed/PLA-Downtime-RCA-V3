@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { useReconciliationTrend } from '@/api/v2/queries/pla-analytics';
 import type { ReconciliationTrendBucketView } from '@/api/v2/types/pla-analytics';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
+import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -71,11 +71,12 @@ function usePlanFigures(scope: AnalyticsScope) {
 export function ProductionPlanSection({ scope, node }: { scope: AnalyticsScope; node: DashboardNode }) {
   const { canViewOperations } = useCapabilities();
   const pref = useCalendarPreference();
-  const mode = useLossAccountingMode(node.unitId);
+  // F10 / 4.10b: a unit's own mode, else whether any unit of the plant is declared (never a plant-wide mode read)
+  const mode = useScopeDeclared(node.unitId ? [node.unitId] : []);
   const { query, uoms, uom, setPicked, total, timezone } = usePlanFigures(scope);
   const quantity = (value: string | null) => formatQuantity(value, total?.uom, QUANTITY_DIGITS, pref.digits);
   const basis = query.data ? dashboardBasis(scope, query.data.asOf, { timeZone: timezone, ...pref }) : null;
-  const help = productionHelp({ total, quantity, basis, declared: mode.isDeclared });
+  const help = productionHelp({ total, quantity, basis, declared: mode.declared });
   const actions = (
     <>
       {uom && <UomPicker uoms={uoms} value={uom} onChange={setPicked} />}

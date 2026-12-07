@@ -45,10 +45,10 @@ afterEach(() => {
 });
 
 describe('page 62: Plant settings', () => {
-  it('Loss accounting first, then the seven plant rules (P6), display, week and plant, each with one help button; the display help holds the old ⓘ text', async () => {
+  it('Loss accounting first, then the PLA cadence (4.10b), the seven plant rules (P6), display, week and plant, each with one help button; the display help holds the old ⓘ text', async () => {
     show('SuperAdmin');
     const rules = ['Month close', 'Reconciliation deadlines', 'Coverage gate', 'Tolerance and coding gates', 'OEE rules', 'RCA triggers', 'Work reminders'];
-    const order = ['Loss accounting', ...rules, 'Date and number display', 'Reporting week', 'Plant'];
+    const order = ['Loss accounting', 'PLA cadence', ...rules, 'Date and number display', 'Reporting week', 'Plant'];
     for (const title of order) {
       expect(within(await card(title)).getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
     }
@@ -112,11 +112,12 @@ describe('page 62: Plant settings', () => {
     show('SuperAdmin');
     const loss = await card('Loss accounting');
     const facts = await within(loss).findByTestId('loss-in-force');
-    for (const text of ['Daily accounting', 'Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
+    for (const text of ['Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
     // UI review 62.4: the version is a row of the same list
     expect(valueOf(facts, 'Version')).toHaveTextContent('2 · in force since 27 Oct 00:00');
-    await waitFor(() => expect(facts).toHaveTextContent('HDPE Extruder 1'));
     await waitFor(() => expect(facts).toHaveTextContent('HDPE grade A'));
+    // P4 4.2b: no accounting period or unit; each unit's PLA cadence decides
+    for (const text of ['Accounting period', 'Accounting unit', 'HDPE Extruder 1']) expect(facts).not.toHaveTextContent(text);
     // UI review 62.8 (owner D28): every setting the approver signs off is a row, the tolerance and the cross-check included
     expect(valueOf(facts, 'Identity tolerance (t)')).toHaveTextContent('0.50');
     expect(valueOf(facts, 'Stops cross-check')).toHaveTextContent('On');

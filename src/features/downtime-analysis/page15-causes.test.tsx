@@ -14,7 +14,7 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
 vi.mock('@/features/event-hub/event-hub-frame', () => ({ EventHubFrame: ({ children }: { children: ReactNode }) => children }));
-vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: accounting.declared, isDay: false, isLoading: accounting.loading }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: accounting.declared, anyDeclared: accounting.declared, isDay: false, isLoading: accounting.loading }) }));
 vi.mock('@/features/event-hub/use-event-hub-env', async () => {
   const { CODES } = await import('./page15-test-fixtures');
   const nameOf = (id: string | null) => CODES.find((code) => code.id === id);

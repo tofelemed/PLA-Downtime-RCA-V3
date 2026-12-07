@@ -24,7 +24,7 @@ vi.mock('@/api/v2/queries/reports', () => ({
     isSuccess: true,
   }),
 }));
-vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: false, isDay: false, isLoading: false }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: false, anyDeclared: false, isDay: false, isLoading: false }) }));
 
 const { nameRepeats, sameName } = await import('./model/name-repeats');
 const { UnitLabel } = await import('./components/unit-label');

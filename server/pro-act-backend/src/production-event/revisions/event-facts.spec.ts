@@ -117,4 +117,18 @@ describe('event facts (plan 1.2)', () => {
       }
     });
   });
+
+  it('coding stores reason and impact, no OEE code; an old revision whose JSON holds oeeCodeId still reads (6.4d)', () => {
+    const stored = {
+      reasonCodeId: 'r-1',
+      impactCodeId: 'i-1',
+      oeeCodeId: 'o-legacy',
+    };
+    expect(CODING_FIELDS).not.toContain('oeeCodeId');
+    const facts = normalizeFacts(stored, CODING_FIELDS);
+    expect(facts).toEqual(
+      expect.objectContaining({ reasonCodeId: 'r-1', impactCodeId: 'i-1' }),
+    );
+    expect(facts).not.toHaveProperty('oeeCodeId');
+  });
 });

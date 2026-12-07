@@ -6,7 +6,6 @@ import type { RuleKind, RuleOperator, RuleState } from '@/api/v2/types/rules';
 export const CODE_LIBRARY_LABELS: Readonly<Record<CodeLibraryPath, string>> = {
   'reason-codes': 'Reason codes',
   'impact-codes': 'Cost codes',
-  'oee-codes': 'OEE codes',
 };
 
 export const CODE_MAPPING_RULE_KIND_LABELS: Readonly<Record<CodeMappingRuleKind, string>> = {

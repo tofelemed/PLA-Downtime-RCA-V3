@@ -18,7 +18,6 @@ export interface SignalForm {
   rolloverModulus: string;
   expectedMin: string;
   expectedMax: string;
-  cadenceSeconds: string;
   acceptUncertain: boolean;
   isAuthority: boolean;
   effectiveFrom: string | null;
@@ -41,7 +40,6 @@ export function emptySignalForm(): SignalForm {
     rolloverModulus: '',
     expectedMin: '',
     expectedMax: '',
-    cadenceSeconds: '',
     acceptUncertain: false,
     isAuthority: false,
     effectiveFrom: null,
@@ -54,7 +52,6 @@ const isInt = (value: string, min: number, max: number) => /^\d+$/.test(value) &
 function numberErrors(form: SignalForm): SignalFormErrors {
   const errors: SignalFormErrors = {};
   if (!isInt(form.maxGapSeconds, 1, 604_800)) errors.maxGapSeconds = 'Enter whole seconds from 1 to 604800.';
-  if (form.cadenceSeconds && !isInt(form.cadenceSeconds, 1, 86_400)) errors.cadenceSeconds = 'Enter whole seconds from 1 to 86400.';
   for (const field of ['rolloverModulus', 'expectedMin', 'expectedMax'] as const) {
     if (form[field] && !DECIMAL.test(form[field])) errors[field] = 'Enter a number (up to 8 decimals).';
   }
@@ -89,7 +86,6 @@ export function signalBody(form: SignalForm, connectionId: string): SignalCreate
     rolloverModulus: form.semanticType === 'counter' ? optional(form.rolloverModulus) : undefined,
     expectedMin: optional(form.expectedMin),
     expectedMax: optional(form.expectedMax),
-    cadenceSeconds: form.cadenceSeconds ? Number(form.cadenceSeconds) : undefined,
     qualityPolicy: { acceptUncertain: form.acceptUncertain },
     isAuthority: form.isAuthority,
     effectiveFrom: form.effectiveFrom ?? undefined,

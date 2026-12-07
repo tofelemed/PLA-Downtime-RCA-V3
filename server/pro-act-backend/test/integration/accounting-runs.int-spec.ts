@@ -271,13 +271,13 @@ describe('loss accounting calculation runs (plan 2.5)', () => {
       .expect(404);
   });
 
-  it('an excluded period is schedule exclusion only; missing actuals leave the residual null', async () => {
+  it('a shift with a 1 h planned shutdown is one period whose excluded hour is schedule exclusion (P4 4.4, T03); missing actuals leave the residual null', async () => {
     await env.materialize([env.world.unitA3], DAY3, DAY3_A_END);
     const excluded = await env.periodId(env.world.unitA3, DAY3);
     await env.recompute(excluded);
     const capacity = env.totals(await env.accounting(excluded), 'capacity');
     expect(capacity).toMatchObject({
-      capacity: '100',
+      capacity: '800',
       exclusion: '100',
       availability: '0',
       residual: null,

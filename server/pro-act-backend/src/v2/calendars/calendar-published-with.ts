@@ -1,4 +1,8 @@
-import { DAILY_CALENDAR_MARKER } from '../loss-accounting/loss-accounting-switch';
+/**
+ * The `republish_reason` the deleted daily-calendar switch wrote on the calendar versions a day-grain loss accounting
+ * approval published (P4 4.8, A27). Stored versions keep it, so it is still read: a code, never a person's reason.
+ */
+export const LEGACY_DAILY_CALENDAR_REASON = 'loss_accounting daily calendar';
 
 /** What decides how a stored calendar version was published. */
 export interface PublishedCalendarRef {
@@ -20,7 +24,8 @@ export interface ApprovedPolicyRef {
 export const isDailyCalendar = (
   row: Pick<PublishedCalendarRef, 'republishReason' | 'publishedAt'>,
 ): boolean =>
-  row.republishReason === DAILY_CALENDAR_MARKER && row.publishedAt !== null;
+  row.republishReason === LEGACY_DAILY_CALENDAR_REASON &&
+  row.publishedAt !== null;
 
 /**
  * The reason a person gave when publishing the version again (owner D27, UI review 52.2); null when none was given.
@@ -30,7 +35,7 @@ export function publishedAgainReason(
   republishReason: string | null,
 ): string | null {
   const reason = republishReason?.trim() ?? '';
-  if (!reason || republishReason === DAILY_CALENDAR_MARKER) return null;
+  if (!reason || republishReason === LEGACY_DAILY_CALENDAR_REASON) return null;
   return reason;
 }
 

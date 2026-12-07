@@ -96,8 +96,8 @@ export async function loadCodingGate(
     const losses = await lossEventCodingCounts(manager, {
       tenantId: period.tenantId,
       unitId: period.unitId,
-      from: period.utcStart,
-      to: period.utcEnd,
+      localDate: period.localDate,
+      period,
     });
     return declaredCodingGate(losses, submitGateOf(state.tolerance.body));
   }

@@ -166,11 +166,11 @@ describe('page 50 · Code libraries', () => {
     setWidth(true);
     stubV2Fetch(() => undefined);
     actAs('production_accountant');
-    const reader = show('/master-data/codes-rules?library=oee-codes');
+    const reader = show('/master-data/codes-rules?library=reason-codes');
     expect(await screen.findByText('No codes in this library yet.')).toBeInTheDocument();
     reader.unmount();
-    stubV2Fetch((call) => (call.url.pathname.endsWith('/oee-codes') ? jsonResponse(500, errorBody('INTERNAL', 'Boom')) : undefined));
-    show('/master-data/codes-rules?library=oee-codes');
+    stubV2Fetch((call) => (call.url.pathname.endsWith('/reason-codes') ? jsonResponse(500, errorBody('INTERNAL', 'Boom')) : undefined));
+    show('/master-data/codes-rules?library=reason-codes');
     expect(await screen.findByRole('button', { name: /Retry/ })).toBeInTheDocument();
     expect(screen.queryByText('No codes in this library yet.')).toBeNull();
   });

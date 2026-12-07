@@ -53,7 +53,7 @@ interface LossLineRow {
 /** A run line (`loss_lines.id`). */
 const RUN_LINE_SQL = `SELECT p."unit_id", l."period_id", l."run_id", l."kind"::text AS "kind", l."quantity"::text AS "quantity", l."uom",
         l."cause_event_id", l."segment_start", l."segment_end", 'run' AS "source"
-   FROM "loss_lines" l JOIN "production_periods" p ON p."id" = l."period_id" AND p."tenant_id" = l."tenant_id"
+   FROM "loss_lines" l JOIN "current_production_periods" p ON p."id" = l."period_id" AND p."tenant_id" = l."tenant_id"
   WHERE l."id" = $1 AND l."tenant_id" = $2`;
 
 /**
@@ -65,7 +65,7 @@ const MANUAL_LINE_SQL = `SELECT p."unit_id", a."period_id", ar."current_run_id" 
         p."utc_end" AS "segment_end", 'manual' AS "source"
    FROM "approved_loss_lines" a
    JOIN "accounting_revisions" ar ON ar."id" = a."revision_id" AND ar."tenant_id" = a."tenant_id"
-   JOIN "production_periods" p ON p."id" = a."period_id" AND p."tenant_id" = a."tenant_id"
+   JOIN "current_production_periods" p ON p."id" = a."period_id" AND p."tenant_id" = a."tenant_id"
   WHERE a."source_id" = $1 AND a."tenant_id" = $2 AND a."source" = 'line' AND ar."lifecycle" = 'approved'
   ORDER BY ar."revision" DESC LIMIT 1`;
 

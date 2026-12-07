@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { DowntimePageProps } from './page-types';
 
 const mode = vi.hoisted(() => ({ isDeclared: false }));
-vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: mode.isDeclared, isDay: false, isLoading: false }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: mode.isDeclared, anyDeclared: mode.isDeclared, isDay: false, isLoading: false }) }));
 vi.mock('../components/lost-production-pareto', () => ({ LostProductionPareto: () => <div data-testid="lost-production" /> }));
 vi.mock('../components/reason-pareto', () => ({ ReasonPareto: () => <div data-testid="reason-pareto" /> }));
 vi.mock('../components/bad-actors', () => ({ BadActors: () => <div data-testid="bad-actors" /> }));

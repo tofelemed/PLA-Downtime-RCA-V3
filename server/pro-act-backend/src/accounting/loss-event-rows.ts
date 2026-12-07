@@ -39,6 +39,9 @@ export interface EventRow {
   declared_figures: unknown;
   investigation_pending: boolean;
   created_at: Date;
+  /** I10: operational date and shift of the event (`trg_production_events_day`) */
+  production_date: string | null;
+  shift_name: string | null;
   row_version: number;
   revision_id: string | null;
   revision: number | null;
@@ -51,6 +54,7 @@ const EVENT_SELECT = `SELECT e."id", e."unit_id", e."occurrence_id", e."physical
        e."from_product_id", e."to_product_id", e."catalyst_family", e."operating_mode", e."stream_code", e."recovery_of_event_id",
        e."failure_severity", e."disposition_class", a."asset_type", rc."code" AS "reason_code",
        e."declared_figures", e."investigation_pending", e."created_at",
+       to_char(e."production_date", 'YYYY-MM-DD') AS "production_date", e."shift_name",
        r."id" AS "revision_id", r."revision"
   FROM "production_events" e
   LEFT JOIN "assets" a ON a."id" = e."asset_id"
@@ -65,15 +69,14 @@ export const EVENTS_SQL = `${EVENT_SELECT}
  ORDER BY e."start_time", e."id"`;
 
 /**
- * Declared mode: the unit's production loss events overlapping ($3, $4), live and not retracted. The
- * `declared_figures IS NOT NULL AND retracted_at IS NULL` predicate matches the partial index
- * `IDX_production_events_declared` (tenant, unit, start_time).
+ * Declared mode (I10): the unit's production loss events of the operational date $3, live and not retracted — the
+ * engine matches them to the period by date and shift (`declaredMatch`). Uses IDX_production_events_declared_day
+ * (tenant, unit, production_date) WHERE declared_figures IS NOT NULL AND retracted_at IS NULL.
  */
 export const DECLARED_EVENTS_SQL = `${EVENT_SELECT}
- WHERE e."tenant_id" = $1 AND e."unit_id" = $2
+ WHERE e."tenant_id" = $1 AND e."unit_id" = $2 AND e."production_date" = $3::date
    AND e."declared_figures" IS NOT NULL AND e."retracted_at" IS NULL
    AND e."physical_type" = 'production_loss' AND e."physical_state" IN ('open', 'closed')
-   AND e."start_time" < $4 AND (e."end_time" IS NULL OR e."end_time" > $3)
  ORDER BY e."start_time", e."id"`;
 
 /** Loss event rows of both queries in one order (start, id), as the engine and the fingerprint read them. */
@@ -148,6 +151,8 @@ export function toEvent(
           declaredFigures: parseDeclaredFigures(row.declared_figures),
           investigationPending: row.investigation_pending,
           createdAt: new Date(row.created_at),
+          productionDate: row.production_date,
+          shiftName: row.shift_name,
         }
       : {}),
   };

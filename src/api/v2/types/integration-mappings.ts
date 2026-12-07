@@ -144,7 +144,6 @@ export interface SignalView {
   interpolation: string;
   maxGapSeconds: number;
   resetPolicy: string;
-  cadenceSeconds: number | null;
   isAuthority: boolean;
   effectiveFrom: string;
   effectiveTo: string | null;

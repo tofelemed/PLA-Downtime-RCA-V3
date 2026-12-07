@@ -20,16 +20,14 @@ export const PLANT = {
 };
 
 export const DECLARED: LossAccountingPolicyView = {
-  grain: 'day',
   lossBasis: 'declared',
   targetSource: 'declared',
-  accountingUnitId: UNIT_ID,
   accountingProductId: PRODUCT_ID,
   stopsCrossCheck: true,
   identityTolerance: 0.5,
 };
 
-export const IN_FORCE: LossAccountingInForceView = { policyId: 'v2', version: 2, unitId: null, effectiveFrom: `${THIS_YEAR}-10-26T20:30:00.000Z`, notes: null, policy: DECLARED };
+export const IN_FORCE: LossAccountingInForceView = { policyId: 'v2', version: 2, unitId: null, effectiveFrom: `${THIS_YEAR}-10-26T20:30:00.000Z`, notes: null, policy: DECLARED, unit: null, anyDeclared: true };
 
 export const version = (patch: Partial<LossAccountingVersionView>): LossAccountingVersionView => ({
   id: 'v2',
@@ -59,7 +57,7 @@ export const PROPOSED = version({ id: 'v3', version: 3, state: 'proposed', inFor
 export const VERSIONS = [
   PROPOSED,
   version({}),
-  version({ id: 'v1', version: 1, inForce: false, effectiveFrom: `${THIS_YEAR}-10-17T20:30:00.000Z`, basedOnId: null, createdBy: 'admin', policy: { ...DECLARED, grain: 'shift', lossBasis: 'computed', targetSource: 'plan' } }),
+  version({ id: 'v1', version: 1, inForce: false, effectiveFrom: `${THIS_YEAR}-10-17T20:30:00.000Z`, basedOnId: null, createdBy: 'admin', policy: { ...DECLARED, lossBasis: 'computed', targetSource: 'plan' } }),
 ];
 
 export const ATTRIBUTE = {

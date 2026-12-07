@@ -111,6 +111,10 @@ export interface ProductionEventV2View {
   codingNote: string | null;
   startTime: string;
   endTime: string | null;
+  /** I10: production date (YYYY-MM-DD) of the event: a declared loss by its window, a stop by its start; null = not dated */
+  productionDate: string | null;
+  /** I10: the shift of a declared loss whose window is exactly one shift; null for day losses and every other event */
+  shiftName: string | null;
   /** still running: no end and not superseded or retracted (a split parent without an end is false) */
   isOpen: boolean;
   /** closed events: `end - start`; null while open */
@@ -231,6 +235,8 @@ export function toProductionEventV2View(
     codingNote: event.codingNote ?? null,
     startTime: interval.start.toISOString(),
     endTime: interval.end?.toISOString() ?? null,
+    productionDate: event.productionDate ?? null,
+    shiftName: event.shiftName ?? null,
     isOpen: isOpenEvent(interval.end, event.physicalState),
     durationSeconds: interval.end ? durationSeconds(interval) : null,
     elapsedSeconds: durationSeconds(interval, asOf) ?? 0,

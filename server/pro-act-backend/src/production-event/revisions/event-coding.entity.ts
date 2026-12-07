@@ -35,7 +35,6 @@ import { EventFacts } from './event-facts';
 @Unique('UQ_event_coding_event_revision', ['eventId', 'revision'])
 @Index('IDX_event_coding_tenant_event', ['tenantId', 'eventId'])
 @Index('IDX_event_coding_reason_code_version_id', ['reasonCodeVersionId'])
-@Index('IDX_event_coding_oee_code_version_id', ['oeeCodeVersionId'])
 @Index('IDX_event_coding_impact_code_version_id', ['impactCodeVersionId'])
 export class EventCoding extends TenantScopedEntity {
   @Column({ name: 'event_id', type: 'uuid' })
@@ -58,9 +57,6 @@ export class EventCoding extends TenantScopedEntity {
   @Column({ name: 'impact_code_id', type: 'uuid', nullable: true })
   impactCodeId: string | null;
 
-  @Column({ name: 'oee_code_id', type: 'uuid', nullable: true })
-  oeeCodeId: string | null;
-
   /** `code_versions` rows of the codes above at coding time (plan 1.3) */
   @Column({ name: 'reason_code_version_id', type: 'uuid', nullable: true })
   reasonCodeVersionId: string | null;
@@ -75,13 +71,6 @@ export class EventCoding extends TenantScopedEntity {
   @ManyToOne(() => CodeVersion, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'impact_code_version_id' })
   impactCodeVersion?: CodeVersion;
-
-  @Column({ name: 'oee_code_version_id', type: 'uuid', nullable: true })
-  oeeCodeVersionId: string | null;
-
-  @ManyToOne(() => CodeVersion, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'oee_code_version_id' })
-  oeeCodeVersion?: CodeVersion;
 
   @Column({
     name: 'schedule_class',

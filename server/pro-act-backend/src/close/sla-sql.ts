@@ -50,12 +50,12 @@ export function slaPeriodsCte(
               ELSE r."lifecycle"::text END AS "workflow",
          d."day_end", coalesce(rj."rejections", 0) AS "rejections", rj."last_rejected_at",
          coalesce(hd."held_s", 0) AS "held_s", coalesce(hd."on_hold", false) AS "on_hold"
-    FROM "production_periods" p
+    FROM "current_production_periods" p
     LEFT JOIN LATERAL (SELECT ar."id", ar."revision", ar."lifecycle", ar."is_stale", ar."current_run_id", ar."submitted_by"
                          FROM "accounting_revisions" ar
                         WHERE ar."period_id" = p."id" AND ar."lifecycle" <> 'cancelled'
                         ORDER BY ar."revision" DESC LIMIT 1) r ON true
-    LEFT JOIN LATERAL (SELECT max(q."utc_end") AS "day_end" FROM "production_periods" q
+    LEFT JOIN LATERAL (SELECT max(q."utc_end") AS "day_end" FROM "current_production_periods" q
                         WHERE q."tenant_id" = p."tenant_id" AND q."unit_id" = p."unit_id"
                           AND q."local_date" = p."local_date") d ON true
     LEFT JOIN LATERAL (SELECT count(*)::int AS "rejections", max(a."created_at") AS "last_rejected_at"

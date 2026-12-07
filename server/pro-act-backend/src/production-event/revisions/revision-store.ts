@@ -142,10 +142,8 @@ export async function appendCoding(
       reasonCodeId: event.reasonCodeId ?? null,
       reasonWeights: event.reasonWeights ?? null,
       impactCodeId: event.impactCodeId ?? null,
-      oeeCodeId: event.oeeCodeId ?? null,
       reasonCodeVersionId: versions.reason ?? null,
       impactCodeVersionId: versions.impact ?? null,
-      oeeCodeVersionId: versions.oee ?? null,
       scheduleClass: event.scheduleClass,
       oeeComponent: event.oeeComponent,
       impactMode: event.impactMode,
@@ -163,19 +161,18 @@ export async function appendCoding(
   );
 }
 
-/** Latest `code_versions` id per library of the event's reason, impact and OEE codes. */
+/** Latest `code_versions` id per library of the event's reason and impact codes. */
 async function currentCodeVersions(
   manager: EntityManager,
   event: ProductionEvent,
-): Promise<Partial<Record<'reason' | 'impact' | 'oee', string>>> {
-  const ids = [event.reasonCodeId, event.impactCodeId, event.oeeCodeId];
+): Promise<Partial<Record<'reason' | 'impact', string>>> {
+  const ids = [event.reasonCodeId, event.impactCodeId];
   if (ids.every((id) => !id)) return {};
-  const rows: Array<{ library: 'reason' | 'impact' | 'oee'; id: string }> =
+  const rows: Array<{ library: 'reason' | 'impact'; id: string }> =
     await manager.query(
       `SELECT DISTINCT ON (library) library, id FROM code_versions
         WHERE (library = 'reason' AND code_id = $1)
            OR (library = 'impact' AND code_id = $2)
-           OR (library = 'oee' AND code_id = $3)
         ORDER BY library, version DESC`,
       ids.map((id) => id ?? null),
     );

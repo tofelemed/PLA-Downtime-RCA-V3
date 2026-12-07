@@ -11,7 +11,10 @@ import {
   NormalizationInput,
   NormalizationResult,
 } from '../../../../normalization/normalization-handler';
-import { GatewayCodeResolver } from '../codes/gateway-code-resolver.service';
+import {
+  GatewayCodeResolver,
+  GatewayCodeScope,
+} from '../codes/gateway-code-resolver.service';
 import { PlaDeclaredMessage } from '../message-types/pla-declared';
 import {
   gatewayEventColumns,
@@ -27,6 +30,14 @@ import { plaDeclaredFigures, plaSourceFacts } from './pla-figures';
 
 const DESCRIPTION = 'Production loss declared by the plant (gateway)';
 
+/** Outcomes after which the stored row is the message's event, so its production day is written (again). */
+const DAY_OUTCOMES: ReadonlySet<string> = new Set([
+  'created',
+  'updated',
+  'unchanged',
+  'duplicate',
+]);
+
 /**
  * Normaliser of `pla_declared` (06 §3.1): one declared production loss event per unit and window (`pla:<event_id>`
  * of its connection) whose quantity is the shortfall (0 for overproduction, P3-7) and whose `declaredFigures` keep
@@ -35,7 +46,8 @@ const DESCRIPTION = 'Production loss declared by the plant (gateway)';
  * an unknown product is `unknown_product`, figures in another unit than the unit's production profile are
  * `uom_mismatch` (stored unconverted). A higher revision replaces the figures as a source revision and re-codes only
  * coding the source itself set (owner decision N1); `CANCELLED` retracts the event. Date, canonical shift name,
- * cadence, product and the split are kept as source facts (Phase 4 reads them).
+ * cadence, product and the split are kept as source facts (Phase 4 reads them). The message's production date and
+ * canonical shift go on the row after every write that leaves it the message's event, a duplicate included (4.1).
  */
 @Injectable()
 export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
@@ -56,22 +68,62 @@ export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
     return isGatewayEnvelope(envelope, 'pla_declared');
   }
 
-  handle(input: NormalizationInput): Promise<NormalizationResult> {
+  async handle(input: NormalizationInput): Promise<NormalizationResult> {
     const { envelope } = input;
     const message = gatewayMessageOf<PlaDeclaredMessage>(
       envelope,
       'pla_declared',
     );
-    return writeGatewayEvent(
+    const built: { shiftName?: string | null } = {};
+    const result = await writeGatewayEvent(
       { events: this.events, codes: this.codes },
       {
         envelope,
         unitCode: message.unitCode,
         revision: message.eventRevision,
         cancelled: message.status === 'CANCELLED',
-        build: (target) => this.plaEventOf(envelope, message, target),
+        build: async (target) => {
+          built.shiftName = await this.canonicalShift(target.scope, message);
+          return this.plaEventOf(envelope, message, target, built.shiftName);
+        },
       },
     );
+    if (
+      result.status !== 'applied' ||
+      !result.canonicalEventId ||
+      !DAY_OUTCOMES.has(result.outcome) ||
+      message.status === 'CANCELLED'
+    ) {
+      return result;
+    }
+    const shiftName =
+      built.shiftName !== undefined
+        ? built.shiftName
+        : await this.duplicateShift(envelope, message);
+    await this.events.setDeclaredDay(result.canonicalEventId, {
+      productionDate: message.productionDate,
+      shiftName,
+    });
+    await this.events.reviewDeclaredDay(result.canonicalEventId);
+    return result;
+  }
+
+  /** The canonical shift name after the connection's alias; none for a day loss. */
+  private async canonicalShift(
+    scope: GatewayCodeScope,
+    message: PlaDeclaredMessage,
+  ): Promise<string | null> {
+    if (message.cadence === 'day' || !message.shiftName) return null;
+    return this.codes.shift(scope, message.shiftName);
+  }
+
+  /** A duplicate never builds the event: its shift is resolved again (the scope only when there is a shift). */
+  private async duplicateShift(
+    envelope: CanonicalEnvelope,
+    message: PlaDeclaredMessage,
+  ): Promise<string | null> {
+    if (message.cadence === 'day' || !message.shiftName) return null;
+    return this.canonicalShift(await this.codes.scopeOf(envelope), message);
   }
 
   /** The declared production loss of the message on its unit, with its coding, source facts and open rows. */
@@ -79,6 +131,7 @@ export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
     envelope: CanonicalEnvelope,
     message: PlaDeclaredMessage,
     target: GatewayEventTarget,
+    shiftName: string | null,
   ): Promise<GatewayEventWrite> {
     const { scope } = target;
     const figures = plaDeclaredFigures(message);
@@ -91,9 +144,6 @@ export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
       ...coding.quarantines,
       ...(await this.uomQuarantines(message, target, productId)),
     ];
-    const shiftName = message.shiftName
-      ? await this.codes.shift(scope, message.shiftName)
-      : null;
     return {
       dto: {
         ...gatewayEventColumns(envelope, target.unitId),

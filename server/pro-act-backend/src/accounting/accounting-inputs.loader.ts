@@ -10,7 +10,11 @@ import {
   StreamRun,
   TransitionStandard,
 } from '../domain/accounting/accounting.types';
-import { ReasonComponents } from '../domain/accounting/declared.types';
+import {
+  DeclaredPeriodInput,
+  ReasonComponents,
+} from '../domain/accounting/declared.types';
+import { periodsOfDate } from '../periods/date-periods';
 import { loadFlowInputs } from '../plant-model/flow-inputs.loader';
 import { loadStreamRuns } from '../plant-model/stream-inputs.loader';
 import { RateTimebase } from '../domain/actuals/actuals.types';
@@ -56,6 +60,8 @@ export interface AccountingInputs {
   fingerprint: InputFingerprint;
   /** declared mode: default OEE component of every reason the events name */
   reasonComponents: ReasonComponents;
+  /** declared mode (I10): the period's date, shift and grain and the windows of the date's periods */
+  period: DeclaredPeriodInput;
   /** occurrence extents and failure candidates of the KPI engine (plan 2.7) */
   kpi: KpiInputs;
 }
@@ -109,16 +115,37 @@ function toRate(row: RateRow): RateVersion {
 
 const sorted = (values: Iterable<string>) => [...new Set(values)].sort();
 
-/** The period's loss events and (declared mode) its production loss events, in one (start, id) order. */
+/** The period's loss events and (declared mode) its date's production loss events, in one (start, id) order. */
 async function loadEventRows(
   manager: EntityManager,
-  params: unknown[],
+  period: ProductionPeriod,
 ): Promise<EventRow[]> {
-  const events: EventRow[] = await manager.query(EVENTS_SQL, params);
-  const declared: EventRow[] = await manager.query(DECLARED_EVENTS_SQL, params);
+  const events: EventRow[] = await manager.query(
+    EVENTS_SQL,
+    windowParams(period),
+  );
+  const declared: EventRow[] = await manager.query(DECLARED_EVENTS_SQL, [
+    period.tenantId,
+    period.unitId,
+    period.localDate,
+  ]);
   return declared.length
     ? [...events, ...declared].sort(byStartThenId)
     : events;
+}
+
+/** The period's date, shift and grain, and the windows of the unit's current periods of that date (A26). */
+async function declaredPeriodOf(
+  manager: EntityManager,
+  period: ProductionPeriod,
+): Promise<DeclaredPeriodInput> {
+  const periods = await periodsOfDate(manager, period);
+  return {
+    localDate: period.localDate,
+    shiftName: period.shiftName,
+    grain: period.grain,
+    dateWindows: periods.map((p) => p.window),
+  };
 }
 
 /** $1 tenant, $2 unit, $3 period start, $4 period end. */
@@ -232,7 +259,7 @@ export class AccountingInputsLoader {
     const asOf = running ? now : period.utcEnd;
     const params = windowParams(period);
     const instances: InstanceRow[] = await manager.query(INSTANCES_SQL, params);
-    const events = await loadEventRows(manager, params);
+    const events = await loadEventRows(manager, period);
     const sliceInputs = await this.sliceInputs(
       manager,
       period,
@@ -253,6 +280,7 @@ export class AccountingInputsLoader {
     return {
       schedule: instances.map(toSpan),
       events: lossEvents,
+      period: await declaredPeriodOf(manager, period),
       reasonComponents: await loadReasonComponents(
         manager,
         period.tenantId,

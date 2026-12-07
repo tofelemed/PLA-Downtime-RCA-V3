@@ -88,6 +88,7 @@ const RUN_COLUMNS = {
   status: true,
   engineVersion: true,
   policyVersions: true,
+  lossBasis: true,
   startedAt: true,
   completedAt: true,
 } as const;

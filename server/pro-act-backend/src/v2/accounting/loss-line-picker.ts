@@ -73,7 +73,7 @@ SELECT l."id", l."period_id", p."unit_id", to_char(p."local_date", 'YYYY-MM-DD')
        l."run_id", l."kind"::text AS "kind", l."quantity"::text AS "quantity", l."uom", l."basis"::text AS "basis",
        l."segment_start", l."segment_end", l."reason_code_id", rc."code" AS "reason_code", rc."name" AS "reason_name",
        l."cause_event_id", e."description" AS "event_description", l."occurrence_id", 'run' AS "source"
-  FROM "production_periods" p
+  FROM "current_production_periods" p
   ${LATEST_REVISION}
   JOIN "loss_lines" l ON l."run_id" = r."current_run_id" AND l."tenant_id" = $1
   LEFT JOIN "reason_codes" rc ON rc."id" = l."reason_code_id"
@@ -91,7 +91,7 @@ SELECT a."source_id", a."period_id", p."unit_id", to_char(p."local_date", 'YYYY-
        r."current_run_id", a."kind"::text, a."quantity"::text, a."uom", 'manual',
        p."utc_start", p."utc_end", a."reason_code_id", rc."code", rc."name",
        a."cause_event_id", e."description", NULL::uuid, 'manual'
-  FROM "production_periods" p
+  FROM "current_production_periods" p
   ${LATEST_REVISION}
   JOIN "approved_loss_lines" a ON a."revision_id" = r."id" AND a."tenant_id" = $1 AND a."source" = 'line'
   LEFT JOIN "reason_codes" rc ON rc."id" = a."reason_code_id"

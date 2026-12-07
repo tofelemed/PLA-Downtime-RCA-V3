@@ -15,6 +15,7 @@ describe('calendarRecalcRequest (LA-03)', () => {
       reason: 'calendar_republished',
       scopeUnitIds: null,
       requestedBy: 'user-1',
+      regenerateFrom: '2027-03-10',
     });
   });
 
@@ -29,5 +30,25 @@ describe('calendarRecalcRequest (LA-03)', () => {
         regenerateFrom: '2027-03-10',
       }),
     ).toBeNull();
+  });
+
+  it('a shortened transition day rebuilds from that day, with or without regenerateFrom (P4 review #3)', () => {
+    expect(
+      calendarRecalcRequest({
+        ...base,
+        regenerateFrom: '2027-03-10',
+        shortenedDates: ['2027-03-09'],
+      }),
+    ).toMatchObject({
+      from: new Date('2027-03-07T00:00:00.000Z'),
+      regenerateFrom: '2027-03-09',
+    });
+    expect(
+      calendarRecalcRequest({
+        ...base,
+        regenerateFrom: undefined,
+        shortenedDates: ['2027-03-12', '2027-03-11'],
+      }),
+    ).toMatchObject({ regenerateFrom: '2027-03-11' });
   });
 });

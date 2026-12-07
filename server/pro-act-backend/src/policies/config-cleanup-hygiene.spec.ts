@@ -110,3 +110,17 @@ describe('configuration cleanup hygiene', () => {
     ).toEqual([]);
   });
 });
+
+/** P6 Task 6.4d (C07): OEE codes (the reason default owns the OEE class) and unread cadence settings are gone. */
+describe('OEE codes and cadence settings deleted (6.4d)', () => {
+  it('no OEE code or cadence field remains', () => {
+    // the RCA knowledge base's `oeeCodes` are free-text tags of a lesson, not the deleted library
+    expect(
+      grepSources(
+        /oeeCode(?!s)|OEECode|oee_code(?!s)|oee-codes|cadenceSeconds|cadence_seconds/,
+        { except: ['src/database/migrations/', 'src/database/legacy/'] },
+      ),
+    ).toEqual([]);
+    expect(CODE_LIBRARIES).not.toContain('oee');
+  });
+});

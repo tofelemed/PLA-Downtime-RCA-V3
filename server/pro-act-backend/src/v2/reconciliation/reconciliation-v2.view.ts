@@ -15,7 +15,6 @@ import { isSelfDecision } from '../../domain/approvals/self-decision';
 import { revisionSelfApproved } from '../../domain/reconciliation/self-approval';
 import { BridgeReviewState } from '../../reconciliation/bridge-review';
 import { RevisionState } from '../../reconciliation/revision-state';
-import { spansOperationalDay } from '../../periods/day-grain';
 import { LossStatementView } from '../loss-statement/loss-statement';
 import { LossBasis } from '../../periods/loss-accounting-policy';
 import { ToleranceJustification } from '../../uncertainty/tolerance-justification';
@@ -132,7 +131,7 @@ export interface ReconciliationV2View {
   unitId: string;
   utcStart: string;
   utcEnd: string;
-  /** the period spans its whole operational day (daily accounting grain), else a shift */
+  /** a day period (`production_periods.grain`, the PLA cadence), else a shift period */
   isDayGrain: boolean;
   /** loss basis the revision's run was calculated with; null = no run yet */
   lossBasis: LossBasis | null;
@@ -231,7 +230,7 @@ export function toReconciliationView(
     unitId: period.unitId,
     utcStart: period.utcStart.toISOString(),
     utcEnd: period.utcEnd.toISOString(),
-    isDayGrain: spansOperationalDay(period.utcStart, period.utcEnd),
+    isDayGrain: period.grain === 'day',
     lossBasis: state.run ? state.lossBasis : null,
     rowVersion: revision.rowVersion,
     revision: toRevisionWorkflowView(

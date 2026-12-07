@@ -3,7 +3,6 @@ import { DayCertification } from '../../close/entities/day-certification.entity'
 import { isSelfDecision } from '../../domain/approvals/self-decision';
 import { DayRollup } from '../../domain/close/day-certification';
 import { CodingGateResult } from '../../domain/reconciliation/coding-gate';
-import { spansOperationalDay } from '../../periods/day-grain';
 import { LossBasis } from '../../periods/loss-accounting-policy';
 import type { DayStatementView } from '../loss-statement/loss-statement-v2.service';
 
@@ -27,7 +26,7 @@ export interface DaySummaryV2View {
   localDate: string;
   /** open | ready | certified */
   state: string;
-  /** the day is one period spanning the whole operational day (daily accounting grain), else shifts */
+  /** the day's periods are day periods (`production_periods.grain`, the PLA cadence), else shifts */
   isDayGrain: boolean;
   periods: Array<{
     periodId: string;
@@ -82,8 +81,7 @@ export function toDaySummaryView(day: DaySummary): DaySummaryV2View {
     localDate: day.localDate,
     state: day.state,
     isDayGrain:
-      day.periods.length > 0 &&
-      day.periods.every((p) => spansOperationalDay(p.utcStart, p.utcEnd)),
+      day.periods.length > 0 && day.periods.every((p) => p.grain === 'day'),
     periods: day.periods.map((p) => ({
       periodId: p.periodId,
       shiftName: p.shiftName,

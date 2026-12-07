@@ -20,7 +20,6 @@ export interface SignalV2View {
   rolloverModulus: string | null;
   expectedMin: string | null;
   expectedMax: string | null;
-  cadenceSeconds: number | null;
   qualityPolicy: Record<string, unknown>;
   isAuthority: boolean;
   effectiveFrom: string;
@@ -49,7 +48,6 @@ export function toSignalView(signal: Signal): SignalV2View {
     rolloverModulus: signal.rolloverModulus,
     expectedMin: signal.expectedMin,
     expectedMax: signal.expectedMax,
-    cadenceSeconds: signal.cadenceSeconds,
     qualityPolicy: { ...signal.qualityPolicy },
     isAuthority: signal.isAuthority,
     effectiveFrom: signal.effectiveFrom.toISOString(),

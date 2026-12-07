@@ -10,7 +10,7 @@ import { JONAS, MDA, PREFIX, asUser, mdaUnit, sessionOf, shortId, type Session }
  * Master data admin persona — journeys 2 and 3 on `/master-data/codes-rules`:
  * - Hiro (CODE_WRITERS) builds a `P-MDA-` reason tree (persists after reload), reparents, sees a cycle
  *   refused as 422 CODE_CYCLE and the retirement impact + 409 CODE_HAS_CHILDREN (nothing retired),
- *   creates a cost code and an OEE code, default mappings reason → OEE (two versions, history kept)
+ *   creates a cost code, default mappings reason → OEE (two versions, history kept)
  *   and reason → impact; a rename is version 2 and visible in the versions tab.
  * - Zara (RULE_AUTHORS) drafts a coding_default rule (live 422), is not offered Activate (the server answers
  *   403 FORBIDDEN_ROLE to her and to Hiro), simulates; Jonas (manager) activates as setup; Zara is not
@@ -22,7 +22,7 @@ let zara: Session;
 let unit: { unitId: string; unitName: string };
 const suffix = shortId();
 const code = (name: string) => `${PREFIX}${name}-${suffix}`;
-const [ROOT, CHILD, LEAF, ALT, IMP, OEE] = [code('ROOT'), code('CHILD'), code('LEAF'), code('ALT'), code('IMP'), code('OEE')];
+const [ROOT, CHILD, LEAF, ALT, IMP] = [code('ROOT'), code('CHILD'), code('LEAF'), code('ALT'), code('IMP')];
 const ruleName = `${PREFIX}rule ${suffix}`;
 
 test.describe.configure({ mode: 'serial', timeout: 240_000 });
@@ -100,15 +100,12 @@ test.describe('Master data admin — codes, default mappings and declarative rul
     await page.screenshot({ path: test.info().outputPath('mda-02a-reason-tree.png'), fullPage: true });
   });
 
-  test('MDA-02b Hiro: impact and OEE codes, default mappings reason → OEE (two versions) and reason → impact', async ({ page }) => {
+  test('MDA-02b Hiro: impact codes, default mappings reason → OEE (two versions) and reason → impact', async ({ page }) => {
     await loginViaUI(page, MDA.hiro.email, MDA.hiro.password);
     await createCode(page, 'impact-codes', IMP, `${PREFIX}impact`);
-    await createCode(page, 'oee-codes', OEE, `${PREFIX}oee`);
     const impact = await api<{ items: Array<{ id: string; code: string }> }>(hiro.token, 'GET', '/v2/impact-codes?limit=500');
     const impactId = itemsOf(impact.body).find((entry) => entry.code === IMP)?.id ?? '';
     expect(impactId).not.toBe('');
-    const oee = await api<{ items: Array<{ code: string }> }>(hiro.token, 'GET', '/v2/oee-codes?limit=500');
-    expect(itemsOf(oee.body).some((entry) => entry.code === OEE)).toBe(true);
 
     await openMappings(page, CHILD);
     await page.getByTestId('mapping-new').click(); // the form is a dialog opened from "Add mapping"

@@ -41,7 +41,7 @@ export class SlaEscalationJob {
     );
     const tenants: Array<{ tenant_id: string }> = await this.dataSource.query(
       `SELECT t."id" AS "tenant_id" FROM "tenants" t
-        WHERE EXISTS (SELECT 1 FROM "production_periods" p
+        WHERE EXISTS (SELECT 1 FROM "current_production_periods" p
                        WHERE p."tenant_id" = t."id" AND p."local_date" >= $1::date)
         ORDER BY t."id"`,
       [since],

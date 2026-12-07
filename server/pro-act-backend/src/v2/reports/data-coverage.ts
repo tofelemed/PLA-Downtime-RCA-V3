@@ -38,7 +38,7 @@ const COVERAGE_SQL = `${SHOWN}
          sum(GREATEST(COALESCE((k."cohort"->>'unknownSeconds')::numeric, 0), 0))::text AS "unknown",
          count(*) FILTER (WHERE NOT ${closeCoveredSql('p')})::int AS "without_plan"
     FROM shown s
-    JOIN "production_periods" p ON p."id" = s."period_id"
+    JOIN "current_production_periods" p ON p."id" = s."period_id"
     LEFT JOIN "kpi_results" k ON k."run_id" = s."run_id" AND k."tenant_id" = $1
                              AND k."metric" = 'state_coverage' AND k."scope"->>'level' = 'period'`;
 

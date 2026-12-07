@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { IntegrationHarness } from './harness';
+import { PlanWorld } from './support/plan-world';
 
 const PERIODS_ACTUALS = 'PeriodsActuals1792448000000';
 const TABLES = [
@@ -99,5 +100,50 @@ describe('PeriodsActuals migration', () => {
     expect(functions).toEqual([]);
     await harness.runMigrations();
     expect(await present('production_periods')).toBe(true);
+  });
+});
+
+/**
+ * P4 4.3 (A07): `PeriodGrainRetired` gives stored periods a grain by today's `spansOperationalDay` rule — 23 h or
+ * longer is a day, anything shorter a shift — so they read as before. Undo back past it, seed by raw SQL, migrate again.
+ */
+describe('PeriodGrainRetired migration', () => {
+  const env = new PlanWorld();
+  const ids = [randomUUID(), randomUUID()];
+  const q = <T = Record<string, unknown>>(
+    sql: string,
+    params: unknown[] = [],
+  ) => env.rows<T>(sql, params);
+  const executed = async (name: string) =>
+    (await q(`SELECT 1 FROM migrations WHERE name = $1`, [name])).length > 0;
+  const grainsByLength = async () =>
+    (
+      await q<{ length: string; grain: string }>(
+        `SELECT (extract(epoch FROM utc_end - utc_start) / 3600)::int || ' h' AS length, grain
+           FROM production_periods WHERE id = ANY($1::uuid[]) ORDER BY 1`,
+        [ids],
+      )
+    ).map((row) => [row.length, row.grain]);
+
+  beforeAll(async () => {
+    await env.start();
+    while (await executed('PeriodGrainRetired1795100100000')) {
+      await env.harness.dataSource.undoLastMigration({ transaction: 'all' });
+    }
+    await q(
+      `INSERT INTO production_periods (id, tenant_id, row_version, unit_id, utc_start, utc_end, local_date)
+       VALUES ($1, $3, 1, $4, '2027-04-01T02:30:00Z', '2027-04-02T02:30:00Z', '2027-04-01'),
+              ($2, $3, 1, $4, '2027-04-05T02:30:00Z', '2027-04-05T10:30:00Z', '2027-04-05')`,
+      [ids[0], ids[1], env.world.tenantA, env.world.unitA1],
+    );
+    await env.harness.runMigrations();
+  });
+  afterAll(() => env.stop());
+
+  it('the backfill gives grain day to the 24 h period and shift to the 8 h one', async () => {
+    expect(await grainsByLength()).toEqual([
+      ['24 h', 'day'],
+      ['8 h', 'shift'],
+    ]);
   });
 });

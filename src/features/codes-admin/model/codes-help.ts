@@ -27,7 +27,6 @@ const OTHER_LIBRARIES: HelpSection = {
   heading: 'The other libraries',
   terms: [
     { term: 'Cost codes', text: 'A cost code carries no cost: cost per hour is set as a valuation rate.' },
-    { term: 'OEE codes', text: 'A flat list of OEE loss codes.' },
   ],
 };
 

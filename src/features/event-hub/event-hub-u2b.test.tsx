@@ -22,7 +22,7 @@ vi.mock('./hooks/use-asset-options', () => ({
 vi.mock('@/features/ux-kit/labels/use-user-names', () => ({ useUserNames: () => ({ nameOf: () => 'A. Karimi', isLoading: false }) }));
 const accounting = { isDay: false };
 vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({
-  useLossAccountingMode: () => ({ isDeclared: accounting.isDay, isDay: accounting.isDay, isLoading: false }),
+  useLossAccountingMode: () => ({ isDeclared: accounting.isDay, anyDeclared: accounting.isDay, isDay: accounting.isDay, isLoading: false }),
 }));
 vi.mock('./components/code-event-dialog', () => ({
   CodeEventDialog: ({ onDone }: { onDone: () => void }) => <button onClick={onDone}>finish code</button>,

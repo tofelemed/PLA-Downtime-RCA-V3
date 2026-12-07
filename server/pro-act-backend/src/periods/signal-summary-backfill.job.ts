@@ -14,7 +14,7 @@ const BATCH = 200;
  * start is still after the sample horizon (the runner checks the exact read margin), oldest first, keyset by id
  * within a start instant.
  */
-const CANDIDATES_SQL = `SELECT p."id", p."utc_start" FROM "production_periods" p
+const CANDIDATES_SQL = `SELECT p."id", p."utc_start" FROM "current_production_periods" p
  WHERE p."current_actuals_run_id" IS NOT NULL
    AND p."utc_start" > $1
    AND (p."utc_start", p."id") > ($2::timestamptz, $3::uuid)

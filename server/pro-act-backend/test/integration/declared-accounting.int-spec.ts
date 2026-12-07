@@ -1,15 +1,15 @@
 import { A, B, HOUR, NEXT_DAY } from './support/actuals-world';
 import { AccountingWorld, plus } from './support/accounting-world';
+import { insertCadenceRows } from './support/cadence-world';
 
 const POLICY = {
-  grain: 'shift',
-  dayStart: '06:00',
   lossBasis: 'declared',
   targetSource: 'declared',
-  accountingUnitId: null,
   stopsCrossCheck: true,
   identityTolerance: 0,
 };
+/** P4 4.2b (D-P4-2): a unit is declared only with a PLA cadence row; the worlds' periods start 1 Mar 2027. */
+const CADENCE_FROM = '2027-02-01';
 
 /**
  * Declared mode (spec §4.4) through a calculation run on real Postgres: with a unit `loss_accounting`
@@ -38,6 +38,9 @@ describe('declared-mode calculation run (spec §4.4)', () => {
        VALUES ($1, 1, 'loss_accounting', $2::uuid, $2, 1, $3::jsonb, '2026-01-01T00:00:00Z', now())`,
       [env.world.tenantA, unit, JSON.stringify(POLICY)],
     );
+    await insertCadenceRows(env, unit, [
+      { fromDate: CADENCE_FROM, grain: 'shift' },
+    ]);
     await env.outputEvent(unit, A, B, '300');
     await env.lossEvent(unit, plus(A, HOUR), 1, {
       reasonCodeId: env.world.reasonR1,
@@ -120,6 +123,9 @@ describe('declared mode: the policy accounting product (two profiles, no plan)',
       [env.world.reasonR1],
     );
     await policy(1, null);
+    await insertCadenceRows(env, env.world.unitA1, [
+      { fromDate: CADENCE_FROM, grain: 'shift' },
+    ]);
     await env.materialize([env.world.unitA1]);
     periodId = await env.periodId(env.world.unitA1, A);
   });
@@ -186,122 +192,31 @@ describe('declared mode: the policy accounting product (two profiles, no plan)',
 });
 
 /**
- * A tenant-wide declared policy whose accounting unit is A2: only A2's periods run the declared ledger;
- * A1 (another unit of the plant) keeps the computed ledger, so its stop still produces a loss line and its
- * run snapshot reads `computed` for the gates. Test data only.
+ * 1 Mar 2027, the start of shift C (18:30Z): product P1 before, P2 after (a sequential campaign). Plan leaves stay
+ * whole shift instances (a campaign inside a shift does not cut its leaf), so the switch sits on a shift boundary.
  */
-describe('declared mode is limited to the accounting unit', () => {
-  const env = new AccountingWorld();
-  let declaredPeriod = '';
-  let computedPeriod = '';
-  let stopId = '';
-  let lossId = '';
-
-  beforeAll(async () => {
-    await env.start();
-    const { unitA1, unitA2 } = env.world;
-    await env.approvedPlan(unitA1);
-    await env.approvedPlan(unitA2);
-    await env.materialize([unitA1, unitA2]);
-    declaredPeriod = await env.periodId(unitA2, A);
-    computedPeriod = await env.periodId(unitA1, A);
-    await env.rows(
-      `UPDATE reason_codes SET default_oee_component = 'availability' WHERE id = $1`,
-      [env.world.reasonR1],
-    );
-    await env.rows(
-      `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body,
-              effective_from, approved_at)
-       VALUES ($1, 1, 'loss_accounting', NULL, 'tenant', 2, $2::jsonb, '2026-01-01T00:00:00Z', now())`,
-      [
-        env.world.tenantA,
-        JSON.stringify({ ...POLICY, accountingUnitId: unitA2 }),
-      ],
-    );
-    await env.outputEvent(unitA1, A, B, '300');
-    await env.outputEvent(unitA2, A, B, '300');
-    stopId = await env.lossEvent(unitA1, plus(A, HOUR), 1, {
-      reasonCodeId: env.world.reasonR1,
-    });
-    const created = await env
-      .post('production-events', {
-        unitId: unitA2,
-        startTime: A,
-        endTime: B,
-        physicalType: 'production_loss',
-        reasonCodeId: env.world.reasonR1,
-        declaredFigures: {
-          planned: 120,
-          actual: 112.5,
-          shortfall: 7.5,
-          sourceStatus: 'CONFIRMED',
-        },
-      })
-      .expect(201);
-    lossId = (created.body as { id: string }).id;
-    await env.settle();
-  });
-  afterAll(() => env.stop());
-
-  it('the accounting unit runs the declared ledger', async () => {
-    const body = await env.accounting(declaredPeriod);
-    expect(body.data.totals.map((t) => t.ledger)).toEqual(['plan']);
-    const lines = body.data.lines.filter((l) => l.kind !== 'residual');
-    expect(lines).toMatchObject([{ basis: 'declared', causeEventId: lossId }]);
-  });
-
-  it('another unit runs computed: its stop produces a line and no capacity_not_applicable flag', async () => {
-    const body = await env.accounting(computedPeriod);
-    expect(body.data.run).toMatchObject({ status: 'validated' });
-    const stopLines = body.data.lines.filter((l) => l.causeEventId === stopId);
-    expect(stopLines.length).toBeGreaterThan(0);
-    expect(stopLines.every((l) => l.basis !== 'declared')).toBe(true);
-    expect(env.totals(body, 'plan').flags).not.toContain(
-      'capacity_not_applicable',
-    );
-  });
-
-  it('the period summaries carry the basis of each period run and the shift grain', async () => {
-    const { unitA1, unitA2 } = env.world;
-    const window = `from=${encodeURIComponent(A)}&to=${encodeURIComponent(B)}`;
-    const response = await env
-      .get(`period-summaries?unitIds=${unitA1}&unitIds=${unitA2}&${window}`)
-      .expect(200);
-    const items = (
-      response.body as {
-        items: Array<{
-          periodId: string;
-          lossBasis: string | null;
-          isDayGrain: boolean;
-        }>;
-      }
-    ).items;
-    const byId = new Map(items.map((i) => [i.periodId, i]));
-    expect(byId.get(declaredPeriod)).toMatchObject({
-      lossBasis: 'declared',
-      isDayGrain: false,
-    });
-    expect(byId.get(computedPeriod)).toMatchObject({
-      lossBasis: 'computed',
-      isDayGrain: false,
-    });
-  });
-});
+const CAMPAIGN_SWITCH = '2027-03-01T18:30:00Z';
 
 /**
- * Declared day with `targetSource = plan` (spec §4.4): the unit was planned per shift (three 8 h plan periods)
- * and then accounts per day; the day's declared slice carries the sum of the three shift targets, not the
- * target of the one plan period it names. Test data only.
+ * Declared day with `targetSource = plan` (spec §4.4, P4 4.9 P06): unit A1 is planned per shift (three 8 h leaves at
+ * 90 t/h, P1 in A and B, P2 in C) and accounts per day (PLA cadence day). The
+ * day's declared slice carries the targets of that day's leaves of its own product only. Test data only.
  */
-describe('declared day target from the shift plan periods it spans', () => {
+describe('declared day target from the day plan leaves of its product (P06)', () => {
   const env = new AccountingWorld();
   let periodId = '';
 
   beforeAll(async () => {
     await env.start();
-    const unit = env.world.unitA2;
-    await env.approvedPlan(unit);
-    await env.dailyCalendar(unit);
+    const unit = env.world.unitA1;
+    await env.approvedPlan(unit, {
+      basis: 'time',
+      headerTarget: null,
+      slices: [
+        { productId: env.products.p1, campaignTo: CAMPAIGN_SWITCH },
+        { productId: env.products.p2, campaignFrom: CAMPAIGN_SWITCH },
+      ],
+    });
     await env.rows(
       `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body,
               effective_from, approved_at)
@@ -309,9 +224,12 @@ describe('declared day target from the shift plan periods it spans', () => {
       [
         env.world.tenantA,
         unit,
-        JSON.stringify({ ...POLICY, grain: 'day', targetSource: 'plan' }),
+        JSON.stringify({ ...POLICY, targetSource: 'plan' }),
       ],
     );
+    await insertCadenceRows(env, unit, [
+      { fromDate: CADENCE_FROM, grain: 'day' },
+    ]);
     await env.materialize([unit], A, NEXT_DAY);
     periodId = await env.periodId(unit, A);
     await env
@@ -333,17 +251,21 @@ describe('declared day target from the shift plan periods it spans', () => {
   });
   afterAll(() => env.stop());
 
-  it('the day target is the sum of the overlapping shift plan targets', async () => {
-    const plans = await env.rows<{ n: string; total: string }>(
-      `SELECT count(*)::text AS n, sum(target)::text AS total FROM plan_periods
-        WHERE unit_id = $1 AND utc_start < $3 AND utc_end > $2`,
-      [env.world.unitA2, A, NEXT_DAY],
+  it('the day target is the sum of the day’s leaves of the slice product only (P06)', async () => {
+    const leaves = await env.rows<{ product: string; total: string }>(
+      `SELECT ps.product_id::text AS product, sum(pp.target)::text AS total
+         FROM plan_periods pp JOIN plan_product_slices ps ON ps.id = pp.slice_id
+        WHERE pp.unit_id = $1 AND pp.utc_start < $3 AND pp.utc_end > $2
+        GROUP BY ps.product_id ORDER BY sum(pp.target) DESC`,
+      [env.world.unitA1, A, NEXT_DAY],
     );
-    expect(Number(plans[0].n)).toBe(3);
+    expect(leaves.map((l) => [l.product, Number(l.total)])).toEqual([
+      [env.products.p1, 1440],
+      [env.products.p2, 720],
+    ]);
     const body = await env.accounting(periodId);
     expect(body.data.run).toMatchObject({ status: 'validated' });
-    expect(Number(env.totals(body, 'plan').target)).toBe(
-      Number(plans[0].total),
-    );
+    // P1 only — before P06 the sum of every leaf of the version, 2160
+    expect(Number(env.totals(body, 'plan').target)).toBe(1440);
   });
 });

@@ -16,11 +16,13 @@
  */
 import * as dotenv from 'dotenv';
 import { parseCliArgs } from '../../src/common/cli/cli-args';
+import { seedCadence } from './step-cadence';
 import { seedCalendar } from './step-calendar';
 import { seedCodes } from './step-codes';
 import { ensurePlant, ensureSuperAdmin } from './step-admin';
 import { seedFinance } from './step-finance';
 import { seedIntegration } from './step-integration';
+import { seedLine } from './step-line';
 import { seedMasterData } from './step-master-data';
 import { seedPeople } from './step-people';
 import { seedPlan } from './step-plan';
@@ -29,6 +31,7 @@ import { seedProfiles } from './step-profiles';
 import { seedSourceAuthority } from './step-authority';
 import * as catalog from './train-catalog';
 import * as codes from './train-catalog-codes';
+import * as line from './train-catalog-line';
 import * as setup from './train-catalog-setup';
 import { TrainContext } from './train-context';
 import { assertNoForbiddenWord } from './train-guard';
@@ -38,14 +41,19 @@ dotenv.config();
 
 const MIN_PASSWORD_LENGTH = 12;
 
-/** Plant steps in dependency order; the plan is last (periods block later policy backdates). */
+/**
+ * Plant steps in dependency order; the cadence (declared version and Extruder1's PLA cadence, backdated) comes before
+ * the plan, which is last (periods block later policy backdates).
+ */
 const STEPS: ReadonlyArray<[string, (ctx: TrainContext) => Promise<void>]> = [
   ['people', seedPeople],
   ['master-data', seedMasterData],
+  ['line', seedLine],
   ['codes', seedCodes],
   ['calendar', seedCalendar],
   ['profiles', seedProfiles],
   ['policies', seedPolicies],
+  ['cadence', seedCadence],
   ['integration', seedIntegration],
   ['source-authority', seedSourceAuthority],
   ['finance', seedFinance],
@@ -78,6 +86,7 @@ function checkCatalogue(): void {
   assertNoForbiddenWord('the HDPE-TRAIN catalogue', {
     catalog,
     codes,
+    line,
     setup,
     broker: setup.brokerSettings(),
   });

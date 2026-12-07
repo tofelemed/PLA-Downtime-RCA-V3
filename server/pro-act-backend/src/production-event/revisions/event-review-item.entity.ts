@@ -9,12 +9,20 @@ export const REVIEW_ITEM_KINDS = [
   'pending_source_confirmation',
   /** declared mode: planned - actual - shortfall of the declared figures is beyond the tolerance */
   'declared_identity_mismatch',
-  /** declared mode: no (non-excluded) period of the unit is exactly the event's window */
+  /** legacy (before P4 4.7): no (non-excluded) period of the unit is exactly the event's window; resolved on re-review */
   'declared_window_mismatch',
   /** declared mode: another production loss event of the unit overlaps this window */
   'duplicate_declared_loss',
   /** the source now reports a different reason code than the event's (the code stays; a person may dismiss) */
   'source_reason_changed',
+  /** declared mode (P4 4.7, R2): no period of the date takes the event, but it fits the other grain (a daily total) */
+  'declared_grain_mismatch',
+  /** declared mode: the event names a shift the calendar does not have on that date */
+  'declared_unknown_shift',
+  /** declared mode: the event's window differs from its accounting period (an OT day cut at midnight, an odd window) */
+  'declared_date_window_mismatch',
+  /** a gateway stop: the plant's production date differs from the one the source stated */
+  'production_date_mismatch',
 ] as const;
 export type ReviewItemKind = (typeof REVIEW_ITEM_KINDS)[number];
 
@@ -23,12 +31,16 @@ export const DECLARED_REVIEW_KINDS: readonly ReviewItemKind[] = [
   'declared_identity_mismatch',
   'declared_window_mismatch',
   'duplicate_declared_loss',
+  'declared_grain_mismatch',
+  'declared_unknown_shift',
+  'declared_date_window_mismatch',
 ];
 
-/** Kinds a person may dismiss: the declared kinds and a source re-coding (which allows nothing else). */
+/** Kinds a person may dismiss: the declared kinds, a source re-coding and a stop's date (which allow nothing else). */
 export const DISMISSABLE_REVIEW_KINDS: readonly ReviewItemKind[] = [
   ...DECLARED_REVIEW_KINDS,
   'source_reason_changed',
+  'production_date_mismatch',
 ];
 
 export const REVIEW_ITEM_STATES = [

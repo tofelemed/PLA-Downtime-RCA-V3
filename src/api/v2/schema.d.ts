@@ -699,111 +699,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/oee-codes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List codes of the caller tenant
-         * @description Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Keyset pages on (code, id).
-         */
-        get: operations["OeeCodesV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Create a code (version 1)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). 409 CODE_EXISTS for a duplicate code in the tenant; 422 INVALID_REFERENCE for a parent outside the library/tenant or a retired parent; 422 FIELD_NOT_ALLOWED for fields of another library.
-         */
-        post: operations["OeeCodesV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/oee-codes/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get one code (ETag = current version); foreign ids are 404 */
-        get: operations["OeeCodesV2Controller_get_v2"];
-        /**
-         * Change a code: records the next version
-         * @description Requires `If-Match: "<version>"` (428/412) and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). A new parent re-paths the subtree; a parent inside the code's own subtree is 422 CODE_CYCLE. Retired codes are 409 CODE_RETIRED.
-         */
-        put: operations["OeeCodesV2Controller_change_v2"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/oee-codes/{id}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Version history of a code, oldest first
-         * @description Each version names who saved it (`createdBy`) and whether its validity holds now (`inForce`).
-         */
-        get: operations["OeeCodesV2Controller_versions_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/oee-codes/{id}/references": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * What points at a code now (retire impact)
-         * @description Active child codes, events coded with it and mapping rules naming it — the counts a retire answers with in 409 CODE_HAS_CHILDREN.
-         */
-        get: operations["OeeCodesV2Controller_references_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/oee-codes/{id}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retire a code (end of validity; history and references stay)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). 409 CODE_HAS_CHILDREN with `details.references` (activeChildren, events, mappingRules) while active child codes exist; 409 CODE_RETIRED when already retired.
-         */
-        post: operations["OeeCodesV2Controller_retire_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/code-mapping-rules": {
         parameters: {
             query?: never;
@@ -3019,7 +2914,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The loss accounting version in force for a unit (its override, else tenant-wide) */
+        /**
+         * The loss accounting version in force for a unit (its override, else tenant-wide), with the unit’s basis and grain on a date
+         * @description `unit` (with `unitId`): the unit’s loss basis, period grain and PLA cadence row on `date` (default: the plant’s operational date now); `anyDeclared`: some unit of the plant is declared on that date. Without a plant time zone or published calendar `unit` is null and `anyDeclared` false (still 200).
+         */
         get: operations["LossAccountingV2Controller_current_v2"];
         put?: never;
         post?: never;
@@ -3041,7 +2939,7 @@ export interface paths {
         put?: never;
         /**
          * Draft a loss accounting version from the version in force; fields left out are kept. It applies only once approved (from approval time, or from a past effectiveFrom while commissioning).
-         * @description Requires `Idempotency-Key`. 403 TENANT_SCOPE_REQUIRED for a tenant-wide version without a tenant-wide grant; 422 INVALID_REFERENCE (unit, accountingUnitId, accountingProductId), INVALID_POLICY (the policy parser refuses the merged body); 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED, 409 BACKDATE_REWRITES_HISTORY / BACKDATE_OVERLAPS_CALCULATION (commissioning backdate).
+         * @description Requires `Idempotency-Key`. 403 TENANT_SCOPE_REQUIRED for a tenant-wide version without a tenant-wide grant; 400 VALIDATION_FAILED for `grain` or `accountingUnitId` (P4: the PLA cadence owns both); 422 INVALID_REFERENCE (unit, accountingProductId), INVALID_POLICY (the policy parser refuses the merged body); 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED, 409 BACKDATE_REWRITES_HISTORY / BACKDATE_OVERLAPS_CALCULATION (commissioning backdate).
          */
         post: operations["LossAccountingV2Controller_write_v2"];
         delete?: never;
@@ -3077,8 +2975,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Approve a draft version (another approver than the author): in force from now, the previous version of the scope ends; calculated periods keep theirs until recalculated. A day-grain version publishes the daily calendar and replaces the open periods it covers; the response carries `calendar` (versionId, effectiveFrom, retired, kept; null for shift grain).
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE unless a production_accountant or manager_approver; 403 SEPARATION_OF_DUTIES for the author; 403 TENANT_SCOPE_REQUIRED (tenant-wide version); 409 INVALID_TRANSITION when not proposed; 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods); 422 EFFECTIVE_DATE_TOO_EARLY (day grain: a period with an approved revision starts on or after the effective date); 422 GRAIN_CHANGE_UNSUPPORTED when the plant is already on daily accounting (its daily calendar in force or pending) and the version changes the grain or accounting unit. Day grain: the daily calendar takes the plant clock’s day start (the calendar version in force owns it; 422 NO_PUBLISHED_CALENDAR without a published site calendar) and starts at the first production day on or after the effective date that is not before the end of the last period with calculation history (calendar.effectiveFrom, plant local); old-calendar shifts from there are removed and the shift crossing it ends there; 409 SWITCH_CROSSES_CALCULATION when a period after that start gained calculation history meanwhile.
+         * Approve a draft version (another approver than the author): in force from now, the previous version of the scope ends; calculated periods keep theirs until recalculated.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE unless a production_accountant or manager_approver; 403 SEPARATION_OF_DUTIES for the author; 403 TENANT_SCOPE_REQUIRED (tenant-wide version); 409 INVALID_TRANSITION when not proposed; 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods); 422 DAY_CADENCE_IN_FORCE (details.unitIds) when a computed version would apply to a unit with production-day periods from its effective date (its PLA cadence goes back to shifts first).
          */
         post: operations["LossAccountingV2Controller_approve_v2"];
         delete?: never;
@@ -3101,6 +2999,67 @@ export interface paths {
          * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE / SEPARATION_OF_DUTIES / TENANT_SCOPE_REQUIRED; 409 INVALID_TRANSITION when not proposed.
          */
         post: operations["LossAccountingV2Controller_reject_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-period-grains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cadence rows the caller sees, newest first date first; keyset on fromDate, createdAt, id */
+        get: operations["UnitPeriodGrainsV2Controller_list_v2"];
+        put?: never;
+        /**
+         * Request shift or production-day periods for a unit from a date (with untilDate, the grain in force there returns); applies once approved
+         * @description Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE unless a loss accounting writer on the unit; 422 INVALID_REFERENCE (unitId, reviewItemId); 409 CADENCE_REQUEST_PENDING (the unit has an open request); 422 CADENCE_SAME_GRAIN / CADENCE_OVERLAP / CADENCE_UNTIL_BEFORE_FROM; 422 WINDOW_TOO_LARGE (more than PERIOD_MATERIALIZE_MAX_DAYS days); 422 DAY_CADENCE_NEEDS_DECLARED (a day row needs the declared basis on every date); 422 CADENCE_DAY_APPROVED (details.dates, details.blockers: an approved revision, an approved or proposed actuals adjustment or an open data hold). The response carries the rebuild preview (current periods and open revisions in the range).
+         */
+        post: operations["UnitPeriodGrainsV2Controller_request_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-period-grains/requests/{requestId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a cadence request (another approver than the author): its rows come in force, an older approved row of the same date is superseded
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE / SEPARATION_OF_DUTIES; 404 for a foreign or out-of-scope request; 409 INVALID_TRANSITION when not proposed; the guards are repeated: 422 WINDOW_TOO_LARGE / DAY_CADENCE_NEEDS_DECLARED / CADENCE_DAY_APPROVED.
+         */
+        post: operations["UnitPeriodGrainsV2Controller_approve_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-period-grains/requests/{requestId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a cadence request with a reason (another approver than the author); the cadence in force stays
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE / SEPARATION_OF_DUTIES; 404; 409 INVALID_TRANSITION when not proposed.
+         */
+        post: operations["UnitPeriodGrainsV2Controller_reject_v2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8522,7 +8481,7 @@ export interface components {
         };
         ResolveReviewItemDto: {
             /**
-             * @description keep_override: the user value stays; accept_source: the latest source value replaces it; dismiss: only for declared_identity_mismatch, declared_window_mismatch, duplicate_declared_loss and source_reason_changed items (state dismissed); source_reason_changed accepts dismiss only
+             * @description keep_override: the user value stays; accept_source: the latest source value replaces it; dismiss: only for declared_identity_mismatch, declared_window_mismatch, duplicate_declared_loss, declared_grain_mismatch, declared_unknown_shift, declared_date_window_mismatch, production_date_mismatch and source_reason_changed items (state dismissed); source_reason_changed accepts dismiss only. An open declared_grain_mismatch item is resolved accepted_source when a cadence change makes the event fit its period
              * @enum {string}
              */
             decision: "keep_override" | "accept_source" | "dismiss";
@@ -8997,7 +8956,6 @@ export interface components {
             expectedMin?: string;
             /** @description Rates: highest credible value; counters: highest credible increase per rateTimebase */
             expectedMax?: string;
-            cadenceSeconds?: number;
             qualityPolicy?: components["schemas"]["SignalQualityPolicyDto"];
             /** @default false */
             isAuthority: boolean;
@@ -10178,11 +10136,6 @@ export interface components {
              */
             unitId?: string;
             /**
-             * @description Accounting period: one per shift, or one per operational day. A daily period starts with the production day of the calendar version in force (no day start here; `dayStart` is refused, Task 1.5)
-             * @enum {string}
-             */
-            grain?: "shift" | "day";
-            /**
              * @description Loss lines computed from the plan, or declared by OT
              * @enum {string}
              */
@@ -10194,11 +10147,6 @@ export interface components {
             targetSource?: "plan" | "declared";
             /**
              * Format: uuid
-             * @description The unit the accounting is kept on; null = the version unit
-             */
-            accountingUnitId?: Record<string, never> | null;
-            /**
-             * Format: uuid
              * @description Declared mode: the product the declared figures are booked to when the unit runs several products and no plan covers the day; null = none
              */
             accountingProductId?: Record<string, never> | null;
@@ -10207,6 +10155,34 @@ export interface components {
             /** @description Identity tolerance in the event unit of measure */
             identityTolerance?: number;
             notes?: string;
+        };
+        CreateUnitCadenceV2Dto: {
+            /** Format: uuid */
+            unitId: string;
+            /**
+             * Format: date
+             * @description First operational date of the new grain
+             */
+            fromDate: string;
+            /** @enum {string} */
+            grain: "shift" | "day";
+            reason: string;
+            /**
+             * Format: date
+             * @description Exclusive end: from this date the grain in force before the request returns (one day = fromDate + 1)
+             */
+            untilDate?: string;
+            /**
+             * Format: uuid
+             * @description The open declared_grain_mismatch review item of an event of the unit the request answers ("Account this day per day / per shift"); it is resolved accepted_source once the approved switch makes the event fit
+             */
+            reviewItemId?: string;
+        };
+        ApproveUnitCadenceV2Dto: {
+            reason?: string;
+        };
+        RejectUnitCadenceV2Dto: {
+            reason: string;
         };
         PolicyVersionRejectDto: {
             reason: string;
@@ -13210,171 +13186,6 @@ export interface operations {
         };
     };
     ImpactCodesV2Controller_retire_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CodeV2RetireDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    OeeCodesV2Controller_list_v2: {
-        parameters: {
-            query?: {
-                /** @description Opaque cursor returned as nextCursor by the previous page */
-                cursor?: string;
-                limit?: number;
-                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
-                sort?: "code" | "-code";
-                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
-                from?: string;
-                /** @description Window end, ISO 8601 (exclusive) */
-                to?: string;
-                /** @description Direct children of this code */
-                parentId?: string;
-                /** @description Roots only */
-                rootsOnly?: boolean;
-                /** @description Codes valid at this instant (retired ones included) */
-                asOf?: string;
-                /** @description Include retired and deactivated codes */
-                includeRetired?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    OeeCodesV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CodeV2CreateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    OeeCodesV2Controller_get_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    OeeCodesV2Controller_change_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CodeV2ChangeDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    OeeCodesV2Controller_versions_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    OeeCodesV2Controller_references_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    OeeCodesV2Controller_retire_v2: {
         parameters: {
             query?: never;
             header: {
@@ -16785,6 +16596,8 @@ export interface operations {
             query?: {
                 /** @description Unit whose version in force is read; absent = tenant-wide */
                 unitId?: string;
+                /** @description Operational date of the unit's basis and grain (`unit`, `anyDeclared`); absent = the plant's operational date now */
+                date?: string;
             };
             header?: never;
             path?: never;
@@ -16914,6 +16727,108 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AdjustmentRejectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPeriodGrainsV2Controller_list_v2: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor returned as nextCursor by the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
+                sort?: string;
+                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
+                from?: string;
+                /** @description Window end, ISO 8601 (exclusive) */
+                to?: string;
+                unitId?: string;
+                state?: "proposed" | "approved" | "rejected" | "superseded";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPeriodGrainsV2Controller_request_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUnitCadenceV2Dto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPeriodGrainsV2Controller_approve_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveUnitCadenceV2Dto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPeriodGrainsV2Controller_reject_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectUnitCadenceV2Dto"];
             };
         };
         responses: {

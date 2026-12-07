@@ -14,15 +14,25 @@ import { useV2TenantId } from './use-v2-tenant';
 /** Most versions a unit lists (a handful of changes a year). */
 const PAGE = 100;
 
-/** The loss accounting version in force for a unit (its own, else plant-wide); absent = the plant-wide one. */
-export function useLossAccountingInForce(unitId?: string | null) {
+/**
+ * The loss accounting version in force for a unit (its own, else plant-wide); absent = the plant-wide one. The server
+ * adds the unit's basis and grain on `date` (default: the plant's operational date now).
+ */
+export function useLossAccountingInForce(unitId?: string | null, date?: string | null) {
   const tenantId = useV2TenantId();
   return useQuery({
-    queryKey: v2Keys.detail(tenantId ?? '-', 'loss-accounting', 'in-force', unitId ?? 'plant'),
+    queryKey: v2Keys.detail(tenantId ?? '-', 'loss-accounting', 'in-force', date ? `${unitId ?? 'plant'}:${date}` : (unitId ?? 'plant')),
     enabled: Boolean(tenantId),
     staleTime: STALE_TIME['loss-accounting'],
     queryFn: async ({ signal }) =>
-      (await v2Request<LossAccountingInForceView>({ method: 'GET', path: '/loss-accounting', query: unitId ? { unitId } : {}, signal })).data,
+      (
+        await v2Request<LossAccountingInForceView>({
+          method: 'GET',
+          path: '/loss-accounting',
+          query: { ...(unitId ? { unitId } : {}), ...(date ? { date } : {}) },
+          signal,
+        })
+      ).data,
   });
 }
 

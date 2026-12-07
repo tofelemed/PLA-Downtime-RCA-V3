@@ -56,6 +56,13 @@ describe('MQTT gateway PLA and downtime events (P3 3.3b)', () => {
       cadence: 'shift',
       productCode: 'HD5502',
     });
+    // 4.1 (I10): the message's production date and canonical shift on the row
+    expect(
+      await env.rows(
+        `SELECT to_char(production_date, 'YYYY-MM-DD') AS production_date, shift_name FROM production_events WHERE id = $1`,
+        [e.id],
+      ),
+    ).toEqual([{ production_date: '2026-11-03', shift_name: 'Day' }]);
   });
 
   it('sample 3 revises it to 12.8 t CONFIRMED (revision 2)', async () => {

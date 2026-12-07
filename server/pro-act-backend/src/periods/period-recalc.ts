@@ -20,6 +20,8 @@ export interface RecalculationRequest {
   reason: string;
   scopeUnitIds: string[] | null;
   requestedBy: string | null;
+  /** a calendar republish: the first regenerated operational date, so the consumer rebuilds periods from it (A18) */
+  regenerateFrom?: string;
 }
 
 /** Payload of `PeriodRecalculateRequested` (ISO instants). */
@@ -30,6 +32,7 @@ export interface RecalculationPayload {
   reason: string;
   scopeUnitIds: string[] | null;
   requestedBy: string | null;
+  regenerateFrom?: string;
 }
 
 /**
@@ -49,6 +52,9 @@ export async function requestRecalculation(
     reason: request.reason,
     scopeUnitIds: request.scopeUnitIds,
     requestedBy: request.requestedBy,
+    ...(request.regenerateFrom
+      ? { regenerateFrom: request.regenerateFrom }
+      : {}),
   };
   await enqueueOutbox(manager, [
     {

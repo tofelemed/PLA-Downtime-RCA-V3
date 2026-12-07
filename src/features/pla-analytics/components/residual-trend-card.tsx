@@ -3,6 +3,7 @@ import { useReconciliationTrend } from '@/api/v2/queries/pla-analytics';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCalendarPreference } from '@/lib/dates';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { DayAccountedNote } from '@/features/ux-kit/day-accounted-note';
 import { trendQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { bucketLabel } from '../model/buckets';
 import { NO_CALCULATED_PERIOD } from '../model/display';
@@ -58,6 +59,7 @@ export function ResidualTrendCard({ scope, declared = false }: ResidualTrendCard
     >
       {data && (
         <div className="space-y-4" data-testid="residual-trend" data-group-by={data.groupBy}>
+          <DayAccountedNote days={data.dayAccounted ?? []} />
           {trendUnits(data).map((uom, _i, units) => (
             <div key={uom ?? '-'} className="space-y-2">
               {/* with several units of measure each chart-and-table pair names its unit, as the currency headings do (UI review 4.7) */}

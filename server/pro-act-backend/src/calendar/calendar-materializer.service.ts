@@ -5,7 +5,7 @@ import { assignCrews } from '../domain/calendar/crew-rotation';
 import { GeneratedShift } from '../domain/calendar/calendar.types';
 import { instancesHash } from '../domain/calendar/schedule-metrics';
 import { generateShifts } from '../domain/calendar/shift-generator';
-import { datesInRange } from '../domain/calendar/wall-clock';
+import { addDays, datesInRange } from '../domain/calendar/wall-clock';
 import { PlantClock } from '../domain/time/plant-clock';
 import {
   asUnprocessable,
@@ -17,6 +17,7 @@ import { CrewRotationsLoader } from './crew-rotations.loader';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { ShiftInstance } from './entities/shift-instance.entity';
 import { Site } from './entities/site.entity';
+import { shortenTransitionDays } from './transition-days';
 
 /** A generated row before it is stored. */
 export type InstanceRow = GeneratedShift & { calendarVersionId: string };
@@ -42,6 +43,8 @@ export interface UnitMaterialization {
   unchangedDates: number;
   /** content hash of the unit's instances in the range after the run */
   hash: string;
+  /** stored transition days shortened because the next date now starts earlier (P4 review #3) */
+  shortenedDates: string[];
 }
 
 const INSERT_CHUNK = 500;
@@ -50,7 +53,9 @@ const INSERT_CHUNK = 500;
  * Stores shift instances (plan 2.1 step 4): generates what the published versions say for each unit and
  * date, then per operational date either keeps the stored rows (past dates are immutable), fills a
  * missing date, or — from `replaceFrom` on — replaces the rows when their content hash differs. Equal
- * hashes write nothing, so regeneration is idempotent. One transaction per unit under an advisory lock.
+ * hashes write nothing, so regeneration is idempotent. A day start moved earlier shortens the transition day (the
+ * stored date before the earlier start, even outside the range) instead of overlapping it (P4 review #3). One
+ * transaction per unit under an advisory lock.
  */
 @Injectable()
 export class CalendarMaterializerService {
@@ -156,19 +161,22 @@ export class CalendarMaterializerService {
       `shift_instances:${unitId}`,
     ]);
     const stored = await manager.find(ShiftInstance, {
-      where: { unitId, localDate: Between(request.from, request.to) },
+      where: {
+        unitId,
+        localDate: Between(addDays(request.from, -1), addDays(request.to, 1)),
+      },
       order: { utcStart: 'ASC' },
     });
-    const plan = planWrites(request, stored, generated);
-    if (plan.deleteIds.length)
-      await manager.delete(ShiftInstance, plan.deleteIds);
-    for (let i = 0; i < plan.insert.length; i += INSERT_CHUNK) {
-      const chunk = plan.insert.slice(i, i + INSERT_CHUNK);
-      await manager.insert(
-        ShiftInstance,
-        chunk.map((row) => toEntity(row, request, unitId)),
-      );
-    }
+    const inRange = stored.filter(
+      (row) => row.localDate >= request.from && row.localDate <= request.to,
+    );
+    const own = shortenTransitionDays(generated).filter(isRow);
+    const plan = withTransitions(
+      planWrites(request, inRange, own),
+      stored,
+      request,
+    );
+    await writePlan(manager, plan, request, unitId);
     return {
       unitId,
       from: request.from,
@@ -177,6 +185,7 @@ export class CalendarMaterializerService {
       deletedInstances: plan.deleteIds.length,
       unchangedDates: plan.unchangedDates,
       hash: instancesHash(plan.final),
+      shortenedDates: plan.shortenedDates,
     };
   }
 }
@@ -187,6 +196,85 @@ interface WritePlan {
   final: InstanceRow[];
   unchangedDates: number;
 }
+
+type InstanceEnd = Pick<InstanceRow, 'utcEnd' | 'localEnd' | 'utcOffsetEnd'>;
+
+interface TransitionPlan extends WritePlan {
+  /** stored rows that stay but end earlier */
+  shorten: Array<{ id: string; end: InstanceEnd }>;
+  shortenedDates: string[];
+}
+
+const isRow = <T>(row: T | null): row is T => row !== null;
+
+/**
+ * The transition rule over what stays stored (the dates on each side of the range and the kept dates) and what is
+ * inserted (P4 review #3): a day start moved earlier shortens the earlier date instead of aborting with
+ * INSTANCE_OVERLAP. A stored row is shortened in place (or deleted when nothing is left); an inserted row is
+ * shortened before it is written.
+ */
+function withTransitions(
+  plan: WritePlan,
+  stored: ShiftInstance[],
+  request: MaterializeRequest,
+): TransitionPlan {
+  const deleted = new Set(plan.deleteIds);
+  const staying = stored.filter((row) => !deleted.has(row.id));
+  const rows = [...staying.map(rowOf), ...plan.insert];
+  const result = shortenTransitionDays(rows);
+  const next: TransitionPlan = {
+    ...plan,
+    deleteIds: [...plan.deleteIds],
+    insert: result.slice(staying.length).filter(isRow),
+    shorten: [],
+    shortenedDates: [],
+  };
+  staying.forEach((entity, i) => {
+    const row = result[i];
+    if (row === rows[i]) return;
+    if (row === null) next.deleteIds.push(entity.id);
+    else next.shorten.push({ id: entity.id, end: endOf(row) });
+    next.shortenedDates.push(entity.localDate);
+  });
+  next.shortenedDates = [...new Set(next.shortenedDates)].sort();
+  next.final = rowsInRange(result.filter(isRow), request);
+  return next;
+}
+
+/** Deletes first, then the shortened rows, then the inserts: no write meets a row it replaces. */
+async function writePlan(
+  manager: EntityManager,
+  plan: TransitionPlan,
+  request: MaterializeRequest,
+  unitId: string,
+): Promise<void> {
+  if (plan.deleteIds.length)
+    await manager.delete(ShiftInstance, plan.deleteIds);
+  for (const edit of plan.shorten) {
+    await manager.update(ShiftInstance, edit.id, {
+      ...edit.end,
+      updatedBy: request.actorId,
+    });
+  }
+  for (let i = 0; i < plan.insert.length; i += INSERT_CHUNK) {
+    const chunk = plan.insert.slice(i, i + INSERT_CHUNK);
+    await manager.insert(
+      ShiftInstance,
+      chunk.map((row) => toEntity(row, request, unitId)),
+    );
+  }
+}
+
+const endOf = (row: InstanceRow): InstanceEnd => ({
+  utcEnd: row.utcEnd,
+  localEnd: row.localEnd,
+  utcOffsetEnd: row.utcOffsetEnd,
+});
+
+const rowsInRange = (rows: InstanceRow[], request: MaterializeRequest) =>
+  rows
+    .filter((r) => r.localDate >= request.from && r.localDate <= request.to)
+    .sort((a, b) => a.utcStart.getTime() - b.utcStart.getTime());
 
 /** Per date: keep (past or equal), fill (missing) or replace (from `replaceFrom`, when different). */
 function planWrites(

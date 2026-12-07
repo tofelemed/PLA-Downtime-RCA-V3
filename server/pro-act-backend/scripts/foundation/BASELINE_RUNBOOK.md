@@ -172,3 +172,62 @@ Decimals stay strings and are compared as strings.
 - **OEE values are null for every unit, day and week, Extruder1 included** (`no_data` / `actuals_missing`). The baseline cannot catch an OEE calculation regression in Phases 1–3. It checks only the OEE keys (Saturday weeks) and the row and missing counts.
 - **Engine-output changes reach the report figures only through the 5 recomputed draft days** (10–14 Nov; see "What the reports show"). In-review days (7–9 Nov) never show them. Approved days (1–6 Nov) show them only in the proposal figures, and only when the hash changes.
 - EXT-Line2 is not exported; it has no events and no periods in the window.
+
+## Corrected baseline (4.11b)
+
+Task 4.11b regenerates the two test weeks on the corrected setup (2 × 12 h from 06:00, Extruder1 per shift, the full HDPE line) and exports `test/baseline/hdpe-2026-11.json`, the baseline of Phases 5–8. Code: `scripts/marun-train/seed-marun-train.ts` (configuration), `scripts/marun-train/seed-test-weeks.ts` (1–14 Nov through the MQTT intake).
+
+Target (ledger ruling 34, the owner's 7 Dec standing go): the **dev stack** — the dev API on 4004, the dev database `proact` and the dev broker `proact-mqtt-1` (Compose service `mqtt`). The throwaway pair below stays for the determinism rerun (plan 4.11b Step 5).
+
+Rules for every line below (A35):
+
+- Every line sets its database, `PROCESS_ROLE` and broker values itself and runs where no `.env` is read for them.
+- Set `MARUN_TRAIN_PASSWORD` and `BASELINE_PASSWORD` in the shell beforehand; never write them down.
+- `seed-test-weeks.ts` refuses the dev API (4004) and the dev broker (host `mqtt`, ports 1884, 1885, 8884, 8885) unless `--dev-db`.
+
+### Primary: the dev stack
+
+The dev backend and worker run with `docker-compose.devdb.yml` (without it every sign-in breaks). HDPE-TRAIN already exists there: the seeder **supersedes** its older setup, it never deletes the tenant (P4 review #2). It publishes a 06:00 Extruder1 override first when the override in force starts the day elsewhere, adds the corrected crew rotations, then publishes a new 2 × 12 h site calendar version that regenerates instances from 17 Oct, and rejects the provisioning computed loss-accounting draft (P4 review #6).
+
+```bash
+docker exec proact-postgres pg_dump -U postgres -Fc proact > D:/HMI_Project_Usama/backups/proact-$(date -u +%Y%m%d)-before-p4-marun.dump
+# the connection the seeder saves is used by the containers: the broker's password listener on the Compose network
+PROACT_API_URL=http://127.0.0.1:4004 MARUN_TRAIN_MQTT_URL=mqtt://mqtt:1885 npx ts-node scripts/marun-train/seed-marun-train.ts
+# the publisher runs on this host: the same listener through its host port
+PROACT_API_URL=http://127.0.0.1:4004 MARUN_TRAIN_MQTT_URL=mqtt://127.0.0.1:1885 npx ts-node scripts/marun-train/seed-test-weeks.ts --dev-db
+```
+
+`MARUN_TRAIN_MQTT_USER` / `_PASSWORD` default to the dev password listener's `proact-test` account (`docker/mosquitto/passwd`). Export with `BASELINE_API=http://127.0.0.1:4004/api` and the export line below.
+
+### Determinism rerun: the throwaway pair (plan 4.11b Steps 2 and 5)
+
+Database `proact_seedweeks_test` on proact-test-postgres (127.0.0.1:5434), broker container `proact-seedweeks-mqtt` on 127.0.0.1:1895, API on 4014. The `eclipse-mosquitto` 2.x images ship `/mosquitto-no-auth.conf` (anonymous listener on 1883), the file the plan's line names.
+
+```bash
+docker exec proact-test-postgres dropdb -U postgres --if-exists proact_seedweeks_test   # stop the 4014 server first
+docker exec proact-test-postgres createdb -U postgres proact_seedweeks_test
+docker run -d --rm --name proact-seedweeks-mqtt -p 127.0.0.1:1895:1883 eclipse-mosquitto:2.1.2-alpine mosquitto -c /mosquitto-no-auth.conf
+```
+
+Start the API in a second terminal as in "Restore and run", with `DB_NAME=proact_seedweeks_test` instead of `proact_baseline` (same empty working directory, `PORT=4014`, `WORKER_PORT=4015`, `PROCESS_ROLE=all`, `DB_MIGRATIONS_RUN=true`). Then, from `server/pro-act-backend`:
+
+```bash
+SEED_ENV="DB_HOST=127.0.0.1 DB_PORT=5434 DB_NAME=proact_seedweeks_test DB_USERNAME=postgres DB_USER=postgres DB_PASSWORD=postgres PROCESS_ROLE=api"
+env $SEED_ENV PROACT_API_URL=http://127.0.0.1:4014 MARUN_TRAIN_MQTT_URL=mqtt://127.0.0.1:1895 npx ts-node scripts/marun-train/seed-marun-train.ts
+env $SEED_ENV PROACT_API_URL=http://127.0.0.1:4014 MARUN_TRAIN_MQTT_URL=mqtt://127.0.0.1:1895 npx ts-node scripts/marun-train/seed-test-weeks.ts
+```
+
+### Export (either target)
+
+```bash
+OUT=D:/HMI_Project_Usama/backups/baseline-runs/hdpe-2026-11-corrected-$(date -u +%Y%m%dT%H%M%SZ).json
+BASELINE_API=http://127.0.0.1:4014/api BASELINE_EMAIL=admin@hdpe-train.mpc BASELINE_OUT="$OUT"   BASELINE_WINDOW_FROM=2026-11-01T02:30:00Z BASELINE_WINDOW_TO=2026-11-15T02:30:00Z   npx ts-node scripts/foundation/export-baseline.ts   # no BASELINE_DUMP: meta dumpFile reads "seeded"; 4004 on the dev stack
+```
+
+Checks before the export is copied to `test/baseline/hdpe-2026-11.json` (Step 4):
+
+- every Extruder1 day of 1–14 Nov has Day and Night periods, except 4 and 11 Nov, accounted per day after reza approved sara's requests;
+- Extruder1 OEE is not null on any day (the measured totaliser; the as-is baseline had `actuals_missing` everywhere); only `state_coverage` reads 0 (the replay sends no state samples, a known limit in DECISIONS 2026-12-08);
+- 10 Nov Night keeps its identity review item; 1–6 Nov approved, 7–9 in review, 1–4 certified; investigation A Closed, B Monitoring, C Analysis, D Draft — the seeder's tally names any move a gate refused.
+
+Afterwards stop the 4014 server and the broker (`docker stop proact-seedweeks-mqtt`), and drop `proact_seedweeks_test`.

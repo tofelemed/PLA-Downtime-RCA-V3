@@ -145,6 +145,18 @@ describe('residual state tones and the glyph of a tone (page 6 ruling 8)', () =>
     expect(new Set(Object.values(tones.SLICE_FLAG_TONES))).toEqual(new Set(['warning']));
   });
 
+  it('P4 4.7: the declared-day review kinds and period flags read as plain words', async () => {
+    const { DISMISS_ONLY_REVIEW_KIND_LABELS } = await import('./event-labels');
+    const { FLAG_LABELS } = await import('@/features/plan-dashboard/model/display');
+    expect(DISMISS_ONLY_REVIEW_KIND_LABELS).toMatchObject({
+      declared_grain_mismatch: "Does not fit the unit's PLA cadence",
+      declared_unknown_shift: 'Shift not in the calendar',
+      declared_date_window_mismatch: 'Window differs from the accounting period',
+      production_date_mismatch: "Production date differs from the plant's",
+    });
+    expect(FLAG_LABELS.declared_actual_estimated).toBe('Actual estimated (weigher fault or substituted value)');
+  });
+
   it('R-1 (page 18 Ask 3): priority is one neutral badge from Low to Critical; Closure review is warning', async () => {
     const { PRIORITY_TONES, RCA_CASE_STATUS_TONES } = await import('./status-tones');
     expect(PRIORITY_TONES).toEqual({ Critical: 'neutral', High: 'neutral', Medium: 'neutral', Low: 'neutral' });

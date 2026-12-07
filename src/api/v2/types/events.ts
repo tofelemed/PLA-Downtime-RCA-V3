@@ -155,6 +155,10 @@ export interface ProductionEventView {
   accountingState?: GridWorkflowState;
   /** Task 13: the first production period the event overlaps ("View accounting"); null / absent = none yet */
   accountingPeriod?: EventAccountingPeriodView | null;
+  /** P4 I10: the operational date the event belongs to (the OT's for a declared gateway loss); null = not dated */
+  productionDate?: string | null;
+  /** P4 I10: the shift of a declared loss; null for a daily total or another event */
+  shiftName?: string | null;
 }
 
 export interface EventRevisionView {
@@ -178,7 +182,6 @@ export interface EventCodingView {
   revision: number;
   reasonCodeId: string | null;
   impactCodeId: string | null;
-  oeeCodeId: string | null;
   scheduleClass: string;
   oeeComponent: string;
   impactMode: string;
@@ -205,7 +208,11 @@ export type ReviewItemKind =
   | 'declared_identity_mismatch'
   | 'declared_window_mismatch'
   | 'duplicate_declared_loss'
-  | 'source_reason_changed';
+  | 'source_reason_changed'
+  | 'declared_grain_mismatch'
+  | 'declared_unknown_shift'
+  | 'declared_date_window_mismatch'
+  | 'production_date_mismatch';
 
 /** A decision owed on an event (backend `EventReviewItemView`, spec §5.3). */
 export interface EventReviewItemView {

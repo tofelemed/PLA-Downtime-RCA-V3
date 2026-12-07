@@ -1,4 +1,5 @@
 import { PeriodState } from '../period-overview/period-states';
+import { DayAccountedV2View } from '../reports/day-accounted';
 import { TrendGroup } from './pla-reports.dto';
 import { PlantClock } from '../../domain/time/plant-clock';
 import {
@@ -22,6 +23,11 @@ export interface ReconciliationTrendView {
    */
   totals: ReconciliationTrendBucketView[];
   calculationRunIds: string[];
+  /**
+   * P4 4.10a (F4): days of the window accounted as one daily total; by shift they have no bucket (their figures stay
+   * in the window totals). Filled only when grouping by shift, else empty
+   */
+  dayAccounted: DayAccountedV2View[];
 }
 
 /** Key of the window-total rows. */
@@ -57,16 +63,28 @@ export const trendAccumulator = (): TrendAccumulator => ({
   runIds: new Set(),
 });
 
-/** Each slice feeds its bucket and the window total of its unit of measure, once. */
+/**
+ * Each slice feeds its bucket (none for a key of null) and the window total of its unit of measure, once.
+ */
 function addPeriod(
   acc: TrendAccumulator,
   state: PeriodState,
-  key: string,
+  key: string | null,
 ): void {
   for (const slice of state.reconciliation?.slices ?? []) {
-    addSlice(bucketFor(acc.buckets, key, slice.uom), state, slice);
+    if (key !== null)
+      addSlice(bucketFor(acc.buckets, key, slice.uom), state, slice);
     addSlice(bucketFor(acc.totals, TOTAL_KEY, slice.uom), state, slice);
   }
+}
+
+/** P4 4.10a (F4): a day accounted per day has no shift bucket; its figures count in the window totals only. */
+function trendKeyOf(
+  state: PeriodState,
+  bucket: { groupBy: TrendGroup; clock: PlantClock },
+): string | null {
+  if (bucket.groupBy === 'shift' && state.period.grain === 'day') return null;
+  return bucketOf(state, bucket.groupBy, bucket.clock);
 }
 
 export function addTrendStates(
@@ -76,9 +94,9 @@ export function addTrendStates(
 ): void {
   for (const state of states) {
     if (state.run) acc.runIds.add(state.run.id);
-    const key = bucketOf(state, bucket.groupBy, bucket.clock);
+    const key = trendKeyOf(state, bucket);
     if (!state.run || !state.reconciliation) {
-      bucketFor(acc.buckets, key, null).excluded += 1;
+      if (key !== null) bucketFor(acc.buckets, key, null).excluded += 1;
       bucketFor(acc.totals, TOTAL_KEY, null).excluded += 1;
       continue;
     }
@@ -95,6 +113,7 @@ export function addTrendStates(
 export function trendView(
   acc: TrendAccumulator,
   groupBy: TrendGroup,
+  dayAccounted: DayAccountedV2View[] = [],
 ): ReconciliationTrendView {
   return {
     groupBy,
@@ -102,5 +121,6 @@ export function trendView(
     buckets: [...acc.buckets.values()].sort(byKeyAndUom).map(bucketView),
     totals: [...acc.totals.values()].sort(byKeyAndUom).map(bucketView),
     calculationRunIds: [...acc.runIds].sort(),
+    dayAccounted,
   };
 }

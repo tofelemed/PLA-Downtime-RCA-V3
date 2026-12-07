@@ -22,10 +22,19 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 
 const UNIT_ID = '6f1c1e0e-5b1f-4a4e-9f55-2d1d3c1b7a10';
 const PRODUCT_ID = '9a3d6c1e-2b4f-4c5d-8e6f-7a8b9c0d1e2f';
-const COMPUTED = { grain: 'shift', lossBasis: 'computed', targetSource: 'plan', accountingUnitId: null, accountingProductId: null, stopsCrossCheck: true, identityTolerance: 0 } as const;
-const DECLARED = { ...COMPUTED, grain: 'day', lossBasis: 'declared', targetSource: 'declared', accountingUnitId: UNIT_ID } as const;
+const COMPUTED = { lossBasis: 'computed', targetSource: 'plan', accountingProductId: null, stopsCrossCheck: true, identityTolerance: 0 } as const;
+const DECLARED = { ...COMPUTED, lossBasis: 'declared', targetSource: 'declared' } as const;
 
-const inForce = (policy: LossAccountingInForceView['policy']): LossAccountingInForceView => ({ policyId: 'p1', version: 1, unitId: null, effectiveFrom: '2026-01-01T00:00:00.000Z', notes: null, policy });
+const inForce = (policy: LossAccountingInForceView['policy']): LossAccountingInForceView => ({
+  policyId: 'p1',
+  version: 1,
+  unitId: null,
+  effectiveFrom: '2026-01-01T00:00:00.000Z',
+  notes: null,
+  policy,
+  unit: null,
+  anyDeclared: policy.lossBasis === 'declared',
+});
 
 const DRAFT: LossAccountingVersionView = {
   id: 'v2', version: 2, unitId: null, state: 'proposed', inForce: false, effectiveFrom: '2026-10-27T08:00:00.000Z', effectiveTo: null, basedOnId: 'p1',
@@ -71,12 +80,12 @@ describe('Plant settings: Loss accounting card', () => {
     actAs('SuperAdmin', 'user-1');
   });
 
-  it('shows the version in force as facts in plain words with the unit name; a reader has no Change… button (page 62 ruling 7)', async () => {
+  it('shows the version in force as facts in plain words, without grain or accounting unit; a reader has no Change… button (page 62 ruling 7, P4)', async () => {
     actAs('viewer', 'viewer-1');
     renderCard();
     const facts = await screen.findByTestId('loss-in-force');
-    for (const text of ['Daily accounting', 'Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
-    await waitFor(() => expect(facts).toHaveTextContent('Extruder1'));
+    for (const text of ['Declared by the OT production loss event', 'OT planned figure']) expect(facts).toHaveTextContent(text);
+    for (const text of ['Accounting period', 'Accounting unit', 'Daily accounting']) expect(facts).not.toHaveTextContent(text);
     expect(screen.queryByTestId('loss-change')).toBeNull();
   });
 
@@ -99,52 +108,43 @@ describe('Plant settings: Loss accounting card', () => {
     expect((tolerance as HTMLInputElement).validity.valid).toBe(true);
   });
 
-  it('shows a computed shift policy as its two facts', async () => {
+  it('shows a computed policy as its basis', async () => {
     current = inForce(COMPUTED);
     actAs('viewer', 'viewer-1');
     renderCard();
-    await waitFor(() => expect(screen.getByTestId('loss-in-force')).toHaveTextContent('Shift accounting'));
-    expect(screen.getByTestId('loss-in-force')).toHaveTextContent('Computed from measurements and stops');
+    await waitFor(() => expect(screen.getByTestId('loss-in-force')).toHaveTextContent('Computed from measurements and stops'));
     expect(screen.getByTestId('loss-in-force')).not.toHaveTextContent('Target');
   });
 
-  it('a daily version has no Day start field and sends none: the plant calendar owns the day start (Task 1.5)', async () => {
-    current = inForce({ ...COMPUTED, grain: 'day' });
+  it('the change has no Day start, Grain or Accounting unit field and sends none (Task 1.5, P4)', async () => {
+    current = inForce(COMPUTED);
     actAs('production_accountant', 'author-1');
     renderCard();
     fireEvent.click(await screen.findByTestId('loss-change'));
     const panel = await screen.findByRole('dialog');
     expect(within(panel).queryByLabelText('Day start')).toBeNull();
-    expect(within(panel).queryByTestId('loss-day-start')).toBeNull();
+    for (const id of ['loss-day-start', 'loss-grain', 'loss-unit']) expect(within(panel).queryByTestId(id)).toBeNull();
     fireEvent.click(within(panel).getByTestId('loss-save'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const body = calls.find((c) => c.method === 'POST')?.body as Record<string, unknown>;
-    expect(body).toMatchObject({ grain: 'day' });
-    expect(body).not.toHaveProperty('dayStart');
+    for (const key of ['dayStart', 'grain', 'accountingUnitId']) expect(body).not.toHaveProperty(key);
   });
 
-  it('a writer drafts a declared version for the accounting unit; the POST carries exactly the DTO keys', async () => {
+  it('a writer drafts a declared version; the POST carries exactly the DTO keys', async () => {
     current = inForce(COMPUTED);
     actAs('production_accountant', 'author-1');
     renderCard();
     fireEvent.click(await screen.findByTestId('loss-change'));
     const panel = await screen.findByRole('dialog');
-    expect(within(panel).queryByTestId('loss-unit')).toBeNull();
     expect(within(panel).queryByTestId('loss-product')).toBeNull();
-    fireEvent.change(within(panel).getByTestId('loss-grain'), { target: { value: 'day' } });
     fireEvent.change(within(panel).getByTestId('loss-basis'), { target: { value: 'declared' } });
-    fireEvent.click(within(panel).getByTestId('loss-save'));
-    expect(await within(panel).findByText('Choose the unit the accounting is kept on')).toBeInTheDocument();
-    expect(calls.some((c) => c.method === 'POST')).toBe(false);
-    await waitFor(() => expect(within(panel).getByTestId('loss-unit').querySelectorAll('option')).toHaveLength(2));
-    fireEvent.change(within(panel).getByTestId('loss-unit'), { target: { value: UNIT_ID } });
     expect(within(panel).getByText(/no plan covers the day/)).toBeInTheDocument();
     await waitFor(() => expect(within(panel).getByTestId('loss-product').querySelectorAll('option')).toHaveLength(2));
     fireEvent.change(within(panel).getByTestId('loss-product'), { target: { value: PRODUCT_ID } });
     fireEvent.click(within(panel).getByTestId('loss-save'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
-      grain: 'day', lossBasis: 'declared', targetSource: 'declared', accountingUnitId: UNIT_ID, accountingProductId: PRODUCT_ID, stopsCrossCheck: true, identityTolerance: 0,
+      lossBasis: 'declared', targetSource: 'declared', accountingProductId: PRODUCT_ID, stopsCrossCheck: true, identityTolerance: 0,
     });
   });
 
@@ -212,7 +212,7 @@ describe('Plant settings: Loss accounting card', () => {
     current = inForce(COMPUTED);
     actAs('viewer', 'viewer-1');
     renderCard();
-    await waitFor(() => expect(screen.getByTestId('loss-in-force')).toHaveTextContent('Shift accounting'));
+    await waitFor(() => expect(screen.getByTestId('loss-in-force')).toHaveTextContent('Computed from measurements and stops'));
     expect(screen.getByTestId('loss-in-force')).not.toHaveTextContent('Identity tolerance');
     expect(screen.getByTestId('loss-in-force')).not.toHaveTextContent('Stops cross-check');
   });

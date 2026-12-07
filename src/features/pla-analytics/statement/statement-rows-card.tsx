@@ -5,6 +5,7 @@ import type { LossStatementRowView } from '@/api/v2/types/loss-statement';
 import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
 import { ReportCard } from '../components/report-card';
 import { DECLARED_SECTION, PER_DAY_WHAT, perDayColumnTerms, REVISION_SECTION } from '../model/statement-page-help';
+import { windowGrainText } from '../model/statement-page';
 import { StatementTable } from './statement-table';
 
 export interface StatementRowsCardProps {
@@ -37,9 +38,19 @@ function perDayHelp(rows: LossStatementRowView[], first: LossStatementPage, decl
   };
 }
 
+/** The window's grain ("Per shift", "Mixed: …", P4 4.8) and the card's unit ("Figures in t"), each when known. */
+function CardFacts({ grain, uom }: { grain: string | null; uom: string | null }) {
+  if (!grain && !uom) return null;
+  return (
+    <span className="text-xs text-muted-foreground" data-testid="statement-rows-facts">
+      {[grain, uom ? `Figures in ${uom}` : null].filter(Boolean).join(' · ')}
+    </span>
+  );
+}
+
 /**
  * The Per day card (anchor `#per-day`, the Total's tiles lead here): one row per day or shift under its day, the
- * unit once for the card ("Figures in t") unless the units differ, Revision badges unless the whole window is
+ * window's grain and the unit once for the card ("Mixed: … · Figures in t") unless the units differ, Revision badges unless the whole window is
  * approved, rows that open their statement and the period page.
  */
 export function StatementRowsCard({ first, rows, focus, oneUnit, declared, basis, more }: StatementRowsCardProps) {
@@ -57,7 +68,7 @@ export function StatementRowsCard({ first, rows, focus, oneUnit, declared, basis
         id="per-day"
         testId="statement-rows"
         help={perDayHelp(rows, first, declared, basis)}
-        actions={uom ? <span className="text-xs text-muted-foreground">Figures in {uom}</span> : undefined}
+        actions={<CardFacts grain={windowGrainText(first.data.grain)} uom={uom} />}
       >
         <StatementTable key={focus ?? ''} rows={rows} focus={focus} hasMore={more.hasMore} loadingMore={more.loadingMore} onMore={more.onMore} showRevision={!windowIsApproved(first)} oneUnit={oneUnit} mixedUnits={mixedUnits} />
       </ReportCard>

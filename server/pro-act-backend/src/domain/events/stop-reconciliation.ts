@@ -9,7 +9,6 @@ export const CAUSE_FIELDS = [
   'reasonCodeId',
   'assetId',
   'impactCodeId',
-  'oeeCodeId',
   'originUnitId',
   'originAssetId',
   'failureMode',

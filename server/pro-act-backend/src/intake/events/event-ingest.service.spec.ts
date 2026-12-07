@@ -382,4 +382,15 @@ describe('EventIngestService source identity', () => {
       '4',
     );
   });
+
+  it('writes the declared production date and shift on the row as one idempotent UPDATE (4.1, A02)', async () => {
+    await service.setDeclaredDay('row-1', {
+      productionDate: '2026-11-03',
+      shiftName: 'Day',
+    });
+    expect(query).toHaveBeenCalledWith(
+      `UPDATE "production_events" SET "production_date" = $2, "shift_name" = $3 WHERE "id" = $1`,
+      ['row-1', '2026-11-03', 'Day'],
+    );
+  });
 });

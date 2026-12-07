@@ -51,6 +51,13 @@ describe('Gateway health tab (P3 3.10)', () => {
     expect(screen.getByText('No signal bound: samples not stored')).toBeInTheDocument();
   });
 
+  it('a day-cadence alert names the whole day, not a shift (P4 4.6b)', async () => {
+    serve('/connections/c1/gateway-health', healthWith({ gateway: offline('2026-11-03T12:10:00Z'), alert: { kind: 'pla_missing', unitCode: 'Extruder1', productionDate: '2026-11-04', shiftName: null } }));
+    show();
+    expect(await screen.findByText(/No PLA for Extruder1, 4 Nov .*, whole day$/)).toBeInTheDocument();
+    expect(screen.queryByText(/4 Nov .* shift/)).toBeNull();
+  });
+
   it('never calls a gateway online when it has not reported', async () => {
     serve('/connections/c1/gateway-health', { gateways: [], arrivals: [], pointIssues: [], alerts: [], alertsNextCursor: null });
     show();

@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext } from '../../common/context/request-context';
+import {
+  RequestContext,
+  requireTenantId,
+} from '../../common/context/request-context';
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
 import { parseOeePolicy } from '../../periods/engine-policy-bodies';
 import {
-  lossBasisForUnit,
   parseLossAccounting,
+  unitLossBasis,
 } from '../../periods/loss-accounting-policy';
 import { parseSourceAuthority } from '../../periods/policy-bodies';
 import { STOP_EVENT_DEFAULTS } from '../../periods/stop-event-options';
@@ -13,6 +16,7 @@ import {
   hierarchyOf,
   measuredEntries,
 } from '../../domain/actuals/period/measurement-hierarchy';
+import { CadenceAt, cadenceAt } from './readiness-cadence';
 import { check, coverageCheck, overlapping } from './readiness-checks';
 import { PolicySpan, policySpans } from './readiness-policy-spans';
 import { SIGNOFF_KINDS, signoffCheck } from './readiness-signoff';
@@ -55,8 +59,12 @@ export class ReadinessPoliciesService {
     const stop = policySpans(rows, 'oee_policy', query);
     const authority = policySpans(rows, 'source_authority', query);
     const valuation = policySpans(rows, 'valuation_basis', query);
+    const cadence = await cadenceAt(this.store.manager, {
+      tenantId: requireTenantId(context),
+      unitId: query.unitId,
+    });
     const checks = [
-      this.stopCheck(stop, rows, query),
+      this.stopCheck(stop, rows, { query, cadence }),
       this.authorityCheck(authority, rows, query),
       coverageCheck(
         'valuation_policy',
@@ -76,7 +84,10 @@ export class ReadinessPoliciesService {
   private stopCheck(
     spans: PolicySpan[],
     rows: AccountingPolicy[],
-    query: EquipmentReadinessQueryDto,
+    {
+      query,
+      cadence,
+    }: { query: EquipmentReadinessQueryDto; cadence: CadenceAt },
   ) {
     const coverage = coverageCheck(
       'stop_policy',
@@ -87,7 +98,7 @@ export class ReadinessPoliciesService {
     if (coverage.status !== 'ready') return coverage;
     const loss = policySpans(rows, 'loss_accounting', query);
     const declared = spans.filter((span) => !derivesFromState(span));
-    const covered = declared.every((span) => isDeclaredAt(loss, span, query));
+    const covered = declared.every((span) => isDeclaredAt(loss, span, cadence));
     if (!covered) {
       return check(
         'stop_policy',
@@ -136,11 +147,14 @@ function derivesFromState({ policy }: PolicySpan): boolean {
   );
 }
 
-/** The unit's approved `loss_accounting` version at the span's start is declared on it. */
+/**
+ * The unit is declared at the span's start: the approved `loss_accounting` version then says declared and the unit has
+ * a PLA cadence row on that date (D-P4-2).
+ */
 function isDeclaredAt(
   loss: PolicySpan[],
   span: PolicySpan,
-  query: EquipmentReadinessQueryDto,
+  cadence: CadenceAt,
 ): boolean {
   const at = span.effectiveFrom.getTime();
   const version = loss.find(
@@ -148,10 +162,10 @@ function isDeclaredAt(
       l.effectiveFrom.getTime() <= at &&
       (!l.effectiveTo || l.effectiveTo.getTime() > at),
   );
+  if (version === undefined) return false;
+  const row = cadence(span.effectiveFrom) ? { id: 'cadence' } : null;
   return (
-    version !== undefined &&
-    lossBasisForUnit(parseLossAccounting(version.policy.body), query.unitId) ===
-      'declared'
+    unitLossBasis(parseLossAccounting(version.policy.body), row) === 'declared'
   );
 }
 

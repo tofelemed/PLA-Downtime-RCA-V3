@@ -44,6 +44,9 @@ export const FLAG_LABELS: Readonly<Record<string, string>> = {
   capacity_not_applicable: 'Capacity figures not available (declared basis)',
   duplicate_declared_loss: 'Two production loss events cover this period',
   declared_single_slice: 'Several product slices — the declared figure is booked to the first',
+  declared_grain_mismatch: 'OT declared this day for the other cadence (day or shift)',
+  declared_date_window_mismatch: 'OT window differs from the accounting period',
+  declared_actual_estimated: 'Actual estimated (weigher fault or substituted value)',
   transition_allowance_planned: 'Grade transition within standard is planned time (in the plan target)',
 };
 

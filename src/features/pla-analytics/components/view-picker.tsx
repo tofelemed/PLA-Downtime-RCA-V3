@@ -1,7 +1,7 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { TrendGroup } from '@/api/v2/types/pla-analytics';
 import type { PlaView } from '@/features/analysis-navigation/analysis-pages';
-import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
+import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { OEE_POLICIES, TREND_GROUPS, type AnalyticsScope, type OeePolicy } from '../model/analytics-scope';
 import { TREND_BAND_LABELS } from '../model/display';
@@ -41,7 +41,7 @@ function LossFields({ scope, onChange, canViewMoney }: Omit<ViewPickerProps, 'vi
  */
 function TrendFields({ scope, onChange }: Omit<ViewPickerProps, 'view'>) {
   const [params] = useSearchParams();
-  const { isDeclared } = useLossAccountingMode();
+  const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
   const view = resolveView(trendViewsFor(isDeclared), params.get('series'));
   return (
     <>

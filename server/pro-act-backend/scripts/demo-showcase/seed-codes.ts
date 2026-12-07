@@ -1,14 +1,9 @@
 /**
  * Code libraries of the showcase through the v2 code routes, authored by a master-data admin: impact
- * codes, OEE codes and the reason tree with its defaults. Codes are found
+ * codes and the reason tree with its defaults. Codes are found
  * by code (also retired ones) and kept; the mapping rules and declarative rules follow in `seed-rules.ts`.
  */
-import {
-  IMPACT_CODES,
-  OEE_CODES,
-  REASON_TREE,
-  SimpleCode,
-} from './catalog-codes';
+import { IMPACT_CODES, REASON_TREE, SimpleCode } from './catalog-codes';
 import { MASTER_DATA_FROM } from './catalog-plants';
 import { PersonaSession } from './showcase-client';
 import { ShowcaseContext } from './showcase-context';
@@ -18,7 +13,7 @@ interface CodeRow {
   code: string;
 }
 
-type Library = 'reason-codes' | 'impact-codes' | 'oee-codes';
+type Library = 'reason-codes' | 'impact-codes';
 
 const EFFECTIVE_FROM = `${MASTER_DATA_FROM}T00:00:00.000Z`;
 
@@ -105,6 +100,5 @@ async function seedReasonTree(ctx: ShowcaseContext): Promise<void> {
 export async function seedCodeLibraries(ctx: ShowcaseContext): Promise<void> {
   const impacts = await seedSimple(ctx, 'impact-codes', IMPACT_CODES);
   impacts.forEach((id, code) => ctx.ids.impacts.set(code, id));
-  await seedSimple(ctx, 'oee-codes', OEE_CODES);
   await seedReasonTree(ctx);
 }

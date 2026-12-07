@@ -28,7 +28,7 @@ const USAGE_SQL = (limit: number) => `
     (SELECT count(*) FROM (SELECT 1 FROM "measurement_samples" m
        WHERE m."signal_id" IN (SELECT s."id" FROM "signals" s WHERE s."tenant_id" = $1)
        LIMIT ${limit}) x)::int AS "signalSamples",
-    (SELECT count(*) FROM (SELECT 1 FROM "production_periods" p
+    (SELECT count(*) FROM (SELECT 1 FROM "current_production_periods" p
        WHERE p."tenant_id" = $1
          AND (EXISTS (SELECT 1 FROM "calculation_runs" r WHERE r."period_id" = p."id")
            OR EXISTS (SELECT 1 FROM "accounting_revisions" a WHERE a."period_id" = p."id"))
