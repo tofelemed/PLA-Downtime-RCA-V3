@@ -1,11 +1,12 @@
 /**
- * The organisations, plants, units, products and feature flags the demo personas live in. Rows are
+ * The organisations, plants (with approved demo plant rules), units and products the demo personas live in. Rows are
  * ensured by code through the same SQL path `scripts/seed-demo-users.ts` uses, so re-runs keep what
  * exists and only report what they created.
  */
 import { randomUUID } from 'crypto';
 import { Client } from 'pg';
 import { ensureDemoTransitionPolicy } from './demo-oee-policy';
+import { ensureDemoPlantRules } from './demo-plant-rules';
 import { DEMO_PLANT_UNIT_CODES, PlantKey } from './persona-catalog';
 
 export interface PlantRow {
@@ -130,8 +131,23 @@ async function ensurePlants(
       summary,
     );
     plants[key] = { id, code: plant.code, name: plant.name, organizationId };
+    await rulesOf(client, plants[key], summary);
   }
   return plants;
+}
+
+/** Approved demo plant rules of a demo plant (see `demo-plant-rules.ts`). */
+async function rulesOf(
+  client: Client,
+  plant: PlantRow,
+  summary: WorldSummary,
+): Promise<void> {
+  const created = await ensureDemoPlantRules(client, plant.id);
+  if (created.length > 0) {
+    summary.created.push(`plant rules ${plant.code}: ${created.join(', ')}`);
+  } else {
+    summary.kept.push(`plant rules ${plant.code}`);
+  }
 }
 
 export async function ensureDemoWorld(
@@ -213,6 +229,7 @@ export async function ensureHdpeWorld(
     name: 'HDPE',
     organizationId,
   };
+  await rulesOf(client, plant, summary);
   const units = new Map<string, string>();
   for (const unit of UNITS.filter((row) => row.plant === 'demoPlant')) {
     units.set(
