@@ -70,8 +70,9 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
     await openTab(page, 'calendars');
     await chooseCalendarOf(page, unit.unitName); // page 52: the band's unit search field (was the #calendarScope select)
     await page.getByTestId('calendar-new').click();
-    await page.fill('#calTimezone', 'UTC');
-    await page.fill('#calDayStart', '07:00'); // a change enables "Save"; the effective date is still missing
+    // P1: a calendar is in the plant zone and a unit calendar starts its day with the site calendar (06:00)
+    await page.fill('#calTimezone', 'Asia/Tehran');
+    await page.fill('#calDayStart', '06:00'); // a change enables "Save"; the effective date is still missing
     await page.getByTestId('calendar-save').click();
     await expect(page.getByTestId('calendar-editor').locator('[role="alert"]').first()).toBeVisible();
     expect(itemsOf((await api<{ items: unknown[] }>(felix.token, 'GET', `/v2/calendar-versions?unitId=${unit.unitId}&limit=20`)).body)).toHaveLength(0);
@@ -99,7 +100,7 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
     await expect(page.getByTestId('calendar-save')).toHaveCount(0);
     const versions = await api<{ items: Array<{ state: string; operationalDayStart: string }> }>(felix.token, 'GET', `/v2/calendar-versions?unitId=${unit.unitId}&limit=20`);
     expect(itemsOf(versions.body).map((v) => v.state)).toEqual(['published']);
-    expect(itemsOf(versions.body)[0].operationalDayStart).toBe('07:00');
+    expect(itemsOf(versions.body)[0].operationalDayStart).toBe('06:00');
 
     // a crew and a rotation with two days off per cycle (the field documents "-" = off)
     await page.goto('/setup/calendars?view=crews'); // page 52 ruling 2: the Crews view of Calendars & crews

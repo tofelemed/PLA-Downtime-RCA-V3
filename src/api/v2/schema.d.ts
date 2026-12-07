@@ -103,7 +103,7 @@ export interface paths {
         put?: never;
         /**
          * Code many events at once (DT10)
-         * @description `preview: true` reports before/after per event (`changed` = the coding differs; `changedCount` of them), exclusions (not found, superseded, retracted, stale version, duplicate) and affected windows; a preview changes nothing and is not written to the audit log. `preview: false` applies up to 500 events atomically (404/409/412/422 when any item is excluded) or, above 500, answers 202 with a job processed in chunks of 200.
+         * @description `preview: true` reports before/after per event (`changed` = the coding differs; `changedCount` of them), exclusions (not found, superseded, retracted, stale version, duplicate, reason code not usable at the event start) and affected windows; a preview changes nothing and is not written to the audit log. `preview: false` applies up to 500 events atomically (404/409/412/422 when any item is excluded) or, above 500, answers 202 with a job processed in chunks of 200.
          */
         post: operations["ProductionEventOperationsV2Controller_bulkCode_v2"];
         delete?: never;
@@ -227,7 +227,7 @@ export interface paths {
         put?: never;
         /**
          * Create a manual production event (DT08)
-         * @description Requires `Idempotency-Key`. Give `endTime` or `durationSeconds` (both must agree within 1 s), or neither for an open event. Classifications default from `eventType`. 422 on interval violations.
+         * @description Requires `Idempotency-Key`. Give `endTime` or `durationSeconds` (both must agree within 1 s), or neither for an open event. Classifications default from `eventType`. 422 on interval violations; 422 REASON_CODE_NOT_USABLE (`details.reason`: retired, not_yet_effective, not_leaf) for a reason code an event starting then may not use.
          */
         post: operations["ProductionEventsV2Controller_create_v2"];
         delete?: never;
@@ -295,7 +295,7 @@ export interface paths {
         head?: never;
         /**
          * Edit user fields of a production event
-         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). Interval fields are editable on manual events only (409 SOURCE_OWNED).
+         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). Interval fields are editable on manual events only (409 SOURCE_OWNED). Setting a reason code (or a split) other than the stored one is 422 REASON_CODE_NOT_USABLE when it is retired, not in force at the event start or a parent (`details.reason`).
          */
         patch: operations["ProductionEventsV2Controller_patch_v2"];
         trace?: never;
@@ -498,7 +498,7 @@ export interface paths {
         };
         /**
          * List codes of the caller tenant
-         * @description Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Keyset pages on (code, id).
+         * @description Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).
          */
         get: operations["ReasonCodesV2Controller_list_v2"];
         put?: never;
@@ -603,7 +603,7 @@ export interface paths {
         };
         /**
          * List codes of the caller tenant
-         * @description Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Keyset pages on (code, id).
+         * @description Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).
          */
         get: operations["ImpactCodesV2Controller_list_v2"];
         put?: never;
@@ -774,7 +774,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One connection (redacted); foreign ids are 404 */
+        /**
+         * One connection (redacted); foreign ids are 404
+         * @description With the same `feed` as its list row (status and the time of its last message), so list and detail agree.
+         */
         get: operations["ConnectionsV2Controller_get_v2"];
         put?: never;
         post?: never;
@@ -1492,13 +1495,37 @@ export interface paths {
         put?: never;
         /**
          * Add a rotation to a crew and re-assign crews on future instances
-         * @description Requires `Idempotency-Key`. crewId must be of the tenant (422 INVALID_REFERENCE). On operational date d the crew works cycle[(d − anchorDate) mod length] (null = off); bounds and scheduled time never change.
+         * @description Requires `Idempotency-Key`. crewId must be of the tenant (422 INVALID_REFERENCE). On operational date d the crew works cycle[(d − anchorDate) mod length] (null = off); bounds and scheduled time never change. A second rotation of the crew on the same dates, or another crew of the site on the same shift on the same date, is 409 CREW_ROTATION_OVERLAP (`details.clashes`: the first 5 dates and shifts with the crew).
          */
         post: operations["CrewsV2Controller_createRotation_v2"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v2/crew-rotations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a crew rotation that has not started
+         * @description Only before the rotation starts (409 ROTATION_STARTED: end it instead). Future instances are re-assigned.
+         */
+        delete: operations["CrewsV2Controller_deleteRotation_v2"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a crew rotation and re-assign crews on future instances
+         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). effectiveTo (a date, or null = no end) may change at any time to the next operational date or later (422 INVALID_EFFECTIVE_DATES); pattern and effectiveFrom only before the rotation starts (`started`; 409 ROTATION_STARTED). A second rotation of the crew on the same dates, or another crew of the site on the same shift on the same date, is 409 CREW_ROTATION_OVERLAP (`details.clashes`: the first 5 dates and shifts with the crew).
+         */
+        patch: operations["CrewsV2Controller_changeRotation_v2"];
         trace?: never;
     };
     "/api/v2/profiles": {
@@ -1574,7 +1601,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a draft profile version
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase. With `supersede`, the predecessor’s rates and valuation rates approved and in force at the new effectiveFrom are carried over as approved rows (from the new effectiveFrom to the source row’s end) for every kind or basis the new version has in no state; `carriedRates` lists them (P07). Nothing is carried without supersede or when the quantity unit differs.
          */
         post: operations["ProfilesV2Controller_approve_v2"];
         delete?: never;
@@ -9296,6 +9323,19 @@ export interface components {
              */
             effectiveTo?: Record<string, never> | null;
         };
+        CrewRotationChangeDto: {
+            /**
+             * Format: date
+             * @description Exclusive end date; null = no end
+             */
+            effectiveTo?: Record<string, never> | null;
+            pattern?: components["schemas"]["RotationPatternDto"];
+            /**
+             * Format: date
+             * @example 2026-11-10
+             */
+            effectiveFrom?: string;
+        };
         ProfileCreateDto: {
             /**
              * Format: date-time
@@ -12898,6 +12938,8 @@ export interface operations {
                 rootsOnly?: boolean;
                 /** @description Codes valid at this instant (retired ones included) */
                 asOf?: string;
+                /** @description reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired */
+                usableAt?: string;
                 /** @description Include retired and deactivated codes */
                 includeRetired?: boolean;
             };
@@ -13063,6 +13105,8 @@ export interface operations {
                 rootsOnly?: boolean;
                 /** @description Codes valid at this instant (retired ones included) */
                 asOf?: string;
+                /** @description reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired */
+                usableAt?: string;
                 /** @description Include retired and deactivated codes */
                 includeRetired?: boolean;
             };
@@ -14419,6 +14463,50 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewsV2Controller_deleteRotation_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewsV2Controller_changeRotation_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewRotationChangeDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

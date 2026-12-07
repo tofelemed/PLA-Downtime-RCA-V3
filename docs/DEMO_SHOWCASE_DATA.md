@@ -22,8 +22,9 @@ Flags: `--days <n>` (default 30, 14 for the small plants), `--seed <text>` (defa
 `profiles`, `valuation-policy`, `plans`, `cleanup`, `events`, `open-stops`, `recalculate`, `accounting`,
 `rca`, `tasks`, `integration`, `partner-events`, `verify` (master data, codes and profiles always run:
 they only read when everything exists). Prerequisites: the personas (`npm run db:seed-demo-personas`)
-and, for the integration step, the demo MQTT connections (`npm run db:seed-demo-mqtt -- --demo-plant`)
-and the Compose broker. API: `PROACT_API_URL` or `http://localhost:$PORT`. A full Demo Plant run makes
+and, for the integration step, the demo gateway connection (`npm run db:seed-demo-mqtt -- --demo-plant`:
+contract 1.0, topics `proact/demo/t<tenant>/#`, since legacy intake is off from P3) and the Compose broker
+(publisher `DEMO_MQTT_BROKER_URL`, default `mqtt://localhost:1884`). API: `PROACT_API_URL` or `http://localhost:$PORT`. A full Demo Plant run makes
 about 5 000 requests in ~10 minutes, spread over ~20 personas (the API limit is 300 requests / min / user).
 
 **Re-running** is safe: every row is found again (by code, name, title or the stable event id

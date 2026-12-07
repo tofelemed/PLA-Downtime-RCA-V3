@@ -125,9 +125,12 @@ export function plantLocal(iso: string, timezone: string): string {
 export async function openHub(page: Page, unitName: string): Promise<void> {
   await page.goto('/events');
   await expect(page.getByTestId('event-hub-v2')).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId('filter-units').click();
-  await page.getByRole('checkbox', { name: unitName, exact: true }).click();
+  // page 29: the units field is a search box; "Show all units" lists them and the tick applies on close
+  const units = page.getByTestId('filter-units');
+  await units.getByRole('button', { name: 'Show all units' }).click();
+  await units.getByRole('option', { name: unitName, exact: true }).click();
   await page.keyboard.press('Escape');
+  await expect(units.getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', unitName);
 }
 
 export interface NewEventInput {
@@ -143,7 +146,7 @@ export async function createEventViaUi(page: Page, input: NewEventInput): Promis
   await page.getByRole('link', { name: 'New event' }).click();
   const form = page.getByTestId('event-form');
   await expect(form).toBeVisible();
-  const hint = await form.getByText(/^Plant time \(/).first().textContent();
+  const hint = await form.getByText(/^Plant clock \(/).first().textContent();
   const timezone = /\((.+)\)/.exec(hint ?? '')?.[1] ?? 'UTC';
   await form.locator('#unitId').selectOption({ label: input.unitName });
   await form.locator('#physicalType').selectOption('downtime');

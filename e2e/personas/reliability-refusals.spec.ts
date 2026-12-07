@@ -58,6 +58,11 @@ test.describe('Reliability engineer — refusals, validation, persistence', () =
     const nav = page.locator('nav').first();
     // collapsed, the sidebar's icon-only links carry no accessible name (UX observation); expand it first
     await nav.getByRole('button', { name: 'Expand sidebar' }).click();
+    // the sidebar groups start collapsed except Overview (redesign): open the three this check reads
+    for (const name of ['Asset reliability', 'Daily operations', 'Configuration']) {
+      const group = nav.getByRole('button', { name, exact: true });
+      if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
+    }
     await expect(nav.getByRole('link', { name: 'RCA analysis' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Knowledge base' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Event Hub' })).toBeVisible();
@@ -79,7 +84,7 @@ test.describe('Reliability engineer — refusals, validation, persistence', () =
     await fields.locator('#case-title').fill(`${PREFIX}validation-${suffix}`);
     await fields.locator('#case-description').fill('Case opened to exercise the validation errors of the action form');
     await create.click();
-    await expect(page.getByRole('heading', { name: `${PREFIX}validation-${suffix}`, level: 1 })).toBeVisible({ timeout: 30_000 }); // the case title is the page heading
+    await expect(page.getByRole('combobox', { name: 'Investigation' })).toHaveAttribute('placeholder', `${PREFIX}validation-${suffix}`, { timeout: 30_000 }); // the band switcher names the open case
     await expect(page.getByTestId('case-status')).toHaveText('Draft');
 
     await page.getByTestId('tab-actions').click();
@@ -109,7 +114,7 @@ test.describe('Reliability engineer — refusals, validation, persistence', () =
     expect(found.body.items[0].status).toBe('Draft');
     await uiLogin(page, REL_USERS.leila);
     await openCase(page, found.body.items[0].id);
-    await expect(page.getByRole('heading', { name: `${PREFIX}validation-${suffix}`, level: 1 })).toBeVisible({ timeout: 30_000 }); // the case title is the page heading
+    await expect(page.getByRole('combobox', { name: 'Investigation' })).toHaveAttribute('placeholder', `${PREFIX}validation-${suffix}`, { timeout: 30_000 }); // the band switcher names the open case
     await page.getByTestId('edit-definition').click();
     await expect(page.locator('#edit-description')).toHaveValue('Case opened to exercise the validation errors of the action form');
     await page.getByTestId('tab-actions').click();

@@ -136,7 +136,6 @@ export async function seedPlanWorld(author: Session, approver: Session, kind: st
   const calendarId = await created(
     post(author.token, '/v2/calendar-versions', {
       unitId: unit.unitId,
-      timezone: 'UTC',
       operationalDayStart: '06:00',
       shiftTemplates: [
         { name: 'A', startLocal: '06:00', endLocal: '14:00' },

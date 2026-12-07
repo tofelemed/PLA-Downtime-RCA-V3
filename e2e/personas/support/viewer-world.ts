@@ -27,7 +27,8 @@ export { call, command, plantTrigger, selectPlant, type ApiErrorBody };
 /** The menus the two plants must offer (navigation-items.ts): operator at home, every read screen as viewer. */
 // page 40: operators reach Reports (the Shift handover only); page 43: the Setup entry is the guide, which an operator does not reach
 export const OPERATOR_MENU = ['/dashboard', '/reports', '/pla-analytics', '/events', '/downtime', '/tasks'];
-export const OPERATOR_HIDDEN = ['/enhanced-historian', '/equipment-setup', '/planning', '/production-plans', '/rca', '/master-data/codes-rules', '/finance', '/users'];
+// RCA analysis and Codes & failures list read-only for every plant role (ac86def1, 9a0397f5)
+export const OPERATOR_HIDDEN = ['/enhanced-historian', '/equipment-setup', '/planning', '/production-plans', '/finance', '/users'];
 export const VIEWER_MENU = [
   '/dashboard', '/reports', '/pla-analytics', '/planning', '/events', '/downtime', '/rca',
   '/rca-knowledge-base', '/equipment-setup', '/finance', '/tasks', // page 43: /master-data redirects to the Setup guide

@@ -77,7 +77,7 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
     await page.locator('#name').fill(unit.name);
     await page.locator('#code').fill('unit100');
     await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await expect(page.getByText(/This code is already used/)).toBeVisible();
+    await expect(page.getByText(/This code is already used/).first()).toBeVisible(); // the alert and the field both say it
 
     await page.locator('#code').fill(unit.code);
     await page.locator('#description').fill('created by the master data admin persona');
@@ -155,7 +155,7 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
     const organizationWide = page.getByRole('radio', { name: /^All plants of the organization/ });
     await organizationWide.click();
     await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await expect(page.getByText(/This code is already used/)).toBeVisible();
+    await expect(page.getByText(/This code is already used/).first()).toBeVisible(); // the alert and the field both say it
 
     await page.locator('#code').fill(product.code);
     await page.locator('#description').fill('created by the master data admin persona');
@@ -192,7 +192,8 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
     await expect(page.locator('nav a[href="/dashboard"]')).toBeVisible();
     await expect(page.locator('nav a[href="/master-data"]')).toHaveCount(0);
     await page.goto('/master-data');
-    await expect(page.getByText('No access', { exact: true })).toBeVisible({ timeout: 30_000 });
+    // Ask 43.1: /master-data redirects to the Setup guide (reads stay open); the write refusal is the server's 403 below
+    await expect(page.getByRole('heading', { level: 1, name: 'Equipment setup guide' })).toBeVisible({ timeout: 30_000 });
     await page.screenshot({ path: test.info().outputPath('mda-01d-engineer-refused.png') });
     const noah = await sessionOf(NOAH);
     const refused = await api<{ code: string }>(noah.token, 'POST', '/units', { name: `${PREFIX}refused ${suffix}`, code: `${PREFIX}REFUSED-${suffix}`, tenantId: noah.tenantId });
@@ -220,7 +221,7 @@ test.describe('Master data admin — Master Data screen and user lists', () => {
     await expect(page.getByRole('option', { name: MDA.charlotte.name, exact: true })).toBeVisible();
     expect(await page.getByRole('option').count()).toBeGreaterThan(1);
     await page.keyboard.press('Escape'); // close the list and leave: no task is created
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.goto('/tasks'); // the New task page has no Cancel button (redesign); leaving it creates nothing
     await expect(page).toHaveURL(/\/tasks$/);
   });
 });

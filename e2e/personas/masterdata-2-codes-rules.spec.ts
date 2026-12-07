@@ -155,7 +155,7 @@ test.describe('Master data admin — codes, default mappings and declarative rul
     await condition(1).getByTestId('rule-field').selectOption('durationSeconds');
     await condition(1).getByTestId('rule-op').selectOption('in');
     await condition(1).getByTestId('rule-value').fill('one hour'); // the server validates live: not a number
-    await expect(condition(1).getByTestId('row-error')).toContainText('must be a number', { timeout: 20_000 });
+    await expect(condition(1).getByTestId('row-error')).toContainText(/number/i, { timeout: 20_000 }); // the editor checks it first ("Enter a number.")
     await expect(page.getByTestId('rule-validation')).toHaveAttribute('data-state', 'invalid');
     await condition(1).getByTestId('rule-op').selectOption('gte');
     await condition(1).getByTestId('rule-value').fill('3600');

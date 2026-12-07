@@ -118,7 +118,8 @@ test.describe('Operator — scope and role limits', () => {
     const menu = page.locator('aside nav');
     await expect(menu.locator('a[href="/dashboard"]')).toHaveCount(1);
     // page 43: the Setup entry is the guide, which an operator does not reach (/master-data redirects to it)
-    for (const href of ['/planning', '/master-data/codes-rules', '/finance', '/production-plans', '/rca', '/users', '/equipment-setup']) {
+    // Setup › Codes & failures and RCA analysis list for every plant role, read-only (9a0397f5, ac86def1); write controls are checked below
+    for (const href of ['/planning', '/finance', '/production-plans', '/users', '/equipment-setup']) {
       await expect(menu.locator(`a[href="${href}"]`), `menu must not offer ${href}`).toHaveCount(0);
     }
     // page 40: operators reach Reports, the Shift handover only
@@ -133,18 +134,18 @@ test.describe('Operator — scope and role limits', () => {
     await expectHidden(page.getByTestId('code-new'));
     await page.screenshot({ path: test.info().outputPath('operator-roles-j5-codes.png') });
 
-    // Finance by URL: New policy version is not offered; the server refuses a policy draft
+    // Finance by URL: the route gate says No access (operators hold no analysis role); the server refuses a policy draft
     await page.goto('/finance');
-    await expect(page.getByTestId('finance')).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId('policies-tab')).toBeVisible({ timeout: 30_000 });
-    await expectHidden(page.getByTestId('policy-new'));
+    await expect(page.getByRole('heading', { name: 'Valuation', level: 1 })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('alert').filter({ hasText: 'No access' })).toBeVisible();
+    await expect(page.getByTestId('finance')).toHaveCount(0);
     expectRefused(await command(world.carlos, '/v2/valuation-policies', { effectiveFrom: '2026-12-01T00:00:00.000Z', notes: tag('J5-policy') }), 'FORBIDDEN_ROLE');
 
-    // Planning by URL: the page renders without crashing, New plan is not offered; the plan create is refused on the API
+    // Planning by URL: the Plans gate says No access (page 33, canViewAnalysis); the plan create is refused on the API
     await page.goto('/planning');
-    await expect(page.getByTestId('planning-page')).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByTestId('plans-tab')).toBeVisible({ timeout: 60_000 });
-    await expectHidden(page.getByTestId('plan-new'));
+    await expect(page.getByRole('heading', { name: 'Plans', level: 1 })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('alert').filter({ hasText: 'No access' })).toBeVisible();
+    await expect(page.getByTestId('plan-new')).toHaveCount(0);
     const plan = await command<Record<string, unknown>>(world.carlos, '/v2/production-plans', {
       name: tag('J5-plan'), unitId: world.line1.id, validFrom: '2026-11-01T00:00:00.000Z', validTo: '2026-11-02T00:00:00.000Z',
     });

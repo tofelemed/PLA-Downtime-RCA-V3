@@ -32,9 +32,12 @@ test.describe.configure({ mode: 'serial', timeout: 240_000 });
 async function openStop(page: Page): Promise<void> {
   await page.goto('/events');
   await expect(page.getByTestId('event-hub-v2')).toBeVisible({ timeout: 60_000 });
-  await page.getByTestId('filter-units').click();
-  await page.getByRole('checkbox', { name: world.unitName, exact: true }).click();
+  // page 29: the units field is a search box; "Show all units" lists them and the tick applies on close
+  const units = page.getByTestId('filter-units');
+  await units.getByRole('button', { name: 'Show all units' }).click();
+  await units.getByRole('option', { name: world.unitName, exact: true }).click();
   await page.keyboard.press('Escape');
+  await expect(units.getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', world.unitName);
   await page.locator(`[data-testid="current-stop"][data-event-id="${world.stopId}"]`).getByRole('link', { name: 'Open' }).click();
   await expect(page.getByTestId('event-detail')).toBeVisible();
 }
@@ -70,7 +73,7 @@ test.describe('RCA integration — RCA01–03 (plan 3.9)', () => {
     await expect(page.getByTestId('evidence-package')).toBeVisible({ timeout: 60_000 });
     await page.locator('#case-title').fill(`E2E RCA case ${world.suffix}`);
     await page.getByTestId('link-rca-submit').click();
-    await expect(page.getByRole('heading', { name: `E2E RCA case ${world.suffix}`, level: 1 })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('combobox', { name: 'Investigation' })).toHaveAttribute('placeholder', `E2E RCA case ${world.suffix}`, { timeout: 60_000 });
     await openStop(page);
     await expect(page.getByTestId('event-rca-panel').getByTestId('rca-recommendations')).toHaveCount(0); // accepted by the link
     await page.screenshot({ path: test.info().outputPath('event-rca-linked.png'), fullPage: true });
@@ -113,7 +116,7 @@ test.describe('RCA integration — RCA01–03 (plan 3.9)', () => {
     await page.getByTestId('tab-links').click();
     const link = page.locator(`[data-testid="link-row"][data-target-id="${world.stopId}"]`);
     await link.getByRole('button', { name: 'Show package' }).click();
-    await expect(link.getByTestId('evidence-package')).toContainText('Approved impact');
+    await expect(page.getByTestId('evidence-package')).toContainText('Approved impact'); // the package opens in the row below the link
   });
 
   test('RCA03: action verified against its baseline; outcome keeps the three figures apart; independent closure completes the event', async ({ page }) => {
@@ -154,6 +157,8 @@ test.describe('RCA integration — RCA01–03 (plan 3.9)', () => {
     await page.getByTestId('tab-overview').click();
     await page.locator('#workflow-residual-risk').fill('Alignment checked at every PM');
     await page.getByTestId('workflow-move-closure-review').click();
+    // the request freezes the verdict: confirm it in the dialog
+    await page.getByRole('alertdialog', { name: 'Request closure?' }).getByRole('button', { name: 'Request closure' }).click();
     await expect(page.getByTestId('case-status')).toHaveText('Closure review');
     await expect(page.getByTestId('workflow-move-closed')).toHaveCount(0);
     const closed = await moveCase(approver, caseId, { to: 'Closed' });

@@ -5,6 +5,7 @@ import { authenticate } from './test-utils/api-helpers';
 import { loginViaUI } from './test-utils/auth-helpers';
 import { call } from './test-utils/downtime-world';
 import { chooseCalendarOf, fillPlantDateTime, plantLocal, plantZoneOf, seedPlanningWorld, type PlanningWorld } from './test-utils/planning-world';
+import { zonedInstant } from './test-utils/plant-time';
 import { secondApproverPage } from './test-utils/second-approver';
 
 /**
@@ -93,6 +94,8 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
   });
 
   test('CAL: a fall-back day previews 25 h with a DST warning row; publish (by a second writer) makes the version immutable', async ({ page, browser }) => {
+    // P1: a calendar reads in the plant zone only, so the fall-back day needs a plant in Europe/Berlin (DST_DAY)
+    test.skip(timezone !== 'Europe/Berlin', `P1: the plant zone ${timezone} has no Europe/Berlin fall-back day`);
     await page.setViewportSize({ width: 1024, height: 768 }); // tablet (UX07)
     await loginViaUI(page, MANAGER.email, MANAGER.password);
     await openTab(page, 'calendars');
@@ -101,7 +104,6 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     await expect(page.getByRole('button', { name: 'About this card: Calendar versions', exact: true })).toBeVisible();
     await chooseCalendarOf(page, world.calUnitName); // page 52: the band's unit search field (was the #calendarScope select)
     await page.getByTestId('calendar-new').click();
-    await page.fill('#calTimezone', 'Europe/Berlin');
     await page.fill('#calFrom', '2026-10-01');
     // page 52 ruling 20: one "Preview" button (`calendar-preview-run`, inside the kept `calendar-preview-submit`), enabled once unit and days are set
     await page.selectOption('#previewUnit', { label: world.calUnitName });
@@ -180,7 +182,7 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
 
   test('PLAN03: preview 300/300/400 with Σ = header; an excluded shift redistributes; no eligible time is a 422; approval freezes', async ({ page, browser }) => {
     test.setTimeout(180_000);
-    const dayStart = `${world.planDay}T06:00:00.000Z`;
+    const dayStart = new Date(zonedInstant(world.planDay, '06:00', timezone)).toISOString(); // P1: 06:00 plant time
     const nextDay = new Date(Date.parse(dayStart) + 86_400_000).toISOString();
     await loginViaUI(page, MANAGER.email, MANAGER.password);
     await openTab(page, 'plans');
@@ -220,7 +222,8 @@ test.describe('Plans, profiles & calendars — PLAN03 / CAL preview (plan 3.4)',
     await expect(page.getByTestId('sum-badge')).toHaveAttribute('data-match', 'true');
 
     // only the excluded shift in the window: the server refuses a positive target without eligible time
-    await editWindow(page, `${world.planDay}T12:00:00.000Z`, `${world.planDay}T18:00:00.000Z`);
+    const at = (time: string) => new Date(zonedInstant(world.planDay, time, timezone)).toISOString(); // shift B, plant time
+    await editWindow(page, at('12:00'), at('18:00'));
     await page.getByTestId('plan-preview').click();
     await expect(page.getByTestId('open-version-actions').getByTestId('refusal').first()).toHaveAttribute('data-code', 'NO_ELIGIBLE_TIME');
 

@@ -37,6 +37,29 @@ function trackWrites(page: Page): string[] {
   return writes;
 }
 
+/** The JSON body of the next report response of `kind` (the server's snapshot the page draws). */
+const reportResponse = async (page: Page, kind: string, check: (url: URL) => boolean = () => true) => {
+  const response = await page.waitForResponse((r) => {
+    const url = new URL(r.url());
+    return url.pathname.endsWith(`/v2/reports/${kind}`) && r.request().method() === 'GET' && check(url);
+  });
+  return (await response.json()) as { data: { calculationRunIds: string[] } };
+};
+
+/** A PLA page of the tab row; the link keeps the scope (window, units, ledger). */
+async function plaPage(page: Page, label: string): Promise<void> {
+  const link = page.getByRole('navigation', { name: 'Production loss analysis pages' }).getByRole('link', { name: label, exact: true });
+  await link.click();
+  await expect(link).toHaveAttribute('aria-current', 'page');
+}
+
+/** A view of the page's row of views (e.g. "Loss breakdown views" › "Repeat causes"). */
+async function plaView(page: Page, row: string, label: string): Promise<void> {
+  const link = page.getByRole('navigation', { name: row }).getByRole('link', { name: label, exact: true });
+  await link.click();
+  await expect(link).toHaveAttribute('aria-current', 'page');
+}
+
 const decimalSum = (values: string[]) => values.reduce((acc, v) => acc + Math.round(Number(v) * 1e6), 0) / 1e6;
 
 test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (plan 3.6)', () => {
@@ -54,13 +77,20 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
     await loginViaUI(page, MANAGER.email, MANAGER.password);
     const writes = trackWrites(page);
     const unit = world.dashboard.unitId;
+    const planWaterfall = reportResponse(page, 'scope-waterfall', (url) => url.searchParams.get('ledger') !== 'capacity' && url.searchParams.getAll('unitIds').includes(unit));
     await openAnalytics(page, scopeUrl('/pla-analytics', [unit], world.day));
+    const runIds = [...(await planWaterfall).data.calculationRunIds].sort();
     const waterfall = page.getByTestId('waterfall');
     await expect(waterfall).toHaveAttribute('data-closes', 'true', { timeout: 60_000 });
     await expect(waterfall).toHaveAttribute('data-opening', '2160');
     await expect(waterfall).toHaveAttribute('data-closing', '1710');
     await expect(page.locator('[data-testid="waterfall-bar"][data-key="unaccounted"]')).toHaveAttribute('data-delta', '-210');
-    await expect(page.getByTestId('snapshot-runs')).toHaveAttribute('data-run-ids', /^[0-9a-f-]{36}(,[0-9a-f-]{36}){2}$/);
+    // T24: one run per shift; the card names the runs it reads in its help (the run-ids badge left the page, redesign D10)
+    expect(runIds.join()).toMatch(/^[0-9a-f-]{36}(,[0-9a-f-]{36}){2}$/);
+    await page.getByTestId('pla-waterfall').getByRole('button', { name: /^About this card/ }).click();
+    await expect(page.getByRole('dialog').getByTestId('waterfall-details')).toContainText('3 calculation runs');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByTestId('scope-export')).toHaveAttribute('data-request', ''); // provisional scope: no export
 
     const capacityRequest = reportRequest(page, 'scope-waterfall', (url) => url.searchParams.get('ledger') === 'capacity' && url.searchParams.getAll('unitIds').includes(unit));
@@ -72,10 +102,10 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
       rows.filter((row) => ['schedule_exclusion', 'availability', 'performance', 'quality'].includes(row.getAttribute('data-key') ?? '')).map((row) => row.getAttribute('data-delta') ?? '0'),
     );
 
-    const treeRequest = reportRequest(page, 'loss-tree', (url) => url.searchParams.get('ledger') === 'capacity' && url.searchParams.get('groupBy') === 'kind');
-    await page.getByTestId('tab-losses').click();
+    const treeResponse = reportResponse(page, 'loss-tree', (url) => url.searchParams.get('ledger') === 'capacity' && url.searchParams.get('groupBy') === 'kind');
+    await plaPage(page, 'Loss breakdown');
     await page.getByTestId('loss-group-by').selectOption('kind');
-    await treeRequest;
+    expect([...(await treeResponse).data.calculationRunIds].sort()).toEqual(runIds); // T24: the loss tree reads the waterfall's runs
     await expect(page.getByTestId('loss-tree')).toHaveAttribute('data-group-by', 'kind');
     const total = await page.getByTestId('loss-total').getAttribute('data-amount');
     expect(Number(total)).toBeCloseTo(-decimalSum(lossDeltas), 6); // loss tree total = waterfall losses
@@ -87,17 +117,24 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
   test('AN02: trend selector is a server groupBy; residual buckets add up; reconciliation status, quality, repeat causes, value, OEE', async ({ page }) => {
     await loginViaUI(page, MANAGER.email, MANAGER.password);
     const unit = world.dashboard.unitId;
-    await openAnalytics(page, scopeUrl('/pla-analytics', [unit], world.day, '&tab=trends'));
-    const shiftTrend = reportRequest(page, 'reconciliation-trend', (url) => url.searchParams.get('groupBy') === 'shift');
+    await openAnalytics(page, scopeUrl('/pla-analytics/trends', [unit], world.day));
+    const trendViews = page.getByRole('navigation', { name: 'Trends views' }).getByRole('link');
+    await expect(trendViews.first()).toBeVisible({ timeout: 60_000 });
+    expect(await trendViews.count()).toBeLessThanOrEqual(5); // at most 5 views (UI guidelines §2)
     const shiftOee = reportRequest(page, 'oee', (url) => url.searchParams.get('groupBy') === 'shift');
     await page.getByTestId('trend-by').selectOption('shift');
-    await Promise.all([shiftTrend, shiftOee]);
+    await shiftOee;
+    await expect(page.getByTestId('oee-trend')).toHaveAttribute('data-group-by', 'shift');
+    const shiftTrend = reportRequest(page, 'reconciliation-trend', (url) => url.searchParams.get('groupBy') === 'shift');
+    await plaView(page, 'Trends views', 'Unaccounted over time'); // the trend grouping stays in the scope
+    await shiftTrend;
     await expect(page.getByTestId('residual-bucket')).toHaveCount(3);
     const residuals = await page.getByTestId('residual-bucket').evaluateAll((rows) => rows.map((row) => row.getAttribute('data-unaccounted') ?? ''));
     expect(residuals).toEqual(['0', '60', '150']);
+    await plaView(page, 'Trends views', 'OEE by unit');
     await expect(page.getByTestId('oee-by-unit').getByTestId('oee-group')).toContainText(world.dashboard.unitName);
 
-    await page.getByTestId('tab-reconciliation').click();
+    await plaPage(page, 'Reconciliation & data quality');
     const status = page.getByTestId('reconciliation-status');
     await expect(status.locator('[data-testid="workflow-count"][data-key="approved"]')).toHaveAttribute('data-count', '1');
     await expect(status.locator('[data-testid="workflow-count"][data-key="draft"]')).toHaveAttribute('data-count', '2');
@@ -108,23 +145,22 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
     await page.getByTestId('period-list-back').click();
     await expect(page.getByTestId('reconciliation-status')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Actuals quality coverage' }).click(); // a section of Reconciliation
+    await plaView(page, 'Reconciliation & data quality views', 'Actuals quality coverage');
     await expect(page.getByTestId('quality-coverage')).toHaveAttribute('data-slices', '3');
-    await page.getByTestId('tab-losses').click();
-    await page.getByRole('button', { name: 'Repeat causes' }).click(); // sections of Losses
+    await plaPage(page, 'Loss breakdown');
+    await plaView(page, 'Loss breakdown views', 'Repeat causes');
     await expect(page.getByTestId('repeat-reasons').getByTestId('repeat-row').first()).toHaveAttribute('data-periods', '2');
 
-    await page.getByRole('button', { name: 'Top opportunities' }).click();
+    await plaView(page, 'Loss breakdown views', 'Top opportunities');
     await expect(page.getByTestId('opportunities')).toBeVisible();
     for (const section of await page.getByTestId('opportunity-currency').all()) {
       if ((await section.getAttribute('data-status')) === 'unvalued') await expect(section.getByTestId('loss-total')).toContainText('Not valued');
     }
 
-    await page.getByTestId('tab-oee').click();
-    await expect(page.getByTestId('pla-oee-operational').getByRole('heading', { name: 'OEE', exact: true })).toBeVisible(); // titles drop "Operational" / "(ISO 22400)"
+    await plaPage(page, 'OEE');
+    await expect(page.getByTestId('pla-oee-operational').getByRole('heading', { name: 'OEE · scheduled time', exact: true })).toBeVisible(); // each card names its basis (UI review 5.4)
     await expect(page.getByTestId('pla-oee-reconciled')).toContainText('Reconciled PLA OEE');
     await expect(page.getByTestId('oee-operational-oee').getByTestId('oee-tile-value')).toHaveText(/%|^—$/); // "—" + "Not available", the reason in the ⓘ
-    await expect(page.getByRole('tab')).toHaveCount(5); // at most 5 views (UI guidelines §2)
   });
 
   test('T41: a unit with no scheduled time shows "Not available: no scheduled time", never 87 % or 100 %', async ({ page }) => {
@@ -137,7 +173,9 @@ test.describe('PLA Analytics and Reports — AN02 / AN03 on server snapshots (pl
     const values = await page.getByTestId('pla-oee-operational').getByTestId('oee-tile-value').allTextContents();
     expect(values).toEqual(Array(4).fill('—')); // OEE, A, P, Q: never 87 % / 100 %
     for (const reason of await page.getByTestId('pla-oee-operational').locator('[data-reason-text]').evaluateAll((tiles) => tiles.map((t) => t.getAttribute('data-reason-text')))) expect(reason).toMatch(/no scheduled time/i);
-    await expect(page.getByTestId('oee-operational-units').getByTestId('oee-group')).not.toContainText('%');
+    // one unit in scope: the tiles are its row, no unit table (page 5 ruling 8); no percentage anywhere on the card
+    await expect(page.getByTestId('oee-operational-units')).toHaveCount(0);
+    await expect(page.getByTestId('pla-oee-operational')).not.toContainText('%');
   });
 
   test('AN03 Reports: named units always sent, approved revisions, async CSV export carries scope, status and run ids', async ({ page }) => {

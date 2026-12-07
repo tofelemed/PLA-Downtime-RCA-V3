@@ -6,6 +6,7 @@ import {
   readOnlyBadge, tag, uiLogin, unitsOf, type ApiErrorBody, type ListBody, type UnitView, type ViewerSession,
 } from './support/viewer-world';
 import { expandTreeNode, openPlantTree } from './support/admin-helpers';
+import { findOrCreateApprovedWindow } from './support/approved-window';
 
 /**
  * VIEWER persona — journeys 4, 5 and 7.
@@ -47,16 +48,12 @@ test.describe('Viewer — read-only-allowed routes, scope boundary, user lists',
 
   test('A1 Kenji: requests a period-summary export from Reports (202) and downloads the CSV', async ({ page }) => {
     test.setTimeout(240_000);
-    const jobs = await call<ListBody<ExportJob>>(kenji.token, 'GET', '/v2/exports?limit=50', undefined, DEMO_HEADER);
-    expect(jobs.status).toBe(200);
-    const sample = jobs.body.items.find(
-      (job) => job.reportType === 'period_summary' && job.state === 'completed' && job.status === 'approved' && job.filters.from && job.filters.to && job.filters.unitIds?.length,
-    );
-    expect(sample, 'Demo Plant has a completed approved period-summary export whose scope the viewer can reuse').toBeTruthy();
-    const scope = (sample as ExportJob).filters;
-    const unit = (scope.unitIds as string[])[0];
+    // a window whose periods are all approved: an earlier approved export's scope while it still is, else one created
+    const scope = await findOrCreateApprovedWindow(kenji.token, DEMO_HEADER);
+    note(test.info(), 'approved-window', `${scope.source}: ${scope.unitId} ${scope.from} – ${scope.to}`);
+    const unit = scope.unitId;
     await loginAsViewerInDemoPlant(page, VIEWERS.kenji);
-    const url = `/reports?from=${encodeURIComponent(scope.from as string)}&to=${encodeURIComponent(scope.to as string)}&window=P-VIEW&units=${unit}&approved=1&view=production`; // page 40: Reports opens on Daily production; the OEE card is the "OEE and downtime" report
+    const url = `/reports?from=${encodeURIComponent(scope.from)}&to=${encodeURIComponent(scope.to)}&window=P-VIEW&units=${unit}&approved=1&view=production`; // page 40: Reports opens on Daily production; the OEE card is the "OEE and downtime" report
     await page.goto(url);
     await expect(page.getByTestId('reports-v2')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('report-oee')).toHaveAttribute('data-unit-ids', unit, { timeout: 60_000 });

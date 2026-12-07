@@ -1,24 +1,24 @@
 /**
- * Integration console activity: checks that the two demo MQTT connections (scripts/demo-mqtt) have running
- * subscribe jobs, runs the publisher simulator for a short burst of closed events and a series of
- * measurement samples (console counters, signal samples, MQTT-sourced events on Extruder Line 1) and,
- * when the events connection has no quarantined message yet, publishes one malformed message for the
- * Quarantine tab. Nothing is started or reconfigured here.
+ * Integration console activity on the contract 1.0 feed: checks that the demo gateway connection (scripts/demo-mqtt)
+ * has a running subscribe job, publishes the morning feed snapshot (measurement batches, a heartbeat and one closed
+ * stop; `seed-hdpe-telemetry.ts`) and, when the connection has no quarantined message yet, publishes one malformed
+ * message for the Quarantine tab. Nothing is started or reconfigured here. Legacy intake is off since P3, so the
+ * legacy events / measurements connections are no longer used.
  */
-import * as mqtt from 'mqtt';
 import { setTimeout as sleep } from 'timers/promises';
 import {
-  DEFAULT_BROKER_URL,
-  EVENTS_CONNECTION_NAME,
-  MEASUREMENTS_CONNECTION_NAME,
-  SIM_TOPICS,
-} from '../demo-mqtt/demo-mqtt-plan';
+  GATEWAY_CONNECTION_NAME,
+  gatewayNamespaceOf,
+  poisonMessage,
+} from '../demo-mqtt/demo-gateway-plan';
+import { publishGatewayMessages } from './gateway-publisher';
 import { ShowcaseContext } from './showcase-context';
 import { seedHdpeTelemetry } from './seed-hdpe-telemetry';
 
 interface ConnectionRow {
   id: string;
   displayName: string;
+  isActive: boolean;
 }
 
 interface JobRow {
@@ -26,83 +26,69 @@ interface JobRow {
   state: string;
 }
 
-async function publishPoison(): Promise<void> {
-  const url = process.env.DEMO_MQTT_BROKER_URL ?? DEFAULT_BROKER_URL;
-  const client = await mqtt.connectAsync(url, { connectTimeout: 10_000 });
-  try {
-    await client.publishAsync(
-      SIM_TOPICS.events,
-      '{"contract":"proact/v1","event_id": <truncated by gateway',
-      { qos: 1 },
-    );
-  } finally {
-    await client.endAsync();
-  }
+const MISSING =
+  'Demo gateway connection missing: run npm run db:seed-demo-mqtt -- --demo-plant before the integration step';
+
+async function quarantinedPoison(
+  ctx: ShowcaseContext,
+  connectionId: string,
+  topic: string,
+): Promise<boolean> {
+  const rows = await ctx
+    .as('managers', 0)
+    .listAll<{ sourceObjectId: string | null }>('/v2/ingestion-exceptions', {
+      connectionId,
+      errorCode: 'not_json',
+    });
+  return rows.some((row) => row.sourceObjectId === topic);
 }
 
-export async function seedIntegration(ctx: ShowcaseContext): Promise<void> {
-  const admin = ctx.as('managers', 0);
-  const connections = await admin.listAll<ConnectionRow>('/v2/connections');
-  const wanted = [EVENTS_CONNECTION_NAME, MEASUREMENTS_CONNECTION_NAME];
-  const found = wanted.map((name) =>
-    connections.find((c) => c.displayName === name),
-  );
-  if (found.some((c) => !c)) {
-    if (!ctx.dryRun)
-      throw new Error(
-        'Demo MQTT connections missing: run db:seed-demo-mqtt -- --demo-plant --unit unit100 before the integration step',
-      );
-    ctx.tally.add(
-      'mqtt connections',
-      0,
-      0,
-      'demo MQTT connections missing: run npm run db:seed-demo-mqtt -- --demo-plant first',
-    );
-    return;
-  }
-  for (const connection of found) {
-    const jobs = await admin.listAll<JobRow>('/v2/ingestion-jobs', {
-      connectionId: connection?.id ?? '',
-    });
-    const running = jobs.some((j) => j.state === 'running');
-    if (!running && !ctx.dryRun)
-      throw new Error(
-        `Demo MQTT subscriber is not running: ${connection?.displayName}`,
-      );
-    ctx.tally.add(
-      'mqtt connections',
-      0,
-      1,
-      `${connection?.displayName}: ${running ? 'running' : 'NOT running'}`,
-    );
-  }
-  if (ctx.dryRun) return;
-  await seedHdpeTelemetry(ctx);
-  const quarantined = await admin.listAll<{ sourceObjectId: string | null }>(
-    '/v2/ingestion-exceptions',
-    {
-      connectionId: found[0]?.id ?? '',
-      errorCode: 'not_json',
-    },
-  );
-  if (quarantined.some((q) => q.sourceObjectId === SIM_TOPICS.events)) {
+async function ensureQuarantineExample(
+  ctx: ShowcaseContext,
+  connectionId: string,
+): Promise<void> {
+  const poison = poisonMessage(gatewayNamespaceOf(ctx.tenantId));
+  if (await quarantinedPoison(ctx, connectionId, poison.topic)) {
     ctx.tally.kept('quarantined messages');
     return;
   }
-  await publishPoison();
+  await publishGatewayMessages([poison]);
   for (let attempt = 0; attempt < 30; attempt += 1) {
-    const rows = await admin.listAll<{ sourceObjectId: string | null }>(
-      '/v2/ingestion-exceptions',
-      {
-        connectionId: found[0]?.id ?? '',
-        errorCode: 'not_json',
-      },
-    );
-    if (rows.some((row) => row.sourceObjectId === SIM_TOPICS.events)) {
+    if (await quarantinedPoison(ctx, connectionId, poison.topic)) {
       ctx.tally.created('quarantined messages');
       return;
     }
     await sleep(1000);
   }
   throw new Error('Demo malformed MQTT message did not reach quarantine');
+}
+
+export async function seedIntegration(ctx: ShowcaseContext): Promise<void> {
+  const admin = ctx.as('managers', 0);
+  const connections = await admin.listAll<ConnectionRow>('/v2/connections');
+  const connection = connections.find(
+    (row) => row.displayName === GATEWAY_CONNECTION_NAME && row.isActive,
+  );
+  if (!connection) {
+    if (!ctx.dryRun) throw new Error(MISSING);
+    ctx.tally.add('mqtt connections', 0, 0, MISSING);
+    return;
+  }
+  const jobs = await admin.listAll<JobRow>('/v2/ingestion-jobs', {
+    connectionId: connection.id,
+  });
+  const running = jobs.some((job) => job.state === 'running');
+  if (!running && !ctx.dryRun)
+    throw new Error(
+      `Demo MQTT subscriber is not running: ${connection.displayName}`,
+    );
+  ctx.tally.add(
+    'mqtt connections',
+    0,
+    1,
+    `${connection.displayName}: ${running ? 'running' : 'NOT running'}`,
+  );
+  if (ctx.dryRun) return;
+  await seedHdpeTelemetry(ctx, connection.id);
+  await ensureQuarantineExample(ctx, connection.id);
 }

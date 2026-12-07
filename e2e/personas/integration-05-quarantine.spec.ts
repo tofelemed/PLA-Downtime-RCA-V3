@@ -12,7 +12,11 @@ import { apiLogin, call, command, CONSOLE_ADMIN, exceptionsOf, INT_USERS, loadSt
  * 403 and hides the raw payload). Owner 18 Oct 2026: Integration is SuperAdmin-only, so the console UI
  * steps run as CONSOLE_ADMIN; the API checks keep Omar's and Noah's tokens.
  */
-const POISON_CODES = ['not_json', 'too_large', 'future_timestamp', 'schema_invalid'] as const;
+/**
+ * On a gateway connection (P3) the legacy poison topics `<prefix>/HDPE/…/events` match no message type: not JSON and
+ * 70 KB are refused before the topic is read, the other three messages are quarantined as `topic_shape` (one row).
+ */
+const POISON_CODES = ['not_json', 'too_large', 'topic_shape'] as const;
 let state: IntState;
 let omar: IntSession;
 
@@ -73,6 +77,7 @@ test.describe('Integration admin — quarantine', () => {
     const detail = page.getByTestId('exception-detail');
     await expect(detail).toHaveAttribute('data-code', 'not_json');
     await expect(detail).toHaveAttribute('data-state', 'open');
+    await page.getByRole('button', { name: 'Technical detail', exact: true }).click(); // the card starts collapsed
     await expect(page.getByTestId('raw-payload')).toBeVisible();
     await expect(page.getByTestId('exception-irrecoverable')).toBeDisabled(); // a reason is required
     await page.fill('#resolve-reason', 'P-INT: a non-JSON message from the simulator, nothing to replay');
@@ -84,7 +89,7 @@ test.describe('Integration admin — quarantine', () => {
     await expect(detail).toHaveAttribute('data-state', 'irrecoverable', { timeout: 20_000 });
     await expect.poll(async () => (await exceptionsOf(omar.token, state.connectionId, 'irrecoverable')).some((item) => item.id === exceptionId), { intervals: [2_000], timeout: 30_000 }).toBe(true);
     const stillOpen = await exceptionsOf(omar.token, state.connectionId, 'open');
-    for (const code of ['too_large', 'future_timestamp', 'schema_invalid']) expect(stillOpen.some((item) => item.errorCode === code), code).toBe(true);
+    for (const code of ['too_large', 'topic_shape']) expect(stillOpen.some((item) => item.errorCode === code), code).toBe(true);
     const closed = await call<{ state: string; raw: { payloadVisible: boolean } | null }>(omar.token, 'GET', `/v2/ingestion-exceptions/${exceptionId}`);
     expect(closed.body.state).toBe('irrecoverable');
     expect(JSON.stringify(closed.body)).not.toContain('"password"');
@@ -122,6 +127,6 @@ test.describe('Integration admin — quarantine', () => {
     await expect(page.getByText('This item is irrecoverable.')).toBeVisible();
     await page.goBack();
     await page.locator('#q-state').selectOption('open');
-    await expect(row(page, 'schema_invalid')).toBeVisible({ timeout: 20_000 });
+    await expect(row(page, 'topic_shape')).toBeVisible({ timeout: 20_000 });
   });
 });

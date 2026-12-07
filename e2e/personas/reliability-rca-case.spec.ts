@@ -100,12 +100,12 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await page.locator('#case-title').fill(caseTitle);
     await page.locator('#link-reason').fill(`${PREFIX}reason: long unplanned stop, policy recommendation accepted`);
     await page.getByTestId('link-rca-submit').click();
-    await expect(page.getByRole('heading', { name: caseTitle, level: 1 })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('combobox', { name: 'Investigation' })).toHaveAttribute('placeholder', caseTitle, { timeout: 60_000 });
     await expect(page).toHaveURL(/\/rca\/[0-9a-f-]{36}$/);
     await openHub(page, world.unitName);
     await openStop(page, world.stopId);
     await expect(page.getByTestId('event-rca-panel').getByTestId('rca-recommendations')).toHaveCount(0);
-    await expect(page.getByTestId('event-detail').getByLabel('Investigation state: Investigation linked')).toBeVisible();
+    await expect(page.getByTestId('event-detail').getByText('Investigation linked', { exact: true }).first()).toBeVisible();
 
     const found = await call<{ items: Array<{ id: string }> }>(viktor.token, 'GET', `/v2/rcas?q=${encodeURIComponent(caseTitle)}`);
     expect(found.body.items).toHaveLength(1);
@@ -191,7 +191,7 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await expect(page.getByTestId('link-row')).toHaveCount(2);
     const row = page.locator(`[data-testid="link-row"][data-target-id="${world.secondStopId}"]`);
     await row.getByRole('button', { name: 'Show package' }).click();
-    await expect(row.getByTestId('evidence-package')).toContainText('Approved impact');
+    await expect(page.getByTestId('evidence-package')).toContainText('Approved impact'); // the package opens in the row below the link
     const links = await call<Array<{ linkType: string; targetId: string }>>(viktor.token, 'GET', `/v2/rcas/${world.caseId}/links`);
     expect(links.body.map((link) => link.targetId).sort()).toEqual([world.stopId, world.secondStopId].sort());
     const event = await call<{ states: { rca: string } }>(viktor.token, 'GET', `/v2/production-events/${world.secondStopId}`);
@@ -206,8 +206,10 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await page.goto('/rca');
     await expect(page.getByTestId('rca-v2')).toBeVisible({ timeout: 60_000 });
     await page.getByLabel('Search investigation titles').fill(caseTitle);
-    await page.getByTestId('case-list').getByRole('row', { name: `Open investigation ${caseTitle}` }).click();
-    await expect(page.getByRole('heading', { name: caseTitle, level: 1 })).toBeVisible();
+    // the row opens the case from its title cell (the trigger cell holds its own event link)
+    await page.getByTestId('case-list').getByRole('row', { name: `Open investigation ${caseTitle}` }).getByRole('cell').first().click();
+    await expect(page).toHaveURL(/\/rca\/[0-9a-f-]{36}/);
+    await expect(page.getByRole('combobox', { name: 'Investigation' })).toHaveAttribute('placeholder', caseTitle);
     await page.getByTestId('tab-actions').click();
     await expect(page.getByTestId('rec')).toContainText('Realign the coupling');
     await page.getByTestId('new-action-disclosure').locator('summary').click();
@@ -254,7 +256,8 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await action.getByTestId('verify-action').click();
     await action.getByTestId('action-details').locator(':scope > summary').click();
     await expect(action.getByTestId('realized')).toBeVisible();
-    await expect(action.getByTestId('verification-status')).toHaveText('Verified');
+    // page 19 ruling 10: once evaluated the badge names the verdict (a new unit has too few run hours for one)
+    await expect(action.getByTestId('verification-status')).toHaveText(/^(Effective|Not effective|Not enough evidence yet)$/);
     await expect(action.getByTestId('verdict-badge')).toBeVisible();
     await expect(action.getByTestId('action-baseline')).toContainText('counted from history');
 
@@ -279,7 +282,7 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await openCase(page, world.caseId, 'analysis');
     const causes = page.getByTestId('causes-panel');
     if ((await causes.getByTestId('causes-root').getByTestId('cause-code').count()) === 0) {
-      await causes.getByTestId('add-cause').click();
+      await page.getByTestId('add-cause').click(); // the card header holds Add cause, outside the panel body
       const editor = causes.getByTestId('cause-editor');
       await editor.getByLabel('Kind').selectOption('root');
       await editor.getByLabel('Cause code').selectOption({ index: 1 });
@@ -293,6 +296,8 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await page.getByTestId('tab-overview').click();
     await page.locator('#workflow-residual-risk').fill('Coupling alignment checked at every PM');
     await page.getByTestId('workflow-move-closure-review').click();
+    // the request freezes the verdict: confirm it in the dialog
+    await page.getByRole('alertdialog', { name: 'Request closure?' }).getByRole('button', { name: 'Request closure' }).click();
     await expect(page.getByTestId('case-status')).toHaveText('Closure review');
     await expect(page.getByTestId('workflow-move-closed')).toHaveCount(0); // viktor investigated: not independent
 
@@ -301,6 +306,7 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await uiLogin(manager, MANAGERS.jonas.email);
     await openCase(manager, world.caseId);
     await manager.getByTestId('workflow-move-closed').click();
+    await manager.getByRole('alertdialog', { name: 'Approve the closure?' }).getByRole('button', { name: 'Approve the closure' }).click();
     await expect(manager.getByTestId('case-status')).toHaveText('Closed');
     await managerContext.close();
     const event = await call<{ states: { rca: string } }>(viktor.token, 'GET', `/v2/production-events/${world.stopId}`);
@@ -309,7 +315,7 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await openHub(page, world.unitName);
     await openStop(page, world.stopId);
     const detail = page.getByTestId('event-detail');
-    await expect(detail.getByLabel('Investigation state: Investigation completed')).toBeVisible();
+    await expect(detail.getByText('Investigation completed', { exact: true }).first()).toBeVisible();
     await expect(detail.getByTestId('event-rca-panel')).toBeVisible();
     await expect(detail.getByTestId('rca-recommendations')).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath('j3-event-rca-completed.png'), fullPage: true });
