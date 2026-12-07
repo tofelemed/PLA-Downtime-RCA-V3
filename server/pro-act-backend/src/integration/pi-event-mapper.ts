@@ -47,16 +47,19 @@ export function parseTenantMappingRules(
   };
 }
 
+/**
+ * The event type a mapping names for a template; a frame without a template uses the no-template entry.
+ * A template no mapping names has no event type (null): the caller quarantines it `unknown_template`,
+ * never books it as a loss (D13).
+ */
 export function resolveEventType(
-  templateName: string,
+  templateName: string | null | undefined,
   mapping: TenantMappingConfig,
-): string {
+): string | null {
   const key = templateName || NO_TEMPLATE_KEY;
-  return (
-    mapping.templateToEventType[key] ||
-    mapping.templateToEventType[NO_TEMPLATE_KEY] ||
-    'ProductionLoss'
-  );
+  return Object.prototype.hasOwnProperty.call(mapping.templateToEventType, key)
+    ? mapping.templateToEventType[key] || null
+    : null;
 }
 
 function parseJsonObject(text?: string | null): Record<string, unknown> {

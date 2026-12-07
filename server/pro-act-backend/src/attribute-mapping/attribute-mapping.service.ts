@@ -18,7 +18,8 @@ export class MappingProfile {
     private readonly overrides: ReadonlyMap<string, AttributeMappingVersion>,
   ) {}
 
-  eventTypeOf(templateName: string): string {
+  /** null: no mapping names the template (quarantined `unknown_template`, D13). */
+  eventTypeOf(templateName: string): string | null {
     return resolveEventType(templateName, this.legacy);
   }
 

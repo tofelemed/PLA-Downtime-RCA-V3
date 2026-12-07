@@ -245,4 +245,37 @@ describe('FrameIngestService', () => {
     expect(await ingest()).toMatchObject({ outcome: 'unmapped', placement });
     expect(create).not.toHaveBeenCalled();
   });
+
+  it('a frame of an unknown template is unmapped unknown_template and creates no event (D13)', async () => {
+    findOne.mockResolvedValue(null);
+
+    const result = await service.ingest(
+      context(),
+      { ...FRAME, TemplateName: 'Vibration Alarm' },
+      {},
+    );
+
+    expect(result).toMatchObject({
+      outcome: 'unmapped',
+      reason: 'unknown_template',
+      templateName: 'Vibration Alarm',
+    });
+    expect(result).not.toHaveProperty('placement');
+    expect(create).not.toHaveBeenCalled();
+    expect(applySourceRevision).not.toHaveBeenCalled();
+    expect(resolveFacts).not.toHaveBeenCalled();
+  });
+
+  it('a frame without a template still maps through the no-template entry', async () => {
+    findOne.mockResolvedValue(null);
+
+    const result = await service.ingest(
+      context(),
+      { ...FRAME, TemplateName: null },
+      {},
+    );
+
+    expect(result.outcome).toBe('created');
+    expect(result).not.toHaveProperty('reason');
+  });
 });

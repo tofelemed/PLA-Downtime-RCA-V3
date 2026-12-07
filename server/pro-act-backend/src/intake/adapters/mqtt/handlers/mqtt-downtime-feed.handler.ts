@@ -16,6 +16,7 @@ import {
   deliveredReasonOf,
   unresolvedReason,
 } from '../../../events/unresolved-reason';
+import { unknownTemplateQuarantine } from '../../../events/unknown-template';
 import { DowntimePlacement } from '../feeds/downtime-placement';
 import { mqttFrameOf } from './mqtt-frame';
 import { MQTT_SOURCE_SYSTEM } from './mqtt-interval-event.handler';
@@ -71,6 +72,11 @@ export class MqttDowntimeFeedHandler
     const context = await this.contextFor(envelope);
     const { frame, attributes } = mqttFrameOf(envelope);
     const result = await this.ingest.ingest(context, frame, attributes);
+    const unknown = unknownTemplateQuarantine(
+      result,
+      envelope.location.sourcePath,
+    );
+    if (unknown) return unknown;
     if (result.outcome === 'unmapped' && result.placement) {
       return {
         status: 'quarantined',

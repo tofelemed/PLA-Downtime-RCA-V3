@@ -16,7 +16,8 @@ import { AttributeMappingPreviewV2Dto } from './attribute-mapping-v2.dto';
 /** What one sample record becomes under the effective (or draft) rules; nothing is stored. */
 export interface AttributeMappingPreviewView {
   templateName: string;
-  eventType: string;
+  /** null: no mapping names the template; its frames are quarantined `unknown_template` */
+  eventType: string | null;
   /** the rules applied: effective rules with the draft merged over them per field */
   rules: FieldRule[];
   /** target fields the draft changed (override indicator) */

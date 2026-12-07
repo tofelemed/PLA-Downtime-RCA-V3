@@ -15,6 +15,7 @@ import {
   deliveredReasonOf,
   unresolvedReason,
 } from '../../../events/unresolved-reason';
+import { unknownTemplateQuarantine } from '../../../events/unknown-template';
 import { mqttFrameOf } from './mqtt-frame';
 
 /** Source system of the mappings this handler resolves against (`source_mappings.source_system`). */
@@ -78,6 +79,11 @@ export class MqttIntervalEventHandler
     const context = await this.contextFor(envelope);
     const { frame, attributes } = mqttFrameOf(envelope);
     const result = await this.ingest.ingest(context, frame, attributes);
+    const unknown = unknownTemplateQuarantine(
+      result,
+      envelope.location.sourcePath,
+    );
+    if (unknown) return unknown;
     if (result.outcome === 'unmapped' && result.placement) {
       return {
         status: 'quarantined',

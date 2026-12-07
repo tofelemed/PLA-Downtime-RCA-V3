@@ -48,4 +48,8 @@ export interface FrameResult {
   eventId?: string;
   /** why an unmapped frame could not be placed, with the ambiguity candidates */
   placement?: Exclude<ResolvedMapping, { status: 'mapped' }>;
+  /** an unmapped frame whose template no mapping names: no event type, so no event (D13) */
+  reason?: 'unknown_template';
+  /** the template of an `unknown_template` frame, as delivered */
+  templateName?: string;
 }

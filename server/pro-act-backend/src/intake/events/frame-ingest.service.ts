@@ -25,8 +25,9 @@ interface MappedFrame {
  * Event frame (PI frame or MQTT interval event) → production event (plan 1.3): typed attribute mapping
  * over the field catalog (ING04), exact code resolution, deterministic hierarchy mapping (ING03; an
  * unmapped or ambiguous frame returns its placement and candidates, which the intake handler
- * quarantines), then `EventIngestService.storeEvent` (create with classification defaults, or source
- * revision of a known event, plan 1.2).
+ * quarantines; a template no mapping names returns `unknown_template`, quarantined too, D13), then
+ * `EventIngestService.storeEvent` (create with classification defaults, or source revision of a known
+ * event, plan 1.2).
  */
 @Injectable()
 export class FrameIngestService {
@@ -48,7 +49,28 @@ export class FrameIngestService {
   ): Promise<FrameResult> {
     // frames retained before the primary element was read from `Links` are placed the same way on replay
     const frame = normalizeFrame(delivered);
-    const mapped = await this.mapFrame(context, frame, attributes);
+    const templateName = frame.TemplateName || NO_TEMPLATE_KEY;
+    const eventType = context.profile.eventTypeOf(templateName);
+    // D13: a template no mapping names is quarantined, never a full-stop loss by default
+    if (eventType === null) {
+      return {
+        outcome: 'unmapped',
+        reason: 'unknown_template',
+        templateName,
+        diagnostics: [],
+      };
+    }
+    return this.ingestTyped(context, frame, attributes, eventType);
+  }
+
+  /** A frame of a known template: typed mapping, placement, then create or source revision. */
+  private async ingestTyped(
+    context: FrameContext,
+    frame: PiEventFrame,
+    attributes: Readonly<Record<string, unknown>>,
+    eventType: string,
+  ): Promise<FrameResult> {
+    const mapped = await this.mapFrame(context, frame, attributes, eventType);
     const placement = context.resolver.resolve({
       sourceId: frame.PrimaryReferencedElement?.WebId || frame.WebId,
       sourcePath: frame.PrimaryReferencedElement?.Path || frame.Path,
@@ -102,6 +124,7 @@ export class FrameIngestService {
     context: FrameContext,
     frame: PiEventFrame,
     attributes: Readonly<Record<string, unknown>>,
+    eventType: string,
   ): Promise<MappedFrame> {
     const templateName = frame.TemplateName || NO_TEMPLATE_KEY;
     const start = new Date(frame.StartTime);
@@ -117,7 +140,6 @@ export class FrameIngestService {
       typed.facts,
       start,
     );
-    const eventType = context.profile.eventTypeOf(templateName);
     const dto: Record<string, unknown> = {
       ...frameColumns(context, frame, eventType),
       ...typed.columns,

@@ -7,7 +7,7 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ConsoleRefusal } from '../components/console-refusal';
 import { SourceRef } from '../components/source-ref';
 import { useMappingDraft } from '../hooks/use-mapping-draft';
-import { NO_TEMPLATE, previewBody } from '../model/mapping-draft';
+import { eventTypeLabel, NO_TEMPLATE, previewBody } from '../model/mapping-draft';
 import { MappingPreview } from './mapping-preview';
 import { MappingRulesTable } from './mapping-rules-table';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
@@ -42,7 +42,7 @@ export function MappingEditor({ connectionId, sample, timezone }: MappingEditorP
     <section aria-label="Mapping editor" className="space-y-3" data-testid="mapping-editor" data-template={templateName}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-semibold">Mapping: {templateName}</h3>
-        {mapping.effective && <Badge variant="secondary">{mapping.effective.eventType}</Badge>}
+        {mapping.effective && <Badge variant="secondary">{eventTypeLabel(mapping.effective.eventType)}</Badge>}
         {mapping.effective?.override && <Badge variant="outline">override v{mapping.effective.override.version} in force</Badge>}
         <span className="text-xs text-muted-foreground">sample <SourceRef value={sample.sourceObjectId} /></span>
       </div>

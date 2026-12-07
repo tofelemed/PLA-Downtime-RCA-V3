@@ -25,7 +25,8 @@ export interface AttributeMappingVersionView {
 /** The rules a template maps with now: catalog defaults < legacy overrides < versioned override. */
 export interface EffectiveTemplateMapping {
   templateName: string;
-  eventType: string;
+  /** null: no mapping names the template; its frames are quarantined `unknown_template` */
+  eventType: string | null;
   rules: FieldRule[];
   override: AttributeMappingVersionView | null;
 }

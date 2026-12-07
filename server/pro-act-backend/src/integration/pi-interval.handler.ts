@@ -19,6 +19,7 @@ import {
   deliveredReasonOf,
   unresolvedReason,
 } from '../intake/events/unresolved-reason';
+import { unknownTemplateQuarantine } from '../intake/events/unknown-template';
 
 /** Inline callers (the PI pull) pass the mapping context they loaded once per pull. */
 export interface PiNormalizationHints {
@@ -38,6 +39,7 @@ const ERROR_CODE: Readonly<
  * typed mapping, hierarchy resolution and source revision path (`FrameIngestService`). A frame that
  * cannot be placed is quarantined (`unknown_unit`, `mapping_ambiguous`, `mapping_invalid_target`). A reason
  * token that is not a code of the tenant leaves the event uncoded with an open `unknown_code` item.
+ * A frame of a template no mapping names is quarantined `unknown_template`, never a loss (D13).
  */
 @Injectable()
 export class PiIntervalHandler implements NormalizationHandler, OnModuleInit {
@@ -68,6 +70,11 @@ export class PiIntervalHandler implements NormalizationHandler, OnModuleInit {
     const context = await this.contextFor(input);
     const { frame, attributes } = piPayloadOf(input.envelope);
     const result = await this.ingest.ingest(context, frame, attributes);
+    const unknown = unknownTemplateQuarantine(
+      result,
+      input.envelope.location.sourcePath,
+    );
+    if (unknown) return unknown;
     if (result.outcome === 'unmapped' && result.placement) {
       return {
         status: 'quarantined',
