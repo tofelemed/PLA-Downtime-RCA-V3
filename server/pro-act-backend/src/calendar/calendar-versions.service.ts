@@ -34,6 +34,7 @@ import {
   assertDayStartConsistent,
   DayStartInput,
   dayStartOrDefault,
+  lockPlantCalendars,
 } from './day-start-guards';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { Site } from './entities/site.entity';
@@ -106,7 +107,6 @@ export class CalendarVersionsService {
       await assertDayStartConsistent(
         manager,
         dayStartInput(content, { tenantId, siteId: site.id, unitId }),
-        clock,
       );
       const version = await nextVersion(manager, site.id, unitId);
       return manager.save(
@@ -152,6 +152,8 @@ export class CalendarVersionsService {
     const clock = await this.plantClock(current.tenantId);
     const site = await this.sites.resolve(current.tenantId, current.siteId);
     return this.versions.manager.transaction(async (manager) => {
+      // the plant's calendar lock before the row lock, in the order publish takes them
+      await lockPlantCalendars(manager, current.tenantId);
       const locked = await manager.findOneOrFail(CalendarVersion, {
         where: { id: current.id },
         lock: { mode: 'pessimistic_write' },
@@ -171,11 +173,7 @@ export class CalendarVersionsService {
         { site, unitId: locked.unitId },
       );
       assertValid(content);
-      await assertDayStartConsistent(
-        manager,
-        dayStartInput(content, locked),
-        clock,
-      );
+      await assertDayStartConsistent(manager, dayStartInput(content, locked));
       Object.assign(locked, storedContent(content), {
         updatedBy: context.userId,
       });
@@ -241,6 +239,7 @@ export function dayStartInput(
     siteId: scope.siteId,
     unitId: scope.unitId,
     effectiveFrom: content.effectiveFrom,
+    effectiveTo: content.effectiveTo ?? null,
     dayStart: content.operationalDayStart,
   };
 }

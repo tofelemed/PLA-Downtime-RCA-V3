@@ -7,7 +7,7 @@ export const WEEK_INFO = "Weekly trends and reports group the plant's days from 
 export const PLANT_INFO = "The time zone is set on the plant's sites and calendars.";
 export const LOSS_ACCOUNTING_INFO =
   'How the plant accounts its production losses: one period per shift or per day, and whether the loss is computed from measurements and stops or declared by OT. A change is a draft by the plant administrator or production accounting; it applies only once production accounting or the manager approves it.';
-export const GRAIN_INFO = 'One accounting period per shift, or one per production day, which starts when the plant calendar in force starts its day.';
+export const GRAIN_INFO = 'One accounting period per shift, or one per day. A new daily calendar starts each day when the plant calendar in force does; a daily calendar already in force keeps its own day start.';
 export const BASIS_INFO =
   'Computed: the loss is target − measured actual, explained by stops and quality events. Declared: the loss is the shortfall OT reports in its production loss event, coded by reason in the Event Hub; stops no longer price the loss and OEE is not available.';
 export const TARGET_INFO = "Traverse Forge plan, or the planned figure in OT's event.";

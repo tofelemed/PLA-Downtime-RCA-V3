@@ -13,8 +13,13 @@ import {
 import { SitesService } from '../../calendar/sites.service';
 import { RequestContext } from '../../common/context/request-context';
 import { appConfig } from '../../config/app-config';
-import { addDays, wallOfDate } from '../../domain/calendar/wall-clock';
+import {
+  addDays,
+  normalizeTime,
+  wallOfDate,
+} from '../../domain/calendar/wall-clock';
 import { PlantClock } from '../../domain/time/plant-clock';
+import { wallInstant } from '../../domain/time/wall-instant';
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
 import { parseLossAccounting } from '../../periods/loss-accounting-policy';
 import { PeriodMaterializerService } from '../../periods/period-materializer.service';
@@ -28,8 +33,8 @@ import {
   cutPeriods,
   DAILY_CALENDAR_MARKER,
   DAILY_SHIFT_NAME,
+  dailyDayStartOf,
   isDailyDraft,
-  isDailyShape,
   pendingDailyCalendar,
   PeriodCut,
   switchOf,
@@ -215,20 +220,25 @@ export class LossAccountingCalendarService {
   }
 
   /**
-   * Reuses a daily calendar in force. One this path published (marker) gets its cut again from its own
-   * start (idempotent: nothing is left to cut after a completed approval); another daily calendar keeps
-   * the earlier behaviour (overlapping open periods are replaced, nothing is cut).
+   * Reuses a daily calendar in force, with its own day start (Task 1.5 fix round 1: a settings-only version
+   * never re-switches the day start of a daily calendar, e.g. HDPE-TRAIN's 00:00 Extruder1 calendar under the
+   * 06:00 site, until Task 4.8 retires this mechanism). One this path published (marker) gets its cut again
+   * from its own start (idempotent: nothing is left to cut after a completed approval); another daily calendar
+   * keeps the earlier behaviour (overlapping open periods are replaced, nothing is cut).
    */
   private adopt(
     base: DailyCalendarPlan,
     version: CalendarVersion,
   ): DailyCalendarPlan {
     const existingVersionId = version.id;
+    const dayStart = normalizeTime(version.operationalDayStart);
     if (version.republishReason !== DAILY_CALENDAR_MARKER)
-      return { ...base, existingVersionId };
-    const switchStart = base.clock.dayWindow(version.effectiveFrom).start;
+      return { ...base, dayStart, existingVersionId };
+    const zone = base.clock.timeZone;
+    const switchStart = wallInstant(version.effectiveFrom, dayStart, zone);
     return {
       ...base,
+      dayStart,
       effectiveFrom: version.effectiveFrom,
       switchStart,
       existingVersionId,
@@ -321,8 +331,8 @@ export class LossAccountingCalendarService {
   }
 
   /**
-   * A published, open-ended version in force on the date that already is one 24 h shift per day, else
-   * this path's own daily calendar of the scope that starts later (`pendingDailyCalendar`).
+   * A published, open-ended version in force on the date that already is one 24 h shift per day (whatever its
+   * day start), else this path's own daily calendar of the scope that starts later (`pendingDailyCalendar`).
    */
   private async dailyInForce(
     manager: EntityManager,
@@ -342,7 +352,7 @@ export class LossAccountingCalendarService {
           NO_UNIT,
           plan.effectiveFrom,
         );
-    if (inForce?.effectiveTo === null && isDailyShape(inForce, plan.dayStart))
+    if (inForce?.effectiveTo === null && dailyDayStartOf(inForce) !== null)
       return inForce;
     return pendingDailyCalendar(published, plan, plan.effectiveFrom);
   }

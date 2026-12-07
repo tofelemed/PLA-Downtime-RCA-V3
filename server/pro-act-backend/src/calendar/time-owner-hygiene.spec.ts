@@ -6,7 +6,7 @@ import { grepSources, sourceFiles } from '../../test/support/source-scan';
  * paths named here. `grepSources` skips specs, so the pattern never matches this file (B-1.5 b).
  */
 const COPY_READERS =
-  /site\??\.operationalDayStart|sites"?\."?operational_day_start|site\??\.timezone\b|version\??\.timezone\b|\b(?:cv|s)"?\."?timezone\b|loadPlantDay|DEFAULT_OPERATIONAL_DAY_START/;
+  /site\??\.operationalDayStart|sites"?\."?operational_day_start|\bs"?\."?operational_day_start\b|"?operational_day_start"?[^;`]{0,200}\bFROM "?sites"?(?!\w)|site\??\.timezone\b|version\??\.timezone\b|\b(?:cv|s)"?\."?timezone\b|loadPlantDay|DEFAULT_OPERATIONAL_DAY_START/;
 
 const EXCEPT = [
   'src/database/migrations/',
@@ -43,11 +43,18 @@ describe('time owners (Task 1.5)', () => {
       'version.timezone',
       'coalesce(cv."timezone", s."timezone")',
       '"sites"."operational_day_start"',
+      's."operational_day_start"',
+      'SELECT "operational_day_start" FROM "sites"',
+      'SELECT "timezone", "operational_day_start"::text AS "day_start" FROM "sites"\n WHERE "is_default"',
       'loadPlantDay(manager, tenantId)',
       'DEFAULT_OPERATIONAL_DAY_START',
     ];
     for (const form of forms) expect(form).toMatch(COPY_READERS);
     expect('changes.timezone').not.toMatch(COPY_READERS);
     expect('clock.timeZone').not.toMatch(COPY_READERS);
+    // a calendar version's own day start is the owner, even beside a join to sites
+    expect(
+      `to_char(v."operational_day_start", 'HH24:MI') FROM "calendar_versions" v JOIN "sites" s`,
+    ).not.toMatch(COPY_READERS);
   });
 });

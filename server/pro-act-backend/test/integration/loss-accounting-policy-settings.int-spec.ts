@@ -4,6 +4,7 @@ import { loadPlantClock } from '../../src/calendar/plant-clock.service';
 import { SitesService } from '../../src/calendar/sites.service';
 import { addDays } from '../../src/domain/calendar/wall-clock';
 import { ActualsWorld } from './support/actuals-world';
+import { storeMarkedDailyCalendar } from './support/legacy-calendar';
 
 interface ApprovalBody {
   state: string;
@@ -42,13 +43,19 @@ describe('loss accounting policy: a version after a day-grain switch', () => {
   });
   afterAll(() => env.stop());
 
-  async function freshUnit(): Promise<string> {
+  /** A new unit with the site calendar's instances around today, or its stored marked daily calendar's. */
+  async function freshUnit(daily?: { dayStart: string }): Promise<string> {
     const id = randomUUID();
     await env.rows(
       `INSERT INTO units (id, code, name, tenant_id, organization_id) VALUES ($1, $2, $2, $3, $4)`,
       [id, `st-${id.slice(0, 8)}`, env.world.tenantA, env.world.organizationId],
     );
     const site = await env.app.get(SitesService).defaultSite(env.world.tenantA);
+    if (daily) {
+      const start = { effectiveFrom: addDays(today, -5), ...daily };
+      const manager = env.harness.dataSource.manager;
+      await storeMarkedDailyCalendar(manager, site, id, start);
+    }
     await env.app.get(CalendarMaterializerService).materialize({
       site,
       unitIds: [id],
@@ -195,5 +202,47 @@ describe('loss accounting policy: a version after a day-grain switch', () => {
     await switchedFromTomorrow(unitId);
     const shift = await approveDay(unitId, 422, { grain: 'shift' });
     expect(shift.code).toBe('GRAIN_CHANGE_UNSUPPORTED');
+  });
+
+  it('HDPE-like: a settings-only version adopts the stored 00:00 daily calendar under the 06:00 site; no new calendar, no period cut (fix round 1)', async () => {
+    // Extruder1's daily calendar (00:00) and its approved day-grain policy, stored before Task 1.5
+    const unitId = await freshUnit({ dayStart: '00:00' });
+    const [daily] = await calendarsOf(unitId);
+    await env.rows(
+      `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body,
+              effective_from, approved_at)
+       VALUES ($1, 1, 'loss_accounting', $2::uuid, $2, 1, $3::jsonb, $4::date, now())`,
+      [
+        env.world.tenantA,
+        unitId,
+        JSON.stringify({
+          grain: 'day',
+          dayStart: '00:00',
+          lossBasis: 'declared',
+        }),
+        addDays(today, -5),
+      ],
+    );
+    const yesterday = await period(unitId, addDays(today, -1), 'Day');
+    await calculated(yesterday);
+    const before = await env.rows<{ id: string; utc_end: Date }>(
+      `SELECT id, utc_end FROM production_periods WHERE unit_id = $1 ORDER BY utc_start`,
+      [unitId],
+    );
+
+    const body = await approveDay(unitId, 200, {
+      accountingProductId: env.products.p1,
+    });
+    expect(body.calendar).toMatchObject({
+      versionId: daily.id,
+      effectiveFrom: daily.effective_from,
+      retired: 0,
+    });
+    expect(await calendarsOf(unitId)).toEqual([daily]);
+    const after = await env.rows<{ id: string; utc_end: Date }>(
+      `SELECT id, utc_end FROM production_periods WHERE id = ANY($1::uuid[]) ORDER BY utc_start`,
+      [before.map((row) => row.id)],
+    );
+    expect(after).toEqual(before);
   });
 });

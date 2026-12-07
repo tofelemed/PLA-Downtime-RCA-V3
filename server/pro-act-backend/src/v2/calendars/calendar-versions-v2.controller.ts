@@ -113,10 +113,12 @@ export class CalendarVersionsV2Controller {
       'PLANT_TIMEZONE_MISSING. The calendar version in force owns the production day start (Task 1.5): it ' +
       'defaults to the plant clock’s on effectiveFrom, and the plant’s first calendar must name it (422 ' +
       'OPERATIONAL_DAY_START_REQUIRED). It must be a shift start on every working weekday (422 ' +
-      'DAY_START_OFF_SHIFT_BOUNDARY) and exist in the plant zone (422 DAY_START_IN_DST_GAP); a unit override or a ' +
-      'non-default site’s version starts its day with the plant’s site calendar (422 DAY_START_DIFFERS_FROM_SITE, ' +
-      '`details.siteId`; 422 NO_PUBLISHED_CALENDAR before the plant has one), and a site version agrees with the ' +
-      'unit overrides in force from effectiveFrom on (422 DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, `details.unitIds`). ' +
+      'DAY_START_OFF_SHIFT_BOUNDARY) and exist in the plant zone (422 DAY_START_IN_DST_GAP). One production day ' +
+      'per plant, over the whole span [effectiveFrom, effectiveTo): every site calendar and the plant clock in force ' +
+      'there start it at the same time (422 DAY_START_DIFFERS_FROM_SITE, `details.siteId`, `details.sites`), and so ' +
+      'does every unit calendar in force there (422 DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, `details.unitIds`, ' +
+      '`details.units` with each unit and its day start); a unit override or another site’s version before the ' +
+      'plant has a published site calendar is 422 NO_PUBLISHED_CALENDAR. ' +
       'Two weeks are generated to validate it (422 OVERLAPPING_SHIFTS, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })

@@ -35,8 +35,9 @@ async function markedDailyCalendar(
  * Follow-up of the day-grain switch: a plant already on daily accounting (the in-force version is per day
  * and its marked daily calendar is in force or pending) cannot go back to shifts or move to another
  * accounting unit yet — the switch only adds a daily calendar, it cannot undo one. The day start is the
- * calendar's, not the policy's (Task 1.5). 422 GRAIN_CHANGE_UNSUPPORTED; settings-only versions (basis,
- * target, product, tolerance) pass.
+ * calendar's, not the policy's (Task 1.5): a settings-only version (basis, target, product, tolerance) passes and
+ * keeps the daily calendar in force with its own day start; a new version cannot name a day start at all (the
+ * DTO refuses `dayStart`, 422 VALIDATION_FAILED). 422 GRAIN_CHANGE_UNSUPPORTED otherwise.
  */
 export async function assertSupportedGrainChange(
   manager: EntityManager,

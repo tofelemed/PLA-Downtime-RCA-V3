@@ -1,29 +1,33 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
+import {
+  dayStartConflicts,
+  plantClockConflict,
+  ScopedDayStart,
+  WrittenDayStart,
+} from '../domain/calendar/day-start-conflicts';
 import { normalizeTime } from '../domain/calendar/wall-clock';
-import {
-  DatedVersion,
-  winsOnOrAfter,
-} from '../domain/calendar/override-in-force';
-import {
-  DayStartVersion,
-  resolveDayStart,
-} from '../domain/time/day-start-resolution';
 import { PlantClock } from '../domain/time/plant-clock';
-import { asPlantClockUnprocessable } from './plant-clock.service';
+import { invalid } from './calendar-errors';
+import {
+  differsFromSite,
+  differsFromUnitCalendars,
+} from './day-start-refusals';
 
-/** The calendar version a create, update or publish writes: where it applies, from when, and its day start. */
+/** The calendar version a create, update or publish writes: where it applies, its span and its day start. */
 export interface DayStartInput {
   tenantId: string;
   siteId: string;
   /** null = a site calendar */
   unitId: string | null;
   effectiveFrom: string;
+  /** exclusive; null = open-ended */
+  effectiveTo: string | null;
   dayStart: string;
 }
 
 interface VersionRow {
-  id: string;
+  site_id: string;
   unit_id: string | null;
   version: number;
   effective_from: string;
@@ -31,18 +35,15 @@ interface VersionRow {
   day_start: string;
 }
 
-type DatedDayStart = DatedVersion & { unitId: string; dayStart: string };
-
-// published versions of one site (site calendar or unit overrides), dates and day start as text (A12)
-const PUBLISHED_SQL = `SELECT v."id", v."unit_id", v."version",
+// every published version of the plant, dates and day start as text (A12)
+const PUBLISHED_SQL = `SELECT v."site_id", v."unit_id", v."version",
        to_char(v."effective_from"::timestamp, 'YYYY-MM-DD') AS "effective_from",
        to_char(v."effective_to"::timestamp, 'YYYY-MM-DD') AS "effective_to",
        to_char(v."operational_day_start", 'HH24:MI') AS "day_start"
   FROM "calendar_versions" v
- WHERE v."tenant_id" = $1 AND v."site_id" = $2 AND v."state" = 'published'
-   AND (v."unit_id" IS NULL) = $3`;
+ WHERE v."tenant_id" = $1 AND v."state" = 'published'`;
 
-const SITE_IS_DEFAULT_SQL = `SELECT "is_default" FROM "sites" WHERE "id" = $1 AND "tenant_id" = $2`;
+const DEFAULT_SITE_SQL = `SELECT "id" FROM "sites" WHERE "tenant_id" = $1 AND "is_default"`;
 
 /**
  * The day start a version takes when it names none (Task 1.5): the plant clock's on its effective date, i.e.
@@ -66,136 +67,86 @@ export function dayStartOrDefault(
 }
 
 /**
- * Decision 5 (one production day per plant, owned by the calendar version in force) at the write boundary:
- * 1. a unit override starts its day when its site does on `effectiveFrom` → else 422 DAY_START_DIFFERS_FROM_SITE;
- * 2. a version of a non-default site starts its day when the plant clock does → else 422
- *    DAY_START_DIFFERS_FROM_SITE with `details.siteId` (A18c);
- * 3. a site version agrees with every unit override that wins resolution on a date on or after `effectiveFrom`
- *    → else 422 DAY_START_DIFFERS_FROM_UNIT_OVERRIDE with `details.unitIds`.
- * A comparison that needs the plant's site calendar before it has one is 422 NO_PUBLISHED_CALENDAR.
+ * Serialises the calendar writes of one plant (create, update, publish) until the transaction ends, so two
+ * writes that disagree cannot both pass the day-start check. Taken before any row lock.
+ */
+export async function lockPlantCalendars(
+  manager: EntityManager,
+  tenantId: string,
+): Promise<void> {
+  await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+    `calendar_day_start:${tenantId}`,
+  ]);
+}
+
+/**
+ * Decision 5 (one production day per plant, owned by the calendar version in force) at the write boundary,
+ * over the whole span `[effectiveFrom, effectiveTo)` of the version written (Task 1.5 fix round 1, T05): every
+ * published version of another scope that wins resolution on a date of the span — the calendars of every site,
+ * every unit override — has the same day start, and so does the plant clock (the default site's calendar, with
+ * its borrowed day start before the first version or in a gap). A site calendar in the way is 422
+ * DAY_START_DIFFERS_FROM_SITE (`details.siteId` = the written version's site), unit calendars 422
+ * DAY_START_DIFFERS_FROM_UNIT_OVERRIDE (`details.unitIds`, `details.units`). A unit override or another site's
+ * calendar before the plant has a published site calendar is 422 NO_PUBLISHED_CALENDAR. Everything is read
+ * under the plant's calendar lock, so it is never older than the write it checks.
  */
 export async function assertDayStartConsistent(
   manager: EntityManager,
   input: DayStartInput,
-  clock: PlantClock,
 ): Promise<void> {
-  if (input.unitId !== null) {
-    await assertOverrideFollowsSite(manager, input, clock);
-    return;
-  }
-  if (!(await isDefaultSite(manager, input))) {
-    await assertSiteFollowsPlant(input, clock);
-  }
-  await assertSiteAgreesWithOverrides(manager, input);
-}
-
-async function publishedRows(
-  manager: EntityManager,
-  input: DayStartInput,
-  siteCalendars: boolean,
-): Promise<VersionRow[]> {
-  return manager.query<VersionRow[]>(PUBLISHED_SQL, [
-    input.tenantId,
-    input.siteId,
-    siteCalendars,
-  ]);
-}
-
-async function isDefaultSite(
-  manager: EntityManager,
-  input: DayStartInput,
-): Promise<boolean> {
-  const [row] = await manager.query<Array<{ is_default: boolean }>>(
-    SITE_IS_DEFAULT_SQL,
-    [input.siteId, input.tenantId],
+  await lockPlantCalendars(manager, input.tenantId);
+  const defaultSiteId = await defaultSiteOf(manager, input.tenantId);
+  const published = (
+    await manager.query<VersionRow[]>(PUBLISHED_SQL, [input.tenantId])
+  ).map(toScoped);
+  const plant = published.filter(
+    (v) => v.unitId === null && v.siteId === defaultSiteId,
   );
-  return row?.is_default === true;
+  const ownsClock = input.unitId === null && input.siteId === defaultSiteId;
+  if (!ownsClock && plant.length === 0) throw noPlantCalendar();
+  const written = writtenOf(input);
+  const conflicts = dayStartConflicts(published, written);
+  const sites = conflicts.filter((version) => version.unitId === null);
+  const borrowed = ownsClock ? null : plantClockConflict(plant, written);
+  if (borrowed && !sites.includes(borrowed)) sites.unshift(borrowed);
+  if (sites.length > 0) throw await differsFromSite(manager, input, sites);
+  if (conflicts.length > 0) {
+    throw await differsFromUnitCalendars(manager, input, conflicts);
+  }
 }
 
-const toDayStartVersion = (row: VersionRow): DayStartVersion => ({
-  calendarVersionId: row.id,
+const noPlantCalendar = () =>
+  invalid(
+    'NO_PUBLISHED_CALENDAR',
+    'publish the plant’s site calendar first: it names the production day that unit calendars and other sites follow',
+  );
+
+async function defaultSiteOf(
+  manager: EntityManager,
+  tenantId: string,
+): Promise<string | null> {
+  const [row] = await manager.query<Array<{ id: string }>>(DEFAULT_SITE_SQL, [
+    tenantId,
+  ]);
+  return row?.id ?? null;
+}
+
+const scopeKeyOf = (siteId: string, unitId: string | null) =>
+  unitId === null ? `site:${siteId}` : `unit:${unitId}`;
+
+const writtenOf = (input: DayStartInput): WrittenDayStart => ({
+  scopeKey: scopeKeyOf(input.siteId, input.unitId),
+  effectiveFrom: input.effectiveFrom,
+  effectiveTo: input.effectiveTo,
+  dayStart: input.dayStart,
+});
+
+const toScoped = (row: VersionRow): ScopedDayStart => ({
+  scopeKey: scopeKeyOf(row.site_id, row.unit_id),
+  siteId: row.site_id,
+  unitId: row.unit_id,
   version: row.version,
   effectiveFrom: row.effective_from,
   effectiveTo: row.effective_to,
   dayStart: row.day_start,
 });
-
-/** Guard 1: the site's day start on `effectiveFrom` (its own site calendar, else the plant clock's). */
-async function assertOverrideFollowsSite(
-  manager: EntityManager,
-  input: DayStartInput,
-  clock: PlantClock,
-): Promise<void> {
-  const own = (await publishedRows(manager, input, true)).map(
-    toDayStartVersion,
-  );
-  const site = await asPlantClockUnprocessable(() =>
-    own.length > 0
-      ? resolveDayStart(own, input.effectiveFrom)
-      : clock.dayStartOn(input.effectiveFrom),
-  );
-  if (site.dayStart === input.dayStart) return;
-  throw differsFromSite(input, site.dayStart, 'a unit calendar');
-}
-
-/** Guard 2: a non-default site has the plant's production day (the plant clock reads the default site). */
-async function assertSiteFollowsPlant(
-  input: DayStartInput,
-  clock: PlantClock,
-): Promise<void> {
-  const plant = await asPlantClockUnprocessable(() =>
-    clock.dayStartOn(input.effectiveFrom),
-  );
-  if (plant.dayStart === input.dayStart) return;
-  throw differsFromSite(input, plant.dayStart, 'the calendar of this site');
-}
-
-function differsFromSite(
-  input: DayStartInput,
-  owner: string,
-  what: string,
-): UnprocessableEntityException {
-  return new UnprocessableEntityException({
-    code: 'DAY_START_DIFFERS_FROM_SITE',
-    message: `${what} starts its production day with the plant's site calendar: ${owner} on ${input.effectiveFrom}, not ${input.dayStart}`,
-    details: { siteId: input.siteId, dayStart: owner },
-  });
-}
-
-/** Guard 3: the units whose winning override on some date on or after `effectiveFrom` has another day start. */
-async function assertSiteAgreesWithOverrides(
-  manager: EntityManager,
-  input: DayStartInput,
-): Promise<void> {
-  const overrides: DatedDayStart[] = (
-    await publishedRows(manager, input, false)
-  ).map((row) => ({
-    unitId: row.unit_id ?? '',
-    version: row.version,
-    effectiveFrom: row.effective_from,
-    effectiveTo: row.effective_to,
-    dayStart: row.day_start,
-  }));
-  const unitIds = disagreeingUnits(overrides, input);
-  if (unitIds.length === 0) return;
-  throw new UnprocessableEntityException({
-    code: 'DAY_START_DIFFERS_FROM_UNIT_OVERRIDE',
-    message: `the site calendar must start its production day when the unit calendars in force from ${input.effectiveFrom} do; ${unitIds.length} unit(s) start at another time`,
-    details: { unitIds },
-  });
-}
-
-function disagreeingUnits(
-  overrides: readonly DatedDayStart[],
-  input: DayStartInput,
-): string[] {
-  const units = new Set<string>();
-  for (const override of overrides) {
-    if (override.dayStart === input.dayStart) continue;
-    const scope = overrides.filter((o) => o.unitId === override.unitId);
-    if (winsOnOrAfter(override, scope, input.effectiveFrom)) {
-      units.add(override.unitId);
-    }
-  }
-  return [...units].sort();
-}

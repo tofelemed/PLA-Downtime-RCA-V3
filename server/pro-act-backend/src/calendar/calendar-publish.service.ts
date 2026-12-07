@@ -222,12 +222,9 @@ async function assertDraftFitsPlant(
   const content = {
     ...definitionOf(current),
     effectiveFrom: current.effectiveFrom,
+    effectiveTo: current.effectiveTo,
   };
-  await assertDayStartConsistent(
-    manager,
-    dayStartInput(content, current),
-    clock,
-  );
+  await assertDayStartConsistent(manager, dayStartInput(content, current));
 }
 
 function assertCommand(

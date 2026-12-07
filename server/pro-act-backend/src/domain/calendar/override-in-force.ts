@@ -31,28 +31,43 @@ function minus(span: Span, cut: Span): Span[] {
   return pieces.filter((piece) => !isEmpty(piece));
 }
 
+/** A half-open span of operational dates (`to` null = open-ended). */
+export type DateSpan = Span;
+
 /**
- * Whether `candidate` wins resolution (the highest version covering the date) on some date on or after `from`,
- * among the versions of its own scope: its dates from `from` on, minus every date a higher version covers.
- * An old open-ended version superseded by a newer one wins nowhere (Task 1.5, B-1.5 d).
+ * Whether `candidate` wins resolution (the highest version covering the date) on some date of `span`, among the
+ * versions of its own scope: its dates inside `span`, minus every date a higher version covers. An old
+ * open-ended version superseded by a newer one wins nowhere after the newer one starts (Task 1.5, B-1.5 d).
  */
+export function winsWithin(
+  candidate: DatedVersion,
+  scope: readonly DatedVersion[],
+  span: DateSpan,
+): boolean {
+  const from =
+    candidate.effectiveFrom > span.from ? candidate.effectiveFrom : span.from;
+  const to =
+    span.to === null
+      ? candidate.effectiveTo
+      : minEnd(candidate.effectiveTo, span.to);
+  const start: Span = { from, to };
+  if (isEmpty(start)) return false;
+  const higher = scope.filter((v) => v.version > candidate.version);
+  const left = higher.reduce<Span[]>(
+    (spans, cut) =>
+      spans.flatMap((piece) =>
+        minus(piece, { from: cut.effectiveFrom, to: cut.effectiveTo }),
+      ),
+    [start],
+  );
+  return left.length > 0;
+}
+
+/** `winsWithin` from `from` on, open-ended. */
 export function winsOnOrAfter(
   candidate: DatedVersion,
   scope: readonly DatedVersion[],
   from: string,
 ): boolean {
-  const start: Span = {
-    from: candidate.effectiveFrom > from ? candidate.effectiveFrom : from,
-    to: candidate.effectiveTo,
-  };
-  if (isEmpty(start)) return false;
-  const higher = scope.filter((v) => v.version > candidate.version);
-  const left = higher.reduce<Span[]>(
-    (spans, cut) =>
-      spans.flatMap((span) =>
-        minus(span, { from: cut.effectiveFrom, to: cut.effectiveTo }),
-      ),
-    [start],
-  );
-  return left.length > 0;
+  return winsWithin(candidate, scope, { from, to: null });
 }

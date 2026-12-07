@@ -2,6 +2,7 @@ import type { ErrorMessage } from './error-message';
 import { ACCOUNTING_MESSAGES } from './messages-accounting';
 import { ADMIN_MESSAGES } from './messages-admin';
 import { ADMINISTRATION_MESSAGES } from './messages-administration';
+import { CALENDAR_MESSAGES } from './messages-calendar';
 import { CLOSE_MESSAGES } from './messages-close';
 import { CODES_FINANCE_MESSAGES } from './messages-codes-finance';
 import { COMMON_MESSAGES } from './messages-common';
@@ -21,6 +22,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   ...CLOSE_MESSAGES,
   ...ADMIN_MESSAGES,
   ...ADMINISTRATION_MESSAGES,
+  ...CALENDAR_MESSAGES,
   ...MASTER_DATA_MESSAGES,
   ...CODES_FINANCE_MESSAGES,
   ...EVENT_MESSAGES,

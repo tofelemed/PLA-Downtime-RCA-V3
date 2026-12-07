@@ -199,19 +199,29 @@ async function clipPeriods(
   );
 }
 
-/** One 24 h shift per day from `dayStart`: the shape of the daily calendar. */
-export function isDailyShape(
-  version: Pick<CalendarVersion, 'shiftTemplates' | 'operationalDayStart'>,
-  dayStart: string,
-): boolean {
+type DailyShapeFields = Pick<
+  CalendarVersion,
+  'shiftTemplates' | 'operationalDayStart'
+>;
+
+/** The day start of a version shaped as a daily calendar (one 24 h shift per day from its day start), else null. */
+export function dailyDayStartOf(version: DailyShapeFields): string | null {
   const [template] = version.shiftTemplates;
-  return (
+  const dayStart = normalizeTime(version.operationalDayStart);
+  const daily =
     version.shiftTemplates.length === 1 &&
     !template.daysOfWeek &&
     template.startLocal === template.endLocal &&
-    normalizeTime(template.startLocal) === dayStart &&
-    normalizeTime(version.operationalDayStart) === dayStart
-  );
+    normalizeTime(template.startLocal) === dayStart;
+  return daily ? dayStart : null;
+}
+
+/** One 24 h shift per day from `dayStart`: the shape of the daily calendar. */
+export function isDailyShape(
+  version: DailyShapeFields,
+  dayStart: string,
+): boolean {
+  return dailyDayStartOf(version) === dayStart;
 }
 
 /**
@@ -238,13 +248,13 @@ export function isDailyDraft(
 
 /**
  * This path's own daily calendar (marker) for exactly the scope (unit override, or site when
- * `scopeUnitId` is null): published, open-ended, the same day start, starting on or after `date`.
- * A switch approved earlier can start after the next version's effective date (it is placed after the
- * last calculated period); a version that changes neither grain, day start nor scope adopts it.
+ * `scopeUnitId` is null): published, open-ended, daily-shaped (whatever its day start, Task 1.5 fix round 1),
+ * starting on or after `date`. A switch approved earlier can start after the next version's effective date
+ * (it is placed after the last calculated period); a version that changes neither grain nor scope adopts it.
  */
 export function pendingDailyCalendar(
   published: CalendarVersion[],
-  scope: { scopeUnitId: string | null; dayStart: string },
+  scope: { scopeUnitId: string | null },
   date: string,
 ): CalendarVersion | null {
   const found = published.filter(
@@ -254,7 +264,7 @@ export function pendingDailyCalendar(
       v.republishReason === DAILY_CALENDAR_MARKER &&
       v.effectiveTo === null &&
       v.effectiveFrom >= date &&
-      isDailyShape(v, scope.dayStart),
+      dailyDayStartOf(v) !== null,
   );
   return found.sort((a, b) => b.version - a.version)[0] ?? null;
 }

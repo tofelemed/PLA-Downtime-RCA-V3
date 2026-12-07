@@ -45,3 +45,33 @@ export async function storeLegacyUnitCalendar(
     ],
   );
 }
+
+/**
+ * Stores a published, open-ended unit daily calendar as the day-grain switch wrote it before Task 1.5 (one 24 h
+ * "Day" shift from `dayStart`, the switch's marker), e.g. HDPE-TRAIN's Extruder1 v2 at 00:00 under a 06:00 site.
+ */
+export async function storeMarkedDailyCalendar(
+  manager: EntityManager,
+  site: { tenantId: string; id: string },
+  unitId: string,
+  start: { effectiveFrom: string; dayStart: string },
+): Promise<string> {
+  const day = [
+    { name: 'Day', startLocal: start.dayStart, endLocal: start.dayStart },
+  ];
+  const [row] = await manager.query<Array<{ id: string }>>(
+    `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+       operational_day_start, shift_templates, effective_from, published_at, republish_reason)
+     VALUES ($1, 1, $2, $3, 1, 'published', 'Asia/Tehran', $4, $5::jsonb, $6::date, now(),
+             'loss_accounting daily calendar') RETURNING id`,
+    [
+      site.tenantId,
+      site.id,
+      unitId,
+      start.dayStart,
+      JSON.stringify(day),
+      start.effectiveFrom,
+    ],
+  );
+  return row.id;
+}
