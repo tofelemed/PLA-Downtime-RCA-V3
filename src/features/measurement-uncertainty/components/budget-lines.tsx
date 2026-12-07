@@ -2,8 +2,8 @@ import type { UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
 import { useUserNames } from '@/features/ux-kit/labels';
 import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
 import { selfDecisionKindOf } from '@/features/ux-kit/self-decision-kind';
-import { useCalendarPreference } from '@/lib/dates';
 import { budgetDay, budgetInstant } from '../model/budget-dates';
+import { useBudgetDateContext } from './use-budget-date-context';
 
 interface LineProps {
   budget: UncertaintyBudgetView;
@@ -12,11 +12,11 @@ interface LineProps {
 
 /** "Calibration: CAL-… · Further evidence: … · Review due 10 Feb 2027" (page 38 ruling 9). */
 export function EvidenceLine({ budget, timezone }: LineProps) {
-  const pref = useCalendarPreference();
+  const ctx = useBudgetDateContext(timezone);
   const parts = [
     `Calibration: ${budget.calibrationRef}`,
     ...(budget.evidenceRef ? [`Further evidence: ${budget.evidenceRef}`] : []),
-    `Review due ${budgetDay(budget.reviewDueAt, timezone, pref)}`,
+    `Review due ${budgetDay(budget.reviewDueAt, ctx)}`,
   ];
   return <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="budget-evidence">{parts.join(' · ')}</p>;
 }
@@ -27,8 +27,8 @@ export function EvidenceLine({ budget, timezone }: LineProps) {
  */
 export function DecisionLine({ budget, timezone }: LineProps) {
   const users = useUserNames();
-  const pref = useCalendarPreference();
-  const when = (iso: string) => budgetInstant(iso, timezone, pref);
+  const ctx = useBudgetDateContext(timezone);
+  const when = (iso: string) => budgetInstant(iso, ctx);
   const verb = budget.state === 'rejected' ? 'rejected' : 'approved';
   const decided = budget.decidedBy ? ` · ${verb} by ${users.nameOf(budget.decidedBy)}${budget.decidedAt ? ` · ${when(budget.decidedAt)}` : ''}` : '';
   const reason = budget.decisionReason ? `: ${budget.decisionReason}` : '';

@@ -45,8 +45,9 @@ describe('unit state mapping editor (SME D1 / D2)', () => {
     });
   });
 
-  it('the default window is whole plant days ending after today', () => {
-    const range = lastPlantDays(7, 'Asia/Tehran', new Date('2026-10-15T10:00:00Z'));
+  it('the default window is whole plant days ending after the server production day (1.8b); none before the clock answers', () => {
+    const range = lastPlantDays(7, 'Asia/Tehran', '2026-10-15');
     expect(range).toEqual({ from: '2026-10-08T20:30:00.000Z', to: '2026-10-15T20:30:00.000Z' });
+    expect(lastPlantDays(7, 'Asia/Tehran', null)).toEqual({ from: null, to: null });
   });
 });

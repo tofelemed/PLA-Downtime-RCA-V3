@@ -1,14 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import type { KpiAggregateView, OeeReportView, ReportGroupView } from '@/api/v2/types/reports';
+import { tehranDayRange } from '@/test/plant-clock-view';
+import { stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewAnalysis: true }) }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'Asia/Tehran', units: [], unitName: (id: string) => id }) }));
-vi.mock('@/features/pla-analytics/hooks/use-production-day-start', () => ({ useProductionDayStart: () => ({ dayStart: '06:00', loading: false }) }));
 
 const { parseScope, scopeToParams, CHOSEN_DATES } = await import('./model/analytics-scope');
 const { WindowRangeControl } = await import('./components/window-range-control');
@@ -19,8 +21,19 @@ const { ReportsFilters } = await import('./reports/reports-filters');
 
 const TEHRAN = 'Asia/Tehran';
 const NOW = Date.parse('2026-10-19T11:34:00.000Z'); // 19 Oct 15:04 plant time
-const REPORTS = { approvedByDefault: true, productionDays: { timeZone: TEHRAN, dayStart: '06:00' } };
-const wrap = (node: ReactNode) => render(<MemoryRouter>{node}</MemoryRouter>);
+// the server's production days (06:00 Tehran) the Reports page snaps its rolling windows to (Task 1.8b)
+const REPORTS = { approvedByDefault: true, productionDays: tehranDayRange('2026-08-01', '2026-10-19').days };
+let client: QueryClient;
+let calls: V2Call[] = [];
+const wrap = (node: ReactNode) => render(<QueryClientProvider client={client}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>);
+beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  calls = stubV2Fetch(() => undefined);
+});
+afterEach(() => {
+  client.clear();
+  vi.unstubAllGlobals();
+});
 
 describe('QA Reports N1: production days and machine URL values', () => {
   it('the Reports default "Last 30 days" is the 30 complete production days, 06:00–06:00, and the URL says window=30d', () => {
@@ -44,9 +57,9 @@ describe('QA Reports N1: production days and machine URL values', () => {
     expect(scope.to).toBe('2026-10-19T11:34:00.000Z');
   });
 
-  it('typing 17 → 17 over a rolling window picks the 06:00–06:00 production day, never the clock time', () => {
+  it('typing 17 → 17 over a rolling window sends the server window of that production day, never the clock time', async () => {
     const onChange = vi.fn();
-    render(<PlantDaysInput label="Period dates" value={{ from: '2026-10-12T11:34:00.000Z', to: '2026-10-19T11:34:00.000Z' }} timeZone={TEHRAN} dayStart="06:00" onChange={onChange} />);
+    wrap(<PlantDaysInput label="Period dates" value={{ from: '2026-10-12T11:34:00.000Z', to: '2026-10-19T11:34:00.000Z' }} timeZone={TEHRAN} dayStart="06:00" onChange={onChange} />);
     const from = screen.getByLabelText('From');
     const to = screen.getByLabelText('To (inclusive)');
     expect(from).toHaveValue('2026-10-12');
@@ -55,12 +68,14 @@ describe('QA Reports N1: production days and machine URL values', () => {
     fireEvent.blur(from);
     fireEvent.change(to, { target: { value: '2026-10-17' } });
     fireEvent.blur(to);
-    expect(onChange).toHaveBeenLastCalledWith({ from: '2026-10-17T02:30:00.000Z', to: '2026-10-18T02:30:00.000Z' });
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith({ from: '2026-10-17T02:30:00.000Z', to: '2026-10-18T02:30:00.000Z' }));
+    const asked = calls.filter((call) => call.url.pathname.endsWith('/plant-clock')).map((call) => call.url.searchParams.toString());
+    expect(asked).toContain('fromDate=2026-10-17&toDate=2026-10-17');
   });
 
   it('QA PLA N8: a date typed in another format says how to type it and keeps the window', () => {
     const onChange = vi.fn();
-    render(<PlantDaysInput label="Period dates" value={{ from: '2026-10-17T02:30:00.000Z', to: '2026-10-18T02:30:00.000Z' }} timeZone={TEHRAN} dayStart="06:00" onChange={onChange} />);
+    wrap(<PlantDaysInput label="Period dates" value={{ from: '2026-10-17T02:30:00.000Z', to: '2026-10-18T02:30:00.000Z' }} timeZone={TEHRAN} dayStart="06:00" onChange={onChange} />);
     const from = screen.getByLabelText('From');
     fireEvent.change(from, { target: { value: '17/10/2026' } });
     fireEvent.blur(from);
@@ -79,12 +94,12 @@ describe('QA PLA window labels (N6, shift C)', () => {
     expect(screen.getByLabelText('To')).toHaveValue('2026-10-19');
   });
 
-  it('a shift-C window reads as part of one production day', () => {
+  it('a shift-C window reads as part of one production day (the day start from the server clock)', async () => {
     const scope = parseScope(new URLSearchParams('from=2026-10-17T18:30:00.000Z&to=2026-10-18T02:30:00.000Z&window=dates'), NOW);
     wrap(<WindowRangeControl scope={scope} timeZone={TEHRAN} onChange={vi.fn()} />);
     expect(screen.getByLabelText('Window')).toHaveValue('');
+    await waitFor(() => expect(screen.getByLabelText('To')).toHaveValue('2026-10-17'));
     expect(screen.getByLabelText('From')).toHaveValue('2026-10-17');
-    expect(screen.getByLabelText('To')).toHaveValue('2026-10-17');
   });
 });
 

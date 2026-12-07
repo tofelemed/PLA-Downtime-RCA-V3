@@ -1,8 +1,8 @@
 import { useLocation } from 'react-router-dom';
+import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
 import { analysisHref } from '@/features/analysis-navigation/analysis-pages';
 import { PageFootStrip } from '@/features/ux-kit/band';
 import { formatShortDateRange, useCalendarPreference } from '@/lib/dates';
-import { useProductionDayStart } from '../hooks/use-production-day-start';
 import { nextViewMode, viewHref, type ViewChoice } from '../model/view-modes';
 import { plantDaysOf } from '../model/window-range';
 
@@ -28,7 +28,7 @@ export interface PlaFootStripProps {
 export function PlaFootStrip({ scope, timeZone, pages, views, withWindow = true, testId = 'pla-foot-strip' }: PlaFootStripProps) {
   const location = useLocation();
   const pref = useCalendarPreference();
-  const { dayStart } = useProductionDayStart();
+  const dayStart = usePlantClockDay().dayStart;
   const days = plantDaysOf({ from: scope.from, to: scope.to }, timeZone, dayStart);
   const index = pages.findIndex((page) => page.path === location.pathname);
   const following = index >= 0 ? pages[index + 1] : undefined;

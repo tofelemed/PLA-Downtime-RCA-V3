@@ -1,7 +1,7 @@
 import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
+import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { KpiTileRow } from '@/features/pla-analytics/dashboard/kpi-tile';
-import { useProductionDayStart } from '@/features/pla-analytics/hooks/use-production-day-start';
 import { plantDaysOf } from '@/features/pla-analytics/model/window-range';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf, type QueryLike } from '@/features/ux-kit/data-state-of';
@@ -41,7 +41,7 @@ const hasRun = (response: WindowResponse | undefined) => (response?.data.calcula
 function useWindowDays(filters: DowntimeFilters): string {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
-  const { dayStart } = useProductionDayStart();
+  const dayStart = usePlantClockDay().dayStart;
   const days = plantDaysOf({ from: filters.from, to: filters.to }, env.timezone, dayStart);
   return formatShortDateRange(days.start, days.end, pref);
 }

@@ -10,7 +10,7 @@ import { SETUP_PHASES, SETUP_STEPS, setupStep } from './setup-steps';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Dubai', loading: false }) }));
-vi.mock('@/features/ux-kit/use-operational-day-start', () => ({ useOperationalDayStart: () => '00:00' }));
+vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 vi.mock('@/features/master-data/api/use-record-queries', () => ({
   useRecordLookup: (source: { path: string }) => ({ items: source.path === '/units' ? [{ id: 'unit-a', code: 'EXT-A', name: 'Extruder A' }] : [], isLoading: false, isPending: false, isError: false, complete: true }),
 }));

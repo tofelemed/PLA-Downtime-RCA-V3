@@ -5,7 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { BadActorReportView } from '@/api/v2/types/bad-actors';
 import { actAs } from '@/test/acting-user';
-import { CalendarPreferenceContext, currentPlantMonth, shiftPlantMonth } from '@/lib/dates';
+import { CalendarPreferenceContext, shiftPlantMonth } from '@/lib/dates';
+import { plantClockReply } from '@/test/plant-clock-view';
 import { badActorQuery, failureModeText, filtersFromParams } from './bad-actor-model';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -51,6 +52,9 @@ describe('CA8 bad-actor review', () => {
     report = REPORT;
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       urls.push(new URL(url));
+      // the server's current plant month is the band's latest month (Task 1.8b)
+      const clock = plantClockReply(new URL(url), { monthKey: '2026-12', calendarSystem: 'gregorian' });
+      if (clock) return json(200, clock);
       return json(200, { data: report, calculationRunId: null, policyVersion: null, dataQuality: { missingCount: 0, provisionalCount: 0, notes: [] }, coverage: { from: REPORT.from, to: REPORT.to, ratio: 1 }, isProvisional: false, asOf: '2027-04-01T00:00:00Z', scope: { tenantId: 'tenant-a' } });
     }));
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
@@ -60,9 +64,7 @@ describe('CA8 bad-actor review', () => {
   it('filters come from the URL with safe defaults; the money column follows the display currency (USD default)', () => {
     expect(filtersFromParams(new URLSearchParams('month=2027-3&rankBy=x&limit=7'), '2027-03')).toEqual({ month: '2027-03', groupBy: 'asset', rankBy: 'quantity', limit: 5 });
     expect(badActorQuery({ month: '2027-03', groupBy: 'failure_mode', rankBy: 'stops', limit: 10 }, 'IRR')).toEqual({ month: '2027-03', groupBy: 'failure_mode', rankBy: 'stops', limit: 10, currency: 'IRR' });
-    expect(currentPlantMonth('Asia/Tehran', 'gregorian', new Date('2027-03-31T21:00:00Z'))).toBe('2027-04');
-    // a Persian plant reviews Jalali months: 2026-10-15 is in Mehr 1405; one month back is Shahrivar
-    expect(currentPlantMonth('Asia/Tehran', 'persian', new Date('2026-10-15T08:00:00Z'))).toBe('1405-07');
+    // a Persian plant reviews Jalali months: one month back from Farvardin 1405 is Esfand 1404
     expect(shiftPlantMonth('1405-01', 1)).toBe('1404-12');
     expect(failureModeText('mode:seal leak')).toBe('seal leak');
     expect(failureModeText('reason:r1')).toMatch(/Reason code/);

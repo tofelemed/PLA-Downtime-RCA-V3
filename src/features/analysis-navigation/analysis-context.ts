@@ -1,3 +1,4 @@
+import { isUrlDate, urlWindow } from '@/api/v2/queries/time-window';
 import { relativeWindowOf } from '@/features/event-hub/model/relative-window';
 
 /**
@@ -6,7 +7,8 @@ import { relativeWindowOf } from '@/features/event-hub/model/relative-window';
  * scope. URL contract (read by every target page):
  * - `units=a,b` (sorted unit ids; absent = every unit in scope)
  * - `window=<key>` alone for a rolling window (`24h`, `7d`, …), resolved by the target at its own "now";
- *   otherwise explicit `from` / `to` (UTC instants) with `window=<label>` as the display name
+ *   otherwise explicit `from` / `to` (UTC instants, or plant dates the target reads on its plant clock) with
+ *   `window=<label>` as the display name
  * - `approved=1` / `approved=0` (absent = the target page's own default)
  */
 export interface AnalysisContext {
@@ -41,13 +43,16 @@ export function analysisAreaOf(path: string): AnalysisArea | null {
   return match ? match[0] : null;
 }
 
-const isInstant = (value: string | null): value is string => value !== null && !Number.isNaN(Date.parse(value));
+/** A bound as carried: a date-only bound stays a plant date (the target reads it on its plant clock), any other the API instant. */
+const carried = (raw: string | null, instant: string) => (raw !== null && isUrlDate(raw) ? raw.trim() : instant);
 
+/** Explicit bounds read as every target reads them (`urlWindow`, Task 1.8b): unreadable or unordered bounds are left out. */
 function windowOf(params: URLSearchParams): Pick<AnalysisContext, 'relativeWindow' | 'from' | 'to' | 'windowLabel'> {
-  const from = params.get('from');
-  const to = params.get('to');
+  const bounds = urlWindow(params);
   const name = params.get('window');
-  if (isInstant(from) && isInstant(to) && Date.parse(from) < Date.parse(to)) {
+  if (bounds) {
+    const from = carried(params.get('from'), bounds.from);
+    const to = carried(params.get('to'), bounds.to);
     return name ? { from, to, windowLabel: name } : { from, to };
   }
   const rolling = relativeWindowOf(name);

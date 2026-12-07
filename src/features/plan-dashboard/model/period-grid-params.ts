@@ -1,6 +1,5 @@
 import type { GridWorkflowState, ResidualState, RevisionSelector } from '@/api/v2/types/period-overview';
 import { datesFromRange } from '@/features/ux-kit/date-inputs';
-import { startOfPlantDayUtc } from '@/lib/dates';
 import { periodPath } from './period-navigation';
 import type { PlanWindow } from './period-neighbours';
 
@@ -72,12 +71,12 @@ export function outsidePlanMessage(date: string, bounds: { min: string; max: str
 }
 
 /**
- * The server window of the grid: the plan window, or — with "Go to date" — from 00:00 plant time of that
- * date to the plan end, so the first page starts at the period containing it (server overlap semantics).
- * A date outside the plan keeps the plan window.
+ * The server window of the grid: the plan window, or — with "Go to date" — from `dayStart`, the server's start of
+ * that production day (`GET /v2/plant-clock`, Task 1.8b), to the plan end, so the first page starts at the period
+ * containing it (server overlap semantics). A date outside the plan, or a start still loading (null), keeps the plan window.
  */
-export function gridWindow(plan: PlanWindow, date: string, timeZone: string): PlanWindow {
-  const start = date ? startOfPlantDayUtc(date, timeZone) : null;
+export function gridWindow(plan: PlanWindow, dayStart: string | null): PlanWindow {
+  const start = dayStart;
   if (!start) return plan;
   const at = Date.parse(start);
   if (at >= Date.parse(plan.to)) return plan;

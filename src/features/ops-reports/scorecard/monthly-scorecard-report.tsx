@@ -13,7 +13,8 @@ import { LocalizedNumber } from '@/features/ux-kit/localized-number';
 import { anyProvisional, ProvisionalMark } from '@/features/ux-kit/report-look';
 import { useCalendarPreference, type DigitSystem } from '@/lib/dates';
 import { LossBreakdownCards } from '../components/loss-breakdown-cards';
-import { twelveMonthWindow } from '../model/month-to-date';
+import { twelveMonthDays } from '../model/month-to-date';
+import { useDaysFrom } from '../use-days-from';
 import { ReportExportBar } from '../components/report-export-bar';
 import { CapacityUnavailableNote } from '@/features/pla-analytics/reports/declared-capacity';
 import { useDeclaredCapacity } from '@/features/pla-analytics/reports/use-declared-capacity';
@@ -68,7 +69,7 @@ export function MonthlyScorecardReport({ scope, dayStart }: { scope: AnalyticsSc
   const { declared } = useDeclaredCapacity();
   const columns = useReportColumns(useColumns(declared));
   const { calendar } = useCalendarPreference();
-  const span = twelveMonthWindow(scope, { dayStart, timeZone: env.timezone, calendar });
+  const span = useDaysFrom(twelveMonthDays(scope, { dayStart, timeZone: env.timezone, calendar }), scope.to);
   const months = span ? { ...scope, ...span, windowLabel: '12 months' } : null;
   const query = useMonthlyScorecard(months ? scopeBase(months) : null, env.timezone);
   const data = query.data?.data;

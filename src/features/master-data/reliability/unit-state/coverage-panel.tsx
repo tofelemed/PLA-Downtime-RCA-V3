@@ -2,15 +2,15 @@ import { useUnitStateCoverage } from '@/api/v2/queries/reliability-unit-state';
 import type { UnitStateCoverageView } from '@/api/v2/types/reliability';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { DateRangeInput } from '@/features/ux-kit/date-inputs';
+import { DateRangeInput, datesFromRange } from '@/features/ux-kit/date-inputs';
 import { Section } from '@/features/ux-kit/page-layout';
 import { coverageHelp } from './unit-state-help';
 import { usePlantWindow } from '../shared/use-plant-window';
 import type { ReliabilityFormat } from '../shared/use-reliability-format';
 import { StateTimeline } from './state-timeline';
 import { CoverageFacts } from './coverage-facts';
-import { productionDayWindow } from '@/features/ux-kit/production-day-window';
-import { useOperationalDayStart } from '@/features/ux-kit/use-operational-day-start';
+import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
+import { usePlantDaysWindow } from '@/features/ux-kit/use-plant-days-window';
 
 function CoverageResult({ view, format }: { view: UnitStateCoverageView; format: ReliabilityFormat }) {
   if (!view.coverage) return <p className="text-sm text-muted-foreground">The unit has no state mapping in this window.</p>;
@@ -35,10 +35,10 @@ function CoverageResult({ view, format }: { view: UnitStateCoverageView; format:
  */
 export function CoveragePanel({ unitId, format }: { unitId: string; format: ReliabilityFormat }) {
   const { range, setRange, window } = usePlantWindow(7, format.timezone, true);
-  // date-only selections are production days (QA re-test decision); null while the plant's day start loads
-  const dayStart = useOperationalDayStart();
-  const days = window && dayStart ? productionDayWindow(window, dayStart, format.timezone) : null;
-  const coverage = useUnitStateCoverage(days?.from && days.to ? { unitId, from: days.from, to: days.to } : null);
+  // date-only selections are production days (QA re-test decision), cut by the server (Task 1.8b); none while it answers
+  const dayStart = usePlantClockDay().dayStart;
+  const days = usePlantDaysWindow(window ? datesFromRange(window, format.timezone) : null);
+  const coverage = useUnitStateCoverage(days ? { unitId, from: days.from, to: days.to } : null);
   return (
     <Section framed title="Coverage" help={coverageHelp(dayStart)} attributes={{ 'data-testid': 'unit-state-coverage' }}>
       <div className="space-y-3">

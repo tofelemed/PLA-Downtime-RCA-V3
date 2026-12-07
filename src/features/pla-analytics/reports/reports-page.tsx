@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { usePlantClock, usePlantDayRange } from '@/api/v2/queries/plant-clock';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis-snapshot-context';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -10,10 +11,11 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { Page } from '@/features/ux-kit/page-layout';
 import { EventHubEnvProvider } from '@/features/event-hub/event-hub-env';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { addCalendarDays } from '@/lib/dates';
 import { useAnalyticsScope } from '../hooks/use-analytics-scope';
-import { useProductionDayStart } from '../hooks/use-production-day-start';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { unitsLabel } from '../model/links';
+import type { PlantDay } from '@/api/v2/types/plant-clock';
 import { ReportChrome } from '../components/report-chrome';
 import { defaultViewFor, nextReportOf, OPERATOR_VIEW, reportTypesFor, viewOf } from './report-catalog';
 import { ReportBand } from './report-band';
@@ -21,6 +23,9 @@ import { ReportViewBody } from './report-view-body';
 import { ReportsHeader } from './reports-header';
 
 const MAX_UNITS = 100;
+/** Production days back from today the server cuts for snapping rolling windows: twice the longest preset (90 days). */
+const SNAP_SPAN_DAYS = 180;
+const NO_DAY_START = 'The plant has no production day start yet: publish a site calendar to see its reports.';
 
 /**
  * Reports (plan 3.6 step 4; page 40): named units (always sent), periods by their plant dates, approved-only or
@@ -47,12 +52,18 @@ export function ReportsV2Page() {
   );
 }
 
-/** Waits for the units and the plant's production-day start: the default window is written to the URL once, in whole production days. */
+/**
+ * Waits for the units, the server plant clock and its recent production days (Task 1.8b): the default window is
+ * written to the URL once, in whole production days cut by the server. No day start configured: said, never midnight.
+ */
 function ReportsScreen() {
   const env = useEventHubEnv();
-  const day = useProductionDayStart();
-  if (env.unitsLoading || day.loading) return <DataState state="loading" />;
-  return <ReportsBody dayStart={day.dayStart} />;
+  const { clock, loading } = usePlantClock();
+  const today = clock?.operationalDate ?? null;
+  const recent = usePlantDayRange(today ? addCalendarDays(today, -SNAP_SPAN_DAYS) : null, today);
+  if (env.unitsLoading || loading || recent.loading) return <DataState state="loading" />;
+  if (!clock?.dayStart) return <DataState state="empty" detail={NO_DAY_START} />;
+  return <ReportsBody dayStart={clock.dayStart} days={recent.range?.days} />;
 }
 
 /** The report's own refusal for a reader whose roles include only the Shift handover (page 40 ruling 23). */
@@ -91,11 +102,11 @@ function useReportView() {
   return { view, types, params, chooseView, nextSearch, allowed: types.some((type) => type.views.includes(view)) };
 }
 
-function ReportsBody({ dayStart }: { dayStart: string }) {
+function ReportsBody({ dayStart, days }: { dayStart: string; days: readonly PlantDay[] | undefined }) {
   const env = useEventHubEnv();
   // SME R12: management reports default to approved figures; provisional is an explicit choice.
-  // DECISIONS 2026-10-19: a rolling window is whole production days (never the current clock time).
-  const { scope, change } = useAnalyticsScope({ approvedByDefault: true, productionDays: { timeZone: env.timezone, dayStart } });
+  // DECISIONS 2026-10-19: a rolling window is whole production days (never the current clock time), cut by the server.
+  const { scope, change } = useAnalyticsScope({ approvedByDefault: true, productionDays: days });
   const { view, types, params, chooseView, nextSearch, allowed } = useReportView();
   const allUnits = env.units.map((unit) => unit.id).sort();
   const named: AnalyticsScope = { ...scope, unitIds: scope.unitIds.length > 0 || allUnits.length > MAX_UNITS ? scope.unitIds : allUnits };

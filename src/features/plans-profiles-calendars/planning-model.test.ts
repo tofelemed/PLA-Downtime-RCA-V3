@@ -87,6 +87,16 @@ describe('calendar draft (CAL01)', () => {
     expect(validateCalendarDraft(unset)).toEqual({ operationalDayStart: 'Use a time like 06:00' });
   });
 
+  it('starts the D03 three shifts at the plant clock day start: 06/14/22 at 06:00, 07/15/23 at 07:00 (1.8b ruling)', () => {
+    const times = (dayStart: string | null) => newCalendarDraft(TEHRAN, dayStart).templates.map((t) => `${t.name} ${t.startLocal}–${t.endLocal}`);
+    expect(times('06:00')).toEqual(['A 06:00–14:00', 'B 14:00–22:00', 'C 22:00–06:00']);
+    expect(times('07:00')).toEqual(['A 07:00–15:00', 'B 15:00–23:00', 'C 23:00–07:00']);
+    expect(times('05:30')).toEqual(['A 05:30–13:30', 'B 13:30–21:30', 'C 21:30–05:30']);
+    expect(validateCalendarDraft({ ...newCalendarDraft(TEHRAN, '07:00'), effectiveFrom: '2026-10-10' })).toEqual({});
+    // no day start configured: the field stays empty and required, the shifts keep the D03 06:00 shape
+    expect(times(null)).toEqual(['A 06:00–14:00', 'B 14:00–22:00', 'C 22:00–06:00']);
+  });
+
   it('offers the D03 3 × 8 h shape, validates with API field paths and builds the body', () => {
     const draft = { ...newCalendarDraft(TEHRAN, '06:00'), effectiveFrom: '2026-10-10' };
     expect(validateCalendarDraft(draft)).toEqual({});

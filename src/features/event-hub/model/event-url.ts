@@ -56,9 +56,9 @@ export function hasWindowParams(params: URLSearchParams): boolean {
   return hasAbsoluteWindow(params) || relativeWindowOf(params.get('window')) !== null;
 }
 
-function windowOf(params: URLSearchParams, now: number, preset: WindowPreset): FilterWindow {
+function windowOf(params: URLSearchParams, now: number, preset: WindowPreset, timeZone?: string): FilterWindow {
   const name = params.get('window');
-  const bounds = urlWindow(params);
+  const bounds = urlWindow(params, timeZone);
   if (bounds) return { ...bounds, label: relativeWindowOf(name)?.label ?? name ?? 'Custom window' };
   const relative = relativeWindowOf(name) ?? preset;
   return { ...presetWindow(relative.hours, relative.label, now), relative: relative.key };
@@ -67,10 +67,11 @@ function windowOf(params: URLSearchParams, now: number, preset: WindowPreset): F
 /**
  * Filters of the Event Hub list from its URL. A rolling window (`window=24h`) and a missing window — the
  * `preset` (the user's remembered choice, else the last 30 days) — are resolved at `now`; explicit
- * `from` / `to` stay as they are.
+ * `from` / `to` are read in the API's shape (`urlWindow`): a date-only bound starts at 00:00 plant time of
+ * `timeZone` (the server plant clock's zone), else UTC midnight while the zone is unknown.
  */
-export function parseEventFilters(params: URLSearchParams, now: number, preset: WindowPreset = DEFAULT_WINDOW_PRESET): EventFilterState {
-  const state = defaultFilters(windowOf(params, now, preset));
+export function parseEventFilters(params: URLSearchParams, now: number, preset: WindowPreset = DEFAULT_WINDOW_PRESET, timeZone?: string): EventFilterState {
+  const state = defaultFilters(windowOf(params, now, preset, timeZone));
   for (const field of ARRAY_PARAMS) {
     const raw = params.get(PARAM_NAMES[field]);
     if (field === 'physicalStates') state.physicalStates = raw === ALL_STATES ? [] : raw ? listOf(raw) : [...DEFAULT_PHYSICAL_STATES];

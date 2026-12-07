@@ -5,6 +5,8 @@
  * runs, policy and as-of are illustrative, as in the sample, and so is the zero-failure row. Times are UTC; the plant is
  * Asia/Tehran (+03:30), so as of 10 Nov 12:53.
  */
+import { plantClockReply } from '@/test/plant-clock-view';
+
 export const FROM = '2026-10-11T02:30:00.000Z';
 export const TO = '2026-11-11T02:30:00.000Z';
 export const WINDOW = `from=${FROM}&to=${TO}&window=Chosen%20dates&units=u1`;
@@ -68,5 +70,7 @@ export function responseOf(url: URL, world: ReliabilityWorld): { status: number;
     return world.fails ? { status: 500, body: { code: 'INTERNAL', message: 'Request failed' } } : { status: 200, body: reliabilityBody(world) };
   }
   if (url.pathname.endsWith('/sites')) return { status: 200, body: page([{ id: 's1', name: 'HDPE plant', code: 'HDPE', isDefault: true, operationalDayStart: '06:00:00', timezone: 'Asia/Tehran' }]) };
+  const clock = plantClockReply(url);
+  if (clock) return { status: 200, body: clock };
   return { status: 200, body: page([]) };
 }

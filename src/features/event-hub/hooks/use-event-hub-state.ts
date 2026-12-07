@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { BulkTarget, ProductionEventView } from '@/api/v2/types/events';
 import { useAuth } from '@/contexts/AuthContext';
@@ -30,7 +31,8 @@ export function useEventHubState() {
   const tenantId = useV2TenantId();
   const [now, refreshWindow] = useWindowClock(!hasAbsoluteWindow(params));
   const preset = useMemo(() => readWindowPreference(userId, tenantId), [userId, tenantId]);
-  const filters = useMemo(() => parseEventFilters(params, now, preset), [params, now, preset]);
+  const timeZone = usePlantClock().clock?.timeZone;
+  const filters = useMemo(() => parseEventFilters(params, now, preset, timeZone), [params, now, preset, timeZone]);
   const [selected, setSelected] = useState<ReadonlyMap<string, ProductionEventView>>(new Map());
   const [dialog, setDialog] = useState<EventHubDialog>(null);
 

@@ -3,7 +3,7 @@ import { WINDOW_PRESETS } from '@/features/downtime-analysis/model/downtime-filt
 import { CHOSEN_DATES, presetWindowOf, type AnalyticsScope } from '../model/analytics-scope';
 import { FIELD_CLASS, SELECT_CLASS } from './filter-classes';
 import { PlantDaysInput } from './plant-days-input';
-import { useProductionDayStart } from '../hooks/use-production-day-start';
+import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
 
 export interface WindowRangeControlProps {
   scope: AnalyticsScope;
@@ -17,7 +17,7 @@ export interface WindowRangeControlProps {
  * fields with the plant-calendar picker. No dates inside the select. A preset takes its instant when chosen, never during render.
  */
 export function WindowRangeControl({ scope, timeZone, onChange }: WindowRangeControlProps) {
-  const { dayStart } = useProductionDayStart();
+  const dayStart = usePlantClockDay().dayStart;
   const shown = WINDOW_PRESETS.find((preset) => preset.label === scope.windowLabel)?.key ?? '';
   const choosePreset = (key: string) => {
     const preset = WINDOW_PRESETS.find((entry) => entry.key === key);

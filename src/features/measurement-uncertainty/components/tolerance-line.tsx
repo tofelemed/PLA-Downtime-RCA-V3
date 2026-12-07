@@ -2,9 +2,9 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { ToleranceInForceView } from '@/api/v2/types/uncertainty';
 import { Button } from '@/components/ui/button';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { useCalendarPreference } from '@/lib/dates';
 import { StatusIcon } from '@/lib/icons';
 import { budgetInstant } from '../model/budget-dates';
+import { useBudgetDateContext } from './use-budget-date-context';
 import { staleToleranceText, toleranceSizeText } from '../model/tolerance-text';
 
 /**
@@ -33,7 +33,7 @@ function StaleWarning({ text }: { text: string }) {
  */
 export function ToleranceLine({ query, timezone }: { query: UseQueryResult<ToleranceInForceView>; timezone: string }) {
   const format = useNumberFormat();
-  const pref = useCalendarPreference();
+  const ctx = useBudgetDateContext(timezone);
   if (query.isError) {
     return (
       <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="tolerance-in-force" role="status">
@@ -44,7 +44,7 @@ export function ToleranceLine({ query, timezone }: { query: UseQueryResult<Toler
   }
   const t = query.data;
   if (!t) return null;
-  const version = t.version === null ? '' : ` · ${t.scope === 'plant' ? 'plant-wide version' : 'version'}${VERSION_GAP}${t.version}${namedStart(t.effectiveFrom) ? ` since ${budgetInstant(t.effectiveFrom, timezone, pref)}` : ''}`;
+  const version = t.version === null ? '' : ` · ${t.scope === 'plant' ? 'plant-wide version' : 'version'}${VERSION_GAP}${t.version}${namedStart(t.effectiveFrom) ? ` since ${budgetInstant(t.effectiveFrom, ctx)}` : ''}`;
   const stale = staleToleranceText(t, format);
   return (
     <div className="space-y-1">

@@ -2,8 +2,8 @@ import type { EquipmentReadinessQuery } from '@/api/v2/queries/equipment-readine
 import { DAY_MS } from '@/api/v2/queries/time-window';
 import type { ReadinessCheckView, ReadinessStatus } from '@/api/v2/types/equipment-readiness';
 import { rangeFromDates, type InstantRange } from '@/features/ux-kit/date-inputs';
-import { productionDayWindow } from '@/features/ux-kit/production-day-window';
-import { addCalendarDays, utcToPlantLocal } from '@/lib/dates';
+import type { PlantDaysWindow } from '@/features/ux-kit/use-plant-days-window';
+import { addCalendarDays } from '@/lib/dates';
 
 export interface ReadinessFilters { productId: string; operatingMode: string; range: InstantRange }
 /** The window field's text when the window is out of order or longer than 31 whole days (page 43 ruling 3). */
@@ -20,19 +20,16 @@ export function validReadinessRange(range: InstantRange): boolean {
   return span > 0 && span <= 31 * DAY_MS;
 }
 /**
- * The default readiness window: the last whole production day, as the inclusive day picker shows it
- * (QA L14: "To (inclusive)"). The picker holds calendar dates; `productionDayWindow` turns them into
- * production days when the query is sent (QA re-test N2).
+ * The default readiness window: the last whole production day before `today` (the server clock's production day,
+ * `clock.operationalDate`), as the inclusive day picker shows it (QA L14: "To (inclusive)"). The picker holds
+ * calendar dates; the server cuts their production-day window when the query is sent (QA re-test N2, Task 1.8b).
  */
-export function lastPlantDay(timezone: string, now: number = Date.now(), dayStart = '00:00'): InstantRange {
-  const local = utcToPlantLocal(new Date(now).toISOString(), timezone);
-  const today = local.slice(11, 16) >= dayStart ? local.slice(0, 10) : addCalendarDays(local.slice(0, 10), -1);
+export function lastPlantDay(timezone: string, today: string): InstantRange {
   const day = addCalendarDays(today, -1);
   return rangeFromDates({ start: day, end: day }, timezone);
 }
-export function readinessQuery(unitId: string, filters: ReadinessFilters, day: { start: string; timezone: string }): EquipmentReadinessQuery | null {
-  if (!validReadinessRange(filters.range)) return null;
-  const { from, to } = productionDayWindow(filters.range, day.start, day.timezone);
-  if (!from || !to) return null;
-  return { unitId, productId: filters.productId || undefined, operatingMode: filters.operatingMode, from, to };
+/** The request over `window`, the server's window of the picked production days; null without it or for an invalid pick. */
+export function readinessQuery(unitId: string, filters: ReadinessFilters, window: PlantDaysWindow | null): EquipmentReadinessQuery | null {
+  if (!validReadinessRange(filters.range) || !window) return null;
+  return { unitId, productId: filters.productId || undefined, operatingMode: filters.operatingMode, from: window.from, to: window.to };
 }

@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { configureV2Session } from '@/api/v2/config';
 import { PLA_PAGES } from '@/features/analysis-navigation/analysis-pages';
+import type { PlantDayRange } from '@/api/v2/types/plant-clock';
+import { hdpeClockView, plantClockReply, tehranDayRange } from '@/test/plant-clock-view';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -15,13 +17,30 @@ vi.mock('@/features/event-hub/use-event-hub-env', () => ({
   useEventHubEnv: () => ({ tenantId: 'tenant-a', timezone: 'Asia/Tehran', timezoneIsFallback: false, units: [{ id: 'u1', name: 'HDPE Extruder 1' }, { id: 'u2', name: 'EXT-Line2' }], unitsLoading: false, allReasonCodes: [], reasonCodes: [], unitName: (id: string) => id, reasonName: (id: string) => id }),
 }));
 vi.mock('@/features/plan-dashboard/components/waterfall-chart', () => ({ WaterfallChart: () => <div>Waterfall chart</div> }));
-vi.mock('@/features/pla-analytics/hooks/use-production-day-start', () => ({ useProductionDayStart: () => ({ dayStart: '06:00', loading: false }) }));
 
 const { PlaAnalyticsPage } = await import('./pla-analytics-page');
 // whole production days on the plant clock (06:00 Asia/Tehran = 02:30 UTC): 1–7 Oct 2026
 const FROM = '2026-10-01T02:30:00.000Z';
 const TO = '2026-10-08T02:30:00.000Z';
 const WINDOW = `from=${FROM}&to=${TO}&units=u1&approved=0`;
+/** Ranges the stubbed `/v2/plant-clock` answers for `fromDate|toDate` (else the HDPE 06:00 range); requests seen. */
+let ranges = new Map<string, PlantDayRange>();
+let requests: URL[] = [];
+const serveClockRange = (range: Pick<PlantDayRange, 'fromDate' | 'toDate' | 'start' | 'end'>) =>
+  ranges.set(`${range.fromDate}|${range.toDate}`, { ...tehranDayRange(range.fromDate, range.toDate), ...range });
+const clockAnswer = (url: URL) => {
+  const asked = ranges.get(`${url.searchParams.get('fromDate')}|${url.searchParams.get('toDate')}`);
+  return asked ? hdpeClockView({ range: asked }) : plantClockReply(url);
+};
+const lastRequest = (path: string) => [...requests].reverse().find((url) => url.pathname.endsWith(path)) ?? new URL('http://none');
+const pickDates = async (from: string, to: string) => {
+  const group = await screen.findByTestId('pla-window-group');
+  for (const [name, value] of [['From', from], ['To', to]] as const) {
+    const field = within(group).getByRole('textbox', { name });
+    fireEvent.change(field, { target: { value } });
+    fireEvent.blur(field);
+  }
+};
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const bars = [
   { key: 'target', label: 'Plan target', kind: 'total', delta: null, start: '0', end: '1392' },
@@ -49,9 +68,15 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
   beforeEach(() => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
+    ranges = new Map();
+    requests = [];
     vi.stubGlobal('fetch', vi.fn(async (input: string) => {
       const url = new URL(input);
+      requests.push(url);
+      const clock = url.pathname.endsWith('/plant-clock') ? clockAnswer(url) : null;
+      if (clock) return json(clock);
       if (url.pathname.endsWith('/scope-waterfall')) return json(waterfall);
+      if (url.pathname.endsWith('/reports/loss-statement')) return json({ ...waterfall, data: { total: null, incomplete: null, items: [], nextCursor: null } });
       return json({ items: [], nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
     }));
   });
@@ -75,7 +100,7 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     const band = screen.getByRole('group', { name: 'Analytics scope' });
-    await userEvent.click(within(band).getByRole('button', { name: 'Analytics scope: HDPE Extruder 1 · 1 – 7 Oct 2026 · Plan · Include drafts' }));
+    await userEvent.click(await within(band).findByRole('button', { name: 'Analytics scope: HDPE Extruder 1 · 1 – 7 Oct 2026 · Plan · Include drafts' }));
     const sheet = screen.getByRole('dialog', { name: 'Analytics scope' });
     for (const id of ['filter-units', 'pla-window', 'pla-approved']) expect(within(sheet).getByTestId(id)).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: /Export period summary \(CSV\)/ })).toBeInTheDocument();
@@ -173,7 +198,19 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     const foot = screen.getByTestId('pla-foot-strip');
-    expect(foot).toHaveTextContent('1 – 7 Oct 2026');
+    await waitFor(() => expect(foot).toHaveTextContent('1 – 7 Oct 2026'));
     expect(within(foot).getByRole('link', { name: 'Next: Accounting statement →' }).getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*units=u1/);
+  });
+
+  // Task 1.8b: a picked window is the server's (`GET /v2/plant-clock` range), never midnight or a browser boundary
+  it('picking 1–14 Nov sends the server window, never midnight or a browser-computed boundary', async () => {
+    open(`/pla-analytics/statement?${WINDOW}`);
+    serveClockRange({ fromDate: '2026-11-01', toDate: '2026-11-14', start: '2026-11-01T02:30:00.000Z', end: '2026-11-15T02:30:00.000Z' });
+    await pickDates('2026-11-01', '2026-11-14');
+    await waitFor(() => expect(lastRequest('/v2/reports/loss-statement').search).toContain('from=2026-11-01T02%3A30%3A00.000Z&to=2026-11-15T02%3A30%3A00.000Z'));
+    expect(lastRequest('/v2/plant-clock').searchParams.toString()).toBe('fromDate=2026-11-01&toDate=2026-11-14');
+    const sent = requests.filter((url) => url.pathname.endsWith('/v2/reports/loss-statement')).map((url) => url.searchParams.get('from'));
+    expect(sent).not.toContain('2026-10-31T20:30:00.000Z'); // plant midnight of 1 Nov
+    expect(sent).not.toContain('2026-11-01T00:00:00.000Z'); // UTC midnight
   });
 });

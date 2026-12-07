@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { useBadActorReport } from '@/api/v2/queries/bad-actors';
+import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import type { BadActorRankBy, BadActorReportView } from '@/api/v2/types/bad-actors';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
 import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
@@ -7,7 +8,7 @@ import { ReportCard } from '@/features/pla-analytics/components/report-card';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ReportLookContext, WarningNote } from '@/features/ux-kit/report-look';
-import { currentPlantMonth, useCalendarPreference } from '@/lib/dates';
+import { useCalendarPreference } from '@/lib/dates';
 import { RELIABILITY_LOOK } from '../components/reliability-look';
 import { RankToggle } from '../reliability/rank-toggle';
 import { ReliabilityFootStrip } from '../reliability/reliability-foot-strip';
@@ -18,6 +19,7 @@ import { badActorQuery, excludedPeriodsNote, filtersFromParams, paramsFromFilter
 import { BadActorTable } from './bad-actor-table';
 
 const EMPTY_TEXT = 'No approved loss or stops in this window.';
+const NO_MONTH = 'The plant has no current production month yet: publish a site calendar first.';
 const RANK_OPTIONS = (Object.keys(RANK_LABELS) as BadActorRankBy[]).map((value) => ({ value, label: RANK_LABELS[value] }));
 
 /** Which periods the approved totals leave out (ruling 21.4): one warning note above the table and the empty text alike. */
@@ -31,19 +33,21 @@ function ExcludedNote({ report }: { report: BadActorReportView }) {
   );
 }
 
-/** The report's choices from the URL (month in the plant calendar, grouping, rank, top) and the request they make. */
-function useBadActorScreen() {
+/**
+ * The report's choices from the URL (month in the plant calendar, grouping, rank, top) and the request they make.
+ * `latestMonth` is the server's current plant month (`clock.monthKey`, Task 1.8b), never the browser's.
+ */
+function useBadActorScreen(latestMonth: string) {
   const [params, setParams] = useSearchParams();
   const dates = usePlantDates();
   const preference = useCalendarPreference();
   const { currency } = useDisplayCurrency();
-  const latestMonth = currentPlantMonth(dates.timezone, preference.calendar);
   const filters = filtersFromParams(params, latestMonth);
   const query = useBadActorReport(badActorQuery(filters, currency));
   const report = query.data?.data;
   const windowText = report ? reviewWindowText(report, { timeZone: dates.timezone, ...preference }) : undefined;
   const change = (patch: Partial<BadActorFilters>) => setParams(paramsFromFilters({ ...filters, ...patch }), { replace: true });
-  return { filters, latestMonth, query, report, windowText, digits: preference.digits, change };
+  return { filters, query, report, windowText, digits: preference.digits, change };
 }
 
 /**
@@ -54,7 +58,19 @@ function useBadActorScreen() {
  * the URL.
  */
 export function BadActorPage() {
-  const { filters, latestMonth, query, report, windowText, digits, change } = useBadActorScreen();
+  const { clock, loading } = usePlantClock();
+  if (!clock?.monthKey) {
+    return (
+      <ReliabilityFrame title="Bad actors" foot={<ReliabilityFootStrip />}>
+        <DataState state={loading ? 'loading' : 'empty'} detail={loading ? undefined : NO_MONTH} />
+      </ReliabilityFrame>
+    );
+  }
+  return <BadActorScreen latestMonth={clock.monthKey} />;
+}
+
+function BadActorScreen({ latestMonth }: { latestMonth: string }) {
+  const { filters, query, report, windowText, digits, change } = useBadActorScreen(latestMonth);
   const help = report && windowText ? badActorHelp({ report, windowText, digits }) : undefined;
   return (
     <ReliabilityFrame title="Bad actors" foot={<ReliabilityFootStrip scope={windowText} />}>

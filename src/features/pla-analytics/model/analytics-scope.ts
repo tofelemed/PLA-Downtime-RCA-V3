@@ -13,6 +13,7 @@ import type { LossTreeGroupBy, LossTreeMetricParam, TrendGroup } from '@/api/v2/
 import { HOUR_MS, rollingWindow, urlWindow } from '@/api/v2/queries/time-window';
 import { DEFAULT_PRESET } from '@/features/downtime-analysis/model/downtime-filters';
 import { relativeWindowOf } from '@/features/event-hub/model/relative-window';
+import type { PlantDay } from '@/api/v2/types/plant-clock';
 import { snapToProductionDays } from './window-range';
 
 /** Five views (UI guidelines §2: at most 5 tabs); the former eight are sections inside them. */
@@ -94,14 +95,17 @@ export interface ScopeDefaults {
   approvedByDefault?: boolean;
   /**
    * Reports (DECISIONS 2026-10-19 "Production-day boundaries"): a rolling window covers whole production
-   * days, the last `n` that ended by its end, so a report never starts or ends at the current clock time.
+   * days, the last `n` that ended by its end, so a report never starts or ends at the current clock time. The
+   * days are the server plant clock's day windows (`range.days`, oldest first; Task 1.8b).
    */
-  productionDays?: { timeZone: string; dayStart: string };
+  productionDays?: readonly PlantDay[];
   /**
    * The units a fresh arrival starts from (owner D16, answer 0.4): the header's unit, used only while the URL names
    * neither units nor a window. Once written to the URL the band is the authority, so "All units" stays all.
    */
   startUnitIds?: readonly string[];
+  /** the server plant clock's zone: date-only `from` / `to` of a link start at 00:00 plant time (Task 1.8b) */
+  timeZone?: string;
 }
 
 const DAY_HOURS = 24;
@@ -110,7 +114,7 @@ const DAY_HOURS = 24;
 function snapped(range: { from: string; to: string }, hours: number, defaults: ScopeDefaults): { from: string; to: string } {
   const days = defaults.productionDays;
   if (!days) return range;
-  return snapToProductionDays(range.to, Math.max(1, Math.round(hours / DAY_HOURS)), days.timeZone, days.dayStart) ?? range;
+  return snapToProductionDays(range.to, Math.max(1, Math.round(hours / DAY_HOURS)), days) ?? range;
 }
 
 /** `approved=1` / `approved=0` in the URL, else the page default. */
@@ -126,7 +130,7 @@ function approvedOf(params: URLSearchParams, defaults: ScopeDefaults): boolean {
  * (`window=24h`, or its label) resolved at `now`, else the last 7 days ending `now`.
  */
 function windowOf(params: URLSearchParams, now: number, defaults: ScopeDefaults): Pick<AnalyticsScope, 'from' | 'to' | 'windowLabel'> {
-  const asked = urlWindow(params);
+  const asked = urlWindow(params, defaults.timeZone);
   const name = params.get('window');
   const rolling = relativeWindowOf(name);
   if (asked) {

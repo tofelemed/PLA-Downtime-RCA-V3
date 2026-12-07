@@ -9,14 +9,15 @@ import { useV2TenantId } from './use-v2-tenant';
 
 /**
  * Capacity gap report (`GET /reports/capacity-gap`, plan 1.2): approved rate kinds side by side with the
- * server's gaps and ratios. Keyed under `profiles`, so a profile or rate change refreshes it.
+ * server's gaps and ratios. Keyed under `profiles`, so a profile or rate change refreshes it. `ready` false: the
+ * request waits (a chosen date's server day start is still loading).
  */
-export function useCapacityGapReport(query: CapacityGapQuery) {
+export function useCapacityGapReport(query: CapacityGapQuery, ready = true) {
   const tenantId = useV2TenantId();
   const { unitIds, ...filters } = query;
   return useQuery<CapacityGapReportView>({
     queryKey: v2Keys.list(tenantId ?? '-', 'profiles', { scope: { unitIds }, filters: { kind: 'capacity-gap', ...filters } }),
-    enabled: Boolean(tenantId),
+    enabled: Boolean(tenantId) && ready,
     staleTime: STALE_TIME.profiles,
     refetchOnWindowFocus: false,
     placeholderData: (previous, previousQuery) => (sameTenantQuery(tenantId, previousQuery) ? previous : undefined),

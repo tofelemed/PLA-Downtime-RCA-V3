@@ -4,3 +4,5 @@ import type { components } from '../schema';
 export type PlantClockView = components['schemas']['PlantClockV2View'];
 /** The UTC window of an inclusive run of production days, with one window per day. */
 export type PlantDayRange = NonNullable<PlantClockView['range']>;
+/** One production day of a range: its date and its half-open UTC window, as the server cuts it. */
+export type PlantDay = PlantDayRange['days'][number];

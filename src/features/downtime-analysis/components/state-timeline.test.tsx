@@ -24,7 +24,7 @@ vi.mock('@/features/ux-kit/virtual-list', () => ({
     <div>{items.map((item, i) => <div key={getKey(item, i)}>{renderRow(item, i)}</div>)}</div>
   ),
 }));
-vi.mock('@/features/ux-kit/use-operational-day-start', () => ({ useOperationalDayStart: () => '06:00' }));
+vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({
   useEventHubEnv: () => ({
     tenantId: 'tenant-a', timezone: 'Asia/Tehran', timezoneIsFallback: false, unitsLoading: false, allReasonCodes: [], reasonCodes: [], units: [],

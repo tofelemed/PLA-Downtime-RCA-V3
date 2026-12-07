@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import { configureV2Session } from '@/api/v2/config';
+import { plantClockReply } from './plant-clock-view';
 
 /** One request a component made, as the stubbed `fetch` saw it. */
 export interface V2Call {
@@ -30,8 +31,9 @@ export const errorBody = (code: string, message: string, details?: Record<string
 });
 
 /**
- * Stubs `fetch` for v2 component tests: every call is recorded and answered by `reply` (default: an empty
- * list page), and the v2 session acts for tenant `tenant-a`. Undo with `vi.unstubAllGlobals()`.
+ * Stubs `fetch` for v2 component tests: every call is recorded and answered by `reply` (default: the HDPE plant
+ * clock for `/plant-clock`, else an empty list page), and the v2 session acts for tenant `tenant-a`. Undo with
+ * `vi.unstubAllGlobals()`.
  */
 export function stubV2Fetch(reply: (call: V2Call) => Response | undefined) {
   const calls: V2Call[] = [];
@@ -45,7 +47,8 @@ export function stubV2Fetch(reply: (call: V2Call) => Response | undefined) {
         headers: new Headers(init.headers),
       };
       calls.push(call);
-      return reply(call) ?? jsonResponse(200, listPage([]));
+      const clock = plantClockReply(call.url);
+      return reply(call) ?? (clock ? jsonResponse(200, clock) : jsonResponse(200, listPage([])));
     }),
   );
   configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });

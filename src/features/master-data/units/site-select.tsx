@@ -2,7 +2,7 @@ import { useSiteList } from '@/api/v2/queries/sites';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { SiteV2View } from '@/api/v2/types/sites';
-import { dayStartText, useOperationalDayStart } from '@/features/ux-kit/use-operational-day-start';
+import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { ReadOnlyField } from '../components/read-only-field';
 
@@ -20,18 +20,28 @@ export interface SiteSelectProps {
   asText?: boolean;
 }
 
+/** `HH:mm` of a stored time (`06:00:00` → `06:00`); null when it is not a time. */
+function dayStartText(value: string | null | undefined): string | null {
+  const match = /^(\d{2}):(\d{2})/.exec(value ?? '');
+  return match ? `${match[1]}:${match[2]}` : null;
+}
+
 /**
  * What the chosen site sets (page 46 Ask 46.2 (a)): "Asia/Tehran · production day starts 06:00", the plant's zone and
- * day start for what the site does not say; null until something is known.
+ * the server plant clock's day start (Task 1.8b) for what the site does not say; "not configured" when neither has one,
+ * never midnight. Null until the zone is known.
  */
 function useSiteHint(site: SiteV2View | undefined): string | null {
   const { timezone } = usePlantTimezone();
-  const plantDayStart = useOperationalDayStart();
+  const clock = usePlantClockDay();
   const zone = site?.timezone || timezone;
-  const dayStart = dayStartText(site?.operationalDayStart) ?? plantDayStart;
-  if (!zone || !dayStart) return null;
-  return `${zone} · production day starts ${dayStart}`;
+  const dayStart = dayStartText(site?.operationalDayStart) ?? clock.dayStart;
+  if (!zone || (!dayStart && clock.loading)) return null;
+  return hintText(zone, dayStart);
 }
+
+const hintText = (zone: string, dayStart: string | null) =>
+  dayStart ? `${zone} · production day starts ${dayStart}` : `${zone} · production day start not configured`;
 
 interface ChosenSite {
   /** the select's value: DEFAULT for the default site */

@@ -15,7 +15,7 @@ vi.mock('@/features/event-hub/event-hub-env', () => ({ EventHubEnvProvider: ({ c
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({
   useEventHubEnv: () => ({ tenantId: 'tenant-a', timezone: 'Asia/Tehran', timezoneIsFallback: false, units: [], unitsLoading: false, allReasonCodes: [], reasonCodes: [], unitName: (id: string) => ({ u1: 'Extruder 1', u2: 'Extruder 2' })[id] ?? id, reasonName: (id: string) => id }),
 }));
-vi.mock('@/features/pla-analytics/hooks/use-production-day-start', () => ({ useProductionDayStart: () => ({ dayStart: '06:00', loading: false }) }));
+vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: false, isDay: false, isLoading: false }) }));
 
 type Policy = 'operational' | 'reconciled';
