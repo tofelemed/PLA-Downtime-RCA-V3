@@ -1,25 +1,162 @@
-import { presentMoney } from './export-valuation';
+import { EXTRUDER1_STOP_MARGIN_USD } from '../../test/fixtures/valuation/hdpe-usd';
+import { UNVALUED } from '../reconciliation/period-approval-event';
+import {
+  ReviewedValuation,
+  ReviewedValueTotal,
+} from '../reconciliation/reviewed-valuation';
+import {
+  lineValuationCells,
+  presentMoney,
+  sliceValuationCells,
+  unvaluedCells,
+  VALUATION_COLUMNS,
+} from './export-valuation';
 
-describe('presentMoney (VAL03: currency minor units, half-even)', () => {
-  it('IRR has no minor unit: rounded half-even to whole rials', () => {
-    expect(presentMoney('15000.125', 'IRR')).toBe('15000');
-    expect(presentMoney('2.5', 'IRR')).toBe('2');
-    expect(presentMoney('3.5', 'IRR')).toBe('4');
-    expect(presentMoney('150000000.00000000', 'IRR')).toBe('150000000');
-    expect(presentMoney('0', 'IRR')).toBe('0');
-    expect(presentMoney('-7.5', 'IRR')).toBe('-8');
+function total(
+  currency: string,
+  amount: string | null,
+  extra: Partial<ReviewedValueTotal> = {},
+): ReviewedValueTotal {
+  return {
+    sliceId: 'slice-1',
+    view: 'contribution_margin',
+    currency,
+    amount,
+    nativeAmount: amount ?? '0',
+    status: 'valued',
+    reasons: [],
+    unvaluedQuantity: '0',
+    unvaluedSeconds: '0',
+    valuedLines: 1,
+    unvaluedLines: 0,
+    fxMissingLines: 0,
+    fxRateIds: [],
+    ...extra,
+  };
+}
+
+function reviewed(input: {
+  currencies: string[];
+  slices: ReviewedValueTotal[];
+  lines?: ReviewedValuation['lines'];
+}): ReviewedValuation {
+  return {
+    engineVersion: '3.0.0',
+    policyId: 'policy-hdpe-4',
+    policyVersion: 4,
+    approved: true,
+    defaultView: 'contribution_margin',
+    currencies: input.currencies,
+    timeBasisRule: 'exclusive',
+    fxPolicy: 'none',
+    lines: input.lines ?? [],
+    slices: input.slices,
+  };
+}
+
+describe('export valuation cells (2.7: one USD value column)', () => {
+  it('a period row has one USD value: 8400.00 for the 56 t Extruder1 stop at 150 USD/t', () => {
+    expect(VALUATION_COLUMNS).toEqual([
+      'valuation_view',
+      'value_usd',
+      'valuation_status',
+      'valuation_reason',
+    ]);
+    expect(
+      sliceValuationCells(
+        reviewed({
+          currencies: ['USD'],
+          slices: [total('USD', EXTRUDER1_STOP_MARGIN_USD)],
+        }),
+        'slice-1',
+      ),
+    ).toEqual(['contribution_margin', '8400.00', 'valued', null]);
   });
 
-  it('USD keeps 2 decimals, rounded half-even', () => {
-    expect(presentMoney('1234.5', 'USD')).toBe('1234.50');
-    expect(presentMoney('0.125', 'USD')).toBe('0.12');
-    expect(presentMoney('0.135', 'USD')).toBe('0.14');
-    expect(presentMoney('300', 'USD')).toBe('300.00');
+  it('a snapshot approved before USD-only (IRR first, IRR unvalued) exports only its USD value, status and reason', () => {
+    const legacy = reviewed({
+      currencies: ['IRR', 'USD'],
+      slices: [
+        total('IRR', null, {
+          status: 'unvalued',
+          reasons: ['fx_rate_missing'],
+        }),
+        total('USD', EXTRUDER1_STOP_MARGIN_USD),
+      ],
+    });
+    expect(sliceValuationCells(legacy, 'slice-1')).toEqual([
+      'contribution_margin',
+      '8400.00',
+      'valued',
+      null,
+    ]);
   });
 
-  it('an unknown currency falls back to 2 decimals; null stays empty', () => {
-    expect(presentMoney('1.005', 'EUR')).toBe('1.00');
-    expect(presentMoney('1.005', null)).toBe('1.00');
-    expect(presentMoney(null, 'IRR')).toBeNull();
+  it('a snapshot without valuation gives an empty value and the unvalued status', () => {
+    expect(unvaluedCells()).toEqual([
+      null,
+      null,
+      UNVALUED.status,
+      UNVALUED.reason,
+    ]);
+    expect(sliceValuationCells(undefined, 'slice-1')).toEqual(unvaluedCells());
+  });
+
+  it('a loss line exports its USD amount only; an IRR amount and its reason are dropped', () => {
+    const view = {
+      view: 'contribution_margin',
+      status: 'valued',
+      reason: null,
+      rateVersionIds: ['rate-1'],
+      amounts: [
+        {
+          currency: 'IRR',
+          amount: null,
+          reason: 'fx_rate_missing',
+          fxRateIds: [],
+        },
+        {
+          currency: 'USD',
+          amount: EXTRUDER1_STOP_MARGIN_USD,
+          reason: null,
+          fxRateIds: [],
+        },
+      ],
+    };
+    const legacy = reviewed({
+      currencies: ['IRR', 'USD'],
+      slices: [],
+      lines: [
+        {
+          source: 'candidate',
+          id: 'line-1',
+          sliceId: 'slice-1',
+          kind: 'availability',
+          quantity: '56',
+          views: [view],
+        },
+      ],
+    });
+    expect(
+      lineValuationCells(legacy, { source: 'candidate', id: 'line-1' }),
+    ).toEqual(['contribution_margin', '8400.00', 'valued', null]);
+    expect(
+      lineValuationCells(legacy, { source: 'line', id: 'missing' }),
+    ).toEqual(['contribution_margin', null, 'unvalued', 'not_valued']);
+  });
+});
+
+describe('presentMoney (USD, 2 decimals, half-even)', () => {
+  it('rounds a stored 8-dp USD amount half-even to cents', () => {
+    expect(presentMoney('1234.5')).toBe('1234.50');
+    expect(presentMoney('0.125')).toBe('0.12');
+    expect(presentMoney('0.135')).toBe('0.14');
+    expect(presentMoney('300')).toBe('300.00');
+    expect(presentMoney('8400.00000000')).toBe('8400.00');
+    expect(presentMoney('-7.125')).toBe('-7.12');
+  });
+
+  it('null stays empty', () => {
+    expect(presentMoney(null)).toBeNull();
   });
 });

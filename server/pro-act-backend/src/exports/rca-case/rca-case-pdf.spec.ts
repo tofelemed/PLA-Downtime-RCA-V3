@@ -231,28 +231,39 @@ describe('RCA case PDF (item 2.5)', () => {
     ]);
   });
 
-  it('approved, claimed and realised stay separate; money in the display currency, never converted', () => {
+  it('approved, claimed and realised stay separate; money in USD only, an old IRR figure is not printed', () => {
     const usd = facts(job());
     expect(usd.get('Approved historical loss')).toBe(
       '1,500.50 USD (partly valued)',
     );
-    expect(usd.get('Claimed avoided loss')).toBe(
-      '1,000.00 USD; 42,000,000 IRR (not converted)',
-    );
+    expect(usd.get('Claimed avoided loss')).toBe('1,000.00 USD');
     // export_jobs.presentation is stored JSON: only a job requested before owner decision 9 can name IRR
     const pinnedBeforeUsdOnly: object = { ...PLANT, currency: 'IRR' };
     const irrPlant = pinnedBeforeUsdOnly as ExportPresentation;
     const irr = facts(job({ presentation: irrPlant }), irrPlant);
-    expect(irr.get('Approved historical loss')).toBe('63,000,000 IRR');
-    expect(irr.get('Claimed avoided loss')).toBe(
-      '42,000,000 IRR; 1,000.00 USD (not converted)',
+    expect(irr.get('Approved historical loss')).toBe(
+      '1,500.50 USD (partly valued)',
     );
+    expect(irr.get('Claimed avoided loss')).toBe('1,000.00 USD');
     const none = content();
     none.outcome.approved.values = [];
     none.outcome.claimed = [];
     const empty = facts(job({ caseContent: none }));
     expect(empty.get('Approved historical loss')).toBe('Not reported in USD');
     expect(empty.get('Claimed avoided loss')).toBe('None claimed');
+  });
+
+  it('the claims line shows 25,000.00 USD only; an IRR claim of an old snapshot is not printed', () => {
+    const withClaims = content();
+    withClaims.outcome.claimed = [
+      { amount: '25000', currency: 'USD', actions: 1 },
+      { amount: '15000000000', currency: 'IRR', actions: 1 },
+    ];
+    const text = facts(job({ caseContent: withClaims })).get(
+      'Claimed avoided loss',
+    );
+    expect(text).toContain('25,000.00 USD');
+    expect(text).not.toMatch(/IRR|not converted/);
   });
 
   it('marks a SuperAdmin self-approved closure, and only then', () => {

@@ -80,10 +80,7 @@ describe('report exports (plan 2.9)', () => {
       residual: '0',
       // SME V8: a new plant's first policy (v4: USD only, economic view) defaults to the economic view
       valuation_view: 'economic_impact',
-      value_1: '',
-      currency_1: 'USD',
-      value_2: '',
-      currency_2: '',
+      value_usd: '',
       valuation_status: 'unvalued',
       valuation_reason: 'policy_unapproved',
     });
@@ -142,6 +139,21 @@ describe('report exports (plan 2.9)', () => {
     } finally {
       delete process.env.EXPORT_PDF_MAX_SOURCES;
       resetAppConfigForTests();
+    }
+  });
+
+  it('the CSV header carries value_usd and none of currency_1, value_2, currency_2, fx_provisional', async () => {
+    for (const reportType of ['period_summary', 'loss_lines'] as const) {
+      const jobId = await env.exportDay({ reportType });
+      await env.runExports();
+      const header = (await env.download(jobId)).text
+        .split('\r\n')
+        // the table header row (the `valuation` header record also names the columns, inside one quoted cell)
+        .find((l) => l.split(',').includes('valuation_view'));
+      expect(header).toContain('value_usd');
+      expect(header).not.toMatch(
+        /currency_1|value_2|currency_2|fx_provisional/,
+      );
     }
   });
 

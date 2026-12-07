@@ -7,6 +7,9 @@ export const REPORTING_CURRENCY = 'USD';
 /** The per-currency lists keep their shape with this one entry (plan decision D-P2-1). */
 export const REPORTING_CURRENCIES = [REPORTING_CURRENCY] as const;
 
+/** Fraction digits USD is shown with (exports, PDFs, screens); stored amounts keep 8. */
+export const REPORTING_MINOR_UNITS = 2;
+
 export type ReportingCurrency = (typeof REPORTING_CURRENCIES)[number];
 
 export function isReportingCurrency(

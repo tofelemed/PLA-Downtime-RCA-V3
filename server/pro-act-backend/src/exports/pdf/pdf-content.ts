@@ -9,7 +9,7 @@ import {
   stateLabel,
 } from '../export-words';
 import { ExportPresentation, PdfColumn } from './pdf-model';
-import { lineValue, PrintedValue, sliceValue } from './pdf-value';
+import { lineValue, sliceValue } from './pdf-value';
 import {
   NO_VALUE,
   plantDateTime,
@@ -31,7 +31,7 @@ export const REPORT_TITLES: Record<ExportReportType, string> = {
 /** The content of one approved revision, before it is cut into pages. */
 export interface PdfSection {
   heading: string;
-  label: { text: string; tone: 'approved' | 'provisional' };
+  label: { text: string; tone: 'approved' };
   facts: Array<[string, string]>;
   columns: readonly PdfColumn[];
   rows: string[][];
@@ -103,11 +103,6 @@ export const VALUATION_BASIS_LABELS: Readonly<Record<string, string>> = {
   economic_impact: 'Economic impact (lost sales + incremental costs)',
 };
 
-const FX_POLICY_LABELS: Readonly<Record<string, string>> = {
-  snapshot: 'rates frozen in the approval snapshot',
-  none: 'no conversion (values in the policy currency only)',
-};
-
 /** The valuation basis of an approved revision's loss values; unvalued snapshots have none. */
 export function basisText(source: RenderSource, withPolicy = true): string {
   const valuation = source.reviewed.valuation;
@@ -120,18 +115,6 @@ export function basisText(source: RenderSource, withPolicy = true): string {
       : ` (valuation policy version ${valuation.policyVersion})`;
   return `${basis}${policy}`;
 }
-
-function fxText(source: RenderSource, provisional: boolean): string {
-  const valuation = source.reviewed.valuation;
-  if (!valuation) return NO_VALUE;
-  const policy = FX_POLICY_LABELS[valuation.fxPolicy] ?? valuation.fxPolicy;
-  return provisional
-    ? `${policy}; values marked * use a provisional FX rate`
-    : policy;
-}
-
-const valueCell = (value: PrintedValue) =>
-  value.provisional ? `${value.text} *` : value.text;
 
 /**
  * The window on the plant clock, or — for an export of named revisions, which has no window — the
@@ -171,15 +154,7 @@ export function coverFacts(
 }
 
 function summaryRows(source: RenderSource, p: ExportPresentation) {
-  const values: PrintedValue[] = [];
-  const rows = source.reviewed.slices.map((slice) => {
-    const value = sliceValue(
-      source.reviewed.valuation,
-      slice.sliceId,
-      p.currency,
-      p.digits,
-    );
-    values.push(value);
+  return source.reviewed.slices.map((slice) => {
     const actuals = source.reviewed.actuals.find(
       (a) => a.sliceId === slice.sliceId,
     );
@@ -191,11 +166,10 @@ function summaryRows(source: RenderSource, p: ExportPresentation) {
       qty(slice.gap, p),
       qty(slice.attributed, p),
       qty(slice.residual, p),
-      valueCell(value),
+      sliceValue(source.reviewed.valuation, slice.sliceId, p.digits),
       actualsQualityLabel(actuals?.qualityState) ?? NO_VALUE,
     ];
   });
-  return { rows, values };
 }
 
 const OWN_QUANTITY_ACTIONS = new Set(['manual', 'replace', 'tolerance']);
@@ -210,11 +184,6 @@ function lossRows(
   const { reviewed } = source;
   const uomOf = (sliceId: string) =>
     reviewed.slices.find((s) => s.sliceId === sliceId)?.uom ?? NO_VALUE;
-  const values: PrintedValue[] = [];
-  const valued = (v: PrintedValue) => {
-    values.push(v);
-    return valueCell(v);
-  };
   const candidates = reviewed.candidates.map((c) => [
     productOf(source, c.sliceId),
     word(lineSourceLabel('candidate')),
@@ -223,13 +192,10 @@ function lossRows(
     qty(c.effectiveQuantity ?? c.quantity, p),
     uomOf(c.sliceId),
     basisWords(c.basis),
-    valued(
-      lineValue(
-        reviewed.valuation,
-        { source: 'candidate', id: c.lossLineId },
-        p.currency,
-        p.digits,
-      ),
+    lineValue(
+      reviewed.valuation,
+      { source: 'candidate', id: c.lossLineId },
+      p.digits,
     ),
     word(reasonText(labels, c)),
   ]);
@@ -243,17 +209,10 @@ function lossRows(
       qty(l.quantity, p),
       l.uom ?? uomOf(l.sliceId),
       basisWords(l.basis),
-      valued(
-        lineValue(
-          reviewed.valuation,
-          { source: 'line', id: l.id },
-          p.currency,
-          p.digits,
-        ),
-      ),
+      lineValue(reviewed.valuation, { source: 'line', id: l.id }, p.digits),
       word(reasonText(labels, l)),
     ]);
-  return { rows: [...candidates, ...own], values };
+  return [...candidates, ...own];
 }
 
 /** Item 1.3: an auditor sees a SuperAdmin self-approval without querying the database. */
@@ -261,7 +220,7 @@ const SELF_APPROVED = 'Self-approved (SuperAdmin)';
 const selfApprovalFact = (source: RenderSource): Array<[string, string]> =>
   source.selfApproved ? [['Approval', SELF_APPROVED]] : [];
 
-/** One approved revision: heading, approval label (provisional FX called out), facts and its table. */
+/** One approved revision: heading, approval label, facts and its table (USD only: no exchange-rate note). */
 export function sourceSection(
   type: ExportReportType,
   source: RenderSource,
@@ -269,20 +228,14 @@ export function sourceSection(
   labels: ExportLabels | null = null,
 ): PdfSection {
   const f = formatOf(p);
-  const { rows, values } =
+  const rows =
     type === 'period_summary'
       ? summaryRows(source, p)
       : lossRows(source, p, labels);
-  const provisional = values.some((v) => v.provisional);
   const unit = source.unitName ?? source.unitId;
   return {
     heading: `${unit} · ${plantRange(source.reviewed.utcStart, source.reviewed.utcEnd, f)}`,
-    label: provisional
-      ? {
-          text: 'Approved · values marked * use a provisional FX rate',
-          tone: 'provisional',
-        }
-      : { text: 'Approved', tone: 'approved' },
+    label: { text: 'Approved', tone: 'approved' },
     facts: [
       [
         'Revision',
@@ -293,7 +246,6 @@ export function sourceSection(
       ['Approval snapshot', source.snapshotId],
       ['Calculation run', source.reviewed.run?.id ?? NO_VALUE],
       ['Loss value basis', basisText(source)],
-      ['Exchange rates', fxText(source, provisional)],
     ],
     columns: PDF_COLUMNS[type],
     rows,

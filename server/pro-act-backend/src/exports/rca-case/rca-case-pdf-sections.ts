@@ -1,3 +1,4 @@
+import { REPORTING_CURRENCY } from '../../domain/valuation/reporting-currency';
 import { ApprovedImpactValue } from '../../rca-case/approved-impact';
 import { ExportPresentation, PdfBlock, PdfColumn } from '../pdf/pdf-model';
 import {
@@ -231,36 +232,28 @@ export function actionsSection(
   };
 }
 
-/** The approved loss in the display currency as the ledger reported it (never converted, never estimated). */
+/** The approved loss in USD as the ledger reported it (never converted, never estimated; an old IRR entry is not printed). */
 export function approvedText(
   values: readonly ApprovedImpactValue[],
   p: ExportPresentation,
 ): string {
-  const value = values.find((v) => v.currency === p.currency);
-  if (!value) return `Not reported in ${p.currency}`;
+  const value = values.find((v) => v.currency === REPORTING_CURRENCY);
+  if (!value) return `Not reported in ${REPORTING_CURRENCY}`;
   if (value.amount === null) return 'Not valued';
-  const amount = plantMoney(value.amount, value.currency, p.digits);
-  const partly = value.status === 'mixed' ? ' (partly valued)' : '';
-  const fx = value.fxProvisional ? ' (provisional exchange rate)' : '';
-  return `${amount}${partly}${fx}`;
+  const amount = plantMoney(value.amount, REPORTING_CURRENCY, p.digits);
+  return value.status === 'mixed' ? `${amount} (partly valued)` : amount;
 }
 
-/** The owners' claims: the display currency, then each other currency as claimed (not converted). */
+/** The owners' USD claim (decision 11: an IRR claim of a case closed before USD only is not printed). */
 export function claimedText(
   claimed: RcaCaseExportContent['outcome']['claimed'],
   p: ExportPresentation,
 ): string {
   if (claimed.length === 0) return 'None claimed';
-  const shown = claimed.find((c) => c.currency === p.currency);
-  const others = claimed
-    .filter((c) => c.currency !== p.currency)
-    .map(
-      (c) => `${plantMoney(c.amount, c.currency, p.digits)} (not converted)`,
-    );
-  const first = shown
-    ? plantMoney(shown.amount, shown.currency, p.digits)
-    : `None in ${p.currency}`;
-  return [first, ...others].join('; ');
+  const usd = claimed.find((c) => c.currency === REPORTING_CURRENCY);
+  return usd
+    ? plantMoney(usd.amount, REPORTING_CURRENCY, p.digits)
+    : `None in ${REPORTING_CURRENCY}`;
 }
 
 export function outcomeSection(
