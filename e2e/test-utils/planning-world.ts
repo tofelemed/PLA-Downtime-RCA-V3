@@ -50,7 +50,6 @@ async function planCalendar(tokens: Tokens, unitId: string) {
   const calendar = await created(
     command(tokens.author, '/v2/calendar-versions', {
       unitId,
-      timezone: 'UTC',
       operationalDayStart: '06:00',
       shiftTemplates: [
         { name: 'A', startLocal: '06:00', endLocal: '12:00' },

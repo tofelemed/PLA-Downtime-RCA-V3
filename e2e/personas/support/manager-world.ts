@@ -39,7 +39,6 @@ export async function publishedCalendar(token: string, unitId: string, effective
   const id = await created(
     post(token, '/v2/calendar-versions', {
       unitId,
-      timezone: 'UTC',
       operationalDayStart: '06:00',
       shiftTemplates: [
         { name: 'A', startLocal: '06:00', endLocal: '14:00' },

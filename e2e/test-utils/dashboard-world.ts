@@ -49,7 +49,6 @@ async function unitWithProfile(token: string, approver: string, tenantId: string
   const calendar = await created(
     command(token, '/v2/calendar-versions', {
       unitId,
-      timezone: 'UTC',
       operationalDayStart: '06:00',
       shiftTemplates: [
         { name: 'A', startLocal: '06:00', endLocal: '14:00' },

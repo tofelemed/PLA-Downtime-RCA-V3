@@ -52,7 +52,6 @@ async function unitWithCalendar(token: string, tenantId: string, suffix: string)
   const unitId = await created(call<{ id: string }>(token, 'POST', '/units', { name: unitName, code: `E2E-DT-${suffix}`, tenantId }), 'unit');
   const calendar = await created(
     command<{ id: string }>(token, '/v2/calendar-versions', {
-      timezone: 'UTC',
       operationalDayStart: '06:00',
       shiftTemplates: [
         { name: 'A', startLocal: '06:00', endLocal: '14:00' },

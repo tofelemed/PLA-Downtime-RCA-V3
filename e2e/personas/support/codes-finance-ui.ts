@@ -93,9 +93,9 @@ export async function confirmDialog(page: Page, label: string): Promise<void> {
  */
 export async function fillDateTime(page: Page, legend: string, isoLocal: string): Promise<void> {
   const [date, time] = isoLocal.split('T');
-  const group = page.getByRole('group').filter({ hasText: legend }).first();
-  await group.getByPlaceholder('YYYY-MM-DD').fill(date);
-  await group.getByPlaceholder('HH:MM').fill(time.slice(0, 5));
+  // by the fields' own names ("Starts date" / "Starts time"): a legend group can hold a nested date field
+  await page.getByRole('textbox', { name: `${legend} date`, exact: true }).fill(date);
+  await page.getByRole('textbox', { name: `${legend} time`, exact: true }).fill(time.slice(0, 5));
 }
 
 /** The row of a rule version in the Versions tab (its rollback button sits in another cell of the row). */

@@ -45,7 +45,6 @@ async function excludedDayUnit(token: string, tenantId: string, dayStart: number
   const { id: calendar } = await ok(
     command<{ id: string }>(token, '/v2/calendar-versions', {
       unitId,
-      timezone: 'UTC',
       operationalDayStart: '06:00',
       shiftTemplates: [
         { name: 'A', startLocal: '06:00', endLocal: '14:00' },

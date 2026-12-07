@@ -69,7 +69,7 @@ async function masterData(setup: string, tenantId: string, suffix: string, kind:
   const unitName = `${PREFIX} ${kind} ${suffix}`;
   const unitId = await created(call(setup, 'POST', '/units', { name: unitName, code: `${PREFIX}-${kind}-${suffix}`, tenantId }), 'unit');
   const calendar = await created(
-    command(setup, '/v2/calendar-versions', { unitId, timezone: 'UTC', operationalDayStart: '06:00', shiftTemplates: kind === 'PD' ? PD_SHIFTS : PLAN_SHIFTS, effectiveFrom: utcDate(-6) }),
+    command(setup, '/v2/calendar-versions', { unitId, operationalDayStart: '06:00', shiftTemplates: kind === 'PD' ? PD_SHIFTS : PLAN_SHIFTS, effectiveFrom: utcDate(-6) }),
     'calendar',
   );
   const approver = await secondApproverToken(setup);
