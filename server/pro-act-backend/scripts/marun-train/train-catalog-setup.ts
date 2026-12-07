@@ -1,6 +1,6 @@
 /**
- * Stop policy, measurement intake, source authority and finance settings of the training plant
- * (E2E_SINGLE_EXTRUDER §9–14, guide lessons 8, 9 and 21). Broker settings come from the environment, with
+ * Stop policy, measurement intake (the MQTT gateway, contract 1.0), loss accounting, source authority and finance
+ * settings of the training plant (E2E_SINGLE_EXTRUDER §9–14, guide lessons 8, 9 and 21). Broker settings come from the environment, with
  * the bundled Compose broker's password listener (docker/mosquitto, read-only `proact-test` user) as the
  * default, reached from the backend container.
  */
@@ -42,6 +42,31 @@ export const BACKDATE_INSTANTS = {
   microStop: TIMES.commissioningFrom,
   stopEngine: '2026-10-17T02:00:01.000Z',
   sourceAuthority: TIMES.commissioningFrom,
+  /** 17 Oct 2026 06:00 Tehran: the plant-wide declared version applies from the first production day (P4 4.11a) */
+  lossAccounting: TIMES.dayStart,
+} as const;
+
+/**
+ * P4 4.11a: plant-wide declared loss accounting (OT declares the losses through the gateway, D-P4). No grain and no
+ * accounting unit: each unit's PLA cadence row decides whether it is declared and per shift or per day.
+ */
+export const LOSS_ACCOUNTING = {
+  lossBasis: 'declared',
+  targetSource: 'declared',
+  stopsCrossCheck: true,
+  identityTolerance: 0.5,
+  notes:
+    'Losses are declared by OT per shift on the MQTT gateway; Extruder1 follows its PLA cadence',
+  approvalReason:
+    'Declared accounting from the first production day, as agreed with production accounting',
+} as const;
+
+/** P4 4.11a: Extruder1 per shift from the first production day, requested by sara and approved by reza. */
+export const EXT1_CADENCE = {
+  fromDate: TIMES.operationalDate,
+  grain: 'shift',
+  reason:
+    'Extruder1 declares its losses per 12-hour shift from the first production day',
 } as const;
 
 export const IMPACT_RULE = {
@@ -50,8 +75,19 @@ export const IMPACT_RULE = {
   reason: 'Main drive and gearbox failure stops extrusion',
 } as const;
 
-export const TOPIC_FILTER =
-  'proact/v1/HDPE/Polymer/Line1/Extruder1/measurements/#';
+/**
+ * P4 4.11a: the MQTT gateway namespace of HDPE-TRAIN (contract 1.0, 06 §2), as P3 Task 3.11 re-saved the dev
+ * connection: every message under `proact/marun/hdpe/…`, event ids from `MRN-HDPE-`, Extruder1 declares PLA.
+ */
+export const GATEWAY = {
+  topicPrefix: 'proact/marun/hdpe',
+  eventIdPrefix: 'MRN-HDPE-',
+  plaUnits: ['Extruder1'],
+} as const;
+
+/** PI points of Extruder1 the gateway's measurement messages carry (06 §3.3): unit state and the tonne totaliser. */
+export const STATE_POINT = 'MRN.HDPE.EXT1.YS1001.ST';
+export const COUNTER_POINT = 'MRN.HDPE.EXT1.FQ1001.TOT';
 
 export interface BrokerSettings {
   url: string;
@@ -69,8 +105,12 @@ export function brokerSettings(): BrokerSettings {
   };
 }
 
-export const CONNECTION_NAME = 'Extruder1 MQTT measurements';
+export const CONNECTION_NAME = 'HDPE-TRAIN MQTT gateway';
 
+/**
+ * A `gateway` profile connection (a legacy `measurement_json` profile is refused since P3,
+ * `PROFILE_KIND_SWITCHED_OFF`): subscribes to `<topicPrefix>/#` on the broker of `MARUN_TRAIN_MQTT_URL`.
+ */
 export function connectionBody(
   broker: BrokerSettings,
 ): Record<string, unknown> {
@@ -84,7 +124,7 @@ export function connectionBody(
     connectTimeoutSeconds: 30,
     reconnect: { minSeconds: 1, maxSeconds: 60 },
     tls: { mode: 'system' },
-    topics: [TOPIC_FILTER],
+    topics: [`${GATEWAY.topicPrefix}/#`],
     maxMessageBytes: 65_536,
   };
   if (broker.username) mqtt.username = broker.username;
@@ -94,18 +134,15 @@ export function connectionBody(
     endpointConfig: {
       mqtt,
       payloadProfile: {
-        kind: 'measurement_json',
+        kind: 'gateway',
         schemaVersion: '1.0',
-        topicTemplate:
-          'proact/v1/{site}/{area}/{line}/{unit}/measurements/{attribute}',
-        fields: { eventTime: 'ts', sequence: 'seq', bootId: 'boot_id' },
-        time: {
-          unit: 'iso',
-          maxFutureSkewSeconds: 300,
-          maxPastSeconds: 604_800,
+        topicPrefix: GATEWAY.topicPrefix,
+        eventIdPrefix: GATEWAY.eventIdPrefix,
+        monitoring: {
+          plaUnits: [...GATEWAY.plaUnits],
+          plaDueMinutes: 30,
+          confirmDueMinutes: 120,
         },
-        quality: { protocol: 'PI' },
-        identityStrategy: 'seq_boot',
       },
     },
   };
@@ -124,14 +161,14 @@ export const SIGNALS = [
   {
     ...SIGNAL_COMMON,
     name: 'EXT1-State',
-    sourceKey: 'EXT1-State',
+    sourceKey: STATE_POINT,
     semanticType: 'state',
     isAuthority: false,
   },
   {
     ...SIGNAL_COMMON,
     name: 'EXT1-Throughput',
-    sourceKey: 'EXT1-Throughput',
+    sourceKey: COUNTER_POINT,
     semanticType: 'counter',
     canonicalUom: 't',
     rateTimebase: 'h',
@@ -166,14 +203,14 @@ export const SOURCE_AUTHORITY = {
         rank: 1,
         sourceClass: 'calibrated_primary',
         source: 'mqtt',
-        signalSourceKey: 'EXT1-Throughput',
+        signalSourceKey: COUNTER_POINT,
         boundary: BOUNDARY,
         boundaryAdjustment: null,
       },
     ],
   },
   notes:
-    'MQTT tonne counter EXT1-Throughput at the extruder outlet is the authoritative output of Extruder1',
+    'MQTT tonne totaliser FQ1001 at the extruder outlet is the authoritative output of Extruder1',
   approvalReason:
     'One authoritative measurement at the agreed accounting boundary',
 } as const;
