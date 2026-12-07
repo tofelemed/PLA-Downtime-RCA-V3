@@ -7,11 +7,8 @@ import {
 } from '../common/context/request-context';
 import { scopedQuery } from '../common/query/scoped-query';
 import { VersionState } from '../domain/profiles/profile.types';
-import {
-  invalid,
-  invalidReference,
-  notFound,
-} from '../profiles/profile-errors';
+import { assertPlantProduct } from '../product/plant-products';
+import { invalid, notFound } from '../profiles/profile-errors';
 import { assertTenantWideWriter } from '../profiles/profile-scope';
 import { validityOf } from '../profiles/profiles.service';
 import {
@@ -186,15 +183,11 @@ export class DemandStatusesService {
   }
 }
 
-/** The product must be one of the plant's: 422 INVALID_REFERENCE otherwise. */
+/** The plant's own product or an organisation grade it enabled (5.3a c5): 422 otherwise. */
 async function assertProduct(
   manager: EntityManager,
   tenantId: string,
   productId: string,
 ): Promise<void> {
-  const rows = await manager.query<unknown[]>(
-    `SELECT 1 FROM "products" WHERE "id" = $1 AND "tenant_id" = $2::uuid`,
-    [productId, tenantId.toLowerCase()],
-  );
-  if (rows.length === 0) throw invalidReference('productId', 'product');
+  await assertPlantProduct(manager, tenantId.toLowerCase(), productId);
 }
