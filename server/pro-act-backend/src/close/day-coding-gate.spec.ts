@@ -29,6 +29,7 @@ const dayShiftRow: DayPeriodRow = {
   shiftName: 'Day',
   utcStart: new Date('2026-11-03T02:30:00Z'),
   utcEnd: new Date('2026-11-03T14:30:00Z'),
+  grain: 'shift',
   revisionId: 'r1',
   revision: 1,
 };

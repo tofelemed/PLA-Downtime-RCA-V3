@@ -7,7 +7,6 @@ const BASE_TABLE_READERS = [
   'src/periods/period-materializer.service.ts',
   'src/periods/period-retirement.ts',
   'src/reconciliation/revision-access.ts',
-  'src/v2/loss-accounting/',
 ];
 
 /** P4 4.3: a retired period stays in `production_periods` for its history; every other raw reader sees current periods only. */

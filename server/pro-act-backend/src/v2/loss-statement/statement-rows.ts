@@ -1,7 +1,6 @@
 import { EntityManager, Repository } from 'typeorm';
 import { RequestContext } from '../../common/context/request-context';
 import { scopedQuery } from '../../common/query/scoped-query';
-import { spansOperationalDay } from '../../periods/day-grain';
 import { ProductionPeriod } from '../../periods/entities/production-period.entity';
 import { LossBasis } from '../../periods/loss-accounting-policy';
 import { CursorCodec, invalidCursor } from '../common/cursor-codec';
@@ -23,7 +22,7 @@ export interface LossStatementRowView {
   unitName: string | null;
   localDate: string;
   shiftName: string | null;
-  /** `day`: the period spans its whole operational day (daily accounting grain), else `shift` */
+  /** the period's grain (`production_periods.grain`, the PLA cadence; stored daily periods were backfilled `day`) */
   grain: 'day' | 'shift';
   /** loss basis of the shown revision's run; null without a run */
   basis: LossBasis | null;
@@ -130,9 +129,7 @@ export function statementRow(
     unitName: lookups.units.get(period.unitId) ?? null,
     localDate: period.localDate,
     shiftName: period.shiftName,
-    grain: spansOperationalDay(period.utcStart, period.utcEnd)
-      ? 'day'
-      : 'shift',
+    grain: period.grain,
     basis: state.run ? state.lossBasis : null,
     revisionState: revision
       ? revision.lifecycle === 'approved'

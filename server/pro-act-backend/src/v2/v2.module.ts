@@ -155,7 +155,6 @@ import { PolicyVersionsV2Controller } from './plant-policies/policy-versions-v2.
 import { WorkflowPoliciesV2Controller } from './plant-policies/workflow-policies-v2.controller';
 import { WorkReminderPoliciesV2Controller } from './plant-policies/work-reminder-policies-v2.controller';
 import { EnginePoliciesV2Controller } from './plant-policies/engine-policies-v2.controller';
-import { LossAccountingCalendarService } from './loss-accounting/loss-accounting-calendar.service';
 import { LossAccountingDecisionsService } from './loss-accounting/loss-accounting-decisions.service';
 import { LossAccountingV2Service } from './loss-accounting/loss-accounting-v2.service';
 import { SourceAuthorityV2Controller } from './source-authority/source-authority-v2.controller';
@@ -416,7 +415,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     SourceAuthorityDecisionsService,
     LossAccountingV2Service,
     LossAccountingDecisionsService,
-    LossAccountingCalendarService,
     PeriodAccountingV2Service,
     LossAttributionV2Service,
     ReconciliationV2Service,

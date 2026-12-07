@@ -51,6 +51,7 @@ interface ReportBody {
   data: {
     total: StatementBody | null;
     incomplete: number | null;
+    grain: string | null;
     items: RowBody[];
     nextCursor: string | null;
   };
@@ -205,6 +206,7 @@ describe('loss accounting statement (Task 13)', () => {
       shifts.every((r) => r.grain === 'shift' && r.basis === 'computed'),
     ).toBe(true);
     expect(body.data.items).toHaveLength(4);
+    expect(body.data.grain).toBe('mixed');
     for (const row of body.data.items) {
       if (row.statement && row.statement.shortfall !== null)
         expectIdentity(row.statement);
@@ -228,6 +230,7 @@ describe('loss accounting statement (Task 13)', () => {
     expect(first.data.total).not.toBeNull();
     expect(second.data.total).toBeNull();
     expect(second.data.incomplete).toBeNull();
+    expect(second.data.grain).toBe('mixed');
     const ids = [...first.data.items, ...second.data.items].map(
       (r) => r.periodId,
     );
@@ -235,6 +238,30 @@ describe('loss accounting statement (Task 13)', () => {
     await env
       .get(`reports/loss-statement?${window()}&cursor=not-a-cursor`)
       .expect(400);
+  });
+
+  it('a window of one grain says it: A1 per shift, A2 per day (P4 4.8)', async () => {
+    const one = (unitId: string) =>
+      report(
+        `from=${encodeURIComponent(A)}&to=${encodeURIComponent(NEXT_DAY)}&unitIds=${unitId}`,
+      );
+    expect((await one(env.world.unitA1)).data.grain).toBe('shift');
+    expect((await one(env.world.unitA2)).data.grain).toBe('day');
+  });
+
+  it('a stored daily period (24 h, backfilled day) still reads as day (P4 4.8, A07)', async () => {
+    const [period] = await env.rows<{ id: string }>(
+      `INSERT INTO production_periods (tenant_id, row_version, unit_id, utc_start, utc_end, local_date, grain)
+       VALUES ($1, 1, $2, $3::timestamptz, $4::timestamptz, '2027-03-01', 'day') RETURNING id`,
+      [env.world.tenantA, env.world.unitA3, A, NEXT_DAY],
+    );
+    const body = await report(
+      `from=${encodeURIComponent(A)}&to=${encodeURIComponent(NEXT_DAY)}&unitIds=${env.world.unitA3}`,
+    );
+    expect(body.data.grain).toBe('day');
+    expect(body.data.items).toMatchObject([
+      { periodId: period.id, grain: 'day' },
+    ]);
   });
 
   it('approved only: periods without an approved revision are left out and counted as incomplete', async () => {
