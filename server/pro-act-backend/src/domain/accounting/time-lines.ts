@@ -11,7 +11,11 @@ import {
 } from './accounting.types';
 import { autoKey } from './auto-key';
 import { causeKey } from './reason-split';
+import { inOverrun } from './segmentation';
 import { componentIgnored, OEE_COMPONENT_IGNORED } from './stop-treatment';
+
+/** D04: line flag of a planned stop's time after its approved end, booked as unplanned. */
+export const PLANNED_OVERRUN = 'planned_overrun';
 
 /** Which rate re-bases time into quantity: sustained (capacity ledger) or planning (plan ledger). */
 export type RateBasis = 'sustained' | 'planning';
@@ -32,6 +36,8 @@ interface RawEntry {
   cause: LossEvent | null;
   share: Dec | null;
   label: string | null;
+  /** D04: the stop's time after its planned end (unplanned, flagged planned_overrun) */
+  overrun: boolean;
 }
 
 /**
@@ -71,6 +77,7 @@ function rawEntries(
           cause: segment.excludedBy ?? null,
           share: null,
           label: segment.exclusionKind,
+          overrun: false,
         },
       ];
     }
@@ -81,6 +88,7 @@ function rawEntries(
       cause: cause.event,
       share: cause.share,
       label: null,
+      overrun: inOverrun(cause.event, segment),
     }));
   });
 }
@@ -91,6 +99,7 @@ function sameGroup(a: RawEntry, b: RawEntry): boolean {
     a.kind === b.kind &&
     a.rate.id === b.rate.id &&
     a.label === b.label &&
+    a.overrun === b.overrun &&
     (a.cause ? causeKey(a.cause) : null) ===
       (b.cause ? causeKey(b.cause) : null) &&
     (a.share?.eq(b.share ?? -1) ?? b.share === null)
@@ -120,6 +129,7 @@ function lineFlags(entry: RawEntry): string[] {
   const cause = entry.cause;
   return [
     ...(entry.label ? [`exclusion:${entry.label}`] : []),
+    ...(entry.overrun ? [PLANNED_OVERRUN] : []),
     // O4: a stop whose component cannot be honoured is still stopped time, and says so
     ...(entry.kind === 'availability' && cause && componentIgnored(cause)
       ? [OEE_COMPONENT_IGNORED]
@@ -146,7 +156,7 @@ function toLine(entry: RawEntry, context: LineContext): LossLineDraft {
     basis,
     rateVersionId: entry.rate.id,
     cause,
-    scheduleClass: cause?.scheduleClass ?? null,
+    scheduleClass: entry.overrun ? 'unplanned' : (cause?.scheduleClass ?? null),
     oeeComponent: entry.kind === 'availability' ? 'availability' : null,
     flags: lineFlags(entry),
     evidence: cause

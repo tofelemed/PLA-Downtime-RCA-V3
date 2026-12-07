@@ -49,6 +49,8 @@ async function groupViews(
     groupSql,
     metrics,
     level: product ? 'slice' : 'period',
+    // S-d (5.12): older runs' OEE rows lose U in SQL, newer ones are marked and kept
+    excludeUnknownTime: true,
   });
   const uncovered = product
     ? null
@@ -57,6 +59,7 @@ async function groupViews(
     groupSql: `'total'`,
     metrics,
     level: 'period',
+    excludeUnknownTime: true,
   });
   return {
     groups: [...grouped.entries()].map(([key, byMetric]) => ({

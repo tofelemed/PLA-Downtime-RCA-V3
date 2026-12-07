@@ -144,6 +144,10 @@ describe('declared candidate and slice', () => {
     expect(FLAG_LABELS['exclusion:idle_stop']).toBe('Idle — no demand');
   });
 
+  it('5.12 (D04): names a planned stop’s overrun', () => {
+    expect(FLAG_LABELS.planned_overrun).toBe('Planned stop ran past its planned end — overrun is unplanned');
+  });
+
   it('5.11 (D07): names capped overlapping slowdowns', () => {
     expect(FLAG_LABELS.derate_capped).toBe('Overlapping slowdowns capped at 100 %');
   });

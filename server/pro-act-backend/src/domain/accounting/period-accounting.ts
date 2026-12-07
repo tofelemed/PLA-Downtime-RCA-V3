@@ -40,7 +40,9 @@ import { segmentSlice } from './segmentation';
 //         quality, or none explicitly, stays availability flagged oee_component_ignored
 // 2.11.4: P5 5.11 (D01, D06, D07) — first-out ranks occurrences by the occurrence's start; overlapping derates capped
 //         at 100 % (first_out by start, equal_share scaled; derate_capped); a fractional downtime is a derate for derateComponent
-export const ACCOUNTING_ENGINE_VERSION = '2.11.4';
+// 2.11.5: P5 5.12 (D04) — a planned stop is cut at its approved end: only the planned part is excluded or planned,
+//         the overrun is unplanned stopped time (planned_overrun)
+export const ACCOUNTING_ENGINE_VERSION = '2.11.5';
 
 function computeSlices(
   input: PeriodAccountingInput,
@@ -69,6 +71,20 @@ function computeSlices(
 }
 
 /**
+ * SME E2 / D09: the input with the derived starvation stops added — upstream stops that outlast the buffer starve
+ * this unit (external availability causes). Deterministic, so the ledgers and the KPIs (OEE availability) see the
+ * same derived stops; the input itself when there are none.
+ */
+export function withStarvation(
+  given: PeriodAccountingInput,
+): PeriodAccountingInput {
+  const derived = starvationStops(given);
+  return derived.length
+    ? { ...given, events: [...given.events, ...derived] }
+    : given;
+}
+
+/**
  * The loss-accounting engine of plan 2.5 (pure, decimal): per slice, atomic segments, the capacity
  * ledger and the plan ledger, then the conservation checks. Identical inputs give identical lines,
  * quantities and automatic keys; a non-empty `issues` list means the run must fail validation.
@@ -84,18 +100,15 @@ function computeSlices(
  * `production_loss` event produces no line in computed mode (no event filter selects it).
  *
  * SME E2: with a material-flow map, upstream stops that outlast the buffer's cover add derived starvation
- * stops charged to the upstream cause; the KPI engine keeps the unit's recorded stops only.
+ * stops charged to the upstream cause (`withStarvation`); the KPI engine takes them into OEE availability and keeps
+ * the recorded stops for the downtime analysis measures (O5).
  */
 export function computePeriodAccounting(
   given: PeriodAccountingInput,
 ): PeriodAccounting {
   if (given.policy.lossBasis === 'declared')
     return computeDeclaredAccounting(given);
-  // SME E2: upstream stops that outlast the buffer starve this unit (derived, external availability causes)
-  const derived = starvationStops(given);
-  const input = derived.length
-    ? { ...given, events: [...given.events, ...derived] }
-    : given;
+  const input = withStarvation(given);
   const runs = productRuns(input.slices);
   let pool: ClaimPool | undefined;
   if (runs.length > 0) {

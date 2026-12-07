@@ -111,6 +111,17 @@ export function classifyEvents(input: PeriodAccountingInput): ClassifiedEvents {
   };
 }
 
+/** D04: the approved end of a planned stop's window, when it has one (as `downtime-allocation.ts`). */
+export function plannedEndOf(event: LossEvent): Date | null {
+  return event.scheduleClass === 'planned' ? (event.plannedEnd ?? null) : null;
+}
+
+/** D04: the part lies after the planned stop's approved end: the stop's unplanned overrun. */
+export function inOverrun(event: LossEvent, part: BoundedInterval): boolean {
+  const plannedEnd = plannedEndOf(event);
+  return plannedEnd !== null && part.start >= plannedEnd;
+}
+
 function rateAt(
   rates: readonly RateVersion[] | null,
   at: Date,
@@ -152,6 +163,7 @@ function boundaries(
     const bounded = boundedEvent(event, input.asOf);
     add(bounded?.start ?? null);
     add(bounded?.end ?? null);
+    add(plannedEndOf(event));
   }
   for (const rate of [
     ...(slice.sustainedRates ?? []),
@@ -181,7 +193,10 @@ function isExcluded(
     (s) => s.excluded && s.start <= part.start && s.end >= part.end,
   );
   if (span) return { kind: span.exclusionKind, by: null };
-  const active = activeIn(excludedStops, part, input.asOf);
+  // D04: only the planned part of a planned stop is excluded; its overrun is a stop
+  const active = activeIn(excludedStops, part, input.asOf).filter(
+    (e) => !inOverrun(e, part),
+  );
   const idle = active.find((e) => stopTreatment(e, false) === 'idle');
   if (idle) return { kind: IDLE_STOP_EXCLUSION, by: idle };
   return active.length > 0 ? { kind: 'planned_stop', by: null } : false;
@@ -206,6 +221,10 @@ function segmentOf(ctx: WindowContext, part: BoundedInterval): Segment {
     running ? activeIn(events, part, input.asOf) : [];
   const causes = (events: readonly LossEvent[]) =>
     allocateCauses(active(events), input.policy.overlapAllocation, ctx.starts);
+  // D04: an excluded planned stop past its approved end stops the unit (unplanned overrun)
+  const overrun = classified.excludedStops.filter(
+    (e) => stopTreatment(e, false) !== 'idle' && inOverrun(e, part),
+  );
   return {
     ...part,
     seconds: secondsBetween(part.start.getTime(), part.end.getTime()),
@@ -215,7 +234,7 @@ function segmentOf(ctx: WindowContext, part: BoundedInterval): Segment {
     sustained: rateAt(ctx.slice.sustainedRates, part.start),
     planning: rateAt(ctx.slice.planningRates, part.start),
     // D-T5: a weighted stop's share is split across its reasons inside the share it received
-    stops: splitByReasons(causes(classified.stops)),
+    stops: splitByReasons(causes([...classified.stops, ...overrun])),
     microStops: splitByReasons(causes(classified.microStops)),
     // D07 / T11.1: the ledger and the KPI read these capped fractions alike
     derates: cappedDerates(active(classified.derates), rule, ctx.starts),

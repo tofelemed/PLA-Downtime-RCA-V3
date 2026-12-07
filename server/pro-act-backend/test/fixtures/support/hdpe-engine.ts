@@ -15,6 +15,7 @@ import {
   computePeriodKpis,
   PeriodKpiInput,
 } from '../../../src/domain/kpi/period-kpis';
+import { StateSegment } from '../../../src/domain/reliability/unit-state';
 import { BoundedInterval } from '../../../src/domain/time/interval-algebra';
 import { OEE_POLICY_DEFAULT } from '../../../src/periods/engine-policy-bodies';
 
@@ -224,9 +225,34 @@ export function linesOf(
   return result.lines.filter((l) => l.ledger === ledger);
 }
 
+export interface KpiOptions {
+  /** Tehran wall times [from, to) of unknown state time; the rest of the shift is known running */
+  unknown?: [string, string];
+}
+
+function timelineOf(unknown: [string, string]): StateSegment[] {
+  const [from, to] = [tehran(unknown[0]), tehran(unknown[1])];
+  const known = (start: Date, end: Date): StateSegment[] =>
+    end > start ? [{ start, end, state: 'running', unknownReason: null }] : [];
+  return [
+    ...known(DAY_WIN.start, from),
+    { start: from, end: to, state: 'unknown', unknownReason: 'no_data' },
+    ...known(to, DAY_WIN.end),
+  ];
+}
+
 /** the KPI engine input of an accounting input (no ledger totals, occurrences or failures) */
-export function kpiInput(input: PeriodAccountingInput): PeriodKpiInput {
-  return { accounting: input, totals: [], occurrences: [], failures: [] };
+export function kpiInput(
+  input: PeriodAccountingInput,
+  options: KpiOptions = {},
+): PeriodKpiInput {
+  return {
+    accounting: input,
+    totals: [],
+    occurrences: [],
+    failures: [],
+    ...(options.unknown ? { stateTimeline: timelineOf(options.unknown) } : {}),
+  };
 }
 
 /** the run's KPIs of an accounting input */

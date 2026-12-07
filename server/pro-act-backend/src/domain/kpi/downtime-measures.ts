@@ -31,6 +31,8 @@ export interface DowntimeInput {
   controllable?: TimeTerms;
   /** how overlapping stops share time (SME Q11), as in the ledgers */
   overlapAllocation?: OverlapAllocation;
+  /** D08: unknown state seconds of the period, taken off the onstream factor's calendar time; absent = 0 */
+  unknownSeconds?: Dec;
 }
 
 const PERIOD: KpiScope = { level: 'period' };
@@ -186,7 +188,12 @@ function controllableKpis(input: DowntimeInput): KpiDraft[] {
 /** Scheduled availability (own denominator: scheduled time) and onstream factor (calendar time). */
 function availabilityKpis(input: DowntimeInput, total: Dec): KpiDraft[] {
   const { scheduled, window } = input;
-  const calendar = secondsBetween(window.start.getTime(), window.end.getTime());
+  // D08: unknown time is never available time — it leaves the calendar time of the onstream factor
+  const unknown = input.unknownSeconds ?? ZERO;
+  const calendar = Dec.max(
+    ZERO,
+    secondsBetween(window.start.getTime(), window.end.getTime()).minus(unknown),
+  );
   return [
     ratioKpi(
       { metric: 'scheduled_availability', scope: PERIOD },

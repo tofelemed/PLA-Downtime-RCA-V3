@@ -6,7 +6,10 @@ import {
   PeriodAccounting,
   PeriodAccountingInput,
 } from '../domain/accounting/accounting.types';
-import { computePeriodAccounting } from '../domain/accounting/period-accounting';
+import {
+  computePeriodAccounting,
+  withStarvation,
+} from '../domain/accounting/period-accounting';
 import { AccountingPoliciesService } from '../periods/accounting-policies.service';
 import { ActualsRunnerService } from '../periods/actuals-runner.service';
 import { isRetired } from '../periods/period-retirement';
@@ -227,7 +230,8 @@ function writeKpis(
     manager,
     scope,
     computePeriodKpis({
-      accounting: input,
+      // D09: OEE availability sees the derived starvation stops the ledgers booked (DA keeps recorded ones, O5)
+      accounting: withStarvation(input),
       totals: accounting.totals,
       occurrences: draft.inputs.kpi.occurrences,
       failures: draft.inputs.kpi.failures,
