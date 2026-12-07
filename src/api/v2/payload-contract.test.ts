@@ -183,6 +183,7 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   ...plantRuleCases(),
   { name: 'plant rule reject', route: '/api/v2/policy-versions/{id}/reject', method: 'post', body: () => policyRejectBody('Wrong deadline') },
   { name: 'PLA cadence request (P4 4.2a)', route: '/api/v2/unit-period-grains', method: 'post', body: () => cadenceRequest },
+  { name: 'unit go-live (7.8: the hook sends an empty body, live from now)', route: '/api/v2/units/{id}/go-live', method: 'post', body: () => ({}) },
   { name: 'PLA cadence reject', route: '/api/v2/unit-period-grains/requests/{requestId}/reject', method: 'post', body: () => ({ reason: 'not needed' }) },
   { name: 'loss accounting draft (P4 4.2b: no grain, no accounting unit)', route: '/api/v2/loss-accounting/versions', method: 'post', body: () => lossAccountingBody(initialLossAccountingForm(lossPolicy), lossPolicy) },
   { name: 'task of an RCA action', route: '/api/v2/tasks', method: 'post', body: () => actionTask({ id: ID(1), title: 'Case' }, { id: ID(2), title: 'Action', ownerId: ID(3), dueDate: '2026-10-30T00:00:00.000Z' }, ID(4)) },

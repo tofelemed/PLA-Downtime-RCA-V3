@@ -260,6 +260,100 @@
         ]
       }
     },
+    "/api/v2/equipment-setup/go-live": {
+      "get": {
+        "operationId": "EquipmentReadinessV2Controller_goLive_v2",
+        "parameters": [
+          {
+            "name": "unitId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoLiveCheckV2View"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The go-live gate of a unit (7.8): its gate checks over [from, from + 31 d) for each product of its approved profiles in force at `from` (default now), the failing ones and its live state. Never writes.",
+        "tags": [
+          "v2 · Equipment setup"
+        ]
+      }
+    },
+    "/api/v2/units/{id}/go-live": {
+      "post": {
+        "description": "Requires `Idempotency-Key` and a plant-wide grant. Runs the gate (`GET /v2/equipment-setup/go-live`) on the server: 422 READINESS_FAILED (`details.failing`) while a gate check is missing or needs attention; 409 UNIT_ALREADY_LIVE; 409 MASTER_DATA_RETIRED for a retired unit; 400 GO_LIVE_IN_FUTURE for a future `from`. Stores who and when and the checks. Retire and restore keep the live state; live gates no calculation.",
+        "operationId": "UnitGoLiveV2Controller_goLive_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoLiveV2Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark a unit live through the go-live gate (7.8)",
+        "tags": [
+          "v2 · Units"
+        ]
+      }
+    },
     "/api/v2/production-events/merge": {
       "post": {
         "description": "Each event carries the `expectedVersion` the caller read (412 STALE_REVISION). One new event spans the union; contributors become superseded with `merged_from` lineage. 422: MERGE_DIFFERENT_UNITS, MERGE_INCOMPATIBLE_CLASSIFICATION, MERGE_GAP_EXCEEDED, MERGE_CODING_CONFLICT (details list the conflicts); 409 INVALID_STATE for superseded or retracted events; 404 for foreign or unknown ids.",
@@ -27221,6 +27315,87 @@
           "to",
           "checks"
         ]
+      },
+      "GoLiveStateView": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "gate",
+              "migration"
+            ],
+            "description": "`migration`: live before the go-live gate (checks not run)"
+          }
+        },
+        "required": [
+          "from",
+          "by",
+          "basis"
+        ]
+      },
+      "GoLiveCheckV2View": {
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "live": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GoLiveStateView"
+              }
+            ]
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "failing": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessCheckView"
+            }
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessCheckView"
+            }
+          }
+        },
+        "required": [
+          "unitId",
+          "from",
+          "live",
+          "passed",
+          "failing",
+          "checks"
+        ]
+      },
+      "GoLiveV2Dto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Live from this instant (default now); a future instant is 400 GO_LIVE_IN_FUTURE."
+          }
+        }
       },
       "EventVersionRefDto": {
         "type": "object",

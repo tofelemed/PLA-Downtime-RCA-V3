@@ -5,7 +5,7 @@ import { canOpenStep, openRelatedLinks, setupStep, SETUP_STEPS } from './setup-s
 const opens = (role: string, ids: string[]) => ids.map((id) => canOpenStep(setupStep(id), capabilitiesOf([role])));
 const relatedOf = (role: string, id: string) => openRelatedLinks(setupStep(id), capabilitiesOf([role])).map((link) => link.label);
 
-/** Today's ids, capabilities and links of the 19 steps: `next-setup-link.ts` and the save dialogs read them (page 43). */
+/** Today's ids, capabilities and links of the 21 steps (7.8 adds PLA cadence and Go live): `next-setup-link.ts` and the save dialogs read them (page 43). */
 const FROZEN: ReadonlyArray<[string, string, string, string]> = [
   ['plant', 'canAdministerTenant', '/setup/plants', '/setup/plants'],
   ['unit', 'canManageMasterData', '/master-data/units', '/master-data/units/u1'],
@@ -16,12 +16,14 @@ const FROZEN: ReadonlyArray<[string, string, string, string]> = [
   ['impact', 'canWriteUnitImpactRules', '/master-data/unit-impact-rules', '/master-data/unit-impact-rules?unitId=u1'],
   ['calendar', 'canViewAnalysis', '/setup/calendars', '/setup/calendars'],
   ['profiles', 'canViewAnalysis', '/setup/profiles', '/setup/profiles'],
+  ['cadence', 'canReachAdminPanel', '/admin?tab=settings#pla-cadence', '/admin?tab=settings#pla-cadence'],
   ['connection', 'canReachIntegration', '/connectivity', '/connectivity'],
   ['signals', 'canReachIntegration', '/connectivity', '/connectivity'],
   ['state', 'canWriteStateMappings', '/master-data/unit-state', '/master-data/unit-state?unitId=u1'],
   ['authority', 'canReviewSourcePriority', '/connectivity/source-authority', '/connectivity/source-authority?unitId=u1'],
   ['finance', 'canViewAnalysis', '/finance', '/finance'],
   ['telemetry', 'canReachIntegration', '/connectivity', '/connectivity'],
+  ['go-live', 'canReachMasterData', '/equipment-setup', '/equipment-setup?unitId=u1'],
   ['plan', 'canViewAnalysis', '/planning', '/planning'],
   ['events', 'canViewOperations', '/events', '/events'],
   ['period', 'canViewAnalysis', '/planning', '/planning'],

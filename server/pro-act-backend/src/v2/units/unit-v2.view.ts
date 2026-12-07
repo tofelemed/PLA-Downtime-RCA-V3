@@ -17,6 +17,12 @@ export interface UnitV2View {
   description: string | null;
   /** null while the unit is active */
   retiredAt: string | null;
+  /** live since (7.8 go-live gate); null = not live */
+  liveFrom: string | null;
+  /** who marked it live; null for the migration backfill */
+  liveBy: string | null;
+  /** `migration`: live before the go-live gate (checks not run); null = not live */
+  liveBasis: 'gate' | 'migration' | null;
   rowVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -31,8 +37,19 @@ export function toUnitView(unit: Unit, siteName: SiteNameOf): UnitV2View {
     siteName: siteName(unit.siteId),
     description: unit.description ?? null,
     retiredAt: unit.retiredAt ? unit.retiredAt.toISOString() : null,
+    liveFrom: unit.liveFrom ? unit.liveFrom.toISOString() : null,
+    liveBy: unit.liveBy ?? null,
+    liveBasis: liveBasisOf(unit),
     rowVersion: unit.rowVersion,
     createdAt: unit.createdAt.toISOString(),
     updatedAt: unit.updatedAt.toISOString(),
   };
+}
+
+/** How a live unit went live: through the gate, or backfilled by the migration (checks not run). */
+export function liveBasisOf(
+  unit: Pick<Unit, 'liveFrom' | 'liveReadiness'>,
+): 'gate' | 'migration' | null {
+  if (!unit.liveFrom) return null;
+  return unit.liveReadiness?.basis === 'migration' ? 'migration' : 'gate';
 }

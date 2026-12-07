@@ -122,6 +122,11 @@ describe('page 46 unit page', () => {
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Its shifts and periods after now are removed; history stays.');
   });
 
+  it('band (7.8): the unit’s live state beside its status, "Not live" for a unit never marked live', async () => {
+    show();
+    expect(await screen.findByTestId('unit-live')).toHaveTextContent('Not live');
+  });
+
   it('selector: choosing another unit opens its page and keeps the way back', async () => {
     const backTo = encodeURIComponent('/master-data/units?status=all');
     show(`/master-data/units/u1?back=${backTo}`);

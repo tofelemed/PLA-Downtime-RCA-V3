@@ -72,6 +72,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/equipment-setup/go-live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The go-live gate of a unit (7.8): its gate checks over [from, from + 31 d) for each product of its approved profiles in force at `from` (default now), the failing ones and its live state. Never writes. */
+        get: operations["EquipmentReadinessV2Controller_goLive_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/units/{id}/go-live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a unit live through the go-live gate (7.8)
+         * @description Requires `Idempotency-Key` and a plant-wide grant. Runs the gate (`GET /v2/equipment-setup/go-live`) on the server: 422 READINESS_FAILED (`details.failing`) while a gate check is missing or needs attention; 409 UNIT_ALREADY_LIVE; 409 MASTER_DATA_RETIRED for a retired unit; 400 GO_LIVE_IN_FUTURE for a future `from`. Stores who and when and the checks. Retire and restore keep the live state; live gates no calculation.
+         */
+        post: operations["UnitGoLiveV2Controller_goLive_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/production-events/merge": {
         parameters: {
             query?: never;
@@ -8119,6 +8156,34 @@ export interface components {
             to: string;
             checks: components["schemas"]["ReadinessCheckView"][];
         };
+        GoLiveStateView: {
+            /** Format: date-time */
+            from: string;
+            /** Format: uuid */
+            by: string | null;
+            /**
+             * @description `migration`: live before the go-live gate (checks not run)
+             * @enum {string}
+             */
+            basis: "gate" | "migration";
+        };
+        GoLiveCheckV2View: {
+            /** Format: uuid */
+            unitId: string;
+            /** Format: date-time */
+            from: string;
+            live: components["schemas"]["GoLiveStateView"] | null;
+            passed: boolean;
+            failing: components["schemas"]["ReadinessCheckView"][];
+            checks: components["schemas"]["ReadinessCheckView"][];
+        };
+        GoLiveV2Dto: {
+            /**
+             * Format: date-time
+             * @description Live from this instant (default now); a future instant is 400 GO_LIVE_IN_FUTURE.
+             */
+            from?: string;
+        };
         EventVersionRefDto: {
             /** Format: uuid */
             eventId: string;
@@ -12246,6 +12311,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EquipmentReadinessView"];
                 };
+            };
+        };
+    };
+    EquipmentReadinessV2Controller_goLive_v2: {
+        parameters: {
+            query: {
+                unitId: string;
+                from?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoLiveCheckV2View"];
+                };
+            };
+        };
+    };
+    UnitGoLiveV2Controller_goLive_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoLiveV2Dto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -21,7 +21,7 @@ const unit = (id: string, code: string, name: string, extra: Record<string, unkn
 const ACTIVE = [
   unit('u2', 'EXT-Line2', 'EXT-Line2'),
   unit('u1', 'Extruder1', 'HDPE Extruder 1', { description: LONG, siteId: 's2', siteName: 'North yard' }),
-  unit('u3', 'Blank', 'Blank unit', { description: null }),
+  unit('u3', 'Blank', 'Blank unit', { description: null, liveFrom: '2026-10-01T02:30:00Z', liveBasis: 'migration' }),
 ];
 const RETIRED = unit('u4', 'Old', 'Old line', { retiredAt: '2026-10-05T00:00:00Z' });
 const MAIN = { id: 's1', name: 'HDPE plant', timezone: 'Asia/Tehran', operationalDayStart: '06:00:00', isDefault: true, unitCount: 3 };
@@ -137,6 +137,14 @@ describe('page 45 units list', () => {
     const blank = await rowOf('Blank unit');
     expect(screen.queryByRole('columnheader', { name: 'Unit of measure' })).toBeNull();
     expect(within(blank).getByText('No description')).toBeInTheDocument();
+  });
+
+  it('Live column (7.8): "Not live", or "Live before the go-live gate (checks not run)" for a unit the migration made live', async () => {
+    show();
+    await rowOf('HDPE Extruder 1');
+    expect(headers()).toContain('Live');
+    expect(within(await rowOf('HDPE Extruder 1')).getByText('Not live')).toBeInTheDocument();
+    expect(within(await rowOf('Blank unit')).getByText('Live before the go-live gate (checks not run)')).toBeInTheDocument();
   });
 
   it('site column: none with one site; with two, the site of each unit and the default named', async () => {

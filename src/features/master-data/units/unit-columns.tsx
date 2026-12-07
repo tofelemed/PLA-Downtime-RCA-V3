@@ -12,6 +12,8 @@ export interface UnitColumnOptions {
   /** the unit page's address, carrying the list's address as its way back */
   hrefOf: (unit: MasterUnitView) => string;
   prefetch: (id: string) => void;
+  /** the unit's live state (7.8): "Live since …", "Live before the go-live gate (checks not run)" or "Not live" */
+  liveText: (unit: MasterUnitView) => string;
 }
 
 /** "HDPE plant (default)" for the default site (as the unit form names it), the site's name otherwise. */
@@ -43,13 +45,14 @@ function descriptionCell(unit: MasterUnitView) {
   );
 }
 
-/** Wide: Code · Name · Description · Status (with all) · Site (several sites), ruling 6. */
+/** Wide: Code · Name · Description · Live (7.8) · Status (with all) · Site (several sites), ruling 6. */
 function wideColumns(options: UnitColumnOptions): DataTableColumn<MasterUnitView>[] {
   const columns: DataTableColumn<MasterUnitView>[] = [
     { id: 'code', header: 'Code', cell: code, nowrap: true },
     // whole names: the description column takes the remaining width, so the other columns keep their text on one line
     { id: 'name', header: 'Name', cell: (unit) => nameLink(unit, options), nowrap: true },
     { id: 'description', header: 'Description', cell: descriptionCell, width: '100%' },
+    { id: 'live', header: 'Live', cell: (unit) => options.liveText(unit), nowrap: true },
   ];
   if (options.showStatus) columns.push({ id: 'status', header: 'Status', nowrap: true, cell: (unit) => <RecordStatusBadge retired={unit.retiredAt !== null} /> });
   const sites = options.sites;
@@ -57,13 +60,14 @@ function wideColumns(options: UnitColumnOptions): DataTableColumn<MasterUnitView
   return columns;
 }
 
-/** Below 640 px one stacked row per unit: name (+ status), code, the description, the site (ruling 7). */
+/** Below 640 px one stacked row per unit: name (+ status), code, the description, the site (ruling 7), the live state. */
 function stackedColumns(options: UnitColumnOptions): DataTableColumn<MasterUnitView>[] {
   const lines = (unit: MasterUnitView) => [
     { parts: [nameLink(unit, options)], tone: 'strong' as const, badge: options.showStatus ? <RecordStatusBadge retired={unit.retiredAt !== null} /> : undefined },
     { parts: [code(unit)], tone: 'muted' as const, keepWhole: true },
     { parts: unit.description ? [<span key="description" className="line-clamp-2" title={unit.description}>{unit.description}</span>] : [] },
     { parts: options.sites ? [`Site: ${siteTextOf(unit, options.sites)}`] : [], tone: 'muted' as const },
+    { parts: [options.liveText(unit)], tone: 'muted' as const },
   ];
   return [{ id: 'unit', header: 'Unit', cell: (unit) => <StackedCell lines={lines(unit)} /> }];
 }

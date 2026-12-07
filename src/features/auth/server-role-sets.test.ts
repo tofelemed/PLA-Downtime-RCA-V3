@@ -16,6 +16,7 @@ function serverList(file: string, name: string): string[] {
 const PINS: ReadonlyArray<[mirror: readonly string[], file: string, name: string]> = [
   [Mirror.PLAN_WRITERS, 'v2/plans/plan-roles.ts', 'PLAN_WRITERS'],
   [Mirror.PLAN_APPROVERS, 'v2/plans/plan-roles.ts', 'PLAN_APPROVERS'],
+  [Mirror.UNIT_GO_LIVE_ROLES, 'v2/units/unit-go-live-roles.ts', 'UNIT_GO_LIVE_ROLES'],
   [Mirror.PROFILE_WRITERS, 'v2/profiles/profile-roles.ts', 'PROFILE_WRITERS'],
   [Mirror.PROFILE_APPROVERS, 'v2/profiles/profile-roles.ts', 'PROFILE_APPROVERS'],
   [Mirror.CALENDAR_WRITERS, 'v2/calendars/calendar-roles.ts', 'CALENDAR_WRITERS'],
