@@ -91,7 +91,8 @@ test.describe('ADM-10 security spot-checks as an Operator', () => {
     test.setTimeout(120_000); // first visit compiles the lazy admin chunks on the dev server
     const liam = await apiLogin(USERS.liam);
     const adminApi = [
-      await probe(liam.token, 'POST', '/app-settings/branding/value', { value: { appSubtitle: 'P-ADM must not apply' } }),
+      // branding itself is v2-only (422 SETTING_V2_ONLY, 2e02bf22): probe another application-wide key
+      await probe(liam.token, 'POST', '/app-settings/p-adm-security-probe/value', { value: 'P-ADM must not apply' }),
     ];
     for (const result of adminApi) note(test.info(), 'security-probe', `${result.route} → ${result.status} ${result.code ?? ''}`);
     expect(adminApi[0].status).toBe(403);
@@ -106,7 +107,8 @@ test.describe('ADM-10 security spot-checks as an Operator', () => {
     await expect(page).toHaveURL(/\/equipment-setup$/);
     await expect(page.getByText('No access', { exact: true })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole('main').getByText('Configuration', { exact: true })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Main menu' }).locator('a[href="/master-data/stop-policy"]')).toHaveCount(1);
+    // the entry opens the first Production rules page he may open (entryHref): the standby log
+    await expect(page.getByRole('navigation', { name: 'Main menu' }).locator('a[href="/master-data/standby-equipment"]')).toHaveCount(1);
     await expect(page.getByRole('navigation', { name: 'Main menu' }).locator('a[href="/master-data/units"]')).toHaveCount(0);
   });
 });
