@@ -8,15 +8,13 @@ export const RULES_INFO = 'A rule is saved as a draft and applies only after a s
 /** The simulation's closing sentence, word for word. */
 export const SIMULATION_INFO = 'The simulation was recorded. It shows the rule on its own: on new events, user choices and reason-code defaults still come first.';
 
-/** What each kind does, in the rule catalog's words made plain; two kinds say that nothing applies them (Ask 50.4). */
+/** What each kind does, in the rule catalog's words made plain. */
 export const RULE_KIND_EFFECT: Readonly<Record<RuleKind, string>> = {
-  coding_default: 'On a new event, fills the schedule class, OEE component and impact code that the person and the reason code left open.',
+  coding_default: 'On a new event, fills the schedule class, OEE component and cost code that the person and the reason code left open.',
   rca_trigger_hint: 'Flags an event; an active hint makes the RCA trigger settings recommend an investigation. A person decides.',
-  status_derivation: 'Stored, checked and simulated. Not applied yet: nothing reads it.',
-  validation: 'Stored, checked and simulated. Not applied yet: nothing reads it.',
 };
 
-const KIND_ORDER: readonly RuleKind[] = ['coding_default', 'rca_trigger_hint', 'status_derivation', 'validation'];
+const KIND_ORDER: readonly RuleKind[] = ['coding_default', 'rca_trigger_hint'];
 
 const KINDS: HelpSection = {
   heading: 'Kinds',

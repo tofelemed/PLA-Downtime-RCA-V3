@@ -122,6 +122,27 @@ describe('approval inbox decision rules (owner decisions 2026-10-19)', () => {
     expect(own.canDecide).toBe(false);
   });
 
+  it('keeps an OEE rule draft from its author unless the author is a SuperAdmin (C02, owner N3 revised)', () => {
+    const oee = definition('oee-policy');
+    const own = toApprovalItem(context(), oee, row({ requesterId: userId }));
+    expect(own.actions.length).toBeGreaterThan(0);
+    expect(own.actions.every((action) => action.disabledReason)).toBe(true);
+    expect(own.canDecide).toBe(false);
+    const superAdmin = toApprovalItem(
+      context({ isSuperAdmin: true }),
+      oee,
+      row({ requesterId: userId }),
+    );
+    expect(superAdmin.actions.map((action) => action.action)).toEqual([
+      'approve',
+      'reject',
+    ]);
+    expect(superAdmin.actions.every((action) => !action.disabledReason)).toBe(
+      true,
+    );
+    expect(superAdmin.canDecide).toBe(true);
+  });
+
   it('lets the revision approver post a restatement without a human proposer', () => {
     const posting = definition('finance-posting');
     const item = toApprovalItem(

@@ -54,9 +54,9 @@ describe('page 32: the card helps (ruling 17)', () => {
     expect(part(triggersHelp(HDPE_V2, { money: false }), 'The triggers')).not.toContain('High valued loss');
   });
 
-  it('a new version: applies from now, the carried consequence markers and FMEA priority rules, the plant-wide grant', () => {
+  it('a new version: in force once a second manager approves it, the carried consequence markers and FMEA priority rules, the plant-wide grant', () => {
     const help = all(newVersionHelp(false));
-    expect(help).toContain('in force from the moment you save');
+    expect(help).toContain('Saving sends the new version for approval: it is in force once a second manager approves it');
     expect(help).toContain('Recommendations already made stay as they were');
     expect(help).toContain('The consequence markers and the FMEA priority rules are not on this form; they carry over unchanged from the version in force');
     expect(help).toContain('A version for the whole plant needs a manager approver for the whole plant');

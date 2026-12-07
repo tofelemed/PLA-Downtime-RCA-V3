@@ -4,6 +4,7 @@ import { ReadinessCheckView, ReadinessStatus } from './readiness-v2.view';
 import { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
 const LABELS: Record<string, [string, string]> = {
+  policy_signoff: ['plant', 'Plant rules signed off'],
   unit: ['unit', 'Active production unit'],
   assets: ['assets', 'Equipment records'],
   product: ['products', 'Selected product'],
@@ -17,9 +18,9 @@ const LABELS: Record<string, [string, string]> = {
   connection: ['connection', 'Saved MQTT connection'],
   signals: ['signals', 'Effective signal definitions'],
   state_mapping: ['state', 'State mapping coverage'],
-  authority: ['authority', 'Approved MQTT output priority'],
+  authority: ['authority', 'Approved primary output source'],
   valuation_policy: ['finance', 'Approved valuation policy'],
-  margin: ['finance', 'Approved contribution margin'],
+  margin: ['finance', 'Approved rates of the valuation view'],
   state_coverage: ['telemetry', 'Known physical state coverage'],
   output_coverage: ['telemetry', 'Usable output telemetry'],
   plan: ['plan', 'Selected plan approval and periods'],

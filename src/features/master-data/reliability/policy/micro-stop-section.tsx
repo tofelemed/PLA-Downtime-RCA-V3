@@ -34,7 +34,7 @@ function rowsOf(view: MicroStopPolicyView, format: ReliabilityFormat, names: (co
   ];
 }
 
-/** SME D6: the micro-stop settings in force for the scope; "Record new version" (manager approvers) opens the form in a side panel. */
+/** SME D6: the micro-stop settings in force for the scope; "Propose new version" (manager approvers) opens the form in a side panel. */
 export function MicroStopSection({ unitId, canWrite, format }: { unitId: string; canWrite: boolean; format: ReliabilityFormat }) {
   const policy = useMicroStopPolicy(unitId);
   const library = useCodeList('reason-codes', { includeRetired: true });

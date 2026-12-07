@@ -145,7 +145,7 @@ test.describe('Viewer — read-only-allowed routes, scope boundary, user lists',
     }
     await page.screenshot({ path: test.info().outputPath('viewer-b1-after-foreign-selection.png') });
 
-    for (const path of ['/v2/feature-flags', '/v2/units?limit=1', '/v2/production-events?limit=1']) {
+    for (const path of ['/v2/sites', '/v2/units?limit=1', '/v2/production-events?limit=1']) {
       const refused = await call<ApiErrorBody>(nadia.token, 'GET', path, undefined, { 'X-Tenant-Id': PARTNER.id });
       expect(refused.status, path).toBe(403);
       expect(refused.body.code, path).toBe('TENANT_NOT_ALLOWED');

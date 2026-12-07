@@ -3,13 +3,16 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
+import { PROPOSED_VERSION_NOTE } from '../plant-policies/policy-version-facts';
 import {
   DerivedStopPreviewQueryDto,
   StopEventPolicyCreateDto,
@@ -30,6 +33,7 @@ export class StopEventPolicyV2Controller {
   constructor(private readonly service: StopEventPolicyV2Service) {}
 
   @Get('stop-event-policies/current')
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'Stop-event settings in force now (unit override, else tenant-wide)',
@@ -49,11 +53,12 @@ export class StopEventPolicyV2Controller {
   @Roles('manager_approver')
   @ApiOperation({
     summary:
-      'Record new stop-event settings as an approved oee_policy version, effective now (or from a past effectiveFrom while commissioning)',
+      'Propose new stop-event settings as an oee_policy version; in force once a second person approves it (or from a past effectiveFrom while commissioning)',
     description:
+      PROPOSED_VERSION_NOTE +
       'Requires `Idempotency-Key`. Stated fields replace those in force; other oee_policy fields are kept. ' +
       'Tenant-wide needs a tenant-wide grant (403 TENANT_SCOPE_REQUIRED). Already derived / merged / grouped ' +
-      'stops keep their state; the new values apply from now on (a commissioning backdate makes the version the one in ' +
+      'stops keep their state; the new values apply from approval on (a commissioning backdate makes the version the one in ' +
       'force from effectiveFrom for later resolution and recalculation; it does not re-derive stops by itself).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })

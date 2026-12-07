@@ -9,13 +9,11 @@ import { OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/l
 import { useCodesSaveFeedback } from '../hooks/use-codes-save-feedback';
 import { OEE_COMPONENTS, SCHEDULE_CLASSES } from '../model/code-fields';
 
-type ReasonMappingKind = Exclude<CodeMappingRuleKind, 'impact_to_valuation'>;
-
-const REASON_MAPPING_KINDS: readonly ReasonMappingKind[] = ['reason_to_schedule_class', 'reason_to_oee', 'reason_to_impact'];
+const REASON_MAPPING_KINDS: readonly CodeMappingRuleKind[] = ['reason_to_schedule_class', 'reason_to_oee', 'reason_to_impact'];
 
 const KIND_OPTIONS = REASON_MAPPING_KINDS.map((value) => ({ value, label: CODE_MAPPING_RULE_KIND_LABELS[value] }));
 
-function useTargets(kind: ReasonMappingKind) {
+function useTargets(kind: CodeMappingRuleKind) {
   const impacts = useCodeList('impact-codes', {});
   if (kind === 'reason_to_impact') return impacts.items.filter((entry) => entry.active).map((entry) => ({ value: entry.id, label: `${entry.code} — ${entry.name}` }));
   if (kind === 'reason_to_oee') return OEE_COMPONENTS.map((value) => ({ value, label: OEE_COMPONENT_LABELS[value] }));
@@ -37,7 +35,7 @@ export interface MappingRuleFormProps {
 export function MappingRuleForm({ reasonId, onSaved, onCancel }: MappingRuleFormProps) {
   const create = useCreateCodeMappingRule();
   const feedback = useCodesSaveFeedback();
-  const [kind, setKind] = useState<ReasonMappingKind>('reason_to_schedule_class');
+  const [kind, setKind] = useState<CodeMappingRuleKind>('reason_to_schedule_class');
   const [target, setTarget] = useState('');
   const targets = useTargets(kind);
   const save = () =>
@@ -55,7 +53,7 @@ export function MappingRuleForm({ reasonId, onSaved, onCancel }: MappingRuleForm
     <div className="space-y-3">
       {feedback.alert}
       <Field id="mr-kind" label="Mapping">
-        <NativeSelect size="form" id="mr-kind" testId="mr-kind" value={kind} onChange={(value) => { setKind(value as ReasonMappingKind); setTarget(''); }} options={KIND_OPTIONS} />
+        <NativeSelect size="form" id="mr-kind" testId="mr-kind" value={kind} onChange={(value) => { setKind(value as CodeMappingRuleKind); setTarget(''); }} options={KIND_OPTIONS} />
       </Field>
       <Field id="mr-target" label="Default">
         <NativeSelect size="form" id="mr-target" testId="mr-target" value={target} onChange={setTarget} placeholder="Choose…" options={targets} />

@@ -34,12 +34,12 @@ function policyRow(body: object, unitId: string | null): AccountingPolicy {
 function serviceWith(
   row: AccountingPolicy | null,
   budget: Partial<UncertaintyBudget> | null = null,
-  unitOfMeasure: string | null = 't',
+  profileUoms: readonly string[] = ['t'],
 ) {
   const assertUnit = jest.fn(() => Promise.resolve());
   const toleranceInForce = jest.fn(() => Promise.resolve(row));
   const query = jest.fn(() =>
-    Promise.resolve([{ unit_of_measure: unitOfMeasure }]),
+    Promise.resolve(profileUoms.map((uom) => ({ uom }))),
   );
   const manager = {
     findOneBy: jest.fn(() => Promise.resolve(budget)),
@@ -138,7 +138,7 @@ describe('the unit’s tolerance in force (SME E4, page 38)', () => {
     });
   });
 
-  it('UI review 38.6: an absolute tolerance that names no budget carries the unit’s unit of measure', async () => {
+  it('UI review 38.6: an absolute tolerance that names no budget carries the quantity unit of the unit’s approved profiles in force', async () => {
     const body = {
       ...RECONCILIATION_TOLERANCE_DEFAULT,
       mode: 'absolute',
@@ -152,16 +152,22 @@ describe('the unit’s tolerance in force (SME E4, page 38)', () => {
       justification: null,
       uom: 't',
     });
-    expect(query).toHaveBeenCalledWith(
-      expect.stringContaining('"unit_of_measure"'),
-      [UNIT, TENANT],
-    );
+    const [sql, params] = query.mock.calls[0] as unknown as [string, unknown[]];
+    expect(sql).toContain('FROM "production_profiles"');
+    expect(sql).toContain(`"state" = 'approved'`);
+    expect(sql).not.toContain('"units"');
+    expect(params).toEqual([TENANT, UNIT, NOW]);
   });
 
-  it('UI review 38.6: a unit that names no unit of measure reads null, never a guessed unit', async () => {
-    const { service } = serviceWith(null, null, null);
+  it('6.4c: the unit of Extruder1 comes from its approved HD5502 profile (t); a second approved profile in kg → not set', async () => {
+    const one = serviceWith(null, null, ['t']);
+    expect((await one.service.read(context, UNIT)).uom).toBe('t');
+    const several = serviceWith(null, null, ['t', 'kg']);
+    expect((await several.service.read(context, UNIT)).uom).toBeNull();
+  });
+
+  it('UI review 38.6: no approved profile in force reads null, never a guessed unit', async () => {
+    const { service } = serviceWith(null, null, []);
     expect((await service.read(context, UNIT)).uom).toBeNull();
-    const blank = serviceWith(null, null, '  ');
-    expect((await blank.service.read(context, UNIT)).uom).toBeNull();
   });
 });

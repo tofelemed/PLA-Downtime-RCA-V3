@@ -71,6 +71,8 @@ const sameMap = (a: Record<string, number>, b: Record<string, number>) =>
 
 async function seedMicroStops(ctx: ShowcaseContext): Promise<void> {
   const manager = ctx.as('managers', 0);
+  // a version is a draft until a second manager approves it (C02)
+  const approver = ctx.approverOtherThan(ctx.persona('managers', 0));
   for (const [unitKey, byClass] of Object.entries(MICRO_STOPS)) {
     const unitId = ctx.ids.units.get(unitKey);
     if (!unitId) continue;
@@ -86,7 +88,7 @@ async function seedMicroStops(ctx: ShowcaseContext): Promise<void> {
     }
     ctx.tally.created('micro-stop policies (demo)');
     if (ctx.dryRun) continue;
-    await manager.post(
+    const draft = await manager.post<{ id: string }>(
       '/v2/micro-stop-policies',
       {
         unitId,
@@ -96,6 +98,11 @@ async function seedMicroStops(ctx: ShowcaseContext): Promise<void> {
         notes: DEMO_POLICY_NOTE,
       },
       `micro-stop ${unitKey}`,
+    );
+    await approver.post(
+      `/v2/policy-versions/${draft.id}/approve`,
+      {},
+      `approve micro-stop ${unitKey}`,
     );
   }
 }

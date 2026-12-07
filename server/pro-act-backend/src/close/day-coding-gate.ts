@@ -6,6 +6,7 @@ import {
   CodingGateResult,
 } from '../domain/reconciliation/coding-gate';
 import { policyBodiesInForce } from '../periods/policy-bodies-in-force';
+import { policyNotApproved } from '../policies/policy-errors';
 import {
   dayGateOf,
   reconciliationOptions,
@@ -48,6 +49,11 @@ async function dayRatio(
   return { value, codedSeconds: coded, stoppedSeconds: stopped };
 }
 
+/**
+ * The day gate of the approved `reconciliation_tolerance` in force at `at`; none is 422 POLICY_NOT_APPROVED naming
+ * it (owner N4: no code default). An approved body without a `dayGate` key keeps `dayGateOf`'s absent-option rule,
+ * because stored bodies are not rewritten (D-P6-6).
+ */
 async function dayGatePolicy(
   manager: EntityManager,
   key: { tenantId: string; unitId: string; at: Date },
@@ -57,18 +63,17 @@ async function dayGatePolicy(
     'reconciliation_tolerance',
     [key],
   );
-  const options =
-    typeof body === 'object' && body !== null && !Array.isArray(body)
-      ? reconciliationOptions(body as Record<string, unknown>)
-      : {};
-  return dayGateOf(options);
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    throw policyNotApproved('reconciliation_tolerance', key.unitId);
+  }
+  return dayGateOf(reconciliationOptions(body as Record<string, unknown>));
 }
 
 /**
  * SME D12 daily target of a production day (pilot 99 % by daily approval): every stop overlapping the
  * day's shift periods has a reason or "investigation pending", and the coded share of the day's stopped
- * time reaches `dayGate.codedRatioTarget` of the `reconciliation_tolerance`
- * version in force for the unit at the day's first period (absent option: `warn` at 99 %). The count and
+ * time reaches `dayGate.codedRatioTarget` of the approved `reconciliation_tolerance` version in force for the unit
+ * at the day's first period (none: 422 POLICY_NOT_APPROVED; an approved body without the option: `warn` at 99 %). The count and
  * the ratio cover the same shifts (Marun regression R2): the ratio sums the current run of every shift's
  * latest revision, whatever its workflow (a shift in review counts as its run shows it). Once every shift
  * is approved — the certification case — that is the approved runs, as before. Declared mode (the shift

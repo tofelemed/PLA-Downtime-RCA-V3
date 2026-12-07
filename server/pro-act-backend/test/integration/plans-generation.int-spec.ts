@@ -7,24 +7,21 @@ import {
   PlanWorld,
   PreviewBody,
 } from './support/plan-world';
-import { resetAppConfigForTests } from '../../src/config/app-config';
 
 const EIGHT_HOURS_LATER = '2027-03-01T10:30:00Z';
 
 /**
  * Plan 2.3 generation rules on stored shift instances and approved rates: the T28 plan input (time basis,
  * 8 h × 90 t/h with a 1 h schedule exclusion → 630 t), no target on a schedule without eligible time,
- * sequential campaigns (D14) and T43 concurrent products on a shared-capacity joint recipe behind the
- * CONCURRENT_PRODUCTS flag (infeasible → 422; feasible → separate slice targets, unlike units not added).
+ * sequential campaigns (D14) and T43 concurrent products on a shared-capacity joint recipe (infeasible → 422;
+ * feasible → separate slice targets, unlike units not added). Concurrent streams need the unit's approved profile
+ * capacity model of every slice product (D-P6-5), not a deployment flag.
  */
 describe('plan period generation: exclusions, campaigns, concurrent products (plan 2.3)', () => {
   const env = new PlanWorld();
-  const flag = process.env.CONCURRENT_PRODUCTS;
 
   beforeAll(() => env.start());
   afterAll(async () => {
-    process.env.CONCURRENT_PRODUCTS = flag;
-    resetAppConfigForTests();
     await env.stop();
   });
 
@@ -103,9 +100,7 @@ describe('plan period generation: exclusions, campaigns, concurrent products (pl
     expect((overlapping.body as ApiError).code).toBe('CAMPAIGN_OVERLAP');
   });
 
-  it('concurrent streams are refused while CONCURRENT_PRODUCTS is off (D14)', async () => {
-    delete process.env.CONCURRENT_PRODUCTS;
-    resetAppConfigForTests();
+  it('independent streams are refused on a unit whose approved profiles are single-stream (D-P6-5)', async () => {
     const response = await preview(
       {
         unitId: env.world.unitA2,
@@ -118,9 +113,35 @@ describe('plan period generation: exclusions, campaigns, concurrent products (pl
       },
       422,
     );
-    expect((response.body as ApiError).code).toBe(
-      'CONCURRENT_PRODUCTS_DISABLED',
+    const refusal = response.body as ApiError;
+    expect(refusal.code).toBe('CONCURRENT_PRODUCTS_DISABLED');
+    expect(refusal.message).toContain(
+      `the unit's approved profile for ${env.products.p1} is single_stream`,
     );
+  });
+
+  it('independent streams are accepted where the approved profiles are independent_streams, each on the full time', async () => {
+    const unit = env.world.unitA2;
+    const profileOf = (productId: string) =>
+      env.profile(unit, productId, {
+        operatingMode: 'independent',
+        capacityModel: 'independent_streams',
+      });
+    const p1 = await profileOf(env.products.p1);
+    const p2 = await profileOf(env.products.p2);
+    const response = await preview({
+      unitId: unit,
+      basis: 'time',
+      headerTarget: null,
+      validFrom: DAY1,
+      validTo: EIGHT_HOURS_LATER,
+      slices: [
+        { productId: env.products.p1, profileId: p1, stream: 'independent' },
+        { productId: env.products.p2, profileId: p2, stream: 'independent' },
+      ],
+    });
+    const body = response.body as PreviewBody;
+    expect(body.periods.map((p) => p.target)).toEqual(['720', '720']);
   });
 
   describe('T43 shared-capacity recipe', () => {
@@ -172,11 +193,6 @@ describe('plan period generation: exclusions, campaigns, concurrent products (pl
       );
     }
 
-    beforeAll(() => {
-      process.env.CONCURRENT_PRODUCTS = 'true';
-      resetAppConfigForTests();
-    });
-
     it('refuses an infeasible combined rate (shares above the shared capacity)', async () => {
       const response = await sharedPlan(
         'shared-bad',
@@ -216,8 +232,8 @@ describe('plan period generation: exclusions, campaigns, concurrent products (pl
         unitId: env.world.unitA2,
         headerTarget: '100',
         slices: [
-          { productId: env.products.p1, profileId: pe, stream: 'independent' },
-          { productId: env.products.p2, profileId: pp, stream: 'independent' },
+          { productId: env.products.p1, profileId: pe, stream: 'shared' },
+          { productId: env.products.p2, profileId: pp, stream: 'shared' },
         ],
       });
       const response = await env

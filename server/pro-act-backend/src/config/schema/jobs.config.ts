@@ -2,7 +2,7 @@ import { IsIn, IsInt, Max, Min } from 'class-validator';
 import { EnvInt, EnvLowercase } from './env-parsers';
 import { PROCESS_ROLES, ProcessRole } from './process-roles';
 
-/** Process role, worker health port, shutdown drain, outbox relay and the leases of background jobs. */
+/** Process role, worker health port, shutdown drain, outbox relay, the leases of background jobs and the reminder window. */
 export class JobsConfig {
   /** api = HTTP only, worker = schedulers only, all = both in one process (any case) */
   @EnvLowercase()
@@ -56,4 +56,10 @@ export class JobsConfig {
   @IsInt()
   @Min(1)
   RCA_SWEEP_BATCH = 500;
+
+  /** how far back the work and downtime reminders look at due dates and stops, days (the queue window) */
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  NOTIFY_LOOKBACK_DAYS = 62;
 }

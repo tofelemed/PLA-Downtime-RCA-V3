@@ -50,7 +50,7 @@ export class KpiReportsV2Controller {
   @ApiOperation({
     summary:
       'Downtime seconds or stop frequency by reason, reason level 1, impact, OEE component, asset, shift, crew or time',
-    description: SCOPE_NOTE,
+    description: `${SCOPE_NOTE} 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.`,
   })
   downtime(
     @Ctx() ctx: RequestContext,
@@ -66,7 +66,8 @@ export class KpiReportsV2Controller {
     description:
       `${SCOPE_NOTE} Each views token is <groupBy>[:duration|frequency][:<scheduleClass>]; every view ` +
       'equals `/reports/downtime` with that groupBy, metric and scheduleClass (no reason drill: use ' +
-      '`/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared.',
+      '`/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared.' +
+      ' 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.',
   })
   downtimeBundle(
     @Ctx() ctx: RequestContext,

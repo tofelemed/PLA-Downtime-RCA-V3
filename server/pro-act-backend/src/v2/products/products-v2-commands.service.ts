@@ -137,14 +137,10 @@ export class ProductsV2CommandsService {
 function detailsOf(
   input: ProductV2CreateDto | ProductV2ChangeDto,
 ): Partial<Product> {
-  const cost = input.legacyStandardCost;
   return definedOnly({
-    unitOfMeasure: input.uom,
     description: input.description,
     family: input.family,
     spec: input.spec,
-    standardCost:
-      cost === undefined ? undefined : cost === null ? null : Number(cost),
   }) as Partial<Product>;
 }
 

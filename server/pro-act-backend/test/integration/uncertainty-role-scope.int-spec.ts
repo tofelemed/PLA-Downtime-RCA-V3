@@ -150,13 +150,24 @@ describe('uncertainty decisions enforce the role on the budget unit', () => {
     });
   });
 
-  it('the unit accountant can adopt an approved budget on their own unit', async () => {
+  it('the unit accountant can adopt an approved budget on their own unit; another accountant approves the tolerance (C02)', async () => {
     const id = await budget(env.world.unitA1);
     await env
       .post(`uncertainty-budgets/${id}/approve`, {}, owner.token)
       .expect(200);
-    await env
+    const adopted = await env
       .post(`uncertainty-budgets/${id}/adopt-as-tolerance`, {}, adopter.token)
+      .expect(200);
+    const { policyId, state } = adopted.body as {
+      policyId: string;
+      state: string;
+    };
+    expect(state).toBe('proposed');
+    await env
+      .post(`policy-versions/${policyId}/approve`, {}, adopter.token)
+      .expect(403);
+    await env
+      .post(`policy-versions/${policyId}/approve`, {}, deputy.token)
       .expect(200);
   });
 });

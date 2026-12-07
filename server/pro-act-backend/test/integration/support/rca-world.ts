@@ -58,8 +58,8 @@ export const minutesAgo = (minutes: number) =>
   new Date(Date.now() - minutes * 60_000).toISOString();
 
 /**
- * Plan 3.9 world: the 2.8 reconciliation world (approved-plan periods on unit A1 in March 2027) with
- * `v2.rca` on for tenant A, a reliability engineer limited to unit A1, an operator, a tenant viewer,
+ * Plan 3.9 world: the 2.8 reconciliation world (approved-plan periods on unit A1 in March 2027), a
+ * reliability engineer limited to unit A1, an operator, a tenant viewer,
  * two team members, and helpers for cases, links, stops, hint rules and period approval. Recent stops
  * use times relative to now (never a pinned date that could equal today).
  */
@@ -71,10 +71,6 @@ export class RcaWorld extends ReconciliationWorld {
 
   async start(): Promise<void> {
     await super.start();
-    await this.rows(
-      `INSERT INTO feature_flags (tenant_id, row_version, key, enabled) VALUES ($1, 1, 'v2.rca', true)`,
-      [this.world.tenantA],
-    );
     this.reliability = await this.unitUser(
       this.world.unitA1,
       'reliability_engineer',

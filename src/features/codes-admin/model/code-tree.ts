@@ -1,4 +1,4 @@
-import type { CodeDetailView, FailureGroupKind } from '@/api/v2/types/codes-admin';
+import type { CodeDetailView } from '@/api/v2/types/codes-admin';
 
 /** One row of the code tree (display only; the server owns paths, levels and cycle checks). */
 export interface CodeTreeRow {
@@ -6,8 +6,6 @@ export interface CodeTreeRow {
   depth: number;
   hasChildren: boolean;
 }
-
-const FAILURE_LEVELS: readonly FailureGroupKind[] = ['class', 'problem', 'cause', 'remedy'];
 
 const byCode = (a: CodeDetailView, b: CodeDetailView) => a.code.localeCompare(b.code);
 
@@ -54,17 +52,8 @@ export function subtreeIds(codes: readonly CodeDetailView[], id: string): Set<st
   return found;
 }
 
-/** Whether `parent` may hold `child` by failure level (class → problem → cause → remedy). */
-export function failureLevelFits(child: FailureGroupKind | undefined, parent: FailureGroupKind | undefined | null): boolean {
-  if (!child) return true;
-  const level = FAILURE_LEVELS.indexOf(child);
-  if (!parent) return level === 0;
-  return FAILURE_LEVELS.indexOf(parent) === level - 1;
-}
-
 /**
- * Parents offered when moving a code: active codes outside its own subtree (and, for failure groups,
- * one level up). A guard for the picker only — the server answers 422 CODE_CYCLE / INVALID_REFERENCE.
+ * Parents offered when moving a code: active codes outside its own subtree. A guard for the picker only — the server answers 422 CODE_CYCLE / INVALID_REFERENCE.
  */
 export function moveTargets(codes: readonly CodeDetailView[], id: string): CodeDetailView[] {
   const moving = codes.find((code) => code.id === id);
@@ -72,7 +61,6 @@ export function moveTargets(codes: readonly CodeDetailView[], id: string): CodeD
   const blocked = subtreeIds(codes, id);
   return codes
     .filter((code) => code.active && !blocked.has(code.id) && code.id !== moving.parentId)
-    .filter((code) => failureLevelFits(moving.groupKind, code.groupKind))
     .sort(byCode);
 }
 
@@ -80,7 +68,7 @@ export function moveTargets(codes: readonly CodeDetailView[], id: string): CodeD
 export function canDrop(codes: readonly CodeDetailView[], draggedId: string, targetId: string | null): boolean {
   const moving = codes.find((code) => code.id === draggedId);
   if (!moving || moving.parentId === targetId) return false;
-  if (targetId === null) return failureLevelFits(moving.groupKind, null);
+  if (targetId === null) return true;
   return moveTargets(codes, draggedId).some((code) => code.id === targetId);
 }
 
@@ -106,6 +94,3 @@ export function searchCodes(codes: readonly CodeDetailView[], text: string): Cod
     .filter((code) => code.code.toLowerCase().includes(needle) || code.name.toLowerCase().includes(needle))
     .sort(byCode);
 }
-
-/** Whether a code can hold sub-codes (failure groups stop at the remedy level). */
-export const canHaveChildren = (code: CodeDetailView): boolean => code.groupKind !== 'remedy';

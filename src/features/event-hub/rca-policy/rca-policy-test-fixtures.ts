@@ -8,6 +8,7 @@ export const HDPE_V2: RcaPolicyVersion = {
   id: 'pol-2',
   unitId: null,
   version: 2,
+  state: 'approved',
   durationThresholdSeconds: 7200,
   costThreshold: null,
   costCurrency: null,

@@ -7,7 +7,7 @@ import {
 
 /**
  * Versioned default rules between code libraries (spec §3.2, §14.2 `code_mapping_rules`): reason →
- * OEE component / schedule class / impact code, impact → valuation (cost per hour). Rows are append-only:
+ * OEE component / schedule class / cost code (cost per hour is a valuation rate, decision 23). Rows are append-only:
  * a new rule for the same (kind, source code) is the next `version`; the rule effective at an instant is
  * the highest version whose `effective_from` is not after it, so history never changes (T18).
  */
@@ -28,11 +28,11 @@ export class CodeMappingRule extends TenantScopedEntity {
   })
   ruleKind: CodeMappingRuleKind;
 
-  /** reason code id (reason_* kinds) or impact code id (impact_to_valuation) */
+  /** reason code id */
   @Column({ name: 'source_code_id', type: 'uuid' })
   sourceCodeId: string;
 
-  /** OEE component, schedule class, or a decimal cost per hour */
+  /** OEE component or schedule class */
   @Column({
     name: 'target_value',
     type: 'varchar',
@@ -41,7 +41,7 @@ export class CodeMappingRule extends TenantScopedEntity {
   })
   targetValue: string | null;
 
-  /** impact code id (reason_to_impact) */
+  /** cost code id (reason_to_impact) */
   @Column({ name: 'target_code_id', type: 'uuid', nullable: true })
   targetCodeId: string | null;
 

@@ -69,7 +69,7 @@ export function useDecideUncertaintyBudget() {
   );
 }
 
-/** Explicitly makes the budget's expanded uncertainty the unit's absolute reconciliation tolerance. */
+/** Explicitly proposes the budget's expanded uncertainty as the unit's absolute reconciliation tolerance (a second person approves it, C02). */
 export function useAdoptBudgetAsTolerance() {
   return useBudgetCommand<{ id: string; notes?: string }, AdoptedToleranceView>(
     ({ id }) => `/uncertainty-budgets/${id}/adopt-as-tolerance`,

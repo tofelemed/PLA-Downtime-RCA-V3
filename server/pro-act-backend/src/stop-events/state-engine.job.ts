@@ -3,6 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { ShutdownCoordinator } from '../common/scheduling/shutdown-coordinator.service';
+import { isPolicyNotApproved } from '../policies/policy-errors';
 import { DerivedStopEngineService } from './derived-stop-engine.service';
 
 /** Units with a state mapping in force now (`IDX_unit_state_mappings_tenant_unit_from`). */
@@ -13,11 +14,13 @@ const MAPPED_UNITS_SQL = `SELECT DISTINCT m."tenant_id", m."unit_id" FROM "unit_
 /**
  * Worker cron of the plan 1.10 state engine (every minute, worker / all roles): derives the stop events of
  * every unit with a state mapping in force, one transaction per unit; a failing unit is logged and the
- * others continue (the next run retries from its unchanged cursor).
+ * others continue (the next run retries from its unchanged cursor). A unit without approved OEE rules is
+ * skipped with one debug line per plant per process (owner N4: no default stands in, no warn loop).
  */
 @Injectable()
 export class StateEngineJob {
   private readonly logger = new Logger(StateEngineJob.name);
+  private readonly skipped = new Set<string>();
 
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
@@ -45,14 +48,22 @@ export class StateEngineJob {
         );
         written += outcome.created + outcome.updated + outcome.retracted;
       } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        this.logger.warn(
-          `State engine run of unit ${unit.unit_id} failed: ${message}`,
-        );
+        this.report(unit.tenant_id, unit.unit_id, error);
       }
     }
     if (written > 0)
       this.logger.log(`State engine wrote ${written} derived stop change(s)`);
     return written;
+  }
+
+  private report(tenantId: string, unitId: string, error: unknown): void {
+    if (isPolicyNotApproved(error)) {
+      if (this.skipped.has(tenantId)) return;
+      this.skipped.add(tenantId);
+      this.logger.debug(`plant ${tenantId} skipped: no approved OEE rules`);
+      return;
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    this.logger.warn(`State engine run of unit ${unitId} failed: ${message}`);
   }
 }

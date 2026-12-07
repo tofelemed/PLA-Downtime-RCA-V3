@@ -4,8 +4,8 @@ import type { CardHelpContent } from '@/features/ux-kit/card-help';
 export const UNIT_PAGE_NAME = 'Production unit';
 
 /**
- * "About production units" on the Details card (page 46 ruling 7): what a unit is, its fields (the former Site and
- * Legacy values ⓘ sentences, with today's menu words), retire and restore, who changes units.
+ * "About production units" on the Details card (page 46 ruling 7): what a unit is, its fields (the former Site ⓘ
+ * sentence, with today's menu words), retire and restore, who changes units.
  */
 export function unitDetailsHelp(): CardHelpContent {
   return {
@@ -21,8 +21,7 @@ export function unitDetailsHelp(): CardHelpContent {
         terms: [
           { term: 'Code', text: 'Unique in this plant, e.g. EXT-LINE-3. Rate import files name the unit by it.' },
           { term: 'Site', text: 'Sets the unit’s time zone and production day start. Sites are managed under Configuration › Organizations & plants.' },
-          { term: 'Unit of measure', text: 'The quantity unit of the unit’s production, e.g. t.' },
-          { term: 'Legacy values', text: 'Kept from the previous version; calculations do not use them. Rates and ideal times come from production profiles.' },
+          { term: 'Quantity unit and rates', text: 'Not unit fields: each production profile of the unit sets its quantity unit, rates and ideal times.' },
         ],
       },
       {

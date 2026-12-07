@@ -1,6 +1,8 @@
 import { Dec } from '../actuals/decimal';
 import { generatePeriods } from './period-generator';
+import { CapacityModel } from '../profiles/profile.types';
 import { GenerationInput, LeafRates, PlanLeaf, SliceInput } from './plan.types';
+import { validateSlices } from './slice-assignment';
 
 const H = 3_600_000;
 const T0 = Date.parse('2026-11-01T02:30:00Z');
@@ -59,7 +61,7 @@ function input(overrides: Partial<GenerationInput>): GenerationInput {
     leaves,
     ratesAt: () => rates(100),
     manualTargets: [],
-    concurrentProductsEnabled: false,
+    capacityModels: new Map(),
     window: { start: leaves[0].start, end: leaves[leaves.length - 1].end },
     ...overrides,
   };
@@ -230,22 +232,56 @@ describe('generatePeriods: campaigns and concurrent products (D14)', () => {
     ).toThrow(expect.objectContaining({ code: 'CAMPAIGN_OVERLAP' }));
   });
 
-  it('concurrent streams need the CONCURRENT_PRODUCTS flag and one stream kind', () => {
-    const slices = [slice({ stream: 'independent', target: '1' })];
-    expect(() =>
-      generatePeriods(input({ slices, headerTarget: null })),
-    ).toThrow(
+  it('independent HD5502 + HD5218 slices are refused on a single-stream unit and accepted on an independent-streams unit (D-P6-5)', () => {
+    const hd = (productId: string, stream: SliceInput['stream']) =>
+      slice({ key: productId, productId, stream });
+    const models = (model: CapacityModel) =>
+      new Map<string, CapacityModel>([
+        ['p-hd5502', model],
+        ['p-hd5218', model],
+      ]);
+    const independent = [
+      hd('p-hd5502', 'independent'),
+      hd('p-hd5218', 'independent'),
+    ];
+    expect(() => validateSlices(independent, models('single_stream'))).toThrow(
+      expect.objectContaining({
+        code: 'CONCURRENT_PRODUCTS_DISABLED',
+        message:
+          "the unit's approved profile for p-hd5502 is single_stream; concurrent products need independent_streams / shared_capacity",
+      }),
+    );
+    expect(validateSlices(independent, models('independent_streams'))).toBe(
+      'independent',
+    );
+    const shared = [hd('p-hd5502', 'shared'), hd('p-hd5218', 'shared')];
+    expect(() => validateSlices(shared, models('independent_streams'))).toThrow(
       expect.objectContaining({ code: 'CONCURRENT_PRODUCTS_DISABLED' }),
     );
+    expect(validateSlices(shared, models('shared_capacity'))).toBe('shared');
+  });
+
+  it('a concurrent slice whose product has no approved profile is refused; sequential slices need no profile model', () => {
+    const noProfile = () =>
+      validateSlices(
+        [slice({ stream: 'independent' })],
+        new Map<string, CapacityModel>(),
+      );
+    expect(noProfile).toThrow(
+      expect.objectContaining({ code: 'CONCURRENT_PRODUCTS_DISABLED' }),
+    );
+    expect(noProfile).toThrow("the unit's approved profile for p1 is none");
+    expect(validateSlices([slice()], new Map())).toBe('sequential');
+  });
+
+  it('concurrent streams use one stream kind per version', () => {
     const mixed = [
       slice({ key: 'a' }),
       slice({ key: 'b', productId: 'p2', stream: 'shared' }),
     ];
-    expect(() =>
-      generatePeriods(
-        input({ slices: mixed, concurrentProductsEnabled: true }),
-      ),
-    ).toThrow(expect.objectContaining({ code: 'MIXED_STREAMS' }));
+    expect(() => generatePeriods(input({ slices: mixed }))).toThrow(
+      expect.objectContaining({ code: 'MIXED_STREAMS' }),
+    );
   });
 
   it('independent streams each use the full scheduled time at their own rate', () => {
@@ -259,7 +295,10 @@ describe('generatePeriods: campaigns and concurrent products (D14)', () => {
         basis: 'time',
         headerTarget: null,
         leaves: [leaf(0)],
-        concurrentProductsEnabled: true,
+        capacityModels: new Map<string, CapacityModel>([
+          ['p1', 'independent_streams'],
+          ['p2', 'independent_streams'],
+        ]),
       }),
     );
     expect(result.periods.map((p) => [p.sliceKey, p.target])).toEqual([

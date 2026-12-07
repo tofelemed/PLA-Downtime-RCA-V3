@@ -204,8 +204,8 @@ async function toleranceRules(
 
 /**
  * Runs that recorded no tolerance policy (pre-2.5) get the one in force for their unit at period start,
- * looked up for the whole page in one statement (DB-08: was one `resolveEngine` per run). Only a lookup
- * without any version in force — a tenant never seeded — goes through `resolveEngine`, which seeds.
+ * looked up for the whole page in one statement (DB-08: was one `resolveEngine` per run). A lookup without any
+ * approved version in force goes through `resolveEngine`, which answers 422 POLICY_NOT_APPROVED (owner N4).
  */
 async function addPoliciesInForce(
   rules: Map<string, ToleranceRule>,

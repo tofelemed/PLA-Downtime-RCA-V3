@@ -20,6 +20,10 @@ describe('actor wording (owner finding 1)', () => {
     expect(systemActorText('state-engine')).toBe('System (unit state)');
   });
 
+  it('a plant rule approved by a migration reads "System (migration)" (owner N2)', () => {
+    expect(systemActorText('migration')).toBe('System (migration)');
+  });
+
   it('server-resolved pairs: name, else "Former user" for a user id, else System', () => {
     expect(resolvedActorText(UUID, 'Reza Karimi')).toBe('Reza Karimi');
     expect(resolvedActorText(UUID, null)).toBe('Former user');

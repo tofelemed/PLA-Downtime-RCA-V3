@@ -1,9 +1,14 @@
+import { rejectedFields } from '../../../../test/support/dto-validation';
 import { createValidationPipe } from '../../../common/validation/validation-pipe.factory';
 import {
   AssetV2CreateDto,
   AssetV2ListQueryDto,
 } from '../../assets/asset-v2.dto';
-import { ProductV2ListQueryDto } from '../../products/product-v2.dto';
+import {
+  ProductV2ChangeDto,
+  ProductV2CreateDto,
+  ProductV2ListQueryDto,
+} from '../../products/product-v2.dto';
 import {
   RcaTemplateV2CreateDto,
   VerificationChecklistV2CreateDto,
@@ -37,23 +42,15 @@ async function rejects(
 }
 
 describe('v2 master-data DTOs', () => {
-  it('trims codes and names and accepts legacy decimals as strings', async () => {
+  it('trims codes and names and refuses undeclared fields', async () => {
     const unit = await parse(UnitV2CreateDto, {
       code: '  EXT-1 ',
       name: ' Extruder ',
-      capacity: '12.5',
     });
-    expect(unit).toMatchObject({
-      code: 'EXT-1',
-      name: 'Extruder',
-      capacity: '12.5',
-    });
+    expect(unit).toMatchObject({ code: 'EXT-1', name: 'Extruder' });
     expect(await rejects(UnitV2CreateDto, { code: '   ', name: 'x' })).toBe(
       true,
     );
-    expect(
-      await rejects(UnitV2CreateDto, { code: 'A', name: 'x', capacity: -1 }),
-    ).toBe(true);
     expect(
       await rejects(UnitV2CreateDto, {
         code: 'A',
@@ -61,12 +58,36 @@ describe('v2 master-data DTOs', () => {
         tenantId: UNIT_ID,
       }),
     ).toBe(true);
+    expect(await parse(UnitV2ChangeDto, { description: null })).toMatchObject({
+      description: null,
+    });
+  });
+
+  // review focus 5
+  it('a unit body with capacity, and a product body with uom, is 400 naming the field (values valid today, so RED fails)', async () => {
     expect(
-      await parse(UnitV2ChangeDto, {
-        capacity: null,
+      await rejectedFields(UnitV2CreateDto, {
+        code: 'Extruder1',
+        name: 'HDPE Extruder 1',
+        capacity: '28',
+      }),
+    ).toEqual(['capacity']);
+    expect(
+      await rejectedFields(ProductV2CreateDto, {
+        code: 'HD5502',
+        name: 'HD5502',
+        uom: 't',
+      }),
+    ).toEqual(['uom']);
+    expect(
+      await rejectedFields(UnitV2ChangeDto, {
+        unitOfMeasure: 't',
         idealCycleTimeSeconds: '60.25',
       }),
-    ).toMatchObject({ capacity: null });
+    ).toEqual(['idealCycleTimeSeconds', 'unitOfMeasure']);
+    expect(
+      await rejectedFields(ProductV2ChangeDto, { legacyStandardCost: '410' }),
+    ).toEqual(['legacyStandardCost']);
   });
 
   it('allowlists list sorts and statuses and turns repeated unit ids into an array', async () => {

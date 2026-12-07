@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Dec } from '../../src/domain/actuals/decimal';
 import { generatePeriods } from '../../src/domain/plans/period-generator';
+import { CapacityModel } from '../../src/domain/profiles/profile.types';
 import {
   GenerationInput,
   LeafRates,
@@ -67,7 +68,10 @@ function base(overrides: Partial<GenerationInput>): GenerationInput {
     leaves,
     ratesAt: () => rates('1', 't', null),
     manualTargets: [],
-    concurrentProductsEnabled: true,
+    capacityModels: new Map<string, CapacityModel>([
+      ['product-pe', 'shared_capacity'],
+      ['product-pp', 'shared_capacity'],
+    ]),
     window: { start: leaves[0].start, end: leaves[leaves.length - 1].end },
     ...overrides,
   };
@@ -95,7 +99,6 @@ describe('T28 plan-ledger input (plan 2.3)', () => {
     const result = generatePeriods(
       base({
         leaves,
-        concurrentProductsEnabled: false,
         slices: [{ ...shared('s', 'p'), stream: 'sequential' }],
         ratesAt: () => rates(String(inputs?.planningRatePerHour), 't', null),
       }),

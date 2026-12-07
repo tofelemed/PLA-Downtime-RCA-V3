@@ -10,6 +10,7 @@ import { Client } from 'pg';
 import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import * as dotenv from 'dotenv';
+import { ensureDemoPlantRules } from './demo-personas/demo-plant-rules';
 
 dotenv.config();
 
@@ -54,6 +55,9 @@ async function main() {
       week_start: 'saturday',
       weekend_days: [4, 5],
     });
+    // reads never seed a plant rule (owner N4): the demo plant gets approved demo versions
+    const rules = await ensureDemoPlantRules(client, tenantId);
+    if (rules.length > 0) console.log(`  approved demo plant rules: ${rules.join(', ')}`);
 
     for (const user of DEMO_USERS) {
       const passwordHash = await bcrypt.hash(user.password, parseInt(process.env.BCRYPT_ROUNDS || '10', 10));

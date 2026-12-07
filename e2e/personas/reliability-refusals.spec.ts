@@ -5,8 +5,8 @@ import { apiLogin, call, command, day, DEMO_PLANT, newSuffix, openCase, PREFIX, 
 /**
  * RELIABILITY ENGINEER persona — journey 6 (refusals) plus the validation and persistence checks the
  * brief asks for. A reliability engineer (legacy Engineer + `reliability_engineer`) may open RCA cases
- * but is neither `manager_approver` nor `master_data_admin`: approving plans / periods, switching
- * feature flags and authoring codes are refused with 403 FORBIDDEN_ROLE; where a screen exists (Codes &
+ * but is neither `manager_approver` nor `master_data_admin`: approving plans / periods and authoring
+ * codes are refused with 403 FORBIDDEN_ROLE; where a screen exists (Codes &
  * Rules) the write control is not offered at all. Users: Sebastian (refusals), Leila (validation + persistence).
  */
 const suffix = newSuffix();
@@ -33,7 +33,7 @@ test.describe('Reliability engineer — refusals, validation, persistence', () =
     expect(codes.body.items.map((item) => item.code)).not.toContain(`${PREFIX}CODE-${suffix}`);
   });
 
-  test('R2 (sebastian): approving a plan or a period, editing a code and switching a feature flag answer 403 FORBIDDEN_ROLE', async () => {
+  test('R2 (sebastian): approving a plan or a period and editing a code answer 403 FORBIDDEN_ROLE', async () => {
     const plans = await call<{ items: Array<{ id: string }> }>(sebastian.token, 'GET', '/v2/production-plans?limit=1');
     expect(plans.status).toBe(200);
     expect(plans.body.items.length, 'Demo Plant has at least one plan to try approving').toBeGreaterThan(0);
@@ -51,13 +51,6 @@ test.describe('Reliability engineer — refusals, validation, persistence', () =
     const code = await command<{ code: string }>(sebastian.token, '/v2/reason-codes', { code: `${PREFIX}API-${suffix}`, name: 'refused' });
     expect(code.status).toBe(403);
     expect(code.body.code).toBe('FORBIDDEN_ROLE');
-
-    // the flag is already on; a refused PUT of the same value can never switch anything off
-    const flag = await call<{ code: string }>(sebastian.token, 'PUT', '/v2/feature-flags/v2.rca', { enabled: true });
-    expect(flag.status).toBe(403);
-    expect(flag.body.code).toBe('FORBIDDEN_ROLE');
-    const flags = await call<{ items: Array<{ key: string; enabled: boolean }> }>(sebastian.token, 'GET', '/v2/feature-flags');
-    expect(flags.body.items.find((item) => item.key === 'v2.rca')?.enabled).toBe(true);
   });
 
   test('R3 (sebastian): the Engineer menu offers standby equipment but no administrative screens', async ({ page }) => {

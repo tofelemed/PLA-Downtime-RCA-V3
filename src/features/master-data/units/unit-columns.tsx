@@ -43,13 +43,12 @@ function descriptionCell(unit: MasterUnitView) {
   );
 }
 
-/** Wide: Code · Name · Unit of measure · Description · Status (with all) · Site (several sites), ruling 6. */
+/** Wide: Code · Name · Description · Status (with all) · Site (several sites), ruling 6. */
 function wideColumns(options: UnitColumnOptions): DataTableColumn<MasterUnitView>[] {
   const columns: DataTableColumn<MasterUnitView>[] = [
     { id: 'code', header: 'Code', cell: code, nowrap: true },
     // whole names: the description column takes the remaining width, so the other columns keep their text on one line
     { id: 'name', header: 'Name', cell: (unit) => nameLink(unit, options), nowrap: true },
-    { id: 'uom', header: 'Unit of measure', cell: (unit) => unit.unitOfMeasure ?? <span className="text-muted-foreground">Not set</span>, nowrap: true },
     { id: 'description', header: 'Description', cell: descriptionCell, width: '100%' },
   ];
   if (options.showStatus) columns.push({ id: 'status', header: 'Status', nowrap: true, cell: (unit) => <RecordStatusBadge retired={unit.retiredAt !== null} /> });
@@ -58,11 +57,11 @@ function wideColumns(options: UnitColumnOptions): DataTableColumn<MasterUnitView
   return columns;
 }
 
-/** Below 640 px one stacked row per unit: name (+ status), code · unit of measure, the description, the site (ruling 7). */
+/** Below 640 px one stacked row per unit: name (+ status), code, the description, the site (ruling 7). */
 function stackedColumns(options: UnitColumnOptions): DataTableColumn<MasterUnitView>[] {
   const lines = (unit: MasterUnitView) => [
     { parts: [nameLink(unit, options)], tone: 'strong' as const, badge: options.showStatus ? <RecordStatusBadge retired={unit.retiredAt !== null} /> : undefined },
-    { parts: unit.unitOfMeasure ? [code(unit), unit.unitOfMeasure] : [code(unit)], tone: 'muted' as const, keepWhole: true },
+    { parts: [code(unit)], tone: 'muted' as const, keepWhole: true },
     { parts: unit.description ? [<span key="description" className="line-clamp-2" title={unit.description}>{unit.description}</span>] : [] },
     { parts: options.sites ? [`Site: ${siteTextOf(unit, options.sites)}`] : [], tone: 'muted' as const },
   ];

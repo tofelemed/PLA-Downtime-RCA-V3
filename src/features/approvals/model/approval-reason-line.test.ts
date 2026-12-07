@@ -25,6 +25,6 @@ describe('reasonLineOf (page 42 ruling 7)', () => {
 
   it('every other workflow shows no summary (its facts are in What changes)', () => {
     const own = new Set(['stop-merge', 'change-proposal', 'period-review', 'rule']);
-    for (const [kind] of APPROVAL_KINDS.filter(([value]) => !own.has(value))) expect(line(kind, 'To unit 18d6b8a2 · yield 0.98000000')).toBeNull();
+    for (const [kind] of APPROVAL_KINDS.filter(([value]) => !own.has(value))) expect(line(kind, 'To unit 18d6b8a2')).toBeNull();
   });
 });

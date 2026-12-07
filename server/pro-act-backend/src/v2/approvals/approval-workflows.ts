@@ -34,6 +34,7 @@ import { STOP_DECISION_ROLES } from '../stop-events/stop-event-roles';
 import { POSTING_PROPOSER_REASON } from '../../reconciliation/posting-independence';
 import { ApprovalDefinition } from './approval-catalog';
 import { CLOSURE_REQUESTED, latestClosureStep } from './rca-closure-history';
+import { POLICY_APPROVALS } from './policy-approval-workflows';
 
 const PERIOD_JOIN = {
   entity: ProductionPeriod,
@@ -145,6 +146,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     resource: 'loss-accounting/versions',
     actions: ['approve', 'reject'],
   },
+  ...POLICY_APPROVALS,
   {
     kind: 'source-status',
     label: 'Source status rules',

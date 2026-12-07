@@ -27,32 +27,6 @@ export class Unit {
   @Column({ type: 'text', nullable: true })
   description?: string;
 
-  @Column({
-    name: 'capacity',
-    type: 'decimal',
-    precision: 15,
-    scale: 4,
-    nullable: true,
-  })
-  capacity?: number;
-
-  @Column({
-    name: 'unit_of_measure',
-    type: 'varchar',
-    length: 50,
-    nullable: true,
-  })
-  unitOfMeasure?: string;
-
-  @Column({
-    name: 'ideal_cycle_time',
-    type: 'decimal',
-    precision: 10,
-    scale: 2,
-    nullable: true,
-  })
-  idealCycleTime?: number;
-
   @Column({ name: 'tenant_id', type: 'uuid' })
   tenantId: string;
 

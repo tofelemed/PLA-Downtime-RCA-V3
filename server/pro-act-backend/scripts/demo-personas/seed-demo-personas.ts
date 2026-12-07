@@ -18,10 +18,9 @@ import {
   DemoWorld,
   ensureDemoWorld,
   ensureHdpeWorld,
-  flagValues,
   WorldSummary,
 } from './demo-world';
-import { DEMO_PERSONAS, FLAG_PROBE_KEY, Persona } from './persona-catalog';
+import { DEMO_PERSONAS, Persona } from './persona-catalog';
 import { hdpePersonas } from './hdpe-personas';
 import { seedPersonaUsers } from './seed-users';
 import { formatVerifyTable, verifyPersonas } from './verify-personas';
@@ -60,7 +59,6 @@ function logWorld(summary: WorldSummary, world: DemoWorld): void {
 }
 
 async function verify(
-  client: Client,
   world: DemoWorld,
   personas: readonly Persona[],
 ): Promise<boolean> {
@@ -68,7 +66,6 @@ async function verify(
     apiUrl: apiUrl(),
     world,
     personas,
-    flagValues: await flagValues(client, world, FLAG_PROBE_KEY),
   });
   process.stdout.write(`${formatVerifyTable(rows)}\n`);
   const failed = rows.filter((row) => !row.ok);
@@ -98,10 +95,7 @@ async function main(): Promise<void> {
       `users: ${users.usersCreated} created, ${users.usersUpdated} kept (password/role/plant reset); ` +
         `scopes: ${users.scopesCreated} created, ${users.scopesKept} kept, ${users.scopesRemoved} removed`,
     );
-    if (
-      args.flags.verify === true &&
-      !(await verify(client, world, personas))
-    ) {
+    if (args.flags.verify === true && !(await verify(world, personas))) {
       process.exitCode = 1;
     }
   } finally {

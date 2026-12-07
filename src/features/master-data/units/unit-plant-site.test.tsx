@@ -27,8 +27,8 @@ const SITES = [
   { id: 's-north', name: 'North yard', timezone: 'Asia/Tehran', operationalDayStart: '07:00', isDefault: false, unitCount: 0 },
 ];
 const UNIT = {
-  id: 'u1', code: 'EXT-1', name: 'Extruder 1', siteId: null, siteName: 'Main site', description: null, unitOfMeasure: 't', capacity: null,
-  idealCycleTimeSeconds: null, retiredAt: null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
+  id: 'u1', code: 'EXT-1', name: 'Extruder 1', siteId: null, siteName: 'Main site', description: null,
+  retiredAt: null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
 };
 
 describe('plant and site on master-data forms (Setup UX Phase 1)', () => {

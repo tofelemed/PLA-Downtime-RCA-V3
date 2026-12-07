@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
 import { mapLegacyRole } from '../../../src/auth/roles/role-model';
+import { approvedPlantRules } from './plant-rules';
 import { signToken } from './test-app';
 
 /** Two organizations: Org 1 with plants A and B, Org 2 with plant C; one unit in A. */
@@ -14,8 +15,10 @@ export interface AdminWorld {
   unitA: string;
 }
 
+/** `plantRules: false` leaves the plants without approved plant rules (Task 6.3a). */
 export async function seedAdminWorld(
   dataSource: DataSource,
+  options: { plantRules?: boolean } = {},
 ): Promise<AdminWorld> {
   const suffix = randomUUID().slice(0, 8);
   const world: AdminWorld = {
@@ -50,6 +53,14 @@ export async function seedAdminWorld(
     `INSERT INTO units (id, code, name, tenant_id, organization_id) VALUES ($1, $2, 'Line A1', $3, $4)`,
     [world.unitA, `U-${suffix}`, world.plantA, world.org1],
   );
+  if (options.plantRules !== false) {
+    for (const tenantId of [world.plantA, world.plantB, world.plantC]) {
+      await approvedPlantRules(dataSource.manager, {
+        tenantId,
+        approvedBy: null,
+      });
+    }
+  }
   return world;
 }
 

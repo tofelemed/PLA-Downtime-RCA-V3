@@ -2,13 +2,15 @@ import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import * as request from 'supertest';
 import { TenantModule } from '../../src/tenant/tenant.module';
+import { V2Module } from '../../src/v2/v2.module';
 import { IntegrationHarness } from './harness';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
 
 /**
- * UI/UX audit §10 Option A: `PUT /tenants/:id/display-settings` follows the tenant-setting rule
+ * UI/UX audit §10 Option A: `PATCH /v2/tenants/:id/display-settings` follows the tenant-setting rule
  * (SuperAdmin, or a TenantAdmin / manager approver acting in the tenant); the tenant read returns it.
+ * The v1 display-settings route and v1 plant creation are gone (Task 6.7b).
  */
 describe('tenant display settings', () => {
   const harness = new IntegrationHarness();
@@ -17,9 +19,9 @@ describe('tenant display settings', () => {
   const tokens = { adminA: '', adminB: '', engineerA: '', viewerA: '' };
 
   const http = () => request(app.getHttpServer());
-  const put = (token: string, tenantId: string, body: object) =>
+  const patch = (token: string, tenantId: string, body: object) =>
     http()
-      .put(`/api/tenants/${tenantId}/display-settings`)
+      .patch(`/api/v2/tenants/${tenantId}/display-settings`)
       .set(bearer(token))
       .send(body);
   const token = (tenantId: string, role: string) =>
@@ -28,7 +30,9 @@ describe('tenant display settings', () => {
   beforeAll(async () => {
     await harness.start();
     world = await seedEventWorld(harness.dataSource);
-    app = await createIntegrationApp(harness, { modules: [TenantModule] });
+    app = await createIntegrationApp(harness, {
+      modules: [TenantModule, V2Module],
+    });
     tokens.adminA = token(world.tenantA, 'TenantAdmin');
     tokens.adminB = token(world.tenantB, 'TenantAdmin');
     tokens.engineerA = token(world.tenantA, 'Engineer');
@@ -49,7 +53,7 @@ describe('tenant display settings', () => {
       calendarSystem: 'gregorian',
       digits: 'latin',
     });
-    const saved = await put(tokens.adminA, world.tenantA, {
+    const saved = await patch(tokens.adminA, world.tenantA, {
       calendarSystem: 'persian',
     }).expect(200);
     expect(saved.body).toMatchObject({
@@ -64,27 +68,46 @@ describe('tenant display settings', () => {
     expect(after.body).toMatchObject({ calendarSystem: 'persian' });
   });
 
-  it('refuses unknown values and undeclared fields with 400', async () => {
-    await put(tokens.adminA, world.tenantA, {
+  it('v1 display settings and v1 plant creation are gone; v2 does both', async () => {
+    const superAdmin = token(world.tenantA, 'SuperAdmin');
+    await http()
+      .put(`/api/tenants/${world.tenantA}/display-settings`)
+      .set(bearer(tokens.adminA))
+      .send({ digits: 'latin' })
+      .expect(404);
+    await http()
+      .post('/api/tenants')
+      .set(bearer(superAdmin))
+      .send({ code: 'HDPE-3', name: 'HDPE 3' })
+      .expect(404);
+    await patch(tokens.adminA, world.tenantA, { digits: 'latin' }).expect(200);
+  });
+
+  it('refuses unknown values and undeclared fields with 422', async () => {
+    await patch(tokens.adminA, world.tenantA, {
       calendarSystem: 'jalali',
-    }).expect(400);
-    await put(tokens.adminA, world.tenantA, { name: 'renamed' }).expect(400);
+    }).expect(422);
+    await patch(tokens.adminA, world.tenantA, { name: 'renamed' }).expect(422);
   });
 
   it('refuses other roles and other tenants', async () => {
-    const engineer = await put(tokens.engineerA, world.tenantA, {
+    const engineer = await patch(tokens.engineerA, world.tenantA, {
       digits: 'persian',
     }).expect(403);
     expect(engineer.body).toMatchObject({ code: 'FORBIDDEN_ROLE' });
-    await put(tokens.viewerA, world.tenantA, { digits: 'persian' }).expect(403);
-    const foreign = await put(tokens.adminB, world.tenantA, {
+    await patch(tokens.viewerA, world.tenantA, { digits: 'persian' }).expect(
+      403,
+    );
+    const foreign = await patch(tokens.adminB, world.tenantA, {
       digits: 'persian',
     }).expect(404);
     expect(foreign.body).toMatchObject({ code: 'NOT_FOUND' });
   });
 
   it('audits the change with old and new values under the edited plant (21 Oct 2026)', async () => {
-    await put(tokens.adminA, world.tenantA, { digits: 'persian' }).expect(200);
+    await patch(tokens.adminA, world.tenantA, { digits: 'persian' }).expect(
+      200,
+    );
     const [row] = await harness.dataSource.query<
       Array<{ tenant_id: string; entity_type: string; details: string }>
     >(
@@ -129,19 +152,19 @@ describe('tenant display settings', () => {
        RETURNING id`,
       [world.tenantB, randomUUID()],
     );
-    const refused = await put(tokens.adminB, world.tenantB, {
+    const refused = await patch(tokens.adminB, world.tenantB, {
       calendarSystem: 'persian',
     }).expect(409);
     expect(refused.body).toMatchObject({
       code: 'MONTH_CLOSE_OPEN',
       details: { months: ['2026-11'] },
     });
-    await put(tokens.adminB, world.tenantB, { digits: 'persian' }).expect(200);
+    await patch(tokens.adminB, world.tenantB, { digits: 'persian' }).expect(200);
     await harness.dataSource.query(
       `UPDATE month_closes SET state = 'locked', locked_at = now() WHERE id = $1`,
       [close.id],
     );
-    const saved = await put(tokens.adminB, world.tenantB, {
+    const saved = await patch(tokens.adminB, world.tenantB, {
       calendarSystem: 'persian',
     }).expect(200);
     expect(saved.body).toMatchObject({ calendarSystem: 'persian' });

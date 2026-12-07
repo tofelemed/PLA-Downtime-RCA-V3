@@ -170,7 +170,7 @@ function isStatedAxis(stored: StoredAxes, axis: CodeDrivenAxis): boolean {
   if (stored.userOverrides?.[axis] !== undefined) return true;
   const source = stored.classificationBasis?.[axis]?.source;
   if (source !== undefined && STATED_BASIS.has(source)) return true;
-  // an impact code the source or a person gave without a basis entry is stated too
+  // a cost code the source or a person gave without a basis entry is stated too
   return axis === 'impactCodeId' && source === undefined
     ? Boolean(stored.impactCodeId)
     : false;
@@ -181,7 +181,7 @@ function isStatedAxis(stored: StoredAxes, axis: CodeDrivenAxis): boolean {
  * schedule class and OEE component (`retyped`). Axes a user override or the reason code states keep
  * their stored value and basis. Every other axis (rule-filled before, or the event-type default) is open:
  * the active `coding_default` rules fill it again with their `declarative_rule` basis, and an axis no rule
- * fills takes the event-type default (no impact code) with no basis entry.
+ * fills takes the event-type default (no cost code) with no basis entry.
  */
 export function retypedAxes(
   rules: readonly ActiveCodingRule[],

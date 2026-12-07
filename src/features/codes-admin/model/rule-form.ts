@@ -48,7 +48,7 @@ export const emptyCondition = (): ConditionRow => ({ key: rowKey('c'), field: ''
 export const emptyAction = (type: ActionRow['type'] = 'set'): ActionRow => ({ key: rowKey('a'), type, field: '', value: '' });
 
 export function emptyDraft(kind: RuleKind = 'coding_default'): RuleDraft {
-  return { kind, name: '', description: '', priority: '100', all: [emptyCondition()], any: [], actions: [emptyAction(kind === 'coding_default' || kind === 'status_derivation' ? 'set' : 'flag')], nested: false };
+  return { kind, name: '', description: '', priority: '100', all: [emptyCondition()], any: [], actions: [emptyAction(kind === 'coding_default' ? 'set' : 'flag')], nested: false };
 }
 
 function typedValue(schema: RulesSchemaView, field: string, text: string): RuleScalar {

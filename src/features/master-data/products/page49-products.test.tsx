@@ -11,10 +11,10 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 const { ProductsPage } = await import('./products-page');
 
 const PRODUCTS = [
-  { id: 'p1', code: 'HD5502', name: 'HDPE grade A', uom: 't', availability: 'plant', isActive: true, description: null },
-  { id: 'p2', code: 'HD6070', name: 'HDPE grade B', uom: 't', availability: 'plant', isActive: true, description: null },
-  { id: 'ple1', code: 'PLE1', name: 'Pipe grade', uom: 't', availability: 'organization', isActive: true, description: null },
-  { id: 'p4', code: 'OFF', name: 'Off-grade', uom: null, availability: 'plant', isActive: true, description: null },
+  { id: 'p1', code: 'HD5502', name: 'HDPE grade A', availability: 'plant', isActive: true, description: null },
+  { id: 'p2', code: 'HD6070', name: 'HDPE grade B', availability: 'plant', isActive: true, description: null },
+  { id: 'ple1', code: 'PLE1', name: 'Pipe grade', availability: 'organization', isActive: true, description: null },
+  { id: 'p4', code: 'OFF', name: 'Off-grade', availability: 'plant', isActive: true, description: null },
 ];
 
 const state = vi.hoisted(() => ({ fail: false }));
@@ -84,14 +84,14 @@ describe('page 49 · Products list', () => {
     expect(within(screen.getByRole('dialog')).getByText(/Production profiles and plans use the plant's own products\./)).toBeInTheDocument();
   });
 
-  it('cells: the code as an identifier, availability as neutral badges, "Not set" for a missing unit', async () => {
+  it('cells: the code as an identifier, availability as neutral badges, no unit of measure column (6.4c)', async () => {
     show();
     const code = await screen.findByText('HD5502');
     expect(code).toHaveClass('font-mono');
     const table = screen.getByRole('table', { name: 'Products' });
     expect(within(table).getAllByText('This plant only')[0]).toHaveAttribute('data-tone', 'neutral');
     expect(within(table).getByText('All plants of the organization')).toHaveAttribute('data-tone', 'neutral');
-    expect(within(within(table).getByText('Off-grade').closest('tr') as HTMLElement).getByText('Not set')).toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'Unit of measure' })).toBeNull();
     expect(within(table).queryByText('—')).toBeNull();
   });
 
@@ -102,12 +102,9 @@ describe('page 49 · Products list', () => {
     expect(headers()).toHaveLength(1);
     const first = screen.getAllByTestId('product-stacked')[0];
     expect(within(first).getByRole('link', { name: 'HD5502 — HDPE grade A' })).toBeInTheDocument();
-    // UI review 49.3: the phone line names the fact; the wide table keeps "t" and "Not set" under its heading
-    expect(within(first).getByText('Measured in t')).toBeInTheDocument();
+    // 6.4c: the quantity unit lives on each profile, so the phone line carries no unit of measure
     expect(within(first).getByText('This plant only')).toHaveAttribute('data-tone', 'neutral');
-    const offGrade = screen.getAllByTestId('product-stacked').find((row) => row.textContent?.includes('Off-grade')) as HTMLElement;
-    expect(within(offGrade).getByText('Unit of measure not set')).toBeInTheDocument();
-    expect(screen.queryByText('Unit not set')).toBeNull();
+    expect(screen.queryByText(/Measured in|Unit of measure not set/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Products scope: Active · Code (A–Z)' })).toBeInTheDocument();
   });
 

@@ -5,6 +5,7 @@ import {
   CLOSURE_RETURNED,
   latestClosureStep,
 } from './rca-closure-history';
+import { policyOutcomes } from './policy-approval-workflows';
 
 /**
  * The decision words of a record that is no longer pending (page 42 Ask 42.1, owner D22). The approval page reads
@@ -172,6 +173,7 @@ const WORKFLOW_OUTCOMES: Readonly<Record<string, ApprovalOutcomeSql>> = {
   'valuation-policy': POLICY,
   'source-authority': POLICY,
   'loss-accounting': POLICY,
+  ...policyOutcomes(POLICY),
   // page 57 Ask 57.1 (a): a retired draft keeps its reason (UI review 42.5)
   'source-status': {
     ...VERSION,

@@ -26,7 +26,6 @@ const COLUMNS: HelpSection = {
       text: 'A level recorded within 24 h before the stop, minus the lowest level, replaces it; else this configured value; “Not set” means the highest − lowest level applies. No buffer means immediate starvation.',
     },
     { term: 'Downstream draw / h', text: 'What the downstream unit takes from the buffer per hour.' },
-    { term: 'Yield', text: 'The route’s conversion yield, recorded on the map; no calculation uses it yet.' },
     { term: 'Effective', text: 'From when the version applies, and until when; on the plant clock.' },
     { term: 'State', text: 'Draft, Approved or Retired. A retired route is kept as history.' },
   ],

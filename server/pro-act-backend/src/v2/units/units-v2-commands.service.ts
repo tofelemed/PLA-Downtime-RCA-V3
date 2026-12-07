@@ -55,10 +55,6 @@ export class UnitsV2CommandsService {
           name: input.name,
           siteId: input.siteId ?? null,
           description: input.description ?? undefined,
-          unitOfMeasure: input.unitOfMeasure ?? undefined,
-          capacity: decimalOrNull(input.capacity) ?? undefined,
-          idealCycleTime:
-            decimalOrNull(input.idealCycleTimeSeconds) ?? undefined,
         });
         return this.reads.view(context, id, manager);
       });
@@ -88,9 +84,6 @@ export class UnitsV2CommandsService {
             name: keepUnlessGiven(input.name),
             siteId: input.siteId,
             description: input.description,
-            unitOfMeasure: input.unitOfMeasure,
-            capacity: decimalOrNull(input.capacity),
-            idealCycleTime: decimalOrNull(input.idealCycleTimeSeconds),
           }),
         });
         return this.reads.view(context, unit.id, manager);
@@ -148,12 +141,4 @@ async function activeAssetCount(
     [unitId],
   );
   return rows[0]?.count ?? 0;
-}
-
-/** Decimal strings go to `numeric` columns as numbers (the pg type parser reads them back as numbers). */
-function decimalOrNull(
-  value: string | null | undefined,
-): number | null | undefined {
-  if (value === undefined) return undefined;
-  return value === null ? null : Number(value);
 }

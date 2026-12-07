@@ -1,7 +1,7 @@
 import { flattenPages, useV2InfiniteList } from '@/api/v2/queries/use-v2-list';
 import type { AssetSummary } from '@/api/v2/queries/assets';
 import type { CodeAliasField } from '@/api/v2/types/gateway';
-import type { CodeView } from '@/api/v2/types/flags';
+import type { CodeView } from '@/api/v2/types/codes-admin';
 import type { ProductView } from '@/api/v2/types/plans';
 import type { UnitView } from '@/api/v2/types/units';
 

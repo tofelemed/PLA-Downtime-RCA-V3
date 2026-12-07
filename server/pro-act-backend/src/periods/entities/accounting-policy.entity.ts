@@ -14,6 +14,8 @@ export const POLICY_KINDS = [
   'reconciliation_sla',
   /** Declared mode: loss accounting basis, grain and tolerance (plant-wide) */
   'loss_accounting',
+  /** Decision 26: work and downtime reminder timings (plant-wide) */
+  'work_reminders',
 ] as const;
 export type PolicyKind = (typeof POLICY_KINDS)[number];
 

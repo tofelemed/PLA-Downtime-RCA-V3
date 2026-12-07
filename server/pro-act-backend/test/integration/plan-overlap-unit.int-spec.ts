@@ -1,4 +1,3 @@
-import { resetAppConfigForTests } from '../../src/config/app-config';
 import {
   ApiError,
   DAY2,
@@ -18,21 +17,15 @@ const DAY4 = '2027-03-04T02:30:00Z';
  * `EX_plan_product_slices_sequential_unit_no_overlap` constraint refuses it in the database too). Concurrent
  * streams of different products still overlap (per-product rule kept). A new version of the same plan with
  * another campaign split approves: the previous approved version is superseded first.
- * Concurrent streams are enabled by the CONCURRENT_PRODUCTS flag in this branch; after P6 6.6 by the profile
- * capacity model.
+ * Concurrent streams are enabled by the approved profiles' capacity model (P6 6.6: `independent_streams`).
  */
 describe('plan approval: single-stream plans overlap per unit (5.2, P02)', () => {
   const env = new PlanWorld();
-  const flag = process.env.CONCURRENT_PRODUCTS;
   let first: PlanBody;
   let second: PlanBody;
 
   beforeAll(() => env.start());
-  afterAll(async () => {
-    process.env.CONCURRENT_PRODUCTS = flag;
-    resetAppConfigForTests();
-    await env.stop();
-  });
+  afterAll(() => env.stop());
 
   async function generated(
     overrides: Record<string, unknown>,
@@ -81,16 +74,20 @@ describe('plan approval: single-stream plans overlap per unit (5.2, P02)', () =>
   });
 
   it('guard: independent-stream plans of two products on one unit still approve (per-product rule kept)', async () => {
-    process.env.CONCURRENT_PRODUCTS = 'true';
-    resetAppConfigForTests();
-    const stream = (productId: string, name: string) =>
-      generated({
+    const unitId = env.world.unitA2;
+    const stream = async (productId: string, name: string) => {
+      const profileId = await env.profile(unitId, productId, {
+        operatingMode: 'independent',
+        capacityModel: 'independent_streams',
+      });
+      return generated({
         name,
-        unitId: env.world.unitA2,
+        unitId,
         basis: 'time',
         headerTarget: null,
-        slices: [{ productId, stream: 'independent' }],
+        slices: [{ productId, profileId, stream: 'independent' }],
       });
+    };
     const a = await stream(env.products.p1, 'A2 P1 stream');
     const b = await stream(env.products.p2, 'A2 P2 stream');
     await approve(a.id).expect(200);

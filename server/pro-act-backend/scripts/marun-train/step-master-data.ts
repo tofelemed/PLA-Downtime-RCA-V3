@@ -75,7 +75,6 @@ async function ensureProducts(ctx: TrainContext): Promise<void> {
         code: spec.code,
         name: spec.name,
         description: spec.description,
-        uom: 't',
         availability: 'plant',
       },
       `product ${spec.code}`,

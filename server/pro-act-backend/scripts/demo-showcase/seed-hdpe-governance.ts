@@ -61,7 +61,7 @@ async function uncertainty(
       `approve budget ${budget.id}`,
     );
   }
-  await ctx.as('accountants', 1).post(
+  const adopted = await ctx.as('accountants', 1).post<{ policyId: string }>(
     `/v2/uncertainty-budgets/${budget.id}/adopt-as-tolerance`,
     {
       notes:
@@ -69,6 +69,14 @@ async function uncertainty(
     },
     `adopt budget ${budget.id}`,
   );
+  // the adopted tolerance is a draft until a second person approves it (C02)
+  await ctx
+    .as('managers', 0)
+    .post(
+      `/v2/policy-versions/${adopted.policyId}/approve`,
+      {},
+      `approve tolerance ${adopted.policyId}`,
+    );
   ctx.tally.created('HDPE uncertainty and tolerance');
 }
 

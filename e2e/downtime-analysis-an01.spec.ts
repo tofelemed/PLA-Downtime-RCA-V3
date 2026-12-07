@@ -1,17 +1,16 @@
 import { test, expect, type Page, type Response } from '@playwright/test';
 import { authenticate } from './test-utils/api-helpers';
 import { loginViaUI } from './test-utils/auth-helpers';
-import { call, seedDowntimeWorld, type DowntimeWorld } from './test-utils/downtime-world';
+import { seedDowntimeWorld, type DowntimeWorld } from './test-utils/downtime-world';
 
 /**
- * Plan 3.3 exit tests — AN01 and T24 on the Downtime Analysis page (flag `v2.downtimeAnalysis` switched
- * on for the demo tenant through the API; it stays on afterwards so the owner can use the page).
+ * Plan 3.3 exit tests — AN01 and T24 on the Downtime Analysis page (always on since the feature flags were
+ * removed, P6 6.7a).
  * Fixture (seeded through the API, see downtime-world.ts): one operational day with two overlapping
  * asset stops (60 min each, 30 min overlap → 90 min of unit downtime) coded Bearing / Seal under
  * Mechanical, a 30 min Electrical stop and a 15 min stop of unknown schedule class.
  */
 const MANAGER = { email: 'manager@acme.com', password: 'demo123' };
-const FLAG = 'v2.downtimeAnalysis';
 
 interface ReportCall {
   url: URL;
@@ -45,14 +44,7 @@ test.describe('Downtime Analysis — AN01 / T24 (plan 3.3)', () => {
     test.setTimeout(180_000);
     const session = await authenticate(MANAGER.email, MANAGER.password);
     manager = session.accessToken;
-    const flag = await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true });
-    expect(flag.status).toBe(200);
     world = await seedDowntimeWorld(manager, (session.user as { tenantId: string }).tenantId);
-  });
-
-  test.afterAll(async () => {
-    // decision for the owner's demo: the page stays switched on for Demo Plant
-    await call(manager, 'PUT', `/v2/feature-flags/${FLAG}`, { enabled: true });
   });
 
   test('tiles, Pareto with cumulative share, bad actors, reliability labels and drill-through', async ({ page }) => {

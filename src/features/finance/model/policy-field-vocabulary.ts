@@ -13,7 +13,7 @@ export const POLICY_FIELD_VOCABULARY: FieldVocabulary = {
   backdateReason: { label: 'Reason for backdating' },
   restateApproved: { label: 'Restate approved figures in this range' },
   reportingCurrencies: { label: 'Reporting currency' },
-  independentImpactCodeIds: { label: 'Independent impact codes' },
+  independentImpactCodeIds: { label: 'Independent cost codes' },
   notes: { label: 'Notes' },
   demandRule: { label: 'Lost sales', values: DEMAND_RULE_LABELS },
   defaultQualityDisposition: { label: 'Quality losses without a mapped code', values: QUALITY_DISPOSITION_LABELS },

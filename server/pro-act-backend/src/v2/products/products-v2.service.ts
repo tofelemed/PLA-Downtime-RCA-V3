@@ -78,7 +78,7 @@ export class ProductsV2Service {
     return this.view(context, id);
   }
 
-  /** The single-read view of a product (with the legacy cost), as the writes answer it. */
+  /** The single-read view of a product, as the writes answer it. */
   async view(
     context: RequestContext,
     id: string,
@@ -86,7 +86,7 @@ export class ProductsV2Service {
   ): Promise<ProductV2View> {
     const product = await this.find(context, id, manager);
     const enabled = await plantProductIds(manager, requireTenantId(context));
-    return toProductView(product, enabled, true);
+    return toProductView(product, enabled);
   }
 
   /** A product of the plant or of its organisation (404 otherwise). */

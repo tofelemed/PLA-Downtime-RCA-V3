@@ -182,6 +182,30 @@ describe('v2 hierarchy editing: organizations and plants', () => {
       .expect(403);
   });
 
+  it('an organization administrator creates no plant in another organization (403 ORGANIZATION_NOT_ALLOWED, 6.7b c2)', async () => {
+    const plant = {
+      code: `FOREIGN-${randomUUID().slice(0, 8)}`,
+      name: 'Not mine',
+      organizationId: world.org2,
+      timezone: 'Asia/Tehran',
+      weekStart: 'saturday',
+      weekendDays: [4, 5],
+    };
+    const refused = await http()
+      .post('/api/v2/tenants')
+      .set(bearer(orgAdmin.token))
+      .set({ 'Idempotency-Key': randomUUID() })
+      .send(plant)
+      .expect(403);
+    expect(bodyOf(refused).code).toBe('ORGANIZATION_NOT_ALLOWED');
+    const [{ count }] = await harness.dataSource.query<
+      Array<{ count: number }>
+    >(`SELECT count(*)::int AS "count" FROM tenants WHERE code = $1`, [
+      plant.code,
+    ]);
+    expect(count).toBe(0);
+  });
+
   it('edits a plant of the organization: name, description, time zone while unused; every site and draft calendar follows', async () => {
     const plantB = await getPlant(world.plantB, orgAdmin.token);
     expect(plantB).toMatchObject({

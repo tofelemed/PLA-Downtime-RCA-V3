@@ -46,7 +46,6 @@ const decimal = (name: string, precision = 24, scale = 8) => ({
 @Index('IDX_plant_flow_routes_tenant_from', ['tenantId', 'fromUnitId'])
 @Check('CHK_plant_flow_routes_units', '"from_unit_id" <> "to_unit_id"')
 @Check('CHK_plant_flow_routes_role', `"route_role" IN ('feed', 'alternate')`)
-@Check('CHK_plant_flow_routes_yield', '"yield_factor" > 0')
 @Check(
   'CHK_plant_flow_routes_buffer',
   `(("usable_inventory" IS NULL AND "max_operating_level" IS NULL) OR ("inventory_uom" IS NOT NULL AND "draw_rate_per_hour" IS NOT NULL)) ` +
@@ -88,14 +87,6 @@ export class PlantFlowRoute extends TenantScopedEntity {
 
   @Column({ name: 'route_role', type: 'varchar', length: 16, default: 'feed' })
   routeRole: FlowRouteRole;
-
-  /** downstream output per unit of feed (recorded on the map; propagation uses the draw rate) */
-  @Column({
-    ...decimal('yield_factor', 12, 8),
-    nullable: false,
-    default: 1,
-  })
-  yieldFactor: string;
 
   @Column({ name: 'buffer_name', type: 'varchar', length: 255, nullable: true })
   bufferName: string | null;

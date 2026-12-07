@@ -1,4 +1,3 @@
-import { toDecimalString } from '../v2/common/decimal-string.transformer';
 import { CodeLibraryKind } from './code-library-kind';
 import { CodeRow } from './code-library.descriptors';
 import { isEffective } from './code-matching';
@@ -23,14 +22,11 @@ export interface CodeV2View {
   /** effective now and not deactivated */
   active: boolean;
   category?: string | null;
-  groupKind?: string;
-  reportOrder?: number;
   defaults?: {
     oeeComponent: string | null;
     scheduleClass: string | null;
     impactCodeId: string | null;
   };
-  costPerHour?: string | null;
 }
 
 export function toCodeView(
@@ -75,16 +71,8 @@ function libraryFields(
         },
       };
     case 'impact':
-      return {
-        category: row.category ?? null,
-        costPerHour: toDecimalString(row.costPerHour ?? null),
-      };
     case 'oee':
       return { category: row.category ?? null };
-    case 'failure':
-      return { groupKind: row.groupKind };
-    case 'loss_category':
-      return { reportOrder: row.reportOrder ?? 0 };
   }
 }
 

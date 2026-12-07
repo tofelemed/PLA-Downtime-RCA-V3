@@ -9,50 +9,25 @@ import {
   AccountingPolicy,
   PolicyKind,
 } from './entities/accounting-policy.entity';
+import { parseCoverageGate, parseSourceAuthority } from './policy-bodies';
 import {
-  COVERAGE_GATE_DEFAULT,
-  parseCoverageGate,
-  parseSourceAuthority,
-  SOURCE_AUTHORITY_DEFAULT,
-} from './policy-bodies';
-import {
-  OEE_POLICY_DEFAULT,
   OeePolicy,
   parseOeePolicy,
   parseReconciliationTolerance,
-  RECONCILIATION_TOLERANCE_DEFAULT,
   ReconciliationTolerance,
 } from './engine-policy-bodies';
 import {
-  LOSS_ACCOUNTING_DEFAULT,
   LossAccountingPolicy,
   parseLossAccounting,
 } from './loss-accounting-policy';
-import {
-  parseRcaPolicy,
-  RCA_POLICY_DEFAULT,
-  RcaPolicy,
-} from '../domain/rca/rca-policy';
+import { parseRcaPolicy, RcaPolicy } from '../domain/rca/rca-policy';
+import { policyNotApproved } from '../policies/policy-errors';
 
-const SEED_NOTE = 'Built-in default; change it by recording a new version.';
-
-/**
- * Kinds seeded approved on first use; `valuation_basis` is seeded unapproved by the valuation module (VAL01);
- * the plant-wide workflow kinds by `WorkflowPoliciesService` (their default depends on the plant).
- */
+/** Kinds this service resolves; `valuation_basis` is the valuation module's, the workflow kinds `WorkflowPoliciesService`'s. */
 type EngineKind = Exclude<
   PolicyKind,
   'valuation_basis' | 'month_close' | 'reconciliation_sla'
 >;
-
-const DEFAULT_BODIES: Readonly<Record<EngineKind, object>> = {
-  coverage_gate: COVERAGE_GATE_DEFAULT,
-  source_authority: SOURCE_AUTHORITY_DEFAULT,
-  oee_policy: OEE_POLICY_DEFAULT,
-  reconciliation_tolerance: RECONCILIATION_TOLERANCE_DEFAULT,
-  rca_policy: RCA_POLICY_DEFAULT,
-  loss_accounting: LOSS_ACCOUNTING_DEFAULT,
-};
 
 /** Policies of the accounting engine (plan 2.5): D04 OEE policy and D06 tolerance, with their versions. */
 export interface EnginePolicies {
@@ -70,17 +45,12 @@ export interface ResolvedPolicies {
 }
 
 /**
- * Versioned accounting policies of plan 2.4 (0.2 design). Resolution: the highest version in force at the
- * instant for the unit, else for the tenant; a tenant without any version of a kind gets the D05 default
- * as version 1 on first use (the migration seeds existing tenants). Results record the versions used.
+ * Versioned accounting policies of plan 2.4 (0.2 design). Resolution: the highest approved version in force at the
+ * instant for the unit, else for the tenant; none is 422 POLICY_NOT_APPROVED (owner N4): a read never seeds and no
+ * code default stands in (C04). Results record the versions used.
  */
-/** Maker-checker kinds (source_authority, owner 15 Oct 2026; loss_accounting): a draft or rejected version never resolves. */
-const DRAFTED_KINDS: readonly PolicyKind[] = [
-  'source_authority',
-  'loss_accounting',
-];
-const APPROVED_IF_DRAFTED =
-  '(p.policyKind NOT IN (:...draftedKinds) OR p.approvedAt IS NOT NULL)';
+/** D-P6-3: a draft or rejected version of any kind never resolves; only approved versions are in force. */
+const APPROVED_ONLY = 'p.approvedAt IS NOT NULL';
 
 @Injectable()
 export class AccountingPoliciesService {
@@ -139,7 +109,7 @@ export class AccountingPoliciesService {
     };
   }
 
-  /** `rca_policy` in force for the unit at the instant (plan 3.9, D13; seeded on first use). */
+  /** `rca_policy` in force for the unit at the instant (plan 3.9, D13). */
   async resolveRca(
     manager: EntityManager,
     scope: { tenantId: string; unitId: string },
@@ -155,7 +125,7 @@ export class AccountingPoliciesService {
 
   /**
    * The `rca_policy` row in force at the instant (plan 3.9 API): the unit's own version, else the
-   * tenant-wide one; `unitId: null` reads the tenant-wide version only. Seeded on first use.
+   * tenant-wide one; `unitId: null` reads the tenant-wide version only. None is 422 POLICY_NOT_APPROVED.
    */
   rcaPolicyInForce(
     manager: EntityManager,
@@ -174,7 +144,7 @@ export class AccountingPoliciesService {
     scope: { tenantId: string; unitId: string },
     at: Date,
   ): Promise<AccountingPolicy | null> {
-    return this.find(manager, scope, 'reconciliation_tolerance', at);
+    return this.findInForce(manager, scope, 'reconciliation_tolerance', at);
   }
 
   /** The source_authority policy id in force for a unit (slice `actuals_policy_id`). */
@@ -186,22 +156,23 @@ export class AccountingPoliciesService {
     return (await this.inForce(manager, scope, 'source_authority', at)).id;
   }
 
+  /** The approved version in force, else 422 POLICY_NOT_APPROVED naming the kind (never inserts, C04). */
   private async inForce(
     manager: EntityManager,
     scope: { tenantId: string; unitId: string | null },
     kind: EngineKind,
     at: Date,
   ): Promise<AccountingPolicy> {
-    const found = await this.find(manager, scope, kind, at);
+    const found = await this.findInForce(manager, scope, kind, at);
     if (found) return found;
-    await this.seedDefault(manager, scope.tenantId, kind);
-    const seeded = await this.find(manager, scope, kind, at);
-    if (!seeded)
-      throw new Error(`no ${kind} policy in force at ${at.toISOString()}`);
-    return seeded;
+    throw policyNotApproved(kind, scope.unitId);
   }
 
-  private find(
+  /**
+   * The approved version of `kind` in force at the instant: the unit's own highest version, else the tenant-wide
+   * one (`unitId: null` reads the tenant-wide version only); null when none. A read: nothing is seeded.
+   */
+  findInForce(
     manager: EntityManager,
     scope: { tenantId: string; unitId: string | null },
     kind: PolicyKind,
@@ -221,26 +192,9 @@ export class AccountingPoliciesService {
         'p.effectiveFrom <= :at AND (p.effectiveTo IS NULL OR p.effectiveTo > :at)',
         { at },
       )
-      .andWhere(APPROVED_IF_DRAFTED, { draftedKinds: DRAFTED_KINDS })
+      .andWhere(APPROVED_ONLY)
       .orderBy('"p"."unit_id" IS NULL', 'ASC')
       .addOrderBy('p.version', 'DESC')
       .getOne();
-  }
-
-  /** Version 1 of the D04 / D05 / D06 default for a tenant that has none of this kind (idempotent). */
-  private async seedDefault(
-    manager: EntityManager,
-    tenantId: string,
-    kind: EngineKind,
-  ): Promise<void> {
-    const body = DEFAULT_BODIES[kind];
-    await manager.query(
-      `INSERT INTO "accounting_policies" ("tenant_id", "row_version", "policy_kind", "unit_id", "scope_key",
-              "version", "body", "effective_from", "approved_at", "notes")
-       SELECT $1, 1, $2::accounting_policy_kind, NULL, 'tenant', 1, $3::jsonb, '1970-01-01T00:00:00Z', now(), $4
-        WHERE NOT EXISTS (SELECT 1 FROM "accounting_policies" WHERE "tenant_id" = $1 AND "policy_kind" = $2::accounting_policy_kind AND "unit_id" IS NULL)
-       ON CONFLICT DO NOTHING`,
-      [tenantId, kind, JSON.stringify(body), SEED_NOTE],
-    );
   }
 }

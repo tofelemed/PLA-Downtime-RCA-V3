@@ -15,7 +15,7 @@ import { rulesDraftOf, rulesErrors, rulesInputOf, type RcaRulesDraft } from './r
 import { RcaPolicyRulesFields } from './rca-policy-rules-fields';
 import { OverrideFields, TriggerFields, type SetDraft } from './rca-policy-trigger-fields';
 
-const APPLIES = 'It applies from the moment you save, to new and running events; earlier recommendations stay as they were.';
+const APPLIES = 'It applies once a second manager approves it, to new and running events; earlier recommendations stay as they were.';
 
 /** The card's head line: where the version applies, and from when (rulings 8, 10). */
 function scopeLine(scope: PolicyScope): string {
@@ -44,13 +44,13 @@ function usePolicyDraft(current: RcaPolicyVersion, unitId: string | null) {
   return { draft, rules, set, setRule, input, changed, errors: draftErrors(draft), ruleErrors: rulesErrors(rules) };
 }
 
-/** "Save as new version", the one primary button; while a value is out of range it stays focusable and says why (ruling 13). */
+/** "Send for approval", the one primary button; while a value is out of range it stays focusable and says why (ruling 13). */
 function SaveRow({ blocked, pending }: { blocked: boolean; pending: boolean }) {
   const reasonId = useId();
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3">
       <Button type="submit" disabled={pending} className={cn(blocked && 'cursor-not-allowed opacity-50')} aria-disabled={blocked || undefined} aria-describedby={blocked ? reasonId : undefined}>
-        {pending ? 'Saving…' : 'Save as new version'}
+        {pending ? 'Sending…' : 'Send for approval'}
       </Button>
       <DisabledReason id={reasonId} reason={blocked ? 'Correct the marked fields first.' : null} />
     </div>
@@ -62,7 +62,7 @@ export interface RcaPolicyFormProps {
   scope: PolicyScope;
   /** set to the form's leave question, which the page asks before it changes the band's scope (ruling 14) */
   guard: MutableRefObject<(() => Promise<boolean>) | null>;
-  /** the saved version; the page opens In force for it (ruling 15) */
+  /** the saved draft; the page opens In force with its pending versions (ruling 15, C02) */
   onSaved: (version: RcaPolicyVersion) => void;
 }
 

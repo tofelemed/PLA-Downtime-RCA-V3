@@ -1,7 +1,6 @@
 /**
  * The showcase code libraries of a polymer complex: reason tree (existing roots MECH-01 / ELEC-01 are
- * reused), impact codes (IC001–IC005 reused), OEE codes (OEE001–OEE007 reused), failure codes and loss
- * categories. Each leaf reason carries its defaults and the kind of event it is used for, so the event
+ * reused), impact codes (IC001–IC005 reused) and OEE codes (OEE001–OEE007 reused). Each leaf reason carries its defaults and the kind of event it is used for, so the event
  * generator and the mapping rules read one table. Demo data only.
  */
 export type OeeComponent = 'availability' | 'performance' | 'quality' | 'idle';
@@ -295,66 +294,6 @@ export const OEE_CODES: readonly SimpleCode[] = [
     name: 'No Demand / Idle',
     description: 'Scheduled but not required',
   },
-];
-
-export interface FailureNode {
-  code: string;
-  name: string;
-  kind: 'class' | 'problem' | 'cause' | 'remedy';
-  children: readonly FailureNode[];
-}
-
-const fc = (
-  code: string,
-  name: string,
-  kind: FailureNode['kind'],
-  children: readonly FailureNode[] = [],
-): FailureNode => ({ code, name, kind, children });
-
-export const FAILURE_CODES: readonly FailureNode[] = [
-  fc('FC-ROT', 'Rotating equipment', 'class', [
-    fc('FC-ROT-VIB', 'High vibration', 'problem', [
-      fc('FC-ROT-VIB-LUB', 'Lubrication failure', 'cause', [
-        fc('FC-RM-LUB', 'Re-lubricate / change oil', 'remedy'),
-      ]),
-      fc('FC-ROT-VIB-MIS', 'Shaft misalignment', 'cause', [
-        fc('FC-RM-ALN', 'Laser re-alignment', 'remedy'),
-      ]),
-    ]),
-    fc('FC-ROT-HOT', 'Overheating', 'problem', [
-      fc('FC-ROT-HOT-BRG', 'Bearing wear', 'cause', [
-        fc('FC-RM-BRG', 'Replace bearing', 'remedy'),
-      ]),
-    ]),
-  ]),
-  fc('FC-ELE', 'Electrical drives', 'class', [
-    fc('FC-ELE-TRP', 'Drive trip', 'problem', [
-      fc('FC-ELE-TRP-OVL', 'Overload', 'cause', [
-        fc('FC-RM-RST', 'Reset and reduce load', 'remedy'),
-      ]),
-      fc('FC-ELE-TRP-INS', 'Insulation breakdown', 'cause', [
-        fc('FC-RM-RWD', 'Rewind / replace motor', 'remedy'),
-      ]),
-    ]),
-  ]),
-  fc('FC-PRC', 'Process equipment', 'class', [
-    fc('FC-PRC-BLK', 'Blockage', 'problem', [
-      fc('FC-PRC-BLK-GEL', 'Gels / degraded polymer', 'cause', [
-        fc('FC-RM-PRG', 'Purge and clean die', 'remedy'),
-      ]),
-    ]),
-  ]),
-];
-
-export const LOSS_CATEGORIES: readonly SimpleCode[] = [
-  { code: 'LC-BRK', name: 'Breakdowns' },
-  { code: 'LC-SET', name: 'Setup and adjustments' },
-  { code: 'LC-MIN', name: 'Small stops' },
-  { code: 'LC-SPD', name: 'Reduced speed' },
-  { code: 'LC-STR', name: 'Start-up rejects' },
-  { code: 'LC-REJ', name: 'Production rejects' },
-  { code: 'LC-PLN', name: 'Planned stops' },
-  { code: 'LC-EXT', name: 'External losses' },
 ];
 
 export function allLeaves(): ReasonLeaf[] {

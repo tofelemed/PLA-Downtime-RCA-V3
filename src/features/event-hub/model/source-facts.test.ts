@@ -30,7 +30,7 @@ describe('source facts for the event page (page 30 Asks 3, 4)', () => {
   });
 
   it.each([
-    ['impact code', { impactCodeId: 'i-2' }],
+    ['cost code', { impactCodeId: 'i-2' }],
     ['impact fraction', { impactFraction: '0.50000000' }],
     ['OEE code', { oeeCodeId: 'o-2' }],
     ['schedule class', { scheduleClass: 'planned' }],

@@ -26,7 +26,7 @@ export const SUGGESTION_LABELS: Readonly<Record<NonNullable<StopReconciliationVi
 export const CAUSE_FIELD_LABELS: Readonly<Record<string, string>> = {
   reasonCodeId: 'reason',
   assetId: 'asset',
-  impactCodeId: 'impact code',
+  impactCodeId: 'cost code',
   oeeCodeId: 'OEE code',
   originUnitId: 'origin unit',
   originAssetId: 'origin asset',

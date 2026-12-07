@@ -26,6 +26,10 @@ import {
   OeePolicyVersionsService,
   PolicyInForce,
 } from '../reliability/oee-policy-versions.service';
+import {
+  policyVersionFacts,
+  PolicyVersionFacts,
+} from '../plant-policies/policy-version-facts';
 import { windowOf } from '../reliability/reliability-v2-common';
 import {
   DerivedStopPreviewQueryDto,
@@ -34,7 +38,9 @@ import {
 
 const MAX_PREVIEW_MS = 7 * 86_400_000;
 
-export interface StopEventPolicyV2View extends StopEventOptions {
+export interface StopEventPolicyV2View
+  extends StopEventOptions,
+    PolicyVersionFacts {
   /** `oee_policy` version id */
   id: string;
   unitId: string | null;
@@ -101,6 +107,7 @@ const toView = ({ row, body }: PolicyInForce): StopEventPolicyV2View => ({
   notes: row.notes,
   requestedEffectiveFrom: row.requestedEffectiveFrom?.toISOString() ?? null,
   backdateReason: row.backdateReason,
+  ...policyVersionFacts(row),
 });
 
 const SETTING_KEYS = [
@@ -113,8 +120,8 @@ const SETTING_KEYS = [
 ] as const;
 
 /**
- * Plan 1.10 / DT-04 / SME D5 stop-event settings over HTTP (the `stopEvents` part of `oee_policy`, a new
- * approved version effective now, every other field kept) and the rule preview of plan 1.10 step 6: the
+ * Plan 1.10 / DT-04 / SME D5 stop-event settings over HTTP (the `stopEvents` part of `oee_policy`, a proposed
+ * version that a second person approves, every other field kept) and the rule preview of plan 1.10 step 6: the
  * stops the state engine would derive for a unit and window, without writing anything.
  */
 @Injectable()

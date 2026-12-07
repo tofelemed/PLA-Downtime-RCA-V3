@@ -1,5 +1,6 @@
 import { parseRcaPolicy, RcaPolicy } from '../../domain/rca/rca-policy';
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
+import { versionStateOf } from '../source-authority/source-authority-v2.view';
 
 const iso = (value: Date | null) => (value ? value.toISOString() : null);
 
@@ -12,6 +13,8 @@ export interface RcaPolicyVersionV2View extends RcaPolicy {
   id: string;
   unitId: string | null;
   version: number;
+  /** a write answers `proposed`: not in force until a second manager approves it (C02) */
+  state: 'proposed' | 'approved' | 'rejected';
   effectiveFrom: string;
   effectiveTo: string | null;
   approvedBy: string | null;
@@ -27,6 +30,7 @@ export function toRcaPolicyView(row: AccountingPolicy): RcaPolicyVersionV2View {
     id: row.id,
     unitId: row.unitId,
     version: row.version,
+    state: versionStateOf(row),
     ...body,
     effectiveFrom: row.effectiveFrom.toISOString(),
     effectiveTo: iso(row.effectiveTo),

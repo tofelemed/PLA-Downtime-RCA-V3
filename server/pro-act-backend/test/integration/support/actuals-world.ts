@@ -5,6 +5,7 @@ import { OutboxRelayService } from '../../../src/common/outbox/outbox-relay.serv
 import { ActualsJobsService } from '../../../src/periods/actuals-jobs.service';
 import { SampleStore } from '../../../src/signals/sample-store';
 import { DAY1, PlanBody, PlanWorld } from './plan-world';
+import { PLANT_RULES_NOTE } from './plant-rules';
 import { signToken } from './test-app';
 
 export const HOUR = 3_600_000;
@@ -119,9 +120,18 @@ export class ActualsWorld extends PlanWorld {
     await this.pinSourceAuthority();
   }
 
-  /** Tenant v1 of `source_authority` for tenants A and B, as the world assumes (see PRE_MQTT_SOURCE_AUTHORITY). */
+  /**
+   * Tenant v1 of `source_authority` for tenants A and B, as the world assumes (see PRE_MQTT_SOURCE_AUTHORITY). The
+   * world's approved plant-rule templates (P6 6.3a) already wrote v1 with the MQTT product default, so that row takes
+   * the pinned body; a plant without it gets the row.
+   */
   private async pinSourceAuthority(): Promise<void> {
     for (const tenantId of [this.world.tenantA, this.world.tenantB]) {
+      await this.rows(
+        `UPDATE accounting_policies SET body = $2::jsonb
+          WHERE tenant_id = $1 AND policy_kind = 'source_authority' AND unit_id IS NULL AND notes = $3`,
+        [tenantId, JSON.stringify(PRE_MQTT_SOURCE_AUTHORITY), PLANT_RULES_NOTE],
+      );
       await this.rows(
         `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body,
                 effective_from, approved_at)

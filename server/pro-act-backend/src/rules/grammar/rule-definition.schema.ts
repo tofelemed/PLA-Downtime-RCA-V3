@@ -125,12 +125,7 @@ export const RULE_DEFINITION_SCHEMA = {
       properties: {
         set: {
           type: 'string',
-          enum: [
-            'scheduleClass',
-            'oeeComponent',
-            'impactCodeId',
-            'statusLabel',
-          ],
+          enum: ['scheduleClass', 'oeeComponent', 'impactCodeId'],
         },
         value: { type: 'string', minLength: 1, maxLength: 64 },
       },

@@ -46,9 +46,7 @@ import { AttributeMappingsV2Controller } from './attribute-mappings/attribute-ma
 import { AttributeMappingsV2Service } from './attribute-mappings/attribute-mappings-v2.service';
 import { AttributeMappingPreviewService } from './attribute-mappings/attribute-mapping-preview.service';
 import { CodeMappingRulesV2Controller } from './code-libraries/code-mapping-rules-v2.controller';
-import { FailureCodeGroupsV2Controller } from './code-libraries/failure-code-groups-v2.controller';
 import { ImpactCodesV2Controller } from './code-libraries/impact-codes-v2.controller';
-import { LossCategoryDefsV2Controller } from './code-libraries/loss-category-defs-v2.controller';
 import { OeeCodesV2Controller } from './code-libraries/oee-codes-v2.controller';
 import { ReasonCodesV2Controller } from './code-libraries/reason-codes-v2.controller';
 import { SourceMappingsV2Controller } from './source-mappings/source-mappings-v2.controller';
@@ -151,6 +149,11 @@ import { UnitStreamsV2Service } from './plant-model/unit-streams-v2.service';
 import { UncertaintyBudgetsV2Controller } from './uncertainty/uncertainty-budgets-v2.controller';
 import { UncertaintyBudgetsV2Service } from './uncertainty/uncertainty-budgets-v2.service';
 import { LossAccountingV2Controller } from './loss-accounting/loss-accounting-v2.controller';
+import { PoliciesModule } from '../policies/policies.module';
+import { PolicyVersionsV2Controller } from './plant-policies/policy-versions-v2.controller';
+import { WorkflowPoliciesV2Controller } from './plant-policies/workflow-policies-v2.controller';
+import { WorkReminderPoliciesV2Controller } from './plant-policies/work-reminder-policies-v2.controller';
+import { EnginePoliciesV2Controller } from './plant-policies/engine-policies-v2.controller';
 import { LossAccountingCalendarService } from './loss-accounting/loss-accounting-calendar.service';
 import { LossAccountingDecisionsService } from './loss-accounting/loss-accounting-decisions.service';
 import { LossAccountingV2Service } from './loss-accounting/loss-accounting-v2.service';
@@ -181,8 +184,6 @@ import { ReportExportsV2Controller } from './ops-reports/export/report-exports-v
 import { ReportExportService } from './ops-reports/export/report-export.service';
 import { LossValueReportV2Controller } from './reports/loss-value-v2.controller';
 import { LossValueReportV2Service } from './reports/loss-value-v2.service';
-import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
-import { FeatureFlagsV2Controller } from './feature-flags/feature-flags-v2.controller';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { SessionBootstrapV2Controller } from './session/session-bootstrap-v2.controller';
 import { SessionBootstrapV2Service } from './session/session-bootstrap-v2.service';
@@ -272,7 +273,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     ReconciliationModule,
     ExportsModule,
     ValuationModule,
-    FeatureFlagsModule,
     RulesModule,
     RcaCaseModule,
     RcaKnowledgeModule,
@@ -285,6 +285,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     NotificationsV2Module,
     SitesV2Module,
     NotificationsModule,
+    PoliciesModule,
   ],
   controllers: [
     ApprovalInboxV2Controller,
@@ -298,8 +299,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     ReasonCodesV2Controller,
     ImpactCodesV2Controller,
     OeeCodesV2Controller,
-    FailureCodeGroupsV2Controller,
-    LossCategoryDefsV2Controller,
     CodeMappingRulesV2Controller,
     JobsV2Controller,
     ConnectionsV2Controller,
@@ -336,6 +335,10 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     SiteLossV2Controller,
     SourceAuthorityV2Controller,
     LossAccountingV2Controller,
+    PolicyVersionsV2Controller,
+    WorkflowPoliciesV2Controller,
+    WorkReminderPoliciesV2Controller,
+    EnginePoliciesV2Controller,
     ExternalReportsV2Controller,
     ActualsJobsV2Controller,
     PeriodAccountingV2Controller,
@@ -356,7 +359,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     OpsReportsV2Controller,
     ShiftNotesV2Controller,
     ReportExportsV2Controller,
-    FeatureFlagsV2Controller,
     SessionBootstrapV2Controller,
     RulesV2Controller,
     RcaCasesV2Controller,

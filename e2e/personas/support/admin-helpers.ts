@@ -176,17 +176,6 @@ export async function chooseOption(page: Page, combobox: Locator, name: string):
 
 export const suffix = (): string => randomUUID().slice(0, 8);
 
-interface FlagsView {
-  items: Array<{ key: string; enabled: boolean }>;
-}
-
-/** Whether a v2 flag is on for a plant, read as the given user (SuperAdmin may read any plant). */
-export async function flagOn(token: string, plantId: string, key: string): Promise<boolean> {
-  const flags = await call<FlagsView>(token, 'GET', '/v2/feature-flags', undefined, { 'X-Tenant-Id': plantId });
-  if (flags.status !== 200) throw new Error(`feature flags of ${plantId}: ${flags.status}`);
-  return flags.body.items.some((item) => item.key === key && item.enabled);
-}
-
 interface UnitsView {
   items: Array<{ id: string; name: string }>;
 }

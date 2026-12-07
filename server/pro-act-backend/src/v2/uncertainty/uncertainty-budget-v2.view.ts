@@ -89,11 +89,15 @@ export function toUncertaintyBudgetView(
 /** POST /uncertainty-budgets/preview: the server's numbers for a draft, nothing stored. */
 export type UncertaintyPreviewV2View = UncertaintyResult;
 
-/** POST /uncertainty-budgets/{id}/adopt-as-tolerance: the new tolerance version and its justification. */
+/**
+ * POST /uncertainty-budgets/{id}/adopt-as-tolerance: the proposed tolerance version (approved at
+ * `POST /v2/policy-versions/{policyId}/approve`, C02) and its justification.
+ */
 export interface AdoptedToleranceV2View {
   policyId: string;
   version: number;
   unitId: string;
+  state: 'proposed' | 'approved' | 'rejected';
   effectiveFrom: string;
   tolerance: ReconciliationTolerance;
   justification: ToleranceJustification | null;
@@ -106,6 +110,7 @@ export function toAdoptedToleranceView(
     policyId: adopted.policyId,
     version: adopted.version,
     unitId: adopted.unitId,
+    state: adopted.state,
     effectiveFrom: adopted.effectiveFrom.toISOString(),
     tolerance: adopted.body,
     justification: adopted.justification,

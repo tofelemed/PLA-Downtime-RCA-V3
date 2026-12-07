@@ -30,6 +30,7 @@ function route(path: string) {
   if (path === '/api/v2/custom-attribute-definitions') return list([ATTRIBUTE]);
   if (path === '/api/v2/custom-attribute-definitions/a1') return ATTRIBUTE;
   if (path === '/api/v2/custom-attribute-definitions/a2') return { ...ATTRIBUTE, id: 'a2', editable: false };
+  if (path === '/api/v2/policy-versions/current') return { inForce: null, drafts: [] }; // the P6 plant rule cards
   return list([]);
 }
 

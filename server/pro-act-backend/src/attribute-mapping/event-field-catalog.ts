@@ -104,7 +104,7 @@ export const EVENT_FIELD_CATALOG: EventFieldCatalog = {
     fact(
       'impactCode',
       ['digital', 'string'],
-      'Impact code as delivered',
+      'Cost code as delivered',
       'impactCodeId',
     ),
     fact(

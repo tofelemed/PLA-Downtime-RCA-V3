@@ -56,6 +56,8 @@ describe('page 49 · New product', () => {
     const legends = Array.from(form.querySelectorAll('fieldset > legend')).map((legend) => legend.textContent);
     expect(legends).toEqual(['Identity', 'Available to']);
     expect(screen.queryByText('Legacy values')).toBeNull();
+    // 6.4c: the quantity unit is set on each profile, costs in the valuation rates
+    expect(screen.queryByLabelText(/Unit of measure|Standard cost/)).toBeNull();
     for (const radio of screen.getAllByRole('radio')) expect(radio).not.toBeChecked();
     // UI review 49.2: Create keeps its Plant field first, since it chooses the acting plant
     const identity = form.querySelector('fieldset') as HTMLElement;
@@ -80,7 +82,7 @@ describe('page 49 · New product', () => {
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     const body = calls.find((call) => call.method === 'POST')?.body ?? {};
     expect(body).toMatchObject({ availability: 'plant', code: 'HD7000', name: 'HDPE grade C' });
-    expect('legacyStandardCost' in body).toBe(false);
+    expect(Object.keys(body).sort()).toEqual(['availability', 'code', 'description', 'family', 'name', 'spec']);
     const dialog = await screen.findByTestId('save-result-dialog');
     expect(within(dialog).getByText('Product created')).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'View product' })).toBeInTheDocument();

@@ -38,7 +38,7 @@ const show = (path = '/master-data/codes-rules') =>
 
 const code = (id: string, value: string, name: string, extra: Partial<CodeDetailView> = {}): CodeDetailView => ({
   id, library: 'impact', code: value, name, description: null, parentId: null, path: id, level: 0, version: 1, rowVersion: 1,
-  effectiveFrom: null, effectiveTo: null, active: true, category: null, costPerHour: '120.0000', ...extra,
+  effectiveFrom: null, effectiveTo: null, active: true, category: null, ...extra,
 });
 
 const IMPACTS = [code('i1', 'IC001', 'Equipment failure'), code('i2', 'IC009', 'Old impact', { active: false })];
@@ -135,16 +135,16 @@ describe('page 50 · Code libraries', () => {
     expect(screen.queryByTestId('code-new')).toBeNull();
   });
 
-  it('flat table: no Status column while retired codes are hidden; with "Show retired" the neutral "Retired"; no cost for an operator', async () => {
+  it('flat table: no Status column while retired codes are hidden; with "Show retired" the neutral "Retired"; no cost column (decision 23)', async () => {
     reply = (call) => (call.url.pathname.endsWith('/impact-codes') ? jsonResponse(200, listPage(call.url.searchParams.get('includeRetired') === 'true' ? IMPACTS : IMPACTS.slice(0, 1))) : undefined);
     const first = show('/master-data/codes-rules?library=impact-codes');
-    const table = await screen.findByRole('table', { name: 'Impact codes' });
+    const table = await screen.findByRole('table', { name: 'Cost codes' });
     await within(table).findByText('IC001');
     expect(within(table).queryByRole('columnheader', { name: 'Status' })).toBeNull();
-    expect(within(table).getByRole('columnheader', { name: 'Cost per hour' })).toBeInTheDocument();
+    expect(within(table).queryByRole('columnheader', { name: 'Cost per hour' })).toBeNull();
     first.unmount();
     show('/master-data/codes-rules?library=impact-codes&show=all');
-    const all = await screen.findByRole('table', { name: 'Impact codes' });
+    const all = await screen.findByRole('table', { name: 'Cost codes' });
     await within(all).findByText('IC009');
     expect(within(all).getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
     expect(within(all).getByText('Retired').closest('[data-tone]')).toHaveAttribute('data-tone', 'neutral');
@@ -154,7 +154,7 @@ describe('page 50 · Code libraries', () => {
     actAs('operator');
     reply = (call) => (call.url.pathname.endsWith('/impact-codes') ? jsonResponse(200, listPage(IMPACTS.slice(0, 1))) : undefined);
     show('/master-data/codes-rules?library=impact-codes');
-    const table = await screen.findByRole('table', { name: 'Impact codes' });
+    const table = await screen.findByRole('table', { name: 'Cost codes' });
     await within(table).findByText('IC001');
     expect(within(table).queryByRole('columnheader', { name: 'Cost per hour' })).toBeNull();
   });
@@ -179,8 +179,8 @@ describe('page 50 · Code libraries', () => {
     setWidth(false);
     reply = (call) => (call.url.pathname.endsWith('/impact-codes') ? jsonResponse(200, listPage(IMPACTS.slice(0, 1))) : undefined);
     show('/master-data/codes-rules?library=impact-codes');
-    expect(screen.getByTestId('band-summary')).toHaveTextContent('Impact codes');
-    const table = await screen.findByRole('table', { name: 'Impact codes' });
+    expect(screen.getByTestId('band-summary')).toHaveTextContent('Cost codes');
+    const table = await screen.findByRole('table', { name: 'Cost codes' });
     await within(table).findByText('IC001');
     expect(within(table).getAllByRole('columnheader')).toHaveLength(1);
   });

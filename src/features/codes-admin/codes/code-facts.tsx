@@ -3,7 +3,6 @@ import { useCode } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels/event-labels';
-import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { usePositionText } from '../hooks/use-position-text';
 import { LIBRARIES } from '../model/code-fields';
 import { DEFAULTS_NOTE } from './code-editor-parts';
@@ -18,7 +17,7 @@ const NOT_SET = 'Not set';
 const orNotSet = (value: string | null | undefined) => (value && value.trim() !== '' ? value : NOT_SET);
 const labelOr = (labels: Readonly<Record<string, string>>, value: string | null | undefined) => (value ? (labels[value] ?? value) : NOT_SET);
 
-/** The impact code a reason code defaults to, fetched by its id, shown by code and name (never the id). */
+/** The cost code a reason code defaults to, fetched by its id, shown by code and name (never the id). */
 function useImpactLabel(id: string | null | undefined): string {
   const impact = useCode('impact-codes', id ?? null);
   if (!id) return NOT_SET;
@@ -48,7 +47,7 @@ function DefaultFacts({ code }: { code: CodeDetailView }) {
   const facts: Fact[] = [
     { label: 'Default OEE component', value: labelOr(OEE_COMPONENT_LABELS, code.defaults?.oeeComponent) },
     { label: 'Default schedule class', value: labelOr(SCHEDULE_CLASS_LABELS, code.defaults?.scheduleClass) },
-    { label: 'Default impact code', value: impact },
+    { label: 'Default cost code', value: impact },
   ];
   return <FactsPart title="Classification defaults" facts={facts} note={DEFAULTS_NOTE} testId="code-part-defaults" />;
 }
@@ -58,21 +57,15 @@ function PositionFacts({ library, code }: { library: CodeLibraryPath; code: Code
   return <FactsPart title="Position in the tree" facts={[{ label: 'Place', value: <span data-testid="code-position">{position}</span> }]} testId="code-part-position" />;
 }
 
-/** The impact code's cost per hour and valuation status, for money roles only (ruling 20). */
+/** The cost code's valuation status, for money roles only (ruling 20; decision 23). */
 function ValuationFacts({ code }: { code: CodeDetailView }) {
-  const { number } = useNumberFormat();
-  const cost = code.costPerHour ? number(Number(code.costPerHour), 2) : NOT_SET;
-  const facts: Fact[] = [
-    { label: 'Cost per hour (plant currency)', value: cost },
-    { label: 'Valuation', value: <ValuationLink impactCodeId={code.id} costPerHour={code.costPerHour ?? null} /> },
-  ];
+  const facts: Fact[] = [{ label: 'Valuation', value: <ValuationLink impactCodeId={code.id} /> }];
   return <FactsPart title="Valuation" facts={facts} testId="code-part-valuation" />;
 }
 
 /** A code's parts as text for users who cannot change it (a reader, or a retired code); no Move control (defect 1). */
 export function CodeFacts({ library, code }: { library: CodeLibraryPath; code: CodeDetailView }) {
   const { canViewMoney } = useCapabilities();
-  const { number } = useNumberFormat();
   const spec = LIBRARIES[library];
   const codeFacts: Fact[] = [{ label: 'Name', value: code.name }, { label: 'Description', value: orNotSet(code.description) }];
   if (spec.fields.includes('category')) codeFacts.push({ label: 'Category', value: orNotSet(code.category) });
@@ -81,8 +74,7 @@ export function CodeFacts({ library, code }: { library: CodeLibraryPath; code: C
       {!code.active && <p className="text-sm text-muted-foreground">This code is retired and can no longer be changed.</p>}
       <FactsPart title="Code" facts={codeFacts} testId="code-part-code" />
       {spec.fields.includes('defaults') && <DefaultFacts code={code} />}
-      {spec.fields.includes('costPerHour') && canViewMoney && <ValuationFacts code={code} />}
-      {spec.fields.includes('reportOrder') && <FactsPart title="Reports" facts={[{ label: 'Order in reports', value: number(code.reportOrder ?? 0) }]} testId="code-part-reports" />}
+      {spec.fields.includes('valuation') && canViewMoney && <ValuationFacts code={code} />}
       {spec.hierarchical && <PositionFacts library={library} code={code} />}
     </div>
   );
