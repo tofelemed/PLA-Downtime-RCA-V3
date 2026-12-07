@@ -12,9 +12,19 @@ const TENANT = 'tenant-hdpe';
 interface Plant {
   weekendDays: number[];
   calendarSystem: 'persian' | 'gregorian';
+  /** published site calendar from 06:00 (HDPE); false = none published */
+  calendar?: boolean;
 }
 
-/** A manager answering the plant row, the default site and an empty calendar; counts the plant reads. */
+const DAY_START_06 = {
+  id: 'cv-hdpe-1',
+  version: 1,
+  effectiveFrom: '2026-01-01',
+  effectiveTo: null,
+  dayStart: '06:00',
+};
+
+/** A manager answering the plant row, its day starts, the default site and no holidays; counts the plant reads. */
 function managerOf(plant: Plant) {
   const reads = { plant: 0 };
   const chain = {
@@ -34,6 +44,8 @@ function managerOf(plant: Plant) {
         },
       ]);
     }
+    if (sql.includes('FROM "calendar_versions" v'))
+      return Promise.resolve(plant.calendar === false ? [] : [DAY_START_06]);
     if (sql.includes('FROM "sites" s'))
       return Promise.resolve([{ id: 'site-1', timezone: 'Asia/Tehran' }]);
     return Promise.resolve([]);
@@ -114,5 +126,26 @@ describe('month context follows the plant settings (Task 1.6, A25)', () => {
       firstDate: '2026-10-01',
     });
     expect(result.deadlines.quantitiesDue).toBe('2026-11-04');
+  });
+});
+
+describe('the current month is the month of the production day (Task 1.7, T14)', () => {
+  it('03:00 local on 1 Azar 1405 (22 Nov) is production day 21 Nov: still Aban', async () => {
+    const now = new Date('2026-11-21T23:30:00Z');
+    const { result } = await context(persian([4, 5]), 'current', { now });
+    expect(result.month.key).toBe('1405-08');
+  });
+
+  it('06:00 local on 1 Azar starts Azar', async () => {
+    const now = new Date('2026-11-22T02:30:00Z');
+    const { result } = await context(persian([4, 5]), 'current', { now });
+    expect(result.month.key).toBe('1405-09');
+  });
+
+  it('without a published calendar the current month cannot be named (NO_PUBLISHED_CALENDAR)', async () => {
+    const plant: Plant = { ...persian([4, 5]), calendar: false };
+    await expect(context(plant, 'current')).rejects.toMatchObject({
+      code: 'NO_PUBLISHED_CALENDAR',
+    });
   });
 });

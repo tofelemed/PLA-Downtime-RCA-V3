@@ -1,5 +1,6 @@
 import { EntityManager } from 'typeorm';
 import { toDec, ZERO } from '../../domain/actuals/decimal';
+import { addDays } from '../../domain/calendar/wall-clock';
 import { ProductionPeriod } from '../../periods/entities/production-period.entity';
 import { CursorCodec } from '../common/cursor-codec';
 import { LIST_LIMIT_DEFAULT } from '../common/list-query.dto';
@@ -95,15 +96,14 @@ export async function reversibleLines(
   const { period } = input;
   const limit = input.limit ?? LIST_LIMIT_DEFAULT;
   const after = input.cursor ? CursorCodec.decode(input.cursor) : null;
-  const since = new Date(
-    period.utcStart.getTime() - REVERSIBLE_WINDOW_DAYS * 86_400_000,
-  );
+  // operational dates: the window counts back from the period's own production day (Task 1.7, T14)
+  const since = addDays(period.localDate, -REVERSIBLE_WINDOW_DAYS);
   const rows: Row[] = await manager.query(SQL, [
     period.tenantId,
     period.id,
     period.unitId,
     period.utcStart,
-    since.toISOString().slice(0, 10),
+    since,
     [...input.kinds],
     after ? String(after.sortValue) : null,
     after ? after.id : null,

@@ -1,5 +1,4 @@
 import { EntityManager } from 'typeorm';
-import { QUEUE_WINDOW_DAYS } from '../close/reconciliation-queue.service';
 import { slaPeriodsCte, SqlParams } from '../close/sla-sql';
 import { closeCoveredSql } from '../close/plan-coverage-sql';
 import { periodPlanIdSql } from '../close/period-plan-sql';
@@ -28,17 +27,28 @@ interface DueRow extends PeriodRef {
   preparer_id: string | null;
 }
 
+/** When reminders are computed: the instant, the SLA policy and the first date of the queue window. */
+export interface ReminderWindow {
+  asOf: Date;
+  policy: ReconciliationSlaPolicy;
+  /** first operational date looked at (`queueWindowStart`: the plant production day of `asOf` − 62 days) */
+  since: string;
+}
+
 function dueRows(
   manager: EntityManager,
   tenantId: string,
-  at: { asOf: Date; policy: ReconciliationSlaPolicy },
+  at: ReminderWindow,
 ): Promise<DueRow[]> {
   const params = new SqlParams();
-  const since = new Date(at.asOf.getTime() - QUEUE_WINDOW_DAYS * 86_400_000);
   const where = `p."tenant_id" = ${params.add(tenantId)} AND p."local_date" >= ${params.add(
-    since.toISOString().slice(0, 10),
+    at.since,
   )}::date AND NOT (p."is_excluded" AND r."id" IS NULL) AND ${closeCoveredSql('p')}`;
-  const cte = slaPeriodsCte(params, { where, ...at });
+  const cte = slaPeriodsCte(params, {
+    where,
+    asOf: at.asOf,
+    policy: at.policy,
+  });
   return manager.query(
     `${cte}
      SELECT s."id", s."unit_id", u."name" AS "unit_name", ${periodPlanIdSql('s')} AS "plan_id",
@@ -87,7 +97,7 @@ async function recipientsOf(
 export async function dueReminderRows(
   manager: EntityManager,
   tenantId: string,
-  at: { asOf: Date; policy: ReconciliationSlaPolicy; holders: HolderCache },
+  at: ReminderWindow & { holders: HolderCache },
 ): Promise<NotificationRow[]> {
   const rows: NotificationRow[] = [];
   const periods = await dueRows(manager, tenantId, at);

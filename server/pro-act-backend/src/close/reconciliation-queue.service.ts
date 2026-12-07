@@ -3,11 +3,17 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { satisfiesRole } from '../auth/roles/role-model';
 import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from '../calendar/plant-clock.service';
+import {
   RequestContext,
   requireTenantId,
 } from '../common/context/request-context';
 import { restrictedUnitIds } from '../common/query/scoped-query';
+import { addDays } from '../domain/calendar/wall-clock';
 import { ReconciliationSlaPolicy } from '../domain/close/sla-policy';
+import { PlantClock } from '../domain/time/plant-clock';
 import { CursorCodec, invalidCursor } from '../v2/common/cursor-codec';
 import { PERIOD_WRITERS, REVISION_APPROVERS } from '../v2/periods/period-roles';
 import { closeCoveredSql } from './plan-coverage-sql';
@@ -17,6 +23,14 @@ import { WorkflowPoliciesService } from './workflow-policies.service';
 
 /** How far back the queue looks (operational dates); older open periods show in the status report. */
 export const QUEUE_WINDOW_DAYS = 62;
+
+/**
+ * First operational date of the queue window at `asOf`: `QUEUE_WINDOW_DAYS` before the plant production day
+ * of `asOf` (Task 1.7, T14: not the UTC date). Throws NO_PUBLISHED_CALENDAR without a published calendar.
+ */
+export function queueWindowStart(clock: PlantClock, asOf: Date): string {
+  return addDays(clock.operationalDateAt(asOf), -QUEUE_WINDOW_DAYS);
+}
 
 export type QueueTask = 'prepare' | 'review' | 'escalated';
 
@@ -95,14 +109,10 @@ export class ReconciliationQueueService {
   ): Promise<QueuePage> {
     const tenantId = requireTenantId(context);
     const asOf = new Date();
-    const { policy } = await this.policies.sla(
-      this.dataSource.manager,
-      tenantId,
-      asOf,
-    );
+    const { policy, since } = await this.windowOf(tenantId, asOf);
     const params = new SqlParams();
     const cte = slaPeriodsCte(params, {
-      where: this.scopeWhere(params, context, tenantId, asOf),
+      where: this.scopeWhere(params, context, tenantId, since),
       asOf,
       policy,
     });
@@ -132,15 +142,30 @@ export class ReconciliationQueueService {
     };
   }
 
+  /**
+   * The SLA policy in force and the first operational date of the queue window. A plant without a zone or a
+   * published calendar is 422 PLANT_TIMEZONE_MISSING / NO_PUBLISHED_CALENDAR (no production day to count from).
+   */
+  private async windowOf(
+    tenantId: string,
+    asOf: Date,
+  ): Promise<{ policy: ReconciliationSlaPolicy; since: string }> {
+    const manager = this.dataSource.manager;
+    const { policy } = await this.policies.sla(manager, tenantId, asOf);
+    const since = await asPlantClockUnprocessable(async () =>
+      queueWindowStart(await loadPlantClock(manager, tenantId), asOf),
+    );
+    return { policy, since };
+  }
+
   private scopeWhere(
     params: SqlParams,
     context: RequestContext,
     tenantId: string,
-    asOf: Date,
+    since: string,
   ): string {
-    const since = new Date(asOf.getTime() - QUEUE_WINDOW_DAYS * 86_400_000);
     const tenant = params.add(tenantId);
-    const from = params.add(since.toISOString().slice(0, 10));
+    const from = params.add(since);
     const units = restrictedUnitIds(context, tenantId);
     const unitFilter = units
       ? ` AND p."unit_id" = ANY(${params.add(units)}::uuid[])`

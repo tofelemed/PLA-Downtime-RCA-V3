@@ -6,9 +6,15 @@ import {
 import { dueReminderRows } from '../notifications/sla-reminders';
 import { RECONCILIATION_SLA_DEFAULT } from '../domain/close/sla-policy';
 import { HolderCache } from '../notifications/notification-rows';
+import { PlantClock } from '../domain/time/plant-clock';
+import { HDPE_06 } from '../../test/fixtures/time/hdpe-clock';
+import { hdpeClockRows } from '../../test/support/plant-clock-rows';
 import { monthPrerequisites } from './month-prerequisites';
 import { monthUncovered } from './month-uncovered';
-import { ReconciliationQueueService } from './reconciliation-queue.service';
+import {
+  queueWindowStart,
+  ReconciliationQueueService,
+} from './reconciliation-queue.service';
 import { WorkflowPoliciesService } from './workflow-policies.service';
 import {
   closeCoveredSql,
@@ -151,9 +157,24 @@ describe('callers of the month close coverage rule', () => {
     await dueReminderRows(manager, MONTH.tenantId, {
       asOf: new Date('2026-11-13T08:00:00Z'),
       policy: RECONCILIATION_SLA_DEFAULT,
+      since: '2026-09-11',
       holders: new HolderCache(() => Promise.resolve([])),
     });
     expect(sql[0]).toContain(closeCoveredSql('p'));
+  });
+});
+
+describe('the queue window counts operational dates (Task 1.7, T14)', () => {
+  it('starts 62 days before the production day of asOf, not its UTC date', () => {
+    const clock = new PlantClock(HDPE_06);
+    // 2026-11-22T00:00Z is 03:30 in Tehran on 22 Nov: production day 21 Nov (06:00 day start)
+    expect(queueWindowStart(clock, new Date('2026-11-22T00:00:00Z'))).toBe(
+      '2026-09-20',
+    );
+    // from the 06:00 day start of 22 Nov on
+    expect(queueWindowStart(clock, new Date('2026-11-22T02:30:00Z'))).toBe(
+      '2026-09-21',
+    );
   });
 });
 
@@ -161,7 +182,9 @@ describe('My work queue (page 36) follows the month close coverage rule', () => 
   it('lists periods covered by a plan or a declared run', async () => {
     const sql: string[] = [];
     const dataSource = {
-      manager: {},
+      manager: {
+        query: (text: string) => Promise.resolve(hdpeClockRows(text) ?? []),
+      },
       query: jest.fn((text: string) => {
         sql.push(text);
         return Promise.resolve([]);

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
-import { QUEUE_WINDOW_DAYS } from '../close/reconciliation-queue.service';
+import { loadPlantClock } from '../calendar/plant-clock.service';
+import { queueWindowStart } from '../close/reconciliation-queue.service';
 import { slaPeriodsCte, SqlParams } from '../close/sla-sql';
 import { closeCoveredSql } from '../close/plan-coverage-sql';
 import { periodPlanIdSql } from '../close/period-plan-sql';
@@ -20,7 +21,7 @@ import {
   periodDetail,
 } from './notification-rows';
 import { roleHoldersOf } from './role-holders';
-import { dueReminderRows } from './sla-reminders';
+import { dueReminderRows, ReminderWindow } from './sla-reminders';
 
 interface EscalatedRow extends PeriodRef {
   rev_id: string | null;
@@ -69,15 +70,19 @@ export class SlaEscalationNotifier {
   notify(tenantId: string, asOf: Date): Promise<number> {
     return this.dataSource.transaction(async (manager) => {
       const { policy } = await this.policies.sla(manager, tenantId, asOf);
+      const since = queueWindowStart(
+        await loadPlantClock(manager, tenantId),
+        asOf,
+      );
+      const window = { asOf, policy, since };
       const holders = new HolderCache((role, unitId) =>
         roleHoldersOf(manager, { tenantId, role, unitId }),
       );
       const reminders = await dueReminderRows(manager, tenantId, {
-        asOf,
-        policy,
+        ...window,
         holders,
       });
-      const periods = await this.escalated(manager, tenantId, asOf, policy);
+      const periods = await this.escalated(manager, tenantId, window);
       const escalations = await this.rowsFor(periods, {
         policy,
         asOf,
@@ -105,13 +110,12 @@ export class SlaEscalationNotifier {
   private escalated(
     manager: EntityManager,
     tenantId: string,
-    asOf: Date,
-    policy: ReconciliationSlaPolicy,
+    window: ReminderWindow,
   ): Promise<EscalatedRow[]> {
+    const { asOf, policy, since } = window;
     const params = new SqlParams();
-    const since = new Date(asOf.getTime() - QUEUE_WINDOW_DAYS * 86_400_000);
     const where = `p."tenant_id" = ${params.add(tenantId)} AND p."local_date" >= ${params.add(
-      since.toISOString().slice(0, 10),
+      since,
     )}::date AND NOT (p."is_excluded" AND r."id" IS NULL) AND ${closeCoveredSql('p')}`;
     const cte = slaPeriodsCte(params, { where, asOf, policy });
     const at = params.add(asOf);

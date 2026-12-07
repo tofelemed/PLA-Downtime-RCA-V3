@@ -14,15 +14,20 @@ const RESOLVE = `"resolved_at" = $2, "updated_at" = $2, "row_version" = n."row_v
 const UNPLANNED_STOP = `e."physical_type" = 'downtime' AND e."schedule_class" IN ('unplanned', 'unknown')`;
 
 /**
+ * The production day of stop `e`, as the backlog producer groups it (`downtime-alerts.ts`): the day of the
+ * unit's period holding its start, else the production day of its start on the plant clock (Task 1.7). NULL
+ * when neither names one (no published site calendar): such a stop never matches a reminded day.
+ */
+const STOP_DAY = `coalesce(pd."local_date", "plant_operational_date"(e."tenant_id", e."start_time"))`;
+
+/**
  * `uncoded_backlog`: resolved once the unit and production day has no closed uncoded unplanned stop left
- * (coded, marked for investigation, reclassified or retracted). The day of a stop is the day of the unit's
- * period holding its start, else its start date in plant time — as the producer groups it.
+ * (coded, marked for investigation, reclassified or retracted), the day per `STOP_DAY`.
  */
 const UNCODED_BACKLOG = `UPDATE "user_notifications" n SET ${RESOLVE}, "resolution" = 'completed'
  WHERE ${OPEN} AND n."kind" = 'uncoded_backlog' AND n."detail" ? 'localDate'
    AND NOT EXISTS (
      SELECT 1 FROM "production_events" e
-       JOIN "tenants" t ON t."id" = e."tenant_id"
        LEFT JOIN LATERAL (SELECT p."local_date" FROM "production_periods" p
                            WHERE p."tenant_id" = e."tenant_id" AND p."unit_id" = e."unit_id"
                              AND p."utc_start" <= e."start_time" AND p."utc_end" > e."start_time"
@@ -31,8 +36,7 @@ const UNCODED_BACKLOG = `UPDATE "user_notifications" n SET ${RESOLVE}, "resoluti
         AND e."coding_state" = 'uncoded' AND e."physical_state" = 'closed' AND ${UNPLANNED_STOP}
         AND e."start_time" >= ((n."detail"->>'localDate')::date - 2)::timestamptz
         AND e."start_time" < ((n."detail"->>'localDate')::date + 3)::timestamptz
-        AND coalesce(pd."local_date", (e."start_time" AT TIME ZONE coalesce(t."timezone", 'UTC'))::date)
-            = (n."detail"->>'localDate')::date)
+        AND ${STOP_DAY} = (n."detail"->>'localDate')::date)
  RETURNING n."id"`;
 
 /** `long_open_stop`: resolved once the stop ended, was reclassified as planned or is gone. */
@@ -123,7 +127,6 @@ const REFRESH_UNCODED_BACKLOG = `UPDATE "user_notifications" n
                     round(sum(extract(epoch FROM e."end_time" - e."start_time")))::int AS "uncoded_seconds",
                     min(e."end_time") AS "oldest_end"
                FROM "production_events" e
-               JOIN "tenants" t ON t."id" = e."tenant_id"
                LEFT JOIN LATERAL (SELECT p."local_date" FROM "production_periods" p
                                    WHERE p."tenant_id" = e."tenant_id" AND p."unit_id" = e."unit_id"
                                      AND p."utc_start" <= e."start_time" AND p."utc_end" > e."start_time"
@@ -132,8 +135,7 @@ const REFRESH_UNCODED_BACKLOG = `UPDATE "user_notifications" n
                 AND e."coding_state" = 'uncoded' AND e."physical_state" = 'closed' AND ${UNPLANNED_STOP}
                 AND e."start_time" >= ((n2."detail"->>'localDate')::date - 2)::timestamptz
                 AND e."start_time" < ((n2."detail"->>'localDate')::date + 3)::timestamptz
-                AND coalesce(pd."local_date", (e."start_time" AT TIME ZONE coalesce(t."timezone", 'UTC'))::date)
-                    = (n2."detail"->>'localDate')::date) agg
+                AND ${STOP_DAY} = (n2."detail"->>'localDate')::date) agg
           WHERE n2."tenant_id" = $1 AND n2."resolved_at" IS NULL AND n2."work_item_key" IS NOT NULL
             AND n2."kind" = 'uncoded_backlog' AND n2."detail" ? 'localDate') c
   WHERE n."id" = c."id" AND c."stops" > 0

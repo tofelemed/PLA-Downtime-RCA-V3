@@ -1,4 +1,8 @@
 import { randomUUID } from 'crypto';
+import { loadPlantClock } from '../../src/calendar/plant-clock.service';
+import { loadMonthContext } from '../../src/close/month-context';
+import { monthCoverage } from '../../src/close/month-coverage';
+import { WorkflowPoliciesService } from '../../src/close/workflow-policies.service';
 import { A, HOUR } from './support/actuals-world';
 import { plus } from './support/accounting-world';
 import { ApiError } from './support/plan-world';
@@ -6,6 +10,7 @@ import {
   ReconciliationBody,
   ReconciliationWorld,
 } from './support/reconciliation-world';
+import { seedHdpePlant } from './support/hdpe-plant';
 import { signToken } from './support/test-app';
 
 interface MonthCloseBody {
@@ -171,7 +176,8 @@ describe('month close (SME R1 / R4)', () => {
       periods: 0,
       missingPeriodCount: 0,
       monthEnded: false,
-      monthEndsAt: '2030-01-19T20:30:00.000Z',
+      // the 06:00 day start after its last production day, 19 Jan (Task 1.7, A24), not local midnight
+      monthEndsAt: '2030-01-20T02:30:00.000Z',
       monthStarted: true,
     });
     // Bahman 1408 starts after the test clock: a future month says it has not started
@@ -186,7 +192,7 @@ describe('month close (SME R1 / R4)', () => {
       .expect(422);
     expect(refused.body).toMatchObject({
       code: 'MONTH_NOT_ENDED',
-      details: { monthEndsAt: '2030-01-19T20:30:00.000Z' },
+      details: { monthEndsAt: '2030-01-20T02:30:00.000Z' },
     });
     expect(await env.rows(`SELECT 1 FROM month_close_actions`)).toHaveLength(0);
   });
@@ -413,5 +419,68 @@ describe('month close (SME R1 / R4)', () => {
       `SELECT action FROM audit_log WHERE entity_type = 'month_close' ORDER BY at`,
     );
     expect(audit.map((a) => a.action)).toContain('month_close.lock');
+  });
+
+  describe('the production day names the current month and ends the month (Task 1.7, T14)', () => {
+    let hdpe = { tenantId: '', extruder1Id: '' };
+    const manager = () => env.harness.dataSource.manager;
+    const current = (now: Date) =>
+      loadMonthContext(manager(), env.app.get(WorkflowPoliciesService), {
+        tenantId: hdpe.tenantId,
+        selector: 'current',
+        now,
+      });
+    // Aban 1405 = 23 Oct – 21 Nov 2026 (last production day 21 Nov)
+    const aban1405 = () => ({
+      tenantId: hdpe.tenantId,
+      firstDate: '2026-10-23',
+      endDate: '2026-11-22',
+    });
+
+    beforeAll(async () => {
+      hdpe = await seedHdpePlant(manager(), env.world.organizationId);
+    });
+
+    it('03:00 local on 1 Dec belongs to 30 Nov and to November (Gregorian plant)', async () => {
+      await env.rows(
+        `UPDATE tenants SET calendar_system = 'gregorian' WHERE id = $1`,
+        [hdpe.tenantId],
+      );
+      try {
+        const context = await current(new Date('2026-11-30T23:30:00Z'));
+        expect(context.month.key).toBe('2026-11');
+      } finally {
+        await env.rows(
+          `UPDATE tenants SET calendar_system = 'persian' WHERE id = $1`,
+          [hdpe.tenantId],
+        );
+      }
+    });
+
+    it('03:00 local on 1 Dey 1405 is still Azar on a Persian plant', async () => {
+      expect((await current(new Date('2026-12-21T23:30:00Z'))).month.key).toBe(
+        '1405-09',
+      );
+    });
+
+    it('a month is over at the day start after its last production day', async () => {
+      const clock = await loadPlantClock(manager(), hdpe.tenantId);
+      expect(
+        (await monthCoverage(manager(), aban1405(), clock)).endsAt,
+      ).toEqual(new Date('2026-11-22T02:30:00Z'));
+    });
+
+    it('a period that ends after that day start keeps the month open until it ends (A24)', async () => {
+      // an Extruder1 production period of 1405-08-30 (21 Nov) closing late, at 09:30 local on 22 Nov
+      await env.rows(
+        `INSERT INTO production_periods (tenant_id, row_version, unit_id, utc_start, utc_end, local_date)
+         VALUES ($1, 1, $2, '2026-11-21T14:30:00Z', '2026-11-22T06:00:00Z', '2026-11-21')`,
+        [hdpe.tenantId, hdpe.extruder1Id],
+      );
+      const clock = await loadPlantClock(manager(), hdpe.tenantId);
+      expect(
+        (await monthCoverage(manager(), aban1405(), clock)).endsAt,
+      ).toEqual(new Date('2026-11-22T06:00:00Z'));
+    });
   });
 });
