@@ -11,11 +11,39 @@ import {
 import { PolicyBodyError } from './policy-body-error';
 
 const CONDITIONS: readonly FallbackCondition[] = [
-  'primary_stale',
   'primary_bad_quality',
   'primary_missing',
   'primary_conflict',
 ];
+
+/** I07 (3.9): the retired stale rule meant "no data in the window", which is `primary_missing`. */
+const RETIRED: Readonly<Record<string, FallbackCondition>> = {
+  primary_stale: 'primary_missing',
+};
+
+/**
+ * Step-down conditions of a stored body: a retired `primary_stale` reads as `primary_missing`, duplicates
+ * collapse, order is kept; anything else unknown is refused. New versions are checked by the DTO.
+ */
+export function parseConditions(
+  value: unknown,
+  field: string,
+): FallbackCondition[] {
+  if (!Array.isArray(value)) {
+    throw new PolicyBodyError(
+      `${field} must be a subset of ${CONDITIONS.join(', ')}`,
+    );
+  }
+  const mapped = value.map((c: unknown) =>
+    typeof c === 'string' && c in RETIRED ? RETIRED[c] : c,
+  );
+  if (mapped.some((c) => !CONDITIONS.includes(c as FallbackCondition))) {
+    throw new PolicyBodyError(
+      `${field} must be a subset of ${CONDITIONS.join(', ')}`,
+    );
+  }
+  return [...new Set(mapped as FallbackCondition[])];
+}
 
 /** Sources whose window can be shifted by a boundary lag (samples are read again over the shifted window). */
 const LAGGABLE: readonly ActualsSource[] = [
@@ -177,15 +205,10 @@ export function parseMeasurementHierarchy(
   if (value === undefined || value === null) return undefined;
   const body = record(value, 'measurementHierarchy');
   const boundary = text(body.boundary, 'measurementHierarchy.boundary');
-  const conditions = body.conditions;
-  if (
-    !Array.isArray(conditions) ||
-    conditions.some((c) => !CONDITIONS.includes(c as FallbackCondition))
-  ) {
-    throw new PolicyBodyError(
-      `measurementHierarchy.conditions must be a subset of ${CONDITIONS.join(', ')}`,
-    );
-  }
+  const conditions = parseConditions(
+    body.conditions,
+    'measurementHierarchy.conditions',
+  );
   if (!Array.isArray(body.entries) || body.entries.length === 0) {
     throw new PolicyBodyError('measurementHierarchy.entries must not be empty');
   }
@@ -199,7 +222,7 @@ export function parseMeasurementHierarchy(
   }
   return {
     boundary,
-    conditions: [...new Set(conditions as FallbackCondition[])],
+    conditions,
     entries,
   };
 }

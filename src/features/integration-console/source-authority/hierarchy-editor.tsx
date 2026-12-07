@@ -40,7 +40,7 @@ function Conditions({ value, onChange }: { value: string[]; onChange: (next: str
   const base = useId();
   return (
     <div className="space-y-2 sm:col-span-2" data-testid="authority-conditions">
-      <p className="text-sm font-medium">A lower rank replaces a better one when that one is</p>
+      <p className="text-sm font-medium">A lower rank replaces a better one when that one has</p>
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         {FALLBACK_CONDITIONS.map((c) => (
           <div key={c.value} className="flex items-center gap-2">

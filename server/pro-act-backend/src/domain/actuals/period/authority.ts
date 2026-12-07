@@ -54,7 +54,7 @@ interface Ranked {
 /**
  * One authority per slice (SRC01, D05, T12, SME E7). Sources are ranked at the slice's measurement
  * boundary; the best rank is used whenever it has data and a lower rank replaces it only under a
- * configured condition — `primary_missing` / `primary_stale` (no data in the window) or
+ * configured condition — `primary_missing` (no data in the window) or
  * `primary_bad_quality` (the better source is incomplete and the lower one complete). `primary_conflict`
  * never switches automatically. A source at another boundary stands in only when its stock change is
  * accounted for (`cross_boundary_substitution`); otherwise, whenever it would have been needed, a
@@ -189,7 +189,6 @@ function stepReason(
   const missing = !current?.available;
   if (missing && conditions.includes('primary_missing'))
     return 'primary_missing';
-  if (missing && conditions.includes('primary_stale')) return 'primary_stale';
   if (
     current &&
     !missing &&

@@ -25,8 +25,8 @@ export const ACTUALS_SOURCES = [
 ] as const;
 export type ActualsSource = (typeof ACTUALS_SOURCES)[number];
 
+/** I07 (3.9): `primary_stale` is gone — a stored version listing it reads as `primary_missing`. */
 export type FallbackCondition =
-  | 'primary_stale'
   | 'primary_bad_quality'
   | 'primary_missing'
   | 'primary_conflict';

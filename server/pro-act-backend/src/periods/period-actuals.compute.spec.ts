@@ -83,7 +83,7 @@ function policies(packingAccounted: boolean): ResolvedPolicies {
     overrideRole: 'integration_admin',
     measurementHierarchy: {
       boundary: 'reactor_outlet',
-      conditions: ['primary_missing', 'primary_stale', 'primary_bad_quality'],
+      conditions: ['primary_missing', 'primary_bad_quality'],
       entries: [
         entry({ rank: 1, signalSourceKey: 'FT-101.TOT' }),
         entry({
@@ -187,5 +187,48 @@ describe('computePeriodActuals with an SME E7 measurement hierarchy', () => {
         }),
       ]),
     );
+  });
+});
+
+describe('computePeriodActuals with a manual primary (3.9, I06)', () => {
+  const event = (
+    identity: string,
+    sourceKind: 'manual' | 'source',
+    quantity: string,
+  ) => ({
+    identity,
+    revision: 1,
+    start: at(0),
+    end: at(8),
+    quantity,
+    rejects: null,
+    uom: 't',
+    sourceKind,
+  });
+
+  it('counts only people-entered output when the version names manual', () => {
+    const manual: ResolvedPolicies = {
+      ...policies(true),
+      sourceAuthority: {
+        ...policies(true).sourceAuthority,
+        primarySource: 'manual',
+        measurementHierarchy: undefined,
+      },
+    };
+    const results = computePeriodActuals(
+      [slice],
+      {
+        ...inputs([]),
+        events: [
+          event('m-1', 'manual', '321.4'),
+          event('f-1', 'source', '300'),
+        ],
+      },
+      manual,
+    );
+    expect(results.get('slice-1')).toMatchObject({
+      gross: '321.4',
+      method: 'output_events',
+    });
   });
 });

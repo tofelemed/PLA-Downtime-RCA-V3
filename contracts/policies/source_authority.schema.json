@@ -51,9 +51,9 @@
               "uniqueItems": true,
               "items": {
                 "type": "string",
-                "enum": ["primary_stale", "primary_bad_quality", "primary_missing", "primary_conflict"]
+                "enum": ["primary_bad_quality", "primary_missing", "primary_conflict"]
               },
-              "description": "`primary_stale`: no primary observation within cadenceSeconds x staleSampleFactor; `primary_bad_quality`: quality bad/uncertain; `primary_missing`: no primary mapping for the interval; `primary_conflict`: primary disagrees with the fallback beyond conflictTolerance (fallback is then used only after review)."
+              "description": "`primary_bad_quality`: quality bad/uncertain; `primary_missing`: no primary data for the interval (task 3.9 retired `primary_stale`; a stored version listing it reads as `primary_missing`); `primary_conflict`: primary disagrees with the fallback beyond conflictTolerance (fallback is then used only after review)."
             },
             "source": { "$ref": "#/$defs/source", "description": "Must differ from primarySource (checked by the service, not expressible here)." }
           }
@@ -62,7 +62,7 @@
           "type": "integer",
           "minimum": 1,
           "default": 60,
-          "description": "Expected delivery cadence of the primary source (PI05 default polling 60 s); drives staleness detection together with `state_rules.staleSampleFactor`."
+          "description": "Expected delivery cadence of the primary source (60 s default); feed health is the MQTT feed monitor's, not a step-down condition (task 3.9)."
         },
         "conflictTolerance": {
           "$ref": "policy-envelope.schema.json#/$defs/ratio",
@@ -92,7 +92,7 @@
         "conditions": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "type": "string", "enum": ["primary_stale", "primary_bad_quality", "primary_missing", "primary_conflict"] },
+          "items": { "type": "string", "enum": ["primary_bad_quality", "primary_missing", "primary_conflict"] },
           "description": "When a lower rank may replace a better one (same meaning as fallback.conditions)."
         },
         "entries": {

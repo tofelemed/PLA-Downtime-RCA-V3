@@ -138,7 +138,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
       overrideRole: 'integration_admin',
       measurementHierarchy: {
         boundary: 'reactor_outlet',
-        conditions: ['primary_missing', 'primary_stale', 'primary_bad_quality'],
+        conditions: ['primary_missing', 'primary_bad_quality'],
         entries: [
           {
             rank: 1,
@@ -183,7 +183,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
       `SELECT engine_version FROM actuals_runs WHERE period_id = $1 ORDER BY computed_at DESC LIMIT 1`,
       [detail.data.id],
     );
-    expect(runs[0].engine_version).toBe('2.4.4');
+    expect(runs[0].engine_version).toBe('2.4.5');
   });
 
   it('E7: the hierarchy API drafts a version and refuses inconsistent ranks', async () => {

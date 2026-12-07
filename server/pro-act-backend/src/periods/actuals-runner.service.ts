@@ -31,7 +31,8 @@ import {
 // 2.4.2: SME E3 — lot dispositions classify rejects; rework acceptance and recovery are not first-pass good
 // 2.4.3: SME E7 — ranked measurement sources per boundary, substitution flag, boundary checks, approved estimate rank
 // 2.4.4: SME E6 — outputs attributed to products by stream run and lot (silo / packaging keep the grade made)
-export const ACTUALS_ENGINE_VERSION = '2.4.4';
+// 2.4.5: 3.9 (I06, I07) — manual output events are the `manual` candidate; the stale step-down rule is gone
+export const ACTUALS_ENGINE_VERSION = '2.4.5';
 
 /** Message type: a period has a new actuals run (2.5 / realtime consumers). */
 export const PERIOD_ACTUALS_COMPUTED = 'PeriodActualsComputed';
@@ -315,6 +316,7 @@ function hashOf(
       e.uom,
       e.streamId ?? null,
       e.lotCode ?? null,
+      e.sourceKind ?? null,
     ]),
     // SME E6: runs attribute outputs to products (a run's end or lot can change)
     streamRuns: (inputs.streamRuns ?? []).map((r) => [

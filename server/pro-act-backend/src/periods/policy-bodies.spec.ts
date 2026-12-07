@@ -1,5 +1,8 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { ValidationFailedException } from '../common/errors/validation-failed.exception';
+import { createValidationPipe } from '../common/validation/validation-pipe.factory';
+import { SourceAuthorityVersionDto } from '../v2/source-authority/source-authority-v2.dto';
 import {
   COVERAGE_GATE_DEFAULT,
   parseCoverageGate,
@@ -55,6 +58,114 @@ describe('accounting policy bodies (plan 2.4, D05)', () => {
       parseSourceAuthority({
         ...SOURCE_AUTHORITY_DEFAULT,
         measurement: 'state',
+      }),
+    ).toThrow(PolicyBodyError);
+  });
+});
+
+describe('source authority simplified (3.9, I06 / I07)', () => {
+  const stored = {
+    measurement: 'output',
+    productId: null,
+    primarySource: 'pi_output_ef',
+    fallback: {
+      conditions: ['primary_stale', 'primary_bad_quality', 'primary_missing'],
+      source: 'pi_counter',
+    },
+    cadenceSeconds: 60,
+    conflictTolerance: 0,
+    overrideRole: 'integration_admin',
+  };
+  const validBody = {
+    measurementHierarchy: {
+      boundary: 'reactor_outlet',
+      conditions: ['primary_missing'],
+      entries: [
+        {
+          rank: 1,
+          sourceClass: 'calibrated_primary',
+          source: 'mqtt',
+          boundary: 'reactor_outlet',
+        },
+      ],
+    },
+  };
+
+  // inline, as production-event-list-query.dto.spec.ts: P1's shared rejectedFields is not on this branch
+  async function rejectedFields(body: object): Promise<string[]> {
+    try {
+      await createValidationPipe().transform(body, {
+        type: 'body',
+        metatype: SourceAuthorityVersionDto,
+      });
+    } catch (error) {
+      expect(error).toBeInstanceOf(ValidationFailedException);
+      return (error as ValidationFailedException).fieldErrors.map(
+        (fieldError) => fieldError.field,
+      );
+    }
+    throw new Error('expected validation to fail');
+  }
+
+  it('the default is one MQTT source and no fallback', () => {
+    expect(SOURCE_AUTHORITY_DEFAULT).toMatchObject({
+      primarySource: 'mqtt',
+      fallback: null,
+    });
+  });
+
+  it('a stored version listing primary_stale reads as primary_missing; a new one is refused (I07)', async () => {
+    expect(
+      parseSourceAuthority({
+        ...stored,
+        fallback: { conditions: ['primary_stale'], source: 'pi_counter' },
+      }).fallback?.conditions,
+    ).toEqual(['primary_missing']);
+    expect(parseSourceAuthority(stored).fallback?.conditions).toEqual([
+      'primary_missing',
+      'primary_bad_quality',
+    ]);
+    expect(
+      await rejectedFields({
+        ...validBody,
+        fallback: { conditions: ['primary_stale'], source: 'manual' },
+      }),
+    ).toEqual(['fallback']);
+    const staleHierarchy = {
+      measurementHierarchy: {
+        ...validBody.measurementHierarchy,
+        conditions: ['primary_stale'],
+      },
+    };
+    expect((await rejectedFields(staleHierarchy)).join(' ')).toMatch(
+      /conditions/,
+    );
+    await expect(
+      createValidationPipe().transform(validBody, {
+        type: 'body',
+        metatype: SourceAuthorityVersionDto,
+      }),
+    ).resolves.toBeInstanceOf(SourceAuthorityVersionDto);
+  });
+
+  it('a stored hierarchy listing primary_stale reads as primary_missing, de-duplicated', () => {
+    const parsed = parseSourceAuthority({
+      ...stored,
+      primarySource: 'mqtt',
+      fallback: null,
+      measurementHierarchy: {
+        ...validBody.measurementHierarchy,
+        conditions: ['primary_stale', 'primary_missing', 'primary_bad_quality'],
+      },
+    });
+    expect(parsed.measurementHierarchy?.conditions).toEqual([
+      'primary_missing',
+      'primary_bad_quality',
+    ]);
+    expect(() =>
+      parseSourceAuthority({
+        ...stored,
+        fallback: { conditions: ['primary_late'], source: 'pi_counter' },
       }),
     ).toThrow(PolicyBodyError);
   });

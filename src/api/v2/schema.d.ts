@@ -10030,7 +10030,7 @@ export interface components {
              */
             boundary: string;
             /** @description When a lower rank may replace a better one */
-            conditions: ("primary_stale" | "primary_bad_quality" | "primary_missing" | "primary_conflict")[];
+            conditions: ("primary_bad_quality" | "primary_missing" | "primary_conflict")[];
             entries: components["schemas"]["HierarchyEntryDto"][];
         };
         SourceAuthorityVersionDto: {

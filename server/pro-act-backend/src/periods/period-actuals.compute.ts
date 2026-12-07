@@ -9,6 +9,7 @@ import {
   attributeOutputs,
 } from '../domain/actuals/period/output-attribution';
 import { distributeOutputEvents } from '../domain/actuals/period/output-distribution';
+import { manualCandidate } from '../domain/actuals/period/manual-candidate';
 import {
   ActualsSource,
   ApprovedAdjustment,
@@ -72,7 +73,15 @@ function candidatesOf(
 ): CandidateSet {
   const candidates: CandidateSet['candidates'] = {};
   const ambiguous: ActualsSource[] = [];
-  candidates.pi_output_ef = outputCandidate(slice, window, inputs, context);
+  candidates.pi_output_ef = outputCandidate(slice, window, inputs, {
+    ...context,
+    source: 'pi_output_ef',
+  });
+  // 3.9 (I06): people-entered output, used only when a version names manual explicitly
+  candidates.manual = outputCandidate(slice, window, inputs, {
+    ...context,
+    source: 'manual',
+  });
   const bySource = signalGroupsOf(slice, inputs, context.shared);
   for (const [source, group] of bySource) {
     const chosen = authoritative(group);
@@ -215,34 +224,47 @@ export function signalCandidateOf(
 }
 
 /**
- * Production-output candidate of a slice. SME E6: outputs attributed to a product (lot or stream) go
- * to that product's slices only, so they stay usable when products share the window; unit-level
- * outputs are attributable only to a slice that has the window to itself (§3.1, unchanged).
+ * Production-output candidate of a slice: every output event (`pi_output_ef`) or only the people-entered
+ * ones (`manual`, 3.9). SME E6: outputs attributed to a product (lot or stream) go to that product's
+ * slices only, so they stay usable when products share the window; unit-level outputs are attributable
+ * only to a slice that has the window to itself (§3.1, unchanged).
  */
 function outputCandidate(
   slice: PeriodProductSlice,
   window: Window,
   inputs: PeriodInputs,
-  context: { policies: ResolvedPolicies; shared: boolean },
+  context: {
+    policies: ResolvedPolicies;
+    shared: boolean;
+    source: OutputSource;
+  },
 ): SourceCandidate {
-  const attributed = attributeOutputs(inputs.events, inputs.streamRuns ?? []);
+  const { source } = context;
+  const attributed = attributeOutputs(
+    inputs.events,
+    inputs.streamRuns ?? [],
+  ).filter((o) => source !== 'manual' || o.event.sourceKind === 'manual');
   const own = attributed.filter((o) => o.productId === slice.productId);
   const unit = attributed.filter((o) => o.productId === null);
   const allow = context.policies.coverageGate.allowProportionalEstimate;
+  const build = source === 'manual' ? manualCandidate : distributeOutputEvents;
   const distribute = (events: readonly AttributedOutput[]) =>
-    distributeOutputEvents(
+    build(
       events.map((o) => o.event),
       window,
       allow,
       inputs.stops,
     );
   if (!context.shared) return distribute([...own, ...unit]);
-  if (own.length === 0) return unattributable('pi_output_ef', unit.length > 0);
+  if (own.length === 0) return unattributable(source, unit.length > 0);
   const candidate = distribute(own);
   if (unit.length > 0)
-    candidate.findings.push(unattributable('pi_output_ef', true).findings[0]);
+    candidate.findings.push(unattributable(source, true).findings[0]);
   return candidate;
 }
+
+/** Sources read from production output events. */
+type OutputSource = 'pi_output_ef' | 'manual';
 
 /** A source that has data the slice cannot use (shared window, cap exceeded). */
 function unattributable(
@@ -251,7 +273,10 @@ function unattributable(
 ): SourceCandidate {
   return {
     source,
-    method: source === 'pi_output_ef' ? 'output_events' : 'counter_delta',
+    method:
+      source === 'pi_output_ef' || source === 'manual'
+        ? 'output_events'
+        : 'counter_delta',
     label: source,
     basis: 'gross',
     quantity: null,

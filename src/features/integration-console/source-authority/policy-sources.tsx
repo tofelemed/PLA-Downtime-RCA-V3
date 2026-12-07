@@ -43,7 +43,7 @@ function RankedSource({ entry }: { entry: SourceHierarchyEntry }) {
 
 /**
  * The ranked sources of a version (page 58 rulings 9, 10): source labels, signal and boundary keys in mono, the editor's class labels
- * and any cross-boundary adjustment; then "Boundary: … · A lower rank stands in when the better one is …". A version
+ * and any cross-boundary adjustment; then "Boundary: … · A lower rank stands in when the better one has …". A version
  * without a hierarchy reads its primary and its fallback with the fallback's conditions.
  */
 export function PolicySources({ policy }: { policy: SourceAuthorityPolicyView }) {
@@ -54,7 +54,7 @@ export function PolicySources({ policy }: { policy: SourceAuthorityPolicyView })
     return (
       <p data-testid="authority-sources">
         {`Primary ${sourceLabel(policy.primarySource)}`}
-        {fallback && `, fallback ${sourceLabel(fallback.source)}${fallback.conditions.length > 0 ? ` (when the primary is ${conditionsText(fallback.conditions)})` : ''}`}
+        {fallback && `, fallback ${sourceLabel(fallback.source)}${fallback.conditions.length > 0 ? ` (when the primary has ${conditionsText(fallback.conditions)})` : ''}`}
       </p>
     );
   }
@@ -67,7 +67,7 @@ export function PolicySources({ policy }: { policy: SourceAuthorityPolicyView })
       </ol>
       <p className="text-muted-foreground" data-testid="authority-boundary-line">
         Boundary: <TypedKey>{hierarchy.boundary}</TypedKey>
-        {hierarchy.conditions.length > 0 && ` · A lower rank stands in when the better one is ${conditionsText(hierarchy.conditions)}`}
+        {hierarchy.conditions.length > 0 && ` · A lower rank stands in when the better one has ${conditionsText(hierarchy.conditions)}`}
       </p>
     </div>
   );

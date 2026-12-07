@@ -21,7 +21,7 @@ const MQTT_POLICY = {
   fallback: null,
   measurementHierarchy: {
     boundary: 'extruder_outlet',
-    conditions: ['primary_stale', 'primary_bad_quality', 'primary_missing'],
+    conditions: ['primary_conflict', 'primary_bad_quality', 'primary_missing'],
     entries: [{ rank: 1, sourceClass: 'calibrated_primary', source: 'mqtt', signalSourceKey: 'EXT1-Throughput', boundary: 'extruder_outlet' }],
   },
 };
@@ -31,7 +31,7 @@ const TWO_RANKS = {
   fallback: null,
   measurementHierarchy: {
     boundary: 'reactor_outlet',
-    conditions: ['primary_missing', 'primary_stale'],
+    conditions: ['primary_missing', 'primary_bad_quality'],
     entries: [
       { rank: 2, sourceClass: 'redundant_measurement', source: 'pi_counter', signalSourceKey: 'FT-102.TOT', boundary: 'reactor_outlet', boundaryAdjustment: { lagSeconds: 600, inventoryChangeAccounted: true, evidenceRef: '' } },
       { rank: 1, sourceClass: 'calibrated_primary', source: 'pi_counter', signalSourceKey: 'FT-101.TOT', boundary: 'reactor_outlet' },
@@ -48,7 +48,7 @@ const DRAFT: SourceAuthorityVersionView = { ...base, id: 'v2', version: 2, state
 const REJECTED: SourceAuthorityVersionView = { ...DRAFT, id: 'v3', version: 3, state: 'rejected', basedOnId: 'p1', rejectedBy: 'sara', rejectedAt: '2026-11-02T06:00:00.000Z', rejectionReason: 'Wrong boundary' };
 const PLANT: SourceAuthorityVersionView = {
   ...base, id: 'p1', version: 1, unitId: null, effectiveFrom: '1970-01-01T00:00:00.000Z', createdBy: null, approvedBy: null, approvedAt: null, notes: null, requestedEffectiveFrom: null, backdateReason: null,
-  policy: { measurement: 'output', primarySource: 'pi_output_ef', fallback: { conditions: ['primary_bad_quality', 'primary_missing', 'primary_stale'], source: 'pi_counter' } },
+  policy: { measurement: 'output', primarySource: 'pi_output_ef', fallback: { conditions: ['primary_bad_quality', 'primary_conflict', 'primary_missing'], source: 'pi_counter' } },
 };
 const IN_FORCE: SourceAuthorityInForceView = { policyId: 'v1', version: 1, unitId: 'u1', effectiveFrom: base.effectiveFrom, notes: null, policy: MQTT_POLICY };
 
@@ -140,7 +140,7 @@ describe('page 58 — Source priority', () => {
   it('audit facts: boundary and step-down, ranked sources with class labels, the basis version and both decision times', async () => {
     show();
     const draft = await findBlock('v2');
-    expect(within(draft).getByTestId('authority-boundary-line')).toHaveTextContent('Boundary: reactor_outlet · A lower rank stands in when the better one is missing or stale');
+    expect(within(draft).getByTestId('authority-boundary-line')).toHaveTextContent('Boundary: reactor_outlet · A lower rank stands in when the better one has no data or bad quality');
     const sources = within(draft).getByTestId('authority-sources');
     expect(sources).toHaveTextContent('PI counter · FT-101.TOT — Calibrated primary totalizer');
     expect(sources).toHaveTextContent('PI counter · FT-102.TOT — Redundant measurement');
@@ -161,10 +161,10 @@ describe('page 58 — Source priority', () => {
     show();
     const unit = await findBlock('v1');
     const boundary = within(unit).getByTestId('authority-boundary-line');
-    expect(boundary).toHaveTextContent('Boundary: extruder_outlet · A lower rank stands in when the better one is missing, stale, or of incomplete or bad quality');
+    expect(boundary).toHaveTextContent('Boundary: extruder_outlet · A lower rank stands in when the better one has no data, bad quality or a conflict with another source');
     expect(boundary.textContent).not.toContain('/');
-    // stored as stale, bad quality, missing (unit) and bad quality, missing, stale (plant): both read in one order
-    expect(within(await findBlock('p1')).getByTestId('authority-sources')).toHaveTextContent('(when the primary is missing, stale, or of incomplete or bad quality)');
+    // stored as conflict, bad quality, no data (unit) and bad quality, conflict, no data (plant): both read in one order
+    expect(within(await findBlock('p1')).getByTestId('authority-sources')).toHaveTextContent('(when the primary has no data, bad quality or a conflict with another source)');
     const key = boundary.querySelector('code');
     expect(key).toHaveTextContent('extruder_outlet');
     expect(key?.className).toContain('font-mono');
