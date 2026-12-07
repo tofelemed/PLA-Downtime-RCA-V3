@@ -12,11 +12,10 @@ import { Page } from '@/features/ux-kit/page-layout';
 import { EventHubEnvProvider } from '@/features/event-hub/event-hub-env';
 import { AnalyticsFilters } from './components/analytics-filters';
 import { AnalyticsHeader } from './components/analytics-header';
-import { useAnalyticsScope } from './hooks/use-analytics-scope';
+import { useAnalyticsScope, type AnalyticsScopeState } from './hooks/use-analytics-scope';
 import { useHeaderUnitStart } from './hooks/use-header-unit-start';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { plaPagesFor } from './model/money-access';
-import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { DeclaredUnavailable } from './components/declared-unavailable';
 import { declaredPagesFor, isCapacityBasedPage, waitsForAccountingMode } from './model/declared-access';
@@ -76,11 +75,13 @@ function bandOf(view: PlaView, breakdown: string | null, isDeclared: boolean) {
 
 /**
  * A page whose content depends on the accounting mode (capacity-based pages, Trends) shows its title and a skeleton until
- * the mode is known (page 4 ruling 2, page 5 ruling 14): no OEE card, view or request appears on a declared plant.
+ * the scope's mode is known (page 4 ruling 2, page 5 ruling 14; one unit: its own mode, F10): no OEE card, view or
+ * request appears on a declared unit.
  */
 function AccountingModeGate({ view }: { view: PlaView }) {
-  const { isLoading } = useLossAccountingMode();
-  if (!isLoading || !waitsForAccountingMode(view)) return <PlaAnalyticsScreen view={view} />;
+  const scopeState = useAnalyticsScope(useHeaderUnitStart());
+  const mode = useScopeDeclared(scopeState.scope.unitIds);
+  if (!mode.isLoading || !waitsForAccountingMode(view)) return <PlaAnalyticsScreen view={view} scopeState={scopeState} isDeclared={mode.declared} />;
   return (
     <Page width="wide">
       <div className="space-y-5" data-testid="pla-analytics-v2" data-view={view}>
@@ -96,14 +97,19 @@ function AccountingModeGate({ view }: { view: PlaView }) {
  * export or exit at its far end), the page's content in the Reports look (`ReportChrome`: report cards and tables,
  * one "Provisional" badge where drafts can show), and the foot strip with the window and the next tab.
  */
-function PlaAnalyticsScreen({ view }: { view: PlaView }) {
-  const { scope, change } = useAnalyticsScope(useHeaderUnitStart());
+interface PlaAnalyticsScreenProps {
+  view: PlaView;
+  scopeState: AnalyticsScopeState;
+  isDeclared: boolean;
+}
+
+function PlaAnalyticsScreen({ view, scopeState, isDeclared }: PlaAnalyticsScreenProps) {
+  const { scope, change } = scopeState;
   const [params] = useSearchParams();
   const env = useEventHubEnv();
   const { canViewMoney } = useCapabilities();
   const page = PLA_PAGES.find((entry) => entry.key === view) ?? PLA_PAGES[0];
   const Content = PAGES[view];
-  const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
   const { unavailable, banded, showLedger, showApproved } = bandOf(view, params.get('breakdown'), isDeclared);
   const tabs = declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared, view);
   // a declared OEE page keeps the frame: its tab selected and "Next: …" while a tab follows (owner D16)
