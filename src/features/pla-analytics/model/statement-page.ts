@@ -1,5 +1,5 @@
 import type { LossStatementQuery } from '@/api/v2/queries/loss-statement';
-import type { LossStatementRowView, LossStatementView } from '@/api/v2/types/loss-statement';
+import type { LossStatementReportView, LossStatementRowView, LossStatementView } from '@/api/v2/types/loss-statement';
 import { CHOSEN_DATES_KEY, scopeBase, type AnalyticsScope } from './analytics-scope';
 
 export const STATEMENT_PATH = '/pla-analytics/statement';
@@ -100,6 +100,17 @@ export function statementHref(target: StatementLinkTarget): string {
   const params = new URLSearchParams({ from: target.utcStart, to: target.utcEnd, window: CHOSEN_DATES_KEY, units: target.unitId, focus: target.periodId });
   if (target.eventId) params.set('source', `event:${target.eventId}`);
   return `${STATEMENT_PATH}?${params}`;
+}
+
+const WINDOW_GRAIN_TEXT: Readonly<Record<NonNullable<LossStatementReportView['grain']>, string>> = {
+  shift: 'Per shift',
+  day: 'Per day',
+  mixed: 'Mixed: some periods per shift, some per day',
+};
+
+/** How the window is accounted (P4 4.8): per shift, per day, or mixed across a cadence switch; null without periods. */
+export function windowGrainText(grain: LossStatementReportView['grain']): string | null {
+  return grain ? WINDOW_GRAIN_TEXT[grain] : null;
 }
 
 /** The row's unit (unless one unit is chosen) and its grain, never empty: the grain is the row's regime marker (owner D11). */

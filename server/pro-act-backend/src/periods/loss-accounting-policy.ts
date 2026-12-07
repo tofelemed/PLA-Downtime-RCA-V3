@@ -1,38 +1,47 @@
 import { PolicyBodyError } from './policy-body-error';
 
-export type LossGrain = 'shift' | 'day';
 export type LossBasis = 'computed' | 'declared';
 export type LossTargetSource = 'plan' | 'declared';
 
 /**
- * `loss_accounting` body: the basis, grain and tolerance of the plant's production loss accounting. No day
- * start (Task 1.5, owner #5): a daily period starts with the production day of the calendar version in force.
+ * `loss_accounting` body: the basis, target and tolerances of the plant's production loss accounting. No grain and no
+ * accounting unit (P4 4.2b, F07): the per-unit PLA cadence says which units are declared and how their periods are cut.
+ * Stored versions 1–3 may still carry `grain` / `dayStart` (dropped) and `accountingUnitId`, read into
+ * `legacyAccountingUnitId` for runs calculated before P4 only; a new version never stores it (`newPolicyBody`).
  */
 export interface LossAccountingPolicy {
-  grain: LossGrain;
   lossBasis: LossBasis;
   targetSource: LossTargetSource;
-  accountingUnitId: string | null;
   /** declared mode: product the figures are booked to when several run and no plan covers the day */
   accountingProductId: string | null;
   stopsCrossCheck: boolean;
   /** ≥ 0, in the event's uom */
   identityTolerance: number;
+  /** a stored body's `accountingUnitId`: only to read runs calculated before P4 (no recorded basis) */
+  legacyAccountingUnitId: string | null;
 }
 
 export const LOSS_ACCOUNTING_DEFAULT: LossAccountingPolicy = {
-  grain: 'shift',
   lossBasis: 'computed',
   targetSource: 'plan',
-  accountingUnitId: null,
   accountingProductId: null,
   stopsCrossCheck: true,
   identityTolerance: 0,
+  legacyAccountingUnitId: null,
 };
 
-const FIELDS = Object.keys(LOSS_ACCOUNTING_DEFAULT);
-/** Fields stored bodies may still carry and the parser drops: `dayStart` of versions 1–3 (Task 1.5). */
-const LEGACY_FIELDS = ['dayStart'];
+/** The body keys a version stores. */
+const FIELDS = [
+  'lossBasis',
+  'targetSource',
+  'accountingProductId',
+  'stopsCrossCheck',
+  'identityTolerance',
+];
+/** Fields stored bodies may still carry and the parser drops: `dayStart` (Task 1.5) and `grain` (P4 4.2b). */
+const LEGACY_FIELDS = ['dayStart', 'grain'];
+/** The stored legacy field read into `legacyAccountingUnitId`. */
+const LEGACY_UNIT = 'accountingUnitId';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function oneOf<T extends string>(
@@ -72,11 +81,13 @@ function withDefaults(body: unknown): Record<string, unknown> {
   const current = Object.fromEntries(
     Object.entries(body).filter(([key]) => !LEGACY_FIELDS.includes(key)),
   );
-  const extra = Object.keys(current).filter((key) => !FIELDS.includes(key));
+  const extra = Object.keys(current).filter(
+    (key) => !FIELDS.includes(key) && key !== LEGACY_UNIT,
+  );
   if (extra.length > 0) {
     throw new PolicyBodyError(`unknown field(s): ${extra.join(', ')}`);
   }
-  return { ...LOSS_ACCOUNTING_DEFAULT, ...current };
+  return { ...newPolicyBody(LOSS_ACCOUNTING_DEFAULT), ...current };
 }
 
 /**
@@ -99,40 +110,71 @@ export function parseLossAccounting(body: unknown): LossAccountingPolicy {
     throw new PolicyBodyError('stopsCrossCheck must be a boolean');
   }
   return {
-    grain: oneOf(value.grain, ['shift', 'day'], 'grain'),
     lossBasis,
     targetSource: lossBasis === 'computed' ? 'plan' : targetSource,
-    accountingUnitId: uuidOrNull(value.accountingUnitId, 'accountingUnitId'),
     accountingProductId: uuidOrNull(
       value.accountingProductId,
       'accountingProductId',
     ),
     stopsCrossCheck: value.stopsCrossCheck,
     identityTolerance: tolerance(value.identityTolerance),
+    legacyAccountingUnitId: uuidOrNull(value[LEGACY_UNIT] ?? null, LEGACY_UNIT),
   };
 }
 
+/** The body a new version stores: the policy's fields, never the legacy accounting unit. */
+export function newPolicyBody(
+  policy: LossAccountingPolicy,
+): Record<string, unknown> {
+  return {
+    lossBasis: policy.lossBasis,
+    targetSource: policy.targetSource,
+    accountingProductId: policy.accountingProductId,
+    stopsCrossCheck: policy.stopsCrossCheck,
+    identityTolerance: policy.identityTolerance,
+  };
+}
+
+/** The basis of a unit on a date (D-P4-2): declared when the version in force says so and a cadence row applies. */
+export function unitLossBasis(
+  policy: Pick<LossAccountingPolicy, 'lossBasis'>,
+  cadence: { id: string } | null,
+): LossBasis {
+  return policy.lossBasis === 'declared' && cadence !== null
+    ? 'declared'
+    : 'computed';
+}
+
 /**
- * The basis the policy gives a unit: declared only on the accounting unit (`accountingUnitId`, null = the
- * version's own unit or every unit of a tenant-wide version); any other unit is accounted computed.
+ * The pre-P4 rule, for runs calculated without a recorded basis: declared only on the stored accounting unit (null =
+ * every unit the version applies to); any other unit computed.
  */
-export function lossBasisForUnit(
-  policy: Pick<LossAccountingPolicy, 'lossBasis' | 'accountingUnitId'>,
+export function legacyLossBasis(
+  policy: Pick<LossAccountingPolicy, 'lossBasis' | 'legacyAccountingUnitId'>,
   unitId: string,
 ): LossBasis {
   if (policy.lossBasis !== 'declared') return 'computed';
-  const accounting = policy.accountingUnitId?.toLowerCase() ?? null;
+  const accounting = policy.legacyAccountingUnitId?.toLowerCase() ?? null;
   return accounting === null || accounting === unitId.toLowerCase()
     ? 'declared'
     : 'computed';
 }
 
-/** The policy as it applies to one unit: a declared policy reads computed (plan target) off the accounting unit. */
-export function policyForUnit(
+/** The basis a calculation run was made with: its recorded basis (R10), else the legacy rule. */
+export function runLossBasis(
+  run: { lossBasis: LossBasis | null },
   policy: LossAccountingPolicy,
   unitId: string,
+): LossBasis {
+  return run.lossBasis ?? legacyLossBasis(policy, unitId);
+}
+
+/** The policy as applied with `basis`: a computed basis reads the plan target. */
+export function policyForBasis(
+  policy: LossAccountingPolicy,
+  basis: LossBasis,
 ): LossAccountingPolicy {
-  return lossBasisForUnit(policy, unitId) === policy.lossBasis
+  return basis === policy.lossBasis
     ? policy
     : { ...policy, lossBasis: 'computed', targetSource: 'plan' };
 }

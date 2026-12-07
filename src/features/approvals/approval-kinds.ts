@@ -12,6 +12,7 @@ export const APPROVAL_KINDS: ReadonlyArray<readonly [string, string]> = [
   ['demand-status', 'Demand statuses'],
   ['source-authority', 'Source priority'],
   ['loss-accounting', 'Loss accounting'],
+  ['unit-cadence', 'PLA cadence'],
   // plant rules (D-P6-1): the server generates these seven from its plant-rule registry
   ['month-close-policy', 'Month close'],
   ['reconciliation-sla-policy', 'Reconciliation deadlines'],

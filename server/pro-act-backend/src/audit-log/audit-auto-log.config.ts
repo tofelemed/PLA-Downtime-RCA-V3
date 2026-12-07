@@ -23,7 +23,6 @@ export const AUDIT_ENTITY_ROUTE_MAP: Record<string, string> = {
   tasks: 'Task',
   products: 'Product',
   'impact-codes': 'ImpactCode',
-  'oee-codes': 'OEECode',
   'reason-codes': 'ReasonCode',
   'app-settings': 'AppSettings',
   'hierarchy-mappings': 'HierarchyMapping',

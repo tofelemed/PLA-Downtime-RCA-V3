@@ -31,7 +31,6 @@ export const TABLE_GROUPS: ReadonlyArray<TableGroup> = [
       'code_versions',
       'reason_codes',
       'impact_codes',
-      'oee_codes',
       'failure_dictionary_entries',
       'verification_status_codes',
       'rca_cause_codes',

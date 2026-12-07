@@ -16,7 +16,6 @@ const policy: SourceAuthorityPolicy = {
     conditions: ['primary_bad_quality', 'primary_missing'],
     source: 'mqtt',
   },
-  cadenceSeconds: 60,
   conflictTolerance: 0,
   overrideRole: 'integration_admin',
 };

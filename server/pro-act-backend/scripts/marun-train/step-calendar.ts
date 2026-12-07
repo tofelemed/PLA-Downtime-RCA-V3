@@ -1,7 +1,8 @@
 /**
- * Guide lesson 7 / E2E §6: the default-site calendar (Asia/Tehran, operational day from 06:00, effective
- * 17 Oct 2026, shifts A 06–14, B 14–22, C 22–06, no exclusions) drafted by Bahram and published by Reza,
- * and crews A / B / C with their rotations (labels only; they never change scheduled time).
+ * Guide lesson 7 / E2E §6, corrected in P4 4.11a: the default-site calendar (Asia/Tehran, operational day from 06:00,
+ * effective 17 Oct 2026, shifts Day 06–18 and Night 18–06, no exclusions) drafted by Bahram and published by Reza,
+ * and crews A–D on a 2 days, 2 nights, 4 off rotation anchored 1, 3, 5 and 7 Nov 2026 (labels only; they never
+ * change scheduled time).
  */
 import { CREWS, PLANT, SHIFTS, TIMES } from './train-catalog';
 import { TrainContext } from './train-context';
@@ -57,7 +58,7 @@ async function ensureCalendar(ctx: TrainContext): Promise<void> {
 async function ensureRotation(
   ctx: TrainContext,
   crew: CrewRow,
-  cycle: readonly string[],
+  spec: { cycle: readonly (string | null)[]; anchorDate: string },
 ): Promise<void> {
   const author = ctx.as('bahram');
   const rotations = await author.listAll<{ id: string }>('/v2/crew-rotations', {
@@ -73,7 +74,7 @@ async function ensureRotation(
     '/v2/crew-rotations',
     {
       crewId: crew.id,
-      pattern: { anchorDate: TIMES.operationalDate, cycle: [...cycle] },
+      pattern: { anchorDate: spec.anchorDate, cycle: [...spec.cycle] },
       effectiveFrom: TIMES.operationalDate,
     },
     `rotation ${crew.name}`,
@@ -98,7 +99,7 @@ async function ensureCrews(ctx: TrainContext): Promise<void> {
         `crew ${spec.name}`,
       );
     }
-    await ensureRotation(ctx, crew, spec.cycle);
+    await ensureRotation(ctx, crew, spec);
   }
 }
 

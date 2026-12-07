@@ -23,7 +23,6 @@ const EVENT_RELATIONS = [
   'unit',
   'asset',
   'impactCode',
-  'oeeCode',
   'reasonCode',
   'rca',
 ] as const;

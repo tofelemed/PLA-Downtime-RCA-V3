@@ -5,20 +5,33 @@ import {
   parseLossAccounting,
 } from '../../periods/loss-accounting-policy';
 import { LossAccountingInForce } from './loss-accounting-v2.service';
-import { DailyCalendarResult } from './loss-accounting-calendar.service';
+import {
+  LossAccountingUnitV2View,
+  UnitBasis,
+} from './loss-accounting-unit-basis';
 import {
   SourceAuthorityVersionState as LossAccountingVersionState,
   versionStateOf,
 } from '../source-authority/source-authority-v2.view';
 
-/** The loss accounting version in force as the v2 API returns it (its policy has no day start since Task 1.5). */
+/** The policy as the v2 API returns it: no day start (Task 1.5), no grain and no accounting unit (P4 4.2b). */
+export type LossAccountingPolicyV2View = Omit<
+  LossAccountingPolicy,
+  'legacyAccountingUnitId'
+>;
+
+/** The loss accounting version in force, with the unit's basis and grain on the date (P4 4.2b). */
 export interface LossAccountingV2View {
   policyId: string;
   version: number;
   unitId: string | null;
   effectiveFrom: string;
   notes: string | null;
-  policy: LossAccountingPolicy;
+  policy: LossAccountingPolicyV2View;
+  /** the queried unit's basis and grain on the date; null without `unitId` or without a plant clock */
+  unit: LossAccountingUnitV2View | null;
+  /** some unit of the plant is declared on the date (a declared version and a PLA cadence row) */
+  anyDeclared: boolean;
 }
 
 /** One loss accounting version (draft, approved or rejected) as the v2 API returns it. */
@@ -48,25 +61,18 @@ export interface LossAccountingVersionV2View {
   /** commissioning backdate: the past instant it takes effect from on approval, and why (null = approval time) */
   requestedEffectiveFrom: string | null;
   backdateReason: string | null;
-  policy: LossAccountingPolicy;
+  policy: LossAccountingPolicyV2View;
 }
 
-/** What approving a day-grain version did to the calendar of its scope. */
-export interface LossAccountingCalendarV2View {
-  /** the daily calendar version (published by this approval, or already in force) */
-  versionId: string;
-  /** its first operational date: the first production day after the last calculated period, never before the policy's */
-  effectiveFrom: string;
-  /** open periods deleted so daily periods take their place */
-  retired: number;
-  /** days left to the old periods because one of them has calculation history */
-  kept: number;
-}
-
-/** The approve response: the version, and for a day-grain version the daily calendar (null otherwise). */
-export interface LossAccountingApprovalV2View
-  extends LossAccountingVersionV2View {
-  calendar: LossAccountingCalendarV2View | null;
+/** The fields of a parsed policy the API shows (never the legacy accounting unit). */
+function policyView(policy: LossAccountingPolicy): LossAccountingPolicyV2View {
+  return {
+    lossBasis: policy.lossBasis,
+    targetSource: policy.targetSource,
+    accountingProductId: policy.accountingProductId,
+    stopsCrossCheck: policy.stopsCrossCheck,
+    identityTolerance: policy.identityTolerance,
+  };
 }
 
 const iso = (value: Date | null): string | null =>
@@ -74,6 +80,7 @@ const iso = (value: Date | null): string | null =>
 
 export function toLossAccountingView(
   found: LossAccountingInForce,
+  basis: UnitBasis,
 ): LossAccountingV2View {
   return {
     policyId: found.row.id,
@@ -81,7 +88,9 @@ export function toLossAccountingView(
     unitId: found.row.unitId,
     effectiveFrom: new Date(found.row.effectiveFrom).toISOString(),
     notes: found.row.notes,
-    policy: found.body,
+    policy: policyView(found.body),
+    unit: basis.unit,
+    anyDeclared: basis.anyDeclared,
   };
 }
 
@@ -114,21 +123,6 @@ export function toLossAccountingVersionView(
     notes: row.notes,
     requestedEffectiveFrom: iso(row.requestedEffectiveFrom),
     backdateReason: row.backdateReason,
-    policy: parseLossAccounting(row.body),
-  };
-}
-
-export function toLossAccountingApprovalView(
-  row: AccountingPolicy,
-  daily: DailyCalendarResult | null,
-): LossAccountingApprovalV2View {
-  return {
-    ...toLossAccountingVersionView(row),
-    calendar: daily && {
-      versionId: daily.calendarVersionId,
-      effectiveFrom: daily.effectiveFrom,
-      retired: daily.retired,
-      kept: daily.keptInstances,
-    },
+    policy: policyView(parseLossAccounting(row.body)),
   };
 }

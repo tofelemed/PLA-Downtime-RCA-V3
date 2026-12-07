@@ -9,6 +9,7 @@ import {
   SliceInput,
 } from './accounting.types';
 import { sumOf } from './claims';
+import { DeclaredMatch, declaredMatch, sameWindow } from './declared-match';
 import { checkConservation } from './conservation';
 import {
   declaredLines,
@@ -28,11 +29,19 @@ export const DUPLICATE_DECLARED_LOSS = 'duplicate_declared_loss';
 /** Data flag beside `duplicate_declared_loss`: `declared_loss_chosen:<event id>`, the event the figures come from. */
 export const DECLARED_LOSS_CHOSEN_PREFIX = 'declared_loss_chosen:';
 export const DECLARED_SINGLE_SLICE = 'declared_single_slice';
+/** I10: no event is the period's, but the date has one for the other grain (a daily total under shift grain …). */
+export const DECLARED_GRAIN_MISMATCH = 'declared_grain_mismatch';
+/** I10: the period's event covers another window than the period (an OT day cut at midnight …). */
+export const DECLARED_DATE_WINDOW_MISMATCH = 'declared_date_window_mismatch';
+/** The OT actual is estimated: the weigher was faulty or the value substituted (`measurementQuality` not GOOD). */
+export const DECLARED_ACTUAL_ESTIMATED = 'declared_actual_estimated';
 export const CAPACITY_NOT_APPLICABLE = 'capacity_not_applicable';
 
-interface Chosen {
+export interface Chosen {
   event: LossEvent | null;
   duplicate: boolean;
+  grainMismatch: boolean;
+  windowMismatch: boolean;
 }
 
 const byId = (a: LossEvent, b: LossEvent) =>
@@ -49,23 +58,47 @@ function declaredOrder(a: LossEvent, b: LossEvent): number {
   );
 }
 
+/** How a declared event relates to the period (`other` when the input names no period). */
+function matchOf(
+  input: PeriodAccountingInput,
+  event: LossEvent,
+): DeclaredMatch {
+  const period = input.period;
+  if (!period) return 'other';
+  return declaredMatch(
+    {
+      productionDate: event.productionDate ?? null,
+      shiftName: event.shiftName ?? null,
+      start: event.start,
+      end: event.end,
+    },
+    { ...period, window: input.window },
+    period.dateWindows,
+  );
+}
+
 /**
- * The period's production loss: the events with declared figures whose `[start, end)` equals the period
- * window; of several, deterministically the earliest start, then the earliest recorded, then the lowest id
- * (flagged `duplicate_declared_loss` with `declared_loss_chosen:<id>` naming the one used).
+ * The period's production loss (I10): of the declared events, those matched by production date and shift
+ * (`declaredMatch`), never by window; of several, deterministically the earliest start, then the earliest recorded,
+ * then the lowest id (flagged `duplicate_declared_loss` with `declared_loss_chosen:<id>` naming the one used). No
+ * match while an event of the date has the other grain → `grainMismatch`; a match over another window →
+ * `windowMismatch`.
  */
 export function chooseDeclaredEvent(input: PeriodAccountingInput): Chosen {
-  const { start, end } = input.window;
-  const matches = input.events
-    .filter(
-      (e) =>
-        e.physicalType === 'production_loss' &&
-        !!e.declaredFigures &&
-        e.start.getTime() === start.getTime() &&
-        e.end?.getTime() === end.getTime(),
-    )
+  const declared = input.events.filter(
+    (e) => e.physicalType === 'production_loss' && !!e.declaredFigures,
+  );
+  const matches = declared
+    .filter((e) => matchOf(input, e) === 'match')
     .sort(declaredOrder);
-  return { event: matches[0] ?? null, duplicate: matches.length > 1 };
+  const event = matches[0] ?? null;
+  return {
+    event,
+    duplicate: matches.length > 1,
+    grainMismatch:
+      !event && declared.some((e) => matchOf(input, e) === 'grain_mismatch'),
+    windowMismatch: !!event && !sameWindow(event, input.window),
+  };
 }
 
 interface Figure {
@@ -109,12 +142,23 @@ function eventFlags(
       `${DECLARED_LOSS_CHOSEN_PREFIX}${chosen.event.eventId}`,
     );
   }
+  if (chosen.windowMismatch) flags.push(DECLARED_DATE_WINDOW_MISMATCH);
   const figures = chosen.event?.declaredFigures;
-  if (!figures) return [...flags, DECLARED_LOSS_MISSING];
+  if (!figures) {
+    flags.push(DECLARED_LOSS_MISSING);
+    return chosen.grainMismatch ? [...flags, DECLARED_GRAIN_MISMATCH] : flags;
+  }
   const tolerance = input.policy.identityTolerance ?? 0;
   if (Math.abs(declaredIdentityGap(figures)) > tolerance)
     flags.push(DECLARED_IDENTITY_MISMATCH);
+  if (actualEstimated(figures)) flags.push(DECLARED_ACTUAL_ESTIMATED);
   return flags;
+}
+
+/** A weigher fault, or a measurement quality other than GOOD (none stated = not estimated). */
+function actualEstimated(figures: NonNullable<LossEvent['declaredFigures']>) {
+  const quality = figures.measurementQuality;
+  return figures.weigherFault === true || (!!quality && quality !== 'GOOD');
 }
 
 /** The declared figures are in another unit than the slice: never converted, so they are not used. */

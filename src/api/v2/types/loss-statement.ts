@@ -46,6 +46,8 @@ export interface LossStatementReportView {
   total: LossStatementView | null;
   /** page one only (null on later pages) */
   incomplete: number | null;
+  /** P4 4.8: the grain of the window's periods; `mixed` across a cadence switch; null without any; every page */
+  grain?: 'shift' | 'day' | 'mixed' | null;
   items: LossStatementRowView[];
   nextCursor: string | null;
 }

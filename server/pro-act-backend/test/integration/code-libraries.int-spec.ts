@@ -373,8 +373,8 @@ describe('code libraries (plan 1.3)', () => {
       await post('reason-codes', { code: 'NOPE', name: 'x' }, analyst).expect(
         403,
       );
-      const wrong = await post('oee-codes', {
-        code: 'OEE1',
+      const wrong = await post('impact-codes', {
+        code: 'IMP-NODEF',
         name: 'x',
         defaultScheduleClass: 'planned',
       }).expect(422);

@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
+import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { METRIC_LABELS } from '../model/display';
 import { economicHelp } from '../model/economic-help';
@@ -14,7 +14,7 @@ import { LossValueCard } from '../reports/loss-value-card';
  */
 export function LossValuationPage({ scope }: { scope: AnalyticsScope }) {
   const [params] = useSearchParams();
-  const { isDeclared } = useLossAccountingMode();
+  const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
   const choice = valuationChoice(params.get('valuation'));
   const basis = { ledger: scope.ledger, isDeclared, approvedOnly: scope.approvedOnly };
   if (choice === 'economic_impact') {

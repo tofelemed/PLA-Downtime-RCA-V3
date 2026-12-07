@@ -6,6 +6,7 @@ import { ReconciliationExceptionV2View } from '../../src/v2/reconciliation/excep
 import { A, B } from './support/actuals-world';
 import { DAY1, DAY2, DAY3 } from './support/plan-world';
 import { ReconciliationWorld } from './support/reconciliation-world';
+import { ensureShiftCadence } from './support/cadence-world';
 
 interface MonthBody {
   prerequisites: {
@@ -89,6 +90,8 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
        VALUES ($1, 1, 'loss_accounting', $2::uuid, $2, 1, $3::jsonb, '2026-01-01T00:00:00Z', now())`,
       [env.world.tenantA, unit, JSON.stringify(DECLARED_POLICY)],
     );
+    // P4 4.2b (A14): the declared unit's PLA cadence row
+    await ensureShiftCadence(env, unit);
     unitPlan = (
       await env.approvedPlan(unit, {
         name: 'A3 plan of 2 Mar',

@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ImpactCode } from '../impact-code/impact-code.entity';
-import { OEECode } from '../oee-code/oee-code.entity';
 import { ProductionEvent } from '../production-event/production-event.entity';
 import { ReasonCode } from '../reason-code/reason-code.entity';
 import { CodeDefaultsService } from './code-defaults.service';
@@ -18,7 +17,6 @@ import { CodeVersion } from './code-version.entity';
     TypeOrmModule.forFeature([
       ReasonCode,
       ImpactCode,
-      OEECode,
       CodeVersion,
       CodeMappingRule,
       ProductionEvent,

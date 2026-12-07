@@ -1,6 +1,6 @@
 /**
- * Guide lesson 9 / E2E §10–12, configured by the integration administrator (Mina): the MQTT measurements
- * connection, the state and tonne-counter signals (valid from the commissioning instant), the unit-state
+ * Guide lesson 9 / E2E §10–12, configured by the integration administrator (Mina): the MQTT gateway connection
+ * (contract 1.0, P4 4.11a), the state and tonne-counter signals on the gateway's PI points (valid from the commissioning instant), the unit-state
  * mapping with its heartbeat, and the running subscription. The subscriber host creates the subscribe job
  * of an active connection on its next sweep; this step waits for it and starts it when it is not running.
  */
@@ -11,6 +11,7 @@ import {
   connectionBody,
   SIGNALS,
   STATE_MAPPING,
+  STATE_POINT,
 } from './train-catalog-setup';
 import { known, TrainContext } from './train-context';
 
@@ -84,7 +85,7 @@ async function ensureSignals(ctx: TrainContext): Promise<void> {
 }
 
 async function ensureStateMapping(ctx: TrainContext): Promise<void> {
-  const signalId = ctx.ids.signals.get('EXT1-State');
+  const signalId = ctx.ids.signals.get(STATE_POINT);
   if (!known(ctx, signalId, 'signal EXT1-State')) return;
   const mina = ctx.as('mina');
   const unitId = ctx.ids.unitId;

@@ -31,6 +31,7 @@ import {
   statementSum,
   sumView,
 } from './statement-sum';
+import { windowGrain, WindowGrain } from './window-grain';
 
 /** `GET /v2/reports/loss-statement`: the window's statement, the keyset page of its periods. */
 export interface LossStatementReportView {
@@ -44,6 +45,8 @@ export interface LossStatementReportView {
    * null on a later page
    */
   incomplete: number | null;
+  /** P4 4.8: `shift`, `day` or `mixed` (a window across a cadence switch); null without any period; every page */
+  grain: WindowGrain | null;
   items: LossStatementRowView[];
   nextCursor: string | null;
 }
@@ -93,6 +96,7 @@ export class LossStatementV2Service {
     const data = {
       total: total ? sumView(total.sum) : null,
       incomplete: total ? total.sum.incomplete : null,
+      grain: await windowGrain(manager, scope),
       ...page,
     };
     const stats = await periodStats(manager, scope);

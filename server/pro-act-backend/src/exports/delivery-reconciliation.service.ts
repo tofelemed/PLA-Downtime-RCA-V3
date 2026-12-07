@@ -61,7 +61,7 @@ const RECEIPTS_SQL = `SELECT r."id" AS revision_id, r."period_id", p."unit_id", 
         o."id"::text AS outbox_id, o."payload"->>'domainEventId' AS domain_event_id, o."state", o."attempts",
         o."published_at", o."last_error"
    FROM "accounting_revisions" r
-   JOIN "production_periods" p ON p."id" = r."period_id"
+   JOIN "current_production_periods" p ON p."id" = r."period_id"
    LEFT JOIN LATERAL (
      SELECT * FROM "outbox" x
       WHERE x."tenant_id" = r."tenant_id" AND x."aggregate_type" = 'production_period'

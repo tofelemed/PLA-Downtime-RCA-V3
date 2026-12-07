@@ -50,7 +50,6 @@ async function analogSignal(ctx: ShowcaseContext): Promise<string> {
         interpolation: 'step',
         expectedMin: '0',
         expectedMax: '30',
-        cadenceSeconds: 60,
         maxGapSeconds: 180,
         isAuthority: false,
         effectiveFrom: iso(ctx.window.from),

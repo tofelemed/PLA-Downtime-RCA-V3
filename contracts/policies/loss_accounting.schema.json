@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://proact.local/contracts/policies/loss_accounting.schema.json",
   "title": "Loss accounting policy",
-  "description": "How production loss is accounted for a unit: the period grain (shift or plant-day), whether loss lines are computed from stops and measurements or taken from the OT-declared production loss event, where the target comes from, which accounting unit the declared event is booked against, whether stops are cross-checked against the declared shortfall, and the tolerance of the declared identity (planned - actual = shortfall). Plan: declared mode (docs/PLA_DECLARED_MODE_PLAN.md).",
+  "description": "How production loss is accounted for a unit: whether loss lines are computed from stops and measurements or taken from the OT-declared production loss event, where the target comes from, whether stops are cross-checked against the declared shortfall, and the tolerance of the declared identity (planned - actual = shortfall). The period grain and the declared units come from the per-unit PLA cadence (P4). Plan: declared mode (docs/PLA_DECLARED_MODE_PLAN.md).",
   "type": "object",
   "required": ["policyKind", "version", "effectiveFrom", "scope", "body"],
   "additionalProperties": false,
@@ -18,7 +18,7 @@
   "$defs": {
     "body": {
       "type": "object",
-      "required": ["grain", "lossBasis", "targetSource", "accountingUnitId", "accountingProductId", "stopsCrossCheck", "identityTolerance"],
+      "required": ["lossBasis", "targetSource", "accountingProductId", "stopsCrossCheck", "identityTolerance"],
       "additionalProperties": false,
       "properties": {
         "grain": {

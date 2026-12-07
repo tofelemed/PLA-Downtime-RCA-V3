@@ -89,7 +89,6 @@ export const PRE_MQTT_SOURCE_AUTHORITY = {
     conditions: ['primary_stale', 'primary_bad_quality', 'primary_missing'],
     source: 'pi_counter',
   },
-  cadenceSeconds: 60,
   conflictTolerance: 0,
   overrideRole: 'integration_admin',
 } as const;
@@ -205,7 +204,7 @@ export class ActualsWorld extends PlanWorld {
 
   async periodId(unitId: string, utcStart: string): Promise<string> {
     const rows = await this.rows<{ id: string }>(
-      `SELECT id FROM production_periods WHERE unit_id = $1 AND utc_start = $2`,
+      `SELECT id FROM current_production_periods WHERE unit_id = $1 AND utc_start = $2`,
       [unitId, utcStart],
     );
     if (!rows[0]) throw new Error(`no period of ${unitId} at ${utcStart}`);

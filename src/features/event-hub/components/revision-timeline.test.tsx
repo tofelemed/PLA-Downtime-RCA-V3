@@ -15,7 +15,7 @@ const revision = (extra: Partial<EventRevisionView>): EventRevisionView => ({
   createdAt: '2026-10-18T10:00:00.000Z', effectiveFacts: {}, sourceFacts: null, ...extra,
 });
 const coding = (extra: Partial<EventCodingView>): EventCodingView => ({
-  id: 'c1', revision: 1, reasonCodeId: 'rc', impactCodeId: null, oeeCodeId: null, scheduleClass: 'unplanned', oeeComponent: 'availability',
+  id: 'c1', revision: 1, reasonCodeId: 'rc', impactCodeId: null, scheduleClass: 'unplanned', oeeComponent: 'availability',
   impactMode: 'full', impactFraction: null, comment: null, isOverride: false, reason: null, authorId: null, createdAt: '2026-10-18T10:00:00.000Z', ...extra,
 });
 

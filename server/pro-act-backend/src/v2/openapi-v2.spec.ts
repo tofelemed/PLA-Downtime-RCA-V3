@@ -139,6 +139,8 @@ import { ActualsJobsService } from '../periods/actuals-jobs.service';
 import { ExternalReportsService } from '../periods/external-reports.service';
 import { PeriodMaterializerService } from '../periods/period-materializer.service';
 import { PeriodsModule } from '../periods/periods.module';
+import { CadenceModule } from '../cadence/cadence.module';
+import { CadenceRequestsService } from '../cadence/cadence-requests.service';
 import { PeriodsService } from '../periods/periods.service';
 import { AccountingCommandsService } from '../accounting/accounting-commands.service';
 import { AccountingModule } from '../accounting/accounting.module';
@@ -357,6 +359,13 @@ class PlansModuleStub {}
   ],
 })
 class PeriodsModuleStub {}
+
+/** Stands in for the P4 cadence module. */
+@Module({
+  providers: [{ provide: CadenceRequestsService, useValue: {} }],
+  exports: [CadenceRequestsService],
+})
+class CadenceModuleStub {}
 
 /** Stands in for the SME E3 lot dispositions module. */
 @Module({
@@ -673,6 +682,8 @@ async function generate(): Promise<string> {
     .useModule(PlansModuleStub)
     .overrideModule(PeriodsModule)
     .useModule(PeriodsModuleStub)
+    .overrideModule(CadenceModule)
+    .useModule(CadenceModuleStub)
     .overrideModule(QualityDispositionsModule)
     .useModule(QualityDispositionsModuleStub)
     .overrideModule(UncertaintyModule)

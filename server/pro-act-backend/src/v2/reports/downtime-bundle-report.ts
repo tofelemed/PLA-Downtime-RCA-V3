@@ -20,6 +20,7 @@ import { ReportScope } from './report-scope';
 import { dataCoverage } from './data-coverage';
 import { calendarBasisOf } from './calendar-basis-report';
 import { calculatedBasis } from './downtime-report';
+import { dayAccountedFor } from './day-accounted';
 
 type Metric = (typeof DOWNTIME_METRICS)[number];
 type ScheduleClass = (typeof SCHEDULE_CLASSES)[number];
@@ -114,6 +115,11 @@ export async function downtimeBundleReport(
     dataCoverage: await dataCoverage(manager, scope),
     calculationRunIds: stats.runIds,
     calendarBasis: await calendarBasisOf(manager, scope, scheduleClass),
+    dayAccounted: await dayAccountedFor(
+      manager,
+      scope,
+      specs.map((spec) => spec.groupBy),
+    ),
   };
   return reportEnvelope(data, {
     scope,

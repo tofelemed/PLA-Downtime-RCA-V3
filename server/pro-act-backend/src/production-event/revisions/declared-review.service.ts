@@ -3,13 +3,17 @@ import { EntityManager } from 'typeorm';
 import { declaredIdentityGap } from '../../domain/events/declared-figures';
 import { AccountingPoliciesService } from '../../periods/accounting-policies.service';
 import { ProductionEvent } from '../production-event.entity';
-import { EventReviewItem, ReviewItemKind } from './event-review-item.entity';
+import { reviewDay, reviewEventDay, UnitDate } from './declared-day-items';
+import { ReviewItemKind } from './event-review-item.entity';
+import { openOnce, resolveOpen, ReviewedEvent } from './review-item-rows';
 
 /**
  * Declared mode: the review items a `production_loss` event raises when it is created by hand, changed by a
  * user or revised by its source. One open item per kind and event (a later check finding the same problem
  * keeps it). A duplicate declaration raises `duplicate_declared_loss` on both events. A source revision
- * whose figures now satisfy the identity resolves the open identity item as `accepted_source`.
+ * whose figures now satisfy the identity resolves the open identity item as `accepted_source`. The day findings
+ * (P4 4.7: grain, unknown shift, window against the production date's periods) are raised and resolved on every
+ * review, and again for a whole date by `reviewDay` when its periods change.
  */
 @Injectable()
 export class DeclaredReviewService {
@@ -26,7 +30,6 @@ export class DeclaredReviewService {
     const wanted = new Map<ReviewItemKind, boolean>([
       ['declared_identity_mismatch', await this.identityBroken(manager, event)],
       ['duplicate_declared_loss', others.length > 0],
-      ['declared_window_mismatch', !(await windowIsPeriod(manager, event))],
     ]);
     for (const [kind, raised] of wanted) {
       if (raised) await openOnce(manager, event, kind, sourceRevisionId);
@@ -37,6 +40,18 @@ export class DeclaredReviewService {
     if (!wanted.get('declared_identity_mismatch')) {
       await resolveOpen(manager, event.id, 'declared_identity_mismatch');
     }
+    if (event.tenantId && event.unitId) {
+      await reviewEventDay(
+        manager,
+        { id: event.id, tenantId: event.tenantId, unitId: event.unitId },
+        sourceRevisionId,
+      );
+    }
+  }
+
+  /** Re-reviews the day findings of every live declared event of the unit and date (P4 4.7). */
+  reviewDay(manager: EntityManager, day: UnitDate): Promise<void> {
+    return reviewDay(manager, day);
   }
 
   private async identityBroken(
@@ -57,8 +72,6 @@ export class DeclaredReviewService {
   }
 }
 
-type ReviewedEvent = Pick<ProductionEvent, 'id' | 'tenantId'>;
-
 /** The other live declared production loss events of the unit overlapping the event (IDX_production_events_declared). */
 async function overlappingOthers(
   manager: EntityManager,
@@ -73,57 +86,4 @@ async function overlappingOthers(
     [event.tenantId, event.unitId, event.id, event.startTime, event.endTime],
   );
   return rows.map((r) => ({ id: r.id, tenantId: r.tenant_id }));
-}
-
-/** True when a non-excluded period of the unit is exactly `[start, end)`. */
-async function windowIsPeriod(
-  manager: EntityManager,
-  event: ProductionEvent,
-): Promise<boolean> {
-  const rows: unknown[] = await manager.query(
-    `SELECT 1 FROM "production_periods"
-      WHERE "tenant_id" = $1 AND "unit_id" = $2 AND "utc_start" = $3 AND "utc_end" = $4
-        AND "is_excluded" = false LIMIT 1`,
-    [event.tenantId, event.unitId, event.startTime, event.endTime],
-  );
-  return rows.length > 0;
-}
-
-async function openOnce(
-  manager: EntityManager,
-  event: ReviewedEvent,
-  kind: ReviewItemKind,
-  sourceRevisionId: string | null,
-): Promise<void> {
-  const items = manager.getRepository(EventReviewItem);
-  const open = await items.count({
-    where: { eventId: event.id, kind, state: 'open' },
-  });
-  if (open > 0 || !event.tenantId) return;
-  await items.save(
-    items.create({
-      tenantId: event.tenantId,
-      eventId: event.id,
-      kind,
-      field: null,
-      sourceRevisionId,
-      codingRevisionId: null,
-      state: 'open',
-      createdBy: null,
-      updatedBy: null,
-    }),
-  );
-}
-
-async function resolveOpen(
-  manager: EntityManager,
-  eventId: string,
-  kind: ReviewItemKind,
-): Promise<void> {
-  await manager
-    .getRepository(EventReviewItem)
-    .update(
-      { eventId, kind, state: 'open' },
-      { state: 'accepted_source', resolvedAt: new Date() },
-    );
 }

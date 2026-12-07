@@ -49,7 +49,6 @@ describe('production periods and actuals results (plan 2.4)', () => {
       productId: null,
       primarySource: 'pi_rate',
       fallback: { conditions: ['primary_missing'], source: 'pi_counter' },
-      cadenceSeconds: 60,
       conflictTolerance: 0,
       overrideRole: 'integration_admin',
     });
@@ -58,7 +57,6 @@ describe('production periods and actuals results (plan 2.4)', () => {
       productId: null,
       primarySource: 'pi_output_ef',
       fallback: { conditions: ['primary_missing'], source: 'mqtt' },
-      cadenceSeconds: 60,
       conflictTolerance: 0,
       overrideRole: 'integration_admin',
     });

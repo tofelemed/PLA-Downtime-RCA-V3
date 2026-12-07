@@ -10,6 +10,7 @@ import {
   ResolvedPolicies,
 } from './accounting-policies.service';
 import { actualsInputHash } from './actuals-input-hash';
+import { isRetired, PERIOD_RETIRED } from './period-retirement';
 import { ActualsInputsLoader } from './actuals-inputs.loader';
 import { recordAuthorityTransitions } from './authority-transitions.recorder';
 import { ActualsResult } from './entities/actuals-result.entity';
@@ -103,6 +104,15 @@ export class ActualsRunnerService {
     trigger: { reason: string; requestedBy: string | null },
     now = new Date(),
   ): Promise<RunOutcome> {
+    if (await isRetired(manager, periodId)) {
+      this.logger.log(`Period ${periodId}: ${PERIOD_RETIRED}, nothing written`);
+      return {
+        runId: null,
+        reused: false,
+        slices: 0,
+        findings: [PERIOD_RETIRED],
+      };
+    }
     const { period, slices, policies, inputs, candidates } = await this.read(
       manager,
       periodId,

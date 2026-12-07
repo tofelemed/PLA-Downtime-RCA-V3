@@ -5,6 +5,7 @@ import {
   ReconciliationWorld,
 } from './support/reconciliation-world';
 import { EventRevisionService } from '../../src/production-event/revisions/event-revision.service';
+import { ensureShiftCadence } from './support/cadence-world';
 
 const POLICY = {
   grain: 'shift',
@@ -91,20 +92,25 @@ describe('declared-mode reconciliation workflow (spec §4.4, D8)', () => {
         { actorKind: 'connector' },
       );
 
-  /** A unit `loss_accounting` version (idempotent per version), in force from 2026 or over `window`. */
-  const lossPolicy = (
+  /**
+   * A unit `loss_accounting` version (idempotent per version), in force from 2026 or over `window`, and the unit's
+   * shift cadence row (P4 4.2b: declared needs one).
+   */
+  const lossPolicy = async (
     unit: string,
     version: number,
     body: object,
     window: [string, string | null] = ['2026-01-01T00:00:00Z', null],
-  ) =>
-    env.rows(
+  ) => {
+    await env.rows(
       `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body,
               effective_from, effective_to, approved_at)
        VALUES ($1, 1, 'loss_accounting', $2::uuid, $2, $3, $4::jsonb, $5, $6, now())
        ON CONFLICT ON CONSTRAINT "UQ_accounting_policies_kind_scope_version" DO NOTHING`,
       [env.world.tenantA, unit, version, JSON.stringify(body), ...window],
     );
+    await ensureShiftCadence(env, unit);
+  };
 
   beforeAll(async () => {
     await env.start();

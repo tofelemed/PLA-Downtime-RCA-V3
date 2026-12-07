@@ -81,7 +81,7 @@ const LINES_SQL = `${SHOWN}
          CASE WHEN rc."id" IS NULL THEN NULL ELSE rc."code" || ' ' || rc."name" END AS "reason_label",
          l."reason", l."comment", l."evidence_type", l."evidence_ref", count(*) OVER ()::int AS "total"
     FROM shown s
-    JOIN "production_periods" p ON p."id" = s."period_id"
+    JOIN "current_production_periods" p ON p."id" = s."period_id"
     JOIN LATERAL (
       SELECT a."id" AS "line_id", 'approved' AS "origin", a."kind", a."uom", a."quantity", a."reason_code_id",
              rl."reason", rl."comment", rl."evidence_type", rl."evidence_ref"

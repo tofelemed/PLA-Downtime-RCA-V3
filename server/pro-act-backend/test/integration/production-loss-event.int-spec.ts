@@ -31,7 +31,7 @@ const FIGURES = {
 
 /**
  * Declared mode: the `production_loss` event kind on real Postgres: manual create with OT figures, the
- * review items of the identity / duplicate / window checks, refused close and split, a reason split by
+ * review items of the identity / duplicate / window checks (P4 4.7: window against the date's periods), refused close and split, a reason split by
  * tonnes, and the period recalculation a change asks for. Test data only.
  */
 describe('production_loss events (declared mode)', () => {
@@ -223,10 +223,18 @@ describe('production_loss events (declared mode)', () => {
     expect(await kinds(second)).toEqual(['duplicate_declared_loss:open']);
   });
 
-  it('flags a window that is not exactly a period of the unit', async () => {
+  it('flags a window that differs from its period; a date without periods yet raises nothing (P4 4.7, A25)', async () => {
+    const bare = window();
+    expect(await kinds(await declare(bare))).toEqual([]);
     const range = window();
-    expect(await kinds(await declare(range))).toEqual([
-      'declared_window_mismatch:open',
+    await addPeriod(range.start, range.end);
+    // 08:00–12:00 UTC: inside the period's date on the plant clock too
+    const part = {
+      start: new Date(range.start.getTime() + 8 * 3_600_000),
+      end: new Date(range.start.getTime() + 12 * 3_600_000),
+    };
+    expect(await kinds(await declare(part))).toEqual([
+      'declared_date_window_mismatch:open',
     ]);
   });
 

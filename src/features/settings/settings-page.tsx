@@ -10,10 +10,11 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { useCrumbReach } from '@/features/ux-kit/page-layout/crumb-reach';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { type PlantTimezone, usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
+import { CadenceCard } from './cadence/cadence-card';
 import { LossAccountingCard } from './loss-accounting/loss-accounting-card';
 import { CalendarSettingsForm } from './calendar-settings-form';
 import { FactList } from './fact-list';
-import { displayHelp, lossAccountingHelp, plantHelp, weekHelp } from './settings-help';
+import { cadenceHelp, displayHelp, lossAccountingHelp, plantHelp, weekHelp } from './settings-help';
 import { ReportingWeekForms } from './reporting-week-forms';
 import { calendarPreferenceOf, useActingTenant } from './use-tenant-display-settings';
 
@@ -80,6 +81,9 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
     <SectionPage embedded={embedded} title="Plant settings">
       <Section framed id="loss-accounting" title="Loss accounting" help={lossAccountingHelp()} attributes={{ 'data-testid': 'plant-loss-accounting' }}>
         <LossAccountingCard />
+      </Section>
+      <Section framed id="pla-cadence" title="PLA cadence" help={cadenceHelp()} attributes={{ 'data-testid': 'plant-pla-cadence' }}>
+        <CadenceCard />
       </Section>
       <PlantRulesSection />
       <Section framed title="Date and number display" titleAside={readOnlyBadge(canManagePlantSettings)} help={displayHelp()} attributes={{ 'data-testid': 'plant-display-settings' }}>

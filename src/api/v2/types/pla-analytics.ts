@@ -1,4 +1,5 @@
 import type { PeriodSlaView } from './period-sla';
+import type { DayAccountedV2View } from './reports';
 /**
  * PLA analytics read models (plan 3.6; backend `src/v2/pla-reports/`). Hand-written: the OpenAPI snapshot
  * describes the queries, not the response bodies. Every number is a decimal string or a server count.
@@ -93,6 +94,8 @@ export interface ReconciliationTrendView {
   /** window total per unit of measure (key 'total'); ratios and target from the totals; units never summed */
   totals: ReconciliationTrendBucketView[];
   calculationRunIds: string[];
+  /** days accounted per day, filled when grouping by shift; their figures stay in the totals (absent from older servers) */
+  dayAccounted?: DayAccountedV2View[];
 }
 
 export interface OverduePeriodView {

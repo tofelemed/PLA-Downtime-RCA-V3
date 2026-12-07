@@ -17,7 +17,7 @@ export async function uncoveredGroupKeys(
   const rows: Array<{ group_key: string | null }> = await manager.query(
     `${SHOWN}
      SELECT ${groupSql} AS "group_key"
-       FROM shown s JOIN "production_periods" p ON p."id" = s."period_id"
+       FROM shown s JOIN "current_production_periods" p ON p."id" = s."period_id"
       GROUP BY 1
      HAVING bool_and(NOT ${closeCoveredSql('p')})`,
     params(scope),

@@ -165,9 +165,6 @@ export class Signal extends TenantScopedEntity {
   })
   expectedMax: string | null;
 
-  @Column({ name: 'cadence_seconds', type: 'int', nullable: true })
-  cadenceSeconds: number | null;
-
   @Column({ name: 'quality_policy', type: 'jsonb', default: () => "'{}'" })
   qualityPolicy: SignalQualityPolicy;
 

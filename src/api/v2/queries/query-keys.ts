@@ -48,6 +48,7 @@ export type V2Resource =
   | 'uncertainty-budgets'
   | 'source-authority'
   | 'loss-accounting'
+  | 'unit-period-grains'
   | 'policy-versions'
   | 'notifications'
   | 'plant-clock';

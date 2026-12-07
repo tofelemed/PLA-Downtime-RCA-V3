@@ -300,3 +300,35 @@ describe('reconciliation trend: actual, explained and window totals', () => {
     ]);
   });
 });
+
+describe('reconciliation trend by shift and days accounted per day (4.10a, F4)', () => {
+  const withGrain = (
+    id: string,
+    localDate: string,
+    grain: 'shift' | 'day',
+  ): PeriodState => {
+    const base = dayState(id, localDate, [
+      slice({ target: d(100), actual: d(90) }),
+    ]);
+    const shiftName = grain === 'day' ? null : 'Day';
+    return { ...base, period: { ...base.period, shiftName, grain } };
+  };
+
+  it('by shift a day period has no bucket but counts in the window total; by day it keeps its bucket', () => {
+    const states = [
+      withGrain('s1', '2026-11-03', 'shift'),
+      withGrain('d1', '2026-11-04', 'day'),
+    ];
+    const byShift = trendAccumulator();
+    addTrendStates(byShift, states, { groupBy: 'shift', clock: HDPE_CLOCK });
+    const shiftView = trendView(byShift, 'shift');
+    expect(shiftView.buckets.map((b) => b.key)).toEqual(['2026-11-03 Day']);
+    expect(shiftView.totals[0]).toMatchObject({ plan: '200', actual: '180' });
+    expect(shiftView.calculationRunIds).toEqual(['run-d1', 'run-s1']);
+    expect(shiftView.dayAccounted).toEqual([]);
+    expect(viewOf(states).buckets.map((b) => b.key)).toEqual([
+      '2026-11-03',
+      '2026-11-04',
+    ]);
+  });
+});

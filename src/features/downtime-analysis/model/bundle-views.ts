@@ -1,4 +1,4 @@
-import type { CalendarBasisView, DataCoverageView, DowntimeGroupView, KpiAggregateView } from '@/api/v2/types/reports';
+import type { CalendarBasisView, DataCoverageView, DayAccountedV2View, DowntimeGroupView, KpiAggregateView } from '@/api/v2/types/reports';
 import { periodSelection, reportBase, SCHEDULE_CLASSES, type DowntimeFilters, type DowntimeMetric, type PeriodSelection, type ReportBase, type ScheduleClass } from './downtime-filters';
 
 /** One breakdown of `GET /reports/downtime-bundle` (backend `DowntimeBundleItemView`). */
@@ -24,6 +24,8 @@ export interface DowntimeBundleData {
   calculationRunIds: string[];
   /** plan 2.3: units/days without a calculation run, on calendar basis (absent from older servers) */
   calendarBasis?: CalendarBasisView;
+  /** days accounted per day, filled when a view groups by shift or crew (absent from older servers) */
+  dayAccounted?: DayAccountedV2View[];
 }
 
 /** `<groupBy>[:<metric>][:<scheduleClass>]`; the class is left out for "all classes". */

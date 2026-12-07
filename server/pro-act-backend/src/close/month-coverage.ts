@@ -48,7 +48,7 @@ const MISSING = `FROM "shift_instances" si
                 WHERE pp."tenant_id" = $1 AND pp."unit_id" = si."unit_id" AND pp."state" = 'approved'
                   AND pp."effective_from" <= si."utc_start"
                   AND (pp."effective_to" IS NULL OR pp."effective_to" > si."utc_start"))
-   AND NOT EXISTS (SELECT 1 FROM "production_periods" p
+   AND NOT EXISTS (SELECT 1 FROM "current_production_periods" p
                     WHERE p."unit_id" = si."unit_id"
                       AND tstzrange(p."utc_start", p."utc_end", '[)') && tstzrange(si."utc_start", si."utc_end", '[)'))
    AND ${planCoveredSql('si', false)}`;
@@ -58,7 +58,7 @@ const LAST_END = `SELECT max(e) AS "last_end" FROM (
    WHERE si."tenant_id" = $1 AND si."unit_id" IN (SELECT u."id" FROM "units" u WHERE u."tenant_id" = $1)
      AND si."local_date" >= $2 AND si."local_date" < $3
   UNION ALL
-  SELECT max(p."utc_end") FROM "production_periods" p
+  SELECT max(p."utc_end") FROM "current_production_periods" p
    WHERE p."tenant_id" = $1 AND p."local_date" >= $2 AND p."local_date" < $3) x`;
 
 async function missingPeriods(

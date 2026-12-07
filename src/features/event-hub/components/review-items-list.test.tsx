@@ -3,7 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { EventReviewItemView, ReviewItemKind } from '@/api/v2/types/events';
 
 const submit = vi.fn().mockResolvedValue(undefined);
-vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canWriteEvents: true }) }));
+vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canWriteEvents: true, canEditLossAccounting: true }) }));
+vi.mock('@/api/v2/queries/unit-cadence', () => ({ useRequestCadence: () => ({ submit: vi.fn(), isPending: false, isSuccess: false, error: null }) }));
 vi.mock('@/api/v2/queries/event-commands', () => ({ useResolveReviewItem: () => ({ submit, isPending: false, error: null }) }));
 vi.mock('../hooks/use-plant-format', () => ({ usePlantFormat: () => ({ dateTime: () => '28 Oct 10:00', shortDateTime: () => '28 Oct 10:00' }) }));
 
@@ -30,5 +31,13 @@ describe('review item decisions (F2)', () => {
     expect(screen.getByRole('button', { name: 'Keep the manual value' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Accept the source value' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+  });
+
+  it('a grain item of a dated event offers "Account this day per day" beside Dismiss (P4 4.7)', () => {
+    const daily = { ...EVENT, unitId: 'unit-ext1', productionDate: '2026-11-04', shiftName: null, eventId: 'MRN-HDPE-EXT1-PLA-20261104-DAILY' };
+    render(<ReviewItemsList event={daily} items={[item('declared_grain_mismatch', null)]} />);
+    expect(screen.getByText("Does not fit the unit's PLA cadence")).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Account this day per day' })).toBeInTheDocument();
   });
 });

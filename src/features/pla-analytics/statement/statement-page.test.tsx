@@ -44,6 +44,7 @@ const row = (periodId: string, over: Partial<LossStatementRowView> = {}): LossSt
 
 const ROWS = [row('p-28', { localDate: '2026-10-28' }), row('p-29')];
 let asked: unknown[] = [];
+let windowGrain: 'shift' | 'day' | 'mixed' | null = null;
 let quality: { missingCount: number; provisionalCount: number; notes: string[] } = { missingCount: 0, provisionalCount: 1, notes: ['incomplete_periods'] };
 vi.mock('@/api/v2/queries/loss-statement', () => ({
   useLossStatement: (query: unknown) => {
@@ -52,7 +53,7 @@ vi.mock('@/api/v2/queries/loss-statement', () => ({
       data: {
         pages: [
           {
-            data: { total: OWNER, incomplete: 1, items: ROWS, nextCursor: null },
+            data: { total: OWNER, incomplete: 1, grain: windowGrain, items: ROWS, nextCursor: null },
             isProvisional: true,
             dataQuality: quality,
             coverage: { ratio: 0.98 },
@@ -247,5 +248,12 @@ describe('Per day at narrow widths (UI review 2.1–2.4)', () => {
     expect(thead).toHaveClass('sticky', 'top-0');
     expect(screen.getByRole('columnheader', { name: 'Unaccounted' })).toHaveClass('uppercase', 'text-xs', 'text-muted-foreground');
     expect(screen.getByTestId('statement-table').closest('[data-testid="statement-scroll"]')?.className).toMatch(/max-h-/);
+  });
+
+  it('the Per day card says how the window is accounted: mixed across a cadence switch, or per day (P4 4.8)', () => {
+    windowGrain = 'mixed';
+    renderPage();
+    expect(within(screen.getByTestId('statement-rows')).getByTestId('statement-rows-facts')).toHaveTextContent('Mixed: some periods per shift, some per day · Figures in t');
+    windowGrain = null;
   });
 });

@@ -1,5 +1,4 @@
 import { Dec, formatDec, ZERO } from '../../domain/actuals/decimal';
-import { spansOperationalDay } from '../../periods/day-grain';
 import { LossBasis } from '../../periods/loss-accounting-policy';
 import { SliceReconciliation } from '../../domain/reconciliation/reconciliation.types';
 import { PeriodSlaV2View } from '../close/period-sla.view';
@@ -52,7 +51,7 @@ export interface PeriodSummaryV2View {
   utcEnd: string;
   localDate: string;
   shiftName: string | null;
-  /** the period spans its whole operational day (daily accounting grain), else a shift */
+  /** a day period (`production_periods.grain`, the PLA cadence), else a shift period */
   isDayGrain: boolean;
   /** loss basis the period's current run was calculated with; null = no run yet */
   lossBasis: LossBasis | null;
@@ -191,7 +190,7 @@ export function toPeriodSummaryView(
     utcEnd: period.utcEnd.toISOString(),
     localDate: period.localDate,
     shiftName: period.shiftName,
-    isDayGrain: spansOperationalDay(period.utcStart, period.utcEnd),
+    isDayGrain: period.grain === 'day',
     lossBasis: state.lossBasis,
     isExcluded: period.isExcluded,
     exclusionKind: period.exclusionKind,

@@ -37,6 +37,20 @@ describe('migrations', () => {
     expect(await harness.pendingSchemaChanges()).toEqual([]);
   });
 
+  it('current_production_periods has exactly the columns of production_periods (B30)', async () => {
+    const columnsOf = async (relation: string) =>
+      (
+        await harness.dataSource.query<{ name: string; type: string }[]>(
+          `SELECT column_name AS name, data_type AS type FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = $1 ORDER BY ordinal_position`,
+          [relation],
+        )
+      ).map((column) => `${column.name}:${column.type}`);
+    const columns = await columnsOf('production_periods');
+    expect(columns).toContain('retired_at:timestamp with time zone');
+    expect(await columnsOf('current_production_periods')).toEqual(columns);
+  });
+
   it('reverts every migration back to an empty schema', async () => {
     const applied = await harness.executedMigrationCount();
 

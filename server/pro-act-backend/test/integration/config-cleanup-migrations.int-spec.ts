@@ -46,6 +46,14 @@ describe('P6 config cleanup migrations', () => {
     return rows.length > 0;
   }
 
+  async function indexExists(name: string): Promise<boolean> {
+    const rows = await query(
+      `SELECT 1 FROM pg_indexes WHERE schemaname = 'public' AND indexname = $1`,
+      [name],
+    );
+    return rows.length > 0;
+  }
+
   async function enumValues(type: string): Promise<string[]> {
     const rows = await query<{ value: string }>(
       `SELECT e.enumlabel AS "value" FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
@@ -417,6 +425,42 @@ describe('P6 config cleanup migrations', () => {
     expect(await historyOf(seed.id)).toEqual([]);
     expect(await rowCount('accounting_policies', seed.id)).toBe(0);
     await harness.runMigrations();
+  });
+
+  it('DropOeeCodesAndCadence: down restores oee_codes, both event columns with FK and index, and signals.cadence_seconds', async () => {
+    const columns = async () => [
+      await columnExists('production_events', 'oee_code_id'),
+      await columnExists('event_coding', 'oee_code_id'),
+      await columnExists('event_coding', 'oee_code_version_id'),
+      await columnExists('signals', 'cadence_seconds'),
+    ];
+    expect(await tableExists('oee_codes')).toBe(false);
+    expect(await columns()).toEqual([false, false, false, false]);
+    expect(await enumValues('code_library_kind')).toEqual(['reason', 'impact']);
+    await revertThrough(harness, 'DropOeeCodesAndCadence1795300400000');
+    expect(await tableExists('oee_codes')).toBe(true);
+    expect(await columns()).toEqual([true, true, true, true]);
+    expect(
+      await constraintExists(
+        'production_events',
+        'FK_165571c3016f2aae50852324396',
+      ),
+    ).toBe(true);
+    expect(
+      await constraintExists('event_coding', 'FK_4e8136c698ead2d487411c64e4c'),
+    ).toBe(true);
+    expect(await indexExists('IDX_production_events_oee_code')).toBe(true);
+    expect(await indexExists('IDX_event_coding_oee_code_version_id')).toBe(
+      true,
+    );
+    const policies = await query(
+      `SELECT 1 FROM pg_policies WHERE tablename = 'oee_codes' AND policyname = 'tenant_isolation'`,
+    );
+    expect(policies).toHaveLength(1);
+    expect(await enumValues('code_library_kind')).toContain('oee');
+    await harness.runMigrations();
+    expect(await tableExists('oee_codes')).toBe(false);
+    expect(await columns()).toEqual([false, false, false, false]);
   });
 
   it('DropFeatureFlags: up drops feature_flags; down recreates it with its unique key index and tenant RLS policy', async () => {

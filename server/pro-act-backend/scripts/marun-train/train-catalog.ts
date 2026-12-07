@@ -213,21 +213,34 @@ export const PLAN = {
   name: 'Extruder1 HD5502 — 17 Oct 2026',
   productCode: 'HD5502',
   headerTarget: '672',
-  shiftTarget: 224,
-  shifts: 3,
+  shiftTarget: 336,
+  shifts: 2,
   changeReason: 'Daily plan of the production day',
   approvalReason:
-    'Reviewed: three 8-hour shifts of 224 t at the approved 28 t/h planning rate, 672 t for the day',
+    'Reviewed: two 12-hour shifts of 336 t at the approved 28 t/h planning rate, 672 t for the day',
 } as const;
 
+/** P4 4.11a: Marun's real pattern, two 12-hour shifts from 06:00 (Day 06:00–18:00, Night 18:00–06:00). */
 export const SHIFTS = [
-  { name: 'A', startLocal: '06:00', endLocal: '14:00' },
-  { name: 'B', startLocal: '14:00', endLocal: '22:00' },
-  { name: 'C', startLocal: '22:00', endLocal: '06:00' },
+  { name: 'Day', startLocal: '06:00', endLocal: '18:00' },
+  { name: 'Night', startLocal: '18:00', endLocal: '06:00' },
+] as const;
+
+/** Four crews on a 2-days, 2-nights, 4-off cycle (null = off), each anchored two days after the previous. */
+const CREW_CYCLE = [
+  'Day',
+  'Day',
+  'Night',
+  'Night',
+  null,
+  null,
+  null,
+  null,
 ] as const;
 
 export const CREWS = [
-  { name: 'Crew A', cycle: ['A', 'B', 'C'] },
-  { name: 'Crew B', cycle: ['B', 'C', 'A'] },
-  { name: 'Crew C', cycle: ['C', 'A', 'B'] },
+  { name: 'Crew A', cycle: CREW_CYCLE, anchorDate: '2026-11-01' },
+  { name: 'Crew B', cycle: CREW_CYCLE, anchorDate: '2026-11-03' },
+  { name: 'Crew C', cycle: CREW_CYCLE, anchorDate: '2026-11-05' },
+  { name: 'Crew D', cycle: CREW_CYCLE, anchorDate: '2026-11-07' },
 ] as const;

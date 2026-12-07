@@ -15,7 +15,7 @@ const MAX_STOPS = 5000;
  * of live events), with the cause fields a duplicate can contribute.
  */
 const STOPS_SQL = `SELECT e."id", e."unit_id", e."asset_id", e."source_kind", e."start_time", e."end_time", e."created_at",
-       e."reason_code_id", e."impact_code_id", e."oee_code_id", e."origin_unit_id", e."origin_asset_id",
+       e."reason_code_id", e."impact_code_id", e."origin_unit_id", e."origin_asset_id",
        e."failure_mode", e."failure_severity", e."maintainable_item", e."failure_mechanism", e."failure_cause",
        e."detection_method", e."work_order_id"
   FROM "production_events" e
@@ -34,7 +34,6 @@ interface StopRow {
   created_at: Date;
   reason_code_id: string | null;
   impact_code_id: string | null;
-  oee_code_id: string | null;
   origin_unit_id: string | null;
   origin_asset_id: string | null;
   failure_mode: string | null;
@@ -49,7 +48,6 @@ interface StopRow {
 const causeOf = (row: StopRow): CauseValues => ({
   reasonCodeId: row.reason_code_id,
   impactCodeId: row.impact_code_id,
-  oeeCodeId: row.oee_code_id,
   originUnitId: row.origin_unit_id,
   originAssetId: row.origin_asset_id,
   failureMode: row.failure_mode,

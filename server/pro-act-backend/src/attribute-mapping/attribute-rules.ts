@@ -33,7 +33,6 @@ const LEGACY_TARGETS: Readonly<Record<string, string>> = {
   reasonCodeId: 'reason',
   reasonCode: 'reason',
   impactCodeId: 'impactCode',
-  oeeCodeId: 'oeeCode',
   goodQty: 'quantity',
   scrapQty: 'defectiveQuantity',
   duration: 'suppliedDurationSeconds',

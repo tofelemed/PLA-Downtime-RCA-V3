@@ -172,3 +172,41 @@ Decimals stay strings and are compared as strings.
 - **OEE values are null for every unit, day and week, Extruder1 included** (`no_data` / `actuals_missing`). The baseline cannot catch an OEE calculation regression in Phases 1–3. It checks only the OEE keys (Saturday weeks) and the row and missing counts.
 - **Engine-output changes reach the report figures only through the 5 recomputed draft days** (10–14 Nov; see "What the reports show"). In-review days (7–9 Nov) never show them. Approved days (1–6 Nov) show them only in the proposal figures, and only when the hash changes.
 - EXT-Line2 is not exported; it has no events and no periods in the window.
+
+## Corrected baseline (4.11b)
+
+Task 4.11b regenerates the two test weeks on the corrected setup (2 × 12 h from 06:00, Extruder1 per shift, the full HDPE line) and exports `test/baseline/hdpe-2026-11.json`, the baseline of Phases 5–8. It needs the owner's go, and a second go before Step 6 touches the dev DB. Code: `scripts/marun-train/seed-marun-train.ts` (configuration), `scripts/marun-train/seed-test-weeks.ts` (1–14 Nov through the MQTT intake).
+
+Rules for every line below (A35):
+
+- A throwaway database `proact_p4_seed` on proact-test-postgres (127.0.0.1:5434), a throwaway broker on 127.0.0.1:1895 and a throwaway API on 4014. Never the dev API (4004) or the Compose `mqtt` broker (host `mqtt`, ports 1884, 1885, 8884, 8885): `seed-test-weeks.ts` refuses them unless `--dev-db`.
+- Every line sets its database, `PROCESS_ROLE` and broker values itself and runs where no `.env` is read for them.
+- Set `MARUN_TRAIN_PASSWORD` and `BASELINE_PASSWORD` in the shell beforehand; never write them down.
+
+```bash
+docker exec proact-test-postgres dropdb -U postgres --if-exists proact_p4_seed   # stop the 4014 server first
+docker exec proact-test-postgres createdb -U postgres proact_p4_seed
+docker run -d --rm --name proact-p4-broker -p 127.0.0.1:1895:1883 eclipse-mosquitto:2.1.2-alpine mosquitto -c /mosquitto-no-auth.conf   # confirm the image ships this file
+```
+
+Start the API in a second terminal as in "Restore and run", with `DB_NAME=proact_p4_seed` instead of `proact_baseline` (same empty working directory, `PORT=4014`, `WORKER_PORT=4015`, `PROCESS_ROLE=all`, `DB_MIGRATIONS_RUN=true`). The MQTT connection the seeder creates subscribes to `MARUN_TRAIN_MQTT_URL`, reached from this host process. Then, from `server/pro-act-backend`:
+
+```bash
+SEED_ENV="DB_HOST=127.0.0.1 DB_PORT=5434 DB_NAME=proact_p4_seed DB_USERNAME=postgres DB_USER=postgres DB_PASSWORD=postgres PROCESS_ROLE=api"
+env $SEED_ENV PROACT_API_URL=http://127.0.0.1:4014 MARUN_TRAIN_MQTT_URL=mqtt://127.0.0.1:1895 npx ts-node scripts/marun-train/seed-marun-train.ts
+env $SEED_ENV PROACT_API_URL=http://127.0.0.1:4014 MARUN_TRAIN_MQTT_URL=mqtt://127.0.0.1:1895 npx ts-node scripts/marun-train/seed-test-weeks.ts
+OUT=D:/HMI_Project_Usama/backups/baseline-runs/hdpe-2026-11-corrected-$(date -u +%Y%m%dT%H%M%SZ).json
+BASELINE_API=http://127.0.0.1:4014/api BASELINE_EMAIL=admin@hdpe-train.mpc BASELINE_OUT="$OUT" \
+  BASELINE_WINDOW_FROM=2026-11-01T02:30:00Z BASELINE_WINDOW_TO=2026-11-15T02:30:00Z \
+  npx ts-node scripts/foundation/export-baseline.ts   # no BASELINE_DUMP: meta dumpFile reads "seeded"
+```
+
+Checks before the export is copied to `test/baseline/hdpe-2026-11.json` (Step 4):
+
+- every Extruder1 day of 1–14 Nov has Day and Night periods, except 4 and 11 Nov, accounted per day after reza approved sara's requests;
+- Extruder1 OEE is not null on any day (the measured totaliser; the as-is baseline had `actuals_missing` everywhere);
+- 10 Nov Night keeps its identity review item; 1–6 Nov approved, 7–9 in review, 1–4 certified; the seeder's tally names any investigation move a gate refused.
+
+Step 6 (dev DB, second go only): back up `proact`, supersede HDPE-TRAIN's stored Extruder1 00:00 unit override with a 06:00 one before the corrected site calendar is published, then run the two seeders against the dev API and broker with `--dev-db` on `seed-test-weeks.ts`.
+
+Afterwards stop the 4014 server and the broker (`docker stop proact-p4-broker`), and drop `proact_p4_seed`.

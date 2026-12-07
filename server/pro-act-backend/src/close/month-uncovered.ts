@@ -26,7 +26,7 @@ export interface MonthUncovered {
  * $4 now. Uses IDX_production_periods_tenant_date and IDX_shift_instances_tenant_unit_date.
  */
 const UNCOVERED = `WITH x AS (
-  SELECT p."unit_id", p."local_date" FROM "production_periods" p
+  SELECT p."unit_id", p."local_date" FROM "current_production_periods" p
    WHERE p."tenant_id" = $1 AND p."local_date" >= $2 AND p."local_date" < $3
      AND NOT (p."is_excluded" AND NOT EXISTS (SELECT 1 FROM "accounting_revisions" ar
                                                WHERE ar."period_id" = p."id" AND ar."lifecycle" <> 'cancelled'))
@@ -38,12 +38,12 @@ const UNCOVERED = `WITH x AS (
                   WHERE pp."tenant_id" = $1 AND pp."unit_id" = si."unit_id" AND pp."state" = 'approved'
                     AND pp."effective_from" <= si."utc_start"
                     AND (pp."effective_to" IS NULL OR pp."effective_to" > si."utc_start"))
-     AND NOT EXISTS (SELECT 1 FROM "production_periods" q
+     AND NOT EXISTS (SELECT 1 FROM "current_production_periods" q
                       WHERE q."unit_id" = si."unit_id"
                         AND tstzrange(q."utc_start", q."utc_end", '[)') && tstzrange(si."utc_start", si."utc_end", '[)'))
      AND NOT ${planCoveredSql('si', false)}
 ), d AS (SELECT x."unit_id", x."local_date", count(*)::int AS "shifts" FROM x GROUP BY x."unit_id", x."local_date"
-         HAVING NOT EXISTS (SELECT 1 FROM "production_periods" e
+         HAVING NOT EXISTS (SELECT 1 FROM "current_production_periods" e
                              WHERE e."tenant_id" = $1 AND e."local_date" = x."local_date"
                                AND e."unit_id" = x."unit_id" AND e."utc_end" > $4)
             AND NOT EXISTS (SELECT 1 FROM "shift_instances" e

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { AccountingRevision } from '../accounting/entities/accounting-revision.entity';
 import { RequestContext } from '../common/context/request-context';
 import { ActualsJobsService } from '../periods/actuals-jobs.service';
@@ -15,12 +15,11 @@ import {
   revisionNumbered,
 } from './revision-access';
 import { reviseIn } from './revise';
+import { cancelOpenRevision } from './revision-cancel';
 import {
   actorOf,
-  publishWorkflowEvent,
   recordTransition,
   SUBMISSION_CLEARED,
-  WORKFLOW_EVENTS,
 } from './workflow-recorder';
 
 /**
@@ -86,7 +85,12 @@ export class RevisionLifecycleService {
           'cancelled',
         );
       }
-      await markCancelled(manager, context, revision, command.reason);
+      await cancelOpenRevision(
+        manager,
+        revision,
+        actorOf(context),
+        command.reason,
+      );
       return manager.findOneByOrFail(AccountingRevision, { id: revision.id });
     });
   }
@@ -125,30 +129,4 @@ export class RevisionLifecycleService {
       });
     });
   }
-}
-
-async function markCancelled(
-  manager: EntityManager,
-  context: RequestContext,
-  revision: AccountingRevision,
-  reason: string,
-): Promise<void> {
-  await manager.update(AccountingRevision, revision.id, {
-    lifecycle: 'cancelled',
-    cancelledBy: context.userId,
-    cancelledAt: new Date(),
-    comment: reason,
-    updatedBy: context.userId,
-  });
-  await recordTransition(manager, {
-    revision,
-    action: 'cancel',
-    from: 'draft',
-    to: 'cancelled',
-    actor: actorOf(context),
-    reason,
-  });
-  await publishWorkflowEvent(manager, revision, WORKFLOW_EVENTS.cancelled, {
-    reason,
-  });
 }

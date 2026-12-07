@@ -35,7 +35,6 @@ export type NewSignal = Pick<
       | 'rolloverModulus'
       | 'expectedMin'
       | 'expectedMax'
-      | 'cadenceSeconds'
       | 'qualityPolicy'
       | 'isAuthority'
     >
@@ -167,7 +166,6 @@ function definitionOf(input: NewSignal): Partial<Signal> {
     rolloverModulus: input.rolloverModulus ?? null,
     expectedMin: input.expectedMin ?? null,
     expectedMax: input.expectedMax ?? null,
-    cadenceSeconds: input.cadenceSeconds ?? null,
     qualityPolicy: { ...(input.qualityPolicy ?? {}) },
     isAuthority: input.isAuthority ?? false,
   };

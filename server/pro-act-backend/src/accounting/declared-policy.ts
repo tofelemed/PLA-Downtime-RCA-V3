@@ -1,18 +1,19 @@
 import { DeclaredEnginePolicy } from '../domain/accounting/declared.types';
 import {
   LossAccountingPolicy,
-  policyForUnit,
+  LossBasis,
+  policyForBasis,
 } from '../periods/loss-accounting-policy';
 
 /**
- * The `loss_accounting` fields the accounting engine applies to a unit's period (declared mode, spec §4.4):
- * declared only on the accounting unit, computed on every other unit.
+ * The `loss_accounting` fields the accounting engine applies to a unit's period (declared mode, spec §4.4) with the
+ * unit's basis on that date (D-P4-2: declared only where a PLA cadence row applies; computed reads the plan target).
  */
 export function declaredPolicyOf(
   policy: LossAccountingPolicy,
-  unitId: string,
+  basis: LossBasis,
 ): Required<DeclaredEnginePolicy> {
-  const applied = policyForUnit(policy, unitId);
+  const applied = policyForBasis(policy, basis);
   return {
     lossBasis: applied.lossBasis,
     targetSource: applied.targetSource,

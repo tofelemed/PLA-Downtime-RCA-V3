@@ -71,7 +71,6 @@ function libraryFields(
         },
       };
     case 'impact':
-    case 'oee':
       return { category: row.category ?? null };
   }
 }

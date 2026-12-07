@@ -4,6 +4,7 @@ import { KpiMetric, KpiQuality, KpiUnit } from '../../domain/kpi/kpi.types';
 import { AnalyticsResponse, ListScope } from '../common/response';
 import { CalendarBasisView } from './calendar-basis-report';
 import { DataCoverageView } from './data-coverage';
+import { DayAccountedV2View } from './day-accounted';
 import { PeriodStats } from './report-sql';
 import { ReportScope } from './report-scope';
 
@@ -77,6 +78,11 @@ export interface OeeReportView {
   groups: ReportGroupView[];
   total: KpiAggregateView[];
   calculationRunIds: string[];
+  /**
+   * P4 4.10a (F4): days of the window accounted as one daily total, left out of shift and crew groups; filled only
+   * when grouping by shift or crew, else empty
+   */
+  dayAccounted: DayAccountedV2View[];
 }
 
 export interface DowntimeGroupView {
@@ -118,6 +124,11 @@ export interface DowntimeReportView {
    * — a separate section, never added into `summary`
    */
   calendarBasis: CalendarBasisView;
+  /**
+   * P4 4.10a (F4): days of the window accounted as one daily total, left out of shift and crew groups; filled only
+   * when grouping by shift or crew, else empty
+   */
+  dayAccounted: DayAccountedV2View[];
 }
 
 /** One breakdown of a downtime bundle (same groups and total as `/reports/downtime` would answer). */
@@ -156,6 +167,11 @@ export interface DowntimeBundleView {
    * — a separate section, never added into `summary`
    */
   calendarBasis: CalendarBasisView;
+  /**
+   * P4 4.10a (F4): days of the window accounted as one daily total, left out of shift and crew groups; filled only
+   * when a requested view groups by shift or crew, else empty
+   */
+  dayAccounted: DayAccountedV2View[];
 }
 
 export interface ReliabilityRowView {

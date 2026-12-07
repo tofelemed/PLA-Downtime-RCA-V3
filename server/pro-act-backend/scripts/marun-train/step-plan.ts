@@ -1,7 +1,7 @@
 /**
  * Guide lesson 7 / E2E §8: "Extruder1 HD5502 — 17 Oct 2026", 17 Oct 06:00 → 18 Oct 06:00 plant time,
  * quantity basis, header target 672 t distributed in proportion to scheduled planning capacity, one slice
- * HD5502. Leila drafts it, checks the preview (3 shifts × 224 t), generates the periods and submits it;
+ * HD5502. Leila drafts it, checks the preview (2 shifts × 336 t), generates the periods and submits it;
  * Reza approves it. Runs last: once periods exist and are calculated, policies can no longer be backdated.
  */
 import { setTimeout as sleep } from 'timers/promises';
@@ -32,7 +32,7 @@ interface Preview {
 
 const JOB_WAIT_SECONDS = 120;
 
-/** Throws unless the periods are the guide's three shifts of 224 t. */
+/** Throws unless the periods are the plant's two shifts of 336 t. */
 export function assertGuidePeriods(
   periods: readonly PeriodRow[],
   what: string,

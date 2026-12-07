@@ -15,6 +15,7 @@ describe('calendarRecalcRequest (LA-03)', () => {
       reason: 'calendar_republished',
       scopeUnitIds: null,
       requestedBy: 'user-1',
+      regenerateFrom: '2027-03-10',
     });
   });
 

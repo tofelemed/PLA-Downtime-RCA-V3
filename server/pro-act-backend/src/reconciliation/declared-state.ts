@@ -3,8 +3,8 @@ import { Dec, toDec } from '../domain/actuals/decimal';
 import { CalculationRun } from '../accounting/entities/calculation-run.entity';
 import {
   LossBasis,
-  lossBasisForUnit,
   parseLossAccounting,
+  runLossBasis,
 } from '../periods/loss-accounting-policy';
 import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
 import { ReconciliationLine } from './entities/reconciliation-line.entity';
@@ -14,31 +14,39 @@ import {
 } from '../domain/events/reason-weights';
 
 /**
- * The loss basis the run was calculated with, from the `loss_accounting` version its policy snapshot
- * names — never re-resolved, so a policy change after the run cannot desynchronise the gates from the
- * figures. A run without that version (older than declared mode) or without a run is `computed`, and so
- * is a run of a unit that is not the version's accounting unit (the engine accounted it computed).
+ * The loss basis the run was calculated with: its recorded basis (P4), else the `loss_accounting` version its policy
+ * snapshot names under the legacy accounting-unit rule — never re-resolved, so a policy change after the run cannot
+ * desynchronise the gates from the figures. No run, or a run without that version (older than declared mode), is
+ * `computed`.
  */
 export async function lossBasisOfRun(
   manager: EntityManager,
   run: CalculationRun | null,
   unitId: string,
 ): Promise<LossBasis> {
+  if (run?.lossBasis) return run.lossBasis;
   const ref = run?.policyVersions.find((p) => p.kind === 'loss_accounting');
   if (!ref) return 'computed';
   const stored = await manager.findOneBy(AccountingPolicy, { id: ref.id });
   return stored
-    ? lossBasisForUnit(parseLossAccounting(stored.body), unitId)
+    ? runLossBasis(
+        { lossBasis: null },
+        parseLossAccounting(stored.body),
+        unitId,
+      )
     : 'computed';
 }
 
 /**
- * The loss basis of each run (by run id) from its policy snapshot, for a page of runs in one query; a run
- * without a `loss_accounting` version is `computed`, and so is one of a unit that is not the accounting unit.
+ * The loss basis of each run (by run id), for a page of runs in one query: its recorded basis, else its policy
+ * snapshot under the legacy rule; a run without either is `computed`.
  */
 export async function lossBasesOfRuns(
   manager: EntityManager,
-  runs: ReadonlyArray<Pick<CalculationRun, 'id' | 'policyVersions'>>,
+  runs: ReadonlyArray<
+    Pick<CalculationRun, 'id' | 'policyVersions'> &
+      Partial<Pick<CalculationRun, 'lossBasis'>>
+  >,
   unitOf: (runId: string) => string,
 ): Promise<Map<string, LossBasis>> {
   const refOf = (run: Pick<CalculationRun, 'policyVersions'>) =>
@@ -53,10 +61,10 @@ export async function lossBasesOfRuns(
   return new Map(
     runs.map((run): [string, LossBasis] => {
       const policy = bodies.get(refOf(run) ?? '');
-      return [
-        run.id,
-        policy ? lossBasisForUnit(policy, unitOf(run.id)) : 'computed',
-      ];
+      const legacy = policy
+        ? runLossBasis({ lossBasis: null }, policy, unitOf(run.id))
+        : 'computed';
+      return [run.id, run.lossBasis ?? legacy];
     }),
   );
 }

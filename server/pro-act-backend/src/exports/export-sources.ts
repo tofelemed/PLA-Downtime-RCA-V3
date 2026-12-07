@@ -27,7 +27,7 @@ const PIN_INSERT = `INSERT INTO "export_job_sources" ("tenant_id", "export_job_i
 const PUBLISHED = `(
   SELECT DISTINCT ON (r."period_id") r."period_id" AS period_id, p."unit_id" AS unit_id, p."utc_start" AS utc_start,
          r."id" AS revision_id, r."approval_snapshot_id" AS snapshot_id
-    FROM "accounting_revisions" r JOIN "production_periods" p ON p."id" = r."period_id"
+    FROM "accounting_revisions" r JOIN "current_production_periods" p ON p."id" = r."period_id"
    WHERE r."tenant_id" = $1 AND p."tenant_id" = $1 AND r."lifecycle" = 'approved' AND r."approval_snapshot_id" IS NOT NULL
      AND p."utc_start" < $4 AND p."utc_end" > $3 AND ($5::uuid[] IS NULL OR p."unit_id" = ANY($5::uuid[]))
    ORDER BY r."period_id", r."revision" DESC)`;
@@ -35,7 +35,7 @@ const PUBLISHED = `(
 const NAMED = `(
   SELECT r."period_id" AS period_id, p."unit_id" AS unit_id, p."utc_start" AS utc_start,
          r."id" AS revision_id, r."approval_snapshot_id" AS snapshot_id
-    FROM "accounting_revisions" r JOIN "production_periods" p ON p."id" = r."period_id"
+    FROM "accounting_revisions" r JOIN "current_production_periods" p ON p."id" = r."period_id"
    WHERE r."tenant_id" = $1 AND r."lifecycle" = 'approved' AND r."approval_snapshot_id" IS NOT NULL
      AND r."id" = ANY($3::uuid[]))`;
 
@@ -82,7 +82,7 @@ export async function namedRevisionUnits(
     await manager.query(
       `SELECT r."id", (r."lifecycle" = 'approved' AND r."approval_snapshot_id" IS NOT NULL) AS approved, p."unit_id"
        FROM "accounting_revisions" r
-       JOIN "production_periods" p ON p."id" = r."period_id"
+       JOIN "current_production_periods" p ON p."id" = r."period_id"
       WHERE r."id" = ANY($1::uuid[]) AND r."tenant_id" = $2`,
       [revisionIds, tenantId],
     );

@@ -5,7 +5,9 @@
  * `unitId` but no unit code; keys are `<report>/<unitCode>/…`.
  *
  * Environment: BASELINE_API (API root ending in `/api`), BASELINE_EMAIL, BASELINE_PASSWORD (never written
- * anywhere), BASELINE_OUT, BASELINE_DUMP. Read-only: GET requests only, after the sign-in.
+ * anywhere), BASELINE_OUT; BASELINE_DUMP names the restored dump (a seeded run has none: meta `dumpFile` reads
+ * `seeded`); BASELINE_WINDOW_FROM / BASELINE_WINDOW_TO (UTC instants, whole days apart) replace the as-is window
+ * (P4 4.11a, A34). Read-only: GET requests only, after the sign-in.
  */
 import { execFileSync } from 'child_process';
 import { mkdirSync, writeFileSync } from 'fs';
@@ -26,12 +28,26 @@ import {
 
 const TENANT_CODE = 'HDPE-TRAIN';
 const UNIT_CODES = ['POLY1', 'DRY1', 'Extruder1', 'BAG1'] as const;
-/** 1 Nov 00:00 → 15 Nov 00:00 Asia/Tehran (+03:30, no DST since 2022), half-open */
-const WINDOW = {
-  from: new Date('2026-10-31T20:30:00Z'),
-  to: new Date('2026-11-14T20:30:00Z'),
-};
 const DAY_MS = 86_400_000;
+/** As-is: 1 Nov 00:00 → 15 Nov 00:00 Asia/Tehran (+03:30, no DST since 2022), half-open */
+const AS_IS_WINDOW = {
+  from: '2026-10-31T20:30:00Z',
+  to: '2026-11-14T20:30:00Z',
+};
+
+/** The export window: BASELINE_WINDOW_FROM / _TO when set (4.11b: 1 Nov 06:00 → 15 Nov 06:00, 02:30Z), else as-is. */
+function exportWindow(): { from: Date; to: Date } {
+  const from = new Date(process.env.BASELINE_WINDOW_FROM ?? AS_IS_WINDOW.from);
+  const to = new Date(process.env.BASELINE_WINDOW_TO ?? AS_IS_WINDOW.to);
+  const span = to.getTime() - from.getTime();
+  if (Number.isNaN(span) || span <= 0 || span % DAY_MS !== 0)
+    throw new Error(
+      'BASELINE_WINDOW_FROM / _TO must be instants whole days apart, from before to',
+    );
+  return { from, to };
+}
+
+const WINDOW = exportWindow();
 const PLANT_OFFSET_MS = 3.5 * 3_600_000;
 const MAX_PAGES = 50;
 const PAGE_LIMIT = '200';
@@ -87,7 +103,7 @@ function textOf(value: unknown, what: string): string {
   return value;
 }
 
-/** Day d runs (d−1) 20:30Z → d 20:30Z: 00:00 to 00:00 plant time. */
+/** 24 h steps from the window start, each named by the plant date of its start (as-is: 00:00 → 00:00 plant time). */
 function dayWindows(): DayWindow[] {
   const days = (WINDOW.to.getTime() - WINDOW.from.getTime()) / DAY_MS;
   return Array.from({ length: days }, (_, i) => {
@@ -345,7 +361,7 @@ function writeBaseline(
 
 async function main(): Promise<void> {
   const out = envOf('BASELINE_OUT');
-  const dumpFile = envOf('BASELINE_DUMP');
+  const dumpFile = process.env.BASELINE_DUMP || 'seeded';
   const tenantId = await tenantIdOf(await openSession(''));
   const session = await openSession(tenantId);
   const figures: Figures = {};

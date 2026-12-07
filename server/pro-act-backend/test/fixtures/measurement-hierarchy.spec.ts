@@ -82,7 +82,6 @@ function policy(
     productId: null,
     primarySource: 'pi_counter',
     fallback: null,
-    cadenceSeconds: 60,
     conflictTolerance: 0,
     overrideRole: 'integration_admin',
     measurementHierarchy: {

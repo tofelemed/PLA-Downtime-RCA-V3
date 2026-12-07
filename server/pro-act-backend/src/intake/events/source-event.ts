@@ -50,6 +50,12 @@ export interface SourceEventVersion {
   identity: SourceIdentity | null;
 }
 
+/** The production date and canonical shift a declared gateway loss states (4.1, I10); shift null = a day loss. */
+export interface DeclaredDay {
+  productionDate: string;
+  shiftName: string | null;
+}
+
 /** What storing a source event did: a new event, a source revision, or a duplicate delivery. */
 export interface StoredSourceEvent {
   outcome: 'created' | 'updated' | 'unchanged';

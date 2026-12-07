@@ -13,6 +13,8 @@ import {
   RecalculationPayload,
   requestRecalculation,
 } from './period-recalc';
+import { serviceActor } from '../reconciliation/workflow-recorder';
+import { PeriodRebuildService } from './period-rebuild.service';
 import { PeriodRestatementPort } from './period-restatement.port';
 import { SliceResolverService } from './slice-resolver.service';
 
@@ -36,7 +38,8 @@ const RECALCULATING_TYPES = new Set([
  * - `PlanVersionApproved` in the accounting-baseline scenario → slices of the unit's not-reconciled
  *   periods in the version window are re-resolved and changed periods recalculated; reconciled periods
  *   are handed to the 2.8 workflow (`PeriodRestatementPort`), which opens `period_change_proposals`;
- * - `PeriodRecalculateRequested` → one queued recompute job per overlapping period.
+ * - `PeriodRecalculateRequested` → one queued recompute job per overlapping period; a calendar republish with
+ *   `regenerateFrom` first rebuilds each unit's periods from that date (P4 4.5, approved days kept).
  */
 @Injectable()
 export class PeriodRecalcConsumer implements OnModuleInit {
@@ -48,6 +51,7 @@ export class PeriodRecalcConsumer implements OnModuleInit {
     private readonly jobs: ActualsJobsService,
     private readonly slices: SliceResolverService,
     private readonly restatement: PeriodRestatementPort,
+    private readonly rebuild: PeriodRebuildService,
   ) {}
 
   onModuleInit(): void {
@@ -159,6 +163,7 @@ export class PeriodRecalcConsumer implements OnModuleInit {
     message: PublishedMessage,
   ): Promise<void> {
     const payload = message.payload as unknown as RecalculationPayload;
+    await this.rebuildRegenerated(manager, message.tenantId, payload);
     await this.jobs.enqueue(manager, {
       tenantId: message.tenantId,
       unitIds: payload.unitIds,
@@ -168,6 +173,27 @@ export class PeriodRecalcConsumer implements OnModuleInit {
       scopeUnitIds: payload.scopeUnitIds,
       requestedBy: payload.requestedBy,
     });
+  }
+
+  /** A calendar republish that regenerated instances from a date rebuilds each unit's periods from it (A18). */
+  private async rebuildRegenerated(
+    manager: EntityManager,
+    tenantId: string,
+    payload: RecalculationPayload,
+  ): Promise<void> {
+    const fromDate = payload.regenerateFrom;
+    if (payload.reason !== 'calendar_republished' || !fromDate) return;
+    for (const unitId of payload.unitIds ?? []) {
+      await this.rebuild.rebuildDays(manager, {
+        tenantId,
+        unitId,
+        fromDate,
+        toDate: null,
+        onApproved: 'skip',
+        reason: `calendar republished from ${fromDate}`,
+        actor: serviceActor(CONSUMER),
+      });
+    }
   }
 }
 

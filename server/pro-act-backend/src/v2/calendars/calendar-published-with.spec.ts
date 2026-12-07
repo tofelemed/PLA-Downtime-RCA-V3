@@ -1,6 +1,6 @@
 import { CalendarVersion } from '../../calendar/entities/calendar-version.entity';
-import { DAILY_CALENDAR_MARKER } from '../loss-accounting/loss-accounting-switch';
 import {
+  LEGACY_DAILY_CALENDAR_REASON,
   publishedAgainReason,
   publishingPolicyVersions,
 } from './calendar-published-with';
@@ -11,7 +11,7 @@ const at = (iso: string) => new Date(iso);
 const daily = {
   id: 'cal-daily',
   unitId: 'u1',
-  republishReason: DAILY_CALENDAR_MARKER,
+  republishReason: LEGACY_DAILY_CALENDAR_REASON,
   publishedAt: at('2026-10-27T11:41:46.682Z'),
 };
 
@@ -66,7 +66,7 @@ describe('calendar version: how it was published', () => {
     expect(publishedAgainReason('Holiday added after the plan review')).toBe(
       'Holiday added after the plan review',
     );
-    expect(publishedAgainReason(DAILY_CALENDAR_MARKER)).toBeNull();
+    expect(publishedAgainReason(LEGACY_DAILY_CALENDAR_REASON)).toBeNull();
     expect(publishedAgainReason('  ')).toBeNull();
     expect(publishedAgainReason(null)).toBeNull();
   });
@@ -88,7 +88,7 @@ describe('calendar version: how it was published', () => {
       effectiveTo: null,
       publishedBy: 'reza',
       publishedAt: daily.publishedAt,
-      republishReason: DAILY_CALENDAR_MARKER,
+      republishReason: LEGACY_DAILY_CALENDAR_REASON,
       createdBy: 'reza',
       rowVersion: 3,
       createdAt: at('2026-10-27T11:41:46Z'),
@@ -97,7 +97,7 @@ describe('calendar version: how it was published', () => {
     const view = toCalendarVersionView(row, true, 2);
     expect(view.publishedWithPolicyVersion).toBe(2);
     expect(view.publishedAgainReason).toBeNull();
-    expect(view.republishReason).toBe(DAILY_CALENDAR_MARKER);
+    expect(view.republishReason).toBe(LEGACY_DAILY_CALENDAR_REASON);
     const byHand = toCalendarVersionView({
       ...row,
       republishReason: 'Holiday added',

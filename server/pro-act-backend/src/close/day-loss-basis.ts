@@ -1,18 +1,18 @@
 import { EntityManager } from 'typeorm';
 import {
   LossBasis,
-  lossBasisForUnit,
   parseLossAccounting,
+  runLossBasis,
 } from '../periods/loss-accounting-policy';
 
 /**
- * The `loss_accounting` body each revision's current run was calculated with (its policy snapshot, not
- * today's policy; null for a run older than declared mode) and the period's unit. Uses the primary keys of accounting_revisions, production_periods,
+ * The basis each revision's current run recorded (P4), the `loss_accounting` body it was calculated with (its policy
+ * snapshot, not today's policy; null for a run older than declared mode) and the period's unit. Uses the primary keys of accounting_revisions, production_periods,
  * calculation_runs and accounting_policies.
  */
-const RUN_BASIS_SQL = `SELECT p."body", pp."unit_id"
+const RUN_BASIS_SQL = `SELECT p."body", pp."unit_id", c."loss_basis"
   FROM "accounting_revisions" r
-  JOIN "production_periods" pp ON pp."id" = r."period_id"
+  JOIN "current_production_periods" pp ON pp."id" = r."period_id"
   JOIN "calculation_runs" c ON c."id" = r."current_run_id"
   LEFT JOIN LATERAL jsonb_array_elements(c."policy_versions") v ON v->>'kind' = 'loss_accounting'
   LEFT JOIN "accounting_policies" p ON p."id" = (v->>'id')::uuid
@@ -20,7 +20,7 @@ const RUN_BASIS_SQL = `SELECT p."body", pp."unit_id"
 
 /**
  * The loss basis of the day's current runs: `declared` when any run was calculated in declared mode (the
- * figures the gate must follow; a declared snapshot counts only on its accounting unit), `computed` when the
+ * figures the gate must follow: the run's recorded basis, else a declared snapshot on its legacy accounting unit), `computed` when the
  * runs were not, null when no period of the day has a run yet.
  */
 export async function dayLossBasis(
@@ -29,16 +29,21 @@ export async function dayLossBasis(
   revisionIds: readonly string[],
 ): Promise<LossBasis | null> {
   if (revisionIds.length === 0) return null;
-  const rows: Array<{ body: unknown; unit_id: string }> = await manager.query(
-    RUN_BASIS_SQL,
-    [tenantId, revisionIds],
-  );
+  const rows: Array<{
+    body: unknown;
+    unit_id: string;
+    loss_basis: LossBasis | null;
+  }> = await manager.query(RUN_BASIS_SQL, [tenantId, revisionIds]);
   if (rows.length === 0) return null;
-  const declared = rows.some(
-    (row) =>
-      row.body !== null &&
-      lossBasisForUnit(parseLossAccounting(row.body), row.unit_id) ===
-        'declared',
+  const declared = rows.some((row) =>
+    row.loss_basis !== null
+      ? row.loss_basis === 'declared'
+      : row.body !== null &&
+        runLossBasis(
+          { lossBasis: null },
+          parseLossAccounting(row.body),
+          row.unit_id,
+        ) === 'declared',
   );
   return declared ? 'declared' : 'computed';
 }

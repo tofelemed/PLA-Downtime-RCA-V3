@@ -33,7 +33,7 @@ SELECT s."unit_id"::text AS "unit_id",
                   AND fr."effective_from" <= p."utc_start" AND (fr."effective_to" IS NULL OR fr."effective_to" > p."utc_start"))
          AS "upstream"
   FROM shown s
-  JOIN "production_periods" p ON p."id" = s."period_id"
+  JOIN "current_production_periods" p ON p."id" = s."period_id"
   JOIN LATERAL (
     SELECT a."cause_event_id", a."uom", a."quantity" FROM "approved_loss_lines" a
      WHERE $6::text = 'plan' AND s."lifecycle" = 'approved' AND a."revision_id" = s."revision_id"

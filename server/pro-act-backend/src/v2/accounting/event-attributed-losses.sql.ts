@@ -21,7 +21,7 @@ const ATTRIBUTED = `
            (SELECT ar."id" FROM "accounting_revisions" ar WHERE ar."tenant_id" = $1 AND ar."period_id" = p."id"
                AND ar."lifecycle" IN ('draft', 'in_review') ORDER BY ar."revision" DESC LIMIT 1) AS "open_id"
       FROM touched t
-      JOIN "production_periods" p ON p."id" = t."period_id" AND p."tenant_id" = $1
+      JOIN "current_production_periods" p ON p."id" = t."period_id" AND p."tenant_id" = $1
       LEFT JOIN "plan_versions" pv ON pv."id" = p."selected_plan_version_id"
      WHERE ($4::uuid[] IS NULL OR p."unit_id" = ANY($4::uuid[]))
      ORDER BY p."utc_start", p."id"

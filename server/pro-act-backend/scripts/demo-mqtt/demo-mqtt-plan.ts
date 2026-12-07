@@ -49,14 +49,12 @@ export interface CodePlan {
 export const SIM_CODES: {
   reason: CodePlan[];
   impact: CodePlan;
-  oee: CodePlan;
 } = {
   reason: [
     { code: SIM_CODE_VALUES.reasons[0], name: 'Mechanical' },
     { code: SIM_CODE_VALUES.reasons[1], name: 'Electrical' },
   ],
   impact: { code: SIM_CODE_VALUES.impact, name: 'Equipment Failure' },
-  oee: { code: SIM_CODE_VALUES.oee, name: 'Unplanned Downtime' },
 };
 
 export interface SignalPlan {
@@ -98,12 +96,6 @@ export const ALIAS_FIELD_RULES: readonly FieldRule[] = [
     sourceAttr: 'ImpactCode',
     aliases: ['Impact Code'],
     targetField: 'impactCode',
-    type: 'digital',
-  },
-  {
-    sourceAttr: 'OEECode',
-    aliases: ['OEE Code'],
-    targetField: 'oeeCode',
     type: 'digital',
   },
   { sourceAttr: 'Description', targetField: 'description', type: 'string' },
