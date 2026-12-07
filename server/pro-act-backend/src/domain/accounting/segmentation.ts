@@ -181,14 +181,15 @@ interface Exclusion {
   by: LossEvent | null;
 }
 
-/** Why a part is out of the schedule, else false; an active idle stop names `idle_stop` (T6.2). */
+/**
+ * Why a part is out of the schedule, else false: an excluded schedule span (T04: the calendar's spans only, never
+ * the stored period flag); an active idle stop names `idle_stop` (T6.2).
+ */
 function isExcluded(
   input: PeriodAccountingInput,
   part: BoundedInterval,
   excludedStops: readonly LossEvent[],
 ): Exclusion | false {
-  if (input.periodExcluded)
-    return { kind: input.periodExclusionKind, by: null };
   const span = input.schedule.find(
     (s) => s.excluded && s.start <= part.start && s.end >= part.end,
   );

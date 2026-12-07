@@ -8,6 +8,8 @@ export interface CurrentPeriod {
   grain: PeriodGrain;
   utcStart: Date;
   utcEnd: Date;
+  isExcluded: boolean;
+  exclusionKind: string | null;
 }
 
 /** A bound of a rebuilt date that differs from the calendar (A19): clipped to a period that stays, or a gap. */
@@ -40,10 +42,16 @@ export interface RebuildPlanInput {
 }
 
 const MS_PER_SECOND = 1000;
-const keyOf = (p: { utcStart: Date; utcEnd: Date; grain: PeriodGrain }) =>
-  `${p.utcStart.toISOString()}|${p.utcEnd.toISOString()}|${p.grain}`;
+const keyOf = (p: {
+  utcStart: Date;
+  utcEnd: Date;
+  grain: PeriodGrain;
+  isExcluded: boolean;
+  exclusionKind: string | null;
+}) =>
+  `${p.utcStart.toISOString()}|${p.utcEnd.toISOString()}|${p.grain}|${p.isExcluded}|${p.exclusionKind ?? ''}`;
 
-/** Same periods by (start, end, grain): the date needs no rebuild. */
+/** Same periods by (start, end, grain, exclusion, kind; T04): the date needs no rebuild. */
 function sameSet(
   current: readonly CurrentPeriod[],
   desired: readonly DesiredPeriod[],

@@ -104,15 +104,13 @@ describe('coverage and availability bounds (SME D2 worked example)', () => {
   });
 
   it('only scheduled time counts; no schedule gives no ratios', () => {
-    const scheduled = scheduledIntervals(
-      WINDOW,
-      [{ start: t(2 * H), end: t(4 * H) }],
-      false,
-    );
+    const scheduled = scheduledIntervals(WINDOW, [
+      { start: t(2 * H), end: t(4 * H) },
+    ]);
     expect(
       scheduled.map((s) => (s.end.getTime() - s.start.getTime()) / H),
     ).toEqual([2, 4]);
-    expect(scheduledIntervals(WINDOW, [], true)).toEqual([]);
+    expect(scheduledIntervals(WINDOW, [WINDOW])).toEqual([]);
     expect(stateCoverage([], []).coverage).toBeNull();
     expect(stateCoverage([], scheduled)).toMatchObject({
       unknownSeconds: 6 * 3600,

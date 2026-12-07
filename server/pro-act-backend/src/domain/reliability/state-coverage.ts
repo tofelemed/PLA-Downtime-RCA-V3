@@ -81,13 +81,11 @@ export function stateCoverage(
   };
 }
 
-/** Scheduled intervals of a window: the window minus excluded schedule spans (none when the period is excluded). */
+/** Scheduled intervals of a window: the window minus the excluded schedule spans (T9.1: the spans only, as OEE). */
 export function scheduledIntervals(
   window: BoundedInterval,
   excluded: readonly BoundedInterval[],
-  periodExcluded: boolean,
 ): BoundedInterval[] {
-  if (periodExcluded) return [];
   const cuts = [...excluded].sort(
     (a, b) => a.start.getTime() - b.start.getTime(),
   );

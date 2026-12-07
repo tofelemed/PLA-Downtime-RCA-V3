@@ -13,6 +13,7 @@ import { lockPeriod } from '../reconciliation/revision-access';
 import type { Actor } from '../reconciliation/workflow-recorder';
 import { ActualsJobsService } from './actuals-jobs.service';
 import { approvedDayRefusal, dayBlockers } from './day-blockers';
+import { syncKeptExclusions } from './exclusion-sync';
 import { ProductionPeriod } from './entities/production-period.entity';
 import { rederiveForSpans } from './event-day-rederive';
 import { grainLookup } from './period-grain-lookup';
@@ -49,6 +50,8 @@ interface PeriodRow {
   grain: CurrentPeriod['grain'];
   utc_start: Date;
   utc_end: Date;
+  is_excluded: boolean;
+  exclusion_kind: string | null;
 }
 
 /**
@@ -58,7 +61,9 @@ interface PeriodRow {
  * adjustment, open data hold, A21) refuses the whole rebuild with 422 `CADENCE_DAY_APPROVED`, or is kept. The other
  * dates are compared with what the calendar and the cadence ask for (`planRebuild`): changed ones have their periods
  * retired and the new ones inserted (clipped next to a period that stays, A19), with slices and a queued recompute;
- * a kept date's periods get a recompute too, so an approved one raises a restatement proposal (decision 3). Events of
+ * a kept date's periods keep their ids but take their exclusion from the current pieces (T04, `syncKeptExclusions`)
+ * and get a recompute too, so an approved one raises a restatement proposal (decision 3). The comparison key holds
+ * the exclusion, so a removed or added holiday rebuilds an unblocked date. Events of
  * the rebuilt dates are dated again (B01) and their declared losses reviewed again (P4 4.7: a grain item the switch
  * fixes is resolved). Dates without a current period are left to the sweep.
  */
@@ -92,6 +97,7 @@ export class PeriodRebuildService {
     const kept = new Set(blockers.map((blocker) => blocker.date));
     const plan = await this.plan(manager, input, { dates, kept, nearby });
     const created = await this.apply(manager, input, plan);
+    await syncKeptExclusions(manager, { ...input, dates: [...kept] });
     const keptIds = inRange.filter((p) => kept.has(p.localDate));
     await this.queue(manager, input, [...created, ...keptIds.map((p) => p.id)]);
     const result = resultOf(input, plan, {
@@ -203,7 +209,8 @@ async function currentNear(
   input: RebuildInput,
 ): Promise<CurrentPeriod[]> {
   const rows = await manager.query<PeriodRow[]>(
-    `SELECT "id", to_char("local_date", 'YYYY-MM-DD') AS "local_date", "grain", "utc_start", "utc_end"
+    `SELECT "id", to_char("local_date", 'YYYY-MM-DD') AS "local_date", "grain", "utc_start", "utc_end",
+            "is_excluded", "exclusion_kind"
        FROM "current_production_periods"
       WHERE "tenant_id" = $1 AND "unit_id" = $2 AND "local_date" >= $3::date
         AND ($4::date IS NULL OR "local_date" <= $4::date)
@@ -216,6 +223,8 @@ async function currentNear(
     grain: row.grain,
     utcStart: new Date(row.utc_start),
     utcEnd: new Date(row.utc_end),
+    isExcluded: row.is_excluded,
+    exclusionKind: row.exclusion_kind,
   }));
 }
 
