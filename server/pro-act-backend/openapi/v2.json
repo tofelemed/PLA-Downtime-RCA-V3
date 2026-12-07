@@ -11258,6 +11258,410 @@
         ]
       }
     },
+    "/api/v2/policy-versions": {
+      "get": {
+        "operationId": "PolicyVersionsV2Controller_list_v2",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as nextCursor by the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort field; prefix \"-\" for descending. Each resource allowlists its fields; id is always the tiebreak",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Window end, ISO 8601 (exclusive)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "description": "The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules or RCA triggers",
+            "schema": {
+              "enum": [
+                "month_close",
+                "reconciliation_sla",
+                "coverage_gate",
+                "reconciliation_tolerance",
+                "oee_policy",
+                "rca_policy"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "Versions of this unit only; absent = every scope the caller sees",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "proposed",
+                "approved",
+                "rejected"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Versions of one plant rule (drafts, approved, rejected), newest first; keyset on createdAt, id",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/policy-versions/current": {
+      "get": {
+        "description": "`inForce` is null while no version was ever approved. 422 PLANT_WIDE_POLICY for a unit of a plant-wide rule (month close, reconciliation deadlines); 422 INVALID_REFERENCE for a unit not of the plant.",
+        "operationId": "PolicyVersionsV2Controller_current_v2",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "description": "The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules or RCA triggers",
+            "schema": {
+              "enum": [
+                "month_close",
+                "reconciliation_sla",
+                "coverage_gate",
+                "reconciliation_tolerance",
+                "oee_policy",
+                "rca_policy"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "A unit of the plant; absent = the plant-wide versions",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The approved version of a plant rule in force now for the plant or a unit (its own, else the plant’s), and the drafts prepared from it",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/policy-versions/{id}": {
+      "get": {
+        "operationId": "PolicyVersionsV2Controller_get_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One plant-rule version; foreign, out-of-scope or other-kind ids are 404",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/policy-versions/{id}/approve": {
+      "post": {
+        "description": "SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed. 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods).",
+        "operationId": "PolicyVersionsV2Controller_approve_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentApproveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve a plant-rule draft: in force from now (or its commissioning backdate); the previous approved version of the scope ends there",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/policy-versions/{id}/reject": {
+      "post": {
+        "description": "SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed. ",
+        "operationId": "PolicyVersionsV2Controller_reject_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyVersionRejectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reject a plant-rule draft with a reason; the version in force stays and the draft never comes into force",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/month-close-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). The month calendar and weekend are Plant settings, not part of this rule (a weekendDays field is refused, 400).",
+        "operationId": "WorkflowPoliciesV2Controller_monthClose_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonthClosePolicyCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the plant’s month close: working-day deadlines, open-proposal block, certified days and materiality routing",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/reconciliation-sla-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval).",
+        "operationId": "WorkflowPoliciesV2Controller_reconciliationSla_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReconciliationSlaPolicyCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the plant’s reconciliation deadlines: submit, approve and resubmit hours, escalation levels and rejection escalation",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
+    "/api/v2/coverage-gate-policies": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 422 INVALID_REFERENCE for a unit not of the plant; 403 FORBIDDEN_ROLE without a writer role on the unit.",
+        "operationId": "WorkflowPoliciesV2Controller_coverageGate_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoverageGatePolicyCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft the coverage gate of the plant, or of one unit (`unitId`): required measurement coverage and its estimate rules",
+        "tags": [
+          "v2 · Plant rules"
+        ]
+      }
+    },
     "/api/v2/external-production-reports": {
       "post": {
         "description": "Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED: a site document). Lines must name units and products of the tenant (422 INVALID_REFERENCE). Same id + revision with the same content → `outcome: duplicate`; with other content → 409 REPORT_REVISION_CONFLICT. A higher revision supersedes the current one (never summed) and is a correction candidate; a lower one is stored superseded (`stale`). Certified eligibility follows the approved status mapping of the record’s source system in force at import (SME R13, GET /v2/source-status-mappings; `sourceSystem` default `import`); the mapping version is kept on the record.",
@@ -31381,6 +31785,225 @@
             "maxLength": 2000
           }
         }
+      },
+      "PolicyVersionRejectDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "MaterialityDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Route the month to an extra reviewer when a threshold is reached"
+          },
+          "thresholds": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0
+            },
+            "example": {
+              "t": 50
+            },
+            "description": "Unit of measure → adjusted quantity at or above which the month needs the extra review"
+          },
+          "reviewerRoles": {
+            "minItems": 1,
+            "description": "Roles that may give the extra review",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "thresholds",
+          "reviewerRoles"
+        ]
+      },
+      "MonthClosePolicyCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "quantitiesCloseWorkingDay": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Quantities are closed by this working day after month end"
+          },
+          "financeSignOffWorkingDay": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Finance signs off by this working day after month end; not before the quantities close (422 INVALID_POLICY)"
+          },
+          "blockOnOpenProposals": {
+            "type": "boolean",
+            "description": "An open change proposal of the month blocks the close"
+          },
+          "requireCertifiedDays": {
+            "type": "boolean",
+            "description": "Every production day of every unit must be certified before the close"
+          },
+          "materiality": {
+            "$ref": "#/components/schemas/MaterialityDto"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "quantitiesCloseWorkingDay",
+          "financeSignOffWorkingDay",
+          "blockOnOpenProposals",
+          "requireCertifiedDays",
+          "materiality"
+        ]
+      },
+      "EscalationStepDto": {
+        "type": "object",
+        "properties": {
+          "afterHours": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "description": "Hours after the production day ends"
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The role told at this step"
+          }
+        },
+        "required": [
+          "afterHours",
+          "role"
+        ]
+      },
+      "ReconciliationSlaPolicyCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "submitWithinHours": {
+            "type": "number",
+            "description": "Submission due this many hours after the production day ends"
+          },
+          "approveWithinHours": {
+            "type": "number",
+            "description": "Approval due this many hours after the production day ends; not before submission (422 INVALID_POLICY)"
+          },
+          "resubmitWithinHours": {
+            "type": "number",
+            "description": "After a rejection the preparer resubmits within this many hours of it"
+          },
+          "escalations": {
+            "minItems": 1,
+            "maxItems": 5,
+            "description": "Escalation levels in ascending afterHours (else 422 INVALID_POLICY)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EscalationStepDto"
+            }
+          },
+          "rejectionEscalationCount": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The n-th rejection of the same revision escalates"
+          },
+          "rejectionEscalationRole": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "The role told at that rejection"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "submitWithinHours",
+          "approveWithinHours",
+          "resubmitWithinHours",
+          "escalations",
+          "rejectionEscalationCount",
+          "rejectionEscalationRole"
+        ]
+      },
+      "CoverageGatePolicyCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them)."
+          },
+          "backdateReason": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it"
+          },
+          "requiredCoverageRatio": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Share of the period the accepted measurement must cover"
+          },
+          "allowProportionalEstimate": {
+            "type": "boolean",
+            "description": "Below the ratio, estimate the uncovered part proportionally"
+          },
+          "countApprovedSubstitutionsAsAccepted": {
+            "type": "boolean",
+            "description": "Approved substitutions count as accepted measurement"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A unit’s own version; absent = the plant-wide version"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why this version (shown in the version history)"
+          }
+        },
+        "required": [
+          "requiredCoverageRatio",
+          "allowProportionalEstimate",
+          "countApprovedSubstitutionsAsAccepted"
+        ]
       },
       "ExternalReportLineDto": {
         "type": "object",

@@ -74,13 +74,8 @@ export interface ResolvedPolicies {
  * instant for the unit, else for the tenant; a tenant without any version of a kind gets the D05 default
  * as version 1 on first use (the migration seeds existing tenants). Results record the versions used.
  */
-/** Maker-checker kinds (source_authority, owner 15 Oct 2026; loss_accounting): a draft or rejected version never resolves. */
-const DRAFTED_KINDS: readonly PolicyKind[] = [
-  'source_authority',
-  'loss_accounting',
-];
-const APPROVED_IF_DRAFTED =
-  '(p.policyKind NOT IN (:...draftedKinds) OR p.approvedAt IS NOT NULL)';
+/** D-P6-3: a draft or rejected version of any kind never resolves; only approved versions are in force. */
+const APPROVED_ONLY = 'p.approvedAt IS NOT NULL';
 
 @Injectable()
 export class AccountingPoliciesService {
@@ -174,7 +169,7 @@ export class AccountingPoliciesService {
     scope: { tenantId: string; unitId: string },
     at: Date,
   ): Promise<AccountingPolicy | null> {
-    return this.find(manager, scope, 'reconciliation_tolerance', at);
+    return this.findInForce(manager, scope, 'reconciliation_tolerance', at);
   }
 
   /** The source_authority policy id in force for a unit (slice `actuals_policy_id`). */
@@ -192,16 +187,20 @@ export class AccountingPoliciesService {
     kind: EngineKind,
     at: Date,
   ): Promise<AccountingPolicy> {
-    const found = await this.find(manager, scope, kind, at);
+    const found = await this.findInForce(manager, scope, kind, at);
     if (found) return found;
     await this.seedDefault(manager, scope.tenantId, kind);
-    const seeded = await this.find(manager, scope, kind, at);
+    const seeded = await this.findInForce(manager, scope, kind, at);
     if (!seeded)
       throw new Error(`no ${kind} policy in force at ${at.toISOString()}`);
     return seeded;
   }
 
-  private find(
+  /**
+   * The approved version of `kind` in force at the instant: the unit's own highest version, else the tenant-wide
+   * one (`unitId: null` reads the tenant-wide version only); null when none. A read: nothing is seeded.
+   */
+  findInForce(
     manager: EntityManager,
     scope: { tenantId: string; unitId: string | null },
     kind: PolicyKind,
@@ -221,7 +220,7 @@ export class AccountingPoliciesService {
         'p.effectiveFrom <= :at AND (p.effectiveTo IS NULL OR p.effectiveTo > :at)',
         { at },
       )
-      .andWhere(APPROVED_IF_DRAFTED, { draftedKinds: DRAFTED_KINDS })
+      .andWhere(APPROVED_ONLY)
       .orderBy('"p"."unit_id" IS NULL', 'ASC')
       .addOrderBy('p.version', 'DESC')
       .getOne();

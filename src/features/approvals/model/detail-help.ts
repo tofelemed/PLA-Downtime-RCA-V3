@@ -7,6 +7,9 @@ const VERSION = 'Approve puts the version in use from its effective start; with 
 const REVALUED = 'Approved periods are revalued only through a change proposal.';
 const AUTHOR_RETIRES = 'The author of a draft cannot approve it, but may retire it.';
 const PROPOSER = 'The person who proposed it cannot decide it.';
+const PLANT_RULE = 'Approve puts the plant rule in force from its effective date. Reject keeps the rule in force and records your reason.';
+/** The plant rules (D-P6-1): one decision effect and one duty for all six. */
+const PLANT_RULE_KINDS = ['month-close-policy', 'reconciliation-sla-policy', 'coverage-gate-policy', 'tolerance-policy', 'oee-policy', 'rca-policy'];
 
 /** "What your decision does" per workflow (page 42 ruling 18), worded from each workflow's own page help. */
 export const DECISION_EFFECTS: Readonly<Record<string, string>> = {
@@ -23,6 +26,7 @@ export const DECISION_EFFECTS: Readonly<Record<string, string>> = {
   'valuation-policy': `Approve puts the policy in force from its effective date. ${REVALUED}`,
   'source-authority': 'Approve puts the source priority in force for its unit from its effective date. Reject keeps the priority in force and records your reason.',
   'loss-accounting': 'Approve puts the loss accounting settings in force from their effective date. Reject keeps the settings in force and records your reason.',
+  ...Object.fromEntries(PLANT_RULE_KINDS.map((kind) => [kind, PLANT_RULE])),
   'source-status': 'Approve puts the status rules in force from their effective date.',
   adjustment: 'Approve adds the adjustment to the period’s actuals. Reject leaves the actuals as they are and records your reason.',
   disposition: 'Approve applies the disposition to the lot’s quantity in the period’s actuals. Reject leaves it out and records your reason.',
@@ -44,6 +48,7 @@ const DUTIES: Readonly<Record<string, string>> = {
   'valuation-policy': PROPOSER,
   'source-authority': PROPOSER,
   'loss-accounting': PROPOSER,
+  ...Object.fromEntries(PLANT_RULE_KINDS.map((kind) => [kind, PROPOSER])),
   'source-status': AUTHOR_RETIRES,
   adjustment: PROPOSER,
   disposition: PROPOSER,

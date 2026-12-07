@@ -124,7 +124,7 @@ export class ReadinessPoliciesService {
     );
   }
 }
-/** Highest effective unit version, then plant version; drafted kinds resolve approved versions only. No first-use seeding. */
+/** Highest effective unit version, then plant version; approved versions only, of every kind (D-P6-3). No first-use seeding. */
 export function policySpans(
   rows: AccountingPolicy[],
   kind: PolicyKind,
@@ -134,9 +134,7 @@ export function policySpans(
     to = Date.parse(query.to);
   const candidates = rows.filter(
     (row) =>
-      row.policyKind === kind &&
-      !row.rejectedAt &&
-      (kind === 'oee_policy' || row.approvedAt),
+      row.policyKind === kind && Boolean(row.approvedAt) && !row.rejectedAt,
   );
   const cuts = [
     ...new Set([

@@ -3,8 +3,8 @@ import { APPROVAL_KINDS } from '../approval-kinds';
 import { WORKSPACE_LABELS, workspaceLinkOf } from './workspace-links';
 
 describe('workspaceLinkOf (page 41 ruling 11)', () => {
-  it('names the record’s own page for each of the 26 workflows', () => {
-    expect(APPROVAL_KINDS).toHaveLength(26);
+  it('names the record’s own page for each of the 32 workflows', () => {
+    expect(APPROVAL_KINDS).toHaveLength(32);
     for (const [kind] of APPROVAL_KINDS) {
       expect(WORKSPACE_LABELS[kind], kind).toBeTruthy();
       const link = workspaceLinkOf({ kind, reviewHref: `/somewhere/${kind}#anchor` });

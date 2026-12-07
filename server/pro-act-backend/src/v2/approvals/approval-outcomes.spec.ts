@@ -51,8 +51,8 @@ const decisionWords = (sql: string) => [
 ];
 
 describe('decided-record outcomes (page 42 Ask 42.1, owner D22)', () => {
-  it('every one of the 27 inbox workflows says how its decision is recorded', () => {
-    expect(DEFINITIONS).toHaveLength(27);
+  it('every one of the 33 inbox workflows says how its decision is recorded (six plant rules, D-P6-1)', () => {
+    expect(DEFINITIONS).toHaveLength(33);
     for (const definition of DEFINITIONS) {
       const outcome = APPROVAL_OUTCOMES[definition.kind];
       expect(outcome).toBeDefined();

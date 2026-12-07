@@ -3213,6 +3213,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/policy-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versions of one plant rule (drafts, approved, rejected), newest first; keyset on createdAt, id */
+        get: operations["PolicyVersionsV2Controller_list_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/policy-versions/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The approved version of a plant rule in force now for the plant or a unit (its own, else the plant’s), and the drafts prepared from it
+         * @description `inForce` is null while no version was ever approved. 422 PLANT_WIDE_POLICY for a unit of a plant-wide rule (month close, reconciliation deadlines); 422 INVALID_REFERENCE for a unit not of the plant.
+         */
+        get: operations["PolicyVersionsV2Controller_current_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/policy-versions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One plant-rule version; foreign, out-of-scope or other-kind ids are 404 */
+        get: operations["PolicyVersionsV2Controller_get_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/policy-versions/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a plant-rule draft: in force from now (or its commissioning backdate); the previous approved version of the scope ends there
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed. 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods).
+         */
+        post: operations["PolicyVersionsV2Controller_approve_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/policy-versions/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject a plant-rule draft with a reason; the version in force stays and the draft never comes into force
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. 403 SEPARATION_OF_DUTIES for the author unless SuperAdmin; a SuperAdmin's decision on its own draft is shown as `selfDecided` (owner N3 revised). Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; 403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: production_accountant or manager_approver; OEE rules, RCA triggers: manager_approver); 403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed.
+         */
+        post: operations["PolicyVersionsV2Controller_reject_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/month-close-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the plant’s month close: working-day deadlines, open-proposal block, certified days and materiality routing
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). The month calendar and weekend are Plant settings, not part of this rule (a weekendDays field is refused, 400).
+         */
+        post: operations["WorkflowPoliciesV2Controller_monthClose_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/reconciliation-sla-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the plant’s reconciliation deadlines: submit, approve and resubmit hours, escalation levels and rejection escalation
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval).
+         */
+        post: operations["WorkflowPoliciesV2Controller_reconciliationSla_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/coverage-gate-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft the coverage gate of the plant, or of one unit (`unitId`): required measurement coverage and its estimate rules
+         * @description Requires `Idempotency-Key`. Answers 201 with a proposed version: nothing changes until another approver approves it through POST /v2/policy-versions/{id}/approve (a SuperAdmin may approve its own). 403 FORBIDDEN_ROLE unless production_accountant or manager_approver; 403 TENANT_SCOPE_REQUIRED for a plant-wide version without a plant-wide grant; 422 INVALID_POLICY when the rule parser refuses the body; 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED (commissioning backdate; the overlap checks run at approval). 422 INVALID_REFERENCE for a unit not of the plant; 403 FORBIDDEN_ROLE without a writer role on the unit.
+         */
+        post: operations["WorkflowPoliciesV2Controller_coverageGate_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/external-production-reports": {
         parameters: {
             query?: never;
@@ -10122,6 +10276,95 @@ export interface components {
             identityTolerance?: number;
             notes?: string;
         };
+        PolicyVersionRejectDto: {
+            reason: string;
+        };
+        MaterialityDto: {
+            /** @description Route the month to an extra reviewer when a threshold is reached */
+            enabled: boolean;
+            /**
+             * @description Unit of measure → adjusted quantity at or above which the month needs the extra review
+             * @example {
+             *       "t": 50
+             *     }
+             */
+            thresholds: {
+                [key: string]: number;
+            };
+            /** @description Roles that may give the extra review */
+            reviewerRoles: string[];
+        };
+        MonthClosePolicyCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /** @description Quantities are closed by this working day after month end */
+            quantitiesCloseWorkingDay: number;
+            /** @description Finance signs off by this working day after month end; not before the quantities close (422 INVALID_POLICY) */
+            financeSignOffWorkingDay: number;
+            /** @description An open change proposal of the month blocks the close */
+            blockOnOpenProposals: boolean;
+            /** @description Every production day of every unit must be certified before the close */
+            requireCertifiedDays: boolean;
+            materiality: components["schemas"]["MaterialityDto"];
+            /** @description Why this version (shown in the version history) */
+            notes?: string;
+        };
+        EscalationStepDto: {
+            /** @description Hours after the production day ends */
+            afterHours: number;
+            /** @description The role told at this step */
+            role: string;
+        };
+        ReconciliationSlaPolicyCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /** @description Submission due this many hours after the production day ends */
+            submitWithinHours: number;
+            /** @description Approval due this many hours after the production day ends; not before submission (422 INVALID_POLICY) */
+            approveWithinHours: number;
+            /** @description After a rejection the preparer resubmits within this many hours of it */
+            resubmitWithinHours: number;
+            /** @description Escalation levels in ascending afterHours (else 422 INVALID_POLICY) */
+            escalations: components["schemas"]["EscalationStepDto"][];
+            /** @description The n-th rejection of the same revision escalates */
+            rejectionEscalationCount: number;
+            /** @description The role told at that rejection */
+            rejectionEscalationRole: string;
+            /** @description Why this version (shown in the version history) */
+            notes?: string;
+        };
+        CoverageGatePolicyCreateDto: {
+            /**
+             * Format: date-time
+             * @description Commissioning only: a past instant the version takes effect from instead of approval / record time. Requires backdateReason; 422 INVALID_EFFECTIVE_FROM (not past), 409 BACKDATE_REWRITES_HISTORY (not after the latest approved version of the scope), 409 BACKDATE_OVERLAPS_CALCULATION (a calculated period of the unit, or of any unit for a plant-wide version, overlaps [effectiveFrom, now); details.periods lists them).
+             */
+            effectiveFrom?: string;
+            /** @description Why the version is backdated; required with effectiveFrom (422 BACKDATE_REASON_REQUIRED), refused without it */
+            backdateReason?: string;
+            /** @description Share of the period the accepted measurement must cover */
+            requiredCoverageRatio: number;
+            /** @description Below the ratio, estimate the uncovered part proportionally */
+            allowProportionalEstimate: boolean;
+            /** @description Approved substitutions count as accepted measurement */
+            countApprovedSubstitutionsAsAccepted: boolean;
+            /**
+             * Format: uuid
+             * @description A unit’s own version; absent = the plant-wide version
+             */
+            unitId?: string;
+            /** @description Why this version (shown in the version history) */
+            notes?: string;
+        };
         ExternalReportLineDto: {
             /** Format: uuid */
             unitId: string;
@@ -16908,6 +17151,198 @@ export interface operations {
         };
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PolicyVersionsV2Controller_list_v2: {
+        parameters: {
+            query: {
+                /** @description Opaque cursor returned as nextCursor by the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
+                sort?: string;
+                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
+                from?: string;
+                /** @description Window end, ISO 8601 (exclusive) */
+                to?: string;
+                /** @description The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules or RCA triggers */
+                kind: "month_close" | "reconciliation_sla" | "coverage_gate" | "reconciliation_tolerance" | "oee_policy" | "rca_policy";
+                /** @description Versions of this unit only; absent = every scope the caller sees */
+                unitId?: string;
+                state?: "proposed" | "approved" | "rejected";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PolicyVersionsV2Controller_current_v2: {
+        parameters: {
+            query: {
+                /** @description The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules or RCA triggers */
+                kind: "month_close" | "reconciliation_sla" | "coverage_gate" | "reconciliation_tolerance" | "oee_policy" | "rca_policy";
+                /** @description A unit of the plant; absent = the plant-wide versions */
+                unitId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PolicyVersionsV2Controller_get_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PolicyVersionsV2Controller_approve_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustmentApproveDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PolicyVersionsV2Controller_reject_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyVersionRejectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowPoliciesV2Controller_monthClose_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthClosePolicyCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowPoliciesV2Controller_reconciliationSla_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconciliationSlaPolicyCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WorkflowPoliciesV2Controller_coverageGate_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoverageGatePolicyCreateDto"];
+            };
+        };
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

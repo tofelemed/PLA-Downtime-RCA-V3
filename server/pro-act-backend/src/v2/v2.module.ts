@@ -143,6 +143,9 @@ import { UnitStreamsV2Service } from './plant-model/unit-streams-v2.service';
 import { UncertaintyBudgetsV2Controller } from './uncertainty/uncertainty-budgets-v2.controller';
 import { UncertaintyBudgetsV2Service } from './uncertainty/uncertainty-budgets-v2.service';
 import { LossAccountingV2Controller } from './loss-accounting/loss-accounting-v2.controller';
+import { PoliciesModule } from '../policies/policies.module';
+import { PolicyVersionsV2Controller } from './plant-policies/policy-versions-v2.controller';
+import { WorkflowPoliciesV2Controller } from './plant-policies/workflow-policies-v2.controller';
 import { LossAccountingCalendarService } from './loss-accounting/loss-accounting-calendar.service';
 import { LossAccountingDecisionsService } from './loss-accounting/loss-accounting-decisions.service';
 import { LossAccountingV2Service } from './loss-accounting/loss-accounting-v2.service';
@@ -276,6 +279,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     NotificationsV2Module,
     SitesV2Module,
     NotificationsModule,
+    PoliciesModule,
   ],
   controllers: [
     ApprovalInboxV2Controller,
@@ -324,6 +328,8 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     SiteLossV2Controller,
     SourceAuthorityV2Controller,
     LossAccountingV2Controller,
+    PolicyVersionsV2Controller,
+    WorkflowPoliciesV2Controller,
     ExternalReportsV2Controller,
     ActualsJobsV2Controller,
     PeriodAccountingV2Controller,
