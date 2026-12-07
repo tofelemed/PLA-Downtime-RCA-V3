@@ -49,7 +49,8 @@ export type V2Resource =
   | 'uncertainty-budgets'
   | 'source-authority'
   | 'loss-accounting'
-  | 'notifications';
+  | 'notifications'
+  | 'plant-clock';
 
 export interface V2Window {
   from?: string;

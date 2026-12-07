@@ -40,11 +40,14 @@ const LOCAL_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAYS = /^\s*[1-7](\s*,\s*[1-7])*\s*$/;
 
-/** D03 defaults offered for a new site calendar: the plant zone, 06:00 day start, three 8-hour shifts. */
-export function newCalendarDraft(timezone: string): CalendarDraft {
+/**
+ * Defaults offered for a new calendar: the plant zone, the plant clock's day start (empty — not configured — when the
+ * plant has no calendar in force, never a guessed time; the field is required) and the D03 three 8-hour shifts.
+ */
+export function newCalendarDraft(timezone: string, dayStart: string | null): CalendarDraft {
   return {
     timezone,
-    operationalDayStart: '06:00',
+    operationalDayStart: dayStart ?? '',
     effectiveFrom: '',
     effectiveTo: '',
     templates: [

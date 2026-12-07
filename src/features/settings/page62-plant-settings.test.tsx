@@ -12,8 +12,8 @@ import { READ_ONLY_REASON } from './week-start-choices';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
-const SITE_ZONE = { timezone: 'Asia/Tehran', source: 'site', loading: false };
-const zone = vi.hoisted(() => ({ value: { timezone: 'Asia/Tehran', source: 'site', loading: false } }));
+const PLANT_ZONE = { timezone: 'Asia/Tehran', source: 'plant', loading: false };
+const zone = vi.hoisted(() => ({ value: { timezone: 'Asia/Tehran', source: 'plant', loading: false } }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => zone.value }));
 
 let calls: V2Call[];
@@ -40,7 +40,7 @@ const EPOCH = '1970-01-01T00:00:00.000Z';
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  zone.value = SITE_ZONE;
+  zone.value = PLANT_ZONE;
   actAs('SuperAdmin');
 });
 

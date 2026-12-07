@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlantTimezoneReadout } from './plant-timezone-readout';
 
-const timezone = vi.hoisted(() => ({ value: { timezone: 'Asia/Tehran', source: 'site', loading: false } }));
+const timezone = vi.hoisted(() => ({ value: { timezone: 'Asia/Tehran', source: 'plant', loading: false } }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => timezone.value }));
 
 describe('PlantTimezoneReadout', () => {
@@ -13,7 +13,7 @@ describe('PlantTimezoneReadout', () => {
   afterEach(() => vi.useRealTimers());
 
   it('shows the zone and its UTC offset', () => {
-    timezone.value = { timezone: 'Asia/Tehran', source: 'site', loading: false };
+    timezone.value = { timezone: 'Asia/Tehran', source: 'plant', loading: false };
     render(<PlantTimezoneReadout />);
     expect(screen.getByText('Asia/Tehran · UTC+03:30')).toBeInTheDocument();
   });
@@ -37,13 +37,13 @@ describe('PlantTimezoneReadout', () => {
   });
 
   it('a known zone adds no glyph on phones (the readout may stay hidden there)', () => {
-    timezone.value = { timezone: 'Asia/Tehran', source: 'site', loading: false };
+    timezone.value = { timezone: 'Asia/Tehran', source: 'plant', loading: false };
     render(<PlantTimezoneReadout />);
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('shows no unknown-zone warning while the sites are loading', () => {
-    timezone.value = { timezone: 'UTC', source: 'utc-fallback', loading: true };
+  it('shows nothing while the plant clock is loading: no unknown-zone warning, no placeholder UTC zone', () => {
+    timezone.value = { timezone: 'UTC', source: 'plant', loading: true };
     const { container } = render(<PlantTimezoneReadout />);
     expect(container).toBeEmptyDOMElement();
   });
@@ -54,7 +54,7 @@ describe('PlantTimezoneReadout', () => {
     ['Europe/Berlin', '2026-07-15T12:00:00Z', 'Europe/Berlin · UTC+02:00'],
   ])('shows %s at %s as "%s" (zero offset and daylight saving)', (zone, now, expected) => {
     vi.setSystemTime(new Date(now));
-    timezone.value = { timezone: zone, source: 'tenant', loading: false };
+    timezone.value = { timezone: zone, source: 'plant', loading: false };
     render(<PlantTimezoneReadout />);
     expect(screen.getByText(expected)).toBeInTheDocument();
   });

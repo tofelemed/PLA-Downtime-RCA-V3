@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { WeekStart } from '@/api/v2/types/administration';
-import { type CalendarSystem, utcToPlantLocal } from '@/lib/dates';
+import { type CalendarSystem, plantToday } from '@/lib/dates';
 import {
   type InstantRange,
   type LocalDateRange,
@@ -59,8 +59,6 @@ export function DateRangeInput({ mode = 'date', ...props }: DateRangeInputProps)
 }
 
 type FieldsProps = Omit<DateRangeInputProps, 'mode'>;
-
-const plantToday = (timeZone: string) => utcToPlantLocal(new Date().toISOString(), timeZone).slice(0, 10);
 
 function DateRangeFields({ label, value, timeZone, onChange, calendar, disabled, textEntry, toLabel = 'To (inclusive)', hideLegend, toolbar, hideFieldLabels, error: ownError, ...picker }: FieldsProps) {
   const [dates, setDates] = useState<LocalDateRange>(() => datesFromRange(value, timeZone));

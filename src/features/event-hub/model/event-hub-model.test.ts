@@ -17,7 +17,7 @@ import {
 } from './event-form';
 import { parseDurationInput } from './duration-input';
 import { stateChips } from './event-states';
-import { plantLocalToUtc, utcToPlantLocal } from './plant-local-time';
+import { plantLocalToUtc, utcToPlantLocal } from '@/lib/dates';
 
 const TEHRAN = 'Asia/Tehran';
 const window = { from: '2026-10-08T00:00:00.000Z', to: '2026-10-09T00:00:00.000Z', label: 'Last 24 h' };

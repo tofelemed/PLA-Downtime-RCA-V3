@@ -80,8 +80,15 @@ describe('profile and rate forms', () => {
 });
 
 describe('calendar draft (CAL01)', () => {
+  it('takes the day start from the plant clock; with none it stays empty (not configured), never a guessed time (1.8a)', () => {
+    expect(newCalendarDraft(TEHRAN, '07:00').operationalDayStart).toBe('07:00');
+    const unset = { ...newCalendarDraft(TEHRAN, null), effectiveFrom: '2026-10-10' };
+    expect(unset.operationalDayStart).toBe('');
+    expect(validateCalendarDraft(unset)).toEqual({ operationalDayStart: 'Use a time like 06:00' });
+  });
+
   it('offers the D03 3 × 8 h shape, validates with API field paths and builds the body', () => {
-    const draft = { ...newCalendarDraft(TEHRAN), effectiveFrom: '2026-10-10' };
+    const draft = { ...newCalendarDraft(TEHRAN, '06:00'), effectiveFrom: '2026-10-10' };
     expect(validateCalendarDraft(draft)).toEqual({});
     const broken = { ...draft, templates: [{ name: '', startLocal: '6:00', endLocal: '14:00', days: '8' }] };
     expect(validateCalendarDraft(broken)).toEqual({

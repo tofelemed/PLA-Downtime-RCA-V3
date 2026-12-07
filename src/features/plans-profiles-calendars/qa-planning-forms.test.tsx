@@ -153,7 +153,7 @@ describe('QA planning: forms, reasons and URL state', () => {
 
   it('the calendar editor has a Cancel, required markers and a guard; a reader of a draft gets a view-only notice', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const seed = newCalendarDraft('Asia/Tehran');
+    const seed = newCalendarDraft('Asia/Tehran', '06:00');
     function Editor() {
       const editor = useCalendarEditor(null, seed, { siteId: 's1' });
       return <CalendarEditor editor={editor} version={null} plantZone="Asia/Tehran" weekStart="saturday" onSaved={vi.fn()} cancelTo="/setup/calendars" />;

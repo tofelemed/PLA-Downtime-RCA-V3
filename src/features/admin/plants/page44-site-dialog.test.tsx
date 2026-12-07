@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { actAs } from '@/test/acting-user';
+import { hdpeClockView } from '@/test/plant-clock-view';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
 const selection = { tenant: { id: 'tenant-a', code: 'HDPE-TRAIN', name: 'HDPE plant', organizationId: 'o1' } };
@@ -29,6 +30,8 @@ describe('page 44 site dialog', () => {
       if (call.method === 'POST') return undefined;
       if (call.method === 'PATCH') return jsonResponse(200, { ...SITE, name: 'Main yard' });
       if (call.url.pathname === '/api/v2/sites') return jsonResponse(200, listPage([SITE]));
+      // the plant time zone shown in the dialog is the plant clock's (Task 1.8a)
+      if (call.url.pathname === '/api/v2/plant-clock') return jsonResponse(200, hdpeClockView());
       return undefined;
     });
     const stubbed = globalThis.fetch;

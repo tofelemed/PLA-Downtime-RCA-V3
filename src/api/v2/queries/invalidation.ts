@@ -20,7 +20,8 @@ export const RELATED_RESOURCES: Readonly<Record<string, readonly V2Resource[]>> 
   production_plan: ['plans', 'production-periods', 'period-accounting', 'reports'],
   production_profile: ['profiles', 'production-periods', 'period-accounting', 'reports'],
   rate_import: ['profiles', 'production-periods', 'period-accounting', 'reports'],
-  calendar_version: ['calendars', 'shift-instances', 'sites', 'production-periods', 'plans'],
+  // a published calendar moves the day start, so the plant clock's production day and windows change (1.8a)
+  calendar_version: ['calendars', 'shift-instances', 'sites', 'production-periods', 'plans', 'plant-clock'],
   crew: ['crews', 'shift-instances'],
   export_job: ['jobs'],
   feature_flag: ['feature-flags'],

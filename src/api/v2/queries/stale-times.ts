@@ -63,4 +63,6 @@ export const STALE_TIME: Readonly<Record<V2Resource, number>> = {
   'loss-accounting': 5 * MINUTE,
   // in-app notifications (SLA escalations): refreshed by realtime notices and read marks
   notifications: 30_000,
+  // plant clock (Task 1.8a): "today" is refetched every minute and on calendar and plant-settings notices
+  'plant-clock': MINUTE,
 };

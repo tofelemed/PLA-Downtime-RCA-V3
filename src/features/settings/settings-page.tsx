@@ -8,7 +8,7 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useCrumbReach } from '@/features/ux-kit/page-layout/crumb-reach';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
+import { type PlantTimezone, usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { LossAccountingCard } from './loss-accounting/loss-accounting-card';
 import { CalendarSettingsForm } from './calendar-settings-form';
 import { FactList } from './fact-list';
@@ -16,9 +16,8 @@ import { displayHelp, lossAccountingHelp, plantHelp, weekHelp } from './settings
 import { ReportingWeekForms } from './reporting-week-forms';
 import { calendarPreferenceOf, useActingTenant } from './use-tenant-display-settings';
 
-const ZONE_SOURCE: Record<string, string> = {
-  site: 'from the default site',
-  tenant: 'from the plant record',
+const ZONE_SOURCE: Readonly<Record<PlantTimezone['source'], string>> = {
+  plant: 'from the plant record',
   'utc-fallback': 'no plant time zone is set; times show in UTC',
 };
 const PLANTS_PAGE = '/setup/plants';

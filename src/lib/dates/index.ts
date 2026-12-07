@@ -34,5 +34,6 @@ export {
   jalaliToGregorian,
   jalaliToIsoDate,
 } from './jalali';
-export { addCalendarDays, nextPlantDayUtc, plantLocalToUtc, startOfPlantDayUtc, utcToPlantLocal } from './zoned-time';
+export { addCalendarDays, nextPlantDayUtc, plantLocalToUtc, plantToday, startOfPlantDayUtc, utcToPlantLocal } from './zoned-time';
+export { type ZonedParts, offsetMinutesAt, zonedParts } from './zoned-parts';
 export { currentPlantMonth, monthNames, parsePlantMonth, plantMonthOf, shiftPlantMonth } from './plant-month';
