@@ -991,3 +991,164 @@ On `077d346a` (branch `fix/foundation-p6-config`, template-database harness `c05
 **Scope (118 files):** the "not run" lists of the 6.0–6.7b and fix-wave B/F reports (incl. the 6.0 Step 4 start-delta list and the 6.3a sweep grep), the "Carry to 6.8" lines of `progress.md` (incl. the 6.7b c2 check of OrgAdmin `POST /v2/tenants` into a foreign organization), every integration spec that `git log 39921da7..HEAD` created or changed (`feature-flags` and `failure-and-loss-libraries` were deleted by 6.7a / 6.4b), and the specs found by name/content grep on policies, plant rules, policy versions, approvals, tolerance, coverage gate, OEE policy, RCA policy/triggers, work reminders, cost/impact codes, valuation rates, units, products, profiles, routes, tenants, display settings, readiness, route-guard coverage, tenant-rls and migrations:
 
 `config-cleanup-migrations`, `migrations`, `test-database-template`, `plant-policies`, `plant-policies-engine`, `policy-seeding`, `equipment-readiness`, `micro-stop-policy`, `transition-allowance-policy`, `policy-commissioning-backdate`, `rca-policies`, `rca-triggers`, `demo-oee-policy`, `measurement-uncertainty`, `super-admin-approval`, `uncertainty-role-scope`, `work-reminder-plant-settings`, `work-reminder-notifications`, `work-item-resolution`, `work-item-role-lost`, `plans-generation`, `plans-ui-reads`, `master-data-v2`, `hierarchy-edit-v2`, `code-libraries`, `declarative-rules`, `plant-flow`, `approved-ledger`, `failure-detail`, `failure-dictionary`, `money-redaction`, `valuation-migration`, `change-proposal-manual`, `route-guard-coverage`, `write-access-coverage`, `write-access`, `request-overhead-budget`, `tenant-display-settings`, `v1-admin-access`, `tenant-rls`, `rls-policy-form`, `tenancy`, `core-tenant-uuid`, `admin-config-v2`, `admin-users-v2`, `admin-users-cross-plant`, `admin-tasks-audit-v2`, `tasks-tenant-binding`, `sites-v2`, `approval-inbox`, `approval-inbox-titles`, `approval-changes`, `approval-decided-changes`, `approval-decided-read`, `approval-decided-states`, `approval-role-scope`, `approval-rule-decisions`, `month-close`, `month-close-declared`, `downtime-calendar-basis`, `day-certification`, `stop-coding-gate`, `stop-events`, `declared-reconciliation`, `reconciliation-sla`, `reconciliation-sla-notifications`, `sla-reminders`, `reconciliation-approval`, `reconciliation-draft-lines`, `reconciliation-exceptions`, `loss-accounting-policy`, `loss-accounting-policy-settings`, `loss-accounting-policy-switch`, `loss-statement`, `accounting-runs`, `bridge-limits`, `pla-reports`, `kpi-results`, `kpi-reports-scope`, `bad-actor-report`, `downtime-drill`, `downtime-unknown-time`, `period-plan-link`, `quality-close-role-scope`, `source-authority-maker-checker`, `source-event-rules`, `rca-d17-triggers`, `rca-d17-cost-trigger`, `rca-settings-codes`, `rca-cases`, `rca-causes`, `rca-closure-independence`, `rca-investigation-depth`, `event-bulk-code`, `unit-impact-rules`, `units-api`, `unit-streams`, `unit-state`, `profiles-api`, `profiles-scope`, `profiles-migration`, `plans-migration`, `accounting-migration`, `periods-migration`, `kpi-migration`, `calendar-migration`, `exports-migration`, `reconciliation-migration`, `plant-weekend-days-migration`, `valuation`, `valuation-rates`, `valuation-backdate`, `valuation-economic`, `valuation-valued-zero`, `valuation-provisional-fx`, `rate-imports`, `signals-crosswalk`, `api-contract`.
+
+### P6 exit — integration (2026-12-07)
+
+**Result:** 118 files and 733 tests, one file per command (about 50 min of test time). On the first run **103 files passed** and **15 failed** (36 tests).
+- **6 files failed because of P6.** Each was a P6 spec that had never been run, or a spec whose expectations P6 had made stale. All 6 are fixed in `d8e90c9b` (test only) and pass when re-run alone (10 tests).
+- **9 files fail for reasons outside P6** (26 tests). They are recorded below, not fixed.
+- **Final:** 109 files pass, 9 files fail. No P6 product code changed.
+
+| # | File (`test/integration/*.int-spec.ts`) | Result | Tests | Time | Note |
+|---|---|---|---|---|---|
+| 1 | `config-cleanup-migrations` | pass | 9 passed, 9 total | 37s |  |
+| 2 | `migrations` | pass | 6 passed, 6 total | 42s |  |
+| 3 | `test-database-template` | pass | 12 passed, 12 total | 27s |  |
+| 4 | `plant-policies` | fail → **pass** after fix (`d8e90c9b`) | first run 4 failed, 5 passed, 9 total; re-run 9 passed, 9 total | 45s / 32s | P6 spec: Persian months for tenant A (1405-08 → 422 MONTH_KEY_AMBIGUOUS), SLA body `{ sla }`, rejected draft quantities 6 > finance 5, unitId → 422 VALIDATION_FAILED on v2 |
+| 5 | `plant-policies-engine` | fail → **pass** after fix (`d8e90c9b`) | first run 1 failed, 3 passed, 4 total; re-run 4 passed, 4 total | 24s / 24s | P6 spec: budget case depended on case 1 having left Extruder1 untouched; now on Poly1 |
+| 6 | `policy-seeding` | pass | 6 passed, 6 total | 22s |  |
+| 7 | `equipment-readiness` | fail → **pass** after fix (`d8e90c9b`) | first run 2 failed, 9 passed, 11 total; re-run 11 passed, 11 total | 24s / 22s | P6 (6.6): policy_signoff also lists Work reminders |
+| 8 | `micro-stop-policy` | pass | 3 passed, 3 total | 21s |  |
+| 9 | `transition-allowance-policy` | pass | 2 passed, 2 total | 20s |  |
+| 10 | `policy-commissioning-backdate` | pass | 3 passed, 3 total | 21s |  |
+| 11 | `rca-policies` | pass | 7 passed, 7 total | 21s |  |
+| 12 | `rca-triggers` | pass | 7 passed, 7 total | 22s |  |
+| 13 | `demo-oee-policy` | pass | 2 passed, 2 total | 10s |  |
+| 14 | `measurement-uncertainty` | fail → **pass** after fix (`d8e90c9b`) | first run 1 failed, 7 passed, 8 total; re-run 8 passed, 8 total | 20s / 17s | P6 spec (6.4c): A3 has an approved profile; the "none" read drafts it |
+| 15 | `super-admin-approval` | pass | 8 passed, 8 total | 19s |  |
+| 16 | `uncertainty-role-scope` | pass | 6 passed, 6 total | 16s |  |
+| 17 | `work-reminder-plant-settings` | pass | 2 passed, 2 total | 16s |  |
+| 18 | `work-reminder-notifications` | pass | 6 passed, 6 total | 11s |  |
+| 19 | `work-item-resolution` | pass | 8 passed, 8 total | 9s |  |
+| 20 | `work-item-role-lost` | pass | 5 passed, 5 total | 10s |  |
+| 21 | `plans-generation` | fail → **pass** after fix (`d8e90c9b`) | first run 1 failed, 8 passed, 9 total; re-run 9 passed, 9 total | 19s / 22s | P6 (6.6): MIXED_UOM case used `independent` slices on shared_capacity profiles → CONCURRENT_PRODUCTS_DISABLED |
+| 22 | `plans-ui-reads` | pass | 5 passed, 5 total | 21s |  |
+| 23 | `master-data-v2` | pass | 10 passed, 10 total | 18s |  |
+| 24 | `hierarchy-edit-v2` | pass | 6 passed, 6 total | 16s |  |
+| 25 | `code-libraries` | pass | 12 passed, 12 total | 15s |  |
+| 26 | `declarative-rules` | pass | 9 passed, 9 total | 18s |  |
+| 27 | `plant-flow` | pass | 4 passed, 4 total | 30s |  |
+| 28 | `approved-ledger` | pass | 5 passed, 5 total | 72s |  |
+| 29 | `failure-detail` | pass | 3 passed, 3 total | 20s |  |
+| 30 | `failure-dictionary` | pass | 6 passed, 6 total | 18s |  |
+| 31 | `money-redaction` | pass | 5 passed, 5 total | 24s |  |
+| 32 | `valuation-migration` | pass | 2 passed, 2 total | 25s |  |
+| 33 | `change-proposal-manual` | **fail, not P6** | 5 failed, 5 total | 18s | P1 1.6 (Persian month keys → 422), fixed on fix/foundation in `0c4dc2cd` (not merged here); same counts as P1 first run |
+| 34 | `route-guard-coverage` | pass | 4 passed, 4 total | 18s |  |
+| 35 | `write-access-coverage` | **fail, not P6** | 1 failed, 2 passed, 3 total | 23s | already failing (integration green start): `ReportExportsV2Controller.create` |
+| 36 | `write-access` | **fail, not P6** | 1 failed, 2 passed, 3 total | 17s | not P6: expected READ_ONLY_ROLE, got FORBIDDEN_ROLE; P6 touched no guard; file was among the 190 never run |
+| 37 | `request-overhead-budget` | **fail, not P6** | 1 failed, 2 passed, 3 total | 21s | not P6: bootstrap 15 statements > 14; P6 removed one (feature flags); the extra reads are P1 1.5/1.6 (calendar version, tenant week settings) |
+| 38 | `tenant-display-settings` | pass | 6 passed, 6 total | 19s |  |
+| 39 | `v1-admin-access` | pass | 8 passed, 8 total | 12s |  |
+| 40 | `tenant-rls` | pass | 6 passed, 6 total | 18s |  |
+| 41 | `rls-policy-form` | pass | 1 passed, 1 total | 11s |  |
+| 42 | `tenancy` | **fail, not P6** | 1 failed, 19 passed, 20 total | 17s | P1 1.6 case, fixed on fix/foundation in `0c4dc2cd` (not merged here); same as P1 first run |
+| 43 | `core-tenant-uuid` | pass | 6 passed, 6 total | 26s |  |
+| 44 | `admin-config-v2` | pass | 7 passed, 7 total | 25s |  |
+| 45 | `admin-users-v2` | pass | 10 passed, 10 total | 19s |  |
+| 46 | `admin-users-cross-plant` | pass | 9 passed, 9 total | 21s |  |
+| 47 | `admin-tasks-audit-v2` | pass | 5 passed, 5 total | 18s |  |
+| 48 | `tasks-tenant-binding` | pass | 5 passed, 5 total | 10s |  |
+| 49 | `sites-v2` | pass | 4 passed, 4 total | 14s |  |
+| 50 | `approval-inbox` | pass | 11 passed, 11 total | 26s |  |
+| 51 | `approval-inbox-titles` | pass | 3 passed, 3 total | 21s |  |
+| 52 | `approval-changes` | pass | 5 passed, 5 total | 27s |  |
+| 53 | `approval-decided-changes` | pass | 3 passed, 3 total | 33s |  |
+| 54 | `approval-decided-read` | fail → **pass** after fix (`d8e90c9b`) | first run 1 failed, 5 passed, 6 total; re-run 6 passed, 6 total | 23s / 24s | P6: 27 → 34 workflows (7 plant rules); after the P2 merge (FX workflow gone) it is 33 |
+| 55 | `approval-decided-states` | pass | 6 passed, 6 total | 37s |  |
+| 56 | `approval-role-scope` | pass | 18 passed, 18 total | 34s |  |
+| 57 | `approval-rule-decisions` | pass | 3 passed, 3 total | 18s |  |
+| 58 | `month-close` | **fail, not P6** | 10 failed, 1 passed, 11 total | 27s | P1 1.6 (Persian month keys → 422), fixed on fix/foundation in `0c4dc2cd` (not merged here); same counts as P1 first run |
+| 59 | `month-close-declared` | **fail, not P6** | 4 failed, 4 passed, 8 total | 24s | P1 1.6 (Persian month keys → 422), fixed on fix/foundation in `0c4dc2cd` (not merged here); same counts as P1 first run |
+| 60 | `downtime-calendar-basis` | pass | 7 passed, 7 total | 23s |  |
+| 61 | `day-certification` | pass | 6 passed, 6 total | 24s |  |
+| 62 | `stop-coding-gate` | pass | 6 passed, 6 total | 23s |  |
+| 63 | `stop-events` | pass | 13 passed, 13 total | 26s |  |
+| 64 | `declared-reconciliation` | pass | 9 passed, 9 total | 29s |  |
+| 65 | `reconciliation-sla` | pass | 7 passed, 7 total | 23s |  |
+| 66 | `reconciliation-sla-notifications` | pass | 5 passed, 5 total | 28s |  |
+| 67 | `sla-reminders` | pass | 4 passed, 4 total | 21s |  |
+| 68 | `reconciliation-approval` | pass | 9 passed, 9 total | 30s |  |
+| 69 | `reconciliation-draft-lines` | pass | 8 passed, 8 total | 35s |  |
+| 70 | `reconciliation-exceptions` | pass | 10 passed, 10 total | 28s |  |
+| 71 | `loss-accounting-policy` | pass | 6 passed, 6 total | 24s |  |
+| 72 | `loss-accounting-policy-settings` | pass | 4 passed, 4 total | 25s |  |
+| 73 | `loss-accounting-policy-switch` | pass | 4 passed, 4 total | 25s |  |
+| 74 | `loss-statement` | pass | 8 passed, 8 total | 44s |  |
+| 75 | `accounting-runs` | pass | 11 passed, 11 total | 45s |  |
+| 76 | `bridge-limits` | pass | 2 passed, 2 total | 25s |  |
+| 77 | `pla-reports` | pass | 14 passed, 14 total | 28s |  |
+| 78 | `kpi-results` | pass | 13 passed, 13 total | 30s |  |
+| 79 | `kpi-reports-scope` | pass | 7 passed, 7 total | 31s |  |
+| 80 | `bad-actor-report` | pass | 7 passed, 7 total | 31s |  |
+| 81 | `downtime-drill` | pass | 8 passed, 8 total | 27s |  |
+| 82 | `downtime-unknown-time` | pass | 4 passed, 4 total | 33s |  |
+| 83 | `period-plan-link` | **fail, not P6** | 1 failed, 7 passed, 8 total | 24s | P1 1.6 (Persian month keys → 422), fixed on fix/foundation in `0c4dc2cd` (not merged here); same counts as P1 first run |
+| 84 | `quality-close-role-scope` | **fail, not P6** | 2 failed, 9 passed, 11 total | 22s | P1 1.6 (Persian month keys → 422), fixed on fix/foundation in `0c4dc2cd` (not merged here); same counts as P1 first run |
+| 85 | `source-authority-maker-checker` | pass | 4 passed, 4 total | 30s |  |
+| 86 | `source-event-rules` | pass | 5 passed, 5 total | 32s |  |
+| 87 | `rca-d17-triggers` | pass | 5 passed, 5 total | 28s |  |
+| 88 | `rca-d17-cost-trigger` | pass | 2 passed, 2 total | 27s |  |
+| 89 | `rca-settings-codes` | pass | 1 passed, 1 total | 12s |  |
+| 90 | `rca-cases` | pass | 20 passed, 20 total | 27s |  |
+| 91 | `rca-causes` | pass | 8 passed, 8 total | 27s |  |
+| 92 | `rca-closure-independence` | pass | 4 passed, 4 total | 29s |  |
+| 93 | `rca-investigation-depth` | pass | 4 passed, 4 total | 29s |  |
+| 94 | `event-bulk-code` | pass | 10 passed, 10 total | 69s |  |
+| 95 | `unit-impact-rules` | pass | 4 passed, 4 total | 25s |  |
+| 96 | `units-api` | pass | 5 passed, 5 total | 18s |  |
+| 97 | `unit-streams` | pass | 3 passed, 3 total | 25s |  |
+| 98 | `unit-state` | pass | 4 passed, 4 total | 24s |  |
+| 99 | `profiles-api` | pass | 10 passed, 10 total | 19s |  |
+| 100 | `profiles-scope` | pass | 2 passed, 2 total | 18s |  |
+| 101 | `profiles-migration` | pass | 3 passed, 3 total | 25s |  |
+| 102 | `plans-migration` | pass | 4 passed, 4 total | 41s |  |
+| 103 | `accounting-migration` | pass | 3 passed, 3 total | 46s |  |
+| 104 | `periods-migration` | pass | 3 passed, 3 total | 40s |  |
+| 105 | `kpi-migration` | pass | 2 passed, 2 total | 27s |  |
+| 106 | `calendar-migration` | pass | 2 passed, 2 total | 24s |  |
+| 107 | `exports-migration` | pass | 2 passed, 2 total | 27s |  |
+| 108 | `reconciliation-migration` | pass | 2 passed, 2 total | 29s |  |
+| 109 | `plant-weekend-days-migration` | pass | 3 passed, 3 total | 13s |  |
+| 110 | `valuation` | pass | 9 passed, 9 total | 27s |  |
+| 111 | `valuation-rates` | pass | 3 passed, 3 total | 17s |  |
+| 112 | `valuation-backdate` | pass | 5 passed, 5 total | 25s |  |
+| 113 | `valuation-economic` | pass | 6 passed, 6 total | 24s |  |
+| 114 | `valuation-valued-zero` | pass | 3 passed, 3 total | 25s |  |
+| 115 | `valuation-provisional-fx` | pass | 5 passed, 5 total | 58s |  |
+| 116 | `rate-imports` | pass | 7 passed, 7 total | 52s |  |
+| 117 | `signals-crosswalk` | pass | 1 passed, 1 total | 32s |  |
+| 118 | `api-contract` | pass | 9 passed, 9 total | 15s |  |
+
+**Failures P6 caused, fixed in `d8e90c9b` (test only):**
+- `plant-policies` (4), new in 6.1a and never run before. Four causes:
+  - tenant A had to close Persian months, because since Task 1.6 the plant owns the month calendar;
+  - the SLA read returns `{ sla: { submitDueAt } }`;
+  - the rejected draft used quantities day 6, which falls after finance day 5, so the server answered 422 `INVALID_POLICY`;
+  - an undeclared `unitId` returns 422 `VALIDATION_FAILED` on `/api/v2`, not 400.
+- `plant-policies-engine` (1), from 6.1b: the bridge-limit budget case depended on case 1 having left Extruder1 unchanged. It now runs on Poly1, which gets its own budgeted tolerance.
+- `equipment-readiness` (2), from 6.6: `policy_signoff` also lists Work reminders.
+- `measurement-uncertainty` (1), from 6.4c: in `ActualsWorld`, A3 has an approved profile. The "none" case now sets that profile to draft for the read. The file has 498 lines, under the 500-line hard stop.
+- `plans-generation` (1), from 6.6: the `MIXED_UOM` case posted `independent` slices on `shared_capacity` profiles, so the server answered `CONCURRENT_PRODUCTS_DISABLED`. The case now uses `shared` slices.
+- `approval-decided-read` (1): 27 workflows became 34, adding the 7 plant-rule workflows. **Merge note:** P2's `dba10a90` sets 26 (the FX workflow is gone), so after the merge the value is **33**.
+
+**Failures outside P6 (recorded verbatim):**
+
+| File | Test | First error line | Why not P6 |
+|---|---|---|---|
+| `change-proposal-manual` (5) | all 5, e.g. "an open month refuses a manual proposal (409 MONTH_OPEN: revise directly)" | expected 200 "OK", got 422 "Unprocessable Entity" | P1 1.6 (Solar Hijri keys on a Gregorian plant); fixed on `fix/foundation` in `0c4dc2cd`, which is not merged into this branch; same counts as P1's first run |
+| `month-close` (10) | e.g. "reads an untouched Solar Hijri month: open, working-day deadlines, prerequisites unmet; no row written" | expected 200 "OK", got 422 "Unprocessable Entity" | as above |
+| `month-close-declared` (4) | e.g. "37.6: counts every declared-run period beside the planned unit’s, and names the ones without an OT target" | expected 200 "OK", got 422 "Unprocessable Entity" | as above |
+| `period-plan-link` (1) | month close Periods (37.2): the declared period’s row carries its unit’s plan; planned rows keep theirs | expected 200 "OK", got 422 "Unprocessable Entity" | as above |
+| `quality-close-role-scope` (2) | "a policy reviewer role limited to one unit cannot be borrowed by a tenant-wide finance role"; "genuine plant-wide management and independent finance roles still close and lock an empty month" | expect(received).toMatchObject(expected); expected 200 "OK", got 422 "Unprocessable Entity" | as above |
+| `tenancy` (1) | register is admin-only › a new plant needs its week settings; joining an existing plant needs neither (Task 1.6) | expected 400 "Bad Request", got 201 "Created" | P1 1.6 case, fixed in `0c4dc2cd` (not merged here) |
+| `write-access-coverage` (1) | marks only the reviewed routes @ReadOnlyAllowed() | expect(received).toEqual(expected) // deep equality — +   "ReportExportsV2Controller.create", | integration green start "Already failing" |
+| `write-access` (1) | lets a viewer read but refuses creates and edits with 403 READ_ONLY_ROLE | expect(received).toBe(expected) // Object.is equality — Expected: "READ_ONLY_ROLE"; Received: "FORBIDDEN_ROLE" | never run before (one of the 190); P6 changed no guard and no guard order |
+| `request-overhead-budget` (1) | GET /api/v2/session/bootstrap runs at most 14 statements | /api/v2/session/bootstrap: 15 statements > budget 14 | never run since P1 1.5/1.6, which added the calendar-version and tenant week-setting reads; P6 removed one statement (feature flags) |
+
+**Other checks:**
+- 6.7b c2: `hierarchy-edit-v2` "an organization administrator creates no plant in another organization (403 ORGANIZATION_NOT_ALLOWED, 6.7b c2)" passes.
+- 6.7b c3: `v1-admin-access` and `tenant-display-settings` pass.
+- Migration round trips pass: `config-cleanup-migrations` (9 tests) and `migrations` (6 tests, no pending schema change).
+- MQTT specs were not in scope, so the broker was not used.
+- tsc: 0 errors. ESLint on the 6 touched specs: clean.
