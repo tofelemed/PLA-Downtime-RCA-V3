@@ -37,7 +37,9 @@ import {
 // 2.4.5: 3.9 (I06, I07) — manual output events are the `manual` candidate; the stale step-down rule is gone
 // 2.4.6: P3 fix wave — signals hash as their per-slice candidates; summaries keep every signal and lag; horizon by
 //        the read margin; a period past the horizon without summaries keeps its run
-export const ACTUALS_ENGINE_VERSION = '2.4.6';
+// 2.4.7: P5 5.10 (I04) — output events grouped by origin (pi / mqtt / manual), each candidate reads its own only;
+//        MQTT output events are the mqtt candidate when the unit has no MQTT signal
+export const ACTUALS_ENGINE_VERSION = '2.4.7';
 
 /** Finding of a run that kept the current run: past the sample horizon, the unit's signals left no summary. */
 export const SIGNAL_SUMMARIES_MISSING = 'signal_summaries_missing';

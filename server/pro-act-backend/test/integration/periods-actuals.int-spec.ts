@@ -235,6 +235,13 @@ describe('production periods and actuals results (plan 2.4)', () => {
     });
   });
 
+  it('I04 (5.10): a people-entered output for the hour a PI event covers does not double the output', async () => {
+    const unit = env.world.unitA1;
+    await env.manualOutputEvent(unit, A, plus(A, 4 * HOUR), '100');
+    const actuals = only(await env.recompute(await env.periodId(unit, A)));
+    expect(actuals).toMatchObject({ gross: '200', method: 'output_events' });
+  });
+
   it('a spanning output event is split in proportion as an estimate; a policy forbidding it leaves the slice partial', async () => {
     const unit = env.world.unitA1;
     await env.outputEvent(unit, plus(B, 6 * HOUR), plus(C, 2 * HOUR), '80');

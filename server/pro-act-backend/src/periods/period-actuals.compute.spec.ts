@@ -232,3 +232,73 @@ describe('computePeriodActuals with a manual primary (3.9, I06)', () => {
     });
   });
 });
+
+describe('computePeriodActuals: outputs count once per source authority (5.10, I04)', () => {
+  const output = (
+    identity: string,
+    quantity: string,
+    origin: 'pi' | 'mqtt' | 'manual',
+  ) => ({
+    identity,
+    revision: 1,
+    start: at(3),
+    end: at(4),
+    quantity,
+    rejects: null,
+    uom: 't',
+    sourceKind: origin === 'manual' ? ('manual' as const) : ('source' as const),
+    origin,
+  });
+  const primaryOf = (
+    primarySource: SourceAuthorityPolicy['primarySource'],
+  ): ResolvedPolicies => ({
+    ...policies(true),
+    sourceAuthority: {
+      ...policies(true).sourceAuthority,
+      primarySource,
+      measurementHierarchy: undefined,
+    },
+  });
+  const gross = (
+    events: ReturnType<typeof output>[],
+    primarySource: SourceAuthorityPolicy['primarySource'],
+  ) =>
+    computePeriodActuals(
+      [slice],
+      { ...inputs([]), events },
+      primaryOf(primarySource),
+    ).get('slice-1')?.gross;
+
+  it('a PI and a manual output event for the same hour count once (I04)', () => {
+    expect(
+      gross(
+        [output('pi1', '28', 'pi'), output('m1', '28', 'manual')],
+        'pi_output_ef',
+      ),
+    ).toBe('28');
+  });
+
+  it('a PI and an MQTT output event for the same hour count once (04 row 5.10, T10.1)', () => {
+    expect(
+      gross(
+        [output('pi1', '28', 'pi'), output('q1', '28', 'mqtt')],
+        'pi_output_ef',
+      ),
+    ).toBe('28');
+  });
+
+  it('guard: with manual as primary the same input gives 28 t from the manual event', () => {
+    expect(
+      gross(
+        [output('pi1', '28', 'pi'), output('m1', '28', 'manual')],
+        'manual',
+      ),
+    ).toBe('28');
+  });
+
+  it('MQTT output events form the mqtt candidate when the unit has no MQTT signal', () => {
+    expect(
+      gross([output('pi1', '20', 'pi'), output('q1', '28', 'mqtt')], 'mqtt'),
+    ).toBe('28');
+  });
+});

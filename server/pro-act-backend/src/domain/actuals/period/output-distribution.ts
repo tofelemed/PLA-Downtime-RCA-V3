@@ -1,5 +1,6 @@
 import type { SourceKind } from '../../events/event-classification';
 import { Dec, formatDec, toDec, ZERO } from '../decimal';
+import type { OutputOrigin } from './output-origin';
 import {
   PeriodFinding,
   SourceCandidate,
@@ -29,6 +30,8 @@ export interface PeriodOutputEvent {
   estimated?: boolean;
   /** 3.9 (I06): `manual` = entered by people (the manual candidate); absent / null = unknown */
   sourceKind?: SourceKind | null;
+  /** 5.10 (I04): the source authority it belongs to; absent = from `sourceKind` (`originOf`) */
+  origin?: OutputOrigin | null;
 }
 
 interface Share {
