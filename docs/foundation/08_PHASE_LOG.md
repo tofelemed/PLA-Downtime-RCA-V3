@@ -1091,3 +1091,97 @@ Integration specs written in Part A and not yet run:
   - the specs found by grep on mqtt, gateway, intake/ingestion, quarantine, signals, actuals, periods/slices/summaries, source authority, feed monitor, connectivity and retention; plus `migrations`, `api-contract`, `route-guard-coverage` and `write-access-coverage`.
 
   Files, in run order: `migrations`, `periods-migration`, `legacy-intake-off`, `intake-core`, `intake-api`, `intake-jobs`, `intake-replay`, `intake-pi-pipeline`, `connections-feed`, `mqtt-feeds`, `mqtt-gateway-codes`, `mqtt-gateway-events`, `mqtt-gateway-measurement`, `mqtt-gateway-ordering`, `mqtt-gateway-status`, `mqtt-gateway-subscriber`, `mqtt-feed-monitor`, `raw-retention`, `data-retention`, `typed-attribute-mapping`, `signals-crosswalk`, `pi-signals`, `pi-signal-updates`, `pi-certified-connection`, `pi-certified-frames`, `pi-certified-paging`, `pi-certified-deletes`, `actuals-sample-horizon`, `actuals-role-scope`, `actuals-running-split`, `periods-actuals`, `periods-adjustments`, `periods-adjustment-guard`, `periods-scope`, `period-settle-recompute`, `period-plan-link`, `m1-vertical-slice`, `accounting-runs`, `declared-accounting`, `declared-reconciliation`, `source-authority-maker-checker`, `policy-commissioning-backdate`, `equipment-readiness`, `unit-state`, `measurement-uncertainty`, `event-span-index`, `approval-inbox`, `api-contract`, `route-guard-coverage`, `write-access-coverage`, `mqtt-state-signal`, `mqtt-adapter`, `mqtt-adapter-auth`, `mqtt-persist-before-ack-spike`, `mqtt-subscriber-e2e`, `mqtt-subscriber-lifecycle`, `mqtt-subscriber-burst`, `mqtt-subscriber-redelivery`, `mqtt-subscriber-recovery`.
+
+
+### P3 exit — Part B results
+
+**First run:** 59 files, 331 tests. 41 files passed; 18 failed. 285 tests passed, 46 failed.
+
+**Failures caused by P3, fixed** (each file then re-run alone):
+- **Code:** `actuals-sample-horizon`, in commit `41a785ea`.
+  - The actuals input hash serialised the stored summary columns in the order the object's keys came in. jsonb hands `segments` back in its own key order, so a period past the sample horizon hashed differently from its sample-based run. It made a new run (`reused: false`) where the 3.11 ruling I-2 says the run is kept.
+  - The stored columns now enter the hash as key-sorted JSON (`canonicalJson`). A unit case was added (`period-signal-summaries.spec.ts`).
+  - The same spec also deleted `measurement_samples` rows, which the immutability trigger refuses. It now drops the sample partitions, as retention does.
+- **Specs**, in commit `d1c8dcd8`. These assertions were stale after P3 code changes, or wrong:
+  - `mqtt-gateway-events`: 3.5 revision-first ordering.
+  - `mqtt-gateway-ordering`: a CANCELLED stop keeps the `end_time` of revision 1.
+  - `mqtt-feed-monitor`: it counted connection B's alerts; the aged-out case did not allow for the 20 Nov run raising the 17–19 Nov shifts again.
+  - `raw-retention`: revision 3 resolves the earlier conflict.
+  - `data-retention`: the irrecoverable cutoff is now the bound of a dropped partition.
+  - `typed-attribute-mapping`: v2 validation is 422.
+  - `measurement-uncertainty`: engine 2.4.6.
+- **Re-run after the hash fix:** `periods-actuals`, `actuals-running-split`, `actuals-role-scope`, `period-settle-recompute`, `m1-vertical-slice`, `accounting-runs` and `measurement-uncertainty`. All green.
+
+**Already failing, recorded, not fixed:**
+- `write-access-coverage` › "marks only the reviewed routes @ReadOnlyAllowed()": unexpected `ReportExportsV2Controller.create`. This is on the integration green-start list.
+- `mqtt-adapter`: 2 broker tests, "connects with MQTT protocol version 5/4 using a throwaway client id". These are on the green-start list.
+
+**Environment (no MQTT broker):**
+- The seven broker files fail with the same counts as the P3-start "no broker" table: `mqtt-adapter-auth` 8, `mqtt-persist-before-ack-spike` 4, `mqtt-subscriber-e2e` 6, `-lifecycle` 5, `-burst` 2, `-redelivery` 3 and `-recovery` 3, 31 tests in all. Every one is `ECONNREFUSED`, and there is the same `MqttSubscriberWorld.stop` teardown dereference.
+- `mqtt-gateway-subscriber` (P3 3.3a) also needs the broker: 2 tests fail with `ECONNREFUSED` on 1884, plus the same teardown dereference. It was not in the P3-start table because the file is new in P3. It cannot be classified without a broker.
+
+**After the fixes:** every failure left is one already there or environmental: 1 + 2 + 31 + 2 = 36 tests.
+
+**Per file** (time = wall clock of the single-file command):
+
+| File | First run | Time | Re-run after fixes | Note |
+|---|---|---|---|---|
+| `migrations` | pass 6 passed, 6 total | 60s | — |  |
+| `periods-migration` | pass 3 passed, 3 total | 62s | — |  |
+| `legacy-intake-off` | pass 9 passed, 9 total | 34s | — |  |
+| `intake-core` | pass 11 passed, 11 total | 12s | — |  |
+| `intake-api` | pass 4 passed, 4 total | 16s | — |  |
+| `intake-jobs` | pass 7 passed, 7 total | 10s | — |  |
+| `intake-replay` | pass 4 passed, 4 total | 18s | — |  |
+| `intake-pi-pipeline` | pass 4 passed, 4 total | 14s | — |  |
+| `connections-feed` | pass 2 passed, 2 total | 18s | — |  |
+| `mqtt-feeds` | pass 6 passed, 6 total | 33s | — |  |
+| `mqtt-gateway-codes` | pass 11 passed, 11 total | 27s | — |  |
+| `mqtt-gateway-events` | FAIL 1 failed, 7 passed, 8 total | 37s | pass 8 passed, 8 total (21s) | P3 spec stale after 3.5; fixed d1c8dcd8 |
+| `mqtt-gateway-measurement` | pass 5 passed, 5 total | 19s | — |  |
+| `mqtt-gateway-ordering` | FAIL 1 failed, 5 passed, 6 total | 22s | pass 6 passed, 6 total (39s) | P3 spec: CANCELLED end_time; fixed d1c8dcd8 |
+| `mqtt-gateway-status` | pass 5 passed, 5 total | 20s | — |  |
+| `mqtt-gateway-subscriber` | FAIL 2 failed, 2 total | 25s | — | environment: no broker (ECONNREFUSED 1884) + MqttSubscriberWorld.stop teardown |
+| `mqtt-feed-monitor` | FAIL 3 failed, 2 passed, 5 total | 23s | pass 5 passed, 5 total (33s) | P3 spec: connection B alerts counted; aged-out case; fixed d1c8dcd8 |
+| `raw-retention` | FAIL 1 failed, 2 passed, 3 total | 27s | pass 3 passed, 3 total (22s) | P3 spec: conflict resolved by revision 3; fixed d1c8dcd8 |
+| `data-retention` | FAIL 1 failed, 5 passed, 6 total | 15s | pass 6 passed, 6 total (9s) | P3 spec: no raw partition to drop; fixed d1c8dcd8 |
+| `typed-attribute-mapping` | FAIL 1 failed, 4 passed, 5 total | 17s | pass 5 passed, 5 total (16s) | P3 spec (3.11): v2 validation is 422; fixed d1c8dcd8 |
+| `signals-crosswalk` | pass 1 passed, 1 total | 29s | — |  |
+| `pi-signals` | pass 7 passed, 7 total | 30s | — |  |
+| `pi-signal-updates` | pass 4 passed, 4 total | 22s | — |  |
+| `pi-certified-connection` | pass 5 passed, 5 total | 12s | — |  |
+| `pi-certified-frames` | pass 5 passed, 5 total | 13s | — |  |
+| `pi-certified-paging` | pass 3 passed, 3 total | 24s | — |  |
+| `pi-certified-deletes` | pass 3 passed, 3 total | 31s | — |  |
+| `actuals-sample-horizon` | FAIL 1 failed, 1 total | 23s | FAIL 1 failed, 1 total (29s); pass 1 passed, 1 total (19s) | P3 code: hash key order (41a785ea) + spec DELETE on immutable samples |
+| `actuals-role-scope` | pass 14 passed, 14 total | 28s | pass 14 passed, 14 total (55s) |  |
+| `actuals-running-split` | pass 1 passed, 1 total | 32s | pass 1 passed, 1 total (17s) |  |
+| `periods-actuals` | pass 10 passed, 10 total | 21s | pass 10 passed, 10 total (20s) |  |
+| `periods-adjustments` | pass 11 passed, 11 total | 20s | — |  |
+| `periods-adjustment-guard` | pass 3 passed, 3 total | 17s | — |  |
+| `periods-scope` | pass 7 passed, 7 total | 19s | — |  |
+| `period-settle-recompute` | pass 1 passed, 1 total | 17s | pass 1 passed, 1 total (27s) |  |
+| `period-plan-link` | pass 8 passed, 8 total | 17s | — |  |
+| `m1-vertical-slice` | pass 1 passed, 1 total | 17s | pass 1 passed, 1 total (36s) |  |
+| `accounting-runs` | pass 11 passed, 11 total | 20s | pass 11 passed, 11 total (27s) |  |
+| `declared-accounting` | pass 7 passed, 7 total | 31s | — |  |
+| `declared-reconciliation` | pass 9 passed, 9 total | 24s | — |  |
+| `source-authority-maker-checker` | pass 4 passed, 4 total | 17s | — |  |
+| `policy-commissioning-backdate` | pass 3 passed, 3 total | 16s | — |  |
+| `equipment-readiness` | pass 9 passed, 9 total | 18s | — |  |
+| `unit-state` | pass 4 passed, 4 total | 27s | — |  |
+| `measurement-uncertainty` | FAIL 1 failed, 6 passed, 7 total | 29s | pass 7 passed, 7 total (25s); pass 7 passed, 7 total (22s) | P3 spec: engine version 2.4.6; fixed d1c8dcd8 |
+| `event-span-index` | pass 3 passed, 3 total | 14s | — |  |
+| `approval-inbox` | pass 11 passed, 11 total | 22s | — |  |
+| `api-contract` | pass 9 passed, 9 total | 20s | — |  |
+| `route-guard-coverage` | pass 4 passed, 4 total | 16s | — |  |
+| `write-access-coverage` | FAIL 1 failed, 2 passed, 3 total | 19s | — | already failing (green-start list) |
+| `mqtt-state-signal` | pass 2 passed, 2 total | 17s | — |  |
+| `mqtt-adapter` | FAIL 2 failed, 15 passed, 17 total | 17s | — | already failing (green-start list, 2 broker tests) |
+| `mqtt-adapter-auth` | FAIL 8 failed, 8 total | 20s | — | environment: no broker (P3 start "no broker" table, same counts) |
+| `mqtt-persist-before-ack-spike` | FAIL 4 failed, 4 total | 6s | — | environment: no broker (P3 start "no broker" table, same counts) |
+| `mqtt-subscriber-e2e` | FAIL 6 failed, 6 total | 25s | — | environment: no broker (P3 start "no broker" table, same counts) |
+| `mqtt-subscriber-lifecycle` | FAIL 5 failed, 5 total | 24s | — | environment: no broker (P3 start "no broker" table, same counts) |
+| `mqtt-subscriber-burst` | FAIL 2 failed, 2 total | 27s | — | environment: no broker (P3 start "no broker" table, same counts) |
+| `mqtt-subscriber-redelivery` | FAIL 3 failed, 3 total | 32s | — | environment: no broker (P3 start "no broker" table, same counts) |
+| `mqtt-subscriber-recovery` | FAIL 3 failed, 3 total | 58s | — | environment: no broker (P3 start "no broker" table, same counts) |
