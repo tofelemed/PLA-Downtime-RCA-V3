@@ -1,4 +1,5 @@
 import { EntityManager } from 'typeorm';
+import { VALUATION_POLICY_V4_BODY } from '../domain/valuation/valuation-policy';
 import { PLANT_POLICY_SEED_NOTE } from '../policies/plant-policy-seeds';
 import { provisionPlant } from './plant-provisioning';
 import { Tenant } from './tenant.entity';
@@ -67,7 +68,7 @@ describe('provisionPlant', () => {
     expect(inserted[0]).not.toHaveProperty('operationalDayStart');
   });
 
-  it('drafts every plant rule except valuation in one insert, unapproved, under the creator, from now (C04, N4)', async () => {
+  it('drafts every plant rule and the valuation policy in one insert, unapproved, under the creator, from now (C04, N4, 6.3b)', async () => {
     const { manager, queries } = setup();
     const before = Date.now();
     await provisionPlant(manager, plant(), USER);
@@ -91,8 +92,15 @@ describe('provisionPlant', () => {
       'reconciliation_sla',
       'reconciliation_tolerance',
       'source_authority',
+      'valuation_basis',
       'work_reminders',
     ]);
+    // the valuation draft carries P2's version 4 body (USD only, economic view)
+    const kinds = draftedKinds(params);
+    const valuationBody = params[4 + kinds.indexOf('valuation_basis') * 2 + 1];
+    expect(JSON.parse(valuationBody as string)).toEqual(
+      VALUATION_POLICY_V4_BODY,
+    );
     // approved_at is the literal NULL of every row: a draft, never in force
     expect(sql).toMatch(/\$2, NULL, \$3, \$4, \$4\)/);
   });

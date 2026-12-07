@@ -1,4 +1,5 @@
 import { EntityManager } from 'typeorm';
+import { VALUATION_POLICY_V4_BODY } from '../domain/valuation/valuation-policy';
 import { PolicyKind } from '../periods/entities/accounting-policy.entity';
 import { LOSS_ACCOUNTING_DEFAULT } from '../periods/loss-accounting-policy';
 import { SOURCE_AUTHORITY_DEFAULT } from '../periods/policy-bodies';
@@ -7,7 +8,7 @@ import { PLANT_POLICY_KINDS, plantPolicy } from './plant-policy-kinds';
 export const PLANT_POLICY_SEED_NOTE =
   'Template default for a new plant; a second person signs it off before it applies.';
 
-/** The kinds a new plant gets a draft of; `valuation_basis` is the valuation module's (Task 6.3b). */
+/** The plant rules and module policies of `plantPolicyTemplates`; the valuation draft is added at creation only. */
 export type SeededPolicyKind = Exclude<PolicyKind, 'valuation_basis'>;
 
 export interface PlantPolicySeedInput {
@@ -36,16 +37,20 @@ export function plantPolicyTemplates(): Array<{
 }
 
 /**
- * Drafts version 1 of every plant rule of a new plant (C04, C05, owner N4): the template body, plant-wide,
- * effective from the creation instant, not approved. Nothing applies until a person signs each draft off;
- * until then every reader of the rule answers 422 POLICY_NOT_APPROVED. One statement, inside the caller's
- * transaction; a scope that already has a version 1 keeps it.
+ * Drafts version 1 of every plant rule of a new plant (C04, C05, owner N4) and of its valuation policy (P2's
+ * version 4 body: USD only, economic view; 6.3b): the template body, plant-wide, effective from the creation
+ * instant, not approved. Nothing applies until a person signs each draft off; until then every reader of a rule
+ * answers 422 POLICY_NOT_APPROVED and valuation values nothing (`policy_unapproved`). One statement, inside the
+ * caller's transaction; a scope that already has a version 1 keeps it.
  */
 export async function seedPlantPolicyDrafts(
   manager: EntityManager,
   input: PlantPolicySeedInput,
 ): Promise<void> {
-  const templates = plantPolicyTemplates();
+  const templates: Array<{ kind: PolicyKind; body: object }> = [
+    ...plantPolicyTemplates(),
+    { kind: 'valuation_basis', body: { ...VALUATION_POLICY_V4_BODY } },
+  ];
   const rows = templates.map(
     (_, i) =>
       `($1, 1, $${i * 2 + 5}::accounting_policy_kind, NULL, 'tenant', 1, $${i * 2 + 6}::jsonb, $2, NULL, $3, $4, $4)`,

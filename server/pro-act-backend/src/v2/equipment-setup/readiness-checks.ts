@@ -20,7 +20,7 @@ const LABELS: Record<string, [string, string]> = {
   state_mapping: ['state', 'State mapping coverage'],
   authority: ['authority', 'Approved primary output source'],
   valuation_policy: ['finance', 'Approved valuation policy'],
-  margin: ['finance', 'Approved contribution margin'],
+  margin: ['finance', 'Approved rates of the valuation view'],
   state_coverage: ['telemetry', 'Known physical state coverage'],
   output_coverage: ['telemetry', 'Usable output telemetry'],
   plan: ['plan', 'Selected plan approval and periods'],

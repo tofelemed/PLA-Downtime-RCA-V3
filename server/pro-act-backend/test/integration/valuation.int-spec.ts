@@ -52,6 +52,26 @@ describe('valuation (plan 2.6)', () => {
   });
   afterAll(() => env.stop());
 
+  it('GET valuation-policies on a plant without one returns [] and inserts nothing (6.3b, C04)', async () => {
+    const count = async () =>
+      (
+        await env.rows<{ n: number }>(
+          `SELECT count(*)::int AS n FROM accounting_policies WHERE tenant_id = $1 AND policy_kind = 'valuation_basis'`,
+          [env.world.tenantB],
+        )
+      )[0].n;
+    // tenant B as a plant that never had one (the world gives every plant the creation draft)
+    await env.rows(
+      `DELETE FROM accounting_policies WHERE tenant_id = $1 AND policy_kind = 'valuation_basis'`,
+      [env.world.tenantB],
+    );
+    const list = await env
+      .get('valuation-policies', env.financeApproverB)
+      .expect(200);
+    expect((list.body as { items: unknown[] }).items).toEqual([]);
+    expect(await count()).toBe(0);
+  });
+
   it('before finance approval every line is unvalued (policy_unapproved) and the run records the policy version', async () => {
     const body = await accounting();
     expect(body.data.run.policyVersions).toContainEqual(

@@ -154,6 +154,7 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
       'reconciliation_sla',
       'reconciliation_tolerance',
       'source_authority',
+      'valuation_basis', // P2's version 4 body, a finance draft (6.3b)
       'work_reminders',
     ]);
     for (const row of rows) {

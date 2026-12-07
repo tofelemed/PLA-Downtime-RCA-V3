@@ -7,6 +7,7 @@ import { OEE_POLICY_DEFAULT } from '../../src/periods/engine-policy-bodies';
 import { SOURCE_AUTHORITY_DEFAULT } from '../../src/periods/policy-bodies';
 import { LOSS_ACCOUNTING_DEFAULT } from '../../src/periods/loss-accounting-policy';
 import { plantPolicyTemplates } from '../../src/policies/plant-policy-seeds';
+import { viewBases } from '../../src/domain/valuation/economic-view';
 import { VALUATION_POLICY_V4_BODY } from '../../src/domain/valuation/valuation-policy';
 import { ReadinessStore } from '../../src/v2/equipment-setup/readiness-store';
 import { ProductionProfile } from '../../src/profiles/entities/production-profile.entity';
@@ -338,6 +339,22 @@ describe('equipment setup automatic readiness', () => {
     const snapshot = await read();
     expect(snapshot.checks.map((c) => c.id)).not.toContain('fx');
     expect(item(snapshot, 'margin').status).toBe('ready');
+  });
+  it('margin readiness follows the approved economic view, not contribution margin (6.3b)', async () => {
+    // a standard-cost view: the approved contribution margin of the case above is not one of its rates
+    await policy('valuation_basis', {
+      ...VALUATION_POLICY_V4_BODY,
+      defaultBasis: 'standard_cost',
+    });
+    const standard = item(await read(), 'margin');
+    expect(standard.status).toBe('missing');
+    expect(standard.detail).toContain('standard cost');
+    // the economic view prices lost contribution first: the same approved rate covers it
+    expect(viewBases('economic_impact')[0]).toBe('contribution_margin');
+    await policy('valuation_basis', VALUATION_POLICY_V4_BODY);
+    const economic = item(await read(), 'margin');
+    expect(economic.status).toBe('ready');
+    expect(economic.detail).toContain('economic');
   });
   it('checks the remembered plan and period for the selected unit and product without approving them', async () => {
     const plan = await env.approvedPlan(env.world.unitA1);

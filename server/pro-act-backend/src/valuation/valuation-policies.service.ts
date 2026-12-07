@@ -37,7 +37,7 @@ import {
   ValuationBackdateRequest,
 } from './valuation-backdate';
 import { assertValuationBackdateAllowed } from './valuation-backdate.guard';
-import { ensureValuationPolicy, snapshotOf } from './valuation-policy.store';
+import { snapshotOf } from './valuation-policy.store';
 
 /** The economic-view fields of a body (SME V2–V4, from version 3); no FX field from version 4 (USD only). */
 type V3Fields = Pick<
@@ -87,10 +87,6 @@ export class ValuationPoliciesService {
     context: RequestContext,
     page: { cursor?: string; limit: number },
   ): Promise<{ items: AccountingPolicy[]; nextCursor: string | null }> {
-    await ensureValuationPolicy(
-      this.policies.manager,
-      requireTenantId(context),
-    );
     const qb = scopedQuery(this.policies, 'p', { context }).andWhere(
       'p.policyKind = :kind',
       { kind: KIND },
@@ -160,7 +156,6 @@ export class ValuationPoliciesService {
     const now = new Date();
     const backdate = parseValuationBackdate(input, now);
     return this.policies.manager.transaction(async (manager) => {
-      await ensureValuationPolicy(manager, tenantId);
       const next = await nextPolicyVersion(manager, tenantId);
       if (backdate) {
         await assertValuationBackdateAllowed(manager, tenantId, backdate, now);
