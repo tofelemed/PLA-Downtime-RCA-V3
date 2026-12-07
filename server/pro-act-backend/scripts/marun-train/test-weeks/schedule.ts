@@ -3,11 +3,14 @@
  * Marun only" on the corrected clock (F8: production day 06:00 Tehran = 02:30Z, Day 02:30Z–14:30Z, Night
  * 14:30Z–02:30Z, 336 t per shift and 672 t per day at 28 t/h). Teaching values, not Marun operating data.
  */
-import {
-  HDPE_PLANNED_PER_DAY_T,
-  HDPE_PLANNED_PER_SHIFT_T,
-  HDPE_RATE_T_PER_H,
-} from '../../../test/fixtures/time/hdpe-clock';
+import { PLAN, PRODUCTS } from '../train-catalog';
+
+/** From the approved plan of the catalogue (the backend image has no `test/` folder); the spec checks them against the P1 fixture. */
+const HDPE_PLANNED_PER_SHIFT_T = PLAN.shiftTarget;
+const HDPE_PLANNED_PER_DAY_T = Number(PLAN.headerTarget);
+const HDPE_RATE_T_PER_H = Number(
+  PRODUCTS.find((product) => product.code === PLAN.productCode)?.rate,
+);
 
 export type LineUnitCode = 'POLY1' | 'DRY1' | 'Extruder1' | 'BAG1';
 export type ShiftName = 'Day' | 'Night';
