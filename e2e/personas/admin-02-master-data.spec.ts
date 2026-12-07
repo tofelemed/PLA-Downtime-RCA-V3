@@ -56,7 +56,7 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
     await page.locator('#name').fill(name);
     await page.locator('#code').fill('DP2-LINE-1');
     await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await expect(page.getByText(/This code is already used/)).toBeVisible();
+    await expect(page.getByText(/This code is already used/).first()).toBeVisible(); // the field error and the form summary
 
     await page.locator('#code').fill(code);
     await page.locator('#description').fill('created by the admin persona journey');
@@ -107,7 +107,7 @@ test.describe('ADM-03 Master data for Demo Plant 2', () => {
     const organizationWide = page.getByRole('radio', { name: /^All plants of the organization/ });
     await organizationWide.click();
     await page.getByRole('button', { name: 'Create', exact: true }).click();
-    await expect(page.getByText(/This code is already used/)).toBeVisible();
+    await expect(page.getByText(/This code is already used/).first()).toBeVisible(); // the field error and the form summary
 
     await page.locator('#code').fill(code);
     await page.locator('#description').fill('created by the admin persona journey');
