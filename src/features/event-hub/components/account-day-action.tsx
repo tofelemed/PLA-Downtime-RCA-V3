@@ -3,6 +3,7 @@ import type { EventReviewItemView, ProductionEventView } from '@/api/v2/types/ev
 import type { CreateUnitCadenceBody } from '@/api/v2/types/unit-cadence';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { addCalendarDays } from '@/lib/dates';
 import { CommandError } from './command-error';
 
 export type AccountDayEvent = Pick<ProductionEventView, 'id' | 'unitId' | 'productionDate' | 'shiftName' | 'eventId'>;
@@ -10,13 +11,6 @@ export type AccountDayEvent = Pick<ProductionEventView, 'id' | 'unitId' | 'produ
 export interface AccountDayActionProps {
   item: EventReviewItemView;
   event: AccountDayEvent;
-}
-
-/** The plant date after `date` (`YYYY-MM-DD`): the request's exclusive end. */
-function nextDate(date: string): string {
-  const next = new Date(`${date}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  return next.toISOString().slice(0, 10);
 }
 
 /** The cadence request that makes the event fit its date: per day for a daily total, per shift for a shift total. */
@@ -27,7 +21,7 @@ function accountDayBody(item: EventReviewItemView, event: AccountDayEvent & { pr
     unitId: event.unitId,
     fromDate: event.productionDate,
     grain: perDay ? 'day' : 'shift',
-    untilDate: nextDate(event.productionDate),
+    untilDate: addCalendarDays(event.productionDate, 1),
     reason: `Account ${event.productionDate} per ${perDay ? 'day' : 'shift'}: ${event.eventId ?? event.id} is ${total}`,
     reviewItemId: item.id,
   };
