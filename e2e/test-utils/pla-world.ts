@@ -28,7 +28,8 @@ async function ok<T>(pending: Promise<{ status: number; body: T }>, what: string
   return result.body;
 }
 
-async function approveShiftA(engineer: string, manager: string, world: DashboardWorld): Promise<void> {
+/** Shift A of a dashboard world reconciled (manual 60 t), submitted by the engineer and approved by the manager. */
+export async function approveShiftA(engineer: string, manager: string, world: DashboardWorld): Promise<void> {
   await saveLines(engineer, world.periods.a, world.reasonCodeId, ['60']);
   const view = await reconciliation(engineer, world.periods.a);
   await ok(command(engineer, `/v2/production-periods/${world.periods.a}/submit`, { revision: view.revision.revision, runId: view.baseRunId, contentHash: view.contentHash }), 'submit A');
