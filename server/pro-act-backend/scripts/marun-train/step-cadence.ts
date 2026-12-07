@@ -19,6 +19,9 @@ interface VersionRow {
   policy: { lossBasis: string };
 }
 
+const STRAY_DRAFT_REASON =
+  'HDPE-TRAIN accounts declared losses (A33); the provisioning computed draft is not used';
+
 interface GrainRow {
   id: string;
   fromDate: string;
@@ -31,11 +34,45 @@ interface RequestRow {
   requestId: string;
 }
 
+/** Plant-wide computed drafts (provisioning drafts version 1 of `loss_accounting`, computed). */
+export function strayComputedDrafts<T extends VersionRow>(
+  versions: readonly T[],
+): T[] {
+  return versions.filter(
+    (v) =>
+      v.unitId === null &&
+      v.state === 'proposed' &&
+      v.policy.lossBasis !== 'declared',
+  );
+}
+
+/**
+ * Reza rejects the seeded computed draft with a reason before the declared version is approved (P4 review #6): left
+ * open, an approver could later approve it from the inbox and flip the plant to computed.
+ */
+async function rejectStrayDrafts(
+  ctx: TrainContext,
+  versions: readonly VersionRow[],
+): Promise<void> {
+  for (const draft of strayComputedDrafts(versions)) {
+    ctx.tally.add('loss accounting drafts rejected', 1, 0, draft.id);
+    if (ctx.dryRun) continue;
+    await ctx
+      .as('reza')
+      .post(
+        `/v2/loss-accounting/versions/${draft.id}/reject`,
+        { reason: STRAY_DRAFT_REASON },
+        `reject loss accounting ${draft.id}`,
+      );
+  }
+}
+
 async function ensureLossAccounting(ctx: TrainContext): Promise<void> {
   const sara = ctx.as('sara');
   const versions = await sara.listAll<VersionRow>(
     '/v2/loss-accounting/versions',
   );
+  await rejectStrayDrafts(ctx, versions);
   const plantWide = versions.filter(
     (v) => v.unitId === null && v.policy.lossBasis === 'declared',
   );
