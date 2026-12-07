@@ -2131,3 +2131,39 @@ On `077d346a` (branch `fix/foundation-p6-config`, template-database harness `c05
 - Migration round trips pass: `config-cleanup-migrations` (9 tests) and `migrations` (6 tests, no pending schema change).
 - MQTT specs were not in scope, so the broker was not used.
 - tsc: 0 errors. ESLint on the 6 touched specs: clean.
+
+### P6 exit — merged tree (2026-12-07)
+
+- **Branch:** `fix/foundation-p6-config` after merging `fix/foundation` at `84d365b6` (P1 + P2 + P3). **Commits:** merge `3ae5025c`; Task 6.3b `60c28869`; merge-check fixes `f4a7ae1d`; integration fixes `0c241100`.
+- **Merge rules applied:** P1 wins time and the plant clock; P2 wins currency (USD only; the cost-code "Cost per hour" form uses `REPORTING_CURRENCY`); P3 wins ingestion and the gateway; P6 wins config and policies. No migration timestamp clash (the duplicate `1794240600000` predates both sides). Only P2 bumped engines (VALUATION 2.9.0, ACTUALS 2.4.6), so there was no extra bump. `approval-decided-read` = 33. `plant-policies` calls `env.persianMonths()`. OpenAPI and `schema.d.ts` were regenerated.
+
+| # | Check | Result | Counts |
+|---|---|---|---|
+| M1 | backend `npx tsc --noEmit -p tsconfig.json` | pass | 0 errors |
+| M2 | root `npm run typecheck` | pass | 0 errors |
+| M3 | root `npm run lint` | pass | 0 errors, 216 warnings |
+| M4 | backend `npx eslint "{src,test,scripts}/**/*.ts"` | fail (already failing, B1) | 296 errors, 154 warnings; baseline 298 |
+| M5 | backend Jest unit, once, `--maxWorkers=2` | pass after fix | 492 suites, 4017 tests; 1 failure (`event-field-catalog.spec`: the contract said "Impact code") fixed in `f4a7ae1d`; the file re-run alone: 11 of 11 |
+| M6 | backend Jest fixtures | pass | 34 suites, 468 tests |
+| M7 | Vitest, all, once, from `D:\`, `--maxWorkers=2` | fail (green start only after fixes) | 797 files (12 failed), 5774 tests (34 failed); after `f4a7ae1d`: only the 15 green-start F4 assertion tests fail |
+| M8 | integration, 54 files, one per command (`proact_test`, dev broker 1884/1885/8885) | pass after fixes | first pass 41 of 54 files, 302 passed / 57 failed; the 13 failing files re-run alone after `0c241100`: 13 of 13 pass (86 tests) |
+
+**Vitest failures (M7).** The fixes are in `f4a7ae1d` and the folders were re-run (settings + admin: 23 files / 156 tests; plant-policies, codes-admin, lib/dates and config-cleanup-hygiene pass):
+- P6 rule cards crashed on test stubs that do not answer `policy-versions/current` (6.3a shape `{ inForce, drafts }`). This broke `page62-plant-settings` (11), `admin-panel-cleanup` (2), `administration-routing` (1) and `page62-admin-panel` (1). The stubs now answer it, and page 62 expects the seventh rule card (Work reminders).
+- `raw-formatting`: P6 `policy-body.ts` and `use-policy-facts.ts` used `toFixed`. They now use `roundTo`.
+- `config-cleanup-hygiene`: the 6.8 fix-wave cost-per-hour helpers matched `/costPerHour/`. They are renamed `hourlyRate*`.
+- `charts-ignore-branding` and `plant-clock-hygiene` failed only under load and pass alone.
+- Still failing, all green start (F4): `navigation-items` 9, `page-names` 1, `page61-delegations` 2, `pla-analytics-model` 3.
+
+**Integration failures (M8), causes:**
+- **Merge (P6 × P3)**, in `change-proposal-manual`, `month-close`, `plant-policies`, `valuation`, `valuation-backdate`, `valuation-valued-zero`, `accounting-runs`, `bad-actor-report`, `rca-d17-cost-trigger`, `usd-only-data` and `usd-only-checks`.
+  - The cause: P6 6.3a seeds every world with an approved `source_authority` v1 from `SOURCE_AUTHORITY_DEFAULT`, and P3 3.9 made that default MQTT-only with no fallback. As a result, `ActualsWorld`'s insert-if-absent pin of the pre-MQTT body was skipped.
+  - The effect: manual output events gave no actuals. Good output was null, the reconciliation gap was null, a draft-lines save returned 500 `[DecimalError] Invalid argument: null`, and submit returned 422.
+  - The fix: the world now overwrites the template row with the pinned body.
+- **P1 × P3, already on `fix/foundation`:** `mqtt-gateway-subscriber` (2). The event world has had a plant zone (UTC) since P1 1.4, so "waits for the plant time zone" never saw a missing zone. The case now clears the zone first.
+- **Self-inflicted:** `period-plan-link` (8) failed with `duplicate key value violates unique constraint "pg_database_datname_index"` (template clone). A diagnostic jest run overlapped the scope run. Re-run alone: 8 of 8 pass.
+- **`write-access` and `request-overhead-budget`.**
+  - `write-access`: the cause is `dd04dd24` (19 Oct 2026, QA audit Q3, before the foundation work). It added `@Roles(...EVENT_WRITERS)` to event writes, so RolesGuard refuses a viewer with `FORBIDDEN_ROLE` before WriteAccessGuard runs. The 403 is correct. The spec now expects `FORBIDDEN_ROLE`.
+  - `request-overhead-budget`: bootstrap's budget goes from 14 to 15 for the plant-clock sites read (P1 1.4 `4d824264`, 1.5 `33531f8f`), less the feature-flags read P6 removed. Both pass.
+- **`write-access-coverage`** passes on the merged tree (3 of 3). It was green-start "already failing".
+- **Still failing on the merged tree:** none of the 54 files.
