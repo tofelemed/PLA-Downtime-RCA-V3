@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePolicyCurrent } from '@/api/v2/queries/plant-policies';
-import type { PlantPolicyKind, PolicyVersionView } from '@/api/v2/types/plant-policies';
+import type { PlantPolicyKind, PolicyCurrentView, PolicyVersionView } from '@/api/v2/types/plant-policies';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { FactList } from '@/features/settings/fact-list';
@@ -13,7 +13,9 @@ import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
+import type { Body } from './model/policy-body';
 import { canDraftPolicy, POLICY_KINDS } from './model/policy-kinds';
+import { policyTemplate } from './model/policy-templates';
 import { PendingPolicyVersions } from './pending-policy-versions';
 import { UnitPendingPolicyVersions } from './unit-pending-policy-versions';
 import { PolicyApproverLine } from './policy-approver-line';
@@ -48,13 +50,30 @@ function InForceFacts({ version }: { version: PolicyVersionView }) {
 }
 
 /** No approved version: the rule is not configured; a new plant's template draft is listed below for sign-off (N4). */
-function NotInForce({ hasDrafts }: { hasDrafts: boolean }) {
+function NotInForce({ hasDrafts, fromTemplate }: { hasDrafts: boolean; fromTemplate: boolean }) {
   return (
     <p className="text-muted-foreground" data-testid="policy-not-in-force">
       No version has been approved yet, so this rule is not configured.
       {hasDrafts && ' Approve the draft below to put it in force.'}
+      {fromTemplate && ' New version starts a draft from the standard template; a second person approves it.'}
     </p>
   );
+}
+
+/**
+ * What a new version starts from: the version in force, else — with no draft waiting — the kind's contract template
+ * (ruling 6.3a c3: it only prefills the form; nothing is written until the user sends the draft). Null: no new version.
+ */
+function draftBase(kind: PlantPolicyKind, inForce: PolicyVersionView | null, drafts: number): Body | null {
+  if (inForce) return inForce.body;
+  return drafts === 0 ? policyTemplate(kind) : null;
+}
+
+/** The card's reading of `policy-versions/current`: the version in force, how many drafts wait, and the draft base. */
+function cardState(kind: PlantPolicyKind, data: PolicyCurrentView | undefined) {
+  const inForce = data?.inForce ?? null;
+  const drafts = data?.drafts.length ?? 0;
+  return { inForce, drafts, base: data ? draftBase(kind, inForce, drafts) : null };
 }
 
 /** Where a rule that is not drafted here is changed (RCA triggers). */
@@ -77,20 +96,21 @@ export function PolicyCard({ kind, unitId }: { kind: PlantPolicyKind; unitId: st
   const { roles } = useCapabilities();
   const [drafting, setDrafting] = useState(false);
   const definition = POLICY_KINDS[kind];
-  const inForce = current.data?.inForce ?? null;
+  const { inForce, drafts, base } = cardState(kind, current.data);
+  const canDraft = base !== null && canDraftPolicy(kind, roles);
   return (
     <DataState state={dataStateOf(current)} error={current.error} onRetry={() => void current.refetch()}>
       <div className="space-y-3 text-sm">
-        {inForce ? <InForceFacts version={inForce} /> : <NotInForce hasDrafts={(current.data?.drafts.length ?? 0) > 0} />}
+        {inForce ? <InForceFacts version={inForce} /> : <NotInForce hasDrafts={drafts > 0} fromTemplate={canDraft} />}
         <PendingPolicyVersions kind={kind} unitId={unitId} />
         <UnitPendingPolicyVersions kind={kind} shown={unitId === null} />
-        {inForce && canDraftPolicy(kind, roles) && (
+        {canDraft && (
           <Button size="sm" onClick={() => setDrafting(true)} data-testid="policy-new-version">
             New version
           </Button>
         )}
         {definition.editHref && <EditElsewhere href={definition.editHref} label={definition.label} />}
-        {inForce && <PolicyDraftDialog open={drafting} kind={kind} base={inForce.body} unitId={unitId} onDone={() => setDrafting(false)} />}
+        {base && <PolicyDraftDialog open={drafting} kind={kind} base={base} unitId={unitId} onDone={() => setDrafting(false)} />}
       </div>
     </DataState>
   );

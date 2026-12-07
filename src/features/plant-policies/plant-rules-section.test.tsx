@@ -328,4 +328,23 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     fireEvent.click(confirm());
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.url.pathname.endsWith('/policy-versions/mc-2/reject'))?.body).toEqual({ reason: 'too early' }));
   });
+
+  it('6.3a c3: a rule with no version and no draft offers New version prefilled from the contract template; nothing is written until it is sent', async () => {
+    current.coverage_gate = { kind: 'coverage_gate', unitId: null, inForce: null, drafts: [] };
+    current.work_reminders = { kind: 'work_reminders', unitId: null, inForce: null, drafts: [] };
+    actAs('production_accountant', 'sara-1');
+    renderSection();
+    const coverage = card('coverage_gate');
+    expect(await within(coverage).findByTestId('policy-not-in-force')).toHaveTextContent('New version starts a draft from the standard template; a second person approves it.');
+    expect(within(card('work_reminders')).queryByTestId('policy-new-version')).toBeNull();
+    fireEvent.click(within(coverage).getByTestId('policy-new-version'));
+    const sheet = await screen.findByRole('dialog');
+    expect(within(sheet).getByTestId('policy-requiredCoveragePercent')).toHaveValue(100);
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    fireEvent.click(within(sheet).getByTestId('policy-save'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    const post = calls.find((c) => c.method === 'POST');
+    expect(post?.url.pathname).toBe('/api/v2/coverage-gate-policies');
+    expect(post?.body).toMatchObject({ requiredCoverageRatio: 1, allowProportionalEstimate: true, countApprovedSubstitutionsAsAccepted: true });
+  });
 });
