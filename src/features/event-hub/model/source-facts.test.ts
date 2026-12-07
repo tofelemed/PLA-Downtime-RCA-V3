@@ -5,7 +5,7 @@ import { conflictValues, latestCoding } from './source-facts';
 const coding = (revision: number, authorId: string | null, authorSource: string | null = null, patch: Partial<EventCodingView> = {}) =>
   ({
     id: `c${revision}`, revision, authorId, authorSource, createdAt: `2026-10-17T08:${String(revision).padStart(2, '0')}:00.000Z`,
-    reasonCodeId: `r-${revision}`, impactCodeId: null, oeeCodeId: null, scheduleClass: 'unplanned', oeeComponent: 'availability', impactMode: 'full_stop', impactFraction: null,
+    reasonCodeId: `r-${revision}`, impactCodeId: null, scheduleClass: 'unplanned', oeeComponent: 'availability', impactMode: 'full_stop', impactFraction: null,
     ...patch,
   }) as EventCodingView;
 const revision = (number: number, effectiveFacts: Record<string, unknown>, sourceFacts: Record<string, unknown> | null) =>
@@ -32,7 +32,6 @@ describe('source facts for the event page (page 30 Asks 3, 4)', () => {
   it.each([
     ['cost code', { impactCodeId: 'i-2' }],
     ['impact fraction', { impactFraction: '0.50000000' }],
-    ['OEE code', { oeeCodeId: 'o-2' }],
     ['schedule class', { scheduleClass: 'planned' }],
     ['OEE component', { oeeComponent: 'performance' }],
     ['impact mode', { impactMode: 'partial' }],

@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CodeLibraryModule } from '../../code-library/code-library.module';
 import { ImpactCode } from '../../impact-code/impact-code.entity';
-import { OEECode } from '../../oee-code/oee-code.entity';
 import { ProductionEvent } from '../../production-event/production-event.entity';
 import { ProductionEventModule } from '../../production-event/production-event.module';
 import { ProductionPlan } from '../../production-plan/production-plan.entity';
@@ -23,7 +22,6 @@ import { MasterDataCodeResolverService } from './master-data-code-resolver.servi
       ProductionPlan,
       ReasonCode,
       ImpactCode,
-      OEECode,
     ]),
     ProductionEventModule,
     CodeLibraryModule,

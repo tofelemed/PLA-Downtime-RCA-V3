@@ -18,7 +18,6 @@ import { ProductionPlan } from '../production-plan/production-plan.entity';
 import { Unit } from '../unit/unit.entity';
 import { Asset } from '../asset/asset.entity';
 import { ImpactCode } from '../impact-code/impact-code.entity';
-import { OEECode } from '../oee-code/oee-code.entity';
 import { RCA } from '../rca/rca.entity';
 import { ReasonCode } from '../reason-code/reason-code.entity';
 import { Product } from '../product/product.entity';
@@ -157,9 +156,6 @@ export const DURATION_SECONDS_EXPRESSION =
 })
 @Index('IDX_production_events_impact_code', ['impactCodeId'], {
   where: '"impact_code_id" IS NOT NULL',
-})
-@Index('IDX_production_events_oee_code', ['oeeCodeId'], {
-  where: '"oee_code_id" IS NOT NULL',
 })
 @Index('IDX_production_events_rca', ['rcaId'], {
   where: '"rca_id" IS NOT NULL',
@@ -318,13 +314,6 @@ export class ProductionEvent {
   @ManyToOne(() => ImpactCode)
   @JoinColumn({ name: 'impact_code_id' })
   impactCode: ImpactCode;
-
-  @Column({ name: 'oee_code_id', type: 'uuid', nullable: true })
-  oeeCodeId: string;
-
-  @ManyToOne(() => OEECode)
-  @JoinColumn({ name: 'oee_code_id' })
-  oeeCode: OEECode;
 
   @Column({ name: 'description', type: 'text', nullable: true })
   description?: string;

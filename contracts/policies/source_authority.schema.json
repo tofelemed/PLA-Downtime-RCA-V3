@@ -23,7 +23,7 @@
     },
     "body": {
       "type": "object",
-      "required": ["measurement", "primarySource", "fallback", "cadenceSeconds", "conflictTolerance", "overrideRole"],
+      "required": ["measurement", "primarySource", "fallback", "conflictTolerance", "overrideRole"],
       "additionalProperties": false,
       "properties": {
         "measurement": {
@@ -61,8 +61,8 @@
         "cadenceSeconds": {
           "type": "integer",
           "minimum": 1,
-          "default": 60,
-          "description": "Expected delivery cadence of the primary source (60 s default); feed health is the MQTT feed monitor's, not a step-down condition (task 3.9)."
+          "deprecated": true,
+          "description": "Deprecated (P6 6.4d, C07): nothing reads it; stored bodies may still carry it and parse without it. Feed health is the MQTT feed monitor's (task 3.9)."
         },
         "conflictTolerance": {
           "$ref": "policy-envelope.schema.json#/$defs/ratio",

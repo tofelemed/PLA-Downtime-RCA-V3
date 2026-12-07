@@ -89,7 +89,6 @@ export const PRE_MQTT_SOURCE_AUTHORITY = {
     conditions: ['primary_stale', 'primary_bad_quality', 'primary_missing'],
     source: 'pi_counter',
   },
-  cadenceSeconds: 60,
   conflictTolerance: 0,
   overrideRole: 'integration_admin',
 } as const;

@@ -140,7 +140,6 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
       productId: null,
       primarySource: 'pi_counter',
       fallback: null,
-      cadenceSeconds: 60,
       conflictTolerance: 0,
       overrideRole: 'integration_admin',
       measurementHierarchy: {

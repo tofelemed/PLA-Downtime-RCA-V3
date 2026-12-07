@@ -16,7 +16,7 @@ export interface CodeView {
 }
 
 /** Libraries of the code management screen (plan 3.8) and their v2 paths. */
-export type CodeLibraryPath = 'reason-codes' | 'impact-codes' | 'oee-codes';
+export type CodeLibraryPath = 'reason-codes' | 'impact-codes';
 
 /** `CodeV2View` with the library-specific fields (backend `src/code-library/code-view.ts`). */
 export interface CodeDetailView extends CodeView {

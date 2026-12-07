@@ -47,7 +47,6 @@ import { AttributeMappingsV2Service } from './attribute-mappings/attribute-mappi
 import { AttributeMappingPreviewService } from './attribute-mappings/attribute-mapping-preview.service';
 import { CodeMappingRulesV2Controller } from './code-libraries/code-mapping-rules-v2.controller';
 import { ImpactCodesV2Controller } from './code-libraries/impact-codes-v2.controller';
-import { OeeCodesV2Controller } from './code-libraries/oee-codes-v2.controller';
 import { ReasonCodesV2Controller } from './code-libraries/reason-codes-v2.controller';
 import { SourceMappingsV2Controller } from './source-mappings/source-mappings-v2.controller';
 import { SourceMappingsV2Service } from './source-mappings/source-mappings-v2.service';
@@ -298,7 +297,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     AttributeMappingsV2Controller,
     ReasonCodesV2Controller,
     ImpactCodesV2Controller,
-    OeeCodesV2Controller,
     CodeMappingRulesV2Controller,
     JobsV2Controller,
     ConnectionsV2Controller,

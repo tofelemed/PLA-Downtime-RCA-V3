@@ -45,7 +45,6 @@ export interface EventCodingView {
   revision: number;
   reasonCodeId: string | null;
   impactCodeId: string | null;
-  oeeCodeId: string | null;
   scheduleClass: ScheduleClass;
   oeeComponent: OeeComponent;
   impactMode: ImpactMode;
@@ -116,7 +115,6 @@ export function toEventCodingView(
     revision: row.revision,
     reasonCodeId: row.reasonCodeId ?? null,
     impactCodeId: row.impactCodeId ?? null,
-    oeeCodeId: row.oeeCodeId ?? null,
     scheduleClass: row.scheduleClass,
     oeeComponent: row.oeeComponent,
     impactMode: row.impactMode,

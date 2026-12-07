@@ -80,7 +80,6 @@ const sourceAuthority: SourceAuthorityPolicy = {
   productId: null,
   primarySource: 'mqtt',
   fallback: null,
-  cadenceSeconds: 60,
   conflictTolerance: 0,
   overrideRole: 'integration_admin',
 };

@@ -238,19 +238,6 @@
       "resolvesTo": "impactCodeId"
     },
     {
-      "name": "oeeCode",
-      "types": [
-        "digital",
-        "string"
-      ],
-      "storedAs": "source_fact",
-      "templates": [
-        "*"
-      ],
-      "description": "OEE code as delivered",
-      "resolvesTo": "oeeCodeId"
-    },
-    {
       "name": "suppliedDurationSeconds",
       "types": [
         "duration"
@@ -275,11 +262,6 @@
         {
           "sourceAttr": "ReasonCode",
           "targetField": "reason",
-          "type": "digital"
-        },
-        {
-          "sourceAttr": "OEECode",
-          "targetField": "oeeCode",
           "type": "digital"
         },
         {

@@ -37,7 +37,6 @@ export interface SourceAuthorityPolicy {
   productId: string | null;
   primarySource: ActualsSource;
   fallback: { conditions: FallbackCondition[]; source: ActualsSource } | null;
-  cadenceSeconds: number;
   conflictTolerance: number;
   overrideRole: string;
   /** SME E7 ranked sources at one measurement boundary; absent = primary then fallback (older versions) */

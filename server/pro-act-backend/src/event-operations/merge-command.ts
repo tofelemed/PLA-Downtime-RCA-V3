@@ -26,7 +26,6 @@ import {
 const MERGE_CODING_FIELDS = [
   'reasonCodeId',
   'impactCodeId',
-  'oeeCodeId',
   'oeeComponent',
   'impactMode',
   'impactFraction',

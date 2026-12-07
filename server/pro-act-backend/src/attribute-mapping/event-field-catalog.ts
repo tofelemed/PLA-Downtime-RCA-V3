@@ -12,7 +12,7 @@ export interface CatalogField {
   /** `column`: a production_events column; `source_fact`: kept in the source revision only */
   storedAs: 'column' | 'source_fact';
   /** code fields: the id the value is resolved to (exact code or name, never substrings) */
-  resolvesTo?: 'reasonCodeId' | 'impactCodeId' | 'oeeCodeId';
+  resolvesTo?: 'reasonCodeId' | 'impactCodeId';
   /** templates that may map the field; '*' = all */
   templates: string[];
   description: string;
@@ -108,12 +108,6 @@ export const EVENT_FIELD_CATALOG: EventFieldCatalog = {
       'impactCodeId',
     ),
     fact(
-      'oeeCode',
-      ['digital', 'string'],
-      'OEE code as delivered',
-      'oeeCodeId',
-    ),
-    fact(
       'suppliedDurationSeconds',
       ['duration'],
       'Duration supplied by the source; the timestamps stay authoritative',
@@ -126,7 +120,6 @@ export const EVENT_FIELD_CATALOG: EventFieldCatalog = {
       defaultRules: [
         DESCRIPTION,
         rule('ReasonCode', 'reason', 'digital'),
-        rule('OEECode', 'oeeCode', 'digital'),
         rule('ImpactCode', 'impactCode', 'digital'),
         rule('Quantity', 'quantity', 'number'),
         rule('Cost', 'cost', 'number'),

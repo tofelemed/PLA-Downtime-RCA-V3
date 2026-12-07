@@ -138,13 +138,6 @@ export class SignalV2WriteDto {
   @Matches(DECIMAL, { message: `expectedMax ${DECIMAL_MESSAGE}` })
   expectedMax?: string;
 
-  @ApiPropertyOptional({ minimum: 1, maximum: 86400 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(86400)
-  cadenceSeconds?: number;
-
   @ApiPropertyOptional({ type: SignalQualityPolicyDto })
   @IsOptional()
   @ValidateNested()

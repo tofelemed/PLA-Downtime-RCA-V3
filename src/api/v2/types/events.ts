@@ -178,7 +178,6 @@ export interface EventCodingView {
   revision: number;
   reasonCodeId: string | null;
   impactCodeId: string | null;
-  oeeCodeId: string | null;
   scheduleClass: string;
   oeeComponent: string;
   impactMode: string;

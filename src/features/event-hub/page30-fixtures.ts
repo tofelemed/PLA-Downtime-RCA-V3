@@ -49,7 +49,7 @@ export const OPEN_ITEM: EventReviewItemView = { id: 'ri1', eventId: 'e1', kind: 
 
 const codingEntry = (revision: number, patch: Partial<EventCodingView>): EventCodingView =>
   ({
-    id: `c${revision}`, revision, reasonCodeId: 'r-gear', impactCodeId: null, oeeCodeId: null, scheduleClass: 'unplanned', oeeComponent: 'availability', impactMode: 'full_stop',
+    id: `c${revision}`, revision, reasonCodeId: 'r-gear', impactCodeId: null, scheduleClass: 'unplanned', oeeComponent: 'availability', impactMode: 'full_stop',
     impactFraction: null, comment: null, isOverride: false, reason: null, authorId: null, authorSource: null, createdAt: '2026-10-17T08:00:00.000Z', ...patch,
   }) as EventCodingView;
 

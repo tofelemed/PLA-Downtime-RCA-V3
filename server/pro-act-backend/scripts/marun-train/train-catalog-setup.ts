@@ -116,7 +116,6 @@ export function connectionBody(
 const SIGNAL_COMMON = {
   interpolation: 'step',
   maxGapSeconds: 900,
-  cadenceSeconds: 60,
   qualityPolicy: { acceptUncertain: false },
   effectiveFrom: TIMES.commissioningFrom,
 } as const;

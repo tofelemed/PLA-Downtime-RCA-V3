@@ -14,7 +14,7 @@ import {
   seedKey,
 } from './seed-support';
 
-type Library = 'reason-codes' | 'impact-codes' | 'oee-codes';
+type Library = 'reason-codes' | 'impact-codes';
 
 interface CodeRow {
   id: string;
@@ -66,7 +66,7 @@ async function ensureCode(
   return { id: outcome.id, outcome };
 }
 
-/** Impact and OEE codes first: the reason codes default to the impact code so stops are costed. */
+/** Impact codes first: the reason codes default to the impact code so stops are costed. */
 export async function ensureCodes(ctx: SeedContext): Promise<Outcome[]> {
   const impact = await ensureCode(ctx, {
     library: 'impact-codes',
@@ -74,14 +74,8 @@ export async function ensureCodes(ctx: SeedContext): Promise<Outcome[]> {
     plan: SIM_CODES.impact,
     extra: {},
   });
-  const oee = await ensureCode(ctx, {
-    library: 'oee-codes',
-    rows: await loadLibrary(ctx, 'oee-codes'),
-    plan: SIM_CODES.oee,
-    extra: {},
-  });
   const reasons = await loadLibrary(ctx, 'reason-codes');
-  const outcomes = [impact.outcome, oee.outcome];
+  const outcomes = [impact.outcome];
   for (const plan of SIM_CODES.reason) {
     const ensured = await ensureCode(ctx, {
       library: 'reason-codes',

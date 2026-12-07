@@ -78,7 +78,7 @@ describe('event field catalog', () => {
       .filter((target): target is NonNullable<typeof target> =>
         Boolean(target),
       );
-    expect(resolved).toEqual(['reasonCodeId', 'impactCodeId', 'oeeCodeId']);
+    expect(resolved).toEqual(['reasonCodeId', 'impactCodeId']);
     for (const target of resolved) {
       expect(CODING_FIELDS as readonly string[]).toContain(target);
     }

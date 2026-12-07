@@ -4,7 +4,6 @@ import {
   ScheduleClass,
 } from '../domain/events/event-classification';
 import { ImpactCode } from '../impact-code/impact-code.entity';
-import { OEECode } from '../oee-code/oee-code.entity';
 import { ReasonCode } from '../reason-code/reason-code.entity';
 import { CodeLibraryKind } from './code-library-kind';
 
@@ -62,12 +61,5 @@ export const CODE_LIBRARY_DESCRIPTORS: Readonly<
     hierarchical: false,
     extraFields: ['category'],
     eventColumn: 'impact_code_id',
-  },
-  oee: {
-    kind: 'oee',
-    entity: OEECode,
-    hierarchical: false,
-    extraFields: ['category'],
-    eventColumn: 'oee_code_id',
   },
 };

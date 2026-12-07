@@ -50,7 +50,7 @@ function stackedColumns({ library, withStatus }: ColumnInput): Column[] {
   return [{ id: 'code', header: 'Code', cell }];
 }
 
-/** A library without hierarchy (cost, OEE codes) as a table, 20 codes per page, sorted by code. */
+/** A library without hierarchy (cost codes) as a table, 20 codes per page, sorted by code. */
 export function CodeFlatTable({ library, includeRetired }: CodeFlatTableProps) {
   const navigate = useNavigate();
   const { canWriteCodes } = useCapabilities();
