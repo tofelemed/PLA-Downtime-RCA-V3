@@ -58,9 +58,27 @@ describe('Code aliases tab (P3 3.10)', () => {
     actAs('SuperAdmin');
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole('button', { name: 'Remove alias DRY1' }));
+    await user.click(await screen.findByRole('button', { name: 'Remove unit alias DRY1' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'DELETE')).toBe(true));
     expect(calls.find((call) => call.method === 'DELETE')?.url.pathname).toBe('/api/v2/connections/c1/code-aliases/a1');
+  });
+
+  it('a refusal on a connection that is not a gateway says so in words', async () => {
+    stubV2Fetch((call) => {
+      if (call.url.pathname.endsWith('/connections/c1/code-aliases') && call.method === 'POST') {
+        return jsonResponse(422, { code: 'ALIAS_CONNECTION_NOT_GATEWAY', message: 'Code aliases apply only to an MQTT gateway connection' });
+      }
+      return reply(call);
+    });
+    actAs('SuperAdmin');
+    const user = userEvent.setup();
+    show();
+    await user.selectOptions(await screen.findByLabelText('Field'), 'shift');
+    await user.type(screen.getByLabelText('Gateway code'), 'A');
+    await user.type(screen.getByLabelText('Traverse Forge code'), 'Shift A');
+    await user.click(screen.getByRole('button', { name: 'Add alias' }));
+    expect(await screen.findByText('Code aliases apply only to MQTT gateway connections')).toBeInTheDocument();
+    expect(screen.queryByText('ALIAS_CONNECTION_NOT_GATEWAY')).not.toBeInTheDocument();
   });
 
   it('a shift alias takes the shift name as text', async () => {

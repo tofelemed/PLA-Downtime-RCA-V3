@@ -1487,7 +1487,7 @@ export interface paths {
         put?: never;
         /**
          * Create a signal (or the next version of the signal of the same source key)
-         * @description Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must belong to the tenant (422 INVALID_REFERENCE); a gateway point the gateway sends under another unit is 422 POINT_UNIT_MISMATCH; binding clears the listed issues of the point; a next version starts after the current one.
+         * @description Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must belong to the tenant (422 INVALID_REFERENCE); a gateway point the gateway sends (or last sent) under another plant unit is 422 POINT_UNIT_MISMATCH, also when it is already bound; binding marks the listed issues of the point resolved; a next version starts after the current one.
          */
         post: operations["SignalsV2Controller_create_v2"];
         delete?: never;

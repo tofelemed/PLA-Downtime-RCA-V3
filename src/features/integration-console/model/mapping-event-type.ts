@@ -1,6 +1,23 @@
 import type { AttributeMappingBody } from '@/api/v2/queries/integration-mappings';
 import type { FieldCatalogView, FieldRule } from '@/api/v2/types/integration-mappings';
 
+/** An event type a mapping version may name (the server's catalog event types). */
+export type MappingEventType = NonNullable<AttributeMappingBody['eventType']>;
+
+// a Record keeps this set equal to the generated contract's (a new or removed type fails the typecheck)
+const MAPPING_EVENT_TYPES: Readonly<Record<MappingEventType, true>> = {
+  ProductionLoss: true,
+  IOW: true,
+  SOL: true,
+  APM: true,
+  FailureWO: true,
+  ProductionOutput: true,
+};
+
+function isMappingEventType(value: string): value is MappingEventType {
+  return Object.prototype.hasOwnProperty.call(MAPPING_EVENT_TYPES, value);
+}
+
 /** The event types the catalog's templates book, each once and sorted (a mapping version may name one). */
 export function catalogEventTypeOptions(templates: FieldCatalogView['templates']): Array<{ value: string; label: string }> {
   return [...new Set(templates.map((template) => template.eventType))].sort().map((eventType) => ({ value: eventType, label: eventType }));
@@ -15,6 +32,6 @@ export function mappingSaveBody(input: { templateName: string; connectionId: str
     templateName: input.templateName,
     connectionId: input.connectionId,
     fieldRules: input.changed.map((rule) => ({ ...rule })),
-    ...(input.eventType ? { eventType: input.eventType } : {}),
+    ...(isMappingEventType(input.eventType) ? { eventType: input.eventType } : {}),
   };
 }

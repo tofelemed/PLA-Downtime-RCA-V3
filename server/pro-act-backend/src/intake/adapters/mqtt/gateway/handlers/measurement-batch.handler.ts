@@ -25,7 +25,7 @@ import { batchRowsOf, PointIssueTally } from './sample-rows';
 
 /**
  * One row per listed point and issue: the unit and delivered unit of the newest batch, first and last receive
- * time, and a running sample count.
+ * time, and a running sample count. A resolved row (its point was bound) re-opens when a later packet lists it.
  */
 const UPSERT_POINT_ISSUES = `INSERT INTO "gateway_point_issues" AS p ("tenant_id", "row_version", "connection_id",
     "point", "unit_code", "issue", "delivered_uom", "first_seen", "last_seen", "samples")
@@ -37,6 +37,7 @@ const UPSERT_POINT_ISSUES = `INSERT INTO "gateway_point_issues" AS p ("tenant_id
     "first_seen" = LEAST(p."first_seen", EXCLUDED."first_seen"),
     "last_seen" = GREATEST(p."last_seen", EXCLUDED."last_seen"),
     "samples" = p."samples" + EXCLUDED."samples",
+    "resolved_at" = CASE WHEN EXCLUDED."last_seen" > p."resolved_at" THEN NULL ELSE p."resolved_at" END,
     "row_version" = p."row_version" + 1, "updated_at" = now()`;
 
 /**

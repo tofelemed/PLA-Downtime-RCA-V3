@@ -12,6 +12,7 @@ export type GatewayStateView = components['schemas']['GatewayHealthGatewayV2View
 export type GatewayArrivalView = components['schemas']['GatewayHealthArrivalV2View'];
 export type GatewayPointIssueView = components['schemas']['GatewayHealthPointIssueV2View'];
 export type GatewayAlertView = components['schemas']['GatewayHealthAlertV2View'];
+export type GatewayAlertPageView = components['schemas']['GatewayHealthAlertPageV2View'];
 
 /** `GET /api/v2/intake/capabilities` → `gateway.messageTypes[]`. */
 export type GatewayMessageTypeView = components['schemas']['GatewayMessageTypeV2View'];

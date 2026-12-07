@@ -30,4 +30,8 @@ describe('mapping event type', () => {
       fieldRules: [],
     });
   });
+
+  it('never sends an event type the contract does not know (the server would refuse it 400)', () => {
+    expect(mappingSaveBody({ templateName: 'V1 Loss', connectionId: 'c1', changed: [], eventType: 'Nope' })).not.toHaveProperty('eventType');
+  });
 });

@@ -71,6 +71,7 @@ export class GatewayHealthV2Service {
         .addOrderBy('a.unitCode', 'ASC')
         .getMany(),
       of(this.issues, 'p')
+        .andWhere('p.resolvedAt IS NULL')
         .orderBy('p.point', 'ASC')
         .addOrderBy('p.issue', 'ASC')
         .getMany(),

@@ -32,7 +32,7 @@ function columns(remove: ((alias: CodeAliasView) => void) | null): ReadonlyArray
     headerLabel: 'Actions',
     align: 'right',
     cell: (row) => (
-      <Button variant="ghost" size="sm" onClick={() => remove(row)} aria-label={`Remove alias ${row.sourceCode}`}>
+      <Button variant="ghost" size="sm" onClick={() => remove(row)} aria-label={`Remove ${CODE_FIELD_LABELS[row.field].toLowerCase()} alias ${row.sourceCode}`}>
         Remove
       </Button>
     ),

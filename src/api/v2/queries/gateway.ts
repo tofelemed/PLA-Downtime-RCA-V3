@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, type InfiniteData, type QueryKey } from '@tanstack/react-query';
 import { v2Request } from '../client';
-import type { CodeAliasCreateBody, CodeAliasListView, CodeAliasView, GatewayHealthView } from '../types/gateway';
+import type { CodeAliasCreateBody, CodeAliasListView, CodeAliasView, GatewayAlertPageView, GatewayHealthView } from '../types/gateway';
 import { v2 } from '../v2';
 import { v2Keys } from './query-keys';
 import { STALE_TIME } from './stale-times';
@@ -53,5 +53,28 @@ export function useGatewayHealth(connectionId: string) {
     refetchInterval: GATEWAY_HEALTH_REFETCH_MS,
     queryFn: async ({ signal }) =>
       (await v2.get<GatewayHealthView, '/api/v2/connections/{id}/gateway-health'>('/api/v2/connections/{id}/gateway-health', { path: { id: connectionId }, signal })).data,
+  });
+}
+
+/**
+ * Older open feed alerts of a connection (P3 fix wave): keyset pages after the health read's first page, starting at
+ * its `alertsNextCursor`; fetched only once a person asks for them.
+ */
+export function useOlderGatewayAlerts(connectionId: string, firstCursor: string | null, enabled: boolean) {
+  const tenantId = useV2TenantId();
+  return useInfiniteQuery<GatewayAlertPageView, Error, InfiniteData<GatewayAlertPageView, string | null>, QueryKey, string | null>({
+    queryKey: v2Keys.detail(tenantId ?? '-', 'connections', connectionId, `gateway-alerts:${firstCursor ?? ''}`),
+    enabled: Boolean(tenantId && firstCursor && enabled),
+    initialPageParam: firstCursor,
+    queryFn: async ({ pageParam, signal }) =>
+      (
+        await v2Request<GatewayAlertPageView>({
+          method: 'GET',
+          path: `/connections/${encodeURIComponent(connectionId)}/gateway-health/alerts`,
+          query: pageParam ? { cursor: pageParam } : {},
+          signal,
+        })
+      ).data,
+    getNextPageParam: (last) => last.nextCursor ?? null,
   });
 }

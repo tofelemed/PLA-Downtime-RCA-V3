@@ -10,7 +10,9 @@ export type PointIssueKind = (typeof POINT_ISSUE_KINDS)[number];
  * GatewayStatusAndPointIssues): `unmapped` (no signal bound to the point, its samples not stored) or `uom_mismatch`
  * (stored `bad`, never converted). One row per point and issue: the unit code and delivered unit of the newest
  * batch, the first and last packet receive time and a running sample count. Read by the connection's gateway
- * health (3.10); the unique key also serves the per-connection reads.
+ * health (3.10, open rows only); the unique key also serves the per-connection reads. Binding the point to a signal
+ * sets `resolved_at` (P3 fix wave: the row and its unit code are kept for the unit check of later bindings); the
+ * point listed again re-opens it.
  */
 @Entity('gateway_point_issues')
 @Unique('UQ_gateway_point_issues', [
@@ -53,4 +55,8 @@ export class GatewayPointIssue extends TenantScopedEntity {
   /** a bigint: delivered as text */
   @Column({ name: 'samples', type: 'bigint', default: 0 })
   samples: string;
+
+  /** when a signal bound the point; null = open (listed in gateway health) */
+  @Column({ name: 'resolved_at', type: 'timestamptz', nullable: true })
+  resolvedAt: Date | null;
 }

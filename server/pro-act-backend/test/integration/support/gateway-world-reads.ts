@@ -189,12 +189,13 @@ export class GatewayWorldReads extends AccountingWorld {
     );
   }
 
-  /** The point issues of tenant A (unbound points, unit mismatches), by point and issue. */
+  /** The open point issues of tenant A (unbound points, unit mismatches), by point and issue. */
   pointIssues(): Promise<GatewayPointIssueRow[]> {
     return this.rows<GatewayPointIssueRow>(
       `SELECT "connection_id", "point", "unit_code", "issue", "delivered_uom", "first_seen", "last_seen",
               "samples"::text AS "samples"
-         FROM "gateway_point_issues" WHERE "tenant_id" = $1 ORDER BY "point", "issue", "connection_id"`,
+         FROM "gateway_point_issues" WHERE "tenant_id" = $1 AND "resolved_at" IS NULL
+        ORDER BY "point", "issue", "connection_id"`,
       [this.world.tenantA],
     );
   }

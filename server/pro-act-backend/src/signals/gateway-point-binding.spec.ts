@@ -1,6 +1,6 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
-import { assertPointUnit, clearPointIssues } from './gateway-point-binding';
+import { assertPointUnit, resolvePointIssues } from './gateway-point-binding';
 
 const BINDING = {
   tenantId: 't1',
@@ -30,9 +30,9 @@ describe('gateway point binding', () => {
     );
   });
 
-  it('refuses a signal of another unit with 422 POINT_UNIT_MISMATCH', async () => {
+  it('refuses a signal of another unit with 422 POINT_UNIT_MISMATCH, naming the plant unit', async () => {
     const { manager } = managerReturning([
-      { unitCode: 'EXT1', unitId: 'unit-extruder1' },
+      { unitCode: 'EXT1', unitId: 'unit-extruder1', plantUnit: 'Extruder1' },
     ]);
     const other = { ...BINDING, unitId: 'unit-pelletizer' };
     await expect(assertPointUnit(manager, other)).rejects.toThrow(
@@ -41,6 +41,8 @@ describe('gateway point binding', () => {
     await expect(assertPointUnit(manager, other)).rejects.toMatchObject({
       response: expect.objectContaining({
         code: 'POINT_UNIT_MISMATCH',
+        message: expect.stringContaining('plant unit Extruder1') as unknown,
+        details: { plantUnit: 'Extruder1', gatewayUnitCode: 'EXT1' },
       }) as unknown,
     });
   });
@@ -50,12 +52,27 @@ describe('gateway point binding', () => {
     await expect(assertPointUnit(manager, BINDING)).resolves.toBeUndefined();
   });
 
-  it('clears every listed issue of the point once it is bound', async () => {
+  it('marks the open issues of the point resolved once it is bound (kept, not deleted)', async () => {
     const { manager, query } = managerReturning([]);
-    await clearPointIssues(manager, BINDING);
-    expect(query).toHaveBeenCalledWith(
-      expect.stringContaining('DELETE FROM "gateway_point_issues"'),
-      ['t1', 'c1', 'EXT1.MELT_TEMP'],
+    await resolvePointIssues(manager, BINDING);
+    const [sql, params] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain(
+      'UPDATE "gateway_point_issues" SET "resolved_at" = now()',
     );
+    expect(sql).not.toContain('DELETE');
+    expect(params).toEqual(['t1', 'c1', 'EXT1.MELT_TEMP']);
+  });
+
+  it('checks the last known unit of an already-bound point too (resolved rows are read)', async () => {
+    const { manager, query } = managerReturning([
+      { unitCode: 'EXT1', unitId: 'unit-extruder1' },
+    ]);
+    const other = { ...BINDING, unitId: 'unit-pelletizer' };
+    await expect(assertPointUnit(manager, other)).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'POINT_UNIT_MISMATCH',
+      }) as unknown,
+    });
+    expect(String(query.mock.calls[0][0])).not.toContain('resolved_at');
   });
 });

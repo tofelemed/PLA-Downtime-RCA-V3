@@ -143,4 +143,36 @@ describe('MQTT gateway measurement batches (P3 3.3c)', () => {
     });
     expect(await env.storedSamples(TOTALISER)).toHaveLength(3);
   });
+
+  it("binding the rate point resolves its issue; re-binding it to another unit's signal is refused 422 (P3 fix wave)", async () => {
+    await env
+      .post('signals', {
+        connectionId: env.connection,
+        unitId: env.extruder1,
+        name: 'Extruder1 rate',
+        sourceKey: RATE,
+        semanticType: 'rate',
+        canonicalUom: 't/h',
+        rateTimebase: 'h',
+      })
+      .expect(201);
+    expect((await env.pointIssues()).map((p) => p.point)).toEqual([TOTALISER]);
+    const [kept] = await env.rows<{ unit_code: string }>(
+      `SELECT "unit_code" FROM "gateway_point_issues" WHERE "point" = $1 AND "resolved_at" IS NOT NULL`,
+      [RATE],
+    );
+    expect(kept.unit_code).toBe('Extruder1');
+    const refused = await env
+      .post('signals', {
+        connectionId: env.connection,
+        unitId: env.poly1,
+        name: 'POLY1 rate',
+        sourceKey: RATE,
+        semanticType: 'rate',
+        canonicalUom: 't/h',
+        rateTimebase: 'h',
+      })
+      .expect(422);
+    expect((refused.body as { code: string }).code).toBe('POINT_UNIT_MISMATCH');
+  });
 });
