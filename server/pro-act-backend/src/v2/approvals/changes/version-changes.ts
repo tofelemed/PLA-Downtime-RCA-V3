@@ -154,7 +154,6 @@ export const VERSION_CHANGE_KINDS: Readonly<Record<string, FamilyKind>> = {
     entity: PlantFlowRoute,
     family: ['fromUnitId', 'toUnitId'],
     specs: [
-      { key: 'yieldFactor', label: 'Yield factor', format: 'number' },
       { key: 'routeRole', label: 'Route role' },
       { key: 'fromUnitId', label: 'From unit', ref: 'unit' },
       { key: 'toUnitId', label: 'To unit', ref: 'unit' },

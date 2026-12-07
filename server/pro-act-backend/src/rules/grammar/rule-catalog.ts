@@ -6,13 +6,8 @@ import {
   SOURCE_KINDS,
 } from '../../domain/events/event-classification';
 
-/** Kinds of declarative rule (plan 3.8); only `coding_default` is applied to events in R1. */
-export const RULE_KINDS = [
-  'coding_default',
-  'status_derivation',
-  'rca_trigger_hint',
-  'validation',
-] as const;
+/** Kinds of declarative rule (plan 3.8); kinds nothing applied were removed in P6 (C07, decision 22). */
+export const RULE_KINDS = ['coding_default', 'rca_trigger_hint'] as const;
 export type RuleKind = (typeof RULE_KINDS)[number];
 
 export const RULE_STATES = ['draft', 'active', 'retired'] as const;
@@ -119,19 +114,8 @@ export const RULE_FIELDS: readonly RuleFieldSpec[] = [
   },
 ];
 
-/** Status labels a `status_derivation` rule may set (v1 display states, plan 1.1). */
-export const STATUS_LABELS = [
-  'Open',
-  'Coded',
-  'RCA Required',
-  'Investigating',
-  'In Progress',
-  'Completed',
-  'Closed',
-] as const;
-
 export interface RuleSetTarget {
-  field: 'scheduleClass' | 'oeeComponent' | 'impactCodeId' | 'statusLabel';
+  field: 'scheduleClass' | 'oeeComponent' | 'impactCodeId';
   label: string;
   values?: readonly string[];
   references?: 'impact_code';
@@ -152,11 +136,6 @@ const SET_TARGETS: Readonly<Record<RuleSetTarget['field'], RuleSetTarget>> = {
     field: 'impactCodeId',
     label: 'Impact code',
     references: 'impact_code',
-  },
-  statusLabel: {
-    field: 'statusLabel',
-    label: 'Status label',
-    values: STATUS_LABELS,
   },
 };
 
@@ -184,14 +163,6 @@ export const RULE_KIND_SPECS: Readonly<Record<RuleKind, RuleKindSpec>> = {
     appliedBy:
       'v2 event create: fills schedule class, OEE component and impact code the user and the reason code left open',
   },
-  status_derivation: {
-    kind: 'status_derivation',
-    label: 'Status label (display)',
-    sets: [SET_TARGETS.statusLabel],
-    flags: false,
-    appliedBy:
-      'stored, validated and simulated; display consumers follow with the state engine (1.10)',
-  },
   rca_trigger_hint: {
     kind: 'rca_trigger_hint',
     label: 'RCA trigger hint',
@@ -199,14 +170,6 @@ export const RULE_KIND_SPECS: Readonly<Record<RuleKind, RuleKindSpec>> = {
     flags: true,
     appliedBy:
       'stored, validated and simulated; consumed by the RCA trigger service (3.9)',
-  },
-  validation: {
-    kind: 'validation',
-    label: 'Validation flag',
-    sets: [],
-    flags: true,
-    appliedBy:
-      'stored, validated and simulated; consumed by the state engine and review queue (1.10)',
   },
 };
 

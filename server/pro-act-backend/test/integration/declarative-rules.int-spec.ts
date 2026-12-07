@@ -58,7 +58,7 @@ describe('declarative admin rules (plan 3.8, T22)', () => {
     const check = await env
       .post(
         'rules/validate',
-        { kind: 'status_derivation', definition: T22 },
+        { kind: 'rca_trigger_hint', definition: T22 },
         tokens().viewer,
       )
       .expect(200);
@@ -378,7 +378,7 @@ describe('declarative admin rules (plan 3.8, T22)', () => {
   it('a unit-limited caller simulates only its own units', async () => {
     const ruleView = await env
       .post('rules', {
-        kind: 'validation',
+        kind: 'rca_trigger_hint',
         name: 'Flag long stops',
         definition: {
           when: { all: [{ field: 'durationSeconds', op: 'gte', value: 60 }] },

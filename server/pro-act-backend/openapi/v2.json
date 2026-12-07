@@ -16322,9 +16322,7 @@
             "schema": {
               "enum": [
                 "coding_default",
-                "status_derivation",
-                "rca_trigger_hint",
-                "validation"
+                "rca_trigger_hint"
               ],
               "type": "string"
             }
@@ -31485,12 +31483,6 @@
             "default": "feed",
             "description": "feed = required supply; alternate = can keep the downstream unit fed on its own"
           },
-          "yieldFactor": {
-            "type": "object",
-            "example": "0.98",
-            "nullable": true,
-            "description": "Downstream output per unit of feed (> 0), default 1"
-          },
           "bufferName": {
             "type": "object",
             "example": "Silo S-1",
@@ -33143,9 +33135,7 @@
             "type": "string",
             "enum": [
               "coding_default",
-              "status_derivation",
-              "rca_trigger_hint",
-              "validation"
+              "rca_trigger_hint"
             ]
           },
           "definition": {
@@ -33178,9 +33168,7 @@
             "type": "string",
             "enum": [
               "coding_default",
-              "status_derivation",
-              "rca_trigger_hint",
-              "validation"
+              "rca_trigger_hint"
             ]
           },
           "name": {

@@ -10131,11 +10131,6 @@ export interface components {
              * @enum {string}
              */
             routeRole: "feed" | "alternate";
-            /**
-             * @description Downstream output per unit of feed (> 0), default 1
-             * @example 0.98
-             */
-            yieldFactor?: Record<string, never> | null;
             /** @example Silo S-1 */
             bufferName?: Record<string, never> | null;
             /**
@@ -10877,7 +10872,7 @@ export interface components {
         };
         RuleV2ValidateDto: {
             /** @enum {string} */
-            kind: "coding_default" | "status_derivation" | "rca_trigger_hint" | "validation";
+            kind: "coding_default" | "rca_trigger_hint";
             /** @description Rule definition (contracts/rules/rule-definition.schema.json): `{ when: { all?, any? }, then: [...] }`. Validated on the server; 422 RULE_INVALID with `fieldErrors` paths such as `definition.when.all.0.op`. */
             definition: {
                 [key: string]: unknown;
@@ -10891,7 +10886,7 @@ export interface components {
              */
             priority: number;
             /** @enum {string} */
-            kind: "coding_default" | "status_derivation" | "rca_trigger_hint" | "validation";
+            kind: "coding_default" | "rca_trigger_hint";
             /** @description Unique per tenant */
             name: string;
             /** @description Rule definition (contracts/rules/rule-definition.schema.json): `{ when: { all?, any? }, then: [...] }`. Validated on the server; 422 RULE_INVALID with `fieldErrors` paths such as `definition.when.all.0.op`. */
@@ -19465,7 +19460,7 @@ export interface operations {
                 from?: string;
                 /** @description Window end, ISO 8601 (exclusive) */
                 to?: string;
-                kind?: "coding_default" | "status_derivation" | "rca_trigger_hint" | "validation";
+                kind?: "coding_default" | "rca_trigger_hint";
                 state?: "draft" | "active" | "retired";
             };
             header?: never;

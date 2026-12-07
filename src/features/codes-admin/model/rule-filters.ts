@@ -3,7 +3,7 @@ import type { RuleKind, RuleState } from '@/api/v2/types/rules';
 /** `?state=` of the rule list ('' = all states). */
 export const RULE_FILTER_STATES: readonly (RuleState | '')[] = ['', 'draft', 'active', 'retired'];
 /** `?kind=` of the rule list ('' = all kinds), in the catalog's order. */
-export const RULE_FILTER_KINDS: readonly (RuleKind | '')[] = ['', 'coding_default', 'status_derivation', 'rca_trigger_hint', 'validation'];
+export const RULE_FILTER_KINDS: readonly (RuleKind | '')[] = ['', 'coding_default', 'rca_trigger_hint'];
 
 export interface RuleListEmptyInput {
   filtered: boolean;
