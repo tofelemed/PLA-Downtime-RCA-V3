@@ -34,7 +34,7 @@ export interface RuleFieldSpec {
   label: string;
   type: RuleFieldType;
   values?: readonly string[];
-  /** referenced records (reference fields): reason / impact code, unit, asset */
+  /** referenced records (reference fields): reason / cost code, unit, asset */
   references?: 'reason_code' | 'impact_code' | 'unit' | 'asset';
   operators: readonly RuleOperator[];
 }

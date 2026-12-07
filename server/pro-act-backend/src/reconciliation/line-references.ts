@@ -56,7 +56,7 @@ async function byId<T extends { id: string }>(
   return new Map(rows.map((row) => [row.id, row]));
 }
 
-/** Reason and impact codes in force at the period start and the reason → impact rules. */
+/** Reason and cost codes in force at the period start and the reason → impact rules. */
 async function loadCodes(
   manager: EntityManager,
   period: ProductionPeriod,

@@ -57,6 +57,19 @@ describe('configuration cleanup hygiene', () => {
     ).toEqual([]);
   });
 
+  it('no raw SQL reads the dropped unit of measure columns (typecheck covers entity properties only)', () => {
+    const pattern = /unit_of_measure/;
+    expect(grepSources(pattern)).toContain(
+      'src/database/migrations/1795300300000-DropUnitProductLegacyFields.ts',
+    );
+    // the v1 legacy DDL is the frozen record of the dropped v1 tables
+    expect(
+      grepSources(pattern, {
+        except: ['src/database/migrations/', 'src/database/legacy/'],
+      }),
+    ).toEqual([]);
+  });
+
   it('cost per hour lives only in valuation rates', () => {
     const pattern =
       /costPerHour|cost_per_hour|costPerUnit|cost_per_unit|costBasis|cost_basis|impact_to_valuation/;

@@ -79,7 +79,7 @@ describe('baselineRecalcScope (LA-03)', () => {
     });
   });
 
-  it('a valuation rate of an impact code (no profile) recalculates every unit of the tenant', () => {
+  it('a valuation rate of a cost code (no profile) recalculates every unit of the tenant', () => {
     const scope = baselineRecalcScope(
       'impact-code-9',
       { subject: 'valuation_rate', effectiveFrom: FROM, effectiveTo: TO },

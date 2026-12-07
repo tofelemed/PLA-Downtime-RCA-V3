@@ -142,7 +142,7 @@ export class LossLine extends TenantOwnedEntity {
   })
   appliedRateTimebase: string | null;
 
-  /** the cause event's reason / impact code (the code row the event referenced at run time) */
+  /** the cause event's reason / cost code (the code row the event referenced at run time) */
   @Column({ name: 'reason_code_id', type: 'uuid', nullable: true })
   reasonCodeId: string | null;
 

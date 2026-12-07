@@ -68,7 +68,7 @@ export class RateListQueryDto extends ListQueryDto {
   state?: VersionState;
 }
 
-/** Body of POST /valuation-rates: owned by a profile xor an impact code. */
+/** Body of POST /valuation-rates: owned by a profile xor a cost code. */
 export class ValuationRateCreateDto extends EffectiveDto {
   @ApiPropertyOptional({
     format: 'uuid',

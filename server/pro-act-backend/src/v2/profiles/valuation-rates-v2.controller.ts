@@ -36,7 +36,7 @@ import {
   ValuationRateListQueryDto,
 } from './rate-v2.dto';
 
-/** Valuation rate versions (plan 2.2, VAL01, D08): margins / standard cost of profiles, cost per hour of impact codes. */
+/** Valuation rate versions (plan 2.2, VAL01, D08): margins / standard cost of profiles, cost per hour of cost codes. */
 @ApiTags('v2 · Profiles')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)

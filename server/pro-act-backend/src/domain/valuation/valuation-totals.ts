@@ -178,7 +178,7 @@ function finish(total: ValuationTotal): ValuationTotal {
 /**
  * Valuation totals of a run (plan 2.6 step 3) per slice, ledger, loss kind, view and reporting currency.
  * Views are never added to each other (VAL02) — the only sum across views is the `independent_components`
- * row for impact codes the policy marks independent; kinds are never netted (gains and residuals keep
+ * row for cost codes the policy marks independent; kinds are never netted (gains and residuals keep
  * their own rows). Missing prices keep their quantity (`unvaluedQuantity`, T38); a missing FX rate makes
  * the currency total null (`fx_rate_missing`) while `nativeAmount` keeps the per-currency sum (T45); a
  * provisional-rate conversion is summed but counted (`fxProvisionalLines`, reason `fx_rate_provisional`, V7).

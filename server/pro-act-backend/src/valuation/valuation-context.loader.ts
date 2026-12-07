@@ -164,7 +164,7 @@ export interface ValuationOwners {
 /**
  * Freezes what a run's valuation reads (plan 2.6): the `valuation_basis` version in force at the period
  * start, and — only when it is approved — the approved valuation rates of the slices' profiles and the
- * causes' impact codes, the approved FX rates of the policy's rate table overlapping the period (its local
+ * causes' cost codes, the approved FX rates of the policy's rate table overlapping the period (its local
  * month for a month average, SME V6) and, for the economic view (v3), the approved demand statuses of the
  * period's products, the profiles' rework yields and the unit's approved rework lots with their recovery
  * movements and planning rates (2.8.0). The context is stored on the run and hashed, so an approval changes the next run.

@@ -255,6 +255,44 @@ describe('P6 config cleanup migrations', () => {
     expect(await legacyColumns()).toEqual([false, false, false, false, false]);
   });
 
+  it('DropUnitProductLegacyFields: up records the unit capacity and product standard rate on a profile without legacy values', async () => {
+    await revertThrough(harness, LEGACY_FIELDS);
+    const unit = await insertUnit('t');
+    const product = await insertProduct('t');
+    await query(`UPDATE "units" SET "capacity" = 28 WHERE "id" = $1`, [unit]);
+    await query(`UPDATE "products" SET "standard_rate" = 410 WHERE "id" = $1`, [
+      product,
+    ]);
+    const profile = await insertProfile(unit, product, 't');
+    await harness.runMigrations();
+    const [held] = await query<{ capacity: string; standardRate: string }>(
+      `SELECT "legacy_values"->>'capacity' AS "capacity", "legacy_values"->>'standardRate' AS "standardRate"
+         FROM "production_profiles" WHERE "id" = $1`,
+      [profile],
+    );
+    expect(held).toEqual({ capacity: '28.0000', standardRate: '410.0000' });
+    expect(await legacyColumns()).toEqual([false, false, false, false, false]);
+  });
+
+  it('DropUnitProductLegacyFields: a unit capacity that disagrees with the profile legacy values stops the migration (6.4c refusal kept)', async () => {
+    await revertThrough(harness, LEGACY_FIELDS);
+    const unit = await insertUnit('t');
+    const product = await insertProduct('t');
+    const profile = await insertProfile(unit, product, 't');
+    await query(
+      `UPDATE "production_profiles" SET "legacy_values" = '{"capacity": "28"}'::jsonb WHERE "id" = $1`,
+      [profile],
+    );
+    await query(`UPDATE "units" SET "capacity" = 30 WHERE "id" = $1`, [unit]);
+    await expect(harness.runMigrations()).rejects.toThrow(
+      /DropUnitProductLegacyFields refused[\s\S]*vs unit capacity 30/,
+    );
+    expect(await legacyColumns()).toEqual([true, true, true, true, true]);
+    await query(`UPDATE "units" SET "capacity" = NULL WHERE "id" = $1`, [unit]);
+    await harness.runMigrations();
+    expect(await legacyColumns()).toEqual([false, false, false, false, false]);
+  });
+
   it('CostCodeCostColumns: up drops the three cost columns and the impact_to_valuation rules and kind; down restores the columns and the enum value', async () => {
     const costColumns = async () => [
       await columnExists('impact_codes', 'cost_per_unit'),

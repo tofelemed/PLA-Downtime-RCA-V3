@@ -111,7 +111,7 @@ function valuationScope(
  * LA-03: which periods an approved-baseline change recalculates. A profile or a transition standard
  * names its unit; a rate or a
  * profile's valuation rate is located through its profile (the message's aggregate id); a valuation
- * rate of an impact code applies to every unit; an applied import covers its profiles' units over the
+ * rate of a cost code applies to every unit; an applied import covers its profiles' units over the
  * window of the rates it wrote; an FX rate, valuation policy or demand status revalues every unit
  * (SME V7). Null = nothing can be located (the recompute is skipped).
  */

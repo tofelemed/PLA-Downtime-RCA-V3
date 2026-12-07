@@ -39,7 +39,7 @@ const HOURS = 'h';
 
 /**
  * Valuation rate versions (plan 2.2, VAL01, D08): contribution margin or standard cost per quantity of
- * a profile (per its `quantity_uom`, never converted), cost per hour of an impact code. Margin versions
+ * a profile (per its `quantity_uom`, never converted), cost per hour of a cost code. Margin versions
  * are kept as approved history; approval and supersede follow the same no-overlap rule as rates.
  */
 @Injectable()
@@ -194,7 +194,7 @@ export class ValuationRatesService {
     });
   }
 
-  /** The owner (profile xor impact code) and the unit the value is per. */
+  /** The owner (profile xor cost code) and the unit the value is per. */
   private async ownerOf(
     context: RequestContext,
     input: NewValuationRate,

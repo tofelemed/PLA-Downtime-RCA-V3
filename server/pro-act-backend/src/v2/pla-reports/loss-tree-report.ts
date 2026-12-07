@@ -13,7 +13,7 @@ import {
 
 export interface LossTreeGroupView {
   /**
-   * reason / impact code id, OEE component, kind, unit id or cause event id; null = not coded (by reason:
+   * reason / cost code id, OEE component, kind, unit id or cause event id; null = not coded (by reason:
    * an uncoded line with a cause event; quality lines from lot dispositions are the `quality_dispositions` group)
    */
   key: string | null;
