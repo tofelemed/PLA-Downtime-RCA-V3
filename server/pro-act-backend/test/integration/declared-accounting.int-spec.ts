@@ -10,11 +10,13 @@ const POLICY = {
 };
 /** P4 4.2b (D-P4-2): a unit is declared only with a PLA cadence row; the worlds' periods start 1 Mar 2027. */
 const CADENCE_FROM = '2027-02-01';
+/** D02: the reason's version with the availability default is in force before the worlds' periods. */
+const CODE_FROM = '2027-01-01T00:00:00Z';
 
 /**
  * Declared mode (spec §4.4) through a calculation run on real Postgres: with a unit `loss_accounting`
  * policy `lossBasis = declared`, the period's production loss event (window = the period) is loaded with
- * its OT figures and reason, the reason's default OEE component sets the line kind, the stop gives no
+ * its OT figures and reason, the reason version's default OEE component in force at the event start sets the line kind, the stop gives no
  * line (only the cross-check figure) and no capacity ledger is written. Test data only.
  */
 describe('declared-mode calculation run (spec §4.4)', () => {
@@ -28,9 +30,10 @@ describe('declared-mode calculation run (spec §4.4)', () => {
     await env.approvedPlan(unit);
     await env.materialize([unit]);
     periodId = await env.periodId(unit, A);
-    await env.rows(
-      `UPDATE reason_codes SET default_oee_component = 'availability' WHERE id = $1`,
-      [env.world.reasonR1],
+    await env.newCodeVersion(
+      env.world.reasonR1,
+      { oeeComponent: 'availability' },
+      CODE_FROM,
     );
     await env.rows(
       `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body,
@@ -119,9 +122,10 @@ describe('declared mode: the policy accounting product (two profiles, no plan)',
 
   beforeAll(async () => {
     await env.start();
-    await env.rows(
-      `UPDATE reason_codes SET default_oee_component = 'availability' WHERE id = $1`,
-      [env.world.reasonR1],
+    await env.newCodeVersion(
+      env.world.reasonR1,
+      { oeeComponent: 'availability' },
+      CODE_FROM,
     );
     await policy(1, null);
     await insertCadenceRows(env, env.world.unitA1, [

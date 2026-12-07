@@ -8,7 +8,14 @@ import {
   PeriodAccountingInput,
   SliceInput,
 } from '../../src/domain/accounting/accounting.types';
-import { ReasonComponents } from '../../src/domain/accounting/declared.types';
+import {
+  ReasonComponent,
+  ReasonComponents,
+} from '../../src/domain/accounting/declared.types';
+import {
+  eventReasonIds,
+  reasonComponentKey,
+} from '../../src/accounting/reason-components-as-of';
 import { readStopsCrossCheck } from '../../src/domain/accounting/declared-lines';
 import {
   ACCOUNTING_ENGINE_VERSION,
@@ -129,6 +136,20 @@ function lossEvent(given: FixtureEvent, localDate: string): LossEvent {
   };
 }
 
+/** D02: the fixtures name one component per reason; the engine reads it per (event, reason) pair. */
+function pairComponents(
+  byReason: ReasonComponents,
+  events: readonly LossEvent[],
+): ReasonComponents {
+  const entries = events.flatMap((e) =>
+    eventReasonIds(e).map((r): [string, ReasonComponent | null] => [
+      reasonComponentKey(e.eventId, r),
+      byReason[r] ?? null,
+    ]),
+  );
+  return Object.fromEntries(entries);
+}
+
 function sliceOf(
   given: FixtureCase['inputs']['slice'],
   window: { start: Date; end: Date },
@@ -160,16 +181,17 @@ function inputOf(fx: Fixture, given: FixtureCase): PeriodAccountingInput {
   const { policy } = given.inputs;
   // the fixtures' window is the HDPE production day from 06:00 Asia/Tehran (02:30Z): its date is the UTC date
   const localDate = fx.window.start.slice(0, 10);
+  const events = given.inputs.events.map((e) => lossEvent(e, localDate));
   return {
     window,
     period: { localDate, shiftName: null, grain: 'day', dateWindows: [window] },
     periodExcluded: false,
     periodExclusionKind: null,
     schedule: [],
-    events: given.inputs.events.map((e) => lossEvent(e, localDate)),
+    events,
     slices: [sliceOf(given.inputs.slice, window)],
     asOf: window.end,
-    reasonComponents: fx.reasonComponents,
+    reasonComponents: pairComponents(fx.reasonComponents, events),
     policy: {
       microStopSeconds: 60,
       derateComponent: 'performance',
@@ -210,8 +232,8 @@ function expectTotals(totals: LedgerTotals, expected: FixtureCase['expected']) {
 }
 
 describe('declared-mode accounting (D01–D09)', () => {
-  it('records the engine version of declared mode (2.10.2: day target per product, P4 4.9)', () => {
-    expect(ACCOUNTING_ENGINE_VERSION).toBe('2.10.2');
+  it('records the engine version of declared mode (2.11.2: component as of the event start, P5 5.5)', () => {
+    expect(ACCOUNTING_ENGINE_VERSION).toBe('2.11.2');
   });
 
   for (const id of FIXTURES) {

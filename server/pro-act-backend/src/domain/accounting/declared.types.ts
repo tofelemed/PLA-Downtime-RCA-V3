@@ -5,7 +5,10 @@ import type { BoundedInterval } from '../time/interval-algebra';
 /** OEE component a reason code charges in declared mode; null = the reason names no component. */
 export type ReasonComponent = 'availability' | 'performance' | 'quality';
 
-/** Declared mode: reason code id → its default OEE component (null = none, line kind `unaccounted_classified`). */
+/**
+ * Declared mode (D02): `eventId:reasonCodeId` (`reasonComponentKey`) → the OEE component that reason charges on
+ * that event as of the event start (null = none, line kind `unaccounted_classified`).
+ */
 export type ReasonComponents = Readonly<Record<string, ReasonComponent | null>>;
 
 /**
@@ -47,8 +50,10 @@ export interface DeclaredPeriodInput {
 
 /** The declared-mode part of an engine input. */
 export interface DeclaredAccountingInput {
-  /** declared mode: default OEE component of every reason the period's events name; absent = none */
+  /** declared mode: OEE component of every (event, reason) pair as of the event start; absent = none */
   reasonComponents?: ReasonComponents;
+  /** declared mode (D02): `eventId:reasonCodeId` of pairs whose code is not the plant's (flag reason_not_plant_code) */
+  notPlantCodes?: readonly string[];
   /** declared mode: the period's date, shift and grain; absent = no declared event matches */
   period?: DeclaredPeriodInput;
 }

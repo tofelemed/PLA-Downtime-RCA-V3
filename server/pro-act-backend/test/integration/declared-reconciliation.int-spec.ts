@@ -17,6 +17,9 @@ const POLICY = {
   identityTolerance: 0,
 };
 
+/** D02: the reason's version with the availability default is in force before the worlds' periods (1 Mar 2027). */
+const CODE_FROM = '2027-01-01T00:00:00Z';
+
 const FIGURES = { planned: 1000, actual: 850, shortfall: 150, uom: 't' };
 
 const tolerance = (gate: 'warn' | 'block', over: object = {}) => ({
@@ -115,9 +118,10 @@ describe('declared-mode reconciliation workflow (spec §4.4, D8)', () => {
   beforeAll(async () => {
     await env.start();
     reason = await env.reasonCode('FEED');
-    await env.rows(
-      `UPDATE reason_codes SET default_oee_component = 'availability' WHERE id = $1`,
-      [reason],
+    await env.newCodeVersion(
+      reason,
+      { oeeComponent: 'availability' },
+      CODE_FROM,
     );
     await lossPolicy(env.world.unitA1, 1, POLICY);
     await env.tolerancePolicy(env.world.unitA1, tolerance('warn'));

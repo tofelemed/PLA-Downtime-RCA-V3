@@ -58,8 +58,10 @@ export interface AccountingInputs {
   /** SME E2: ids and versions of the routes, levels and upstream stops read (run hash) */
   flowMaterial: string[];
   fingerprint: InputFingerprint;
-  /** declared mode: default OEE component of every reason the events name */
+  /** declared mode (D02): OEE component of every (event, reason) pair as of the event start */
   reasonComponents: ReasonComponents;
+  /** declared mode (D02): pairs whose code is not the plant's */
+  notPlantCodes: string[];
   /** declared mode (I10): the period's date, shift and grain and the windows of the date's periods */
   period: DeclaredPeriodInput;
   /** occurrence extents and failure candidates of the KPI engine (plan 2.7) */
@@ -281,11 +283,7 @@ export class AccountingInputsLoader {
       schedule: instances.map(toSpan),
       events: lossEvents,
       period: await declaredPeriodOf(manager, period),
-      reasonComponents: await loadReasonComponents(
-        manager,
-        period.tenantId,
-        lossEvents,
-      ),
+      ...(await loadReasonComponents(manager, period.tenantId, lossEvents)),
       slices: sliceInputs.inputs,
       asOf,
       transitionStandards: standards,

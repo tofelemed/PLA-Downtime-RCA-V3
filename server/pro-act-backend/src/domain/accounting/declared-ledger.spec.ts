@@ -97,7 +97,7 @@ function input(
       grain: 'day',
       dateWindows: [{ start: START, end: END }],
     },
-    reasonComponents: { R1: 'availability' },
+    reasonComponents: { 'a:R1': 'availability', 'b:R1': 'availability' },
     policy: {
       microStopSeconds: 60,
       derateComponent: 'performance',
@@ -234,6 +234,28 @@ describe('computeDeclaredAccounting', () => {
     );
     expect(result.lines).toEqual([]);
     expect(result.totals[0].flags).toContain('uom_missing');
+  });
+
+  it('5.5 (D02): the component is read per event and reason', () => {
+    const result = computeDeclaredAccounting(
+      input([productionLoss('a', { shortfall: 32 })], {
+        reasonComponents: { 'a:R1': 'quality', 'z:R1': 'availability' },
+      }),
+    );
+    expect(result.lines.filter((l) => l.kind === 'quality')).toHaveLength(1);
+  });
+
+  it('5.5 (D02): a code that is not the plant’s books unaccounted_classified, flagged reason_not_plant_code', () => {
+    const result = computeDeclaredAccounting(
+      input([productionLoss('a', { shortfall: 32 })], {
+        notPlantCodes: ['a:R1'],
+      }),
+    );
+    const share = result.lines.find((l) => l.kind !== 'residual');
+    expect(share?.kind).toBe('unaccounted_classified');
+    expect(share?.oeeComponent).toBeNull();
+    expect(share?.flags).toContain('reason_not_plant_code');
+    expect(result.totals[0].flags).toContain('reason_not_plant_code');
   });
 
   it('has no result without a slice', () => {

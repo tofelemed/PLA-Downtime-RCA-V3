@@ -139,6 +139,10 @@ describe('declared candidate and slice', () => {
     expect(FLAG_LABELS.transition_uom_mismatch).toBe('Off-grade unit differs from the standard — time share used');
   });
 
+  it('5.5 (D02): names a reason code that is not the plant’s', () => {
+    expect(FLAG_LABELS.reason_not_plant_code).toBe("Reason code is not one of this plant's codes");
+  });
+
   it('the period summary shows declared flags as words and the stops cross-check as its own line', () => {
     const slice = { sliceId: 's1', uom: 't', target: '240', actual: '208', gap: '32', attributed: '8', toleranceAdjustment: '0', residual: '24', overAccounted: '0', overproduction: '0', tolerance: '1', flags: ['capacity_not_applicable', 'stops_cross_check:30:t'] } as unknown as SliceReconciliationView;
     wrap(<ReconciliationSummary view={{ slices: [slice] } as unknown as ReconciliationView} />);

@@ -19,6 +19,7 @@ import {
 } from './declared-lines';
 import { emptyTotals, productionOf, sliceLine } from './ledger-common';
 import { planTotals } from './plan-totals';
+import { REASON_NOT_PLANT_CODE } from './reason-component-key';
 import { componentTotal } from './transition-lines';
 
 /** Flags of declared-mode plan totals (Global Constraint 12, D4). */
@@ -231,10 +232,11 @@ function declaredSlice(
     };
   }
   const lines = chosen.event ? declaredLines(input, slice, chosen.event) : [];
+  const notPlant = lines.some((l) => l.flags.includes(REASON_NOT_PLANT_CODE));
   const totals = declaredTotals(slice, lines, {
     target: targetOf(input, slice, chosen.event),
     actual: actualOf(slice, chosen.event),
-    flags,
+    flags: notPlant ? [...flags, REASON_NOT_PLANT_CODE] : flags,
     epsilon,
   });
   if (totals.residual === null) return { lines, totals };

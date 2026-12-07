@@ -33,7 +33,9 @@ import { segmentSlice } from './segmentation';
 // 2.11.0: P5 5.1 (P01) — transitionAllowanceInPlan default loss (decision 20): transition time is a plan-ledger loss, within / over standard
 // 2.11.1: P5 5.4 (P04, P05) — declared figures need the slice unit (uom_missing / uom_mismatch), units compared
 //         ignoring case and spaces, a transition off-grade in another unit uses the time share (transition_uom_mismatch)
-export const ACCOUNTING_ENGINE_VERSION = '2.11.1';
+// 2.11.2: P5 5.5 (D02) — a declared share takes the loss component in force at its event start (user override,
+//         reason_to_oee rule, code version default); a code that is not the plant's is unaccounted (reason_not_plant_code)
+export const ACCOUNTING_ENGINE_VERSION = '2.11.2';
 
 function computeSlices(
   input: PeriodAccountingInput,

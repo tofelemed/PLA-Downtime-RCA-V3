@@ -10,6 +10,10 @@ import {
 } from './accounting.types';
 import { autoKey } from './auto-key';
 import { sumOf } from './claims';
+import {
+  REASON_NOT_PLANT_CODE,
+  reasonComponentKey,
+} from './reason-component-key';
 import { reasonPart } from './reason-split';
 import { segmentSlice } from './segmentation';
 import { timeLines } from './time-lines';
@@ -66,8 +70,27 @@ export function shareQuantities(
   return [...head, shortfall.minus(sumOf(head))];
 }
 
-function kindOf(input: PeriodAccountingInput, reasonCodeId: string): LossKind {
-  return input.reasonComponents?.[reasonCodeId] ?? 'unaccounted_classified';
+/** D02: the component the cause's reason charges on its event, as of the event start; a non-plant code none. */
+function kindOf(
+  input: PeriodAccountingInput,
+  event: LossEvent,
+  reasonCodeId: string,
+): { kind: LossKind; notPlantCode: boolean } {
+  const key = reasonComponentKey(event.eventId, reasonCodeId);
+  const notPlantCode = input.notPlantCodes?.includes(key) === true;
+  const component = notPlantCode ? null : input.reasonComponents?.[key];
+  return { kind: component ?? 'unaccounted_classified', notPlantCode };
+}
+
+function shareFlags(
+  share: ReasonShare & { shortfall: Dec },
+  notPlantCode: boolean,
+): string[] {
+  return [
+    `${DECLARED_SHORTFALL_FLAG}:${formatDec(share.shortfall)}`,
+    ...(share.recovery ? [DECLARED_RECOVERY_FLAG] : []),
+    ...(notPlantCode ? [REASON_NOT_PLANT_CODE] : []),
+  ];
 }
 
 function shareLine(
@@ -76,10 +99,8 @@ function shareLine(
   share: ReasonShare & { quantity: Dec; shortfall: Dec },
 ): LossLineDraft {
   const { cause } = share;
-  const kind = share.recovery
-    ? 'gain'
-    : kindOf(input, cause.reasonCodeId ?? '');
-  const shortfallFlag = `${DECLARED_SHORTFALL_FLAG}:${formatDec(share.shortfall)}`;
+  const reason = kindOf(input, cause, cause.reasonCodeId ?? '');
+  const kind = share.recovery ? 'gain' : reason.kind;
   return {
     ledger: 'plan',
     kind,
@@ -94,9 +115,7 @@ function shareLine(
     scheduleClass: cause.scheduleClass,
     oeeComponent:
       kind === 'unaccounted_classified' || kind === 'gain' ? null : kind,
-    flags: share.recovery
-      ? [shortfallFlag, DECLARED_RECOVERY_FLAG]
-      : [shortfallFlag],
+    flags: shareFlags(share, reason.notPlantCode),
     evidence: [
       {
         eventId: cause.eventId,

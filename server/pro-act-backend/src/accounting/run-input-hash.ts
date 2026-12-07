@@ -67,9 +67,12 @@ export function hashOf(
           ]),
         }
       : {}),
-    // declared mode: a reason's default OEE component sets its line kind
+    // declared mode (D02): each (event, reason) pair's component as of the event start sets its line kind
     ...(Object.keys(inputs.reasonComponents).length > 0
       ? { reasonComponents: inputs.reasonComponents }
+      : {}),
+    ...(inputs.notPlantCodes.length > 0
+      ? { notPlantCodes: inputs.notPlantCodes }
       : {}),
     // SME E2: the flow map, buffer levels and upstream stops this unit's starvation is derived from
     ...(inputs.flowMaterial.length > 0 ? { flow: inputs.flowMaterial } : {}),
