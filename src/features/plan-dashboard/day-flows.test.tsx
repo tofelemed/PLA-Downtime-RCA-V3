@@ -77,11 +77,13 @@ describe('day certification panel (SME R2, owner decision 14 Oct)', () => {
   });
 
   it('a historic shift day keeps its shift wording under a daily declared policy; a whole-day period reads per day', async () => {
-    const DAILY_DECLARED = { grain: 'day', lossBasis: 'declared', targetSource: 'declared', accountingUnitId: null, accountingProductId: null, stopsCrossCheck: true, identityTolerance: 0 };
+    const DAILY_DECLARED = { lossBasis: 'declared', targetSource: 'declared', accountingProductId: null, stopsCrossCheck: true, identityTolerance: 0 };
+    // P4 4.2b: the unit is on a production-day PLA cadence
+    const DAY_CADENCE = { unitId: 'u1', date: '2026-10-08', lossBasis: 'declared', grain: 'day', cadenceRowId: 'g1' };
     let day: DayView = READY;
     vi.stubGlobal('fetch', vi.fn(async (url: string) =>
       new URL(url).pathname.endsWith('/loss-accounting')
-        ? json(200, { policyId: 'p', version: 2, unitId: null, effectiveFrom: '2026-10-01T00:00:00.000Z', notes: null, policy: DAILY_DECLARED })
+        ? json(200, { policyId: 'p', version: 2, unitId: null, effectiveFrom: '2026-10-01T00:00:00.000Z', notes: null, policy: DAILY_DECLARED, unit: DAY_CADENCE, anyDeclared: true })
         : json(200, day)));
     actAs('manager_approver', 'manager-1');
     const first = wrap();

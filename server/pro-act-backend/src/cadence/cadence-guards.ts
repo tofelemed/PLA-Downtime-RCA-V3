@@ -10,10 +10,7 @@ import {
   BasisVersion,
   declaredThroughout,
 } from '../domain/cadence/declared-window';
-import {
-  lossBasisForUnit,
-  parseLossAccounting,
-} from '../periods/loss-accounting-policy';
+import { parseLossAccounting } from '../periods/loss-accounting-policy';
 import { dayBlockers, DayRange } from '../periods/day-blockers';
 import { invalid } from '../profiles/profile-errors';
 
@@ -24,10 +21,13 @@ interface VersionRow {
   body: unknown;
 }
 
-/** A stored body the parser refuses accounts nothing declared. */
-function declaredFor(body: unknown, unitId: string): boolean {
+/**
+ * A version that says declared (the cadence row then makes the unit declared, D-P4-2); a stored body the parser
+ * refuses accounts nothing declared.
+ */
+function declaredFor(body: unknown): boolean {
   try {
-    return lossBasisForUnit(parseLossAccounting(body), unitId) === 'declared';
+    return parseLossAccounting(body).lossBasis === 'declared';
   } catch {
     return false;
   }
@@ -78,7 +78,7 @@ export async function assertDayNeedsDeclared(
       scope: row.unit_id ? 'unit' : 'tenant',
       from: new Date(row.effective_from),
       to: row.effective_to ? new Date(row.effective_to) : null,
-      declared: declaredFor(row.body, scope.unitId),
+      declared: declaredFor(row.body),
     }),
   );
   if (declaredThroughout(versions, window)) return;

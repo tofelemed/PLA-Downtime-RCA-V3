@@ -22,10 +22,29 @@ export async function loadCadenceRows(
       ORDER BY "unit_id", "from_date"`,
     [scope.tenantId, [...scope.unitIds]],
   );
-  return rows.map((row) => ({
+  return rows.map(toCadenceRow);
+}
+
+/** The approved cadence rows of every unit of the plant (few rows per unit: one per grain change). */
+export async function loadPlantCadenceRows(
+  manager: EntityManager,
+  tenantId: string,
+): Promise<CadenceRow[]> {
+  const rows = await manager.query<CadenceSqlRow[]>(
+    `SELECT "id", "unit_id", to_char("from_date", 'YYYY-MM-DD') AS "from_date", "grain"
+       FROM "unit_period_grains"
+      WHERE "tenant_id" = $1 AND "state" = 'approved'
+      ORDER BY "unit_id", "from_date"`,
+    [tenantId],
+  );
+  return rows.map(toCadenceRow);
+}
+
+function toCadenceRow(row: CadenceSqlRow): CadenceRow {
+  return {
     id: row.id,
     unitId: row.unit_id,
     fromDate: row.from_date,
     grain: row.grain,
-  }));
+  };
 }

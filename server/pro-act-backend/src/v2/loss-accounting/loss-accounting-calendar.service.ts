@@ -118,8 +118,9 @@ export class LossAccountingCalendarService {
     effectiveFrom: Date,
   ): Promise<DailyCalendarPlan | null> {
     const body = parseLossAccounting(row.body);
-    if (body.grain !== 'day') return null;
-    const scopeUnitId = body.accountingUnitId ?? row.unitId;
+    const stored = row.body as { grain?: unknown };
+    if (stored.grain !== 'day') return null;
+    const scopeUnitId = body.legacyAccountingUnitId ?? row.unitId;
     const site = scopeUnitId
       ? (await this.sites.unitWithSite(row.tenantId, scopeUnitId)).site
       : await this.sites.defaultSite(row.tenantId);

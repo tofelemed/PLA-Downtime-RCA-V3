@@ -2914,7 +2914,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The loss accounting version in force for a unit (its override, else tenant-wide) */
+        /**
+         * The loss accounting version in force for a unit (its override, else tenant-wide), with the unit’s basis and grain on a date
+         * @description `unit` (with `unitId`): the unit’s loss basis, period grain and PLA cadence row on `date` (default: the plant’s operational date now); `anyDeclared`: some unit of the plant is declared on that date. Without a plant time zone or published calendar `unit` is null and `anyDeclared` false (still 200).
+         */
         get: operations["LossAccountingV2Controller_current_v2"];
         put?: never;
         post?: never;
@@ -2936,7 +2939,7 @@ export interface paths {
         put?: never;
         /**
          * Draft a loss accounting version from the version in force; fields left out are kept. It applies only once approved (from approval time, or from a past effectiveFrom while commissioning).
-         * @description Requires `Idempotency-Key`. 403 TENANT_SCOPE_REQUIRED for a tenant-wide version without a tenant-wide grant; 422 INVALID_REFERENCE (unit, accountingUnitId, accountingProductId), INVALID_POLICY (the policy parser refuses the merged body); 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED, 409 BACKDATE_REWRITES_HISTORY / BACKDATE_OVERLAPS_CALCULATION (commissioning backdate).
+         * @description Requires `Idempotency-Key`. 403 TENANT_SCOPE_REQUIRED for a tenant-wide version without a tenant-wide grant; 422 VALIDATION_FAILED for `grain` or `accountingUnitId` (P4: the PLA cadence owns both); 422 INVALID_REFERENCE (unit, accountingProductId), INVALID_POLICY (the policy parser refuses the merged body); 422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED, 409 BACKDATE_REWRITES_HISTORY / BACKDATE_OVERLAPS_CALCULATION (commissioning backdate).
          */
         post: operations["LossAccountingV2Controller_write_v2"];
         delete?: never;
@@ -2972,8 +2975,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Approve a draft version (another approver than the author): in force from now, the previous version of the scope ends; calculated periods keep theirs until recalculated. A day-grain version publishes the daily calendar and replaces the open periods it covers; the response carries `calendar` (versionId, effectiveFrom, retired, kept; null for shift grain).
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE unless a production_accountant or manager_approver; 403 SEPARATION_OF_DUTIES for the author; 403 TENANT_SCOPE_REQUIRED (tenant-wide version); 409 INVALID_TRANSITION when not proposed; 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods); 422 EFFECTIVE_DATE_TOO_EARLY (day grain: a period with an approved revision starts on or after the effective date); 422 GRAIN_CHANGE_UNSUPPORTED when the plant is already on daily accounting (its daily calendar in force or pending) and the version changes the grain or accounting unit. Day grain: the daily calendar takes the plant clock’s day start (the calendar version in force owns it; 422 NO_PUBLISHED_CALENDAR without a published site calendar) and starts at the first production day on or after the effective date that is not before the end of the last period with calculation history (calendar.effectiveFrom, plant local); old-calendar shifts from there are removed and the shift crossing it ends there; 409 SWITCH_CROSSES_CALCULATION when a period after that start gained calculation history meanwhile.
+         * Approve a draft version (another approver than the author): in force from now, the previous version of the scope ends; calculated periods keep theirs until recalculated.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE unless a production_accountant or manager_approver; 403 SEPARATION_OF_DUTIES for the author; 403 TENANT_SCOPE_REQUIRED (tenant-wide version); 409 INVALID_TRANSITION when not proposed; 409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, 409 BACKDATE_OVERLAPS_CALCULATION (details.periods); 422 DAY_CADENCE_IN_FORCE (details.unitIds) when a computed version would apply to a unit with production-day periods from its effective date (its PLA cadence goes back to shifts first).
          */
         post: operations["LossAccountingV2Controller_approve_v2"];
         delete?: never;
@@ -10133,11 +10136,6 @@ export interface components {
              */
             unitId?: string;
             /**
-             * @description Accounting period: one per shift, or one per operational day. A daily period starts with the production day of the calendar version in force (no day start here; `dayStart` is refused, Task 1.5)
-             * @enum {string}
-             */
-            grain?: "shift" | "day";
-            /**
              * @description Loss lines computed from the plan, or declared by OT
              * @enum {string}
              */
@@ -10147,11 +10145,6 @@ export interface components {
              * @enum {string}
              */
             targetSource?: "plan" | "declared";
-            /**
-             * Format: uuid
-             * @description The unit the accounting is kept on; null = the version unit
-             */
-            accountingUnitId?: Record<string, never> | null;
             /**
              * Format: uuid
              * @description Declared mode: the product the declared figures are booked to when the unit runs several products and no plan covers the day; null = none
@@ -16603,6 +16596,8 @@ export interface operations {
             query?: {
                 /** @description Unit whose version in force is read; absent = tenant-wide */
                 unitId?: string;
+                /** @description Operational date of the unit's basis and grain (`unit`, `anyDeclared`); absent = the plant's operational date now */
+                date?: string;
             };
             header?: never;
             path?: never;

@@ -4,6 +4,7 @@ import {
   ReconciliationBody,
   ReconciliationWorld,
 } from './support/reconciliation-world';
+import { insertCadenceRows } from './support/cadence-world';
 
 /** Declared day policy of unit A2: the OT figures, accounted per day (Task 13 mixed window). */
 const DECLARED_DAY = {
@@ -124,6 +125,10 @@ describe('loss accounting statement (Task 13)', () => {
        VALUES ($1, 1, 'loss_accounting', $2::uuid, $2, 1, $3::jsonb, '2026-01-01T00:00:00Z', now())`,
       [env.world.tenantA, unit, JSON.stringify(DECLARED_DAY)],
     );
+    // P4 4.2b (A14): declared needs the unit's PLA cadence row; its periods are daily
+    await insertCadenceRows(env, unit, [
+      { fromDate: '2027-02-01', grain: 'day' },
+    ]);
     await env.materialize([unit], A, NEXT_DAY);
     dayPeriod = await env.periodId(unit, A);
   };

@@ -11,7 +11,7 @@ import { CommissioningBackdateFields } from '@/features/policy-backdate/commissi
 import { FormPart } from '@/features/ux-kit/form-part';
 import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { DeclaredFields } from './loss-accounting-declared-fields';
-import { BASIS_OPTIONS, GRAIN_OPTIONS, initialLossAccountingForm, lossAccountingBody, lossAccountingErrors, withLossBasis, type LossAccountingFormErrors } from './loss-accounting-model';
+import { BASIS_OPTIONS, initialLossAccountingForm, lossAccountingBody, lossAccountingErrors, withLossBasis, type LossAccountingFormErrors } from './loss-accounting-model';
 
 /** The draft, its field problems and the commissioning backdate, with the save (validated first). */
 function useLossDraft(base: LossAccountingPolicyView, onDone: () => void) {
@@ -45,12 +45,7 @@ export function LossAccountingForm({ base, onDone }: { base: LossAccountingPolic
   useUnsavedChangesGuard(form.dirty);
   return (
     <div className="space-y-4" data-testid="loss-accounting-form">
-      <FormPart title="Accounting period">
-        <Field id="loss-grain" label="Grain">
-          <NativeSelect id="loss-grain" testId="loss-grain" size="form" value={values.grain} onChange={(v) => set('grain', v === 'day' ? 'day' : 'shift')} options={GRAIN_OPTIONS} />
-        </Field>
-      </FormPart>
-      <FormPart title="Loss basis">
+      <FormPart title="Loss basis" hint="Declared applies to units with a PLA cadence, which also sets their shift or day periods.">
         <Field id="loss-basis" label="Loss basis">
           <NativeSelect id="loss-basis" testId="loss-basis" size="form" value={values.lossBasis} onChange={(v) => form.setValues(withLossBasis(values, v === 'declared' ? 'declared' : 'computed'))} options={BASIS_OPTIONS} />
         </Field>

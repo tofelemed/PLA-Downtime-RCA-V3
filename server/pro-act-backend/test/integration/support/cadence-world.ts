@@ -102,3 +102,20 @@ export async function approvePeriodOn(
     [unitId, date],
   );
 }
+
+/**
+ * P4 4.2b (A14): an approved shift cadence row of a unit from `fromDate` (default: before the worlds' March 2027
+ * periods), so a declared version accounts it declared; idempotent. Test data only.
+ */
+export async function ensureShiftCadence(
+  world: ActualsWorld,
+  unitId: string,
+  fromDate = '2027-02-01',
+): Promise<void> {
+  await world.rows(
+    `INSERT INTO unit_period_grains (tenant_id, row_version, unit_id, from_date, grain, reason, request_id, state, approved_at)
+     VALUES ($1, 1, $2, $3, 'shift', 'test cadence', $4, 'approved', now())
+     ON CONFLICT DO NOTHING`,
+    [world.world.tenantA, unitId, fromDate, randomUUID()],
+  );
+}

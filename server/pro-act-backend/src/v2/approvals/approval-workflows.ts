@@ -140,7 +140,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     // UI review 41.10: the title names the version, never only the group's own name
     title: "concat('Loss accounting · version ', r.version)",
     summary:
-      "concat(r.body->>'grain', ' accounting · ', r.body->>'lossBasis', ' · target: ', r.body->>'targetSource')",
+      "concat(initcap(r.body->>'lossBasis'), ' accounting · target: ', r.body->>'targetSource')",
     state: "'proposed'",
     // page 62 Ask 62.2 (owner D24): the record is the Loss accounting card of Plant settings
     href: "'/admin?tab=settings#loss-accounting'",

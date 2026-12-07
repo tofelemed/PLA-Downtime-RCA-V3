@@ -1,28 +1,21 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager, IsNull } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { enqueueOutbox } from '../common/outbox/outbox-writer';
 import {
   PeriodAccounting,
   PeriodAccountingInput,
 } from '../domain/accounting/accounting.types';
 import { computePeriodAccounting } from '../domain/accounting/period-accounting';
-import {
-  AccountingPoliciesService,
-  EnginePolicies,
-} from '../periods/accounting-policies.service';
+import { AccountingPoliciesService } from '../periods/accounting-policies.service';
 import { ActualsRunnerService } from '../periods/actuals-runner.service';
-import { PeriodProductSlice } from '../periods/entities/period-product-slice.entity';
 import { ProductionPeriod } from '../periods/entities/production-period.entity';
 import { computePeriodKpis } from '../domain/kpi/period-kpis';
 import {
   PeriodRecomputePort,
   RecomputeTrigger,
 } from '../periods/period-recompute.port';
-import {
-  AccountingInputs,
-  AccountingInputsLoader,
-} from './accounting-inputs.loader';
+import { AccountingInputsLoader } from './accounting-inputs.loader';
 import {
   failRun,
   switchPointer,
@@ -31,17 +24,12 @@ import {
 import { draftRevisionOf } from './accounting-revisions';
 import { AccountingRevision } from './entities/accounting-revision.entity';
 import { CalculationRun } from './entities/calculation-run.entity';
-import { declaredPolicyOf } from './declared-policy';
-import { hashOf, RUN_ENGINE_VERSION } from './run-input-hash';
+import { engineInput, Prepared, prepareRun } from './run-preparation';
+import { RUN_ENGINE_VERSION } from './run-input-hash';
 import { writeKpiResults } from './kpi-persistence';
 import { AccountingRevisionHooks } from './revision-hooks';
 import {
-  LoadedValuation,
-  loadValuationContext,
-} from '../valuation/valuation-context.loader';
-import {
   storedValuations,
-  SliceOwner,
   valueRunLines,
   writeRunValuations,
 } from '../valuation/run-valuation';
@@ -105,7 +93,11 @@ export class AccountingRunService implements OnModuleInit {
       [periodId],
     );
     const actuals = await this.actuals.runIn(manager, periodId, trigger);
-    const prepared = await this.prepare(manager, periodId, actuals.runId);
+    const prepared = await prepareRun(
+      manager,
+      { policies: this.policies, loader: this.loader },
+      { periodId, actualsRunId: actuals.runId },
+    );
     const outcome = (
       calculationRunId: string | null,
       calculation: CalculationStatus,
@@ -123,10 +115,7 @@ export class AccountingRunService implements OnModuleInit {
       await this.hooks.onInputsChanged(manager, revision, {
         inputHash: prepared.inputHash,
         trigger,
-        preview: () =>
-          computePeriodAccounting(
-            engineInput(prepared.period, prepared.inputs, prepared.engine),
-          ),
+        preview: () => computePeriodAccounting(engineInput(prepared)),
       });
       return outcome(revision.currentRunId, 'revision_locked');
     }
@@ -141,61 +130,14 @@ export class AccountingRunService implements OnModuleInit {
     return outcome(run.id, run.status === 'failed' ? 'failed' : 'validated');
   }
 
-  /** Period, slices, engine policies and the frozen inputs with their hash. */
-  private async prepare(
-    manager: EntityManager,
-    periodId: string,
-    actualsRunId: string | null,
-  ): Promise<Prepared> {
-    const period = await manager.findOneByOrFail(ProductionPeriod, {
-      id: periodId,
-    });
-    const slices = await manager.find(PeriodProductSlice, {
-      where: { periodId, supersededAt: IsNull() },
-      order: { windowFrom: 'ASC', productId: 'ASC' },
-    });
-    const engine = await this.policies.resolveEngine(
-      manager,
-      { tenantId: period.tenantId, unitId: period.unitId },
-      period.utcStart,
-    );
-    const inputs = await this.loader.load(
-      manager,
-      period,
-      slices,
-      actualsRunId,
-    );
-    const profiles = new Map(
-      slices.map((s) => [
-        s.id,
-        { profileId: s.profileId, productId: s.productId },
-      ]),
-    );
-    const valuation = await loadValuationContext(manager, period, {
-      profileIds: slices.flatMap((s) => (s.profileId ? [s.profileId] : [])),
-      productIds: slices.map((s) => s.productId),
-      impactCodeIds: inputs.events.flatMap((e) =>
-        e.impactCodeId ? [e.impactCodeId] : [],
-      ),
-    });
-    return {
-      period,
-      engine,
-      inputs,
-      profiles,
-      valuation,
-      inputHash: hashOf(period, inputs, { engine, valuation }),
-    };
-  }
-
   /** A new run: computed, validated, then either failed (pointer kept) or switched in. */
   private async calculate(
     manager: EntityManager,
     draft: RunDraft,
   ): Promise<CalculationRun> {
-    const { period, revision, inputs, engine } = draft;
+    const { period, revision } = draft;
     const run = await manager.save(newRun(manager, draft));
-    const input = engineInput(period, inputs, engine);
+    const input = engineInput(draft);
     const accounting = computePeriodAccounting(input);
     if (accounting.issues.length > 0) {
       await failRun(manager, run, accounting.issues);
@@ -308,17 +250,8 @@ function newRun(manager: EntityManager, draft: RunDraft): CalculationRun {
     createdBy: trigger.requestedBy,
     supersedesRunId: revision.currentRunId,
     valuationContext: draft.valuation.context,
+    lossBasis: draft.lossBasis,
   });
-}
-
-interface Prepared {
-  period: ProductionPeriod;
-  engine: EnginePolicies;
-  inputs: AccountingInputs;
-  /** slice id → profile id (valuation of quantity bases) */
-  profiles: Map<string, SliceOwner>;
-  valuation: LoadedValuation;
-  inputHash: string;
 }
 
 interface RunDraft extends Prepared {
@@ -340,39 +273,6 @@ async function unchangedRun(
     order: { createdAt: 'DESC', id: 'DESC' },
   });
   return latest && latest.inputHash === inputHash ? latest.id : null;
-}
-
-function engineInput(
-  period: ProductionPeriod,
-  inputs: AccountingInputs,
-  engine: EnginePolicies,
-): PeriodAccountingInput {
-  return {
-    window: { start: period.utcStart, end: period.utcEnd },
-    periodExcluded: period.isExcluded,
-    periodExclusionKind: period.exclusionKind,
-    schedule: inputs.schedule,
-    events: inputs.events,
-    slices: inputs.slices,
-    asOf: inputs.asOf,
-    transitionStandards: inputs.transitionStandards,
-    streamRuns: inputs.streamRuns,
-    flow: inputs.flow,
-    occurrences: inputs.kpi.occurrences,
-    reasonComponents: inputs.reasonComponents,
-    policy: {
-      ...declaredPolicyOf(engine.lossAccounting, period.unitId),
-      microStopSeconds: engine.oee.microStopSeconds,
-      microStopSecondsByAssetClass: engine.oee.microStopSecondsByAssetClass,
-      tripReasonCodes: engine.oee.tripReasonCodes,
-      derateComponent: engine.oee.derateComponent,
-      overlapAllocation: engine.oee.overlapAllocation,
-      transitionAllowanceInPlan: engine.oee.transitionAllowanceInPlan,
-      plannedStopsInsideScheduleReduceAvailability:
-        engine.oee.plannedStopsInsideScheduleReduceAvailability,
-      epsilon: String(engine.tolerance.epsilon),
-    },
-  };
 }
 
 /** Outbox `PeriodLossesCalculated`, committed with the pointer switch. */

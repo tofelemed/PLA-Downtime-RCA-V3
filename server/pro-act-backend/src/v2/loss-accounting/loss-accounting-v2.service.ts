@@ -12,6 +12,7 @@ import { AccountingPolicy } from '../../periods/entities/accounting-policy.entit
 import {
   LOSS_ACCOUNTING_DEFAULT,
   LossAccountingPolicy,
+  newPolicyBody,
   parseLossAccounting,
 } from '../../periods/loss-accounting-policy';
 import { assertBodyUnitsInScope } from '../../periods/period-scope';
@@ -22,7 +23,15 @@ import { policyNotApproved } from '../../policies/policy-errors';
 import { invalid, invalidReference } from '../../profiles/profile-errors';
 import { assertTenantWideWriter } from '../../profiles/profile-scope';
 import { LOSS_ACCOUNTING_WRITERS } from './loss-accounting-roles';
-import { LossAccountingVersionDto } from './loss-accounting-v2.dto';
+import { unitBasisOf } from './loss-accounting-unit-basis';
+import {
+  LossAccountingQueryDto,
+  LossAccountingVersionDto,
+} from './loss-accounting-v2.dto';
+import {
+  LossAccountingV2View,
+  toLossAccountingView,
+} from './loss-accounting-v2.view';
 
 export const LOSS_ACCOUNTING_KIND = 'loss_accounting';
 
@@ -56,6 +65,20 @@ export class LossAccountingV2Service {
     const found = await this.inForceOrNone(context, unitId, manager);
     if (found) return found;
     throw policyNotApproved(LOSS_ACCOUNTING_KIND, unitId ?? null);
+  }
+
+  /** GET /v2/loss-accounting: the version in force (422 POLICY_NOT_APPROVED first, B24) and the unit's basis. */
+  async currentView(
+    context: RequestContext,
+    query: LossAccountingQueryDto,
+  ): Promise<LossAccountingV2View> {
+    const found = await this.current(context, query.unitId);
+    const basis = await unitBasisOf(this.manager, {
+      tenantId: requireTenantId(context),
+      unitId: query.unitId,
+      date: query.date,
+    });
+    return toLossAccountingView(found, basis);
   }
 
   /** The approved `loss_accounting` version in force for the scope, or null when none (never seeds, C04). */
@@ -96,8 +119,8 @@ export class LossAccountingV2Service {
           LOSS_ACCOUNTING_WRITERS,
         );
       }
-      await this.assertReferences(manager, context, change);
-      const start = base?.body ?? LOSS_ACCOUNTING_DEFAULT;
+      await this.assertReferences(context, change);
+      const start = newPolicyBody(base?.body ?? LOSS_ACCOUNTING_DEFAULT);
       const body = checked({ ...start, ...policyFields(change) });
       const scopeKey = change.unitId ?? 'tenant';
       const version = await lockedNextVersion(manager, tenantId, scopeKey);
@@ -119,7 +142,7 @@ export class LossAccountingV2Service {
           unitId: change.unitId ?? null,
           scopeKey,
           version,
-          body: { ...body },
+          body: newPolicyBody(body),
           effectiveFrom: new Date(),
           effectiveTo: null,
           approvedBy: null,
@@ -149,24 +172,16 @@ export class LossAccountingV2Service {
     if (rows.length === 0) throw invalidReference('unitId', 'unit');
   }
 
-  /** The accounting unit (tenant's, in scope, writable) and accounting product (tenant's) a draft names. */
+  /** The accounting product a draft names is the tenant's. */
   private async assertReferences(
-    manager: EntityManager,
     context: RequestContext,
     change: LossAccountingVersionDto,
   ): Promise<void> {
-    const tenantId = requireTenantId(context);
-    if (change.accountingUnitId) {
-      await this.assertUnit(context, tenantId, change.accountingUnitId);
-      await requireUnitRole(
-        manager,
-        context,
-        change.accountingUnitId,
-        LOSS_ACCOUNTING_WRITERS,
-      );
-    }
     if (change.accountingProductId) {
-      await this.assertProduct(tenantId, change.accountingProductId);
+      await this.assertProduct(
+        requireTenantId(context),
+        change.accountingProductId,
+      );
     }
   }
 
@@ -190,10 +205,8 @@ function policyFields(
   change: LossAccountingVersionDto,
 ): Record<string, unknown> {
   const fields: Record<string, unknown> = {
-    grain: change.grain,
     lossBasis: change.lossBasis,
     targetSource: change.targetSource,
-    accountingUnitId: change.accountingUnitId,
     accountingProductId: change.accountingProductId,
     stopsCrossCheck: change.stopsCrossCheck,
     identityTolerance: change.identityTolerance,
