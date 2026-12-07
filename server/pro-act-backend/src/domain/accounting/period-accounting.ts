@@ -29,7 +29,8 @@ import { segmentSlice } from './segmentation';
 // 2.10.0: P4 I10 — a declared event is matched to the period by production date and shift, never by window
 //        (flags declared_grain_mismatch, declared_date_window_mismatch); computed mode = 2.9.0
 // 2.10.1: P4 4.7 — flag declared_actual_estimated when the OT actual comes from a faulty weigher or a substituted value
-export const ACCOUNTING_ENGINE_VERSION = '2.10.1';
+// 2.10.2: P4 4.9 (P06) — a declared day slice's plan target sums only the day's plan leaves of its product
+export const ACCOUNTING_ENGINE_VERSION = '2.10.2';
 
 function computeSlices(
   input: PeriodAccountingInput,

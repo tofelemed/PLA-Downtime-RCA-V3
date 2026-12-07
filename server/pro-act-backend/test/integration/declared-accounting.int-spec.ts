@@ -192,19 +192,31 @@ describe('declared mode: the policy accounting product (two profiles, no plan)',
 });
 
 /**
- * Declared day with `targetSource = plan` (spec §4.4): the unit was planned per shift (three 8 h plan periods)
- * and then accounts per day; the day's declared slice carries the sum of the three shift targets, not the
- * target of the one plan period it names. Test data only.
+ * 1 Mar 2027, the start of shift C (18:30Z): product P1 before, P2 after (a sequential campaign). Plan leaves stay
+ * whole shift instances (a campaign inside a shift does not cut its leaf), so the switch sits on a shift boundary.
  */
-describe('declared day target from the shift plan periods it spans', () => {
+const CAMPAIGN_SWITCH = '2027-03-01T18:30:00Z';
+
+/**
+ * Declared day with `targetSource = plan` (spec §4.4, P4 4.9 P06): unit A1 is planned per shift (three 8 h leaves at
+ * 90 t/h, P1 in A and B, P2 in C) and accounts per day (PLA cadence day). The
+ * day's declared slice carries the targets of that day's leaves of its own product only. Test data only.
+ */
+describe('declared day target from the day plan leaves of its product (P06)', () => {
   const env = new AccountingWorld();
   let periodId = '';
 
   beforeAll(async () => {
     await env.start();
-    const unit = env.world.unitA2;
-    await env.approvedPlan(unit);
-    await env.dailyCalendar(unit);
+    const unit = env.world.unitA1;
+    await env.approvedPlan(unit, {
+      basis: 'time',
+      headerTarget: null,
+      slices: [
+        { productId: env.products.p1, campaignTo: CAMPAIGN_SWITCH },
+        { productId: env.products.p2, campaignFrom: CAMPAIGN_SWITCH },
+      ],
+    });
     await env.rows(
       `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body,
               effective_from, approved_at)
@@ -239,17 +251,21 @@ describe('declared day target from the shift plan periods it spans', () => {
   });
   afterAll(() => env.stop());
 
-  it('the day target is the sum of the overlapping shift plan targets', async () => {
-    const plans = await env.rows<{ n: string; total: string }>(
-      `SELECT count(*)::text AS n, sum(target)::text AS total FROM plan_periods
-        WHERE unit_id = $1 AND utc_start < $3 AND utc_end > $2`,
-      [env.world.unitA2, A, NEXT_DAY],
+  it('the day target is the sum of the day’s leaves of the slice product only (P06)', async () => {
+    const leaves = await env.rows<{ product: string; total: string }>(
+      `SELECT ps.product_id::text AS product, sum(pp.target)::text AS total
+         FROM plan_periods pp JOIN plan_product_slices ps ON ps.id = pp.slice_id
+        WHERE pp.unit_id = $1 AND pp.utc_start < $3 AND pp.utc_end > $2
+        GROUP BY ps.product_id ORDER BY sum(pp.target) DESC`,
+      [env.world.unitA1, A, NEXT_DAY],
     );
-    expect(Number(plans[0].n)).toBe(3);
+    expect(leaves.map((l) => [l.product, Number(l.total)])).toEqual([
+      [env.products.p1, 1440],
+      [env.products.p2, 720],
+    ]);
     const body = await env.accounting(periodId);
     expect(body.data.run).toMatchObject({ status: 'validated' });
-    expect(Number(env.totals(body, 'plan').target)).toBe(
-      Number(plans[0].total),
-    );
+    // P1 only — before P06 the sum of every leaf of the version, 2160
+    expect(Number(env.totals(body, 'plan').target)).toBe(1440);
   });
 });
