@@ -76,6 +76,7 @@ import { CalendarModule } from '../calendar/calendar.module';
 import { CalendarPreviewService } from '../calendar/calendar-preview.service';
 import { CalendarPublishService } from '../calendar/calendar-publish.service';
 import { CalendarVersionsService } from '../calendar/calendar-versions.service';
+import { CrewRotationCommands } from '../calendar/crew-rotation-commands';
 import { CrewsService } from '../calendar/crews.service';
 import { PlantClockService } from '../calendar/plant-clock.service';
 import { CalendarVersion } from '../calendar/entities/calendar-version.entity';
@@ -278,6 +279,7 @@ class SignalsModuleStub {}
     { provide: CalendarPublishService, useValue: {} },
     { provide: CalendarPreviewService, useValue: {} },
     { provide: CrewsService, useValue: {} },
+    { provide: CrewRotationCommands, useValue: {} },
     { provide: PlantClockService, useValue: {} },
   ],
   exports: [
@@ -286,6 +288,7 @@ class SignalsModuleStub {}
     CalendarPublishService,
     CalendarPreviewService,
     CrewsService,
+    CrewRotationCommands,
     PlantClockService,
   ],
 })

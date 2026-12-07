@@ -168,10 +168,13 @@ export interface CrewRotationView {
   pattern: RotationPattern;
   effectiveFrom: string;
   effectiveTo: string | null;
+  /** first date on or before the plant's operational date today (server-computed): only the end date may change */
+  started: boolean;
   rowVersion: number;
   createdAt: string;
 }
 
+/** A new or changed rotation and the future instances re-assigned because of it. */
 export interface CrewRotationCreatedView {
   rotation: CrewRotationView;
   materialization: UnitMaterialization[];

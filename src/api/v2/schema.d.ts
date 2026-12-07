@@ -1807,13 +1807,37 @@ export interface paths {
         put?: never;
         /**
          * Add a rotation to a crew and re-assign crews on future instances
-         * @description Requires `Idempotency-Key`. crewId must be of the tenant (422 INVALID_REFERENCE). On operational date d the crew works cycle[(d − anchorDate) mod length] (null = off); bounds and scheduled time never change.
+         * @description Requires `Idempotency-Key`. crewId must be of the tenant (422 INVALID_REFERENCE). On operational date d the crew works cycle[(d − anchorDate) mod length] (null = off); bounds and scheduled time never change. A second rotation of the crew on the same dates, or another crew of the site on the same shift on the same date, is 409 CREW_ROTATION_OVERLAP (`details.clashes`: the first 5 dates and shifts with the crew).
          */
         post: operations["CrewsV2Controller_createRotation_v2"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v2/crew-rotations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a crew rotation that has not started
+         * @description Only before the rotation starts (409 ROTATION_STARTED: end it instead). Future instances are re-assigned.
+         */
+        delete: operations["CrewsV2Controller_deleteRotation_v2"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a crew rotation and re-assign crews on future instances
+         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). effectiveTo (a date, or null = no end) may change at any time to the next operational date or later (422 INVALID_EFFECTIVE_DATES); pattern and effectiveFrom only before the rotation starts (`started`; 409 ROTATION_STARTED). A second rotation of the crew on the same dates, or another crew of the site on the same shift on the same date, is 409 CREW_ROTATION_OVERLAP (`details.clashes`: the first 5 dates and shifts with the crew).
+         */
+        patch: operations["CrewsV2Controller_changeRotation_v2"];
         trace?: never;
     };
     "/api/v2/profiles": {
@@ -9390,6 +9414,19 @@ export interface components {
              */
             effectiveTo?: Record<string, never> | null;
         };
+        CrewRotationChangeDto: {
+            /**
+             * Format: date
+             * @description Exclusive end date; null = no end
+             */
+            effectiveTo?: Record<string, never> | null;
+            pattern?: components["schemas"]["RotationPatternDto"];
+            /**
+             * Format: date
+             * @example 2026-11-10
+             */
+            effectiveFrom?: string;
+        };
         ProfileCreateDto: {
             /**
              * Format: date-time
@@ -14832,6 +14869,50 @@ export interface operations {
         };
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewsV2Controller_deleteRotation_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewsV2Controller_changeRotation_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewRotationChangeDto"];
+            };
+        };
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

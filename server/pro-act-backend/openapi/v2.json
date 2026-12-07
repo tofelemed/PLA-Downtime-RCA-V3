@@ -6505,7 +6505,7 @@
         ]
       },
       "post": {
-        "description": "Requires `Idempotency-Key`. crewId must be of the tenant (422 INVALID_REFERENCE). On operational date d the crew works cycle[(d − anchorDate) mod length] (null = off); bounds and scheduled time never change.",
+        "description": "Requires `Idempotency-Key`. crewId must be of the tenant (422 INVALID_REFERENCE). On operational date d the crew works cycle[(d − anchorDate) mod length] (null = off); bounds and scheduled time never change. A second rotation of the crew on the same dates, or another crew of the site on the same shift on the same date, is 409 CREW_ROTATION_OVERLAP (`details.clashes`: the first 5 dates and shifts with the crew).",
         "operationId": "CrewsV2Controller_createRotation_v2",
         "parameters": [
           {
@@ -6538,6 +6538,82 @@
           }
         ],
         "summary": "Add a rotation to a crew and re-assign crews on future instances",
+        "tags": [
+          "v2 · Calendars"
+        ]
+      }
+    },
+    "/api/v2/crew-rotations/{id}": {
+      "patch": {
+        "description": "Requires `If-Match: \"<rowVersion>\"` (428 without, 412 when stale). effectiveTo (a date, or null = no end) may change at any time to the next operational date or later (422 INVALID_EFFECTIVE_DATES); pattern and effectiveFrom only before the rotation starts (`started`; 409 ROTATION_STARTED). A second rotation of the crew on the same dates, or another crew of the site on the same shift on the same date, is 409 CREW_ROTATION_OVERLAP (`details.clashes`: the first 5 dates and shifts with the crew).",
+        "operationId": "CrewsV2Controller_changeRotation_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewRotationChangeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a crew rotation and re-assign crews on future instances",
+        "tags": [
+          "v2 · Calendars"
+        ]
+      },
+      "delete": {
+        "description": "Only before the rotation starts (409 ROTATION_STARTED: end it instead). Future instances are re-assigned.",
+        "operationId": "CrewsV2Controller_deleteRotation_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a crew rotation that has not started",
         "tags": [
           "v2 · Calendars"
         ]
@@ -30151,6 +30227,25 @@
           "pattern",
           "effectiveFrom"
         ]
+      },
+      "CrewRotationChangeDto": {
+        "type": "object",
+        "properties": {
+          "effectiveTo": {
+            "type": "object",
+            "format": "date",
+            "nullable": true,
+            "description": "Exclusive end date; null = no end"
+          },
+          "pattern": {
+            "$ref": "#/components/schemas/RotationPatternDto"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-10"
+          }
+        }
       },
       "ProfileCreateDto": {
         "type": "object",

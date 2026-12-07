@@ -87,6 +87,33 @@ export class CrewRotationCreateDto {
   effectiveTo?: string | null;
 }
 
+/**
+ * Body of PATCH /crew-rotations/:id (D-P7-2). `effectiveTo` (a date or null = no end) may change at any time to
+ * the next operational date or later; `pattern` and `effectiveFrom` only before the rotation starts.
+ */
+export class CrewRotationChangeDto {
+  @ApiPropertyOptional({
+    format: 'date',
+    nullable: true,
+    description: 'Exclusive end date; null = no end',
+  })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsOperationalDate()
+  effectiveTo?: string | null;
+
+  @ApiPropertyOptional({ type: RotationPatternDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RotationPatternDto)
+  pattern?: RotationPatternDto;
+
+  @ApiPropertyOptional({ format: 'date', example: '2026-11-10' })
+  @IsOptional()
+  @IsOperationalDate()
+  effectiveFrom?: string;
+}
+
 export class CrewRotationListQueryDto extends ListQueryDto {
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
