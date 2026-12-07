@@ -38,8 +38,9 @@ export interface FeedMonitorRun {
 }
 
 /**
- * The gateway feed monitor (I15): per active gateway connection it reads the gateways, the shifts of its PLA units
- * that ended within FEED_MONITOR_LOOKBACK_HOURS and its PLA events, raises each feed condition once
+ * The gateway feed monitor (I15): per active gateway connection it reads the gateways, the slots of its PLA units
+ * (shift or day periods, as the PLA cadence says) that ended within FEED_MONITOR_LOOKBACK_HOURS and its PLA
+ * events, raises each feed condition once
  * (`gateway_feed_alerts`, keyed), tells the role holders of the unit in-app (one notification per alert and user)
  * and clears the open alerts whose condition is gone or that aged out of the look-back (their notifications are
  * resolved; a recurring condition re-opens its alert). A connection that fails is logged and retried next run.

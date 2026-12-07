@@ -1,8 +1,13 @@
 import {
+  DAY_4NOV,
+  NIGHT_SHIFT_3NOV,
+} from '../../../../../../test/fixtures/cadence/hdpe-cadence';
+import {
   FeedCondition,
   feedConditions,
   FeedMonitorInput,
   FeedPlaEvent,
+  FeedSlot,
 } from './feed-conditions';
 
 type Gateway = FeedMonitorInput['gateways'][number];
@@ -17,32 +22,40 @@ function input(change: Partial<FeedMonitorInput> = {}): FeedMonitorInput {
       confirmDueMinutes: 120,
     },
     gateways: [],
-    shifts: [
-      {
-        unitCode: 'Extruder1',
-        localDate: '2026-11-03',
-        shiftName: 'Day',
-        utcStart: new Date('2026-11-03T02:30:00Z'),
-        utcEnd: new Date('2026-11-03T14:30:00Z'),
-      },
-      {
-        unitCode: 'Extruder1',
-        localDate: '2026-11-03',
-        shiftName: 'Night',
-        utcStart: new Date('2026-11-03T14:30:00Z'),
-        utcEnd: new Date('2026-11-04T02:30:00Z'),
-      },
+    slots: [
+      slot('2026-11-03', 'Day', {
+        start: '2026-11-03T02:30:00Z',
+        end: '2026-11-03T14:30:00Z',
+      }),
+      slot('2026-11-03', 'Night', NIGHT_SHIFT_3NOV),
     ],
     plaEvents: [],
     ...change,
   };
 }
 
+function slot(
+  localDate: string,
+  shiftName: string | null,
+  window: { start: string; end: string },
+): FeedSlot {
+  return {
+    unitCode: 'Extruder1',
+    localDate,
+    shiftName,
+    utcStart: new Date(window.start),
+    utcEnd: new Date(window.end),
+  };
+}
+
+/** A PLA of Extruder1, dated 3 Nov with no shift (a day message) unless the change says otherwise. */
 function pla(change: {
   start: string;
   end: string;
   sourceStatus: string;
   retracted?: boolean;
+  productionDate?: string;
+  shiftName?: string | null;
 }): FeedPlaEvent {
   return {
     id: 'e1',
@@ -51,6 +64,8 @@ function pla(change: {
     end: new Date(change.end),
     sourceStatus: change.sourceStatus,
     retracted: change.retracted ?? false,
+    productionDate: change.productionDate ?? '2026-11-03',
+    shiftName: change.shiftName ?? null,
   };
 }
 
@@ -118,7 +133,11 @@ describe('feedConditions (P3 3.7, I15)', () => {
       end: '2026-11-03T14:30:00Z',
     };
     const at = new Date('2026-11-03T17:00:00Z');
-    const confirmed = pla({ ...shift, sourceStatus: 'CONFIRMED' });
+    const confirmed = pla({
+      ...shift,
+      sourceStatus: 'CONFIRMED',
+      shiftName: 'Day',
+    });
     expect(
       feedConditions(input({ plaEvents: [confirmed] }), at).filter(dayShift),
     ).toEqual([]);
@@ -126,10 +145,71 @@ describe('feedConditions (P3 3.7, I15)', () => {
       ...shift,
       sourceStatus: 'DETECTED',
       retracted: true,
+      shiftName: 'Day',
     });
     expect(
       feedConditions(input({ plaEvents: [retracted] }), at).map((c) => c.kind),
     ).toEqual(['pla_missing']);
+  });
+
+  it('a day slot of 4 Nov alerts at 03:00Z on 5 Nov, once, keyed __day, with no shift name (4.6b)', () => {
+    const days = input({ slots: [slot('2026-11-04', null, DAY_4NOV)] });
+    expect(feedConditions(days, new Date('2026-11-05T02:59:59Z'))).toEqual([]);
+    const conditions = feedConditions(days, new Date('2026-11-05T03:00:00Z'));
+    expect(conditions).toHaveLength(1);
+    expect(conditions[0]).toMatchObject({
+      kind: 'pla_missing',
+      dedupeKey: 'feed:pla_missing:c1:Extruder1:2026-11-04:__day',
+      productionDate: '2026-11-04',
+      shiftName: null,
+      dueAt: new Date('2026-11-05T03:00:00Z'),
+    });
+  });
+
+  it('a Night PLA dated 3 Nov covers the Night slot of 3 Nov, not of 4 Nov (4.6b, I10)', () => {
+    const plaNight = pla({
+      ...NIGHT_SHIFT_3NOV,
+      sourceStatus: 'CONFIRMED',
+      shiftName: 'Night',
+    });
+    const conditions = feedConditions(
+      input({
+        slots: [
+          slot('2026-11-03', 'Night', NIGHT_SHIFT_3NOV),
+          slot('2026-11-04', 'Night', {
+            start: '2026-11-04T14:30:00Z',
+            end: '2026-11-05T02:30:00Z',
+          }),
+        ],
+        plaEvents: [plaNight],
+      }),
+      new Date('2026-11-05T03:00:00Z'),
+    );
+    expect(conditions.map((c) => c.dedupeKey)).toEqual([
+      'feed:pla_missing:c1:Extruder1:2026-11-04:Night',
+    ]);
+  });
+
+  it('a PLA covers by date and shift, not by window: a Day PLA does not cover the Night slot; a day slot takes any PLA of its date', () => {
+    const at = new Date('2026-11-04T03:00:00Z');
+    const dayPla = pla({
+      start: '2026-11-03T02:30:00Z',
+      end: '2026-11-04T02:30:00Z',
+      sourceStatus: 'CONFIRMED',
+      shiftName: 'Day',
+    });
+    expect(
+      feedConditions(input({ plaEvents: [dayPla] }), at).map(
+        (c) => c.shiftName,
+      ),
+    ).toEqual(['Night']);
+    const daySlot = slot('2026-11-03', null, {
+      start: '2026-11-03T02:30:00Z',
+      end: '2026-11-04T02:30:00Z',
+    });
+    expect(
+      feedConditions(input({ slots: [daySlot], plaEvents: [dayPla] }), at),
+    ).toEqual([]);
   });
 
   it('a shift of a unit that declares no PLA is never missing', () => {
