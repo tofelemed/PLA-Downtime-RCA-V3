@@ -89,7 +89,7 @@ function calculatedPeriods(
   return manager.query<PeriodRow[]>(
     `SELECT p."id" AS "period_id", p."unit_id", u."name" AS "unit_name", p."local_date"::text AS "local_date",
             p."shift_name", p."utc_start", p."utc_end", count(*) OVER () AS "total"
-       FROM "production_periods" p
+       FROM "current_production_periods" p
        JOIN "units" u ON u."id" = p."unit_id"
       WHERE p."tenant_id" = $1 AND ($2::uuid IS NULL OR p."unit_id" = $2::uuid)
         AND p."utc_start" < $4 AND p."utc_end" > $3

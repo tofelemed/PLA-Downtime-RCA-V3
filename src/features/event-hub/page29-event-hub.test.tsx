@@ -17,7 +17,7 @@ vi.mock('./hooks/use-asset-options', () => ({ useAssetOptions: () => [] }));
 vi.mock('@/api/v2/queries/units', () => ({ useShiftInstances: () => ({ data: undefined }) }));
 vi.mock('@/features/ux-kit/labels/use-asset-names', () => ({ useAssetNames: () => ({ nameOf: (id: string | null | undefined) => (id === 'a1' ? 'Main drive and gearbox' : '') }) }));
 vi.mock('@/api/v2/queries/reports', () => ({ useDowntimeReport: () => ({ data: DOWNTIME_REPORT, isLoading: false, isError: false, error: null, refetch: () => undefined }) }));
-vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: world.declared, isDay: world.declared, isLoading: false }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: world.declared, anyDeclared: world.declared, isDay: world.declared, isLoading: false }) }));
 vi.mock('./use-event-hub-env', async (original) => ({
   ...(await original<typeof import('./use-event-hub-env')>()),
   useEventHubEnv: () => ({

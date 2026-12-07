@@ -99,7 +99,7 @@ export class PeriodSweepJob {
     const rows: unknown[] = await this.dataSource.query(
       `INSERT INTO "actuals_jobs" ("tenant_id", "row_version", "kind", "state", "period_id", "request")
        SELECT p."tenant_id", 1, 'recompute', 'queued', p."id", '{"trigger":"period_settled","scopeUnitIds":null}'::jsonb
-         FROM "production_periods" p
+         FROM "current_production_periods" p
          LEFT JOIN "actuals_runs" r ON r."id" = p."current_actuals_run_id"
         WHERE p."tenant_id" = $1 AND p."state_readiness" <> 'reconciled'
           AND p."utc_end" <= $2::timestamptz - make_interval(secs => $3)

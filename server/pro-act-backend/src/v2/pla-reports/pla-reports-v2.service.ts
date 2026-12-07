@@ -55,6 +55,7 @@ import {
   trendView,
 } from './reconciliation-trend';
 import { foldScopeStates, shownSelector } from './scope-periods';
+import { dayAccountedFor } from '../reports/day-accounted';
 
 /**
  * PLA analytics read models of plan 3.6 (AN02, AN03, API03): side-effect free reads over one report scope —
@@ -149,7 +150,8 @@ export class PlaReportsV2Service {
     const provisional = await this.fold(context, scope, (states) =>
       addTrendStates(acc, states, { groupBy, clock: scope.clock }),
     );
-    return this.envelope(scope, trendView(acc, groupBy), provisional);
+    const days = await dayAccountedFor(this.periods.manager, scope, [groupBy]);
+    return this.envelope(scope, trendView(acc, groupBy, days), provisional);
   }
 
   /**

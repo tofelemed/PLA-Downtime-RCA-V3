@@ -69,10 +69,13 @@ function ListActions({ hub }: { hub: EventHubState }) {
   );
 }
 
-/** The plant basis of the chosen scope: declared (production loss days) and day-grain (no window under a day). */
+/**
+ * The basis of the chosen scope (F10, 4.10b): declared (production loss days) when the one unit is, or when some unit
+ * of the plant is for several; day grain (no window under a day) only for one unit accounted per day today.
+ */
 function useScopeBasis(unitIds: readonly string[]) {
   const mode = useLossAccountingMode(unitIds.length === 1 ? unitIds[0] : undefined);
-  return { declared: mode.isDeclared, dayGrain: mode.isDay };
+  return { declared: mode.perUnit ? mode.anyDeclared : mode.isDeclared, dayGrain: mode.isDay };
 }
 
 function EventHubScreen() {

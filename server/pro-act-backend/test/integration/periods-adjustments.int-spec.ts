@@ -59,7 +59,6 @@ describe('actuals adjustments, recalculation triggers and external reports (plan
       productId: null,
       primarySource: 'external_report',
       fallback: null,
-      cadenceSeconds: 60,
       conflictTolerance: 0,
       overrideRole: 'integration_admin',
     });

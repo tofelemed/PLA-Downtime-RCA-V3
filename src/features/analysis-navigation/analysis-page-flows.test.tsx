@@ -48,7 +48,10 @@ function EventReturn() {
 const accounting: { declared: boolean; hold: Promise<void> | null } = { declared: false, hold: null };
 const policyInForce = (declared: boolean) => ({
   policyId: 'p1', version: 1, unitId: null, effectiveFrom: FROM, notes: null,
-  policy: { grain: declared ? 'day' : 'shift', lossBasis: declared ? 'declared' : 'computed', targetSource: declared ? 'declared' : 'plan', accountingUnitId: null, stopsCrossCheck: true, identityTolerance: 0 },
+  policy: { lossBasis: declared ? 'declared' : 'computed', targetSource: declared ? 'declared' : 'plan', accountingProductId: null, stopsCrossCheck: true, identityTolerance: 0 },
+  // P4 4.2b: the unit's basis and grain come from its PLA cadence row
+  unit: { unitId: 'u1', date: FROM.slice(0, 10), lossBasis: declared ? 'declared' : 'computed', grain: declared ? 'day' : 'shift', cadenceRowId: declared ? 'g1' : null },
+  anyDeclared: declared,
 });
 
 describe('focused analysis pages and their server reads', () => {

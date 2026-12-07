@@ -22,25 +22,31 @@ export function planCoveredSql(alias: string, selected = true): string {
 const RUN_HAS_TARGET = `EXISTS (SELECT 1 FROM "period_ledger_totals" dc_tot
                     WHERE dc_tot."run_id" = dc_run."id" AND dc_tot."ledger" = 'plan' AND dc_tot."target_qty" IS NOT NULL)`;
 
-/** The current run of the period's latest revision that is not cancelled was calculated declared on its unit. */
+/**
+ * The current run of the period's latest revision that is not cancelled was calculated declared on its unit: its
+ * recorded basis (P4 4.2b), else — a run calculated before P4 — its `loss_accounting` snapshot under the legacy
+ * accounting-unit rule.
+ */
 function declaredRunWhere(alias: string, extra: string): string {
   return `EXISTS (SELECT 1 FROM (SELECT dc_rev."current_run_id" FROM "accounting_revisions" dc_rev
                           WHERE dc_rev."period_id" = ${alias}."id" AND dc_rev."lifecycle" <> 'cancelled'
                           ORDER BY dc_rev."revision" DESC LIMIT 1) dc_last
       JOIN "calculation_runs" dc_run ON dc_run."id" = dc_last."current_run_id"
-      CROSS JOIN LATERAL jsonb_array_elements(dc_run."policy_versions") dc_ver
-      JOIN "accounting_policies" dc_pol ON dc_pol."id" = (dc_ver->>'id')::uuid
-     WHERE dc_ver->>'kind' = 'loss_accounting' AND dc_pol."body"->>'lossBasis' = 'declared'
-       AND (dc_pol."body"->>'accountingUnitId' IS NULL
-            OR lower(dc_pol."body"->>'accountingUnitId') = ${alias}."unit_id"::text)${extra})`;
+     WHERE (dc_run."loss_basis" = 'declared'
+            OR (dc_run."loss_basis" IS NULL AND EXISTS (SELECT 1
+                  FROM jsonb_array_elements(dc_run."policy_versions") dc_ver
+                  JOIN "accounting_policies" dc_pol ON dc_pol."id" = (dc_ver->>'id')::uuid
+                 WHERE dc_ver->>'kind' = 'loss_accounting' AND dc_pol."body"->>'lossBasis' = 'declared'
+                   AND (dc_pol."body"->>'accountingUnitId' IS NULL
+                        OR lower(dc_pol."body"->>'accountingUnitId') = ${alias}."unit_id"::text))))${extra})`;
 }
 
 /**
  * Owner decisions D21 (13 Nov 2026, month close Ask 1 "Count declared periods") and D31 (15 Nov 2026, UI review 37.6
  * "Block the close"): P-0 predates declared accounting (2026-10-27); a declared accounting unit takes its target from
  * OT, not from a Traverse Forge plan version. Its period counts once the current run of its latest revision that is not
- * cancelled was calculated with a `loss_accounting` snapshot that is declared on the period's unit (`lossBasisForUnit`:
- * the accounting unit, or every unit when none is named) — with or without a target. A declared period whose OT target
+ * cancelled was calculated declared on the period's unit (the run's recorded basis; before P4 its `loss_accounting`
+ * snapshot under `legacyLossBasis`: the accounting unit, or every unit when none is named) — with or without a target. A declared period whose OT target
  * is missing therefore counts, waits for approval (which needs the OT figures) and so blocks the quantity close. The
  * run's own snapshot decides, never today's policy: each period keeps its regime.
  *

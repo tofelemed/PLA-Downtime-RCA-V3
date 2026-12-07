@@ -5,7 +5,11 @@ import { plus } from './support/accounting-world';
 import { EquipmentReadinessView } from '../../src/v2/equipment-setup/readiness-v2.view';
 import { OEE_POLICY_DEFAULT } from '../../src/periods/engine-policy-bodies';
 import { SOURCE_AUTHORITY_DEFAULT } from '../../src/periods/policy-bodies';
-import { LOSS_ACCOUNTING_DEFAULT } from '../../src/periods/loss-accounting-policy';
+import {
+  LOSS_ACCOUNTING_DEFAULT,
+  newPolicyBody,
+} from '../../src/periods/loss-accounting-policy';
+import { insertCadenceRows } from './support/cadence-world';
 import { plantPolicyTemplates } from '../../src/policies/plant-policy-seeds';
 import { viewBases } from '../../src/domain/valuation/economic-view';
 import { VALUATION_POLICY_V4_BODY } from '../../src/domain/valuation/valuation-policy';
@@ -174,10 +178,14 @@ describe('equipment setup automatic readiness', () => {
       fallback: null,
     });
     await unitVersion('loss_accounting', unit, {
-      ...LOSS_ACCOUNTING_DEFAULT,
+      ...newPolicyBody(LOSS_ACCOUNTING_DEFAULT),
       lossBasis: 'declared',
       targetSource: 'declared',
     });
+    // P4 4.2b (D-P4-2): declared needs the unit's PLA cadence row
+    await insertCadenceRows(env, unit, [
+      { fromDate: '2027-02-01', grain: 'shift' },
+    ]);
     await unitVersion('oee_policy', unit, {
       ...OEE_POLICY_DEFAULT,
       stopEvents: { deriveFromState: false },
@@ -191,6 +199,7 @@ describe('equipment setup automatic readiness', () => {
       `DELETE FROM accounting_policies WHERE tenant_id = $1 AND unit_id = $2`,
       [env.world.tenantA, unit],
     );
+    await env.rows(`DELETE FROM unit_period_grains WHERE unit_id = $1`, [unit]);
   });
   it('policy_signoff lists backfilled defaults nobody signed off', async () => {
     // the stop policy and source priority in force get a person's sign-off; the other rules a signed-off template

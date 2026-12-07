@@ -280,22 +280,6 @@ export const IMPACT_CODES: readonly SimpleCode[] = [
   },
 ];
 
-/** OEE001–OEE007 exist already (reused); one idle code is added. */
-export const OEE_CODES: readonly SimpleCode[] = [
-  { code: 'OEE001', name: 'Planned Maintenance' },
-  { code: 'OEE002', name: 'Unplanned Downtime' },
-  { code: 'OEE003', name: 'Setup and Adjustment' },
-  { code: 'OEE004', name: 'Idling and Minor Stops' },
-  { code: 'OEE005', name: 'Reduced Speed' },
-  { code: 'OEE006', name: 'Startup Rejects' },
-  { code: 'OEE007', name: 'Production Rejects' },
-  {
-    code: 'OEE008',
-    name: 'No Demand / Idle',
-    description: 'Scheduled but not required',
-  },
-];
-
 export function allLeaves(): ReasonLeaf[] {
   return REASON_TREE.flatMap((root) => [...root.leaves]);
 }

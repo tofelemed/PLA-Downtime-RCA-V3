@@ -137,12 +137,16 @@ export const DECLARED_REVIEW_KIND_LABELS: Readonly<Record<string, string>> = {
   declared_identity_mismatch: 'Planned − actual ≠ shortfall',
   declared_window_mismatch: 'Window does not match an accounting period',
   duplicate_declared_loss: 'Another production loss event covers this window',
+  declared_grain_mismatch: "Does not fit the unit's PLA cadence",
+  declared_unknown_shift: 'Shift not in the calendar',
+  declared_date_window_mismatch: 'Window differs from the accounting period',
 };
 
-/** Review items a person can only dismiss: the declared-mode checks and a source re-coding of a coded stop. */
+/** Review items a person can only dismiss: the declared-mode checks, a source re-coding of a coded stop and a stop's date. */
 export const DISMISS_ONLY_REVIEW_KIND_LABELS: Readonly<Record<string, string>> = {
   ...DECLARED_REVIEW_KIND_LABELS,
   source_reason_changed: 'Source now reports a different reason',
+  production_date_mismatch: "Production date differs from the plant's",
 };
 
 export const BULK_JOB_STATE_LABELS: Readonly<Record<BulkJobState, string>> = {
@@ -169,7 +173,6 @@ export const EVENT_FIELD_LABELS: Readonly<Record<string, string>> = {
   planId: 'Plan',
   reasonCodeId: 'Reason',
   impactCodeId: 'Cost code',
-  oeeCodeId: 'OEE code',
   rcaId: 'Investigation',
   eventType: 'Event type',
   apmType: 'Event type',

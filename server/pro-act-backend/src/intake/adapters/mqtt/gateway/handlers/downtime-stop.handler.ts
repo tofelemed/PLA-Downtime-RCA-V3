@@ -22,6 +22,14 @@ import {
 } from './gateway-message';
 import { unknownEquipment, unknownStopReason } from './linked-quarantines';
 
+/** Outcomes that wrote the stop: its plant date is compared with the stated one (P4 4.7, `production_date_mismatch`). */
+const STORED_OUTCOMES: ReadonlySet<string> = new Set([
+  'created',
+  'updated',
+  'unchanged',
+  'duplicate',
+]);
+
 /** The stop's equipment and reason as looked up, with the rows to keep open for the unknown ones. */
 interface StopCodes {
   assetId?: string;
@@ -36,7 +44,8 @@ interface StopCodes {
  * reason leaves it uncoded (`unknown_code`); the reason is resolved at the stop start and its classification
  * defaults win over `schedule_class`. The classification is taken on create; a later revision re-codes only coding
  * the source itself set, or a stop nobody has coded (owner decision N1); the stated schedule class and the measured
- * capacity loss are source facts, so a revision correcting only them is still a source revision.
+ * capacity loss are source facts, so a revision correcting only them is still a source revision. The plant dates the
+ * stop by its calendar; a stated `production_date` that differs opens `production_date_mismatch` (P4 4.7).
  */
 @Injectable()
 export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
@@ -56,13 +65,13 @@ export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
     return isGatewayEnvelope(envelope, 'downtime_stop');
   }
 
-  handle(input: NormalizationInput): Promise<NormalizationResult> {
+  async handle(input: NormalizationInput): Promise<NormalizationResult> {
     const { envelope } = input;
     const message = gatewayMessageOf<DowntimeStopMessage>(
       envelope,
       'downtime_stop',
     );
-    return writeGatewayEvent(
+    const result = await writeGatewayEvent(
       { events: this.events, codes: this.codes },
       {
         envelope,
@@ -72,6 +81,17 @@ export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
         build: (target) => this.stopOf(envelope, message, target),
       },
     );
+    if (
+      result.status === 'applied' &&
+      result.canonicalEventId &&
+      STORED_OUTCOMES.has(result.outcome)
+    ) {
+      await this.events.reviewStatedDate(
+        result.canonicalEventId,
+        message.productionDate,
+      );
+    }
+    return result;
   }
 
   private async stopOf(

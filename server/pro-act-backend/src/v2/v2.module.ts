@@ -47,7 +47,6 @@ import { AttributeMappingsV2Service } from './attribute-mappings/attribute-mappi
 import { AttributeMappingPreviewService } from './attribute-mappings/attribute-mapping-preview.service';
 import { CodeMappingRulesV2Controller } from './code-libraries/code-mapping-rules-v2.controller';
 import { ImpactCodesV2Controller } from './code-libraries/impact-codes-v2.controller';
-import { OeeCodesV2Controller } from './code-libraries/oee-codes-v2.controller';
 import { ReasonCodesV2Controller } from './code-libraries/reason-codes-v2.controller';
 import { SourceMappingsV2Controller } from './source-mappings/source-mappings-v2.controller';
 import { SourceMappingsV2Service } from './source-mappings/source-mappings-v2.service';
@@ -116,6 +115,8 @@ import { ProductionPlansV2Controller } from './plans/production-plans-v2.control
 import { ProductionPlanReviewV2Controller } from './plans/production-plan-review-v2.controller';
 import { ProductionPeriod } from '../periods/entities/production-period.entity';
 import { PeriodsModule } from '../periods/periods.module';
+import { CadenceModule } from '../cadence/cadence.module';
+import { UnitPeriodGrainsV2Controller } from './cadence/unit-period-grains-v2.controller';
 import { AccountingModule } from '../accounting/accounting.module';
 import { CalculationRun } from '../accounting/entities/calculation-run.entity';
 import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
@@ -154,7 +155,6 @@ import { PolicyVersionsV2Controller } from './plant-policies/policy-versions-v2.
 import { WorkflowPoliciesV2Controller } from './plant-policies/workflow-policies-v2.controller';
 import { WorkReminderPoliciesV2Controller } from './plant-policies/work-reminder-policies-v2.controller';
 import { EnginePoliciesV2Controller } from './plant-policies/engine-policies-v2.controller';
-import { LossAccountingCalendarService } from './loss-accounting/loss-accounting-calendar.service';
 import { LossAccountingDecisionsService } from './loss-accounting/loss-accounting-decisions.service';
 import { LossAccountingV2Service } from './loss-accounting/loss-accounting-v2.service';
 import { SourceAuthorityV2Controller } from './source-authority/source-authority-v2.controller';
@@ -266,6 +266,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     ProfilesModule,
     PlansModule,
     PeriodsModule,
+    CadenceModule,
     QualityDispositionsModule,
     UncertaintyModule,
     PlantModelModule,
@@ -298,7 +299,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     AttributeMappingsV2Controller,
     ReasonCodesV2Controller,
     ImpactCodesV2Controller,
-    OeeCodesV2Controller,
     CodeMappingRulesV2Controller,
     JobsV2Controller,
     ConnectionsV2Controller,
@@ -335,6 +335,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     SiteLossV2Controller,
     SourceAuthorityV2Controller,
     LossAccountingV2Controller,
+    UnitPeriodGrainsV2Controller,
     PolicyVersionsV2Controller,
     WorkflowPoliciesV2Controller,
     WorkReminderPoliciesV2Controller,
@@ -414,7 +415,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     SourceAuthorityDecisionsService,
     LossAccountingV2Service,
     LossAccountingDecisionsService,
-    LossAccountingCalendarService,
     PeriodAccountingV2Service,
     LossAttributionV2Service,
     ReconciliationV2Service,

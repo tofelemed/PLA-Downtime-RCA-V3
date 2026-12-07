@@ -9,6 +9,7 @@ import { productChangeOf, productCreateOf, productDraftOf } from '@/features/mas
 import { templateBodyOf } from '@/features/master-data/rca/template-form-model';
 import { unitBodyOf } from '@/features/master-data/units/unit-form-model';
 import { adjustmentBody, emptyAdjustment } from '@/features/plan-dashboard/model/adjustment-form';
+import { initialLossAccountingForm, lossAccountingBody } from '@/features/settings/loss-accounting/loss-accounting-model';
 import { dispositionBody, emptyDisposition } from '@/features/plan-dashboard/model/disposition-form';
 import { rotationChangeBody, rotationEditValuesOf } from '@/features/plans-profiles-calendars/model/rotation-form';
 import { initialPolicyForm, policyCreateBody as plantRuleBody, policyRejectBody } from '@/features/plant-policies/model/policy-form';
@@ -20,6 +21,7 @@ import { EMPTY_TASK_FORM, toCreateTask, toUpdateTask } from '@/features/tasks/mo
 import { contractProblems, queryProblems } from '@/test/openapi-contract';
 import { calendarVersionListQuery } from './queries/calendars';
 import { dictionaryListQuery } from './queries/failure-dictionary';
+import type { CreateUnitCadenceBody } from './types/unit-cadence';
 
 /**
  * Contract of the main command builders against `server/pro-act-backend/openapi/v2.json`: the global
@@ -30,7 +32,11 @@ import { dictionaryListQuery } from './queries/failure-dictionary';
 const TZ = 'Asia/Tehran';
 const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const codeForm: CodeForm = { name: 'Mechanical', description: 'd', category: 'Equipment', oeeComponent: 'availability', scheduleClass: 'unplanned', impactCodeId: ID(5) };
+/** Every key of the cadence request body, the optional ones too. */
+const cadenceRequest: Required<CreateUnitCadenceBody> = { unitId: ID(1), fromDate: '2026-11-04', grain: 'day', reason: 'Weigher faulty', untilDate: '2026-11-05', reviewItemId: ID(2) };
 const failure = Object.fromEntries(FAILURE_FIELDS.map((field) => [field, `${field} text`]));
+/** A declared loss accounting policy with its accounting product: every key the draft builder sends. */
+const lossPolicy = { lossBasis: 'declared', targetSource: 'declared', accountingProductId: ID(6), stopsCrossCheck: false, identityTolerance: 0.5 } as const;
 
 const downtime: EventFormValues = {
   ...EMPTY_FORM,
@@ -176,6 +182,9 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   },
   ...plantRuleCases(),
   { name: 'plant rule reject', route: '/api/v2/policy-versions/{id}/reject', method: 'post', body: () => policyRejectBody('Wrong deadline') },
+  { name: 'PLA cadence request (P4 4.2a)', route: '/api/v2/unit-period-grains', method: 'post', body: () => cadenceRequest },
+  { name: 'PLA cadence reject', route: '/api/v2/unit-period-grains/requests/{requestId}/reject', method: 'post', body: () => ({ reason: 'not needed' }) },
+  { name: 'loss accounting draft (P4 4.2b: no grain, no accounting unit)', route: '/api/v2/loss-accounting/versions', method: 'post', body: () => lossAccountingBody(initialLossAccountingForm(lossPolicy), lossPolicy) },
   { name: 'task of an RCA action', route: '/api/v2/tasks', method: 'post', body: () => actionTask({ id: ID(1), title: 'Case' }, { id: ID(2), title: 'Action', ownerId: ID(3), dueDate: '2026-10-30T00:00:00.000Z' }, ID(4)) },
 ];
 
@@ -189,6 +198,13 @@ describe('command payloads match the OpenAPI v2 request schemas', () => {
     expect(body.reportingCurrencies).toEqual(['USD']);
     expect(contractProblems('/api/v2/valuation-policies', 'post', { ...body, fxPolicy: 'snapshot' })).toEqual([
       'body.fxPolicy is not declared (the server answers "property fxPolicy should not exist")',
+    ]);
+  });
+
+  it('a loss accounting draft with grain or accountingUnitId breaks the contract (P4 4.2b)', () => {
+    expect(contractProblems('/api/v2/loss-accounting/versions', 'post', { ...lossAccountingBody(initialLossAccountingForm(lossPolicy), lossPolicy), grain: 'day', accountingUnitId: ID(1) })).toEqual([
+      'body.grain is not declared (the server answers "property grain should not exist")',
+      'body.accountingUnitId is not declared (the server answers "property accountingUnitId should not exist")',
     ]);
   });
 

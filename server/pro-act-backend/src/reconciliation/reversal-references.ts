@@ -38,7 +38,7 @@ export const REVERSED_LINES_SQL = `SELECT l."id", l."kind"::text AS "kind", l."q
                               AND newer."revision" > ar."revision"))::text AS "reversed"
   FROM "approved_loss_lines" l
   JOIN "accounting_revisions" r ON r."id" = l."revision_id"
-  JOIN "production_periods" p ON p."id" = l."period_id"
+  JOIN "current_production_periods" p ON p."id" = l."period_id"
  WHERE l."tenant_id" = $1 AND l."id" = ANY($2::uuid[])`;
 
 const dec = (value: string | null): Dec => toDec(value) ?? ZERO;

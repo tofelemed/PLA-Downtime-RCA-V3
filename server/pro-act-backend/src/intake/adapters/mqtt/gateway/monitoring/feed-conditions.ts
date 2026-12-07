@@ -6,15 +6,19 @@ const MINUTE_MS = 60_000;
 /** 06 §4.3: a gateway is offline after 3 × `heartbeat_interval_s` without a heartbeat */
 const MISSED_HEARTBEATS = 3;
 
-/** A shift instance of a PLA unit, in the monitored span. */
-export interface FeedShift {
+/** A production period of a PLA unit the cadence asks a PLA message for (P4 4.6b): a shift, or a whole day (null). */
+export interface FeedSlot {
   unitCode: string;
   /** the plant date `YYYY-MM-DD` */
   localDate: string;
-  shiftName: string;
+  /** null for a day period */
+  shiftName: string | null;
   utcStart: Date;
   utcEnd: Date;
 }
+
+/** The dedupe-key part of a day slot; `DAY` would collide with a shift named `DAY` (A24). */
+const DAY_SLOT_KEY = '__day';
 
 /** A PLA event of the connection on a PLA unit, in the monitored span. */
 export interface FeedPlaEvent {
@@ -25,9 +29,9 @@ export interface FeedPlaEvent {
   /** `declared_figures.sourceStatus` (`DETECTED`, `CONFIRMED`, …) */
   sourceStatus: string | null;
   retracted: boolean;
-  /** the plant's production date and shift of the newest source revision, when its facts carry them */
-  productionDate?: string | null;
-  shiftName?: string | null;
+  /** the event's production date and shift (`production_events`, I10); shift null for a day message */
+  productionDate: string | null;
+  shiftName: string | null;
 }
 
 /** What the feed monitor reads for one gateway connection. */
@@ -44,7 +48,7 @@ export interface FeedMonitorInput {
       | 'offlineSince'
     >
   >;
-  shifts: FeedShift[];
+  slots: FeedSlot[];
   plaEvents: FeedPlaEvent[];
 }
 
@@ -54,7 +58,8 @@ export interface FeedCondition {
   dedupeKey: string;
   unitCode?: string;
   productionDate?: string;
-  shiftName?: string;
+  /** null for a day slot */
+  shiftName?: string | null;
   eventId?: string;
   gatewayId?: string;
   dueAt: Date;
@@ -66,8 +71,9 @@ type FeedGateway = FeedMonitorInput['gateways'][number];
  * The feed conditions of one gateway connection at `now` (I15). Pure.
  * - `gateway_offline`: state `OFFLINE`, or no heartbeat for more than 3 × `heartbeat_interval_s`. The key names the
  *   last `ONLINE` receive time, which a Last Will never changes, so a timeout followed by the Will is one alert.
- * - `pla_missing`: a shift of a PLA unit whose end + `plaDueMinutes` has passed, with no live PLA event of the unit
- *   whose window contains the shift midpoint (a day message covers both shifts).
+ * - `pla_missing`: a slot (shift or day period, as the cadence says) of a PLA unit whose end + `plaDueMinutes` has
+ *   passed, with no live PLA event of the unit and production date that covers it (I10: matched by date and shift,
+ *   never by window): a shift slot by an event of its shift or of no shift, a day slot by any event of the date.
  * - `pla_unconfirmed`: a live PLA event still `DETECTED` at its end + `confirmDueMinutes`.
  */
 export function feedConditions(
@@ -111,25 +117,26 @@ function missingConditions(
   const units = new Set(input.monitoring.plaUnits);
   const dueMs = input.monitoring.plaDueMinutes * MINUTE_MS;
   const live = input.plaEvents.filter((event) => !event.retracted);
-  return input.shifts
-    .filter((shift) => units.has(shift.unitCode))
-    .filter((shift) => shift.utcEnd.getTime() + dueMs <= now.getTime())
-    .filter((shift) => !live.some((event) => covers(event, shift)))
-    .map((shift) => ({
+  return input.slots
+    .filter((slot) => units.has(slot.unitCode))
+    .filter((slot) => slot.utcEnd.getTime() + dueMs <= now.getTime())
+    .filter((slot) => !live.some((event) => covers(event, slot)))
+    .map((slot) => ({
       kind: 'pla_missing',
-      dedupeKey: `feed:pla_missing:${input.connectionId}:${shift.unitCode}:${shift.localDate}:${shift.shiftName}`,
-      unitCode: shift.unitCode,
-      productionDate: shift.localDate,
-      shiftName: shift.shiftName,
-      dueAt: new Date(shift.utcEnd.getTime() + dueMs),
+      dedupeKey: `feed:pla_missing:${input.connectionId}:${slot.unitCode}:${slot.localDate}:${slot.shiftName ?? DAY_SLOT_KEY}`,
+      unitCode: slot.unitCode,
+      productionDate: slot.localDate,
+      shiftName: slot.shiftName,
+      dueAt: new Date(slot.utcEnd.getTime() + dueMs),
     }));
 }
 
-/** The event is of the shift's unit and its window `[start, end)` contains the shift midpoint. */
-function covers(event: FeedPlaEvent, shift: FeedShift): boolean {
-  if (event.unitCode !== shift.unitCode) return false;
-  const midpoint = (shift.utcStart.getTime() + shift.utcEnd.getTime()) / 2;
-  return event.start.getTime() <= midpoint && midpoint < event.end.getTime();
+/** The event is of the slot's unit and production date, and of its shift or of none (a day slot takes any). */
+function covers(event: FeedPlaEvent, slot: FeedSlot): boolean {
+  if (event.unitCode !== slot.unitCode) return false;
+  if (event.productionDate !== slot.localDate) return false;
+  if (slot.shiftName === null || event.shiftName === null) return true;
+  return event.shiftName === slot.shiftName;
 }
 
 function unconfirmedConditions(

@@ -11,7 +11,7 @@ vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-
 vi.mock('@/features/plan-dashboard/components/waterfall-chart', () => ({ WaterfallChart: () => <div>chart</div> }));
 const waterfall = vi.hoisted(() => ({ data: null as ScopeWaterfallView | null }));
 const mode = vi.hoisted(() => ({ isDeclared: false }));
-vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: mode.isDeclared, isDay: mode.isDeclared, isLoading: false }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: mode.isDeclared, anyDeclared: mode.isDeclared, isDay: mode.isDeclared, isLoading: false }) }));
 vi.mock('@/api/v2/queries/pla-analytics', async (original) => ({
   ...await original<typeof import('@/api/v2/queries/pla-analytics')>(),
   useScopeWaterfall: () => ({ data: { data: waterfall.data, isProvisional: false }, isLoading: false, isError: false, error: null, refetch: () => undefined }),

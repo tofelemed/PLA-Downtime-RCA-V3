@@ -8,6 +8,7 @@ import { ReportScope } from '../../src/v2/reports/report-scope';
 import { A, B, C } from './support/actuals-world';
 import { ApiError } from './support/plan-world';
 import { ReconciliationWorld } from './support/reconciliation-world';
+import { ensureShiftCadence } from './support/cadence-world';
 
 interface PendingRow {
   periodId: string;
@@ -78,6 +79,8 @@ describe('month close counts every declared-run period (owners D21, D31)', () =>
        VALUES ($1, 1, 'loss_accounting', $2::uuid, $2, 1, $3::jsonb, '2026-01-01T00:00:00Z', now())`,
       [env.world.tenantA, unit, JSON.stringify(DECLARED_POLICY)],
     );
+    // P4 4.2b (A14): the declared unit's PLA cadence row
+    await ensureShiftCadence(env, unit);
     await env.materialize([unit]);
     declared = await env.periodId(unit, A);
     withoutTarget = [await env.periodId(unit, B), await env.periodId(unit, C)];

@@ -129,7 +129,8 @@ export const BAD_ACTOR_TRIGGER_TONES: Readonly<Record<string, StatusTone>> = {
 
 /**
  * Slice flags a reviewer must look at before approving (page 10 ruling 14): declared identity mismatch, OT loss or
- * actual missing, two loss events, causes claiming more than measured, a candidate changed since its decision. The
+ * actual missing, two loss events, an OT day for the other cadence or an estimated OT actual (P4 4.7), causes claiming
+ * more than measured, a candidate changed since its decision. The
  * other flags are information and stay text; residual-state flags are said by the residual badge.
  */
 export const SLICE_FLAG_TONES: Readonly<Record<string, StatusTone>> = {
@@ -137,6 +138,8 @@ export const SLICE_FLAG_TONES: Readonly<Record<string, StatusTone>> = {
   declared_loss_missing: 'warning',
   declared_actual_missing: 'warning',
   duplicate_declared_loss: 'warning',
+  declared_grain_mismatch: 'warning',
+  declared_actual_estimated: 'warning',
   claim_exceeds_component: 'warning',
   baseline_changed: 'warning',
 };

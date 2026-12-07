@@ -98,7 +98,6 @@ function PlausibilityPart(props: SignalFormFieldsProps) {
     <FormPart title="Plausibility">
       <TextField name="expectedMin" label="Lowest credible value (optional)" props={props} />
       <TextField name="expectedMax" label="Highest credible value (optional)" props={props} />
-      <TextField name="cadenceSeconds" label="Expected sample interval, seconds (optional)" props={props} />
       <Check id="signal-uncertain" label="Use uncertain samples (questionable or substituted)" checked={form.acceptUncertain} onChange={(acceptUncertain) => onChange({ acceptUncertain })} />
     </FormPart>
   );

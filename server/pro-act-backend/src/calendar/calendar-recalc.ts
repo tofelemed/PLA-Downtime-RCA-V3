@@ -19,7 +19,8 @@ export interface CalendarRecalcInput {
  * LA-03: a republish that regenerates past shift instances (`regenerateFrom`) changes the schedule of
  * periods already calculated, so their units are recalculated from that date on (future periods
  * included, `OPEN_ENDED`). A publish that only adds future or missing dates changes no calculated
- * period (new periods are picked up by the sweep).
+ * period (new periods are picked up by the sweep). The message carries `regenerateFrom`, so the consumer rebuilds
+ * the units' periods from that date first (P4 4.5, A18).
  */
 export function calendarRecalcRequest(
   input: CalendarRecalcInput,
@@ -33,5 +34,6 @@ export function calendarRecalcRequest(
     reason: 'calendar_republished',
     scopeUnitIds: null,
     requestedBy: input.actorId,
+    regenerateFrom: input.regenerateFrom,
   };
 }

@@ -1,6 +1,6 @@
-import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
+import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 
-/** True when the one unit chosen in the filters (else the plant-wide policy) accounts losses in declared mode. */
+/** True when the one unit chosen in the filters is declared today, else when some unit of the plant is (F10, 4.10b). */
 export function useDeclaredScope(unitIds: readonly string[]): boolean {
-  return useLossAccountingMode(unitIds.length === 1 ? unitIds[0] : undefined).isDeclared;
+  return useScopeDeclared(unitIds).declared;
 }

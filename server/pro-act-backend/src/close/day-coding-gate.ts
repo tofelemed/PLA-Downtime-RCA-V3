@@ -77,8 +77,9 @@ async function dayGatePolicy(
  * the ratio cover the same shifts (Marun regression R2): the ratio sums the current run of every shift's
  * latest revision, whatever its workflow (a shift in review counts as its run shows it). Once every shift
  * is approved — the certification case — that is the approved runs, as before. Declared mode (the shift
- * runs were calculated with a declared `loss_accounting` version): the gate counts the day's production loss
- * events and the coded share of their shortfall instead of stops. Null = the day has no period.
+ * runs were calculated with a declared `loss_accounting` version): the gate counts the production loss events of
+ * the day's production date (I10, not those overlapping its window) and the coded share of their shortfall instead
+ * of stops. Null = the day has no period.
  */
 export async function loadDayCodingGate(
   manager: EntityManager,
@@ -93,7 +94,11 @@ export async function loadDayCodingGate(
   );
   const policy = await dayGatePolicy(manager, { ...key, at: from });
   if (await dayIsDeclared(manager, key.tenantId, revisions)) {
-    const losses = await lossEventCodingCounts(manager, { ...key, from, to });
+    const losses = await lossEventCodingCounts(manager, {
+      ...key,
+      localDate: periods[0].localDate,
+      period: null,
+    });
     return declaredCodingGate(losses, policy);
   }
   const counts = await stopCodingCounts(manager, { ...key, from, to });

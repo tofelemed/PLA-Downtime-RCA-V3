@@ -54,7 +54,7 @@ const SQL = `SELECT l."id", l."period_id", to_char(p."local_date", 'YYYY-MM-DD')
            AND NOT EXISTS (SELECT 1 FROM "accounting_revisions" newer
                             WHERE newer."period_id" = ar."period_id" AND newer."lifecycle" = 'approved'
                               AND newer."revision" > ar."revision"))::text AS "reversed"
-  FROM "production_periods" p
+  FROM "current_production_periods" p
   JOIN "accounting_revisions" r ON r."period_id" = p."id" AND r."lifecycle" = 'approved'
   JOIN "approved_loss_lines" l ON l."revision_id" = r."id"
  WHERE p."tenant_id" = $1 AND p."unit_id" = $3 AND p."utc_start" < $4 AND p."local_date" >= $5::date

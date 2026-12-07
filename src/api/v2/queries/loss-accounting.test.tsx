@@ -36,6 +36,13 @@ describe('loss accounting queries', () => {
     expect(requests.calls).toContainEqual({ method: 'GET', path: '/loss-accounting', query: {}, body: undefined });
   });
 
+  it('sends the operational date of the unit block and keys it apart', async () => {
+    renderHook(() => useLossAccountingInForce('u-1', '2027-03-01'), { wrapper });
+    await waitFor(() => expect(requests.calls.length).toBe(1));
+    expect(client.getQueryCache().getAll()[0].queryKey).toEqual(['v2', 'tenant-a', 'loss-accounting', 'detail', 'in-force', 'u-1:2027-03-01']);
+    expect(requests.calls[0]).toMatchObject({ path: '/loss-accounting', query: { unitId: 'u-1', date: '2027-03-01' } });
+  });
+
   it('lists versions with the plant-wide ones for a unit', async () => {
     renderHook(() => useLossAccountingVersions('u-1'), { wrapper });
     await waitFor(() => expect(requests.calls.length).toBe(1));
@@ -46,7 +53,7 @@ describe('loss accounting queries', () => {
   // a proposed version is decided on its approval page (owner D28, 62.8), not through a hook of this module
   it('posts the draft body as given', async () => {
     const draft = renderHook(() => useDraftLossAccountingVersion(), { wrapper });
-    const body = { unitId: 'u-1', grain: 'day' as const, lossBasis: 'declared' as const, targetSource: 'declared' as const, accountingUnitId: null, stopsCrossCheck: true, identityTolerance: 0.001 };
+    const body = { unitId: 'u-1', lossBasis: 'declared' as const, targetSource: 'declared' as const, stopsCrossCheck: true, identityTolerance: 0.001 };
     await draft.result.current.submit(body);
     expect(requests.calls[0]).toMatchObject({ method: 'POST', path: '/loss-accounting/versions', body });
   });

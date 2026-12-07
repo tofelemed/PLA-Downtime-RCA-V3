@@ -34,7 +34,14 @@ vi.mock('@/features/event-hub/use-event-hub-env', () => ({
   useEventHubEnv: () => ({ tenantId: 'tenant-a', timezone: 'Asia/Tehran', timezoneIsFallback: false, units: [], unitName: () => 'HDPE Extruder 1', reasonName: () => 'MECH-GEARBOX · Gearbox failure' }),
 }));
 vi.mock('@/api/v2/queries/loss-accounting', () => ({
-  useLossAccountingInForce: () => ({ data: { policy: { grain: 'day', lossBasis: world.declared ? 'declared' : 'computed', targetSource: 'declared', accountingUnitId: null } }, isLoading: false }),
+  useLossAccountingInForce: () => ({
+    data: {
+      policy: { lossBasis: world.declared ? 'declared' : 'computed', targetSource: 'declared' },
+      unit: { lossBasis: world.declared ? 'declared' : 'computed', grain: 'day' },
+      anyDeclared: world.declared,
+    },
+    isLoading: false,
+  }),
 }));
 vi.mock('@/api/v2/queries/reports', async (original) => ({
   ...(await original<object>()),

@@ -12,9 +12,9 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { toBooleanParam } from '../../common/dto/query-param.transformers';
+import { IsOperationalDate } from '../../common/validation/instant.validator';
 import {
   LossBasis,
-  LossGrain,
   LossTargetSource,
 } from '../../periods/loss-accounting-policy';
 import { CommissioningBackdateDto } from '../common/commissioning-backdate.dto';
@@ -24,13 +24,13 @@ import {
   SourceAuthorityVersionState as LossAccountingVersionState,
 } from '../source-authority/source-authority-v2.view';
 
-const GRAINS = ['shift', 'day'] as const;
 const BASES = ['computed', 'declared'] as const;
 const TARGET_SOURCES = ['plan', 'declared'] as const;
 
 /**
  * Body of POST /loss-accounting/versions. Every policy field is optional: a missing one is kept from the
- * version in force; the draft is checked by the parser the engine applies (422 INVALID_POLICY).
+ * version in force; the draft is checked by the parser the engine applies (422 INVALID_POLICY). No grain and no
+ * accounting unit (P4 4.2b, F07): the per-unit PLA cadence says which units are declared and how their periods are cut.
  */
 export class LossAccountingVersionDto extends CommissioningBackdateDto {
   @ApiPropertyOptional({
@@ -40,16 +40,6 @@ export class LossAccountingVersionDto extends CommissioningBackdateDto {
   @IsOptional()
   @IsUUID()
   unitId?: string;
-
-  @ApiPropertyOptional({
-    enum: GRAINS,
-    description:
-      'Accounting period: one per shift, or one per operational day. A daily period starts with the production ' +
-      'day of the calendar version in force (no day start here; `dayStart` is refused, Task 1.5)',
-  })
-  @IsOptional()
-  @IsIn(GRAINS)
-  grain?: LossGrain;
 
   @ApiPropertyOptional({
     enum: BASES,
@@ -66,16 +56,6 @@ export class LossAccountingVersionDto extends CommissioningBackdateDto {
   @IsOptional()
   @IsIn(TARGET_SOURCES)
   targetSource?: LossTargetSource;
-
-  @ApiPropertyOptional({
-    format: 'uuid',
-    nullable: true,
-    description: 'The unit the accounting is kept on; null = the version unit',
-  })
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsUUID()
-  accountingUnitId?: string | null;
 
   @ApiPropertyOptional({
     format: 'uuid',
@@ -119,6 +99,15 @@ export class LossAccountingQueryDto {
   @IsOptional()
   @IsUUID()
   unitId?: string;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description:
+      "Operational date of the unit's basis and grain (`unit`, `anyDeclared`); absent = the plant's operational date now",
+  })
+  @IsOptional()
+  @IsOperationalDate()
+  date?: string;
 }
 
 export class LossAccountingVersionListQueryDto extends ListQueryDto {

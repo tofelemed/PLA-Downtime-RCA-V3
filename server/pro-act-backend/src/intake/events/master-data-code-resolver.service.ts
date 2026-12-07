@@ -7,7 +7,6 @@ import {
 } from '../../attribute-mapping/attribute-conversion';
 import { CodeEntry, matchCode } from '../../code-library/code-matching';
 import { ImpactCode } from '../../impact-code/impact-code.entity';
-import { OEECode } from '../../oee-code/oee-code.entity';
 import { EventFacts } from '../../production-event/revisions/event-facts';
 import { ReasonCode } from '../../reason-code/reason-code.entity';
 import {
@@ -24,17 +23,15 @@ import { codeTokenOf } from './source-coding';
 interface TenantCodes {
   reasonCodeId: ReasonEntry[];
   impactCodeId: CodeEntry[];
-  oeeCodeId: CodeEntry[];
   loadedAt: number;
 }
 
-type CodeField = 'reasonCodeId' | 'impactCodeId' | 'oeeCodeId';
+type CodeField = 'reasonCodeId' | 'impactCodeId';
 
 /** Source fact → the id field it resolves to. */
 const CODE_FACTS: ReadonlyArray<[fact: string, field: CodeField]> = [
   ['reason', 'reasonCodeId'],
   ['impactCode', 'impactCodeId'],
-  ['oeeCode', 'oeeCodeId'],
 ];
 
 export interface CodeResolution {
@@ -72,8 +69,6 @@ export class MasterDataCodeResolverService {
     private readonly reasonCodes: Repository<ReasonCode>,
     @InjectRepository(ImpactCode)
     private readonly impactCodes: Repository<ImpactCode>,
-    @InjectRepository(OEECode)
-    private readonly oeeCodes: Repository<OEECode>,
   ) {}
 
   async resolveFacts(
@@ -99,15 +94,13 @@ export class MasterDataCodeResolverService {
   private async codesOf(tenantId: string): Promise<TenantCodes> {
     const cached = this.cache.get(tenantId);
     if (cached && Date.now() - cached.loadedAt < this.ttlMs) return cached;
-    const [reasons, impacts, oees] = await Promise.all([
+    const [reasons, impacts] = await Promise.all([
       loadReasonEntries(this.reasonCodes, tenantId),
       loadEntries(this.impactCodes, tenantId),
-      loadEntries(this.oeeCodes, tenantId),
     ]);
     const entry: TenantCodes = {
       reasonCodeId: reasons,
       impactCodeId: impacts,
-      oeeCodeId: oees,
       loadedAt: Date.now(),
     };
     this.cache.set(tenantId, entry);

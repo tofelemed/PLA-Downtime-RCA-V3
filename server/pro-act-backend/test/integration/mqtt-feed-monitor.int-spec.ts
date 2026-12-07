@@ -1,5 +1,7 @@
 import { FeedMonitorService } from '../../src/intake/adapters/mqtt/gateway/monitoring/feed-monitor.service';
+import { GATEWAY_DECLARED_FROM } from '../fixtures/cadence/hdpe-cadence';
 import { contractSample, TOPIC } from '../fixtures/mqtt/gateway';
+import { declaredPlant, insertCadenceRows } from './support/cadence-world';
 import { GatewayWorld } from './support/gateway-world';
 import { publishHdpeCalendar } from './support/hdpe-calendar';
 
@@ -30,7 +32,7 @@ describe('MQTT feed monitor and gateway health (P3 3.7)', () => {
     await env.start();
     await publishHdpeCalendar(env);
     monitor = env.app.get(FeedMonitorService);
-  });
+  }, 600_000);
   afterAll(() => env.stop());
 
   it('the Day-shift alert of 3 Nov is raised once over two runs and cleared after sample 1 arrives', async () => {
@@ -133,6 +135,31 @@ describe('MQTT feed monitor and gateway health (P3 3.7)', () => {
       [alert.dedupe_key],
     );
     for (const row of notifications) expect(row.resolved_at).toBeNull();
+  });
+
+  it('a day cadence on 4 Nov raises one __day alert with no shift name and none for its shifts; sample 2 clears it (P4 4.6b)', async () => {
+    await declaredPlant(env, GATEWAY_DECLARED_FROM);
+    await insertCadenceRows(env, env.extruder1, [
+      { fromDate: '2026-11-04', grain: 'day' },
+      { fromDate: '2026-11-05', grain: 'shift' },
+    ]);
+    await monitor.runOnce(new Date('2026-11-05T03:01:00Z'));
+    const prefix = `feed:pla_missing:${env.connection}:Extruder1:2026-11-04:`;
+    const ofDate = await env.alerts(prefix);
+    expect(ofDate.map((alert) => alert.dedupe_key)).toEqual([`${prefix}__day`]);
+    const health = (
+      await env.get(`connections/${env.connection}/gateway-health`).expect(200)
+    ).body as HealthBody;
+    expect(health.alerts).toContainEqual(
+      expect.objectContaining({
+        kind: 'pla_missing',
+        productionDate: '2026-11-04',
+        shiftName: null,
+      }),
+    );
+    await env.deliver(TOPIC.pla, env.fresh(2));
+    await monitor.runOnce(new Date('2026-11-05T03:02:00Z'));
+    expect((await env.alerts(`${prefix}__day`))[0].cleared_at).not.toBeNull();
   });
 
   it('open PLA alerts older than the look-back are cleared as aged_out, their notifications resolved', async () => {

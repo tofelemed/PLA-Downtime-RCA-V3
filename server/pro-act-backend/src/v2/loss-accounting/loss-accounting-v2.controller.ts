@@ -40,20 +40,17 @@ import {
 } from './loss-accounting-v2.dto';
 import { LossAccountingV2Service } from './loss-accounting-v2.service';
 import {
-  LossAccountingApprovalV2View,
   LossAccountingV2View,
   LossAccountingVersionV2View,
-  toLossAccountingApprovalView,
   toLossAccountingVersionView as toVersionView,
-  toLossAccountingView as toView,
 } from './loss-accounting-v2.view';
 
 /**
- * The production loss accounting policy in force (declared mode, D1-D12): the accounting grain (shift or
- * operational day), the loss basis (computed from the plan or declared by OT), the target source and the
- * tolerances. Versions are maker-checker: drafted by the plant administrator, the integration owner or
- * production accounting, in force only once another approver (production accounting or the manager)
- * approves them. Approving a day-grain version publishes the daily calendar from its effective date.
+ * The production loss accounting policy in force (declared mode, D1-D12): the loss basis (computed from the plan or
+ * declared by OT), the target source and the tolerances. A unit is declared only where its PLA cadence row applies,
+ * which also cuts its periods per shift or per production day (P4, `unit-period-grains`). Versions are
+ * maker-checker: drafted by the plant administrator, the integration owner or production accounting, in force only
+ * once another approver (production accounting or the manager) approves them.
  */
 @ApiTags('v2 · Production periods')
 @ApiBearerAuth()
@@ -69,13 +66,16 @@ export class LossAccountingV2Controller {
   @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
-      'The loss accounting version in force for a unit (its override, else tenant-wide)',
+      'The loss accounting version in force for a unit (its override, else tenant-wide), with the unit’s basis and grain on a date',
+    description:
+      '`unit` (with `unitId`): the unit’s loss basis, period grain and PLA cadence row on `date` (default: the plant’s operational date now); ' +
+      '`anyDeclared`: some unit of the plant is declared on that date. Without a plant time zone or published calendar `unit` is null and `anyDeclared` false (still 200).',
   })
-  async current(
+  current(
     @Ctx() ctx: RequestContext,
     @Query() query: LossAccountingQueryDto,
   ): Promise<LossAccountingV2View> {
-    return toView(await this.versions.current(ctx, query.unitId));
+    return this.versions.currentView(ctx, query);
   }
 
   @Get('versions')
@@ -99,7 +99,7 @@ export class LossAccountingV2Controller {
       'Draft a loss accounting version from the version in force; fields left out are kept. It applies only once approved (from approval time, or from a past effectiveFrom while commissioning).',
     description:
       'Requires `Idempotency-Key`. 403 TENANT_SCOPE_REQUIRED for a tenant-wide version without a tenant-wide grant; ' +
-      '422 INVALID_REFERENCE (unit, accountingUnitId, accountingProductId), INVALID_POLICY (the policy parser refuses the merged body); ' +
+      '422 VALIDATION_FAILED for `grain` or `accountingUnitId` (P4: the PLA cadence owns both); 422 INVALID_REFERENCE (unit, accountingProductId), INVALID_POLICY (the policy parser refuses the merged body); ' +
       '422 INVALID_EFFECTIVE_FROM / BACKDATE_REASON_REQUIRED, 409 BACKDATE_REWRITES_HISTORY / BACKDATE_OVERLAPS_CALCULATION (commissioning backdate).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
@@ -127,27 +127,22 @@ export class LossAccountingV2Controller {
   @Roles(...LOSS_ACCOUNTING_APPROVERS)
   @ApiOperation({
     summary:
-      'Approve a draft version (another approver than the author): in force from now, the previous version of the scope ends; calculated periods keep theirs until recalculated. A day-grain version publishes the daily calendar and replaces the open periods it covers; the response carries `calendar` (versionId, effectiveFrom, retired, kept; null for shift grain).',
+      'Approve a draft version (another approver than the author): in force from now, the previous version of the scope ends; calculated periods keep theirs until recalculated.',
     description:
       'SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. ' +
       'Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE unless a production_accountant or manager_approver; 403 SEPARATION_OF_DUTIES for the author; ' +
       '403 TENANT_SCOPE_REQUIRED (tenant-wide version); 409 INVALID_TRANSITION when not proposed; ' +
       '409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning ' +
       'backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, ' +
-      '409 BACKDATE_OVERLAPS_CALCULATION (details.periods); 422 EFFECTIVE_DATE_TOO_EARLY (day grain: a period with an approved revision starts on or after the effective date); ' +
-      '422 GRAIN_CHANGE_UNSUPPORTED when the plant is already on daily accounting (its daily calendar in force or pending) and the version changes the grain or accounting unit. ' +
-      'Day grain: the daily calendar takes the plant clock’s day start (the calendar version in force owns it; 422 NO_PUBLISHED_CALENDAR without a published site calendar) ' +
-      'and starts at the first production day on or after the effective date that is not before the end of the last period with calculation history ' +
-      '(calendar.effectiveFrom, plant local); old-calendar shifts from there are removed and the shift crossing it ends there; 409 SWITCH_CROSSES_CALCULATION when a period after that start gained calculation history meanwhile.',
+      '409 BACKDATE_OVERLAPS_CALCULATION (details.periods); 422 DAY_CADENCE_IN_FORCE (details.unitIds) when a computed version would apply to a unit with production-day periods from its effective date (its PLA cadence goes back to shifts first).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async approve(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: AdjustmentApproveDto,
-  ): Promise<LossAccountingApprovalV2View> {
-    const done = await this.decisions.approve(ctx, id, body.reason);
-    return toLossAccountingApprovalView(done.row, done.daily);
+  ): Promise<LossAccountingVersionV2View> {
+    return toVersionView(await this.decisions.approve(ctx, id, body.reason));
   }
 
   @Post('versions/:id/reject')

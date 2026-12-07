@@ -72,7 +72,6 @@ describe('source authority simplified (3.9, I06 / I07)', () => {
       conditions: ['primary_stale', 'primary_bad_quality', 'primary_missing'],
       source: 'pi_counter',
     },
-    cadenceSeconds: 60,
     conflictTolerance: 0,
     overrideRole: 'integration_admin',
   };
@@ -237,5 +236,17 @@ describe('engine policy bodies (plan 2.5, D04 / D06)', () => {
         epsilon: -1,
       }),
     ).toThrow(PolicyBodyError);
+  });
+});
+
+/** P6 Task 6.4d (C07, review focus 3): nothing read `cadenceSeconds`; stored bodies keep it and still parse. */
+describe('source authority without cadenceSeconds (6.4d)', () => {
+  it('a stored source-authority body with cadenceSeconds parses and the field is gone', () => {
+    const parsed = parseSourceAuthority({
+      ...SOURCE_AUTHORITY_DEFAULT,
+      cadenceSeconds: 60,
+    });
+    expect(parsed).not.toHaveProperty('cadenceSeconds');
+    expect(parsed.primarySource).toBe('mqtt');
   });
 });

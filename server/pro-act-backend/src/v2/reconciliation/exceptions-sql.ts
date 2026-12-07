@@ -57,7 +57,7 @@ function openPeriodsCte(params: SqlParams, filter: ExceptionsFilter): string {
          CASE WHEN r."lifecycle" IS NULL THEN 'none'
               WHEN r."lifecycle" = 'in_review' AND r."is_stale" THEN 'stale'
               ELSE r."lifecycle"::text END AS "workflow"
-    FROM "production_periods" p
+    FROM "current_production_periods" p
     LEFT JOIN LATERAL (SELECT ar."revision", ar."lifecycle", ar."is_stale", ar."stale_reason", ar."current_run_id"
                          FROM "accounting_revisions" ar
                         WHERE ar."period_id" = p."id" AND ar."lifecycle" <> 'cancelled'

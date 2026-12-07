@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager, In } from 'typeorm';
+import { buildPeriods } from '../domain/periods/period-builder';
+import { reviewDaysOf } from '../production-event/revisions/declared-day-items';
 import { ActualsJobsService } from './actuals-jobs.service';
+import { rederiveForSpans } from './event-day-rederive';
 import { ProductionPeriod } from './entities/production-period.entity';
+import { grainLookup } from './period-grain-lookup';
+import { countSkipped, insertPeriods } from './period-insert';
+import { loadPieces } from './period-pieces.loader';
 import { SliceResolverService } from './slice-resolver.service';
 
 export interface MaterializeRequest {
@@ -14,20 +20,22 @@ export interface MaterializeRequest {
 
 export interface MaterializeResult {
   created: number;
-  /** instances that overlap an existing period with other bounds (calendar regenerated after the fact) */
+  /** desired periods that overlap a current period with other bounds (calendar or cadence changed after the fact) */
   skipped: number;
   periodIds: string[];
 }
 
 /**
- * `PeriodMaterializer` of plan 2.4 step 1: one production period per shift instance (stored UTC bounds,
- * operational date, shift name and exclusion copied) whose start lies in `[from, to)`, for units with an
- * approved profile in that range — set-based, idempotent (an existing period of the same start is kept)
- * and serialized per tenant (advisory lock). Instances overlapping a period with other bounds are not
- * forced in (the exclusion constraint keeps periods disjoint); they are counted as skipped. New periods
- * get their product slices at once. Existing periods of the range without a slice are re-resolved when
- * their unit is in declared mode (the policy may now name the accounting product); those that gain a
- * slice are queued for a recompute.
+ * `PeriodMaterializer` of plan 2.4 step 1 under the PLA cadence (P4 4.4, D-P4-4): from the unchanged calendar's shift
+ * instances, one production period per shift (its pieces merged) or per operational day (`buildPeriods`, the grain from
+ * `grainLookup`), each created once its first piece has started in `[from, to)`, for units with an approved profile in
+ * that range — idempotent (a current period of the same bounds is kept) and serialized per tenant (advisory lock).
+ * Desired periods overlapping a current period with other bounds are not forced in (the exclusion constraint keeps
+ * periods disjoint); they are counted as skipped. New periods get their product slices at once. Existing periods of
+ * the range without a slice are re-resolved when their unit is in declared mode (the policy may now name the
+ * accounting product); those that gain a slice are queued for a recompute. Events of the unit dates it creates are
+ * dated again (B01: stored before their instances existed), and their declared losses reviewed against the new
+ * periods (P4 4.7, A25: a PLA stored before its periods existed gets its grain item now).
  */
 @Injectable()
 export class PeriodMaterializerService {
@@ -45,26 +53,22 @@ export class PeriodMaterializerService {
     ]);
     const unitIds = await this.unitsWithProfile(manager, request);
     if (unitIds.length === 0) return { created: 0, skipped: 0, periodIds: [] };
-    const inserted: Array<{ id: string }> = await manager.query(
-      `INSERT INTO "production_periods" ("tenant_id", "row_version", "unit_id", "shift_instance_id",
-              "calendar_version_id", "utc_start", "utc_end", "local_date", "shift_name", "is_excluded", "exclusion_kind")
-       SELECT si."tenant_id", 1, si."unit_id", si."id", si."calendar_version_id", si."utc_start", si."utc_end",
-              si."local_date", si."shift_name", si."is_excluded", si."exclusion_kind"
-         FROM "shift_instances" si
-        WHERE si."tenant_id" = $1 AND si."unit_id" = ANY($2::uuid[]) AND si."utc_start" >= $3 AND si."utc_start" < $4
-          AND NOT EXISTS (SELECT 1 FROM "production_periods" p WHERE p."unit_id" = si."unit_id"
-                AND tstzrange(p."utc_start", p."utc_end", '[)') && tstzrange(si."utc_start", si."utc_end", '[)'))
-        ORDER BY si."utc_start"
-       RETURNING "id"`,
-      [request.tenantId, unitIds, request.from, request.to],
+    const pieces = await loadPieces(manager, { ...request, unitIds });
+    const grainOf = await grainLookup(manager, request.tenantId, pieces);
+    const desired = buildPeriods(pieces, grainOf).filter(
+      (period) =>
+        period.utcStart >= request.from && period.utcStart < request.to,
     );
-    const skipped = await this.countSkipped(manager, request, unitIds);
+    const inserted = await insertPeriods(manager, request.tenantId, desired);
+    const skipped = await countSkipped(manager, request.tenantId, desired);
     const created = inserted.length
       ? await manager.find(ProductionPeriod, {
           where: { id: In(inserted.map((row) => row.id)) },
         })
       : [];
     await this.slices.resolve(manager, created);
+    await rederiveForSpans(manager, request.tenantId, created);
+    await reviewDaysOf(manager, request.tenantId, created);
     await this.reresolveSliceless(manager, request, unitIds);
     return {
       created: created.length,
@@ -82,7 +86,7 @@ export class PeriodMaterializerService {
     const rows: Array<{ id: string }> = await manager.query(
       `SELECT p."id" FROM "production_periods" p
         WHERE p."tenant_id" = $1 AND p."unit_id" = ANY($2::uuid[]) AND p."utc_start" >= $3 AND p."utc_start" < $4
-          AND p."state_readiness" <> 'reconciled'
+          AND p."state_readiness" <> 'reconciled' AND p."retired_at" IS NULL
           AND NOT EXISTS (SELECT 1 FROM "period_product_slices" s
                            WHERE s."period_id" = p."id" AND s."superseded_at" IS NULL)`,
       [request.tenantId, unitIds, request.from, request.to],
@@ -115,20 +119,5 @@ export class PeriodMaterializerService {
       [request.tenantId, request.from, request.to, request.unitIds],
     );
     return rows.map((row) => row.unit_id);
-  }
-
-  private async countSkipped(
-    manager: EntityManager,
-    request: MaterializeRequest,
-    unitIds: string[],
-  ): Promise<number> {
-    const rows: Array<{ count: number }> = await manager.query(
-      `SELECT count(*)::int AS "count" FROM "shift_instances" si
-        WHERE si."tenant_id" = $1 AND si."unit_id" = ANY($2::uuid[]) AND si."utc_start" >= $3 AND si."utc_start" < $4
-          AND NOT EXISTS (SELECT 1 FROM "production_periods" p WHERE p."unit_id" = si."unit_id"
-                AND p."utc_start" = si."utc_start" AND p."utc_end" = si."utc_end")`,
-      [request.tenantId, unitIds, request.from, request.to],
-    );
-    return rows[0]?.count ?? 0;
   }
 }

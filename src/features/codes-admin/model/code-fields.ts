@@ -19,11 +19,10 @@ export interface LibrarySpec {
 export const LIBRARIES: Readonly<Record<CodeLibraryPath, LibrarySpec>> = {
   'reason-codes': { path: 'reason-codes', label: 'Reason codes', hierarchical: true, fields: ['category', 'defaults'] },
   'impact-codes': { path: 'impact-codes', label: 'Cost codes', hierarchical: false, fields: ['category', 'valuation'] },
-  'oee-codes': { path: 'oee-codes', label: 'OEE codes', hierarchical: false, fields: ['category'] },
 };
 
 /** Library order of the picker (reason codes first: the library most plants edit). */
-export const LIBRARY_PATHS: readonly CodeLibraryPath[] = ['reason-codes', 'impact-codes', 'oee-codes'];
+export const LIBRARY_PATHS: readonly CodeLibraryPath[] = ['reason-codes', 'impact-codes'];
 
 /** Whether a route or URL value names a library. */
 export const isCodeLibrary = (value: string | undefined): value is CodeLibraryPath =>

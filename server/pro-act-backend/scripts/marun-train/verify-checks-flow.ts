@@ -1,11 +1,12 @@
 /**
  * Read-only checks of the accounting set-up against the guide: stop policy in force before the first
  * shift, impact rule, MQTT intake, MQTT source authority in force at 2026-10-17T03:00Z, finance inputs and
- * the approved plan with three periods of 224 t.
+ * the approved plan with two periods of 336 t.
  */
 import { PLAN, PRODUCTS, TIMES } from './train-catalog';
 import {
   CONNECTION_NAME,
+  COUNTER_POINT,
   MICRO_STOP,
   SIGNALS,
   STOP_ENGINE,
@@ -106,7 +107,7 @@ async function checkSignals(refs: Refs, connectionId: string): Promise<Check> {
   const ours = signals.filter((s) =>
     SIGNALS.some((spec) => spec.sourceKey === s.sourceKey),
   );
-  const counter = ours.find((s) => s.sourceKey === 'EXT1-Throughput');
+  const counter = ours.find((s) => s.sourceKey === COUNTER_POINT);
   const authority = counter?.isAuthority ?? false;
   const ok = ours.length === SIGNALS.length && authority;
   const detail = `${ours.length}/${SIGNALS.length}, counter authoritative: ${authority}`;

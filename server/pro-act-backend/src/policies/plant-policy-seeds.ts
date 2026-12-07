@@ -1,7 +1,10 @@
 import { EntityManager } from 'typeorm';
 import { VALUATION_POLICY_V4_BODY } from '../domain/valuation/valuation-policy';
 import { PolicyKind } from '../periods/entities/accounting-policy.entity';
-import { LOSS_ACCOUNTING_DEFAULT } from '../periods/loss-accounting-policy';
+import {
+  LOSS_ACCOUNTING_DEFAULT,
+  newPolicyBody,
+} from '../periods/loss-accounting-policy';
 import { SOURCE_AUTHORITY_DEFAULT } from '../periods/policy-bodies';
 import { PLANT_POLICY_KINDS, plantPolicy } from './plant-policy-kinds';
 
@@ -28,7 +31,7 @@ export function plantPolicyTemplates(): Array<{
       kind,
       body: plantPolicy(kind).template(),
     })),
-    { kind: 'loss_accounting', body: { ...LOSS_ACCOUNTING_DEFAULT } },
+    { kind: 'loss_accounting', body: newPolicyBody(LOSS_ACCOUNTING_DEFAULT) },
     {
       kind: 'source_authority',
       body: structuredClone(SOURCE_AUTHORITY_DEFAULT),

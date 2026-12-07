@@ -77,7 +77,7 @@ const MONTH_PERIODS = `WITH m AS (
          CASE WHEN r."lifecycle" IS NULL THEN 'none'
               WHEN r."lifecycle" = 'in_review' AND r."is_stale" THEN 'stale'
               ELSE r."lifecycle"::text END AS "workflow"
-    FROM "production_periods" p
+    FROM "current_production_periods" p
     LEFT JOIN LATERAL (SELECT ar."lifecycle", ar."is_stale" FROM "accounting_revisions" ar
                         WHERE ar."period_id" = p."id" AND ar."lifecycle" <> 'cancelled'
                         ORDER BY ar."revision" DESC LIMIT 1) r ON true
@@ -132,7 +132,7 @@ async function pendingPeriods(
 }
 
 const OPEN_PROPOSALS = `FROM "period_change_proposals" cp
-  JOIN "production_periods" p ON p."id" = cp."period_id"
+  JOIN "current_production_periods" p ON p."id" = cp."period_id"
  WHERE cp."tenant_id" = $1 AND cp."state" = 'open' AND p."local_date" >= $2 AND p."local_date" < $3`;
 
 async function openProposals(
@@ -255,7 +255,7 @@ export async function adjustmentTotals(
   const rows: Array<{ uom: string | null; quantity: string }> =
     await manager.query(
       `SELECT l."uom", sum(abs(l."quantity"))::text AS "quantity"
-         FROM "production_periods" p
+         FROM "current_production_periods" p
          JOIN LATERAL (SELECT ar."id" FROM "accounting_revisions" ar
                         WHERE ar."period_id" = p."id" AND ar."lifecycle" = 'approved'
                         ORDER BY ar."revision" DESC LIMIT 1) pub ON true

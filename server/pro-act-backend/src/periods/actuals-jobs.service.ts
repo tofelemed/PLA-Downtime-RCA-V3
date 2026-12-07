@@ -124,7 +124,7 @@ export class ActualsJobsService {
     const rows: unknown[] = await manager.query(
       `INSERT INTO "actuals_jobs" ("tenant_id", "row_version", "kind", "state", "period_id", "request", "requested_by", "created_by")
        SELECT p."tenant_id", 1, 'recompute', 'queued', p."id", $6::jsonb, $7, $7
-         FROM "production_periods" p
+         FROM "current_production_periods" p
         WHERE p."tenant_id" = $1 AND ($2::uuid[] IS NULL OR p."unit_id" = ANY($2::uuid[]))
           AND ($5::uuid[] IS NULL OR p."unit_id" = ANY($5::uuid[]))
           AND p."utc_end" > $3 AND p."utc_start" < COALESCE($4::timestamptz, now())

@@ -35,11 +35,6 @@ export class CreateProductionEventDto {
   @IsUUID()
   impactCodeId?: string;
 
-  @ApiProperty({ required: false })
-  @IsOptional()
-  @IsUUID()
-  oeeCodeId?: string;
-
   @ApiProperty()
   @IsString()
   @IsNotEmpty()

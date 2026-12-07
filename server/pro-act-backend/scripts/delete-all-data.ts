@@ -1,9 +1,9 @@
 /**
  * Script to delete all data from the database
- * 
+ *
  * WARNING: This will delete ALL data from ALL tables!
  * Use with extreme caution.
- * 
+ *
  * Run with: npm run delete-all-data
  * Or: ts-node server/pro-act-backend/scripts/delete-all-data.ts
  */
@@ -19,11 +19,11 @@ async function deleteAllData() {
   console.log('⚠️  WARNING: This will DELETE ALL DATA from the database!');
   console.log('⚠️  This action is IRREVERSIBLE!');
   console.log('');
-  
+
   // Read confirmation
   const readline = require('readline').createInterface({
     input: process.stdin,
-    output: process.stdout
+    output: process.stdout,
   });
 
   const answer = await new Promise<string>((resolve) => {
@@ -61,7 +61,9 @@ async function deleteAllData() {
     console.log('🗑️  Starting data deletion...');
 
     // Disable foreign key constraints
-    await queryRunner.query('EXEC sp_MSforeachtable "ALTER TABLE ? NOCHECK CONSTRAINT all"');
+    await queryRunner.query(
+      'EXEC sp_MSforeachtable "ALTER TABLE ? NOCHECK CONSTRAINT all"',
+    );
     console.log('✅ Foreign key constraints disabled');
 
     // List of tables to delete from (in order to respect foreign keys)
@@ -85,7 +87,6 @@ async function deleteAllData() {
       'reason_codes',
       'verification_status_codes',
       'impact_codes',
-      'oee_codes',
       'tasks',
       'audit_logs',
       'app_settings',
@@ -124,16 +125,19 @@ async function deleteAllData() {
     }
 
     // Re-enable foreign key constraints
-    await queryRunner.query('EXEC sp_MSforeachtable "ALTER TABLE ? CHECK CONSTRAINT all"');
+    await queryRunner.query(
+      'EXEC sp_MSforeachtable "ALTER TABLE ? CHECK CONSTRAINT all"',
+    );
     console.log('✅ Foreign key constraints re-enabled');
 
     console.log('');
-    console.log(`✅ Data deletion complete! Total rows deleted: ${totalDeleted}`);
+    console.log(
+      `✅ Data deletion complete! Total rows deleted: ${totalDeleted}`,
+    );
     console.log('✅ Database is now empty.');
 
     await queryRunner.release();
     await dataSource.destroy();
-
   } catch (error: any) {
     console.error('❌ Error deleting data:', error);
     if (dataSource.isInitialized) {
@@ -157,4 +161,3 @@ if (require.main === module) {
 }
 
 export { deleteAllData };
-

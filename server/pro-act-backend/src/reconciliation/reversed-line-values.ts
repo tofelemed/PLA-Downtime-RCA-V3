@@ -28,7 +28,7 @@ interface Row {
 const SQL = `SELECT l."id", l."quantity", p."utc_start", v."view"::text AS "view", v."currency", v."amount",
        v."status", v."reason"
   FROM "approved_loss_lines" l
-  JOIN "production_periods" p ON p."id" = l."period_id"
+  JOIN "current_production_periods" p ON p."id" = l."period_id"
   LEFT JOIN "approved_loss_line_valuations" v ON v."approved_line_id" = l."id"
  WHERE l."tenant_id" = $1 AND l."id" = ANY($2::uuid[])`;
 

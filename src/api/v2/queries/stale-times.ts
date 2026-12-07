@@ -60,6 +60,8 @@ export const STALE_TIME: Readonly<Record<V2Resource, number>> = {
   'source-authority': 30_000,
   // loss accounting versions (declared mode, maker-checker): refreshed by their drafts and decisions
   'loss-accounting': 5 * MINUTE,
+  // per-unit PLA cadence (P4 4.2a, two-person requests): refreshed by their requests and decisions
+  'unit-period-grains': 5 * MINUTE,
   // plant rules (maker-checker): refreshed by their drafts and decisions
   'policy-versions': 5 * MINUTE,
   // in-app notifications (SLA escalations): refreshed by realtime notices and read marks

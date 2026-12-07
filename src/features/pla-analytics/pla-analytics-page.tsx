@@ -17,6 +17,7 @@ import { useHeaderUnitStart } from './hooks/use-header-unit-start';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { plaPagesFor } from './model/money-access';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
+import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { DeclaredUnavailable } from './components/declared-unavailable';
 import { declaredPagesFor, isCapacityBasedPage, waitsForAccountingMode } from './model/declared-access';
 import { ReportChrome } from './components/report-chrome';
@@ -102,7 +103,7 @@ function PlaAnalyticsScreen({ view }: { view: PlaView }) {
   const { canViewMoney } = useCapabilities();
   const page = PLA_PAGES.find((entry) => entry.key === view) ?? PLA_PAGES[0];
   const Content = PAGES[view];
-  const { isDeclared } = useLossAccountingMode();
+  const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
   const { unavailable, banded, showLedger, showApproved } = bandOf(view, params.get('breakdown'), isDeclared);
   const tabs = declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared, view);
   // a declared OEE page keeps the frame: its tab selected and "Next: …" while a tab follows (owner D16)

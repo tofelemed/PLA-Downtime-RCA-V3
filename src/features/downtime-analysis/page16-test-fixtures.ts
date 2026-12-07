@@ -18,9 +18,13 @@ export interface TrendsWorld {
   noStops: boolean;
   /** the earlier window's read: no calculation run, or every period calculated and approved */
   previous: 'none' | 'approved';
+  /** P4 4.10a: 4 Nov was accounted as one daily total (the server lists it for the crew and shift views) */
+  dayAccounted?: boolean;
 }
 
-export const DEFAULT_WORLD: TrendsWorld = { provisional: true, empty: false, noStops: false, previous: 'none' };
+export const DEFAULT_WORLD: TrendsWorld = { provisional: true, empty: false, noStops: false, previous: 'none', dayAccounted: false };
+
+const DAY_4NOV = { unitId: 'u1', localDate: '2026-11-04', periodId: 'd1', planId: 'p1' };
 
 const CREWS = [
   { key: 'c1', label: 'Crew A', seconds: '237600', stops: '802', share: '0.358', periods: 13 },
@@ -40,8 +44,9 @@ function crewView(token: string, world: TrendsWorld) {
 function thisWindow(url: URL, world: TrendsWorld) {
   const body = bundleBody(url, world);
   const views = body.data.views.map((view) => (view.groupBy === 'crew' ? crewView(view.view, world) : world.noStops ? { ...view, groups: [] } : view));
-  if (!world.noStops) return { ...body, data: { ...body.data, views } };
-  return { ...body, coverage: { ...body.coverage, ratio: 1 }, dataQuality: { missingCount: 0, provisionalCount: 0 }, data: { ...body.data, views } };
+  const data = { ...body.data, views, dayAccounted: world.dayAccounted ? [DAY_4NOV] : [] };
+  if (!world.noStops) return { ...body, data };
+  return { ...body, coverage: { ...body.coverage, ratio: 1 }, dataQuality: { missingCount: 0, provisionalCount: 0 }, data };
 }
 
 /** The earlier window's read (same filters, the 30 days before). */

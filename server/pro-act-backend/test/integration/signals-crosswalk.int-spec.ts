@@ -96,7 +96,7 @@ describe('SignalsAndSamples crosswalk from historian_tags', () => {
 
   it('seeds exactly the tag bound to one unit, as an unconfigured signal', async () => {
     const seeded = await rows<Record<string, unknown>>(
-      `SELECT source_key, unit_id, connection_id, semantic_type, canonical_uom, cadence_seconds,
+      `SELECT source_key, unit_id, connection_id, semantic_type, canonical_uom,
               source_binding->>'path' AS path, effective_from = to_timestamp(0) AS from_start
          FROM signals`,
     );
@@ -108,7 +108,6 @@ describe('SignalsAndSamples crosswalk from historian_tags', () => {
         connection_id: connectionId,
         semantic_type: 'other',
         canonical_uom: 't/h',
-        cadence_seconds: 10,
         path: '\\\\SIM-AF\\HDPE/Unit100|Feed Rate',
         from_start: true,
       },

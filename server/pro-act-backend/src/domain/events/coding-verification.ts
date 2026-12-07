@@ -11,7 +11,6 @@ export const VERIFIED_FIELDS: readonly string[] = [
   'reasonWeights',
   'investigationPending',
   'impactCodeId',
-  'oeeCodeId',
   'scheduleClass',
   'oeeComponent',
   'impactMode',

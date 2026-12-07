@@ -63,8 +63,8 @@ describe('KPI results of calculation runs (plan 2.7)', () => {
     await env.materialize([unit], DAY1, NEXT_DAY);
     await env.materialize([unit], DAY3, DAY3_A_END);
     periodA = await env.periodId(unit, A);
-    // the 1 h planned shutdown splits shift A of 3 Mar: the 7 h remainder is its own period
-    periodDay3 = await env.periodId(unit, plus(DAY3, HOUR));
+    // P4 4.4 (T03): the 1 h planned shutdown stays inside shift A of 3 Mar, one 8 h period
+    periodDay3 = await env.periodId(unit, DAY3);
     await env.outputEvent(unit, A, B, '300');
     await env.outputEvent(unit, plus(DAY3, HOUR), DAY3_A_END, '630');
     const stop = await env.lossEvent(unit, plus(A, HOUR), 1, {

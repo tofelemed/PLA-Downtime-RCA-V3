@@ -55,8 +55,8 @@ export interface LatestCoding {
   createdAt: string;
 }
 
-/** The coding an entry holds: reason, impact, OEE code, schedule class, OEE component and impact mode. */
-const CODING_FIELDS = ['reasonCodeId', 'impactCodeId', 'impactFraction', 'oeeCodeId', 'scheduleClass', 'oeeComponent', 'impactMode'] as const;
+/** The coding an entry holds: reason, impact, schedule class, OEE component and impact mode. */
+const CODING_FIELDS = ['reasonCodeId', 'impactCodeId', 'impactFraction', 'scheduleClass', 'oeeComponent', 'impactMode'] as const;
 
 /** A split of the stop across reasons is not in the entry's columns; the entry's own before and after name it. */
 function changedReasonWeights(entry: EventCodingView): boolean {

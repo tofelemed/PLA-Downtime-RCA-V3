@@ -8,10 +8,9 @@ import {
   PeriodWarning,
   ProductionPeriod,
 } from './entities/production-period.entity';
-import {
-  lossBasisForUnit,
-  parseLossAccounting,
-} from './loss-accounting-policy';
+import { loadCadenceRows } from '../cadence/unit-cadence.loader';
+import { cadenceOn } from '../domain/cadence/unit-cadence';
+import { parseLossAccounting, unitLossBasis } from './loss-accounting-policy';
 import { policyBodiesInForce } from './policy-bodies-in-force';
 import { carrySignalSummaries } from './slice-summary-carry';
 import {
@@ -219,26 +218,32 @@ export class SliceResolverService {
 }
 
 /**
- * Per period: `undefined` when the unit's `loss_accounting` in force at the period start is computed, the
- * unit is not its accounting unit, or none is stored; else the policy's `accountingProductId` (null = none) — the declared slice rule applies.
+ * Per period: `undefined` when the unit's `loss_accounting` in force at the period start is computed, the unit has
+ * no PLA cadence row on the period's date (D-P4-2), or none is stored; else the policy's `accountingProductId`
+ * (null = none) — the declared slice rule applies.
  */
 async function declaredProducts(
   manager: EntityManager,
   periods: readonly ProductionPeriod[],
 ): Promise<Array<string | null | undefined>> {
-  const bodies = await policyBodiesInForce(
-    manager,
-    'loss_accounting',
-    periods.map((p) => ({
-      tenantId: p.tenantId,
-      unitId: p.unitId,
-      at: p.utcStart,
-    })),
-  );
+  const [bodies, cadence] = await Promise.all([
+    policyBodiesInForce(
+      manager,
+      'loss_accounting',
+      periods.map((p) => ({
+        tenantId: p.tenantId,
+        unitId: p.unitId,
+        at: p.utcStart,
+      })),
+    ),
+    loadCadenceRows(manager, spanOf(periods)),
+  ]);
   return bodies.map((body, i) => {
     if (body === undefined) return undefined;
     const policy = parseLossAccounting(body);
-    return lossBasisForUnit(policy, periods[i].unitId) === 'declared'
+    const { unitId, localDate } = periods[i];
+    const row = cadenceOn(cadence, unitId, localDate);
+    return unitLossBasis(policy, row) === 'declared'
       ? policy.accountingProductId
       : undefined;
   });

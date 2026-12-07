@@ -16,7 +16,7 @@ export interface FrameTimes {
 export interface AttributeMappingResult {
   /** catalog fields stored in event columns */
   columns: Record<string, string | number | boolean>;
-  /** catalog fields kept as source facts only (reason, impact/OEE code, supplied duration) */
+  /** catalog fields kept as source facts only (reason, impact code, supplied duration) */
   facts: EventFacts;
   diagnostics: MappingDiagnostic[];
 }

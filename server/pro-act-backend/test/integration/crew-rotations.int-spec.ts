@@ -1,5 +1,18 @@
 import { ApiError, CalendarWorld } from './support/calendar-world';
-import { REAL_TIMERS } from './support/legacy-calendar';
+
+/** Only `Date` is faked: timers stay real for the HTTP client and the database pool. */
+const REAL_TIMERS = [
+  'hrtime',
+  'nextTick',
+  'performance',
+  'queueMicrotask',
+  'setImmediate',
+  'clearImmediate',
+  'setInterval',
+  'clearInterval',
+  'setTimeout',
+  'clearTimeout',
+] as const;
 
 interface RotationBody {
   id: string;

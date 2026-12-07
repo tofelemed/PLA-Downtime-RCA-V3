@@ -29,7 +29,6 @@ export const SOURCE_AUTHORITY_DEFAULT: SourceAuthorityPolicy = {
   productId: null,
   primarySource: 'mqtt',
   fallback: null,
-  cadenceSeconds: 60,
   conflictTolerance: 0,
   overrideRole: 'integration_admin',
 };
@@ -111,8 +110,6 @@ export function parseSourceAuthority(body: unknown): SourceAuthorityPolicy {
           source: source(fallback.source, 'fallback.source'),
         }
       : null,
-    cadenceSeconds:
-      typeof value.cadenceSeconds === 'number' ? value.cadenceSeconds : 60,
     conflictTolerance: ratio(value.conflictTolerance, 'conflictTolerance'),
     overrideRole:
       typeof value.overrideRole === 'string'

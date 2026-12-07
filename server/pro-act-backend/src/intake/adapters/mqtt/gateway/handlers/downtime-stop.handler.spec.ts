@@ -56,6 +56,7 @@ describe('DowntimeStopHandler code mapping', () => {
       storeEvent: jest
         .fn()
         .mockResolvedValue({ outcome: 'created', eventId: 'e-1' }),
+      reviewStatedDate: jest.fn().mockResolvedValue(undefined),
     };
     codes = {
       scopeOf: jest.fn().mockResolvedValue(scope),
@@ -100,6 +101,11 @@ describe('DowntimeStopHandler code mapping', () => {
       'MECH-VIBRATION',
       new Date('2026-11-03T12:05:03Z'),
     );
+  });
+
+  it('compares the stored stop’s plant date with the stated production date (P4 4.7)', async () => {
+    await handler.handle(inputOf(4, { production_date: '2026-11-02' }));
+    expect(events.reviewStatedDate).toHaveBeenCalledWith('e-1', '2026-11-02');
   });
 
   it('an unknown equipment keeps the stop on the unit with a linked unknown_equipment', async () => {

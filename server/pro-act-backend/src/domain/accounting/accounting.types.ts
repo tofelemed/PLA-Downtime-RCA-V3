@@ -1,10 +1,13 @@
 import { RateTimebase } from '../actuals/actuals.types';
 import { Dec } from '../actuals/decimal';
 import { QualityClasses } from '../actuals/period/quality-classes';
-import { DeclaredFigures } from '../events/declared-figures';
 import { ReasonWeight } from '../events/reason-weights';
 import { BoundedInterval } from '../time/interval-algebra';
-import { DeclaredEnginePolicy, ReasonComponents } from './declared.types';
+import {
+  DeclaredAccountingInput,
+  DeclaredEnginePolicy,
+  DeclaredEventFields,
+} from './declared.types';
 
 /** The two loss ledgers of ACC01 (distinct baselines). */
 export const LEDGERS = ['capacity', 'plan'] as const;
@@ -159,7 +162,7 @@ export interface FlowInput {
 }
 
 /** A loss-explaining event revision effective at run time (evidence of ACC05). */
-export interface LossEvent {
+export interface LossEvent extends DeclaredEventFields {
   eventId: string;
   /** `event_revisions.id` of the latest revision; null for events that never had one */
   revisionId: string | null;
@@ -203,11 +206,6 @@ export interface LossEvent {
   reasonWeights?: readonly ReasonWeight[] | null;
   /** D-T5: set on the per-reason part of a weighted stop (`splitByReasons`): its reason and weight */
   weightedReason?: ReasonWeight | null;
-  /** declared mode: the figures of a `production_loss` event; absent / null for every other event */
-  declaredFigures?: DeclaredFigures | null;
-  investigationPending?: boolean;
-  /** declared mode: when the event was recorded (the tie-break between duplicate declarations) */
-  createdAt?: Date;
 }
 
 /** The actuals of a slice (2.4 result of the run's actuals run). */
@@ -269,7 +267,7 @@ export interface EnginePolicy extends DeclaredEnginePolicy {
   transitionAllowanceInPlan?: TransitionAllowanceInPlan;
 }
 
-export interface PeriodAccountingInput {
+export interface PeriodAccountingInput extends DeclaredAccountingInput {
   window: BoundedInterval;
   periodExcluded: boolean;
   periodExclusionKind: string | null;
@@ -288,8 +286,6 @@ export interface PeriodAccountingInput {
   streamRuns?: readonly StreamRun[];
   /** SME E2: the material-flow map upstream of the unit; absent = no routes into it (no propagation) */
   flow?: FlowInput | null;
-  /** declared mode: default OEE component of every reason the period's events name; absent = none */
-  reasonComponents?: ReasonComponents;
   /**
    * full extent of each stop occurrence over all its events, also those outside the window (DT-09):
    * a split child inside the window is a micro-stop only if the whole occurrence is short

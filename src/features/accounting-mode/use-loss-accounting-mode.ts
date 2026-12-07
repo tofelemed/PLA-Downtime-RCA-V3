@@ -1,48 +1,54 @@
 import { useLossAccountingInForce } from '@/api/v2/queries/loss-accounting';
-import type { LossAccountingPolicyView, LossBasis, LossGrain, LossTargetSource } from '@/api/v2/types/loss-accounting';
+import type { LossAccountingInForceView, LossBasis, LossGrain, LossTargetSource } from '@/api/v2/types/loss-accounting';
 
 export interface LossAccountingMode {
   grain: LossGrain;
   lossBasis: LossBasis;
   targetSource: LossTargetSource;
-  accountingUnitId: string | null;
   isDeclared: boolean;
   isDay: boolean;
   isLoading: boolean;
+  /**
+   * F10: no unit was given, so the mode is per unit and none is stated (computed per shift here); callers show no
+   * plant-wide mode label and read `anyDeclared` for the page structure
+   */
+  perUnit: boolean;
+  /** the server's: some unit of the plant is declared today (4.2b) */
+  anyDeclared: boolean;
 }
 
-/** What the server applies when no version is set (computed from the plan, per shift); used while unknown or on failure. */
-const COMPUTED_SHIFT_DEFAULTS: Pick<LossAccountingPolicyView, 'grain' | 'lossBasis' | 'targetSource' | 'accountingUnitId'> = {
+/** What the server applies without a version or a PLA cadence row: computed from the plan, per shift. */
+const COMPUTED_SHIFT: Pick<LossAccountingMode, 'grain' | 'lossBasis' | 'targetSource'> = {
   grain: 'shift',
   lossBasis: 'computed',
   targetSource: 'plan',
-  accountingUnitId: null,
 };
 
-/** The policy's basis and daily grain apply only on its accounting unit; without a unit (plant-wide) they are reported as set. */
-function appliesTo(policy: Pick<LossAccountingPolicyView, 'accountingUnitId'>, unitId?: string): boolean {
-  return !unitId || !policy.accountingUnitId || policy.accountingUnitId.toLowerCase() === unitId.toLowerCase();
+/**
+ * Basis and grain as the server states them for a unit: its `unit` block (declared only where the unit's PLA cadence row
+ * applies, P4). Without a unit the mode is per unit (F10, 4.10b): computed per shift, never the plant-wide version's.
+ */
+function modeOf(data: LossAccountingInForceView | undefined, unitId?: string): Pick<LossAccountingMode, 'grain' | 'lossBasis' | 'targetSource'> {
+  if (!unitId || !data?.policy) return COMPUTED_SHIFT;
+  const lossBasis = data.unit?.lossBasis ?? 'computed';
+  const grain = data.unit?.grain ?? 'shift';
+  return { grain, lossBasis, targetSource: lossBasis === 'declared' ? data.policy.targetSource : 'plan' };
 }
 
 /**
- * The loss accounting mode in force for the acting plant (a unit's own version, else plant-wide), fresh for
- * 5 minutes. A policy whose accounting unit is another unit than `unitId` reads computed, per shift there.
- * When the read fails or has no data the computed / per-shift defaults are returned and `isLoading` is
- * false, so a page never breaks on it.
+ * The loss accounting mode in force for a unit on the plant's operational date today, fresh for 5 minutes. Without a unit
+ * `perUnit` is true and the mode reads computed per shift; `anyDeclared` is the server's either way. When the read fails
+ * or has no data the computed / per-shift defaults are returned and `isLoading` is false, so a page never breaks on it.
  */
 export function useLossAccountingMode(unitId?: string): LossAccountingMode {
   const inForce = useLossAccountingInForce(unitId ?? null);
-  const policy = inForce.data?.policy ?? COMPUTED_SHIFT_DEFAULTS;
-  const applies = appliesTo(policy, unitId);
-  const isDeclared = applies && policy.lossBasis === 'declared';
-  const isDay = applies && policy.grain === 'day';
+  const mode = modeOf(inForce.data, unitId);
   return {
-    grain: isDay ? 'day' : 'shift',
-    lossBasis: isDeclared ? 'declared' : 'computed',
-    targetSource: isDeclared ? policy.targetSource : 'plan',
-    accountingUnitId: policy.accountingUnitId,
-    isDeclared,
-    isDay,
+    ...mode,
+    isDeclared: mode.lossBasis === 'declared',
+    isDay: mode.grain === 'day',
     isLoading: inForce.isLoading,
+    perUnit: !unitId,
+    anyDeclared: inForce.data?.anyDeclared ?? false,
   };
 }

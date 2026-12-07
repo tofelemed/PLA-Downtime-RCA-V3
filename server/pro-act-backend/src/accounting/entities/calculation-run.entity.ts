@@ -1,4 +1,4 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { TenantScopedEntity } from '../../common/entities/tenant-scoped.entity';
 import { ValuationContext } from '../../domain/valuation/valuation.types';
 import {
@@ -6,6 +6,7 @@ import {
   PolicyVersionRef,
 } from '../../periods/entities/actuals-run.entity';
 import { ProductionPeriod } from '../../periods/entities/production-period.entity';
+import { LossBasis } from '../../periods/loss-accounting-policy';
 import { AccountingRevision } from './accounting-revision.entity';
 
 export const RUN_STATUSES = [
@@ -57,6 +58,10 @@ export interface RunError {
 @Index('IDX_calculation_runs_period_created', ['periodId', 'createdAt'])
 @Index('IDX_calculation_runs_revision', ['revisionId'])
 @Index('IDX_calculation_runs_actuals_run', ['actualsRunId'])
+@Check(
+  'CHK_calculation_runs_loss_basis',
+  `"loss_basis" IS NULL OR "loss_basis" IN ('declared','computed')`,
+)
 export class CalculationRun extends TenantScopedEntity {
   @Column({ name: 'period_id', type: 'uuid' })
   periodId: string;
@@ -132,4 +137,8 @@ export class CalculationRun extends TenantScopedEntity {
   /** plan 2.6: the frozen valuation inputs (policy, rate and FX versions with values); null before 2.6 */
   @Column({ name: 'valuation_context', type: 'jsonb', nullable: true })
   valuationContext: ValuationContext | null;
+
+  /** P4 4.2b (R10): the basis the run accounted its unit with; null = calculated before P4 (read the legacy rule) */
+  @Column({ name: 'loss_basis', type: 'varchar', length: 16, nullable: true })
+  lossBasis: LossBasis | null;
 }

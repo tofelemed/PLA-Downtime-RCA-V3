@@ -35,6 +35,7 @@ import { POSTING_PROPOSER_REASON } from '../../reconciliation/posting-independen
 import { ApprovalDefinition } from './approval-catalog';
 import { CLOSURE_REQUESTED, latestClosureStep } from './rca-closure-history';
 import { POLICY_APPROVALS } from './policy-approval-workflows';
+import { UNIT_CADENCE_APPROVALS } from '../cadence/unit-cadence-approval';
 
 const PERIOD_JOIN = {
   entity: ProductionPeriod,
@@ -56,12 +57,12 @@ const STOP_NAME = `coalesce((SELECT coalesce(sa.name, sr.name) FROM production_e
 const PERIOD_TARGET = { periodId: 'r.periodId', planId: PERIOD_PLAN };
 const REVISION_TARGET = { ...PERIOD_TARGET, revision: 'r.revision' };
 /**
- * The period of a disposition's production start on its unit (dispositions are listed per period). A unit's periods
- * never overlap (EX_production_periods_unit_no_overlap), so at most one holds the start; it opens under its plan by the
+ * The period of a disposition's production start on its unit (dispositions are listed per period). A unit's current
+ * periods never overlap (the partial EX_production_periods_unit_no_overlap, A05 / D(b)), so at most one holds the start; it opens under its plan by the
  * one rule, a declared period's included (`periodPlanIdSql`, UI review 41.5).
  */
 const DISPOSITION_PERIOD = (column: string) =>
-  `(SELECT ${column} FROM production_periods dp WHERE dp.tenant_id = r.tenantId AND dp.unit_id = r.unitId AND dp.utc_start <= r.productionStart AND dp.utc_end > r.productionStart LIMIT 1)`;
+  `(SELECT ${column} FROM "current_production_periods" dp WHERE dp.tenant_id = r.tenantId AND dp.unit_id = r.unitId AND dp.utc_start <= r.productionStart AND dp.utc_end > r.productionStart LIMIT 1)`;
 const DISPOSITION_PLAN = periodPlanIdSql('dp');
 /** The proposer of the manual change proposal whose acceptance opened the revision (null otherwise). */
 const CORRECTION_PROPOSER =
@@ -139,7 +140,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     // UI review 41.10: the title names the version, never only the group's own name
     title: "concat('Loss accounting · version ', r.version)",
     summary:
-      "concat(r.body->>'grain', ' accounting · ', r.body->>'lossBasis', ' · target: ', r.body->>'targetSource')",
+      "concat(initcap(r.body->>'lossBasis'), ' accounting · target: ', r.body->>'targetSource')",
     state: "'proposed'",
     // page 62 Ask 62.2 (owner D24): the record is the Loss accounting card of Plant settings
     href: "'/admin?tab=settings#loss-accounting'",
@@ -147,6 +148,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     actions: ['approve', 'reject'],
   },
   ...POLICY_APPROVALS,
+  ...UNIT_CADENCE_APPROVALS,
   {
     kind: 'source-status',
     label: 'Source status rules',

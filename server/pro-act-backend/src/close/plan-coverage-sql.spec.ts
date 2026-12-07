@@ -68,11 +68,17 @@ describe('month close coverage rule (P-0 + declared run, owners D21 and D31)', (
     expect(sql).toContain(`"current_run_id"`);
   });
 
-  it('counts only a run calculated with a declared snapshot on the period’s own unit', () => {
+  it('P4 4.2b: a run’s recorded basis decides; a run without one reads its snapshot (legacy rule)', () => {
+    const sql = declaredRunSql('p');
+    expect(sql).toContain(`dc_run."loss_basis" = 'declared'`);
+    expect(sql).toContain(`dc_run."loss_basis" IS NULL AND EXISTS`);
+  });
+
+  it('counts a pre-P4 run calculated with a declared snapshot on the period’s own unit', () => {
     const sql = declaredRunSql('p');
     expect(sql).toContain(`->>'kind' = 'loss_accounting'`);
     expect(sql).toContain(`"body"->>'lossBasis' = 'declared'`);
-    // accountingUnitId null = the version's own unit, or every unit of a tenant-wide version (lossBasisForUnit)
+    // accountingUnitId null = the version's own unit, or every unit of a tenant-wide version (legacyLossBasis)
     expect(sql).toContain(`"body"->>'accountingUnitId' IS NULL`);
     expect(sql).toContain(
       `lower(dc_pol."body"->>'accountingUnitId') = p."unit_id"::text`,
@@ -137,7 +143,7 @@ describe('callers of the month close coverage rule', () => {
     ]);
     const days = sql[0].slice(sql[0].indexOf('d AS ('));
     expect(days).toMatch(
-      /HAVING NOT EXISTS \(SELECT 1 FROM "production_periods" e[\s\S]*e\."utc_end" > \$4\)/,
+      /HAVING NOT EXISTS \(SELECT 1 FROM "current_production_periods" e[\s\S]*e\."utc_end" > \$4\)/,
     );
     expect(days).toMatch(
       /AND NOT EXISTS \(SELECT 1 FROM "shift_instances" e[\s\S]*e\."utc_end" > \$4\)/,
