@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsIn,
   IsOptional,
@@ -12,12 +13,13 @@ import {
   PlantPolicyKind,
 } from '../../policies/plant-policy-kinds';
 import { ListQueryDto } from '../common/list-query.dto';
+import { trimmed } from '../units/unit-v2.dto';
 
 const VERSION_STATES = ['proposed', 'approved', 'rejected'] as const;
 type VersionState = (typeof VERSION_STATES)[number];
 
 const KIND =
-  'The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules or RCA triggers';
+  'The plant rule: month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE rules, RCA triggers or work reminders';
 const UNIT = 'A unit of the plant; absent = the plant-wide versions';
 
 /** GET /policy-versions: the versions of one plant rule, newest first (keyset on createdAt, id). */
@@ -53,9 +55,10 @@ export class PolicyCurrentQueryDto {
   unitId?: string;
 }
 
-/** POST /policy-versions/:id/reject: why the draft is refused. */
+/** POST /policy-versions/:id/reject: why the draft is refused (trimmed first, so blanks never count). */
 export class PolicyVersionRejectDto {
   @ApiProperty({ minLength: 3, maxLength: 500 })
+  @Transform(trimmed)
   @IsString()
   @MinLength(3)
   @MaxLength(500)

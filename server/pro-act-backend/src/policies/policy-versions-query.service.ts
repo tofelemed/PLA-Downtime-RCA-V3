@@ -89,7 +89,12 @@ export class PolicyVersionsQueryService {
     await this.assertScope(context, query);
     const scope = policyScopeOf(tenantId, query.kind, query.unitId ?? null);
     const inForce = await policyInForce(this.manager, scope, new Date());
-    const drafts = await scopedQuery(this.rows, 'p', { context })
+    // unit-property scoping, as `list` and `get`: a unit-restricted caller never sees plant-wide drafts it
+    // could not open; the plant version in force still shows, as the rule applied to its units
+    const drafts = await scopedQuery(this.rows, 'p', {
+      context,
+      unitProperty: 'unitId',
+    })
       .andWhere('p.policyKind = :kind AND p.scopeKey = :scopeKey', scope)
       .andWhere('p.approvedAt IS NULL AND p.rejectedAt IS NULL')
       .andWhere('p.basedOnId IS NOT DISTINCT FROM :basedOnId', {

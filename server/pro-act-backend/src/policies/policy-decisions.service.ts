@@ -9,6 +9,7 @@ import {
   requireTenantId,
 } from '../common/context/request-context';
 import { scopedQuery } from '../common/query/scoped-query';
+import { isSelfDecision } from '../domain/approvals/self-decision';
 import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
 import { Backdate } from '../periods/policy-backdate';
 import { effectiveFromOf } from '../periods/policy-backdate.guard';
@@ -30,7 +31,9 @@ import {
   lockPolicyScope,
   policyInForce,
   PolicyScope,
+  policyScopeOf,
 } from './policy-scope-lock';
+import { assertNotBudgetAuthor } from './tolerance-budget-duties';
 
 const WHAT = 'plant rule version';
 
@@ -50,6 +53,7 @@ type Apply = (
  * never its author unless an authenticated SuperAdmin (the version then reads `selfDecided`, owner N3 revised).
  * Approval puts the draft in force from now (or its re-checked commissioning backdate) and ends the scope's open
  * approved version there; a draft prepared from a version no longer in force is refused (409 STALE_DRAFT).
+ * A tolerance citing an uncertainty budget is never approved by that budget's author (SME E4).
  */
 @Injectable()
 export class PolicyDecisionsService {
@@ -100,7 +104,7 @@ export class PolicyDecisionsService {
       const definition = plantPolicy(found.kind);
       await this.assertApprover(manager, context, definition, found.row);
       const scope = scopeOf(found.row);
-      await lockPolicyScope(manager, scope);
+      await lockScopes(manager, scope);
       const draft = await manager.findOneByOrFail(AccountingPolicy, {
         id,
         tenantId,
@@ -128,6 +132,7 @@ export class PolicyDecisionsService {
     draft: AccountingPolicy,
     scope: PolicyScope,
   ): Promise<void> {
+    await assertNotBudgetAuthor(manager, context, draft);
     const now = new Date();
     const inForce = await policyInForce(manager, scope, now);
     if ((inForce?.id ?? null) !== draft.basedOnId) throw staleDraft(inForce);
@@ -189,6 +194,23 @@ export class PolicyDecisionsService {
   }
 }
 
+/**
+ * The scope lock of the draft. A unit draft is checked against the version in force for the unit, which may be
+ * the plant's row, so it also takes the plant lock (first, fixed order) and a concurrent plant approval waits.
+ */
+async function lockScopes(
+  manager: EntityManager,
+  scope: PolicyScope,
+): Promise<void> {
+  if (scope.unitId) {
+    await lockPolicyScope(
+      manager,
+      policyScopeOf(scope.tenantId, scope.kind, null),
+    );
+  }
+  await lockPolicyScope(manager, scope);
+}
+
 const scopeOf = (row: AccountingPolicy): PolicyScope => ({
   tenantId: row.tenantId,
   kind: row.policyKind,
@@ -235,6 +257,8 @@ function auditOf(
         ? new Date(draft.requestedEffectiveFrom).toISOString()
         : null,
       backdateReason: draft.backdateReason,
+      // owner N3 revised: a SuperAdmin deciding their own draft is marked in the audit row itself
+      selfDecided: isSelfDecision(context.userId, [draft.createdBy]),
     },
   };
 }

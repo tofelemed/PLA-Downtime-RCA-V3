@@ -44,12 +44,12 @@ const SELF_DECISION =
 const DECISION_REFUSALS =
   'Requires `Idempotency-Key`. 404 NOT_FOUND unless a plant-rule version in your scope; ' +
   "403 FORBIDDEN_ROLE unless an approver of the rule's kind (month close, reconciliation deadlines, coverage gate, tolerance: " +
-  'production_accountant or manager_approver; OEE rules, RCA triggers: manager_approver); ' +
+  'production_accountant or manager_approver; OEE rules, RCA triggers, work reminders: manager_approver); ' +
   '403 TENANT_SCOPE_REQUIRED (plant-wide version); 409 INVALID_TRANSITION when not proposed. ';
 
 /**
  * Plant rules (D-P6-1, C01): month close, reconciliation deadlines, coverage gate, tolerance and coding gates, OEE
- * rules and RCA triggers. Each rule has its own draft route; the versions are read and decided here. A draft is in
+ * rules, RCA triggers and work reminders. Each rule has its own draft route; the versions are read and decided here. A draft is in
  * force only once a second person approves it (a SuperAdmin may approve its own, marked `selfDecided`).
  */
 @ApiTags('v2 · Plant rules')
@@ -112,6 +112,7 @@ export class PolicyVersionsV2Controller {
       INDEPENDENCE +
       SELF_DECISION +
       DECISION_REFUSALS +
+      '403 SEPARATION_OF_DUTIES for the author of an uncertainty budget the tolerance draft cites, unless SuperAdmin (SME E4). ' +
       '409 STALE_DRAFT when the version it was prepared from is no longer in force. A draft with a commissioning ' +
       'backdate takes effect at its requestedEffectiveFrom; the checks are repeated now: 409 BACKDATE_REWRITES_HISTORY, ' +
       '409 BACKDATE_OVERLAPS_CALCULATION (details.periods).',
