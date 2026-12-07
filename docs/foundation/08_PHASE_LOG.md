@@ -948,3 +948,27 @@ Task 1.5 (2026-11-30, on top of `fb7b953a`). **Contract change:** `POST /v2/site
 - **Known limitation, owner P7 Task 7.2:** while a unit calendar is open-ended, a site calendar cannot change the plant's day start from a date on which that unit calendar is in force (the two guards together refuse both orders of writing), and an open-ended unit calendar cannot be ended yet. The refusals name each unit (name and code) and day start and say what can be done today: end the site calendar version before they apply, or give the units a version at the site's day start. HDPE-TRAIN: while Extruder1 v2 (00:00) is in force, every new site calendar and every other unit calendar of the plant is refused until Task 4.11 supersedes it with a 06:00 version (allowed).
 - Frontend: `ERROR_MESSAGES` maps `NO_PUBLISHED_CALENDAR` ("Publish the site calendar first"), `OPERATIONAL_DAY_START_REQUIRED` and the four `DAY_START_*` codes (titles; the server reason naming the units is the text). The setup guide says site calendar first, unit calendars after; the grain help says an existing daily calendar keeps its day start.
 - Hygiene: the scan also catches `s."operational_day_start"` and `SELECT "operational_day_start" … FROM "sites"`.
+
+## P6 start (lane D)
+
+Task 6.0 (2026-12-07). Worktree `D:/HMI_Project_Usama/worktrees/p6-config-cleanup`, branch `fix/foundation-p6-config`, created from `39921da7` (P1 Task 1.6).
+
+- **Step 1, P1 state (owner ruling):** P1 has not exited (`git log --oneline fix/foundation | grep "(1.9)"` prints nothing). By owner ruling P6 starts from the Task 1.6 commit; Tasks 1.7–1.9 merge in later. `src/domain/time/plant-clock.ts` and `test/support/dto-validation.ts` exist. The Step 1 jest run is skipped (owner test policy: tests at phase end only).
+- **Step 3, lane state:** `git log --oneline fix/foundation | grep -E "\((2\.10|3\.11)\)|\((4\.1|4\.2b), "` prints one line, `11526c7e feat(3.11): security, tenant isolation and performance hardening` (2026-10-11). It is an older plan's task 3.11, committed before the foundation work, not the P3 exit. **P2 (2.10), P3 (3.11) and P4 (4.1, 4.2b) have not merged.** So 6.3b and 6.4d stay gated, and 6.3a calls today's loss-basis function (D-P6-9).
+- **Step 4, start delta: deferred to the P6 phase exit** (owner test policy: tests run only at the end of each phase). None of the Step 4 suites ran at the start. At the P6 exit, the backend unit chunks, fixtures, integration chunks and Vitest folders that Step 4 lists run once, and every failure is compared against the green-start lists above ("Green start (P0.4)", "Integration green start (P0.4 addendum)", their "Already failing" lists). A failure on neither list is recorded there verbatim.
+- **Steps 5–7, read-only data check: script written, not yet run.** `server/pro-act-backend/scripts/foundation/p6-config-facts.sql` (SELECT only; every table and column checked against the entities and migrations at `39921da7`). Docker Desktop is off; no container was started, and `docs/foundation/p6-config-facts.txt` does not exist yet. The controller runs, from `server/pro-act-backend`, once the owner has started `proact-postgres`:
+
+```bash
+docker exec -e PGOPTIONS="-c default_transaction_read_only=on" -i proact-postgres psql -U postgres -d proact -v ON_ERROR_STOP=1 < scripts/foundation/p6-config-facts.sql > ../../docs/foundation/p6-config-facts.txt
+```
+
+STOP conditions (Step 7):
+
+| # | Condition | Read from | State |
+|---|---|---|---|
+| (a) | Any unapproved, unrejected row of `oee_policy`, `reconciliation_tolerance`, `coverage_gate` or `rca_policy`: it resolves today and stops resolving in 6.1a, so the controller hears of it before 6.1a | sections 1 and 1a | pending: data check not yet run (Docker off; owner to start it) |
+| (b) | Any non-zero `oee_code_id` count on `production_events` or `event_coding`: 6.4d would drop that coding history, so the controller decides before 6.4d | section 7 | pending: data check not yet run (Docker off; owner to start it) |
+| (c) | Missing tenant-wide (tenant, kind) pairs. At 0, Task 6.3a does not create `PolicySeedBackfill` nor its int case, and this log says so (D-P6-4) | sections 2 and 2a | pending: data check not yet run (Docker off; owner to start it) |
+| (d) | Does a deployment set a `NOTIFY_*` override? (N2 promises no reminder change.) If one does, the controller hears of it before 6.6: that deployment's reminders version must carry its values, not `WORK_REMINDER_DEFAULT` | owner | pending: data check not yet run (Docker off; owner to start it); **open owner question**, below |
+
+- **Open owner question (d):** does any deployment (the VM or another) set one of `NOTIFY_DUE_LEAD_DAYS`, `NOTIFY_OVERDUE_ESCALATE_DAYS`, `NOTIFY_UNCODED_AGE_HOURS`, `NOTIFY_UNCODED_ESCALATE_HOURS`, `NOTIFY_LONG_STOP_HOURS`, `NOTIFY_LONG_STOP_ESCALATE_HOURS` or `NOTIFY_LOOKBACK_DAYS` (`src/config/legacy-env-readers.ts`)? The VM backend and worker read their env file (`deploy/docker-compose.forge.yml`, `env_file: ${FORGE_ENV_FILE:-.env}`). No compose file and no `.env.example` names a `NOTIFY_*` key, and `.env` files are never read, so only the owner can answer.
