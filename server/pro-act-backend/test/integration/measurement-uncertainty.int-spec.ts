@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { A, ActualsWorld, SliceActualsBody } from './support/actuals-world';
 import { ApiError, DAY1, DAY3 } from './support/plan-world';
+import { signToken } from './support/test-app';
 
 interface BudgetBody {
   id: string;
@@ -447,5 +448,49 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     const refused = await decide(backdated.id, 'approve', checker).expect(422);
     expect((refused.body as ApiError).code).toBe('INVALID_EFFECTIVE_FROM');
     await env.get(`uncertainty-budgets/${next.id}`, env.adminB).expect(404);
+  });
+
+  it("E4 (6.8 fix wave): a budget's author never approves the tolerance it justifies; another approver does; a SuperAdmin author may", async () => {
+    const approveTolerance = (policyId: string, token: string) =>
+      env
+        .post(`policy-versions/${policyId}/approve`, {}, token)
+        .set('Idempotency-Key', randomUUID());
+    const adopt = async (budgetId: string) => {
+      const adoption = await decide(budgetId, 'adopt-as-tolerance', adopter);
+      if (adoption.status !== 200) {
+        throw new Error(JSON.stringify(adoption.body));
+      }
+      return (adoption.body as AdoptedBody).policyId;
+    };
+
+    // the budget's author (production accountant, also a tolerance approver on the unit) is refused
+    const authored = await propose({ boundary: 'feed_inlet' });
+    await decide(authored.id, 'approve', checker).expect(200);
+    const draft = await adopt(authored.id);
+    const refused = await approveTolerance(draft, accountant).expect(403);
+    expect((refused.body as ApiError).code).toBe('SEPARATION_OF_DUTIES');
+    const [pending] = await env.rows<{ approved_at: Date | null }>(
+      `SELECT approved_at FROM accounting_policies WHERE id = $1`,
+      [draft],
+    );
+    expect(pending.approved_at).toBeNull();
+    await approveTolerance(draft, toleranceApprover).expect(200);
+
+    // a SuperAdmin who wrote the budget may sign off the tolerance it justifies (owner N3 revised)
+    const superAdminId = randomUUID();
+    await env.rows(
+      `INSERT INTO users (id, name, email, password_hash, role, tenant_id)
+       VALUES ($1, 'SuperAdmin budget author', $2, 'x', 'SuperAdmin', $3)`,
+      [superAdminId, `${superAdminId}@test.local`, env.world.tenantA],
+    );
+    const superAdmin = signToken(env.app, {
+      userId: superAdminId,
+      tenantId: env.world.tenantA,
+      role: 'SuperAdmin',
+    });
+    const own = await propose({ boundary: 'feed_inlet_2' }, superAdmin);
+    await decide(own.id, 'approve', checker).expect(200);
+    const second = await adopt(own.id);
+    await approveTolerance(second, superAdmin).expect(200);
   });
 });
