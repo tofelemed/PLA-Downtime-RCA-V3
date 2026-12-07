@@ -24,3 +24,10 @@ export function historianPath(signalIds: readonly string[]): string {
   const query = params.toString();
   return query ? `${HISTORIAN_PATH}?${query}` : HISTORIAN_PATH;
 }
+
+/** Event Hub list of the production loss events of some units (`kinds` and `units` are the list's URL filters). */
+export function productionLossEventsHref(unitIds: string): string {
+  const params = new URLSearchParams({ kinds: 'production_loss' });
+  if (unitIds) params.set('units', unitIds);
+  return `/events?${params.toString()}`;
+}

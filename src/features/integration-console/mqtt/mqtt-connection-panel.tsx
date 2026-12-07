@@ -9,10 +9,11 @@ import { useUrlParam } from '../hooks/use-url-param';
 import { QuarantineInbox } from '../quarantine/quarantine-inbox';
 import { SignalsPanel } from '../signals/signals-panel';
 import { useMqttSubscription } from './hooks/use-mqtt-subscription';
+import { CodeAliasesPanel } from './gateway/code-aliases-panel';
+import { GatewayHealthPanel } from './gateway/gateway-health-panel';
+import { MessageTypesPanel } from './gateway/message-types-panel';
 import { MqttSetupPanel } from './mqtt-setup-panel';
 import { MqttTestPanel } from './mqtt-test-panel';
-import { feedsOfEndpoint } from './model/feeds';
-import { ProfileEditor } from './profile-editor';
 import { SubscriptionCounters } from './subscription-counters';
 import { SubscriptionStatus } from './subscription-status';
 
@@ -21,7 +22,7 @@ export interface MqttConnectionPanelProps {
   timezone: string;
 }
 
-const TABS = ['subscription', 'quarantine', 'profile', 'signals', 'setup'] as const;
+const TABS = ['subscription', 'gateway-health', 'message-types', 'code-aliases', 'quarantine', 'signals', 'setup'] as const;
 type MqttTab = (typeof TABS)[number];
 
 function SubscriptionTab({ connection, timezone }: MqttConnectionPanelProps) {
@@ -41,23 +42,24 @@ function SubscriptionTab({ connection, timezone }: MqttConnectionPanelProps) {
 
 /**
  * MQTT panel of one connection (plan 1.8 WP3 step 5, design §8; page 56 ruling 7): the tabs in work order —
- * Subscription (live health with its commands, counters, the connection test), Quarantine, Message profile, Signals,
- * Setup readiness — as links with the foot strip. An old `?tab=production-loss-events` opens Subscription; its link is
+ * Subscription (live health with its commands, counters, the connection test), Gateway health, Message types, Code
+ * aliases (P3 3.10), Quarantine, Signals, Setup readiness — as links with the foot strip. An old `?tab=production-loss-events` opens Subscription; its link is
  * at the band's far end.
  */
 export function MqttConnectionPanel({ connection, timezone }: MqttConnectionPanelProps) {
   const { canWriteIntegration } = useCapabilities();
-  const feeds = feedsOfEndpoint(connection.endpointConfig);
   const tabs = connectionTabs(connection.id, MQTT_TAB_DEFS, canWriteIntegration);
   const [tab] = useUrlParam<MqttTab>('tab', TABS, 'subscription');
   return (
     <div className="space-y-4">
       <ConnectionTabRow tabs={tabs} current={tab} />
       {tab === 'subscription' && <SubscriptionTab connection={connection} timezone={timezone} />}
+      {tab === 'gateway-health' && <GatewayHealthPanel connectionId={connection.id} timezone={timezone} />}
+      {tab === 'message-types' && <MessageTypesPanel connection={connection} />}
+      {tab === 'code-aliases' && <CodeAliasesPanel connectionId={connection.id} />}
       {tab === 'quarantine' && <QuarantineInbox timezone={timezone} connectionId={connection.id} />}
-      {tab === 'profile' && <ProfileEditor connection={connection} />}
       {tab === 'signals' && <SignalsPanel connectionId={connection.id} timezone={timezone} allowBackfill={false} />}
-      {tab === 'setup' && <MqttSetupPanel connectionId={connection.id} timezone={timezone} feeds={feeds} />}
+      {tab === 'setup' && <MqttSetupPanel connectionId={connection.id} timezone={timezone} />}
       <ConnectionFootStrip tabs={tabs} current={tab} />
     </div>
   );

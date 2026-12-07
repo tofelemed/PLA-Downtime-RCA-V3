@@ -2,6 +2,7 @@ import { Input } from '@/components/ui/input';
 import { Field } from '../../components/field';
 import { NativeSelect } from '../../components/native-select';
 import { isSecureBrokerUrl } from '../model/mqtt-validation';
+import { SessionFields } from './session-fields';
 import type { StepProps } from './step-props';
 import { TlsFields } from './tls-fields';
 
@@ -12,7 +13,7 @@ export interface ConnectionStepProps extends StepProps {
 
 /**
  * Step 3 — protocol version, credentials (the password is write-only: never pre-filled, never echoed),
- * client id and the TLS trust block (only for mqtts://). Changing the broker, user or TLS settings of
+ * client id, the TLS trust block (only for mqtts://) and the session timings. Changing the broker, user or TLS settings of
  * a stored connection requires the password again (422 SECRET_REQUIRED).
  */
 export function ConnectionStep({ form, errors, hasSecret, onChange }: ConnectionStepProps) {
@@ -55,6 +56,7 @@ export function ConnectionStep({ form, errors, hasSecret, onChange }: Connection
           Plain mqtt:// broker: no TLS trust settings. Use mqtts:// for a plant broker.
         </p>
       )}
+      <SessionFields form={form} errors={errors} onChange={onChange} />
     </div>
   );
 }

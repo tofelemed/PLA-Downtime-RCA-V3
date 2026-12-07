@@ -5,6 +5,7 @@ import { useSourceAuthorityInForce } from '@/api/v2/queries/source-authority';
 import { DAY_MS, rollingWindow } from '@/api/v2/queries/time-window';
 import { flattenPages, useV2InfiniteList } from '@/api/v2/queries/use-v2-list';
 import type { SignalView } from '@/api/v2/types/integration-mappings';
+import type { UnitStateCoverageView } from '@/api/v2/types/reliability';
 import { DerivedStopPreview } from '@/features/master-data/reliability/policy/derived-stop-preview';
 import { ACTUALS_SOURCE_LABELS } from '@/features/plan-dashboard/model/actuals-labels';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -18,7 +19,6 @@ import { labelOf, SIGNAL_TYPE_LABELS } from '@/features/ux-kit/labels';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { FLAT_EXIT } from '../components/band-links';
 import { IntegrationCard } from '../components/integration-card';
-import { coverageSummaryText } from './model/coverage-text';
 import { APPROVED_SOURCE_HELP, COVERAGE_HELP, DERIVED_STOPS_HELP, REMAINING_SETUP_HELP, UNIT_SIGNALS_HELP } from './model/setup-help';
 
 interface ReadinessProps {
@@ -73,6 +73,15 @@ function ApprovedSource({ unitId }: { unitId: string }) {
       </DataState>
     </IntegrationCard>
   );
+}
+
+/** One line of stored state coverage: durations as the screens show them (QA M6) and where coverage starts (QA M3). */
+function coverageSummaryText(view: UnitStateCoverageView, duration: (seconds: number) => string, dateTime: (iso: string) => string): string {
+  const c = view.coverage;
+  if (!c) return 'No state mapping in this window.';
+  const start = view.coverageStartsAt ? `From ${dateTime(view.coverageStartsAt)}, when the first state mapping came into force: ` : '';
+  const text = `${start}scheduled ${duration(c.scheduledSeconds)}; running ${duration(c.runningSeconds)}; stopped ${duration(c.knownStoppedSeconds)}; unknown ${duration(c.unknownSeconds)}.`;
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}${view.truncated ? ' Timeline display is truncated.' : ''}`;
 }
 
 function StoredCoverage({ unitId, timezone }: Omit<ReadinessProps, 'connectionId'>) {

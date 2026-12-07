@@ -1,7 +1,7 @@
-import type { MqttConnectionForm, MqttFormErrors } from '../model/mqtt-form';
+import type { GatewayConnectionForm, GatewayFormErrors } from '../model/gateway-form';
 
 export interface StepProps {
-  form: MqttConnectionForm;
-  errors: MqttFormErrors;
-  onChange: (patch: Partial<MqttConnectionForm>) => void;
+  form: GatewayConnectionForm;
+  errors: GatewayFormErrors;
+  onChange: (patch: Partial<GatewayConnectionForm>) => void;
 }

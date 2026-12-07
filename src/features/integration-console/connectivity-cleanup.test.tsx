@@ -213,10 +213,9 @@ describe('Connectivity dialogs and wizard steps open and close', () => {
   it('MQTT wizard: every step opens from the step list with its first field', () => {
     wrap(<MqttWizardBody connection={null} onClose={() => undefined} onSaved={() => undefined} />);
     const steps: Array<[string, string]> = [
-      ['profile', 'Message profile'],
+      ['gateway', 'Topic prefix'],
       ['basics', 'Broker URL'],
       ['connection', 'Protocol version'],
-      ['advanced', 'QoS'],
     ];
     for (const [step, field] of steps) {
       fireEvent.click(screen.getByTestId(`mqtt-step-${step}`));

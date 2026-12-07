@@ -9,11 +9,16 @@ export interface TabDef {
   writersOnly?: boolean;
 }
 
-/** MQTT tabs in work order (page 56 ruling 7): is it receiving, what was rejected, what is read, which measurements, is the unit ready. */
+/**
+ * MQTT tabs in work order (page 56 ruling 7, P3 3.10): is it receiving, is the gateway alive, what it sends, how its
+ * codes map, what was rejected, which measurements, is the unit ready.
+ */
 export const MQTT_TAB_DEFS: readonly TabDef[] = [
   { key: 'subscription', label: 'Subscription', testId: 'tab-subscription' },
+  { key: 'gateway-health', label: 'Gateway health', testId: 'tab-gateway-health' },
+  { key: 'message-types', label: 'Message types', testId: 'tab-message-types' },
+  { key: 'code-aliases', label: 'Code aliases', testId: 'tab-code-aliases' },
   { key: 'quarantine', label: 'Quarantine', testId: 'tab-mqtt-quarantine' },
-  { key: 'profile', label: 'Message profile', testId: 'tab-profile' },
   { key: 'signals', label: 'Signals', testId: 'tab-signals' },
   { key: 'setup', label: 'Setup readiness', testId: 'tab-setup' },
 ];
