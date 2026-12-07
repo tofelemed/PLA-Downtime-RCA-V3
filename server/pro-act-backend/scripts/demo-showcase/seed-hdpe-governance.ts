@@ -102,7 +102,7 @@ async function sourceAuthority(
       notes: 'Demo: HDPE ranked pellet-outlet sources',
       measurementHierarchy: {
         boundary: 'pellet_outlet',
-        conditions: ['primary_missing', 'primary_bad_quality', 'primary_stale'],
+        conditions: ['primary_missing', 'primary_bad_quality'],
         entries: [
           {
             rank: 1,

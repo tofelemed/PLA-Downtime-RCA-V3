@@ -9,6 +9,17 @@
 import type { Client } from 'pg';
 import { plantPolicyTemplates } from '../../src/policies/plant-policy-seeds';
 
+/**
+ * The demo plants book their output from people's production reports (showcase v1 shift reports), not from an
+ * MQTT feed: the template's `primarySource: 'mqtt'` would leave every demo period `actuals_missing`, so the demo
+ * source priority reads output events (`pi_output_ef` reads every output event, 3.9 / I04).
+ */
+function demoBodyOf(kind: string, body: object): object {
+  return kind === 'source_authority'
+    ? { ...body, primarySource: 'pi_output_ef' }
+    : body;
+}
+
 export const DEMO_PLANT_RULES_NOTE =
   'Demo: approved template version so the demo plant runs (demo seeder, never a real plant)';
 
@@ -33,7 +44,7 @@ export async function ensureDemoPlantRules(
     const result = await client.query(ENSURE_APPROVED, [
       tenantId,
       kind,
-      JSON.stringify(body),
+      JSON.stringify(demoBodyOf(kind, body)),
       DEMO_PLANT_RULES_NOTE,
     ]);
     if ((result.rowCount ?? 0) > 0) created.push(kind);
