@@ -10,15 +10,19 @@ import {
 import { allocateCauses } from './cause-allocator';
 import { occurrenceThresholds } from './micro-stop-threshold';
 import { splitByReasons } from './reason-split';
+import { IDLE_STOP_EXCLUSION, stopTreatment } from './stop-treatment';
 import { eventsOfStream, slicePieces, StreamPiece } from './streams';
 
-/** Downtime events split by the micro-stop rule (D04 / KPI02) and planned-stop policy. */
+/** Downtime events split by their OEE component (D03), the micro-stop rule (D04 / KPI02) and planned-stop policy. */
 export interface ClassifiedEvents {
   /** availability stops: occurrence duration ≥ the micro-stop threshold */
   stops: LossEvent[];
   /** micro-stops: shorter occurrences stay in running time and reduce performance */
   microStops: LossEvent[];
-  /** planned stops moved out of scheduled time (policy false only; D04 default keeps them in A) */
+  /**
+   * stops moved out of scheduled time: planned stops (policy false only; D04 default keeps them in A) and
+   * stops coded `idle` (D03, exclusion `idle_stop`)
+   */
   excludedStops: LossEvent[];
   /** fractional derates (`slowdown`, impact fraction set) */
   derates: LossEvent[];
@@ -88,13 +92,16 @@ export function classifyEvents(input: PeriodAccountingInput): ClassifiedEvents {
   const isMicro = (e: LossEvent) =>
     (occurrenceSeconds.get(e.occurrenceId) ?? 0) <
     (thresholds.get(e.occurrenceId) ?? input.policy.microStopSeconds);
-  const excludePlanned = (e: LossEvent) =>
-    !input.policy.plannedStopsInsideScheduleReduceAvailability &&
-    e.scheduleClass === 'planned';
+  const excluded = (e: LossEvent) =>
+    stopTreatment(e, false) === 'idle' ||
+    (!input.policy.plannedStopsInsideScheduleReduceAvailability &&
+      e.scheduleClass === 'planned');
+  const treated = (treatment: 'stop' | 'micro') => (e: LossEvent) =>
+    !excluded(e) && stopTreatment(e, isMicro(e)) === treatment;
   return {
-    stops: downtime.filter((e) => !isMicro(e) && !excludePlanned(e)),
-    microStops: downtime.filter((e) => isMicro(e) && !excludePlanned(e)),
-    excludedStops: downtime.filter(excludePlanned),
+    stops: downtime.filter(treated('stop')),
+    microStops: downtime.filter(treated('micro')),
+    excludedStops: downtime.filter(excluded),
     derates: input.events.filter(isPartialImpact),
     transitions: input.events.filter(
       (e) => e.physicalType === 'grade_transition',
@@ -154,19 +161,28 @@ function boundaries(
   return [...times].sort((a, b) => a - b);
 }
 
+interface Exclusion {
+  kind: string | null;
+  /** the idle stop whose time this is (the plan ledger's cause); null for every other exclusion */
+  by: LossEvent | null;
+}
+
+/** Why a part is out of the schedule, else false; an active idle stop names `idle_stop` (T6.2). */
 function isExcluded(
   input: PeriodAccountingInput,
   part: BoundedInterval,
   excludedStops: readonly LossEvent[],
-): string | null | false {
-  if (input.periodExcluded) return input.periodExclusionKind;
+): Exclusion | false {
+  if (input.periodExcluded)
+    return { kind: input.periodExclusionKind, by: null };
   const span = input.schedule.find(
     (s) => s.excluded && s.start <= part.start && s.end >= part.end,
   );
-  if (span) return span.exclusionKind;
-  return activeIn(excludedStops, part, input.asOf).length > 0
-    ? 'planned_stop'
-    : false;
+  if (span) return { kind: span.exclusionKind, by: null };
+  const active = activeIn(excludedStops, part, input.asOf);
+  const idle = active.find((e) => stopTreatment(e, false) === 'idle');
+  if (idle) return { kind: IDLE_STOP_EXCLUSION, by: idle };
+  return active.length > 0 ? { kind: 'planned_stop', by: null } : false;
 }
 
 /** Atomic segments of one window of a slice (no streams: the slice window, share 1). */
@@ -199,7 +215,8 @@ function segmentWindow(
       ...part,
       seconds: secondsBetween(from, points[i + 1]),
       excluded: !running,
-      exclusionKind: running ? null : exclusion || null,
+      exclusionKind: running ? null : exclusion.kind,
+      excludedBy: running ? null : exclusion.by,
       sustained: rateAt(slice.sustainedRates, part.start),
       planning: rateAt(slice.planningRates, part.start),
       // D-T5: a weighted stop's share is split across its reasons inside the share it received

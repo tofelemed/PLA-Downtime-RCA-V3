@@ -80,6 +80,7 @@ describe('periodStatement', () => {
       transitionWithinStandard: '0',
       transitionOverStandard: '0',
       transitionExcess: '0',
+      idleNoDemand: '0',
       unaccountedClassified: '0',
       grossAttributed: '40',
       recovery: '8',
@@ -163,6 +164,24 @@ describe('periodStatement', () => {
       transitionOverStandard: '14',
       transitionExcess: '70',
       grossAttributed: '110',
+      unaccounted: '0',
+    });
+  });
+
+  it('5.6 (O2): plan-ledger schedule_exclusion lines show as idleNoDemand inside grossAttributed', () => {
+    const view = statementView(
+      periodStatement(
+        source({
+          target: '336',
+          actual: '270',
+          candidates: [candidate('a', 'availability', '10')],
+          runLines: [{ kind: 'schedule_exclusion', quantity: d('56') }],
+        }),
+      ),
+    );
+    expect(view).toMatchObject({
+      idleNoDemand: '56',
+      grossAttributed: '66',
       unaccounted: '0',
     });
   });

@@ -32,6 +32,7 @@ export const STATEMENT_FIGURES = [
   'transitionWithinStandard',
   'transitionOverStandard',
   'transitionExcess',
+  'idleNoDemand',
   'unaccountedClassified',
   'grossAttributed',
   'recovery',
@@ -46,7 +47,7 @@ export type StatementFigures = Record<StatementFigure, Dec | null>;
 /**
  * The loss accounting statement of a period, a day or a window (owner requirement, 27 Oct 2026), decimal
  * strings: `shortfall = netAccounted + toleranceAdjustment + unaccounted`, `netAccounted = grossAttributed
- * − recovery`, `grossAttributed = availability + performance + quality + transitionExcess +
+ * − recovery`, `grossAttributed = availability + performance + quality + transitionExcess + idleNoDemand +
  * unaccountedClassified`. Every figure is computed here (server); the browser only renders it.
  */
 export interface LossStatementView {
@@ -67,6 +68,11 @@ export interface LossStatementView {
   transitionOverStandard: string;
   /** transition loss = transitionWithinStandard + transitionOverStandard (kept for the identity) */
   transitionExcess: string;
+  /**
+   * 5.6 (O2): plan time the unit stood idle for lack of demand (stops coded `idle`; the plan ledger's
+   * `schedule_exclusion` lines, which only idle stops book there); not an equipment loss
+   */
+  idleNoDemand: string;
   /** loss classified as Unaccounted (a label, no cause proof) */
   unaccountedClassified: string;
   /** Σ every loss kind (all but the recovery) */
@@ -145,7 +151,13 @@ export function periodStatement(source: StatementSource): PeriodStatement {
   const over = kind('transition_excess');
   const transition = within.plus(over);
   const losses = ['availability', 'performance', 'quality'].map(kind);
-  const gross = sumOf([...losses, transition, kind('unaccounted_classified')]);
+  const idle = kind('schedule_exclusion');
+  const gross = sumOf([
+    ...losses,
+    transition,
+    idle,
+    kind('unaccounted_classified'),
+  ]);
   const recovery = ZERO.minus(kind('gain'));
   const net = gross.minus(recovery);
   const adjustment = sumOf(slices.map((s) => s.toleranceAdjustment)).plus(
@@ -163,6 +175,7 @@ export function periodStatement(source: StatementSource): PeriodStatement {
       transitionWithinStandard: within,
       transitionOverStandard: over,
       transitionExcess: transition,
+      idleNoDemand: idle,
       unaccountedClassified: kind('unaccounted_classified'),
       grossAttributed: gross,
       recovery,
@@ -192,6 +205,7 @@ export function statementView(statement: PeriodStatement): LossStatementView {
     transitionWithinStandard: fmtZero(f.transitionWithinStandard),
     transitionOverStandard: fmtZero(f.transitionOverStandard),
     transitionExcess: fmtZero(f.transitionExcess),
+    idleNoDemand: fmtZero(f.idleNoDemand),
     unaccountedClassified: fmtZero(f.unaccountedClassified),
     grossAttributed: fmtZero(f.grossAttributed),
     recovery: fmtZero(f.recovery),

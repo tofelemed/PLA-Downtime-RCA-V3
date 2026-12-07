@@ -5,7 +5,7 @@ import { statementTotalHelp } from './statement-help';
 const statement = (patch: Partial<LossStatementView> = {}): LossStatementView =>
   ({
     uom: 't', planned: '1392', actual: '1252', shortfall: '140', availability: '121', performance: '4', quality: '15',
-    transitionWithinStandard: '0', transitionOverStandard: '0', transitionExcess: '0', unaccountedClassified: '0', grossAttributed: '140', recovery: '0', recoveryVerified: true,
+    transitionWithinStandard: '0', transitionOverStandard: '0', transitionExcess: '0', idleNoDemand: '0', unaccountedClassified: '0', grossAttributed: '140', recovery: '0', recoveryVerified: true,
     netAccounted: '140', toleranceAdjustment: '0', unaccounted: '0', revisionState: 'provisional', ...patch,
   }) as LossStatementView;
 
@@ -27,8 +27,8 @@ describe('help of the statement Total (owner D10)', () => {
       'Gross attributed 140.000 t − verified recovery 0.000 t = net accounted 140.000 t',
       'Net accounted 140.000 t + unaccounted 0.000 t = shortfall 140.000 t',
     ]);
-    const withExtras = statementTotalHelp(statement({ transitionOverStandard: '2', transitionExcess: '2', toleranceAdjustment: '0.5', recoveryVerified: false }), format).sections[1].lines ?? [];
-    expect(withExtras[1]).toContain('+ transition loss — over standard 2.000 t = gross attributed');
+    const withExtras = statementTotalHelp(statement({ transitionOverStandard: '2', transitionExcess: '2', idleNoDemand: '1', toleranceAdjustment: '0.5', recoveryVerified: false }), format).sections[1].lines ?? [];
+    expect(withExtras[1]).toContain('+ transition loss — over standard 2.000 t + idle — no demand 1.000 t = gross attributed');
     expect(withExtras[2]).toContain('− recovery (unverified) 0.000 t');
     expect(withExtras[3]).toBe('Net accounted 140.000 t + tolerance adjustment 0.500 t + unaccounted 0.000 t = shortfall 140.000 t');
   });

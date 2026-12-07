@@ -50,6 +50,7 @@ const CSV_FIGURES: ReadonlyArray<[keyof LossStatementView, string]> = [
   ['quality', 'Quality loss'],
   ['transitionWithinStandard', 'Transition loss — within standard'],
   ['transitionOverStandard', 'Transition loss — over standard'],
+  ['idleNoDemand', 'Idle — no demand'],
   ['unaccountedClassified', 'Classified as unaccounted'],
   ['grossAttributed', 'Gross attributed loss'],
   ['recovery', 'Verified recovery'],

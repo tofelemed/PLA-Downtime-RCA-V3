@@ -35,7 +35,10 @@ import { segmentSlice } from './segmentation';
 //         ignoring case and spaces, a transition off-grade in another unit uses the time share (transition_uom_mismatch)
 // 2.11.2: P5 5.5 (D02) — a declared share takes the loss component in force at its event start (user override,
 //         reason_to_oee rule, code version default); a code that is not the plant's is unaccounted (reason_not_plant_code)
-export const ACCOUNTING_ENGINE_VERSION = '2.11.2';
+// 2.11.3: P5 5.6 (D03, O2, O4) — a stop coded idle leaves the schedule (exclusion idle_stop; on the plan ledger a
+//         schedule_exclusion line caused by the stop), coded performance it is a micro-stop (rate loss); a stop coded
+//         quality, or none explicitly, stays availability flagged oee_component_ignored
+export const ACCOUNTING_ENGINE_VERSION = '2.11.3';
 
 function computeSlices(
   input: PeriodAccountingInput,

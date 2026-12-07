@@ -16,6 +16,8 @@ export interface LossStatementView {
   transitionWithinStandard: string;
   /** 5.1: grade-change time and off-grade beyond the approved standard */
   transitionOverStandard: string;
+  /** 5.6 (O2): plan time idle for lack of demand (stops coded idle); not an equipment loss */
+  idleNoDemand: string;
   /** transitionWithinStandard + transitionOverStandard (kept for the identity; not a statement row) */
   transitionExcess: string;
   unaccountedClassified: string;

@@ -16,6 +16,8 @@ const RUN_ONLY_KINDS = [
   'unaccounted_classified',
   'transition_excess',
   'transition_allowance',
+  // 5.6 (O2): on the plan ledger only an idle stop books schedule_exclusion ("Idle — no demand")
+  'schedule_exclusion',
 ];
 
 /**

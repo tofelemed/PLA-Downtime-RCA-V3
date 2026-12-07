@@ -11,6 +11,7 @@ const KIND_KEYS: ReadonlySet<keyof LossStatementView> = new Set([
   'quality',
   'transitionWithinStandard',
   'transitionOverStandard',
+  'idleNoDemand',
   'unaccountedClassified',
 ]);
 

@@ -11,7 +11,7 @@ const statement = (patch: Partial<LossStatementView> = {}): LossStatementView =>
     availability: '121',
     performance: '4',
     quality: '15',
-    transitionWithinStandard: '0', transitionOverStandard: '0', transitionExcess: '0',
+    transitionWithinStandard: '0', transitionOverStandard: '0', transitionExcess: '0', idleNoDemand: '0',
     unaccountedClassified: '0',
     grossAttributed: '140',
     recovery: '0',
@@ -37,13 +37,14 @@ describe('statement Total, Option A (owner D8): which server figure goes where',
 
   it('losses by kind: the three components always, transition and classified unaccounted only when not zero', () => {
     expect(lossKindRows(statement()).map((r) => r.key)).toEqual(['availability', 'performance', 'quality']);
-    const both = lossKindRows(statement({ transitionWithinStandard: '1.5', transitionOverStandard: '0.5', transitionExcess: '2', unaccountedClassified: '1' }));
+    const both = lossKindRows(statement({ transitionWithinStandard: '1.5', transitionOverStandard: '0.5', transitionExcess: '2', idleNoDemand: '3', unaccountedClassified: '1' }));
     expect(both.map((r) => [r.key, r.label])).toEqual([
       ['availability', 'Equipment downtime loss'],
       ['performance', 'Reduced throughput loss'],
       ['quality', 'Quality loss'],
       ['transitionWithinStandard', 'Transition loss — within standard'],
       ['transitionOverStandard', 'Transition loss — over standard'],
+      ['idleNoDemand', 'Idle — no demand'],
       ['unaccountedClassified', 'Classified as unaccounted'],
     ]);
   });

@@ -233,6 +233,8 @@ export interface Segment {
   seconds: Dec;
   excluded: boolean;
   exclusionKind: string | null;
+  /** D03 / O2: the idle stop an `idle_stop` segment's time belongs to; null / absent otherwise */
+  excludedBy?: LossEvent | null;
   sustained: RateVersion | null;
   planning: RateVersion | null;
   /** availability stops (≥ micro-stop threshold), one cause per occurrence */

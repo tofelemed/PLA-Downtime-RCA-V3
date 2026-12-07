@@ -11,6 +11,7 @@ import {
 } from './accounting.types';
 import { autoKey } from './auto-key';
 import { causeKey } from './reason-split';
+import { componentIgnored, OEE_COMPONENT_IGNORED } from './stop-treatment';
 
 /** Which rate re-bases time into quantity: sustained (capacity ledger) or planning (plan ledger). */
 export type RateBasis = 'sustained' | 'planning';
@@ -66,7 +67,8 @@ function rawEntries(
           ...base,
           kind: 'schedule_exclusion',
           quantity: capacity,
-          cause: null,
+          // O2: an idle stop's time names the stop; every other exclusion has no cause
+          cause: segment.excludedBy ?? null,
           share: null,
           label: segment.exclusionKind,
         },
@@ -114,6 +116,21 @@ function merge(entries: RawEntry[]): RawEntry[] {
   return merged;
 }
 
+function lineFlags(entry: RawEntry): string[] {
+  const cause = entry.cause;
+  return [
+    ...(entry.label ? [`exclusion:${entry.label}`] : []),
+    // O4: a stop whose component cannot be honoured is still stopped time, and says so
+    ...(entry.kind === 'availability' && cause && componentIgnored(cause)
+      ? [OEE_COMPONENT_IGNORED]
+      : []),
+    // SME E2: starvation propagated from an upstream stop (the cause), named by its unit
+    ...(cause?.starvedFrom
+      ? ['upstream_starvation', `origin_unit:${cause.starvedFrom}`]
+      : []),
+  ];
+}
+
 function toLine(entry: RawEntry, context: LineContext): LossLineDraft {
   const basis: LossBasis =
     context.basis === 'sustained' ? 'sustained_rate' : 'planning_rate';
@@ -131,13 +148,7 @@ function toLine(entry: RawEntry, context: LineContext): LossLineDraft {
     cause,
     scheduleClass: cause?.scheduleClass ?? null,
     oeeComponent: entry.kind === 'availability' ? 'availability' : null,
-    flags: [
-      ...(entry.label ? [`exclusion:${entry.label}`] : []),
-      // SME E2: starvation propagated from an upstream stop (the cause), named by its unit
-      ...(cause?.starvedFrom
-        ? ['upstream_starvation', `origin_unit:${cause.starvedFrom}`]
-        : []),
-    ],
+    flags: lineFlags(entry),
     evidence: cause
       ? [
           {

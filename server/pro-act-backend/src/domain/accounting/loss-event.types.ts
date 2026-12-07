@@ -88,4 +88,6 @@ export interface LossEvent extends DeclaredEventFields {
   reasonWeights?: readonly ReasonWeight[] | null;
   /** D-T5: set on the per-reason part of a weighted stop (`splitByReasons`): its reason and weight */
   weightedReason?: ReasonWeight | null;
+  /** O4 (5.6): `classification_basis` has an `oeeComponent` entry (a rule, a code default or a user set it) */
+  componentCoded?: boolean;
 }

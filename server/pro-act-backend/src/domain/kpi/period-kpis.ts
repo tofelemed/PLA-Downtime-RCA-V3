@@ -34,7 +34,8 @@ import { StandbyExposure } from './standby-mtbf';
 // 2.7.10: plan 1.10 reduced-rate state counts as running time in the state coverage / availability bounds
 // 2.7.11: D-T5 weighted multi-reason stops split their downtime by reason weight in the breakdown by reason
 // 2.8.0: P5 5.4 (P05) — reconciled OEE compares slice units ignoring case and spaces (uomEquals)
-export const KPI_ENGINE_VERSION = '2.8.0';
+// 2.8.1: P5 5.6 (D03) — idle-coded stop time leaves the KPI scheduled time; performance-coded stops are micro-stops
+export const KPI_ENGINE_VERSION = '2.8.1';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */
