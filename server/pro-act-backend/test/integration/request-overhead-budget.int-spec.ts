@@ -76,8 +76,10 @@ describe('per-request statement budgets (perf audit)', () => {
     ['/api/v2/notifications/unread-count', 4],
     // v1 route: one auth guard only (P04)
     ['/api/production-events', 6],
-    // every shell read in one request (P08)
-    ['/api/v2/session/bootstrap', 14],
+    // every shell read in one request (P08); 15 since the sites read names each site's day start from the plant
+    // clock (P1 1.4 / 1.5: the tenant's zone and week settings, the calendar version in force), less the feature
+    // flags read P6 removed
+    ['/api/v2/session/bootstrap', 15],
   ])('GET %s runs at most %i statements', async (path, budget) => {
     // warm the pool's connections first: a fresh connection binds once more
     await statementsOf(path);
