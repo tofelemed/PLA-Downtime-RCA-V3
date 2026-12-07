@@ -15,6 +15,7 @@ import { IntegrationConnectionService } from '../intake/connections/integration-
 import { Product } from '../product/product.entity';
 import { Unit } from '../unit/unit.entity';
 import { Signal } from './entities/signal.entity';
+import { assertPointUnit, clearPointIssues } from './gateway-point-binding';
 
 /** A signal definition as the API hands it in (decimals as strings). */
 export type NewSignal = Pick<
@@ -66,6 +67,8 @@ export class SignalsService {
     await this.assertUnit(tenantId, input.unitId);
     await this.assertProduct(tenantId, input.productId);
     return this.signals.manager.transaction(async (manager) => {
+      const binding = { ...input, tenantId };
+      await assertPointUnit(manager, binding);
       const current = await manager.findOne(Signal, {
         where: {
           tenantId,
@@ -77,6 +80,7 @@ export class SignalsService {
       });
       const effectiveFrom = startOf(input, current);
       if (current) await closeVersion(manager, current, effectiveFrom);
+      await clearPointIssues(manager, binding);
       return manager.save(
         manager.create(Signal, {
           ...definitionOf(input),

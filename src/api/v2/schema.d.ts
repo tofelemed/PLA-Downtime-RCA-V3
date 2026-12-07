@@ -1215,7 +1215,7 @@ export interface paths {
         put?: never;
         /**
          * Bind a code the gateway sends to a code of the plant
-         * @description Applied to every later message of the connection, and to a replay of a quarantined one (bind EXT1 → Extruder1, then replay the unknown_unit item). 422 ALIAS_TARGET_UNKNOWN when the target is not a unit, asset, reason or product code of the plant (a shift name is not checked); 409 ALIAS_EXISTS when the connection already aliases that field and source code (ignoring case).
+         * @description Applied to every later message of the connection, and to a replay of a quarantined one (bind EXT1 → Extruder1, then replay the unknown_unit item). 422 ALIAS_CONNECTION_NOT_GATEWAY when the connection is not a gateway connection; 422 ALIAS_TARGET_UNKNOWN when the target is not a unit, asset, reason or product code of the plant (a shift name is not checked); 409 ALIAS_EXISTS when the connection already aliases that field and source code (ignoring case).
          */
         post: operations["CodeAliasesV2Controller_create_v2"];
         delete?: never;
@@ -1467,7 +1467,7 @@ export interface paths {
         put?: never;
         /**
          * Create a signal (or the next version of the signal of the same source key)
-         * @description Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must belong to the tenant (422 INVALID_REFERENCE); a next version starts after the current one.
+         * @description Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must belong to the tenant (422 INVALID_REFERENCE); a gateway point the gateway sends under another unit is 422 POINT_UNIT_MISMATCH; binding clears the listed issues of the point; a next version starts after the current one.
          */
         post: operations["SignalsV2Controller_create_v2"];
         delete?: never;

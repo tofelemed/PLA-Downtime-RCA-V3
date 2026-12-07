@@ -31,7 +31,10 @@ describe('CodeAliasesService', () => {
       delete: jest.fn().mockResolvedValue({ affected: 1 }),
       manager: { query } as never,
     };
-    get = jest.fn().mockResolvedValue({ id: 'c1' });
+    get = jest.fn().mockResolvedValue({
+      id: 'c1',
+      endpointConfig: { payloadProfile: { kind: 'gateway' } },
+    });
     service = new CodeAliasesService(repository as never, { get } as never);
   });
 
@@ -144,6 +147,29 @@ describe('CodeAliasesService', () => {
       response: expect.objectContaining({ code: 'ALIAS_EXISTS' }) as unknown,
     });
   });
+
+  it.each([
+    ['a PI connection', { piWebApi: {} }],
+    ['a legacy MQTT profile', { payloadProfile: { kind: 'feeds' } }],
+  ])(
+    'an alias on %s is 422 ALIAS_CONNECTION_NOT_GATEWAY',
+    async (_label, endpointConfig) => {
+      get.mockResolvedValue({ id: 'c1', endpointConfig });
+      await expect(
+        service.create(CONTEXT, 'c1', {
+          field: 'unit',
+          sourceCode: 'EXT1',
+          targetCode: 'Extruder1',
+        }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'ALIAS_CONNECTION_NOT_GATEWAY',
+        }) as unknown,
+      });
+      expect(query).not.toHaveBeenCalled();
+      expect(repository.save).not.toHaveBeenCalled();
+    },
+  );
 
   it('a foreign connection is 404 before anything is read', async () => {
     get.mockRejectedValue(new NotFoundException());

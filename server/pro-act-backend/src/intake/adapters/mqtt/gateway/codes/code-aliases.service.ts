@@ -11,6 +11,7 @@ import {
   requireTenantId,
 } from '../../../../../common/context/request-context';
 import { IntegrationConnectionService } from '../../../../connections/integration-connection.service';
+import { IntegrationConnection } from '../../../../entities/integration-connection.entity';
 import { AliasEntry, AliasMap, aliasMapOf } from './alias-map';
 import { CodeAlias } from './code-alias.entity';
 import { targetCodeExists } from './code-lookups';
@@ -19,6 +20,20 @@ import { targetCodeExists } from './code-lookups';
 export type NewCodeAlias = AliasEntry;
 
 const UNIQUE_VIOLATION = '23505';
+
+/** Aliases translate contract 1.0 codes: only a gateway connection sends them (a PI connection maps by template). */
+function assertGatewayConnection(connection: IntegrationConnection): void {
+  const profile = connection.endpointConfig?.payloadProfile;
+  const isGateway =
+    typeof profile === 'object' &&
+    profile !== null &&
+    (profile as Record<string, unknown>).kind === 'gateway';
+  if (isGateway) return;
+  throw new UnprocessableEntityException({
+    code: 'ALIAS_CONNECTION_NOT_GATEWAY',
+    message: 'Code aliases apply only to an MQTT gateway connection',
+  });
+}
 
 const aliasExists = () =>
   new ConflictException({
@@ -63,13 +78,16 @@ export class CodeAliasesService {
     });
   }
 
-  /** 422 ALIAS_TARGET_UNKNOWN when the plant has no such target code; 409 ALIAS_EXISTS for a second alias. */
+  /**
+   * 422 ALIAS_CONNECTION_NOT_GATEWAY when the connection is not a gateway connection; 422 ALIAS_TARGET_UNKNOWN when
+   * the plant has no such target code; 409 ALIAS_EXISTS for a second alias.
+   */
   async create(
     context: RequestContext,
     connectionId: string,
     input: NewCodeAlias,
   ): Promise<CodeAlias> {
-    await this.connections.get(context, connectionId);
+    assertGatewayConnection(await this.connections.get(context, connectionId));
     const tenantId = requireTenantId(context);
     const known = await targetCodeExists(this.aliases.manager, tenantId, {
       field: input.field,

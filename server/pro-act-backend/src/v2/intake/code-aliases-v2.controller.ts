@@ -59,7 +59,8 @@ export class CodeAliasesV2Controller {
     summary: 'Bind a code the gateway sends to a code of the plant',
     description:
       'Applied to every later message of the connection, and to a replay of a quarantined one (bind EXT1 → ' +
-      'Extruder1, then replay the unknown_unit item). 422 ALIAS_TARGET_UNKNOWN when the target is not a unit, ' +
+      'Extruder1, then replay the unknown_unit item). 422 ALIAS_CONNECTION_NOT_GATEWAY when the connection is ' +
+      'not a gateway connection; 422 ALIAS_TARGET_UNKNOWN when the target is not a unit, ' +
       'asset, reason or product code of the plant (a shift name is not checked); 409 ALIAS_EXISTS when the ' +
       'connection already aliases that field and source code (ignoring case).',
   })

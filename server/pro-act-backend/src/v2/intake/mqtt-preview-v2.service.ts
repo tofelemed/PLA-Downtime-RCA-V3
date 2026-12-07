@@ -17,6 +17,11 @@ import { declaredFiguresOf } from '../../intake/adapters/mqtt/handlers/pla-decla
 import { Signal } from '../../signals/entities/signal.entity';
 import { sameUnit } from '../../signals/measurement-value';
 import { MqttPreviewV2Dto } from './mqtt-preview-v2.dto';
+import {
+  GATEWAY_BINDING_STATUS,
+  gatewayFactsOf,
+  messageTypeOf,
+} from './mqtt-preview-gateway';
 
 @Injectable()
 export class MqttPreviewV2Service {
@@ -102,24 +107,6 @@ function feedOf(
     : null;
 }
 
-/** The gateway message type of an envelope (contract 1.0), or null for the legacy profile kinds. */
-function messageTypeOf(envelope: CanonicalEnvelope): string | null {
-  const type = envelope.sourceControls?.mqtt?.messageType;
-  return typeof type === 'string' ? type : null;
-}
-
-/** What the gateway decoder identified: the event id (none for status), the revision and the content hash. */
-function gatewayFactsOf(envelope: CanonicalEnvelope) {
-  const controls = envelope.sourceControls?.mqtt ?? {};
-  if (messageTypeOf(envelope) === null) return null;
-  return {
-    eventId: typeof controls.eventId === 'string' ? controls.eventId : null,
-    revision: envelope.sourceRevision ?? null,
-    contentHash:
-      typeof controls.contentHash === 'string' ? controls.contentHash : null,
-  };
-}
-
 /** Availability and gateway messages are not read through a signal binding of their source key. */
 function boundElsewhere(envelope: CanonicalEnvelope): boolean {
   return (
@@ -128,17 +115,9 @@ function boundElsewhere(envelope: CanonicalEnvelope): boolean {
   );
 }
 
-/** How a gateway message is read: as its type's event, as source health, or as a batch of signal samples. */
-const GATEWAY_BINDING_STATUS: Readonly<Record<string, string>> = {
-  pla_declared: 'production_loss_event',
-  downtime_stop: 'downtime_event',
-  gateway_status: 'source_health_only',
-  measurement: 'measurement_batch',
-};
-
 function bindingStatus(envelope: CanonicalEnvelope, binding: Signal | null) {
   const messageType = messageTypeOf(envelope);
-  if (messageType) return GATEWAY_BINDING_STATUS[messageType] ?? messageType;
+  if (messageType) return GATEWAY_BINDING_STATUS[messageType];
   if (envelope.sourceControls?.mqtt?.availability) return 'source_health_only';
   const feed = feedOf(envelope);
   if (feed)

@@ -78,7 +78,9 @@ export class SignalsV2Controller {
       'Create a signal (or the next version of the signal of the same source key)',
     description:
       'Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must ' +
-      'belong to the tenant (422 INVALID_REFERENCE); a next version starts after the current one.',
+      'belong to the tenant (422 INVALID_REFERENCE); a gateway point the gateway sends under another unit is ' +
+      '422 POINT_UNIT_MISMATCH; binding clears the listed issues of the point; a next version starts after the ' +
+      'current one.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   create(
