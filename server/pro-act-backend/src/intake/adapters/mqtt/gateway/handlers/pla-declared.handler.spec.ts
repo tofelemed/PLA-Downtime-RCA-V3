@@ -53,6 +53,7 @@ describe('PlaDeclaredHandler code mapping', () => {
         .fn()
         .mockResolvedValue({ outcome: 'created', eventId: 'e-1' }),
       setDeclaredDay: jest.fn().mockResolvedValue(undefined),
+      reviewDeclaredDay: jest.fn().mockResolvedValue(undefined),
       retractEvent: jest.fn().mockResolvedValue(undefined),
       markSourceIdentity: jest.fn().mockResolvedValue(undefined),
     };
@@ -257,6 +258,7 @@ describe('PlaDeclaredHandler code mapping', () => {
         productionDate: '2026-11-04',
         shiftName: null,
       });
+      expect(events.reviewDeclaredDay).toHaveBeenCalledWith('e-1');
     });
 
     it('a revision writes the day again on the revised event', async () => {

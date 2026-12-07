@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager, In } from 'typeorm';
 import { buildPeriods } from '../domain/periods/period-builder';
+import { reviewDaysOf } from '../production-event/revisions/declared-day-items';
 import { ActualsJobsService } from './actuals-jobs.service';
 import { rederiveForSpans } from './event-day-rederive';
 import { ProductionPeriod } from './entities/production-period.entity';
@@ -33,7 +34,8 @@ export interface MaterializeResult {
  * periods disjoint); they are counted as skipped. New periods get their product slices at once. Existing periods of
  * the range without a slice are re-resolved when their unit is in declared mode (the policy may now name the
  * accounting product); those that gain a slice are queued for a recompute. Events of the unit dates it creates are
- * dated again (B01: stored before their instances existed).
+ * dated again (B01: stored before their instances existed), and their declared losses reviewed against the new
+ * periods (P4 4.7, A25: a PLA stored before its periods existed gets its grain item now).
  */
 @Injectable()
 export class PeriodMaterializerService {
@@ -66,6 +68,7 @@ export class PeriodMaterializerService {
       : [];
     await this.slices.resolve(manager, created);
     await rederiveForSpans(manager, request.tenantId, created);
+    await reviewDaysOf(manager, request.tenantId, created);
     await this.reresolveSliceless(manager, request, unitIds);
     return {
       created: created.length,

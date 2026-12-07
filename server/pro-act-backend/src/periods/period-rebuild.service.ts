@@ -8,6 +8,7 @@ import {
   planRebuild,
   RebuildPlan,
 } from '../domain/periods/rebuild-plan';
+import { reviewDaysOf } from '../production-event/revisions/declared-day-items';
 import { lockPeriod } from '../reconciliation/revision-access';
 import type { Actor } from '../reconciliation/workflow-recorder';
 import { ActualsJobsService } from './actuals-jobs.service';
@@ -58,7 +59,8 @@ interface PeriodRow {
  * dates are compared with what the calendar and the cadence ask for (`planRebuild`): changed ones have their periods
  * retired and the new ones inserted (clipped next to a period that stays, A19), with slices and a queued recompute;
  * a kept date's periods get a recompute too, so an approved one raises a restatement proposal (decision 3). Events of
- * the rebuilt dates are dated again (B01). Dates without a current period are left to the sweep.
+ * the rebuilt dates are dated again (B01) and their declared losses reviewed again (P4 4.7: a grain item the switch
+ * fixes is resolved). Dates without a current period are left to the sweep.
  */
 @Injectable()
 export class PeriodRebuildService {
@@ -150,6 +152,14 @@ export class PeriodRebuildService {
       ...plan.rebuilt.flatMap((d) => d.retire.map((p) => spanOf(input, p))),
       ...created,
     ]);
+    await reviewDaysOf(
+      manager,
+      input.tenantId,
+      plan.rebuilt.map((d) => ({
+        unitId: input.unitId,
+        localDate: d.localDate,
+      })),
+    );
     return ids;
   }
 

@@ -9,10 +9,14 @@ import { factLabel, factText, isEmptyFact } from '../model/fact-display';
 import { conflictValues } from '../model/source-facts';
 import { useFactResolvers } from '../hooks/use-fact-resolvers';
 import { usePlantFormat } from '../hooks/use-plant-format';
+import { AccountDayAction, type AccountDayEvent } from './account-day-action';
 import { CommandError } from './command-error';
 
+/** The event the items are on; its unit and production date let a grain item offer "Account this day …" (P4 4.7). */
+export type ReviewEvent = EventRef & Partial<Omit<AccountDayEvent, 'id'>>;
+
 export interface ReviewItemsListProps {
-  event: EventRef;
+  event: ReviewEvent;
   items: readonly EventReviewItemView[];
   /** the revision history already loaded: each conflict's two values are read from it (page 30 Ask 4) */
   revisions?: readonly EventRevisionView[];
@@ -55,7 +59,22 @@ function Decisions({ item, decide, pending }: { item: EventReviewItemView; decid
   );
 }
 
-function ItemRow({ item, revisions, decide, pending }: { item: EventReviewItemView; revisions: readonly EventRevisionView[]; decide: Decide; pending: boolean }) {
+/** "Account this day per day / per shift" on a grain item of an event that names its unit and date. */
+function AccountDay({ item, event }: { item: EventReviewItemView; event: ReviewEvent }) {
+  if (!event.unitId || item.kind !== 'declared_grain_mismatch') return null;
+  const target: AccountDayEvent = { id: event.id, unitId: event.unitId, productionDate: event.productionDate ?? null, shiftName: event.shiftName ?? null, eventId: event.eventId ?? null };
+  return <AccountDayAction item={item} event={target} />;
+}
+
+interface ItemRowProps {
+  item: EventReviewItemView;
+  event: ReviewEvent;
+  revisions: readonly EventRevisionView[];
+  decide: Decide;
+  pending: boolean;
+}
+
+function ItemRow({ item, event, revisions, decide, pending }: ItemRowProps) {
   const { canWriteEvents } = useCapabilities();
   const { shortDateTime } = usePlantFormat();
   const open = item.state === 'open';
@@ -75,13 +94,15 @@ function ItemRow({ item, revisions, decide, pending }: { item: EventReviewItemVi
           <Decisions item={item} decide={decide} pending={pending} />
         </div>
       )}
+      {open && <AccountDay item={item} event={event} />}
     </li>
   );
 }
 
 /**
  * §5.3 decisions owed on the event (page 30 ruling 27): keep the manual value or accept the source value; declared-mode
- * checks and source re-codings are dismissed. Each item shows its two values (Ask 4) and its state.
+ * checks and source re-codings are dismissed; a grain item also offers "Account this day per day / per shift" (P4 4.7).
+ * Each item shows its two values (Ask 4) and its state.
  */
 export function ReviewItemsList({ event, items, revisions = [] }: ReviewItemsListProps) {
   const resolve = useResolveReviewItem();
@@ -92,7 +113,7 @@ export function ReviewItemsList({ event, items, revisions = [] }: ReviewItemsLis
       <CommandError error={resolve.error} />
       <ul className="space-y-3">
         {items.map((item) => (
-          <ItemRow key={item.id} item={item} revisions={revisions} decide={decide} pending={resolve.isPending} />
+          <ItemRow key={item.id} item={item} event={event} revisions={revisions} decide={decide} pending={resolve.isPending} />
         ))}
       </ul>
     </div>

@@ -49,7 +49,8 @@ export class CreateUnitCadenceV2Dto {
 
   @ApiPropertyOptional({
     format: 'uuid',
-    description: 'The review item (feed flag) the request answers',
+    description:
+      'The open declared_grain_mismatch review item of an event of the unit the request answers ("Account this day per day / per shift"); it is resolved accepted_source once the approved switch makes the event fit',
   })
   @IsOptional()
   @IsUUID()

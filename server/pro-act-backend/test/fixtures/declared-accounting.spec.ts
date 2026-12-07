@@ -210,8 +210,8 @@ function expectTotals(totals: LedgerTotals, expected: FixtureCase['expected']) {
 }
 
 describe('declared-mode accounting (D01–D09)', () => {
-  it('records the engine version of declared mode (2.10.0: matched by production date and shift, P4 4.6)', () => {
-    expect(ACCOUNTING_ENGINE_VERSION).toBe('2.10.0');
+  it('records the engine version of declared mode (2.10.1: actual-estimated flag, P4 4.7)', () => {
+    expect(ACCOUNTING_ENGINE_VERSION).toBe('2.10.1');
   });
 
   for (const id of FIXTURES) {

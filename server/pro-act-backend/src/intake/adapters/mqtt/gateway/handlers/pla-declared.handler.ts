@@ -104,6 +104,7 @@ export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
       productionDate: message.productionDate,
       shiftName,
     });
+    await this.events.reviewDeclaredDay(result.canonicalEventId);
     return result;
   }
 

@@ -88,7 +88,7 @@ function assertDecisionAllowed(
     code: 'INVALID_DECISION',
     message:
       decision === 'dismiss'
-        ? 'Only declared-figures and source re-coding items can be dismissed'
+        ? 'Only declared-figures, source re-coding and production date items can be dismissed'
         : 'A source re-coding item can only be dismissed',
   });
 }

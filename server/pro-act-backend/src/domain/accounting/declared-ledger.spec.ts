@@ -311,6 +311,37 @@ describe('declared events matched by production date and shift (I10)', () => {
     );
   });
 
+  it('a weigher fault or a substituted value flags declared_actual_estimated; GOOD or none does not (4.7)', () => {
+    const withQuality = (
+      measurementQuality: string | null,
+      weigherFault: boolean | null,
+    ) => {
+      const event = lossEvent('2026-11-03', null, DAY_3NOV, HD5502);
+      return {
+        ...event,
+        declaredFigures: event.declaredFigures && {
+          ...event.declaredFigures,
+          measurementQuality,
+          weigherFault,
+        },
+      };
+    };
+    const flagsOf = (event: LossEvent) =>
+      planTotals(DAY3_KEY, event)?.flags ?? [];
+    expect(flagsOf(withQuality('SUBSTITUTED', null))).toContain(
+      'declared_actual_estimated',
+    );
+    expect(flagsOf(withQuality(null, true))).toContain(
+      'declared_actual_estimated',
+    );
+    expect(flagsOf(withQuality('GOOD', false))).not.toContain(
+      'declared_actual_estimated',
+    );
+    expect(flagsOf(withQuality(null, null))).not.toContain(
+      'declared_actual_estimated',
+    );
+  });
+
   it('an event of the period window but another production date is not the period’s', () => {
     const chosen = chooseDeclaredEvent(
       declaredInput({

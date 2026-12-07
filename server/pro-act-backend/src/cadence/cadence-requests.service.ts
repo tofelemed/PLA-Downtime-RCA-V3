@@ -258,11 +258,19 @@ export class CadenceRequestsService {
     );
     if (!unit) throw invalidReference('unitId', 'unit');
     if (!dto.reviewItemId) return;
+    // P4 4.7: only an open grain item of an event of the unit ("Account this day per day / per shift")
     const [item] = await manager.query<Array<{ id: string }>>(
-      `SELECT "id" FROM "event_review_items" WHERE "id" = $1 AND "tenant_id" = $2`,
-      [dto.reviewItemId, tenantId],
+      `SELECT i."id" FROM "event_review_items" i JOIN "production_events" e ON e."id" = i."event_id"
+        WHERE i."id" = $1 AND i."tenant_id" = $2 AND i."kind" = 'declared_grain_mismatch' AND i."state" = 'open'
+          AND e."unit_id" = $3`,
+      [dto.reviewItemId, tenantId, dto.unitId],
     );
-    if (!item) throw invalidReference('reviewItemId', 'review item');
+    if (!item) {
+      throw invalidReference(
+        'reviewItemId',
+        'declared_grain_mismatch review item open on the unit',
+      );
+    }
   }
 
   private async assertNoOpenRequest(

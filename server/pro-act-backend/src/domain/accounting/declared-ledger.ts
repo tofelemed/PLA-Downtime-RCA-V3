@@ -33,6 +33,8 @@ export const DECLARED_SINGLE_SLICE = 'declared_single_slice';
 export const DECLARED_GRAIN_MISMATCH = 'declared_grain_mismatch';
 /** I10: the period's event covers another window than the period (an OT day cut at midnight …). */
 export const DECLARED_DATE_WINDOW_MISMATCH = 'declared_date_window_mismatch';
+/** The OT actual is estimated: the weigher was faulty or the value substituted (`measurementQuality` not GOOD). */
+export const DECLARED_ACTUAL_ESTIMATED = 'declared_actual_estimated';
 export const CAPACITY_NOT_APPLICABLE = 'capacity_not_applicable';
 
 export interface Chosen {
@@ -149,7 +151,14 @@ function eventFlags(
   const tolerance = input.policy.identityTolerance ?? 0;
   if (Math.abs(declaredIdentityGap(figures)) > tolerance)
     flags.push(DECLARED_IDENTITY_MISMATCH);
+  if (actualEstimated(figures)) flags.push(DECLARED_ACTUAL_ESTIMATED);
   return flags;
+}
+
+/** A weigher fault, or a measurement quality other than GOOD (none stated = not estimated). */
+function actualEstimated(figures: NonNullable<LossEvent['declaredFigures']>) {
+  const quality = figures.measurementQuality;
+  return figures.weigherFault === true || (!!quality && quality !== 'GOOD');
 }
 
 /** The declared figures are in another unit than the slice: never converted, so they are not used. */
