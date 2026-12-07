@@ -1050,11 +1050,105 @@ On `e44f675b` (template-database harness: each file clones a migrated template).
 
 `tenant-display-settings`, `month-close`, `month-close-production-day`, `month-close-weekend-snapshot-migration`, `month-close-declared`, `work-item-resolution`, `work-item-role-lost`, `work-reminder-notifications`, `plant-clock`, `plant-month-key`, `plant-weekend-days-migration`, `db-session-timezone`, `calendar-day-start`, `calendar-day-start-span`, `calendars-api`, `calendars-plant-zone`, `calendar-schedule`, `calendar-migration`, `sites-v2`, `hierarchy-edit-v2`, `loss-accounting-policy`, `loss-accounting-policy-settings`, `loss-accounting-policy-switch`, `downtime-calendar-basis`, `downtime-drill`, `downtime-unknown-time`, `declared-accounting`, `declared-reconciliation`, `loss-statement`, `periods-adjustments`, `periods-adjustment-guard`, `periods-actuals`, `periods-scope`, `period-settle-recompute`, `period-plan-link`, `day-certification`, `baseline-recalc`, `reconciliation-approval`, `reconciliation-claims`, `reconciliation-draft-lines`, `reconciliation-exceptions`, `reconciliation-late-corrections`, `reconciliation-scope`, `reconciliation-sla`, `reconciliation-sla-notifications`, `reconciliation-migration`, `sla-reminders`, `reversal-lines`, `approval-decided-read`, `approval-decided-states`, `approval-inbox-titles`, `change-proposal-manual`, `quality-close-role-scope`, `bad-actor-report`, `pla-reports`, `pla-reports-large-scope`, `kpi-reports-scope`, `ops-reports`, `ops-report-exports`, `capacity-gap-report`, `external-report-source-figures`, `activity-summary`, `exports`, `exports-scope`, `production-events-export`, `admin-config-v2`, `v1-admin-access`, `tenancy`, `demo-oee-policy`, `pi-certified-connection`, `rca-knowledge-sharing`, `accounting-migration`, `periods-migration`, `plans-migration`, `profiles-migration`, `migrations`.
 
+**Part B-1 results:** 76 files, one per run: **75 pass** (6 of them after a test fix), **1 fails as in the integration green start** (`pla-reports-large-scope`). Total wall time about 33 min for the first pass (the template build on the first file included).
+
+| File (`test/integration/*.int-spec.ts`) | Result | Tests (final) | Time |
+|---|---|---|---|
+| `tenant-display-settings` | pass | 6 passed, 6 total | 81s |
+| `month-close` | pass after fix (`0c4dc2cd`); first run 10 failed, 1 passed, 11 total | 11 passed, 11 total | 73s / 22s |
+| `month-close-production-day` | pass | 5 passed, 5 total | 33s |
+| `month-close-weekend-snapshot-migration` | pass | 4 passed, 4 total | 15s |
+| `month-close-declared` | pass after fix (`0c4dc2cd`); first run 4 failed, 4 passed, 8 total | 8 passed, 8 total | 34s / 15s |
+| `work-item-resolution` | pass | 9 passed, 9 total | 16s |
+| `work-item-role-lost` | pass | 5 passed, 5 total | 13s |
+| `work-reminder-notifications` | pass | 8 passed, 8 total | 18s |
+| `plant-clock` | pass | 10 passed, 10 total | 30s |
+| `plant-month-key` | pass | 1 passed, 1 total | 14s |
+| `plant-weekend-days-migration` | pass | 3 passed, 3 total | 16s |
+| `db-session-timezone` | pass | 1 passed, 1 total | 12s |
+| `calendar-day-start` | pass | 10 passed, 10 total | 31s |
+| `calendar-day-start-span` | pass | 5 passed, 5 total | 29s |
+| `calendars-api` | pass | 14 passed, 14 total | 24s |
+| `calendars-plant-zone` | pass | 4 passed, 4 total | 22s |
+| `calendar-schedule` | pass | 7 passed, 7 total | 28s |
+| `calendar-migration` | pass | 2 passed, 2 total | 34s |
+| `sites-v2` | pass | 4 passed, 4 total | 29s |
+| `hierarchy-edit-v2` | pass | 5 passed, 5 total | 35s |
+| `loss-accounting-policy` | pass | 6 passed, 6 total | 40s |
+| `loss-accounting-policy-settings` | pass | 4 passed, 4 total | 34s |
+| `loss-accounting-policy-switch` | pass | 4 passed, 4 total | 30s |
+| `downtime-calendar-basis` | pass | 7 passed, 7 total | 33s |
+| `downtime-drill` | pass | 8 passed, 8 total | 27s |
+| `downtime-unknown-time` | pass | 4 passed, 4 total | 31s |
+| `declared-accounting` | pass | 7 passed, 7 total | 71s |
+| `declared-reconciliation` | pass | 9 passed, 9 total | 45s |
+| `loss-statement` | pass | 8 passed, 8 total | 33s |
+| `periods-adjustments` | pass | 11 passed, 11 total | 29s |
+| `periods-adjustment-guard` | pass | 3 passed, 3 total | 25s |
+| `periods-actuals` | pass | 10 passed, 10 total | 28s |
+| `periods-scope` | pass | 7 passed, 7 total | 24s |
+| `period-settle-recompute` | pass | 1 passed, 1 total | 26s |
+| `period-plan-link` | pass after fix (`0c4dc2cd`); first run 1 failed, 7 passed, 8 total | 8 passed, 8 total | 26s / 15s |
+| `day-certification` | pass | 6 passed, 6 total | 27s |
+| `baseline-recalc` | pass | 2 passed, 2 total | 25s |
+| `reconciliation-approval` | pass | 9 passed, 9 total | 29s |
+| `reconciliation-claims` | pass | 1 passed, 1 total | 25s |
+| `reconciliation-draft-lines` | pass | 8 passed, 8 total | 27s |
+| `reconciliation-exceptions` | pass | 10 passed, 10 total | 25s |
+| `reconciliation-late-corrections` | pass | 6 passed, 6 total | 29s |
+| `reconciliation-scope` | pass | 5 passed, 5 total | 26s |
+| `reconciliation-sla` | pass | 7 passed, 7 total | 25s |
+| `reconciliation-sla-notifications` | pass | 5 passed, 5 total | 22s |
+| `reconciliation-migration` | pass | 2 passed, 2 total | 25s |
+| `sla-reminders` | pass | 4 passed, 4 total | 22s |
+| `reversal-lines` | pass | 4 passed, 4 total | 25s |
+| `approval-decided-read` | pass | 6 passed, 6 total | 18s |
+| `approval-decided-states` | pass | 6 passed, 6 total | 18s |
+| `approval-inbox-titles` | pass | 3 passed, 3 total | 23s |
+| `change-proposal-manual` | pass after fix (`0c4dc2cd`); first run 5 failed, 5 total | 5 passed, 5 total | 24s / 17s |
+| `quality-close-role-scope` | pass after fix (`0c4dc2cd`); first run 2 failed, 9 passed, 11 total | 11 passed, 11 total | 22s / 14s |
+| `bad-actor-report` | pass | 7 passed, 7 total | 33s |
+| `pla-reports` | pass | 14 passed, 14 total | 26s |
+| `pla-reports-large-scope` | **fail, already failing** (integration green start) | 1 failed, 1 passed, 2 total | 20s |
+| `kpi-reports-scope` | pass | 7 passed, 7 total | 19s |
+| `ops-reports` | pass | 16 passed, 16 total | 17s |
+| `ops-report-exports` | pass | 15 passed, 15 total | 21s |
+| `capacity-gap-report` | pass | 5 passed, 5 total | 13s |
+| `external-report-source-figures` | pass | 5 passed, 5 total | 16s |
+| `activity-summary` | pass | 4 passed, 4 total | 12s |
+| `exports` | pass | 11 passed, 11 total | 21s |
+| `exports-scope` | pass | 6 passed, 6 total | 18s |
+| `production-events-export` | pass | 4 passed, 4 total | 12s |
+| `admin-config-v2` | pass | 7 passed, 7 total | 23s |
+| `v1-admin-access` | pass | 8 passed, 8 total | 12s |
+| `tenancy` | pass after fix (`0c4dc2cd`); first run 1 failed, 19 passed, 20 total | 20 passed, 20 total | 16s / 12s |
+| `demo-oee-policy` | pass | 2 passed, 2 total | 10s |
+| `pi-certified-connection` | pass | 5 passed, 5 total | 16s |
+| `rca-knowledge-sharing` | pass | 3 passed, 3 total | 14s |
+| `accounting-migration` | pass | 3 passed, 3 total | 31s |
+| `periods-migration` | pass | 3 passed, 3 total | 27s |
+| `plans-migration` | pass | 4 passed, 4 total | 25s |
+| `profiles-migration` | pass | 3 passed, 3 total | 15s |
+| `migrations` | pass | 6 passed, 6 total | 26s |
+
+**Failures P1 caused, fixed in `0c4dc2cd` (test-only):**
+
+- `month-close` (10), `month-close-declared` (4), `period-plan-link` (1), `change-proposal-manual` (5), `quality-close-role-scope` (2): since Task 1.6 the plant (`tenants.calendar_system`, `weekend_days`) owns the month calendar and the weekend, no longer the `month_close` policy's `financialCalendar`. Tenant A of the plan worlds is Gregorian, so the Solar Hijri keys were refused (422 `MONTH_KEY_AMBIGUOUS`) or read as Gregorian. New `PlanWorld.persianMonths()` (Persian months, Saturday weeks, Thursday–Friday weekend) is called after `env.start()` in the five specs.
+- `tenancy` (1, the 1.6 case "a new plant needs its week settings"): an authenticated caller's own plant is joined before `tenantName` is read (`AuthService.register`, unchanged behaviour), so the case got 201 instead of 400 `PLANT_WEEK_SETTINGS_REQUIRED`. The case now signs a SuperAdmin token without a home plant.
+
+**Already failing (green start), recorded verbatim:**
+
+| File | Test | First error line |
+|---|---|---|
+| `pla-reports-large-scope.int-spec.ts` | PLA analytics over more than 1,500 periods (no period cap) › reconciliation status: 200 with workflow, age and overdue counts of all 1,600 periods | expect(received).toBe(expected) // Object.is equality — Expected: 1600; Received: 0 |
+
+ESLint on the touched test files: 21 errors and 3 warnings, all already there (`tenancy.int-spec.ts` 21 errors as at HEAD; the 1.6 report counts them). tsc: 0 errors.
+
 ### Part B — pending (test server / owner go)
 
 | Step | What | State |
 |---|---|---|
-| B1 | Integration, one file at a time on the throwaway test database (127.0.0.1:5434): the new and changed specs `tenant-display-settings`, `month-close`, `month-close-production-day`, `month-close-weekend-snapshot-migration`, `work-item-resolution`, then the deferred lists of 1.6 and 1.7 (`work-reminder-notifications`, `work-item-role-lost`, `month-close-declared`, `reconciliation-*`, `sla-reminders`, `reversal-lines`, `period-plan-link`) and the rest of the suite by feature, against the integration green start | pending — test server / owner go |
+| B1 | Integration, one file at a time on the throwaway test database (127.0.0.1:5434): the new and changed specs `tenant-display-settings`, `month-close`, `month-close-production-day`, `month-close-weekend-snapshot-migration`, `work-item-resolution`, then the deferred lists of 1.6 and 1.7 (`work-reminder-notifications`, `work-item-role-lost`, `month-close-declared`, `reconciliation-*`, `sla-reminders`, `reversal-lines`, `period-plan-link`) and the rest of the suite by feature, against the integration green start | done in Part B-1 above (76 files; the rest of the suite runs at P8) |
 | B2 | EXPLAIN ANALYZE of `BACKLOG_SQL` and `UNCODED_BACKLOG` (1.7 Step 5) on `proact_baseline` | pending — test server / owner go |
 | B3 | Baseline restore (Task 0.3 Step 8), export `hdpe-2026-11-asis.p1.json`, compare and explain every diff (1.9 Steps 2–3) | pending — test server / owner go |
 | B4 | Role check on screen (1.9 Step 4): admin, reza, omid, sara, leila, farid | pending — test server / owner go |
