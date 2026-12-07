@@ -47,8 +47,9 @@ describe('transition allowance policy (engine 2.5.6)', () => {
     const plant = await env
       .get('transition-allowance-policies/current')
       .expect(200);
+    // 5.1 (decision 20): the template plant version books transition time as a plan loss
     expect((plant.body as AllowanceBody).transitionAllowanceInPlan).toBe(
-      'planned',
+      'loss',
     );
     await approve(
       await env
@@ -93,9 +94,10 @@ describe('transition allowance policy (engine 2.5.6)', () => {
     const after = await env
       .get('transition-allowance-policies/current')
       .expect(200);
-    expect((after.body as AllowanceBody).transitionAllowanceInPlan).toBe(
-      'planned',
-    );
+    expect(after.body as AllowanceBody).toMatchObject({
+      unitId: null,
+      transitionAllowanceInPlan: 'loss',
+    });
   });
 
   it('refuses an unknown option, a non-approver and a plant-wide write of a unit-scoped approver', async () => {
@@ -112,7 +114,7 @@ describe('transition allowance policy (engine 2.5.6)', () => {
     await env
       .post(
         'transition-allowance-policies',
-        { unitId: env.world.unitA1, transitionAllowanceInPlan: 'planned' },
+        { unitId: env.world.unitA1, transitionAllowanceInPlan: 'loss' },
         engineer,
       )
       .expect(403);
@@ -135,5 +137,57 @@ describe('transition allowance policy (engine 2.5.6)', () => {
     expect((await body(env.world.unitA1)).body).toMatchObject({
       transitionAllowanceInPlan: 'loss',
     });
+  });
+
+  it('5.1: a new planned version is refused naming the field; loss is accepted as a proposal', async () => {
+    const refused = await env
+      .post('transition-allowance-policies', {
+        unitId: env.world.unitA2,
+        transitionAllowanceInPlan: 'planned',
+      })
+      .expect(422);
+    expect(JSON.stringify(refused.body)).toContain('transitionAllowanceInPlan');
+    const created = await env
+      .post('transition-allowance-policies', {
+        unitId: env.world.unitA2,
+        transitionAllowanceInPlan: 'loss',
+      })
+      .expect(201);
+    expect(created.body as AllowanceBody).toMatchObject({
+      state: 'proposed',
+      transitionAllowanceInPlan: 'loss',
+    });
+  });
+
+  it('5.1 review focus 1: a loss draft its author approves is 403 SEPARATION_OF_DUTIES', async () => {
+    const draft = await env
+      .post('transition-allowance-policies', {
+        unitId: env.world.unitA1,
+        transitionAllowanceInPlan: 'loss',
+        notes: 'self-approval attempt',
+      })
+      .expect(201);
+    const { id } = draft.body as AllowanceBody;
+    const refused = await env
+      .post(`policy-versions/${id}/approve`, {}, env.admin)
+      .expect(403);
+    expect((refused.body as ApiError).code).toBe('SEPARATION_OF_DUTIES');
+  });
+
+  it('5.1 review focus 1: a stored planned version still reads planned after the deploy', async () => {
+    // a plant version written before P5 (approved, planned): kept as stored, never rewritten
+    await env.rows(
+      `UPDATE "accounting_policies"
+          SET "body" = "body" || '{"transitionAllowanceInPlan": "planned"}'::jsonb
+        WHERE "tenant_id" = $1 AND "policy_kind" = 'oee_policy' AND "unit_id" IS NULL
+          AND "approved_at" IS NOT NULL`,
+      [env.world.tenantA],
+    );
+    const plant = await env
+      .get('transition-allowance-policies/current')
+      .expect(200);
+    expect((plant.body as AllowanceBody).transitionAllowanceInPlan).toBe(
+      'planned',
+    );
   });
 });

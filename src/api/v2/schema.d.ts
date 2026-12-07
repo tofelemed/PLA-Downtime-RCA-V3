@@ -11863,10 +11863,10 @@ export interface components {
              */
             unitId?: string;
             /**
-             * @description `planned`: the plan target already allows for standard grade transitions — only the overrun counts against the plan, the allowance is shown as information. `loss`: the plan does not deduct transitions — the allowance is a plan-ledger loss line.
+             * @description Grade changes are not scheduled in the plan (decision 20): transition time is a loss against the plan; `planned` is kept only on stored versions
              * @enum {string}
              */
-            transitionAllowanceInPlan: "planned" | "loss";
+            transitionAllowanceInPlan: "loss";
             notes?: string;
         };
         StandbyEquipmentCreateDto: {

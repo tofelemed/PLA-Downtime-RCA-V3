@@ -12,6 +12,11 @@ export interface LossStatementView {
   availability: string;
   performance: string;
   quality: string;
+  /** 5.1: grade-change time and off-grade within the approved standard */
+  transitionWithinStandard: string;
+  /** 5.1: grade-change time and off-grade beyond the approved standard */
+  transitionOverStandard: string;
+  /** transitionWithinStandard + transitionOverStandard (kept for the identity; not a statement row) */
   transitionExcess: string;
   unaccountedClassified: string;
   grossAttributed: string;

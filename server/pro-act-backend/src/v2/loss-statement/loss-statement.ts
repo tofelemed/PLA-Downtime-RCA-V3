@@ -29,6 +29,8 @@ export const STATEMENT_FIGURES = [
   'availability',
   'performance',
   'quality',
+  'transitionWithinStandard',
+  'transitionOverStandard',
   'transitionExcess',
   'unaccountedClassified',
   'grossAttributed',
@@ -59,7 +61,11 @@ export interface LossStatementView {
   /** reduced throughput loss */
   performance: string;
   quality: string;
-  /** transition loss beyond (or without) the standard, and transition allowances kept in the plan ledger */
+  /** 5.1: grade-change time and off-grade within the approved standard (`transition_allowance` lines) */
+  transitionWithinStandard: string;
+  /** 5.1: grade-change time and off-grade beyond the approved standard (`transition_excess` lines) */
+  transitionOverStandard: string;
+  /** transition loss = transitionWithinStandard + transitionOverStandard (kept for the identity) */
   transitionExcess: string;
   /** loss classified as Unaccounted (a label, no cause proof) */
   unaccountedClassified: string;
@@ -104,11 +110,6 @@ export interface PeriodStatement {
   revisionState: StatementRevisionState;
 }
 
-const TRANSITION_KINDS: ReadonlySet<string> = new Set([
-  'transition_excess',
-  'transition_allowance',
-]);
-
 /** Σ quantity by line kind: candidates as decided, lines that add their own quantity, the run's other lines. */
 function kindTotals(source: StatementSource): Map<string, Dec> {
   const totals = new Map<string, Dec>();
@@ -140,9 +141,9 @@ export function periodStatement(source: StatementSource): PeriodStatement {
   const { slices } = source.reconciliation;
   const kinds = kindTotals(source);
   const kind = (name: string) => kinds.get(name) ?? ZERO;
-  const transition = sumOf(
-    [...kinds].filter(([k]) => TRANSITION_KINDS.has(k)).map(([, q]) => q),
-  );
+  const within = kind('transition_allowance');
+  const over = kind('transition_excess');
+  const transition = within.plus(over);
   const losses = ['availability', 'performance', 'quality'].map(kind);
   const gross = sumOf([...losses, transition, kind('unaccounted_classified')]);
   const recovery = ZERO.minus(kind('gain'));
@@ -159,6 +160,8 @@ export function periodStatement(source: StatementSource): PeriodStatement {
       availability: losses[0],
       performance: losses[1],
       quality: losses[2],
+      transitionWithinStandard: within,
+      transitionOverStandard: over,
       transitionExcess: transition,
       unaccountedClassified: kind('unaccounted_classified'),
       grossAttributed: gross,
@@ -186,6 +189,8 @@ export function statementView(statement: PeriodStatement): LossStatementView {
     availability: fmtZero(f.availability),
     performance: fmtZero(f.performance),
     quality: fmtZero(f.quality),
+    transitionWithinStandard: fmtZero(f.transitionWithinStandard),
+    transitionOverStandard: fmtZero(f.transitionOverStandard),
     transitionExcess: fmtZero(f.transitionExcess),
     unaccountedClassified: fmtZero(f.unaccountedClassified),
     grossAttributed: fmtZero(f.grossAttributed),

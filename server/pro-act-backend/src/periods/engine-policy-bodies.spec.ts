@@ -26,3 +26,14 @@ describe('oee_policy body after P6 (C07, D-P6-6)', () => {
       expect(OEE_POLICY_DEFAULT).not.toHaveProperty(key);
   });
 });
+
+describe('oee_policy transition allowance (5.1, decision 20)', () => {
+  it('the seed default books transition time as a plan loss; a stored planned body still parses as planned', () => {
+    expect(OEE_POLICY_DEFAULT.transitionAllowanceInPlan).toBe('loss');
+    const stored = {
+      ...OEE_POLICY_DEFAULT,
+      transitionAllowanceInPlan: 'planned',
+    };
+    expect(parseOeePolicy(stored).transitionAllowanceInPlan).toBe('planned');
+  });
+});

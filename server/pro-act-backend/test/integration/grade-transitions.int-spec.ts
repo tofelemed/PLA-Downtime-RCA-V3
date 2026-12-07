@@ -8,8 +8,8 @@ type Line = LineBody & { flags: string[]; oeeComponent: string | null };
 /**
  * LA-08 / SME Q9, Q10, E1 on real Postgres: the transition matrix through `/v2/transition-standards`
  * (maker-checker, references, keyset list), a grade_transition event P1→P2 of 3 h against a 2 h
- * reference split into allowance and overrun (capacity ledger; the plan ledger charges only the overrun
- * while oee_policy says `transitionAllowanceInPlan = planned`, the allowance under `loss`), the standard
+ * reference split into allowance and overrun (capacity ledger; the plan ledger charges both under the
+ * default `transitionAllowanceInPlan = loss` (5.1, decision 20), only the overrun under a stored `planned`), the standard
  * recorded in the run fingerprint, and a ramp-up after a trip charged to the trip (cause_event_id) with
  * its own evidence.
  */
@@ -165,17 +165,14 @@ describe('grade transitions (LA-08)', () => {
       ),
     ).toBe(true);
     expect(capacity.every((l) => l.oeeComponent === 'performance')).toBe(true);
-    // the seeded oee_policy default plans the standard transition time: only the overrun is a plan loss
+    // 5.1 (decision 20): the seeded oee_policy default books the standard transition time as a plan loss
     const plan = await planOf();
-    expect(plan.allowance).toEqual([]);
     expect(plan.excess.gt(0)).toBe(true);
-    expect(plan.totals.flags).toContain('transition_allowance_planned');
     expect(
-      new Dec(plan.totals.plannedTransition!)
-        .div(plan.excess)
-        .toDecimalPlaces(6)
-        .toString(),
+      sum(plan.allowance).div(plan.excess).toDecimalPlaces(6).toString(),
     ).toBe('2');
+    expect(plan.totals.plannedTransition).toBeNull();
+    expect(plan.totals.flags).not.toContain('transition_allowance_planned');
     const [run] = await env.rows<{ ids: string[] }>(
       `SELECT r."input_fingerprint"->'transitionStandardIds' AS "ids"
          FROM "calculation_runs" r JOIN "accounting_revisions" ar ON ar."current_run_id" = r."id"
@@ -215,19 +212,22 @@ describe('grade transitions (LA-08)', () => {
     ]);
   });
 
-  it('a unit oee_policy version with transitionAllowanceInPlan = loss charges the allowance to the plan again', async () => {
-    await unitVersion(1, 'loss');
+  it('a stored unit oee_policy version with transitionAllowanceInPlan = planned keeps only the overrun on the plan (review focus 1)', async () => {
+    await unitVersion(1, 'planned');
     await env.recompute(periodA1);
     const plan = await planOf();
+    expect(plan.allowance).toEqual([]);
+    expect(plan.totals.flags).toContain('transition_allowance_planned');
     expect(
-      sum(plan.allowance).div(plan.excess).toDecimalPlaces(6).toString(),
+      new Dec(plan.totals.plannedTransition!)
+        .div(plan.excess)
+        .toDecimalPlaces(6)
+        .toString(),
     ).toBe('2');
-    expect(plan.totals.plannedTransition).toBeNull();
-    expect(plan.totals.flags).not.toContain('transition_allowance_planned');
     // back to the default for the tests below: a newer unit version (policies are never deleted)
-    await unitVersion(2, 'planned');
+    await unitVersion(2, 'loss');
     await env.recompute(periodA1);
-    expect((await planOf()).allowance).toEqual([]);
+    expect((await planOf()).allowance).not.toEqual([]);
   });
 
   it('a ramp-up after a trip is charged to the trip, flagged trip_recovery, evidence on the ramp-up', async () => {

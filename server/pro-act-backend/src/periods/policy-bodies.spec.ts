@@ -193,8 +193,8 @@ describe('engine policy bodies (plan 2.5, D04 / D06)', () => {
     );
   });
 
-  it('LA-08 (14 Oct 2026): new plants plan the standard transition time; a version written before the option keeps it a plan loss', () => {
-    expect(OEE_POLICY_DEFAULT.transitionAllowanceInPlan).toBe('planned');
+  it('decision 20 (29 Nov 2026): new plants book transition time as a plan loss; a version written before the option keeps it a plan loss too', () => {
+    expect(OEE_POLICY_DEFAULT.transitionAllowanceInPlan).toBe('loss');
     const beforeTheOption: Record<string, unknown> = { ...OEE_POLICY_DEFAULT };
     delete beforeTheOption.transitionAllowanceInPlan;
     expect(parseOeePolicy(beforeTheOption).transitionAllowanceInPlan).toBe(

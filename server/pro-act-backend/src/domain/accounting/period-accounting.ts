@@ -30,7 +30,8 @@ import { segmentSlice } from './segmentation';
 //        (flags declared_grain_mismatch, declared_date_window_mismatch); computed mode = 2.9.0
 // 2.10.1: P4 4.7 — flag declared_actual_estimated when the OT actual comes from a faulty weigher or a substituted value
 // 2.10.2: P4 4.9 (P06) — a declared day slice's plan target sums only the day's plan leaves of its product
-export const ACCOUNTING_ENGINE_VERSION = '2.10.2';
+// 2.11.0: P5 5.1 (P01) — transitionAllowanceInPlan default loss (decision 20): transition time is a plan-ledger loss, within / over standard
+export const ACCOUNTING_ENGINE_VERSION = '2.11.0';
 
 function computeSlices(
   input: PeriodAccountingInput,

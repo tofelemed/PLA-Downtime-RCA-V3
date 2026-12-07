@@ -10,7 +10,7 @@ const OWNER: LossStatementView = {
   availability: '23',
   performance: '11',
   quality: '6',
-  transitionExcess: '0',
+  transitionWithinStandard: '0', transitionOverStandard: '0', transitionExcess: '0',
   unaccountedClassified: '0',
   grossAttributed: '40',
   recovery: '8',
@@ -43,8 +43,10 @@ describe('loss accounting statement model (Task 13)', () => {
   });
 
   it('shows transition, classified and tolerance rows only when they are not zero', () => {
-    const rows = statementRows({ ...OWNER, transitionExcess: '2', toleranceAdjustment: '0.5', unaccounted: '-0.5' });
-    expect(rows.map((r) => r.key)).toContain('transitionExcess');
+    const rows = statementRows({ ...OWNER, transitionWithinStandard: '2', transitionExcess: '2', toleranceAdjustment: '0.5', unaccounted: '-0.5' });
+    expect(rows.map((r) => r.key)).toContain('transitionWithinStandard');
+    expect(rows.map((r) => r.key)).not.toContain('transitionOverStandard');
+    expect(rows.map((r) => r.key)).not.toContain('transitionExcess');
     expect(rows.map((r) => r.key)).toContain('toleranceAdjustment');
     expect(rows.map((r) => r.key)).not.toContain('unaccountedClassified');
   });
@@ -79,7 +81,7 @@ describe('statement page model', () => {
   it('exports the rows as the server sent them, quoting text with commas', () => {
     const [header, line] = statementCsv([row]).split('\n');
     expect(header.startsWith('Date,Unit,Shift,Grain,Basis,Revision,Planned production')).toBe(true);
-    expect(line).toBe('2026-10-29,"Train, A",A,shift,computed,approved,240,208,32,23,11,6,0,0,40,8,32,0,0,yes,t');
+    expect(line).toBe('2026-10-29,"Train, A",A,shift,computed,approved,240,208,32,23,11,6,0,0,0,40,8,32,0,0,yes,t');
   });
 
   it('guards against formula injection; negative decimals stay numbers', () => {

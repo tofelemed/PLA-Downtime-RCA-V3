@@ -77,6 +77,8 @@ describe('periodStatement', () => {
       availability: '23',
       performance: '11',
       quality: '6',
+      transitionWithinStandard: '0',
+      transitionOverStandard: '0',
       transitionExcess: '0',
       unaccountedClassified: '0',
       grossAttributed: '40',
@@ -139,6 +141,29 @@ describe('periodStatement', () => {
       netAccounted: '32',
       toleranceAdjustment: '0.5',
       unaccounted: '-0.5',
+    });
+  });
+
+  it('5.1: splits transition loss within / over standard; transitionExcess stays their sum', () => {
+    const view = statementView(
+      periodStatement(
+        source({
+          target: '336',
+          actual: '226',
+          candidates: [candidate('a', 'availability', '40')],
+          runLines: [
+            { kind: 'transition_allowance', quantity: d('56') },
+            { kind: 'transition_excess', quantity: d('14') },
+          ],
+        }),
+      ),
+    );
+    expect(view).toMatchObject({
+      transitionWithinStandard: '56',
+      transitionOverStandard: '14',
+      transitionExcess: '70',
+      grossAttributed: '110',
+      unaccounted: '0',
     });
   });
 

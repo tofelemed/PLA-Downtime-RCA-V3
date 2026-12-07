@@ -28,9 +28,9 @@ export const STOP_ENGINE = {
 } as const;
 
 export const TRANSITION_ALLOWANCE = {
-  transitionAllowanceInPlan: 'planned',
+  transitionAllowanceInPlan: 'loss',
   notes:
-    'Plans already allow for standard grade changes; only the overrun counts against the plan',
+    'Grade changes follow market demand and are not in the plan (owner decision 20): every grade change is transition loss, split within / over standard',
 } as const;
 
 /**

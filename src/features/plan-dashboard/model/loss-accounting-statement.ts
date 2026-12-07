@@ -14,7 +14,12 @@ export interface StatementRow {
 }
 
 /** Rows shown only when not zero, so the owner's table stays exactly as agreed. */
-const OPTIONAL_ROWS: ReadonlySet<keyof LossStatementView> = new Set(['transitionExcess', 'unaccountedClassified', 'toleranceAdjustment']);
+const OPTIONAL_ROWS: ReadonlySet<keyof LossStatementView> = new Set([
+  'transitionWithinStandard',
+  'transitionOverStandard',
+  'unaccountedClassified',
+  'toleranceAdjustment',
+]);
 
 const isZero = (value: string | null) => value !== null && Number(value) === 0;
 
@@ -36,7 +41,8 @@ export function statementRows(statement: LossStatementView): StatementRow[] {
     { key: 'availability', label: 'Equipment downtime loss', info: 'Production lost while equipment was stopped (availability).', value: s.availability },
     { key: 'performance', label: 'Reduced throughput loss', info: 'Production lost while the unit ran slower than planned (performance).', value: s.performance },
     { key: 'quality', label: 'Quality loss', info: 'Production made off-specification, scrapped or downgraded.', value: s.quality },
-    { key: 'transitionExcess', label: 'Transition loss', info: 'Production lost to grade or product changes beyond their standard.', value: s.transitionExcess },
+    { key: 'transitionWithinStandard', label: 'Transition loss — within standard', info: 'Grade-change time and off-grade within the approved standard.', value: s.transitionWithinStandard },
+    { key: 'transitionOverStandard', label: 'Transition loss — over standard', info: 'Grade-change time and off-grade beyond the approved standard.', value: s.transitionOverStandard },
     { key: 'unaccountedClassified', label: 'Classified as unaccounted', info: 'Loss explicitly labelled unaccounted: a label, not a proven cause.', value: s.unaccountedClassified },
     { key: 'grossAttributed', label: 'Gross attributed loss', info: 'All the loss given a cause, before any recovery.', value: s.grossAttributed, total: true },
     { key: 'recovery', label: recoveryLabel(s), info: 'Production recovered (for example catching up later in the day); it offsets the losses. Unverified until a supervisor verifies the event coding.', value: s.recovery, negative: true },

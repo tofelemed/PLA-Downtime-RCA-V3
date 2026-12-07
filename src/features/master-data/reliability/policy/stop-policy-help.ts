@@ -9,18 +9,20 @@ export const MICRO_STOP_INFO = 'Stops shorter than the threshold stay in running
 export const NEW_VERSION_INFO = 'Saving sends a new version for approval. Periods already calculated keep the version they used.';
 
 /** The grade-change choices, word for word: the card shows the title alone, the help both (ruling 12). */
+/** Decision 20 (5.1): grade changes follow market demand, so a new version can only count them against the plan. */
 export const TRANSITION_CHOICES = [
-  {
-    value: 'planned',
-    title: 'Plans already allow for standard grade changes',
-    text: 'The plan target already leaves time for grade changes within their standard. Only the time a change runs over its standard counts against the plan; the allowance is shown as information.',
-  },
   {
     value: 'loss',
     title: 'Count the allowance against the plan',
-    text: 'The plan does not deduct grade changes. The standard grade-change time is a loss against the plan, like any other stop.',
+    text: 'Grade changes follow market demand and are not in the plan. Grade-change time within the approved standard is a transition loss within standard; time beyond it is a transition loss over standard.',
   },
 ] as const;
+
+/** How a version recorded before decision 20 reads: the plan target already deducted standard grade changes. */
+export const STORED_PLANNED_CHOICE = {
+  title: 'Deducted in the plan (old setting)',
+  text: 'A version recorded before grade changes left the plan: the plan target already allows for grade changes within their standard and only the overrun counts against the plan. A new version can only count grade changes against the plan.',
+} as const;
 
 /** The part every card shares: what recording a version does, who records it and when it applies (Ask 51.4). */
 const RECORDING: HelpSection = {
@@ -82,7 +84,7 @@ export function allowanceHelp(): CardHelpContent {
     eyebrow: EYEBROW,
     title: 'About the grade-change allowance',
     sections: [
-      { heading: 'The choices', terms: TRANSITION_CHOICES.map((choice) => ({ term: choice.title, text: choice.text })) },
+      { heading: 'The choices', terms: [...TRANSITION_CHOICES, STORED_PLANNED_CHOICE].map((choice) => ({ term: choice.title, text: choice.text })) },
       { heading: 'Declared plants', text: "The day's loss is the shortfall the OT system declares; this choice applies to computed periods only." },
       RECORDING,
     ],
