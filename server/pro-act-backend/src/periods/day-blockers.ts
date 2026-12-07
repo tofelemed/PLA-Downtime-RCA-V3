@@ -1,3 +1,4 @@
+import { UnprocessableEntityException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 
 /** Why a production date may not be rebuilt (P4 4.2a / 4.5, A21, decision 3). */
@@ -41,4 +42,16 @@ export async function dayBlockers(
       ORDER BY 1, 2`,
     [scope.tenantId, scope.unitId, scope.fromDate, scope.toDate],
   );
+}
+
+/** 422 `CADENCE_DAY_APPROVED` naming the blocked dates and the blockers (A21: one code for every kind). */
+export function approvedDayRefusal(
+  blockers: readonly DayBlocker[],
+): UnprocessableEntityException {
+  const dates = [...new Set(blockers.map((blocker) => blocker.date))];
+  return new UnprocessableEntityException({
+    code: 'CADENCE_DAY_APPROVED',
+    message: `approved days cannot change their cadence: ${dates.join(', ')}`,
+    details: { dates, blockers },
+  });
 }

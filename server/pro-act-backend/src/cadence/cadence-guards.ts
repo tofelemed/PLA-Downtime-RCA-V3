@@ -1,4 +1,3 @@
-import { UnprocessableEntityException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import {
   asPlantClockUnprocessable,
@@ -11,7 +10,11 @@ import {
   declaredThroughout,
 } from '../domain/cadence/declared-window';
 import { parseLossAccounting } from '../periods/loss-accounting-policy';
-import { dayBlockers, DayRange } from '../periods/day-blockers';
+import {
+  approvedDayRefusal,
+  dayBlockers,
+  DayRange,
+} from '../periods/day-blockers';
 import { invalid } from '../profiles/profile-errors';
 
 interface VersionRow {
@@ -42,13 +45,7 @@ export async function assertNoApprovedDay(
   scope: DayRange,
 ): Promise<void> {
   const blockers = await dayBlockers(manager, scope);
-  if (blockers.length === 0) return;
-  const dates = [...new Set(blockers.map((blocker) => blocker.date))];
-  throw new UnprocessableEntityException({
-    code: 'CADENCE_DAY_APPROVED',
-    message: `approved days cannot change their cadence: ${dates.join(', ')}`,
-    details: { dates, blockers },
-  });
+  if (blockers.length > 0) throw approvedDayRefusal(blockers);
 }
 
 /**

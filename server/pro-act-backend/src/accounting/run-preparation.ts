@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { EntityManager, IsNull } from 'typeorm';
 import { loadCadenceRows } from '../cadence/unit-cadence.loader';
 import { PeriodAccountingInput } from '../domain/accounting/accounting.types';
@@ -9,6 +10,7 @@ import {
 import { PeriodProductSlice } from '../periods/entities/period-product-slice.entity';
 import { ProductionPeriod } from '../periods/entities/production-period.entity';
 import { LossBasis, unitLossBasis } from '../periods/loss-accounting-policy';
+import { PERIOD_RETIRED } from '../periods/period-retirement';
 import {
   LoadedValuation,
   loadValuationContext,
@@ -19,6 +21,7 @@ import {
   AccountingInputsLoader,
 } from './accounting-inputs.loader';
 import { declaredPolicyOf } from './declared-policy';
+import type { AccountingOutcome } from './accounting-run.service';
 import { hashOf } from './run-input-hash';
 
 /** What a calculation run reads, frozen: period, engine policies, inputs, valuation, the unit's basis and the hash. */
@@ -33,6 +36,20 @@ export interface Prepared {
   /** the unit's basis on the period's date (D-P4-2), recorded on the run */
   lossBasis: LossBasis;
   inputHash: string;
+}
+
+const logger = new Logger('AccountingRun');
+
+/** A job on a period a cadence switch or a calendar rebuild retired ends without writing (P4 4.5). */
+export function retiredOutcome(periodId: string): AccountingOutcome {
+  logger.log(`Period ${periodId}: ${PERIOD_RETIRED}, nothing written`);
+  return {
+    runId: null,
+    reused: false,
+    slices: 0,
+    calculationRunId: null,
+    calculation: PERIOD_RETIRED,
+  };
 }
 
 export interface RunPreparationDeps {

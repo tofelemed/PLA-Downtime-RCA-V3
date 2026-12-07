@@ -9,6 +9,7 @@ import {
 import { computePeriodAccounting } from '../domain/accounting/period-accounting';
 import { AccountingPoliciesService } from '../periods/accounting-policies.service';
 import { ActualsRunnerService } from '../periods/actuals-runner.service';
+import { isRetired } from '../periods/period-retirement';
 import { ProductionPeriod } from '../periods/entities/production-period.entity';
 import { computePeriodKpis } from '../domain/kpi/period-kpis';
 import {
@@ -24,7 +25,12 @@ import {
 import { draftRevisionOf } from './accounting-revisions';
 import { AccountingRevision } from './entities/accounting-revision.entity';
 import { CalculationRun } from './entities/calculation-run.entity';
-import { engineInput, Prepared, prepareRun } from './run-preparation';
+import {
+  engineInput,
+  Prepared,
+  prepareRun,
+  retiredOutcome,
+} from './run-preparation';
 import { RUN_ENGINE_VERSION } from './run-input-hash';
 import { writeKpiResults } from './kpi-persistence';
 import { AccountingRevisionHooks } from './revision-hooks';
@@ -43,7 +49,8 @@ export type CalculationStatus =
   | 'validated'
   | 'failed'
   | 'unchanged'
-  | 'revision_locked';
+  | 'revision_locked'
+  | 'period_retired';
 
 /** Job result: the 2.4 actuals fields (`runId` = actuals run, `reused`) plus the calculation run. */
 export interface AccountingOutcome {
@@ -92,6 +99,7 @@ export class AccountingRunService implements OnModuleInit {
       `SELECT pg_advisory_xact_lock(hashtext('calculation_run:' || $1))`,
       [periodId],
     );
+    if (await isRetired(manager, periodId)) return retiredOutcome(periodId);
     const actuals = await this.actuals.runIn(manager, periodId, trigger);
     const prepared = await prepareRun(
       manager,

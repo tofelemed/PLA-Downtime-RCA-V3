@@ -3,6 +3,7 @@ import { grepSources, sourceFiles } from '../../test/support/source-scan';
 /** Files allowed to name the base table: writers, the materializer's overlap checks and `lockPeriod` (P4 4.3, A06 / A09 / A27). */
 const BASE_TABLE_READERS = [
   'src/database/migrations/',
+  'src/periods/period-insert.ts',
   'src/periods/period-materializer.service.ts',
   'src/periods/period-retirement.ts',
   'src/reconciliation/revision-access.ts',

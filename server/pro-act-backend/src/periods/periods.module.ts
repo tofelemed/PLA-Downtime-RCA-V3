@@ -23,6 +23,7 @@ import { ExternalReportsService } from './external-reports.service';
 import { SourceStatusMapping } from './entities/source-status-mapping.entity';
 import { SourceStatusMappingsService } from './source-status-mappings.service';
 import { PeriodMaterializerService } from './period-materializer.service';
+import { PeriodRebuildService } from './period-rebuild.service';
 import { PeriodRecalcConsumer } from './period-recalc.consumer';
 import { PeriodRecomputePort } from './period-recompute.port';
 import { PeriodRestatementPort } from './period-restatement.port';
@@ -58,6 +59,7 @@ import { SliceResolverService } from './slice-resolver.service';
     AccountingPoliciesService,
     SliceResolverService,
     PeriodMaterializerService,
+    PeriodRebuildService,
     ActualsInputsLoader,
     ActualsRunnerService,
     ExternalReportsService,
@@ -84,6 +86,7 @@ import { SliceResolverService } from './slice-resolver.service';
     ExternalReportsService,
     SourceStatusMappingsService,
     PeriodMaterializerService,
+    PeriodRebuildService,
     AccountingPoliciesService,
   ],
 })

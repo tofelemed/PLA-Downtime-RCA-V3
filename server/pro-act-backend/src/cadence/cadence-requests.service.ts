@@ -1,10 +1,5 @@
-import {
-  ConflictException,
-  Injectable,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { randomUUID } from 'crypto';
 import { EntityManager, In, Repository } from 'typeorm';
 import { requireUnitRole } from '../auth/roles/require-unit-role';
 import { appendAudit } from '../common/audit/audit-trail';
@@ -13,19 +8,16 @@ import {
   requireTenantId,
 } from '../common/context/request-context';
 import { scopedQuery } from '../common/query/scoped-query';
-import {
-  CadenceRuleError,
-  rebuildRange,
-  RequestedRow,
-  requestRows,
-} from '../domain/cadence/unit-cadence';
+import { rebuildRange } from '../domain/cadence/unit-cadence';
 import type { DayRange } from '../periods/day-blockers';
+import { PeriodRebuildService } from '../periods/period-rebuild.service';
 import {
   assertNotAuthor,
   invalidReference,
   invalidTransition,
   notFound,
 } from '../profiles/profile-errors';
+import { actorOf } from '../reconciliation/workflow-recorder';
 import {
   LOSS_ACCOUNTING_APPROVERS,
   LOSS_ACCOUNTING_WRITERS,
@@ -36,15 +28,12 @@ import {
 } from '../v2/cadence/unit-period-grains-v2.dto';
 import { ListResponse } from '../v2/common/response';
 import {
+  CadenceRebuildV2View,
   toUnitCadenceRequestView,
   UnitCadenceRequestV2View,
   UnitPeriodGrainV2View,
 } from '../v2/cadence/unit-period-grains-v2.view';
-import {
-  assertDayNeedsDeclared,
-  assertNoApprovedDay,
-  assertRangeSize,
-} from './cadence-guards';
+import { insertRequest, planRequest, runGuards } from './cadence-request-plan';
 import { cadencePreview } from './cadence-preview';
 import {
   CadencePreview,
@@ -66,24 +55,14 @@ async function lockUnitCadence(
   ]);
 }
 
-const asUnprocessable = (error: unknown): never => {
-  if (error instanceof CadenceRuleError) {
-    throw new UnprocessableEntityException({
-      code: error.code,
-      message: error.message,
-    });
-  }
-  throw error;
-};
-
 /**
  * Two-person PLA cadence requests (P4 4.2a, D-P4-2): a loss accounting writer on the unit requests shift or
  * production-day periods from a date (with an until date, a return row restores the grain in force there); another
  * loss accounting approver approves or rejects the whole request, never its author unless a SuperAdmin. Under the
  * unit's lock, the request and the approval run the guards in order: an open request of the unit (409
  * CADENCE_REQUEST_PENDING), the timeline rules (422 CADENCE_*), the range size (422 WINDOW_TOO_LARGE), the declared
- * basis of a day row (422 DAY_CADENCE_NEEDS_DECLARED) and approved days (422 CADENCE_DAY_APPROVED). Approval does not
- * rebuild periods yet (Task 4.5).
+ * basis of a day row (422 DAY_CADENCE_NEEDS_DECLARED) and approved days (422 CADENCE_DAY_APPROVED). Approval then
+ * rebuilds the unit's periods over the request's dates (Task 4.5, `PeriodRebuildService`, refusing a blocked date).
  */
 @Injectable()
 export class CadenceRequestsService {
@@ -92,6 +71,7 @@ export class CadenceRequestsService {
   constructor(
     @InjectRepository(UnitPeriodGrain)
     readonly rows: Repository<UnitPeriodGrain>,
+    private readonly rebuild: PeriodRebuildService,
   ) {
     this.manager = rows.manager;
   }
@@ -151,7 +131,20 @@ export class CadenceRequestsService {
       };
       await runGuards(manager, range, first.grain);
       await this.applyApproval(manager, context, rows);
+      const rebuilt = await this.rebuild.rebuildDays(manager, {
+        ...range,
+        onApproved: 'refuse',
+        reason: `PLA cadence request ${first.requestId}`,
+        actor: actorOf(context),
+      });
       await audit(manager, context, rows, 'approved', reason ?? null);
+      return {
+        fromDate: rebuilt.fromDate,
+        toDate: rebuilt.toDate,
+        retiredPeriods: rebuilt.retiredPeriods,
+        createdPeriods: rebuilt.createdPeriods,
+        keptDates: rebuilt.keptDates,
+      };
     });
   }
 
@@ -173,6 +166,7 @@ export class CadenceRequestsService {
         },
       );
       await audit(manager, context, rows, 'rejected', reason);
+      return null;
     });
   }
 
@@ -180,7 +174,10 @@ export class CadenceRequestsService {
   private decide(
     context: RequestContext,
     requestId: string,
-    apply: (manager: EntityManager, rows: UnitPeriodGrain[]) => Promise<void>,
+    apply: (
+      manager: EntityManager,
+      rows: UnitPeriodGrain[],
+    ) => Promise<CadenceRebuildV2View | null>,
   ): Promise<UnitCadenceRequestV2View> {
     return this.manager.transaction(async (manager) => {
       const found = await this.requestRowsOf(context, manager, requestId);
@@ -203,11 +200,11 @@ export class CadenceRequestsService {
         WHAT,
         context.isSuperAdmin,
       );
-      await apply(manager, rows);
+      const rebuild = await apply(manager, rows);
       const decided = await manager.findBy(UnitPeriodGrain, {
         id: In(rows.map((row) => row.id)),
       });
-      return toUnitCadenceRequestView(decided, previewOf(decided));
+      return toUnitCadenceRequestView(decided, previewOf(decided), rebuild);
     });
   }
 
@@ -284,78 +281,6 @@ export class CadenceRequestsService {
       message: 'the unit has a cadence request waiting for approval',
     });
   }
-}
-
-interface RequestPlan {
-  rows: RequestedRow[];
-  range: DayRange;
-}
-
-/** The rows the request adds and the dates it rebuilds, against the unit's approved timeline (422 CADENCE_*). */
-async function planRequest(
-  manager: EntityManager,
-  tenantId: string,
-  dto: CreateUnitCadenceV2Dto,
-): Promise<RequestPlan> {
-  const input = { ...dto, untilDate: dto.untilDate ?? null };
-  const approved = await loadCadenceRows(manager, {
-    tenantId,
-    unitIds: [dto.unitId],
-  });
-  try {
-    const rows = requestRows(input, approved);
-    const range = {
-      tenantId,
-      unitId: dto.unitId,
-      ...rebuildRange(input, approved),
-    };
-    return { rows, range };
-  } catch (error: unknown) {
-    return asUnprocessable(error);
-  }
-}
-
-/** One proposed row per planned row under a new request id; the preview goes on the first. */
-function insertRequest(
-  manager: EntityManager,
-  context: RequestContext,
-  request: {
-    dto: CreateUnitCadenceV2Dto;
-    rows: RequestedRow[];
-    preview: CadencePreview;
-  },
-): Promise<UnitPeriodGrain[]> {
-  const { dto, rows, preview } = request;
-  const requestId = randomUUID();
-  return manager.save(
-    rows.map((row, index) =>
-      manager.create(UnitPeriodGrain, {
-        tenantId: requireTenantId(context),
-        unitId: dto.unitId,
-        fromDate: row.fromDate,
-        grain: row.grain,
-        reason: dto.reason.trim(),
-        requestId,
-        untilDate: dto.untilDate ?? null,
-        state: 'proposed',
-        reviewItemId: dto.reviewItemId ?? null,
-        preview: index === 0 ? preview : null,
-        createdBy: context.userId,
-        updatedBy: context.userId,
-      }),
-    ),
-  );
-}
-
-/** The guards after the open-request and timeline checks: range size, declared basis of a day row, approved days. */
-async function runGuards(
-  manager: EntityManager,
-  range: DayRange,
-  grain: UnitPeriodGrain['grain'],
-): Promise<void> {
-  await assertRangeSize(manager, range);
-  if (grain === 'day') await assertDayNeedsDeclared(manager, range);
-  await assertNoApprovedDay(manager, range);
 }
 
 /** A request's first row: its own date (a return row starts on the until date). */

@@ -2,6 +2,11 @@ import { randomUUID } from 'crypto';
 import { signToken } from './test-app';
 import { ActualsWorld } from './actuals-world';
 import type { PeriodGrain } from '../../../src/domain/cadence/period-grain';
+import {
+  PeriodRebuildService,
+  RebuildResult,
+} from '../../../src/periods/period-rebuild.service';
+import { serviceActor } from '../../../src/reconciliation/workflow-recorder';
 
 /** A tenant-wide user of tenant A with only `role` (the plant-wide approver of a loss accounting version). */
 export async function tenantUser(
@@ -117,5 +122,29 @@ export async function ensureShiftCadence(
      VALUES ($1, 1, $2, $3, 'shift', 'test cadence', $4, 'approved', now())
      ON CONFLICT DO NOTHING`,
     [world.world.tenantA, unitId, fromDate, randomUUID()],
+  );
+}
+
+/**
+ * P4 4.5: approved cadence rows written by SQL (`insertCadenceRows`), then the unit's current periods rebuilt from the
+ * first row's date on, as an approved request would. Test data only.
+ */
+export async function approvedCadence(
+  world: ActualsWorld,
+  unitId: string,
+  rows: Array<{ fromDate: string; grain: PeriodGrain }>,
+): Promise<RebuildResult> {
+  await insertCadenceRows(world, unitId, rows);
+  const fromDate = rows.map((row) => row.fromDate).sort()[0];
+  return world.harness.dataSource.transaction((manager) =>
+    world.app.get(PeriodRebuildService).rebuildDays(manager, {
+      tenantId: world.world.tenantA,
+      unitId,
+      fromDate,
+      toDate: null,
+      reason: 'test cadence',
+      onApproved: 'refuse',
+      actor: serviceActor('test'),
+    }),
   );
 }
