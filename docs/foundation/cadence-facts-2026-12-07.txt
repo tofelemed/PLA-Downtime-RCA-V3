@@ -1,0 +1,77 @@
+== (a) approved loss_accounting versions, every tenant (unit_code null = plant-wide) ==
+ tenant_code | unit_code | version |       effective_from       |        effective_to        | loss_basis | grain |          accounting_unit_id          | accounting_unit_code 
+-------------+-----------+---------+----------------------------+----------------------------+------------+-------+--------------------------------------+----------------------
+ HDPE-TRAIN  |           |       1 | 1970-01-01 00:00:00+00     | 2026-10-27 11:41:46.358+00 | computed   | shift |                                      | 
+ HDPE-TRAIN  |           |       2 | 2026-10-27 11:41:46.358+00 | 2026-10-27 13:06:32.762+00 | declared   | day   | da0560f4-2916-450d-9d30-4012e86fa17e | Extruder1
+ HDPE-TRAIN  |           |       3 | 2026-10-27 13:06:32.762+00 |                            | declared   | day   | da0560f4-2916-450d-9d30-4012e86fa17e | Extruder1
+(3 rows)
+
+== (b) published calendar versions written by the loss_accounting daily switch ==
+ version | site_name  | unit_code | effective_from | effective_to | operational_day_start |        published_at        
+---------+------------+-----------+----------------+--------------+-----------------------+----------------------------
+       2 | HDPE plant | Extruder1 | 2026-10-28     |              | 00:00:00              | 2026-10-27 11:41:46.682+00
+(1 row)
+
+== (c1) periods per unit by the grain rule (utc_end - utc_start >= 23 h = day period) ==
+ unit_code | day_period | periods | first_local_date | last_local_date 
+-----------+------------+---------+------------------+-----------------
+ Extruder1 | f          |      33 | 2026-10-17       | 2026-10-27
+ Extruder1 | t          |      28 | 2026-10-28       | 2026-12-07
+(2 rows)
+
+== (c2) local dates where the grain rule result changes, per unit ==
+ unit_code | local_date | previous_day_period | day_period 
+-----------+------------+---------------------+------------
+ Extruder1 | 2026-10-28 | f                   | t
+(1 row)
+
+== (d) (unit, local_date, shift_name) with more than one shift instance piece ==
+ split_shift_keys 
+------------------
+                0
+(1 row)
+
+== (e) declared production_loss events per unit: total, window = a period, midpoint date <> start date, with a connection ==
+ unit_code | declared_events | window_equals_period | midpoint_date_differs | with_connection 
+-----------+-----------------+----------------------+-----------------------+-----------------
+ Extruder1 |              24 |                   17 |                    24 |              24
+(1 row)
+
+== (f) open (draft / in_review) accounting revisions on periods of 23 h or more ==
+ unit_code | local_date | revision | lifecycle 
+-----------+------------+----------+-----------
+ Extruder1 | 2026-10-30 |        1 | draft
+ Extruder1 | 2026-10-31 |        1 | draft
+ Extruder1 | 2026-11-07 |        1 | in_review
+ Extruder1 | 2026-11-08 |        1 | in_review
+ Extruder1 | 2026-11-09 |        1 | in_review
+ Extruder1 | 2026-11-10 |        1 | draft
+ Extruder1 | 2026-11-11 |        1 | draft
+ Extruder1 | 2026-11-12 |        1 | draft
+ Extruder1 | 2026-11-13 |        1 | draft
+ Extruder1 | 2026-11-14 |        1 | draft
+ Extruder1 | 2026-11-15 |        1 | draft
+ Extruder1 | 2026-11-16 |        1 | draft
+ Extruder1 | 2026-11-17 |        1 | draft
+ Extruder1 | 2026-11-18 |        1 | draft
+ Extruder1 | 2026-11-19 |        1 | draft
+ Extruder1 | 2026-11-20 |        1 | draft
+ Extruder1 | 2026-11-21 |        1 | draft
+ Extruder1 | 2026-12-06 |        1 | draft
+(18 rows)
+
+== (g) backfill preview (Step 6, D-P4-2, A12): units the 4.2a backfill gives cadence rows, legacy rule (lossBasisForUnit), every tenant ==
+   accountingUnitId; else a unit-scoped version's own unit; else every unit with a period on or after the version's operational date
+ tenant_code | version | loss_basis |                         rule                         | unit_code 
+-------------+---------+------------+------------------------------------------------------+-----------
+ HDPE-TRAIN  |       1 | computed   | plant-wide, units with a period on or after its date | Extruder1
+ HDPE-TRAIN  |       2 | declared   | accountingUnitId                                     | Extruder1
+ HDPE-TRAIN  |       3 | declared   | accountingUnitId                                     | Extruder1
+(3 rows)
+
+== (g2) backfill preview counts per tenant ==
+ tenant_code | approved_versions | declared_versions | with_accounting_unit | plant_wide_without_unit 
+-------------+-------------------+-------------------+----------------------+-------------------------
+ HDPE-TRAIN  |                 3 |                 2 |                    2 |                       1
+(1 row)
+
