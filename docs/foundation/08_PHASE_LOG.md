@@ -1084,9 +1084,61 @@ No failure was already there before P2; no `TEST_DB_TEMPLATE=off` re-run was nee
 | `reconciliation-migration` | pass | 2 passed of 2 | 38s |
 | `valuation-migration` | pass | 2 passed of 2 | 34s |
 
-### Steps 3–6 — Part B — pending Docker + owner go
+### Part B-2 — baseline (Steps 3–4, 2026-12-07)
 
-- **Step 3** baseline restore, recalculation, compare, and `scripts/foundation/usd-values.sql` (created, SELECT only, not run) before / after on `proact_baseline`: Part B — pending Docker + owner go.
-- **Step 4** explain every diff: Part B — pending Docker + owner go.
-- **Step 5** e2e (`finance-valuation`, `manager-4-finance-flags`, `masterdata-4-finance-refusals`, `reliability-rca-case`): Part B — pending Docker + owner go.
-- **Step 6** role check on screen: Part B — pending Docker + owner go.
+The owner decided: baseline only now. Steps 5 and 6 are not done yet (see the end of this section). The run followed the repeatable block in `BASELINE_RUNBOOK.md`. Nothing touched proact-postgres or the dev stack.
+
+**Run**
+- Build: `npm run build` at `027bd209` (branch `fix/foundation-p2-usd`). The server ran from `dist/src/main.js`, started from an empty `mktemp -d` folder (so no `.env` was read), on `PORT=4014` / `WORKER_PORT=4015`.
+- Database: `proact_baseline` on proact-test-postgres (127.0.0.1:5434).
+  - It did not exist before this run. I created it and restored it from `D:/HMI_Project_Usama/backups/proact-2026-11-29-baseline.dump` (read only, no new dump).
+  - Broker and PI connections were switched off (4 and 0 rows).
+- Migrations the boot applied: 2, `UsdOnlyData1794900000000` and `UsdOnlyCurrencyChecks1794900100000`.
+- Recalculation: from 2026-10-31T20:30Z to 2026-11-14T20:30Z, as admin@hdpe-train.mpc. The answer was `{"queued":14}`. The queue was empty at the second poll (about 30 s).
+- `$OUT`: `D:/HMI_Project_Usama/backups/baseline-runs/hdpe-2026-11-p2-20261207T092458Z.json`. It holds 5310 figures from 151 requests. The time facts sit next to it (`…-time-facts.txt`).
+  - At the coordinator's request, a copy is committed as `server/pro-act-backend/test/baseline/hdpe-2026-11-asis.p2.json`. It is a new file. The reference is not overwritten.
+- Reference: `test/baseline/hdpe-2026-11-asis.json`. It is committed on `fix/foundation` (`468ebb50`) and not on this branch, so I read it with `git show` into scratch, read only.
+- The server was stopped afterwards; ports 4014 and 4015 are free.
+
+**Job outcomes** (`actuals_jobs` created by this recalculation)
+
+| state | actuals_reused | calculation | count |
+| --- | --- | --- | --- |
+| completed | true | revision_locked | 9 |
+| completed | true | validated | 5 |
+
+**Engine versions** (runs created by this recalculation)
+
+| stage | engine_version | count |
+| --- | --- | --- |
+| calculation | 2.9.0+kpi.2.7.11+val.2.9.0 | 5 |
+
+- The counts match the 0.3b outcome: 14 jobs, actuals reused 14, `validated` 5 (draft, 10–14 Nov), `revision_locked` 9 (6 approved on 1–6 Nov, 3 in review on 7–9 Nov). No actuals engine changed in P2, so the actuals reuse is correct.
+- The valuation engine changed in P2. The new calculation runs carry `val.2.9.0`, not the baseline's `val.2.8.1`, so the draft days were recomputed by the new engine. There is no missed version bump.
+
+**Compare** (`compare-baseline.ts <reference> $OUT`): `20 differences`, exit 1. Every difference is a `period-change-proposals/Extruder1/<day>/Day` key on the approved days 1–6 Nov. There is no difference in any report figure: loss statement, loss tree, downtime, OEE, or reconciliation trend.
+
+| Day | Keys | Explanation |
+| --- | --- | --- |
+| 1, 2, 4, 6 Nov (proposal open in the dump) | `before`, `after`, `trigger` | The bumped `RUN_ENGINE_VERSION` (val 2.8.1 → 2.9.0) changes the input hash, so the recalculation refreshes the open proposal (decision 3, `workflow-revision-hooks.ts`). `trigger` changes from `event_change` to `recalculation`. `after` differs from the reference only in `inputHash`: same ledgers and slices, no coding changes, no issues. `before` differs only in `values.amounts`: the IRR entry is gone (D-P2-4), while the USD entry is unchanged (1 Nov 2385, 2 Nov 5100, 4 Nov 4260, 6 Nov 9149.99994, all `valued`), and so are the view (`contribution_margin`) and the policy version. |
+| 3, 5 Nov (no proposal in the dump) | `before`, `after`, `state`, `trigger` (all absent → present) | The same hash change opens a new proposal (`state` open, `trigger` recalculation). `after` ledgers and slices equal `before`, with no coding changes and no issues. `before` USD is 4725 (3 Nov) and 4620 (5 Nov), equal to each approved revision's `approved_valuation_totals` contribution margin. There is no non-USD amount. |
+
+- The approved figures stay as they are: all six days remain approved revision 1, and `approved_valuation_totals` is unchanged (see USD values below).
+- In review (7–9 Nov): no new run, as expected. All three were already stale in the dump. The stale reason on 9 Nov was re-stamped `manual_recalculate`, and 7 and 8 Nov keep `loss_event_changed`. The export does not include stale reasons, so this is not a compare difference.
+- Draft (10–14 Nov): recomputed by `val.2.9.0`. All report figures and USD totals are identical to the reference.
+
+**USD values** (`scripts/foundation/usd-values.sql`, read-only session, `default_transaction_read_only=on`)
+- Before: run on the restored dump before the branch booted → `docs/foundation/usd-values-before.txt`.
+- After: run after the recalculation → `docs/foundation/usd-values-after.txt`.
+- `diff`: **identical**.
+  - 137 `run` rows: current run of every revision; 104 approved, 12 in review, 21 draft.
+  - 70 `approved` rows.
+  - All rows are for HDPE-TRAIN.
+- Read revision by revision: there is no difference in any row, including the 5 draft revisions whose `current_run_id` now points at the new `val.2.9.0` runs. No USD figure changed, so no fix was needed.
+
+**Result:** every difference maps to P2. IRR amounts disappear (D-P2-4), and a valuation engine bump refreshes or opens proposals on approved days, with USD before = approved USD and no quantity change. USD values unchanged.
+
+### Steps 5–6 — not done (owner decision 2026-12-07: baseline only now)
+
+- **Step 5** e2e (`finance-valuation`, `manager-4-finance-flags`, `masterdata-4-finance-refusals`, `reliability-rca-case`): not run.
+- **Step 6** role check on screen and dev-stack rebuild: not done. The dev stack was untouched.
