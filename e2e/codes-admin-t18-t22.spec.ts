@@ -184,7 +184,7 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
     await condition(1).getByTestId('rule-field').selectOption('durationSeconds');
     await condition(1).getByTestId('rule-op').selectOption('in');
     await condition(1).getByTestId('rule-value').fill('one hour');
-    await expect(condition(1).getByTestId('row-error')).toContainText('must be a number', { timeout: 20_000 });
+    await expect(condition(1).getByTestId('row-error')).toContainText('Enter a number.', { timeout: 20_000 });
     await expect(page.getByTestId('rule-validation')).toHaveAttribute('data-state', 'invalid');
     await condition(1).getByTestId('rule-op').selectOption('gte');
     await condition(1).getByTestId('rule-value').fill('3600');
