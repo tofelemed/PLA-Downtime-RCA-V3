@@ -1,6 +1,7 @@
 import { contractSample } from '../../../../../test/fixtures/mqtt/gateway';
 import { GatewayMessageTypeName } from './message-types/message-type';
-import { checkGatewaySemantics, isRealDate } from './gateway-semantics';
+import { isOperationalDate } from '../../../../domain/time/instant';
+import { checkGatewaySemantics } from './gateway-semantics';
 
 /** The meaning checks of 06 §4.1 that a schema cannot express; each refusal is `SCHEMA_INVALID` naming its path. */
 describe('checkGatewaySemantics', () => {
@@ -134,7 +135,7 @@ describe('checkGatewaySemantics', () => {
   });
 });
 
-describe('isRealDate (local until the Phase 1 merge swaps in isOperationalDate)', () => {
+describe('production_date rule: Phase 1 isOperationalDate (swapped in at the P3 merge)', () => {
   it.each([
     ['2026-11-30', true],
     ['2026-11-31', false],
@@ -143,6 +144,6 @@ describe('isRealDate (local until the Phase 1 merge swaps in isOperationalDate)'
     ['2026-13-01', false],
     ['2026-1-01', false],
   ])('%s → %p', (value, expected) => {
-    expect(isRealDate(value)).toBe(expected);
+    expect(isOperationalDate(value)).toBe(expected);
   });
 });

@@ -4,13 +4,10 @@ import {
   GatewayMessageTypeName,
 } from '../message-types/message-type';
 import { GATEWAY_SCHEMAS } from './gateway-schemas';
-import {
-  instantPointersOf,
-  instantViolations,
-  isRealInstant,
-} from './gateway-instants';
+import { instantPointersOf, instantViolations } from './gateway-instants';
+import { isInstant } from '../../../../../domain/time/instant';
 
-describe('real instants of contract 1.0 (P3 3.3a fix 1; the rule of Phase 1 isInstant)', () => {
+describe('real instants of contract 1.0 (P3 3.3a fix 1; Phase 1 isInstant since the P3 merge)', () => {
   it.each([
     '2026-11-03T02:30:00Z',
     '2026-11-03T06:00:00+03:30',
@@ -19,7 +16,7 @@ describe('real instants of contract 1.0 (P3 3.3a fix 1; the rule of Phase 1 isIn
     '2026-11-03T06:00:00+14:00',
     '2026-11-03T06:00:00-12:00',
     '2026-12-31T23:59:59.999Z',
-  ])('accepts %s', (value) => expect(isRealInstant(value)).toBe(true));
+  ])('accepts %s', (value) => expect(isInstant(value)).toBe(true));
 
   it.each([
     '2026-11-03T12:05:60Z',
@@ -37,11 +34,11 @@ describe('real instants of contract 1.0 (P3 3.3a fix 1; the rule of Phase 1 isIn
     '2026-11-03T12:06:00',
     '2026-11-03T12:06Z',
     '2026-11-03T12:06:00+0330',
-  ])('refuses %s', (value) => expect(isRealInstant(value)).toBe(false));
+  ])('refuses %s', (value) => expect(isInstant(value)).toBe(false));
 
   it.each([undefined, null, 1_793_707_503_000])(
     'refuses the non-string %p',
-    (value) => expect(isRealInstant(value)).toBe(false),
+    (value) => expect(isInstant(value)).toBe(false),
   );
 
   it('finds every instant and boundary field from the schemas (no second list)', () => {

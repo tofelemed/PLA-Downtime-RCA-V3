@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon';
 import { GatewayMessageTypeName } from './message-types/message-type';
+import { isOperationalDate } from '../../../../domain/time/instant';
 
 /** A meaning check that failed: the JSON path it names and why (quarantined `SCHEMA_INVALID`). */
 export interface GatewaySemanticProblem {
@@ -13,29 +14,16 @@ type Check = (
   plantTimeZone: string | null,
 ) => GatewaySemanticProblem | null;
 
-const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-/**
- * A calendar date that exists (`2026-11-31` and `2026-02-30` do not; the 1.0 `$defs/date` pattern accepts both).
- * Local to this lane: P3 must not import Phase 1 code. MERGE SWAP (P1): replace with Phase 1's `isOperationalDate`.
- */
-export function isRealDate(value: string): boolean {
-  const match = DATE.exec(value);
-  if (!match) return false;
-  const [year, month, day] = match.slice(1, 4).map(Number);
-  if (month < 1 || month > 12 || day < 1) return false;
-  return day <= new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
-
 const str = (value: unknown): string | null =>
   typeof value === 'string' ? value : null;
 
 function realProductionDate(message: Message): GatewaySemanticProblem | null {
   const date = str(message.production_date);
-  if (date === null || isRealDate(date)) return null;
+  if (date === null || isOperationalDate(date)) return null;
   return {
     path: '/production_date',
-    detail: `/production_date ${date} is not a date that exists`,
+    // isOperationalDate is a type guard, so `date` reads as never here
+    detail: `/production_date ${String(date)} is not a date that exists`,
   };
 }
 

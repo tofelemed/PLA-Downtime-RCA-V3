@@ -176,8 +176,10 @@ export function gatewayProfileOf(profile: {
 }
 
 /**
- * The plant time zone the gateway decoder dates messages in: the tenant's IANA zone, or null when it has none
- * (or an unknown one). One query, shared by the subscription, the preview and the examples.
+ * The plant time zone the gateway decoder dates messages in: the tenant's IANA zone (the plant owns the zone, P1
+ * Task 1.4; sites and calendars follow it), or null when it has none (or an unknown one). Null, not P1's 422
+ * refusal (`loadPlantClock`), because a gateway connection reports `PLANT_ZONE_MISSING` instead of starting.
+ * One query, shared by the subscription, the preview and the examples.
  */
 export async function plantTimeZoneOf(
   manager: EntityManager,
