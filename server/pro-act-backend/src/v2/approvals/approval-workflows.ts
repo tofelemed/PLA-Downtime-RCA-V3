@@ -56,12 +56,12 @@ const STOP_NAME = `coalesce((SELECT coalesce(sa.name, sr.name) FROM production_e
 const PERIOD_TARGET = { periodId: 'r.periodId', planId: PERIOD_PLAN };
 const REVISION_TARGET = { ...PERIOD_TARGET, revision: 'r.revision' };
 /**
- * The period of a disposition's production start on its unit (dispositions are listed per period). A unit's periods
- * never overlap (EX_production_periods_unit_no_overlap), so at most one holds the start; it opens under its plan by the
+ * The period of a disposition's production start on its unit (dispositions are listed per period). A unit's current
+ * periods never overlap (the partial EX_production_periods_unit_no_overlap, A05 / D(b)), so at most one holds the start; it opens under its plan by the
  * one rule, a declared period's included (`periodPlanIdSql`, UI review 41.5).
  */
 const DISPOSITION_PERIOD = (column: string) =>
-  `(SELECT ${column} FROM production_periods dp WHERE dp.tenant_id = r.tenantId AND dp.unit_id = r.unitId AND dp.utc_start <= r.productionStart AND dp.utc_end > r.productionStart LIMIT 1)`;
+  `(SELECT ${column} FROM "current_production_periods" dp WHERE dp.tenant_id = r.tenantId AND dp.unit_id = r.unitId AND dp.utc_start <= r.productionStart AND dp.utc_end > r.productionStart LIMIT 1)`;
 const DISPOSITION_PLAN = periodPlanIdSql('dp');
 /** The proposer of the manual change proposal whose acceptance opened the revision (null otherwise). */
 const CORRECTION_PROPOSER =

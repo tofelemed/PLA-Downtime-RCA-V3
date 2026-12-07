@@ -55,7 +55,7 @@ const BACKLOG_SQL = `SELECT e."unit_id"::text AS "unit_id", u."name" AS "unit_na
        min(e."end_time") AS "oldest_end"
   FROM "production_events" e
   LEFT JOIN "units" u ON u."id" = e."unit_id"
-  LEFT JOIN LATERAL (SELECT p."local_date" FROM "production_periods" p
+  LEFT JOIN LATERAL (SELECT p."local_date" FROM "current_production_periods" p
                       WHERE p."tenant_id" = e."tenant_id" AND p."unit_id" = e."unit_id"
                         AND p."utc_start" <= e."start_time" AND p."utc_end" > e."start_time"
                       ORDER BY p."utc_start" DESC LIMIT 1) pd ON true

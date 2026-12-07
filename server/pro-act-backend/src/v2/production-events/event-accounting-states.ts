@@ -20,7 +20,7 @@ export type EventAccountingState =
  */
 const STATES_SQL = `SELECT e."id" AS "event_id", w."state"
   FROM "production_events" e
-  JOIN "production_periods" p
+  JOIN "current_production_periods" p
     ON p."tenant_id" = e."tenant_id" AND p."unit_id" = e."unit_id"
    AND p."utc_start" < COALESCE(e."end_time", now()) AND p."utc_end" > e."start_time"
   CROSS JOIN LATERAL (

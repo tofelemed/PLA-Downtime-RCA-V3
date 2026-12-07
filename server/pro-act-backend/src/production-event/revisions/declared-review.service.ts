@@ -81,7 +81,7 @@ async function windowIsPeriod(
   event: ProductionEvent,
 ): Promise<boolean> {
   const rows: unknown[] = await manager.query(
-    `SELECT 1 FROM "production_periods"
+    `SELECT 1 FROM "current_production_periods"
       WHERE "tenant_id" = $1 AND "unit_id" = $2 AND "utc_start" = $3 AND "utc_end" = $4
         AND "is_excluded" = false LIMIT 1`,
     [event.tenantId, event.unitId, event.startTime, event.endTime],

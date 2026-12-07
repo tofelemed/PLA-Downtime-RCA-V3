@@ -60,7 +60,7 @@ const SQL = `SELECT p."id"::text AS "period_id", p."unit_id"::text AS "unit_id",
        to_char(p."local_date", 'YYYY-MM-DD') AS "local_date", p."shift_name", r."revision", r."approved_at",
        r."after_close", rp."treatment", to_char(rp."posting_date", 'YYYY-MM-DD') AS "posting_date",
        coalesce(af."uom", bf."uom") AS "uom", bf."good"::text AS "good_before", af."good"::text AS "good_after"
-  FROM "production_periods" p
+  FROM "current_production_periods" p
   JOIN "accounting_revisions" r ON r."period_id" = p."id" AND r."tenant_id" = $1 AND r."lifecycle" = 'approved'
   JOIN "accounting_revisions" prev ON prev."id" = r."supersedes_id" AND prev."tenant_id" = $1
   LEFT JOIN "units" u ON u."id" = p."unit_id"

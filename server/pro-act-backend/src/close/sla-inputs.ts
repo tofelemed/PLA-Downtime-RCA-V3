@@ -34,7 +34,7 @@ async function currentRevisions(
               CASE WHEN r."lifecycle" IS NULL THEN 'none'
                    WHEN r."lifecycle" = 'in_review' AND r."is_stale" THEN 'stale'
                    ELSE r."lifecycle"::text END AS "workflow"
-         FROM "production_periods" p
+         FROM "current_production_periods" p
          LEFT JOIN LATERAL (SELECT ar."id", ar."lifecycle", ar."is_stale" FROM "accounting_revisions" ar
                              WHERE ar."period_id" = p."id" AND ar."lifecycle" <> 'cancelled'
                              ORDER BY ar."revision" DESC LIMIT 1) r ON true
@@ -62,7 +62,7 @@ async function dayEnds(
   const rows: Array<{ unit_id: string; local_date: string; day_end: Date }> =
     await manager.query(
       `SELECT q."unit_id", to_char(q."local_date", 'YYYY-MM-DD') AS "local_date", max(q."utc_end") AS "day_end"
-         FROM "production_periods" q
+         FROM "current_production_periods" q
         WHERE q."tenant_id" = $1 AND q."unit_id" = ANY($2::uuid[]) AND q."local_date" = ANY($3::date[])
         GROUP BY q."unit_id", q."local_date"`,
       [

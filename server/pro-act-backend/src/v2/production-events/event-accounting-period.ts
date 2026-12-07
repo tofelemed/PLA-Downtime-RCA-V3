@@ -18,7 +18,7 @@ export interface EventAccountingPeriodView {
 const PERIOD_SQL = `SELECT DISTINCT ON (e."id") e."id" AS "eventId", p."id" AS "periodId",
        p."utc_start" AS "utcStart", p."utc_end" AS "utcEnd", p."local_date"::text AS "localDate", p."shift_name" AS "shiftName"
   FROM "production_events" e
-  JOIN "production_periods" p
+  JOIN "current_production_periods" p
     ON p."tenant_id" = e."tenant_id" AND p."unit_id" = e."unit_id"
    AND p."utc_start" < COALESCE(e."end_time", now()) AND p."utc_end" > e."start_time"
    AND p."is_excluded" = false

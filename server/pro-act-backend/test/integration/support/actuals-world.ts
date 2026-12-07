@@ -204,7 +204,7 @@ export class ActualsWorld extends PlanWorld {
 
   async periodId(unitId: string, utcStart: string): Promise<string> {
     const rows = await this.rows<{ id: string }>(
-      `SELECT id FROM production_periods WHERE unit_id = $1 AND utc_start = $2`,
+      `SELECT id FROM current_production_periods WHERE unit_id = $1 AND utc_start = $2`,
       [unitId, utcStart],
     );
     if (!rows[0]) throw new Error(`no period of ${unitId} at ${utcStart}`);

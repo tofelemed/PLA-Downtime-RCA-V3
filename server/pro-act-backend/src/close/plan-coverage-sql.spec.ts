@@ -137,7 +137,7 @@ describe('callers of the month close coverage rule', () => {
     ]);
     const days = sql[0].slice(sql[0].indexOf('d AS ('));
     expect(days).toMatch(
-      /HAVING NOT EXISTS \(SELECT 1 FROM "production_periods" e[\s\S]*e\."utc_end" > \$4\)/,
+      /HAVING NOT EXISTS \(SELECT 1 FROM "current_production_periods" e[\s\S]*e\."utc_end" > \$4\)/,
     );
     expect(days).toMatch(
       /AND NOT EXISTS \(SELECT 1 FROM "shift_instances" e[\s\S]*e\."utc_end" > \$4\)/,

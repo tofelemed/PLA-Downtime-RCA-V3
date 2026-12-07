@@ -72,8 +72,8 @@ export async function dailyPlanOf(
   const rows: Array<{ uom: string | null; quantity: string }> =
     await manager.query(
       `SELECT t."uom", sum(t."target_qty")::text AS "quantity"
-       FROM "production_periods" anchor
-       JOIN "production_periods" p ON p."tenant_id" = anchor."tenant_id" AND p."unit_id" = anchor."unit_id"
+       FROM "current_production_periods" anchor
+       JOIN "current_production_periods" p ON p."tenant_id" = anchor."tenant_id" AND p."unit_id" = anchor."unit_id"
                                   AND p."local_date" = anchor."local_date"
        JOIN LATERAL (SELECT ar."current_run_id" FROM "accounting_revisions" ar
                       WHERE ar."tenant_id" = $1 AND ar."period_id" = p."id"

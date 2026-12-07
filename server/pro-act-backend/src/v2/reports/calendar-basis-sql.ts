@@ -13,7 +13,7 @@ import { policyNotApproved } from '../../policies/policy-errors';
  * the window, a draft / in-review / approved revision with a current run). Uses
  * UQ_production_periods_unit_start and UQ_accounting_revisions_period_revision.
  */
-const CALCULATED_SQL = `SELECT p."unit_id", p."utc_start", p."utc_end" FROM "production_periods" p
+const CALCULATED_SQL = `SELECT p."unit_id", p."utc_start", p."utc_end" FROM "current_production_periods" p
  WHERE p."tenant_id" = $1 AND p."unit_id" = ANY($2::uuid[]) AND p."utc_start" >= $3 AND p."utc_start" < $4
    AND EXISTS (SELECT 1 FROM "accounting_revisions" ar
                 WHERE ar."period_id" = p."id" AND ar."current_run_id" IS NOT NULL

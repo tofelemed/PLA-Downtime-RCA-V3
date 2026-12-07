@@ -47,12 +47,13 @@ export class PeriodMaterializerService {
     if (unitIds.length === 0) return { created: 0, skipped: 0, periodIds: [] };
     const inserted: Array<{ id: string }> = await manager.query(
       `INSERT INTO "production_periods" ("tenant_id", "row_version", "unit_id", "shift_instance_id",
-              "calendar_version_id", "utc_start", "utc_end", "local_date", "shift_name", "is_excluded", "exclusion_kind")
+              "calendar_version_id", "utc_start", "utc_end", "local_date", "shift_name", "is_excluded", "exclusion_kind", "grain")
        SELECT si."tenant_id", 1, si."unit_id", si."id", si."calendar_version_id", si."utc_start", si."utc_end",
-              si."local_date", si."shift_name", si."is_excluded", si."exclusion_kind"
+              si."local_date", si."shift_name", si."is_excluded", si."exclusion_kind",
+              CASE WHEN si."utc_end" - si."utc_start" >= interval '23 hours' THEN 'day' ELSE 'shift' END
          FROM "shift_instances" si
         WHERE si."tenant_id" = $1 AND si."unit_id" = ANY($2::uuid[]) AND si."utc_start" >= $3 AND si."utc_start" < $4
-          AND NOT EXISTS (SELECT 1 FROM "production_periods" p WHERE p."unit_id" = si."unit_id"
+          AND NOT EXISTS (SELECT 1 FROM "production_periods" p WHERE p."unit_id" = si."unit_id" AND p."retired_at" IS NULL
                 AND tstzrange(p."utc_start", p."utc_end", '[)') && tstzrange(si."utc_start", si."utc_end", '[)'))
         ORDER BY si."utc_start"
        RETURNING "id"`,
@@ -82,7 +83,7 @@ export class PeriodMaterializerService {
     const rows: Array<{ id: string }> = await manager.query(
       `SELECT p."id" FROM "production_periods" p
         WHERE p."tenant_id" = $1 AND p."unit_id" = ANY($2::uuid[]) AND p."utc_start" >= $3 AND p."utc_start" < $4
-          AND p."state_readiness" <> 'reconciled'
+          AND p."state_readiness" <> 'reconciled' AND p."retired_at" IS NULL
           AND NOT EXISTS (SELECT 1 FROM "period_product_slices" s
                            WHERE s."period_id" = p."id" AND s."superseded_at" IS NULL)`,
       [request.tenantId, unitIds, request.from, request.to],
@@ -125,7 +126,7 @@ export class PeriodMaterializerService {
     const rows: Array<{ count: number }> = await manager.query(
       `SELECT count(*)::int AS "count" FROM "shift_instances" si
         WHERE si."tenant_id" = $1 AND si."unit_id" = ANY($2::uuid[]) AND si."utc_start" >= $3 AND si."utc_start" < $4
-          AND NOT EXISTS (SELECT 1 FROM "production_periods" p WHERE p."unit_id" = si."unit_id"
+          AND NOT EXISTS (SELECT 1 FROM "production_periods" p WHERE p."unit_id" = si."unit_id" AND p."retired_at" IS NULL
                 AND p."utc_start" = si."utc_start" AND p."utc_end" = si."utc_end")`,
       [request.tenantId, unitIds, request.from, request.to],
     );

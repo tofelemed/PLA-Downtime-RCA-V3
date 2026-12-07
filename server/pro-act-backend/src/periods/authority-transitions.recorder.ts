@@ -73,7 +73,7 @@ async function precedingRoles(
   period: ProductionPeriod,
 ): Promise<Map<string, AuthorityRole>> {
   const [previous]: Array<{ run_id: string | null }> = await manager.query(
-    `SELECT p."current_actuals_run_id" AS "run_id" FROM "production_periods" p
+    `SELECT p."current_actuals_run_id" AS "run_id" FROM "current_production_periods" p
       WHERE p."tenant_id" = $1 AND p."unit_id" = $2 AND p."utc_end" = $3
         AND tstzrange(p."utc_start", p."utc_end", '[)') && tstzrange($3::timestamptz - interval '1 second', $3::timestamptz, '[)')
       LIMIT 1`,
@@ -97,7 +97,7 @@ async function periodRef(
   const [row]: PeriodRef[] = await manager.query(
     `SELECT p."id", p."unit_id", u."name" AS "unit_name", pv."plan_id"::text AS "plan_id",
             to_char(p."local_date", 'YYYY-MM-DD') AS "local_date", p."shift_name"
-       FROM "production_periods" p LEFT JOIN "units" u ON u."id" = p."unit_id"
+       FROM "current_production_periods" p LEFT JOIN "units" u ON u."id" = p."unit_id"
        LEFT JOIN "plan_versions" pv ON pv."id" = p."selected_plan_version_id"
       WHERE p."id" = $1`,
     [periodId],

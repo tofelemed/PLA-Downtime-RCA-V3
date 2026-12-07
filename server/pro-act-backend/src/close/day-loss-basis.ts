@@ -12,7 +12,7 @@ import {
  */
 const RUN_BASIS_SQL = `SELECT p."body", pp."unit_id"
   FROM "accounting_revisions" r
-  JOIN "production_periods" pp ON pp."id" = r."period_id"
+  JOIN "current_production_periods" pp ON pp."id" = r."period_id"
   JOIN "calculation_runs" c ON c."id" = r."current_run_id"
   LEFT JOIN LATERAL jsonb_array_elements(c."policy_versions") v ON v->>'kind' = 'loss_accounting'
   LEFT JOIN "accounting_policies" p ON p."id" = (v->>'id')::uuid

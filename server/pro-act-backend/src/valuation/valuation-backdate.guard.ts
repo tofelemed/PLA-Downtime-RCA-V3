@@ -57,7 +57,7 @@ function approvedPeriods(
   return manager.query<PeriodRow[]>(
     `SELECT p."id" AS "period_id", p."unit_id", u."name" AS "unit_name", p."local_date"::text AS "local_date",
             p."shift_name", p."utc_start", p."utc_end", count(*) OVER () AS "total"
-       FROM "production_periods" p
+       FROM "current_production_periods" p
        JOIN "units" u ON u."id" = p."unit_id"
       WHERE p."tenant_id" = $1 AND p."utc_start" < $3 AND p."utc_end" > $2
         AND EXISTS (SELECT 1 FROM "accounting_revisions" a WHERE a."period_id" = p."id" AND a."approved_at" IS NOT NULL)

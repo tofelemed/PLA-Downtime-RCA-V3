@@ -288,7 +288,7 @@ export async function uncoveredPeriodCount(
     `${SHOWN}
      SELECT count(*) FILTER (WHERE s."lifecycle" IS DISTINCT FROM 'approved'
                                AND NOT ${closeCoveredSql('p')})::int AS "uncovered"
-       FROM shown s JOIN "production_periods" p ON p."id" = s."period_id"`,
+       FROM shown s JOIN "current_production_periods" p ON p."id" = s."period_id"`,
     params(scope),
   );
   return row?.uncovered ?? 0;

@@ -28,7 +28,7 @@ const UNCODED_BACKLOG = `UPDATE "user_notifications" n SET ${RESOLVE}, "resoluti
  WHERE ${OPEN} AND n."kind" = 'uncoded_backlog' AND n."detail" ? 'localDate'
    AND NOT EXISTS (
      SELECT 1 FROM "production_events" e
-       LEFT JOIN LATERAL (SELECT p."local_date" FROM "production_periods" p
+       LEFT JOIN LATERAL (SELECT p."local_date" FROM "current_production_periods" p
                            WHERE p."tenant_id" = e."tenant_id" AND p."unit_id" = e."unit_id"
                              AND p."utc_start" <= e."start_time" AND p."utc_end" > e."start_time"
                            ORDER BY p."utc_start" DESC LIMIT 1) pd ON true
@@ -127,7 +127,7 @@ const REFRESH_UNCODED_BACKLOG = `UPDATE "user_notifications" n
                     round(sum(extract(epoch FROM e."end_time" - e."start_time")))::int AS "uncoded_seconds",
                     min(e."end_time") AS "oldest_end"
                FROM "production_events" e
-               LEFT JOIN LATERAL (SELECT p."local_date" FROM "production_periods" p
+               LEFT JOIN LATERAL (SELECT p."local_date" FROM "current_production_periods" p
                                    WHERE p."tenant_id" = e."tenant_id" AND p."unit_id" = e."unit_id"
                                      AND p."utc_start" <= e."start_time" AND p."utc_end" > e."start_time"
                                    ORDER BY p."utc_start" DESC LIMIT 1) pd ON true
