@@ -22991,6 +22991,16 @@
               "default": false,
               "type": "boolean"
             }
+          },
+          {
+            "name": "enabledOnly",
+            "required": false,
+            "in": "query",
+            "description": "Only the products the acting plant may use: its own plus the organisation grades it enabled (5.3a). Pickers of profiles, plans and transition standards set it.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -23193,6 +23203,80 @@
           }
         ],
         "summary": "Restore a retired product",
+        "tags": [
+          "v2 · Products"
+        ]
+      }
+    },
+    "/api/v2/products/{id}/plant-enablement": {
+      "put": {
+        "description": "Requires `Idempotency-Key` and a tenant-wide grant. Profiles, plans and transition standards accept only the plant products and the enabled grades. Enabling twice is a no-op. 422 PRODUCT_IS_PLANT_PRODUCT for a plant product; 404 for a product the plant does not see.",
+        "operationId": "ProductEnablementV2Controller_enable_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Enable an organisation grade at the acting plant",
+        "tags": [
+          "v2 · Products"
+        ]
+      },
+      "delete": {
+        "description": "Requires `Idempotency-Key`. 409 PRODUCT_IN_USE (`details.uses`: profile, plan) while an approved profile or an approved plan slice of the plant uses it; 422 PRODUCT_IS_PLANT_PRODUCT for a plant product.",
+        "operationId": "ProductEnablementV2Controller_disable_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Disable an organisation grade at the acting plant",
         "tags": [
           "v2 · Products"
         ]
@@ -35734,6 +35818,19 @@
             "nullable": true,
             "description": "Unconfirmed legacy cost (decimal string); not used by v2 calculations"
           },
+          "family": {
+            "type": "object",
+            "maxLength": 64,
+            "nullable": true,
+            "example": "HDPE film",
+            "description": "Grade family of the organisation catalogue"
+          },
+          "spec": {
+            "type": "object",
+            "maxLength": 4000,
+            "nullable": true,
+            "description": "Grade specification text"
+          },
           "code": {
             "type": "string",
             "maxLength": 50
@@ -35775,6 +35872,19 @@
             "type": "object",
             "nullable": true,
             "description": "Unconfirmed legacy cost (decimal string); not used by v2 calculations"
+          },
+          "family": {
+            "type": "object",
+            "maxLength": 64,
+            "nullable": true,
+            "example": "HDPE film",
+            "description": "Grade family of the organisation catalogue"
+          },
+          "spec": {
+            "type": "object",
+            "maxLength": 4000,
+            "nullable": true,
+            "description": "Grade specification text"
           },
           "code": {
             "type": "string",

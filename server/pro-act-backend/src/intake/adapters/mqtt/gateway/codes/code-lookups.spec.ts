@@ -60,4 +60,16 @@ describe('gateway code look-ups', () => {
       ['t1', 'HD5502'],
     );
   });
+
+  it('an enabled organisation grade resolves: the plant products plus the organisation products it enabled (5.3a)', async () => {
+    query.mockResolvedValue([{ id: 'org-train-b', code: 'TRAIN-B' }]);
+    await expect(productByCode(db(), 't1', 'TRAIN-B')).resolves.toEqual({
+      id: 'org-train-b',
+      code: 'TRAIN-B',
+    });
+    const [sql] = query.mock.calls[0] as [string, unknown[]];
+    expect(sql).toContain(
+      '("tenant_id" = $1 OR ("tenant_id" IS NULL AND "id" IN (SELECT "product_id" FROM "plant_products" WHERE "tenant_id" = $1)))',
+    );
+  });
 });

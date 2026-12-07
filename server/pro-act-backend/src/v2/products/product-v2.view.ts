@@ -1,3 +1,4 @@
+import { isPlantProduct } from '../../product/plant-products';
 import { Product } from '../../product/product.entity';
 import { toDecimalString } from '../common/decimal-string.transformer';
 
@@ -19,6 +20,12 @@ export interface ProductV2View {
   description: string | null;
   /** organisation = shared by every plant of the organisation (no plant); plant = the acting plant only */
   availability: ProductAvailability;
+  /** grade family of the organisation catalogue (5.3a) */
+  family: string | null;
+  /** grade specification text (5.3a) */
+  spec: string | null;
+  /** the acting plant may use it in profiles, plans and transition standards: its own product or an enabled grade */
+  enabledAtPlant: boolean;
   /** `GET /products/{id}` only; decimal string, unconfirmed legacy cost, not used by v2 calculations */
   legacyStandardCost?: string | null;
   rowVersion: number;
@@ -26,8 +33,10 @@ export interface ProductV2View {
   updatedAt: string;
 }
 
+/** `enabled`: the acting plant's usable product ids (`plantProductIds`). */
 export function toProductView(
   product: Product,
+  enabled: ReadonlySet<string>,
   withLegacyCost = false,
 ): ProductV2View {
   return {
@@ -38,6 +47,13 @@ export function toProductView(
     isActive: product.isActive,
     description: product.description ?? null,
     availability: product.tenantId ? 'plant' : 'organization',
+    family: product.family ?? null,
+    spec: product.spec ?? null,
+    enabledAtPlant: isPlantProduct(
+      { tenantId: product.tenantId ?? null },
+      enabled,
+      product.id,
+    ),
     ...(withLegacyCost
       ? { legacyStandardCost: toDecimalString(product.standardCost) }
       : {}),

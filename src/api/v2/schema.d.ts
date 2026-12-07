@@ -6739,6 +6739,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/products/{id}/plant-enablement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Enable an organisation grade at the acting plant
+         * @description Requires `Idempotency-Key` and a tenant-wide grant. Profiles, plans and transition standards accept only the plant products and the enabled grades. Enabling twice is a no-op. 422 PRODUCT_IS_PLANT_PRODUCT for a plant product; 404 for a product the plant does not see.
+         */
+        put: operations["ProductEnablementV2Controller_enable_v2"];
+        post?: never;
+        /**
+         * Disable an organisation grade at the acting plant
+         * @description Requires `Idempotency-Key`. 409 PRODUCT_IN_USE (`details.uses`: profile, plan) while an approved profile or an approved plan slice of the plant uses it; 422 PRODUCT_IS_PLANT_PRODUCT for a plant product.
+         */
+        delete: operations["ProductEnablementV2Controller_disable_v2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/rca-templates": {
         parameters: {
             query?: never;
@@ -11531,6 +11555,13 @@ export interface components {
             description?: Record<string, never> | null;
             /** @description Unconfirmed legacy cost (decimal string); not used by v2 calculations */
             legacyStandardCost?: Record<string, never> | null;
+            /**
+             * @description Grade family of the organisation catalogue
+             * @example HDPE film
+             */
+            family?: Record<string, never> | null;
+            /** @description Grade specification text */
+            spec?: Record<string, never> | null;
             code: string;
             name: string;
             /**
@@ -11546,6 +11577,13 @@ export interface components {
             description?: Record<string, never> | null;
             /** @description Unconfirmed legacy cost (decimal string); not used by v2 calculations */
             legacyStandardCost?: Record<string, never> | null;
+            /**
+             * @description Grade family of the organisation catalogue
+             * @example HDPE film
+             */
+            family?: Record<string, never> | null;
+            /** @description Grade specification text */
+            spec?: Record<string, never> | null;
             code?: string;
             name?: string;
         };
@@ -22320,6 +22358,8 @@ export interface operations {
                 status?: "active" | "retired" | "all";
                 /** @description Also list the products shared by every plant of the organisation (no plant). Pickers of profiles and plans leave it off: those need a product of the plant. */
                 includeOrganization?: boolean;
+                /** @description Only the products the acting plant may use: its own plus the organisation grades it enabled (5.3a). Pickers of profiles, plans and transition standards set it. */
+                enabledOnly?: boolean;
             };
             header?: never;
             path?: never;
@@ -22437,6 +22477,48 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProductEnablementV2Controller_enable_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProductEnablementV2Controller_disable_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

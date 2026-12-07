@@ -56,6 +56,12 @@ export interface MasterProductView extends Revisioned {
   isActive: boolean;
   description: string | null;
   availability: ProductAvailability;
+  /** grade family of the organisation catalogue (5.3a) */
+  family: string | null;
+  /** grade specification text (5.3a) */
+  spec: string | null;
+  /** the acting plant may use it in profiles and plans: its own product or an organisation grade it enabled */
+  enabledAtPlant: boolean;
   /** single reads only */
   legacyStandardCost?: string | null;
 }

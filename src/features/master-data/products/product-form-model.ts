@@ -6,6 +6,8 @@ export interface ProductDraft {
   name: string;
   uom: string;
   description: string;
+  family: string;
+  spec: string;
   /** '' on a new product until someone chooses (Ask 49.2: no preselection) */
   availability: ProductAvailability | '';
 }
@@ -15,6 +17,8 @@ export interface ProductChangeBody {
   name: string;
   uom: string | null;
   description: string | null;
+  family: string | null;
+  spec: string | null;
 }
 
 export interface ProductCreateBody extends ProductChangeBody {
@@ -25,8 +29,16 @@ export const AVAILABILITY_REQUIRED = 'Choose who can use the product.';
 
 /** The form's draft: a stored product as it is; a new one with no availability chosen. The legacy cost is not edited (Ask 49.1). */
 export function productDraftOf(product: MasterProductView | null): ProductDraft {
-  if (!product) return { code: '', name: '', uom: '', description: '', availability: '' };
-  return { code: product.code, name: product.name, uom: product.uom ?? '', description: product.description ?? '', availability: product.availability };
+  if (!product) return { code: '', name: '', uom: '', description: '', family: '', spec: '', availability: '' };
+  return {
+    code: product.code,
+    name: product.name,
+    uom: product.uom ?? '',
+    description: product.description ?? '',
+    family: product.family ?? '',
+    spec: product.spec ?? '',
+    availability: product.availability,
+  };
 }
 
 export function validateProduct(draft: ProductDraft): FieldErrors {
@@ -44,6 +56,8 @@ export function productChangeOf(draft: ProductDraft): ProductChangeBody {
     name: draft.name.trim(),
     uom: textOrNull(draft.uom),
     description: textOrNull(draft.description),
+    family: textOrNull(draft.family),
+    spec: textOrNull(draft.spec),
   };
 }
 

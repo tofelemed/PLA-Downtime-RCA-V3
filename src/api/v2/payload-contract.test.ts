@@ -88,8 +88,8 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   { name: 'asset change', route: '/api/v2/assets/{id}', method: 'patch', body: () => assetBodyOf({ ...assetDraftOf(null, ID(1)), code: 'P-101', name: 'Pump' }) },
   { name: 'unit create', route: '/api/v2/units', method: 'post', body: () => unitBodyOf({ code: 'EXT1', name: 'Extruder 1', siteId: ID(6), description: 'd', unitOfMeasure: 't', capacity: '12.5', idealCycleTimeSeconds: '3' }) },
   // page 49: the availability is chosen on Create (Ask 49.2) and the legacy standard cost is no longer sent (Ask 49.1)
-  { name: 'product create', route: '/api/v2/products', method: 'post', body: () => productCreateOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', uom: 't', description: 'd', availability: 'plant' }) },
-  { name: 'product change', route: '/api/v2/products/{id}', method: 'patch', body: () => productChangeOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE' }) },
+  { name: 'product create', route: '/api/v2/products', method: 'post', body: () => productCreateOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', uom: 't', description: 'd', family: 'HDPE film', spec: 'MFI 0.3', availability: 'plant' }) },
+  { name: 'product change', route: '/api/v2/products/{id}', method: 'patch', body: () => productChangeOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', family: 'HDPE film', spec: 'MFI 0.3' }) },
   {
     name: 'RCA template (a stored tree read back with extra keys)',
     route: '/api/v2/rca-templates/{id}',
