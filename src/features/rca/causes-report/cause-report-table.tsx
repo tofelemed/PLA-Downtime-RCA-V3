@@ -1,10 +1,10 @@
 import type { RcaCauseReportItemView } from '@/api/v2/types/rca-cause-report';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { DataTable, StackedCell, unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { CasesLink, CauseCell, LossCell } from './cause-report-cells';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 
 interface ColumnContext {
   number: (value: number) => string;
@@ -59,7 +59,7 @@ export interface CauseReportTableProps {
 /** The server's ranked causes as they come; nothing is summed or re-sorted in the browser, and no total row. */
 export function CauseReportTable({ items, withMoney }: CauseReportTableProps) {
   const { number } = useNumberFormat();
-  const { currency } = useDisplayCurrency();
+  const currency = REPORTING_CURRENCY;
   const wide = useMediaQuery('(min-width: 640px)', true);
   const context = { number, currency, withMoney };
   return (

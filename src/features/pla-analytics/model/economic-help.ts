@@ -36,7 +36,7 @@ const LEAD: HelpSection = {
 const VIEW =
   'Economic impact: lost contribution on sales actually forgone, plus the extra costs of scrap, downgrade and rework. It is never added to contribution margin, standard cost or operational cost.';
 
-const MISSING = `A part with a line that lacks an approved exchange rate reads “Not valued”, never a partial sum. “No economic value in these periods.” means the valuation policy has no economic view, or no loss line was valued in it. ${FINANCE_INPUTS} ${LEFT_OUT}`;
+const MISSING = `A part with a line that lacks an approved price reads “Not valued”, never a partial sum. “No economic value in these periods.” means the valuation policy has no economic view, or no loss line was valued in it. ${FINANCE_INPUTS} ${LEFT_OUT}`;
 
 /** The economic impact card, one row per economic part (page 7 rulings 12, 13, 15 and 17). */
 export function economicHelp(input: ValuationHelpInput): ValuationCardHelp {
@@ -44,7 +44,7 @@ export function economicHelp(input: ValuationHelpInput): ValuationCardHelp {
     { heading: 'How the figures fit together', lines: FIT_LINES },
     FIGURES,
     LEAD,
-    { heading: 'Valuation view and currency', text: `${VIEW} ${DOLLARS} When no dollar value exists, the table shows the first currency reported.` },
+    { heading: 'Valuation view and currency', text: `${VIEW} ${DOLLARS} A part without a dollar value reads “—”.` },
     ledgerPart(input, 'line values'),
     ...(input.isDeclared ? [declaredPart('its parts price')] : []),
     { heading: 'When figures are missing', text: MISSING },

@@ -13,7 +13,6 @@ const lossWorld = vi.hoisted(() => ({ missing: 0 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC', unitName: (id: string) => id }) }));
-vi.mock('@/features/display-currency/use-display-currency', () => ({ useDisplayCurrency: () => ({ currency: 'USD' }) }));
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewMoney: false }) }));
 vi.mock('./components/report-export-bar', () => ({ ReportExportBar: () => null }));
 vi.mock('./daily/event-status-card', () => ({ EventStatusCard: () => null }));

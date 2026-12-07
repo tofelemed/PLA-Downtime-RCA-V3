@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const submit = vi.fn(() => Promise.resolve({ jobId: 'job-1', statusUrl: '/api/v2/exports/job-1' }));
 
-vi.mock('@/features/display-currency/use-display-currency', () => ({ useDisplayCurrency: () => ({ currency: 'IRR' }) }));
 vi.mock('@/api/v2/queries/report-exports', () => ({
   useCreateReportExport: () => ({ submit, isPending: false }),
   downloadReportExport: vi.fn(),

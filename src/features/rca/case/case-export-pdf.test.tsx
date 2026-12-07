@@ -4,8 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { RcaCaseView } from '@/api/v2/types/rca';
-import { DisplayCurrencyContext } from '@/features/display-currency/display-currency-context';
-import type { DisplayCurrency } from '@/features/display-currency/display-currency-store';
 import { actAs } from '@/test/acting-user';
 import { CaseWorkspaceContext } from './case-context';
 
@@ -27,16 +25,14 @@ describe('item 2.5 case "Export PDF"', () => {
   let posts: unknown[];
   let jobState: ReturnType<typeof job>;
   let refuse: boolean;
-  const renderButton = (currency: DisplayCurrency = 'USD') =>
+  const renderButton = () =>
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <DisplayCurrencyContext.Provider value={{ currency, setCurrency: () => undefined }}>
-          <MemoryRouter>
-            <CaseWorkspaceContext.Provider value={{ rca: CASE, readOnly: true, canWrite: false, closed: true, basePath: '/rca/c1' }}>
-              <CaseExportPdf />
-            </CaseWorkspaceContext.Provider>
-          </MemoryRouter>
-        </DisplayCurrencyContext.Provider>
+        <MemoryRouter>
+          <CaseWorkspaceContext.Provider value={{ rca: CASE, readOnly: true, canWrite: false, closed: true, basePath: '/rca/c1' }}>
+            <CaseExportPdf />
+          </CaseWorkspaceContext.Provider>
+        </MemoryRouter>
       </QueryClientProvider>,
     );
 
@@ -63,7 +59,7 @@ describe('item 2.5 case "Export PDF"', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('requests the case PDF without a currency (USD only, owner decision 9), follows the job and downloads the file', async () => {
-    renderButton('IRR');
+    renderButton();
     fireEvent.click(screen.getByTestId('case-export-pdf-start'));
     await waitFor(() => expect(screen.getByTestId('case-export-pdf')).toHaveAttribute('data-state', 'completed'));
     expect(posts).toEqual([{ reportType: 'rca_case', format: 'pdf', revisionSelector: 'case', rcaId: 'c1' }]);

@@ -122,7 +122,7 @@ export function changesHelp(mode: ApprovalChanges['mode'] | undefined, kind?: st
       { heading: 'What it shows', text: shows },
       { heading: 'The version it replaces', terms: PREDECESSORS },
       { heading: 'Changed', text: '“Changed” marks a field whose value differs. “Show unchanged fields” lists the others.' },
-      { heading: 'Values', text: 'Money in your display currency. Quantities in the plant’s digits, more where a change is finer. Times in the plant’s short form. A field without a value reads “Not set”.' },
+      { heading: 'Values', text: 'Money in US dollars. Quantities in the plant’s digits, more where a change is finer. Times in the plant’s short form. A field without a value reads “Not set”.' },
     ],
   };
 }

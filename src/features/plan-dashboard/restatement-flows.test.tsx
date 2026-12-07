@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
-import type { ReconciliationView } from '@/api/v2/types/reconciliation';
+import type { ChangeProposalView, ReconciliationView } from '@/api/v2/types/reconciliation';
 import type { RestatementView } from '@/api/v2/types/restatement';
 import { actAs } from '@/test/acting-user';
 
@@ -12,6 +12,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 
 const { RestatementPanel } = await import('./restatement/restatement-panel');
 const { RestatedValueNote } = await import('./restatement/restated-value-note');
+const { ProposalValues } = await import('./workflow/proposal-values');
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -189,5 +190,22 @@ describe('restatement delta and posting (SME R5)', () => {
     );
     await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
     expect(container.querySelector('[data-testid="restated-value-note"]')).toBeNull();
+  });
+});
+
+describe('decided proposal values (2.8, USD only)', () => {
+  it('a decided proposal whose stored JSON still holds IRR and USD shows one USD figure, never the IRR one', () => {
+    const amounts = [
+      { currency: 'IRR', amount: '5040000000', status: 'valued' },
+      { currency: 'USD', amount: '8400', status: 'valued' },
+    ];
+    const decided = {
+      id: 'cp-1', state: 'accepted', before: { revision: 1, values: { view: 'contribution_margin', policyVersion: 1, amounts } },
+      after: null, valueAfter: { revision: 2, lifecycle: 'approved', values: { view: 'contribution_margin', policyVersion: 1, amounts } },
+    } as unknown as ChangeProposalView;
+    render(<ProposalValues p={decided} />);
+    const values = screen.getByTestId('proposal-values');
+    expect(within(values).getAllByText('8,400.00 USD')).toHaveLength(2);
+    expect(values).not.toHaveTextContent(/IRR|5,040,000,000/);
   });
 });

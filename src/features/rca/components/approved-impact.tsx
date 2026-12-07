@@ -1,6 +1,5 @@
 import type { ApprovedImpactView } from '@/api/v2/types/rca';
-import { currencyDigits, entriesInCurrency } from '@/features/display-currency/money-format';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
+import { USD_DIGITS, usdEntries } from '@/features/ux-kit/format/money-format';
 import { humanize } from '@/features/ux-kit/labels';
 import { basisSentence, valueBasisLabel } from '@/features/ux-kit/labels/value-basis';
 import { NumberText } from '@/features/ux-kit/number-text';
@@ -50,23 +49,22 @@ export function ApprovedImpact({ impact, viewNote, basisInHelp = false }: Approv
   );
 }
 
-/** The value view and the value per display currency (only for roles that see money). */
+/** The value view and the US dollar value (only for roles that see money). */
 function ApprovedImpactValues({ impact, viewNote }: ApprovedImpactProps) {
-  const { currency } = useDisplayCurrency();
   return (
     <>
       <p className="text-xs text-muted-foreground" data-testid="approved-impact-view">
         {valueBasisLabel(impact.view, viewNote)}
       </p>
       <ul>
-        {entriesInCurrency(impact.values ?? [], (row) => row.currency, currency).map((row) => (
+        {usdEntries(impact.values ?? [], (row) => row.currency).map((row) => (
           <li key={row.currency}>
             {row.amount === null ? (
               <span className="text-muted-foreground">
                 Not valued in {row.currency} (<NumberText value={row.unvaluedLines} /> of <NumberText value={row.valuedLines + row.unvaluedLines} /> lines without a value)
               </span>
             ) : (
-              <Quantity value={row.amount} uom={row.currency} fractionDigits={currencyDigits(row.currency)} />
+              <Quantity value={row.amount} uom={row.currency} fractionDigits={USD_DIGITS} />
             )}
             {row.fxProvisional && (
               <span className="ml-1 text-xs text-warning" data-testid="approved-impact-provisional">

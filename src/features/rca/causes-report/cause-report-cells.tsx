@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { RcaCauseReportItemView } from '@/api/v2/types/rca-cause-report';
-import { currencyDigits, entriesInCurrency } from '@/features/display-currency/money-format';
+import { USD_DIGITS, usdEntries } from '@/features/ux-kit/format/money-format';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { Quantity } from '@/features/ux-kit/quantity';
@@ -41,7 +41,7 @@ export function CasesLink({ item, text }: { item: RcaCauseReportItemView; text: 
 }
 
 /**
- * The approved loss as reported (ruling S7): in the display currency a bare amount under the heading's currency, or
+ * The approved loss as reported (ruling S7): in US dollars a bare amount under the heading's currency, or
  * with it (`withCurrency`, the phone line); an amount only in another currency keeps its own; "Not valued" and "No
  * approved loss" stay words, never 0.
  */
@@ -50,14 +50,14 @@ export function LossCell({ item, currency, withCurrency = false }: { item: RcaCa
   if (item.approvedLoss.lines === 0 || values.length === 0) return <span className="text-muted-foreground">No approved loss</span>;
   return (
     <span className="inline-flex flex-col items-end" data-testid="cause-report-loss">
-      {entriesInCurrency(values, (value) => value.currency, currency).map((value) => (
+      {usdEntries(values, (value) => value.currency).map((value) => (
         <span key={value.currency} data-status={value.status}>
           {value.amount === null ? (
             <span className="text-muted-foreground">Not valued</span>
           ) : withCurrency || value.currency !== currency ? (
-            <Quantity value={value.amount} uom={value.currency} fractionDigits={currencyDigits(value.currency)} />
+            <Quantity value={value.amount} uom={value.currency} fractionDigits={USD_DIGITS} />
           ) : (
-            <NumberText value={value.amount} fractionDigits={currencyDigits(value.currency)} />
+            <NumberText value={value.amount} fractionDigits={USD_DIGITS} />
           )}
           {value.status === 'mixed' && <span className="ml-1 text-xs text-muted-foreground">(partly valued)</span>}
           {value.fxProvisional && <span className="ml-1 text-xs text-warning">(provisional exchange rate)</span>}

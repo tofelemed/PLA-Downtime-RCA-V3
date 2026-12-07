@@ -1,7 +1,6 @@
 import { useLossTree } from '@/api/v2/queries/pla-analytics';
 import type { LossTreeView } from '@/api/v2/types/pla-analytics';
-import { entriesInCurrency } from '@/features/display-currency/money-format';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
+import { usdEntries } from '@/features/ux-kit/format/money-format';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { LOSS_BREAKDOWN_EYEBROW, shownMetricLabel, truncationText } from '../model/display';
@@ -18,8 +17,8 @@ export interface OpportunitiesTabProps {
 }
 
 /**
- * Top opportunities and cost / margin impact (AN02): the largest valued losses by reason in the user's
- * display currency (USD by default, IRR on request; the server reports both, D08) for one valuation view,
+ * Top opportunities and cost / margin impact (AN02): the largest valued losses by reason in US dollars
+ * (owner decision 9) for one valuation view,
  * with the server's basis label; lines without a price are shown as not valued with the reason, never as 0.
  */
 export function OpportunitiesTab({ scope }: OpportunitiesTabProps) {
@@ -45,8 +44,7 @@ export function OpportunitiesTab({ scope }: OpportunitiesTabProps) {
 }
 
 function Currencies({ data, scope }: { data: LossTreeView; scope: AnalyticsScope }) {
-  const { currency } = useDisplayCurrency();
-  const totals = entriesInCurrency(data.totals, (t) => t.unit, currency);
+  const totals = usdEntries(data.totals, (t) => t.unit);
   return (
     // two columns only for two currency tables; one table takes the card's width (UI review 3.3)
     <div className={cn('grid min-w-0 gap-4', totals.length > 1 && 'lg:grid-cols-2')} data-testid="opportunities" data-metric={data.metric}>

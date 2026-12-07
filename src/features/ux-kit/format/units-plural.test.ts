@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCurrencyAmount } from '@/features/display-currency/money-format';
+import { formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
 import { plural } from './plural';
 import { formatQuantity, withUnit } from './units';
 
@@ -7,7 +7,6 @@ describe('figure and unit (QA: "28.00t", "4,200.00USD")', () => {
   it('always a space between the figure and its unit or currency', () => {
     expect(formatQuantity('28', 't')).toBe('28.00 t');
     expect(formatCurrencyAmount('4200', 'USD')).toBe('4,200.00 USD');
-    expect(formatCurrencyAmount('2520000000', 'IRR')).toBe('2,520,000,000 IRR');
     expect(withUnit('12.5', 't/h')).toBe('12.5 t/h');
   });
 

@@ -1,22 +1,16 @@
 import type { EconomicComponentGroupView, EconomicComponentValueView } from '@/api/v2/types/period-overview';
-import { currencyDigits } from '@/features/display-currency/money-format';
+import { USD_DIGITS } from '@/features/ux-kit/format/money-format';
 import { formatDecimal } from '@/features/ux-kit/format/decimal';
 import { valuationReasonLabel } from '@/features/plan-dashboard/model/display';
 import { ECONOMIC_COMPONENT_LABELS, humanize } from '@/features/ux-kit/labels';
 import type { DigitSystem } from '@/lib/dates';
 
-/** One row of the economic breakdown in the display currency (the server values every currency). */
+/** One row of the economic breakdown in US dollars (owner decision 9). */
 export interface BreakdownRow {
   key: string;
   label: string;
   value: EconomicComponentValueView | null;
   quantities: EconomicComponentGroupView['quantities'];
-}
-
-/** The display currency when the server reports it, else the first reported one (nothing is converted). */
-export function shownCurrency(groups: readonly EconomicComponentGroupView[], display: string): string {
-  const reported = [...new Set(groups.flatMap((g) => g.currencies.map((c) => c.currency)))].sort();
-  return reported.includes(display) || reported.length === 0 ? display : reported[0];
 }
 
 export const componentLabel = (key: string) => ECONOMIC_COMPONENT_LABELS[key] ?? humanize(key);
@@ -42,7 +36,7 @@ export const UNVALUED_PART = 'unvalued';
 export function breakdownFigure(row: { key: string; value: Pick<EconomicComponentValueView, 'amount' | 'currency'> | null }, digits?: DigitSystem): string {
   if (!row.value || row.key === UNVALUED_PART) return '—';
   if (row.value.amount === null) return 'Not valued';
-  return formatDecimal(row.value.amount, currencyDigits(row.value.currency), digits);
+  return formatDecimal(row.value.amount, USD_DIGITS, digits);
 }
 
 /** Status words shown with a value: partly valued, provisional FX. */

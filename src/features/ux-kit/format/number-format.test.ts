@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatCount, formatRatio } from '@/features/downtime-analysis/model/kpi-display';
-import { formatCurrencyAmount } from '@/features/display-currency/money-format';
+import { formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
 import { formatMoney, formatRatioPercent } from '@/features/plan-dashboard/model/display';
 import { formatDecimal, formatNumber, parseDecimalInput } from './decimal';
 
@@ -42,7 +42,7 @@ describe('feature number helpers follow the digits', () => {
   });
 
   it('money keeps the currency code as an identifier', () => {
-    expect(formatCurrencyAmount('1234567.5', 'IRR', 'persian')).toBe('۱٬۲۳۴٬۵۶۸ IRR');
+    expect(formatCurrencyAmount('1234567.5', 'USD', 'persian')).toBe('۱٬۲۳۴٬۵۶۷٫۵۰ USD');
     expect(formatCurrencyAmount('1234.5', 'USD')).toBe('1,234.50 USD');
     expect(formatMoney({ amount: '-1234.5', nativeAmount: '-1234.5', currency: 'USD', status: 'valued', reasons: [] }, 'persian')).toBe('-۱٬۲۳۴٫۵۰ USD');
   });

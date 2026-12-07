@@ -179,7 +179,8 @@ The showcase seeder works only through the public API, acting as the personas: o
   - **Anything that submits periods:** the D12 coding gate can warn. Its default is warn, not block.
   - **Anything using v1 routes:** 47 v1 controllers were removed. Only `/api/auth`, `/health`, `/tenants`, `/organizations`, `/units`, `/products`, `/assets`, `/production-events`, `/production-plans`, `/tasks`, `/audit-logs`, `/users`, `/app-settings` and `/hierarchy-mappings` remain.
   - **Anything that deletes a tenant in cleanup:** that now returns 409 `RECORD_IN_USE` once audit rows or plans exist.
-  - **Exports:** CSVs gained a trailing `fx_provisional` column, PDF is new, and file names are `traverse-forge-<report>-<plant day>.csv`.
+  - **Exports:** money is USD only (owner decision 9). The CSV valuation part has 4 columns: `valuation_view, value_usd, valuation_status, valuation_reason` (USD rounded to 2 decimals for presentation); there is no `fx_provisional` column. A snapshot approved before USD only that holds IRR amounts only exports `unvalued` / `not_valued` (the PDF prints "Not valued"). PDF is new, and file names are `traverse-forge-<report>-<plant day>.csv`.
+  - **Contract change (flagged) — CSV valuation columns, 8 → 4 (P2 Task 2.7, decision 11):** `valuation_view, value_1, currency_1, value_2, currency_2, valuation_status, valuation_reason, fx_provisional` become `valuation_view, value_usd, valuation_status, valuation_reason`. The currency is in the column name; a consumer reading `value_1` / `currency_1` or `fx_provisional` must switch to `value_usd`. Specs that read export columns need the new header.
   - **RCA:** status changes only through `POST /v2/rcas/{id}/transitions`; a typed baseline is refused.
   - **Dispositions:** only `quality_approver` approves; managers get 403.
   - **Valuation, FX and demand status:** only finance maintainers author and finance approvers approve; managers get 403.
@@ -201,7 +202,7 @@ Each line is a journey. Use a different persona for author and approver wherever
 - **A3. Users, scopes and permissions:** create a user, grant scope roles on plant, site or unit, see the effective roles; a caller can never grant a role above their own. Spec: `admin-03`.
 - **A4. Delegation (NEW):** delegate `manager_approver` for up to 90 days with a reason, use it to approve, revoke it, and check that separation of duties still holds. Screen `/delegations`.
 - **A5. Plant settings applied everywhere:**
-  - Change the calendar (Gregorian / Persian), digits (Latin / Persian), week start (Saturday) and display currency (USD default, IRR switch).
+  - Change the calendar (Gregorian / Persian), digits (Latin / Persian), week start (Saturday) and money (USD only, owner decision 9: no currency switch).
   - Every date, number, chart axis, bucket label and the bad-actor month picker follows immediately.
   - Inputs, CSV and API values stay Latin.
   - Specs: `admin-04` (branding) plus **NEW** coverage for digits and calendar.
@@ -302,7 +303,7 @@ Each line is a journey. Use a different persona for author and approver wherever
 - **E10. Product dispositions:** record lots (wide-spec, downgrade, scrap, rework, recovery); `quality_approver` approves and the author never does. First-pass quality = good ÷ gross; rework is never counted twice. **NEW**
 - **E11. Exports:**
   - period summary and loss lines, CSV and **PDF**: 202 → job → download, approved content only
-  - USD / IRR, `fx_provisional` column
+  - USD only: the CSV valuation part has 4 columns (`valuation_view, value_usd, valuation_status, valuation_reason`), no `fx_provisional`
   - Specs: `plan-dashboard-ux05`, `viewer-3`; PDF **NEW**
 
 ### F. Valuation (finance)

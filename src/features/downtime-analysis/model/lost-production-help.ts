@@ -22,7 +22,7 @@ const fit = (declared: boolean): HelpSection => ({
     declared ? ROW_DECLARED : ROW_COMPUTED,
     'Share and Cumulative are of the total of all groups in the unit or currency shown',
     'Total = the sum of these loss lines, every group included. It is not the Accounting statement’s gross attributed loss, which is taken after each period’s decisions, and it holds no micro-stop or rate (performance) loss',
-    'Amounts in different units or currencies are never added: one table per unit of measure; Lost value shows the display currency (USD by default, IRR by the header switch), or every currency when none is in the display currency',
+    'Amounts in different units are never added: one table per unit of measure; Lost value is in US dollars, the only reporting currency',
     'The 20 largest reasons are listed; when more exist the card says how many are left out, and the total still covers every group',
   ],
 });

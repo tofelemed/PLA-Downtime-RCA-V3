@@ -120,6 +120,23 @@ describe('Value section of an approved revision', () => {
     expect(screen.getByTestId('valuation-basis-note')).not.toHaveTextContent('Contribution margin');
   });
 
+  it('USD only (2.8): the tile shows 8,400.00 USD, never a stored IRR total, and there is no Display currency switch', async () => {
+    const legacy = report('margin', 'contribution_margin', 'Commercial opportunity (contribution margin)');
+    legacy.data.total.currencies = [
+      { currency: 'IRR', amount: '5040000000', nativeAmount: '0', status: 'valued', fxProvisional: false, reasons: [] },
+      { currency: 'USD', amount: '8400', nativeAmount: '0', status: 'valued', fxProvisional: false, reasons: [] },
+    ];
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(legacy), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+    wrap(periodOf('draft', null));
+    const tile = await screen.findByTestId('value-tile');
+    expect(tile).toHaveTextContent('8,400.00');
+    expect(screen.getAllByTestId('value-tile')).toHaveLength(1);
+    const card = screen.getByTestId('valuation-tiles');
+    expect(card).not.toHaveTextContent(/5,040,000,000|IRR/);
+    expect(within(card).queryByRole('group', { name: 'Display currency' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: /Display currency|Show money in/ })).toBeNull();
+  });
+
   it('a draft shows the current policy view without a note', async () => {
     wrap(periodOf('draft', null));
     await waitFor(() => expect(urls.length).toBeGreaterThan(0));

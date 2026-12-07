@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { BadActorItemView, BadActorReportView } from '@/api/v2/types/bad-actors';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
-import { currencyDigits } from '@/features/display-currency/money-format';
+import { USD_DIGITS } from '@/features/ux-kit/format/money-format';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
@@ -51,7 +51,7 @@ function ValueHints({ value }: { value: NonNullable<BadActorItemView['value']> }
 export function ValueCell({ item, withCurrency = false }: { item: BadActorItemView; withCurrency?: boolean }) {
   const { value } = item;
   if (!value) return <span className="text-muted-foreground">No approved value</span>;
-  const digits = currencyDigits(value.currency);
+  const digits = USD_DIGITS;
   return (
     <span data-testid="bad-actor-value" data-status={value.status}>
       {value.amount === null ? (

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ApprovalChangeField } from '@/api/v2/types/approvals';
-import { formatCurrencyAmount } from '@/features/display-currency/money-format';
+import { formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
 import { VerdictBadge } from '@/features/rca/components/verdict-badge';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';

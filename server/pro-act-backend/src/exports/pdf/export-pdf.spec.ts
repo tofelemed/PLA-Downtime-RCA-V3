@@ -54,8 +54,21 @@ describe('PDF export layout', () => {
     expect(text.join(' ')).not.toMatch(/IRR|51,234,568/);
   });
 
-  it('a snapshot with an IRR total only prints no value rather than the IRR figure', () => {
+  it('a snapshot with an IRR total only prints "Not valued" in its value cell, never the IRR figure (as the CSV: unvalued, not_valued)', () => {
     const { model } = pdfDocumentOf(job(), [source({ usd: false })], LATIN);
+    const tables = model.pages[0].blocks.filter((b) => b.kind === 'table');
+    const row = tables.flatMap((t) => t.rows).find((r) => r[0] === 'HDPE');
+    expect(row).toEqual([
+      'HDPE',
+      't',
+      '1,000.00',
+      '850.13',
+      '149.88',
+      '149.88',
+      '0.00',
+      'Not valued',
+      'Good',
+    ]);
     const text = allText(model.pages[0].blocks).join(' ');
     expect(text).not.toMatch(/IRR|51,234,568/);
   });

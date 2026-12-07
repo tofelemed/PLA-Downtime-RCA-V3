@@ -5,8 +5,6 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { RcaPortfolioRowView, RcaPortfolioView } from '@/api/v2/types/rca-portfolio';
-import { DisplayCurrencyContext } from '@/features/display-currency/display-currency-context';
-import type { DisplayCurrency } from '@/features/display-currency/display-currency-store';
 import { actAs } from '@/test/acting-user';
 import { actionParts, bandSummary, caseHref, noCodeLabel, paramsFromPortfolioFilters, portfolioCasesHref, portfolioFiltersFromParams, portfolioQuery, statusCasesHref, verdictParts } from './portfolio-model';
 
@@ -54,12 +52,10 @@ const page = (items: RcaPortfolioRowView[], nextCursor: string | null): RcaPortf
 
 describe('item 2.1 cause portfolio', () => {
   let urls: URL[];
-  const renderAt = (path: string, currency: DisplayCurrency = 'USD', node: ReactNode = <PortfolioPage />) =>
+  const renderAt = (path: string, node: ReactNode = <PortfolioPage />) =>
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <DisplayCurrencyContext.Provider value={{ currency, setCurrency: () => undefined }}>
-          <MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>
-        </DisplayCurrencyContext.Provider>
+        <MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>
       </QueryClientProvider>,
     );
 
@@ -133,8 +129,8 @@ describe('item 2.1 cause portfolio', () => {
     expect(screen.queryByTestId('portfolio-more')).toBeNull();
   });
 
-  it('the request names no currency and the money is in USD whatever the display currency (owner decision 9)', async () => {
-    renderAt('/reliability/portfolio', 'IRR');
+  it('the request names no currency and the money is in USD (owner decision 9)', async () => {
+    renderAt('/reliability/portfolio');
     await screen.findByTestId('portfolio');
     const first = screen.getAllByRole('row')[1];
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/rca-portfolio'));
@@ -155,7 +151,7 @@ describe('item 2.1 cause portfolio', () => {
   });
 
   it('the dashboard Asset reliability header links to the portfolio for analysis roles', () => {
-    renderAt('/dashboard', 'USD', <ReliabilityHeader />);
+    renderAt('/dashboard', <ReliabilityHeader />);
     expect(screen.getByTestId('dashboard-rca-portfolio')).toHaveAttribute('href', '/reliability/portfolio');
   });
 

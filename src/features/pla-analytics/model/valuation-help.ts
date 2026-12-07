@@ -26,13 +26,13 @@ export const VALUATION_EYEBROW = 'Loss valuation';
 export const VALUATION_HELP_TITLE = 'About loss valuation';
 
 /** Where finance keeps the inputs, in words only (pla-sme R4: nothing editable here). */
-export const FINANCE_INPUTS = 'Finance maintains valuation policies, rates, exchange rates and demand status under Configuration › Valuation.';
+export const FINANCE_INPUTS = 'Finance maintains valuation policies, rates and demand status under Configuration › Valuation.';
 
 /** The incomplete note's rule, said in every valuation help. */
 export const LEFT_OUT = 'Periods without a calculation are left out and counted in the note above the table.';
 
-/** How the currency is chosen today (ruling 16): the switch is hidden, so US dollars, picked and never converted. */
-export const DOLLARS = 'Amounts are in US dollars. Every value is stored in US dollars and Iranian rials, from approved, dated exchange rates; the page picks the dollar figures and converts nothing.';
+/** The currency (ruling 16, owner decision 9): US dollars only, never converted. */
+export const DOLLARS = 'Amounts are in US dollars, the only reporting currency; nothing is converted.';
 
 /** The ledger the band shows and the revision choice (pla-sme §3.4): where the values come from. */
 export function ledgerPart({ ledger, approvedOnly }: Omit<ValuationHelpInput, 'isDeclared'>, values: string): HelpSection {
@@ -91,7 +91,7 @@ const LEAD: HelpSection = {
   ],
 };
 
-const MISSING = `A line without an approved valuation policy, rate, exchange rate or demand status stays unvalued, with its reason. Nothing is valued before finance approves the policy. “Nothing valued in these periods.”: no loss line of the window was valued in this view. ${FINANCE_INPUTS} ${LEFT_OUT}`;
+const MISSING = `A line without an approved valuation policy, rate or demand status stays unvalued, with its reason. Nothing is valued before finance approves the policy. “Nothing valued in these periods.”: no loss line of the window was valued in this view. ${FINANCE_INPUTS} ${LEFT_OUT}`;
 
 /** The unit card of the three cost views (contribution margin, standard cost, operational cost). */
 export function lossValueHelp({ metric, ...input }: ValuationHelpInput & { metric: UnitValuationMetric }): ValuationCardHelp {
@@ -100,13 +100,13 @@ export function lossValueHelp({ metric, ...input }: ValuationHelpInput & { metri
     { heading: 'How the figures fit together', lines: fitLines() },
     figureSection(metric, viewLabel),
     LEAD,
-    { heading: 'Valuation view and currency', text: `${VIEWS} ${DOLLARS} When no dollar value exists, each reported currency has its own column.` },
+    { heading: 'Valuation view and currency', text: `${VIEWS} ${DOLLARS} A unit without a dollar value reads “—”.` },
     ledgerPart(input, 'values'),
     ...(input.isDeclared ? [declaredPart('its value prices')] : []),
     { heading: 'When figures are missing', text: MISSING },
   ];
   return {
-    info: `What the losses of the selected units and dates are worth on the ${viewLabel} view, one row per unit, largest first. Each value prices a period’s loss lines with the valuation policy, rates and exchange rates its calculation captured, and these are added up.`,
+    info: `What the losses of the selected units and dates are worth on the ${viewLabel} view, one row per unit, largest first. Each value prices a period’s loss lines with the valuation policy and rates its calculation captured, and these are added up.`,
     help: { eyebrow: VALUATION_EYEBROW, title: VALUATION_HELP_TITLE, sections },
   };
 }

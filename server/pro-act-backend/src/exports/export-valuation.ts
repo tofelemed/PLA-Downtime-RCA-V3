@@ -43,6 +43,17 @@ const usdCell = (
   amounts: ReadonlyArray<{ currency: string; amount: string | null }>,
 ): CsvValue => presentMoney(onlyReported(amounts)[0]?.amount ?? null);
 
+/**
+ * A stored list that held amounts, none of them in USD (an IRR-only snapshot approved before USD only): not
+ * valued, as the PDF prints it — never `valued` with an empty value.
+ */
+const notValuedCells = (view: string): CsvValue[] => [
+  view,
+  null,
+  'unvalued',
+  'not_valued',
+];
+
 const reasonCell = (reasons: ReadonlyArray<string | null>): CsvValue => {
   const unique = [...new Set(reasons.filter(Boolean))].sort();
   return unique.length > 0 ? unique.join(';') : null;
@@ -54,11 +65,13 @@ export function sliceValuationCells(
   sliceId: string,
 ): CsvValue[] {
   if (!valuation) return unvaluedCells();
-  const totals = onlyReported(
-    valuation.slices.filter(
-      (s) => s.sliceId === sliceId && s.view === valuation.defaultView,
-    ),
+  const stored = valuation.slices.filter(
+    (s) => s.sliceId === sliceId && s.view === valuation.defaultView,
   );
+  const totals = onlyReported(stored);
+  if (stored.length > 0 && totals.length === 0) {
+    return notValuedCells(valuation.defaultView);
+  }
   if (totals.length === 0) {
     return [valuation.defaultView, null, 'valued', null];
   }
@@ -85,10 +98,10 @@ export function lineValuationCells(
     (l) => l.source === line.source && l.id === line.id,
   );
   const view = found?.views.find((v) => v.view === valuation.defaultView);
-  if (!view) {
-    return [valuation.defaultView, null, 'unvalued', 'not_valued'];
+  const amounts = view ? onlyReported(view.amounts) : [];
+  if (!view || (view.amounts.length > 0 && amounts.length === 0)) {
+    return notValuedCells(valuation.defaultView);
   }
-  const amounts = onlyReported(view.amounts);
   return [
     valuation.defaultView,
     usdCell(amounts),

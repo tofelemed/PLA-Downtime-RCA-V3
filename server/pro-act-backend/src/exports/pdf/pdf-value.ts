@@ -10,7 +10,8 @@ const NOT_VALUED = 'Not valued';
 
 /**
  * The slice's USD loss value in the default view of the approved valuation. A snapshot approved before USD
- * only may list IRR first; only its USD total is printed (D-P2-6), nothing is converted.
+ * only may list IRR first; only its USD total is printed (D-P2-6), nothing is converted; one listing IRR only
+ * prints "Not valued".
  */
 export function sliceValue(
   valuation: ReviewedValuation | undefined,
@@ -18,12 +19,12 @@ export function sliceValue(
   digits: DigitSystem,
 ): string {
   if (!valuation) return NOT_VALUED;
-  const [total] = onlyReported(
-    valuation.slices.filter(
-      (s) => s.sliceId === sliceId && s.view === valuation.defaultView,
-    ),
+  const stored = valuation.slices.filter(
+    (s) => s.sliceId === sliceId && s.view === valuation.defaultView,
   );
-  if (!total) return NO_VALUE;
+  const [total] = onlyReported(stored);
+  // an IRR-only snapshot approved before USD only is not valued (the CSV: unvalued, not_valued)
+  if (!total) return stored.length > 0 ? NOT_VALUED : NO_VALUE;
   if (total.amount === null || total.status === 'unvalued') return NOT_VALUED;
   const text = plantMoney(total.amount, REPORTING_CURRENCY, digits);
   return total.status === 'valued' ? text : `${text} (partly valued)`;

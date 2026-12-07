@@ -14,7 +14,7 @@ function NotApprovedBanner() {
       <AlertTitle>No approved valuation policy: losses stay unvalued</AlertTitle>
       <AlertDescription>
         Nothing is valued until a finance approver with access to the whole plant, who did not write the version, approves a version that
-        lists the reporting currencies (IRR and USD).
+        lists the reporting currency (USD).
       </AlertDescription>
     </Alert>
   );

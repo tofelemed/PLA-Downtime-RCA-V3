@@ -146,6 +146,65 @@ describe('export valuation cells (2.7: one USD value column)', () => {
   });
 });
 
+describe('export valuation cells: an IRR-only legacy snapshot (2.7 review)', () => {
+  it('a period row whose stored totals are IRR only is unvalued with reason not_valued, like the PDF', () => {
+    const irrOnly = reviewed({
+      currencies: ['IRR'],
+      slices: [total('IRR', '5040000000')],
+    });
+    expect(sliceValuationCells(irrOnly, 'slice-1')).toEqual([
+      'contribution_margin',
+      null,
+      'unvalued',
+      'not_valued',
+    ]);
+  });
+
+  it('a period row with no stored total in the default view keeps its valued, empty cells', () => {
+    expect(
+      sliceValuationCells(
+        reviewed({ currencies: ['USD'], slices: [] }),
+        'slice-1',
+      ),
+    ).toEqual(['contribution_margin', null, 'valued', null]);
+  });
+
+  it('a loss line whose stored amounts are IRR only is unvalued with reason not_valued', () => {
+    const irrOnly = reviewed({
+      currencies: ['IRR'],
+      slices: [],
+      lines: [
+        {
+          source: 'line',
+          id: 'line-2',
+          sliceId: 'slice-1',
+          kind: 'availability',
+          quantity: '56',
+          views: [
+            {
+              view: 'contribution_margin',
+              status: 'valued',
+              reason: null,
+              rateVersionIds: ['rate-1'],
+              amounts: [
+                {
+                  currency: 'IRR',
+                  amount: '5040000000',
+                  reason: null,
+                  fxRateIds: [],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(
+      lineValuationCells(irrOnly, { source: 'line', id: 'line-2' }),
+    ).toEqual(['contribution_margin', null, 'unvalued', 'not_valued']);
+  });
+});
+
 describe('presentMoney (USD, 2 decimals, half-even)', () => {
   it('rounds a stored 8-dp USD amount half-even to cents', () => {
     expect(presentMoney('1234.5')).toBe('1234.50');

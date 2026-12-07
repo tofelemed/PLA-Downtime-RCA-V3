@@ -1,6 +1,5 @@
 import type { ChangeProposalView } from '@/api/v2/types/reconciliation';
-import { entriesInCurrency, formatCurrencyAmount } from '@/features/display-currency/money-format';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
+import { usdEntries, formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
 import { DEFAULT_BASIS_LABELS, labelOf, REVISION_LIFECYCLE_LABELS } from '@/features/ux-kit/labels';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { proposalValuesOf, type ProposalAmount, type ProposalValues as Values } from '../model/proposal-labels';
@@ -11,10 +10,9 @@ function AmountText({ amount }: { amount: ProposalAmount }) {
   return <>{formatCurrencyAmount(amount.amount, amount.currency, digits)}</>;
 }
 
-/** The amounts in the display currency (USD / IRR switch; all of them when none is in it; never converted). */
+/** The US dollar amounts (owner decision 9; a stored IRR entry is not shown; never converted). */
 function Amounts({ values }: { values: Values }) {
-  const { currency } = useDisplayCurrency();
-  const shown = entriesInCurrency(values.amounts, (a) => a.currency, currency);
+  const shown = usdEntries(values.amounts, (a) => a.currency);
   return (
     <>
       {shown.map((a, i) => (

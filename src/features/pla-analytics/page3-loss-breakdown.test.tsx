@@ -161,7 +161,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     }
   });
 
-  it('3.3 · one currency: the opportunities table takes the card width; two currencies: two columns', async () => {
+  it('3.3 · one currency: the opportunities table takes the card width; a legacy IRR table is never shown (USD only)', async () => {
     const { unmount } = open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities`);
     await screen.findAllByTestId('opportunity-table');
     expect(screen.getByTestId('opportunities')).not.toHaveClass('lg:grid-cols-2');
@@ -171,12 +171,14 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
       const url = new URL(input);
       if (!url.pathname.endsWith('/loss-tree')) return json(envelope(reportData(url)));
       const data = reportData(url) as { groups: unknown[]; totals: Array<Record<string, unknown>> };
-      // no amount in the display currency: every currency table shows (rials and the unvalued lines)
+      // a legacy scope with no USD amount (rials and unvalued lines): no table in another currency (owner decision 9)
       return json(envelope({ ...data, groups: [group('R1', 'R1 One', '7', 'IRR'), group('R2', 'R2 Two', '5', null as unknown as string)], totals: [{ ...data.totals[0], unit: 'IRR' }, { ...data.totals[0], unit: null, status: 'unvalued' }] }));
     }));
     open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities`);
-    expect(await screen.findAllByTestId('opportunity-table')).toHaveLength(2);
-    expect(screen.getByTestId('opportunities')).toHaveClass('lg:grid-cols-2');
+    const card = await screen.findByTestId('opportunities');
+    expect(within(card).queryAllByTestId('opportunity-table')).toHaveLength(0);
+    expect(card).not.toHaveClass('lg:grid-cols-2');
+    expect(card).not.toHaveTextContent('IRR');
   });
 
   it('3.4 · in the loss events rows "Start investigation" is a flat link, not an outlined button, with the same name', async () => {

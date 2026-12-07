@@ -1,9 +1,7 @@
 import { useEventAttributedLosses } from '@/api/v2/queries/production-events';
 import type { AttributedPeriodView, ProductionEventView } from '@/api/v2/types/events';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { DisplayCurrencyToggle } from '@/features/display-currency/display-currency-toggle';
-import { entriesInCurrency } from '@/features/display-currency/money-format';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
+import { usdEntries } from '@/features/ux-kit/format/money-format';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { labelOf, LOSS_KIND_LABELS } from '@/features/ux-kit/labels';
@@ -35,8 +33,7 @@ function PeriodStatus({ item }: { item: AttributedPeriodView }) {
 }
 
 function PeriodValues({ item }: { item: AttributedPeriodView }) {
-  const { currency } = useDisplayCurrency();
-  const values = entriesInCurrency(item.values ?? [], (value) => value.currency, currency);
+  const values = usdEntries(item.values ?? [], (value) => value.currency);
   if (values.length === 0) return <p className="text-xs text-muted-foreground" data-testid="attributed-no-value">No value stated for this period.</p>;
   return (
     <ul aria-label="Value">
@@ -84,7 +81,7 @@ function useEmptyText(event: ProductionEventView): string {
 /**
  * G-2(b) as the report card "Attributed losses" (page 30 ruling 20): the loss the event carries in each period it
  * touched, from the stored plan-ledger lines (approved or provisional, as the server labels them): quantities per kind
- * and unit, the value in the display currency and its basis (money roles). Rows are never summed in the browser.
+ * and unit, the value in US dollars and its basis (money roles). Rows are never summed in the browser.
  */
 export function AttributedLossesCard({ event }: { event: ProductionEventView }) {
   const query = useEventAttributedLosses(event.id);
@@ -94,7 +91,7 @@ export function AttributedLossesCard({ event }: { event: ProductionEventView }) 
   const emptyText = useEmptyText(event);
   const state = dataStateOf(query, { isEmpty: data !== undefined && data.items.length === 0 });
   return (
-    <Section framed title="Attributed losses" actions={canViewMoney ? <DisplayCurrencyToggle /> : undefined} help={attributedHelp({ declared })} attributes={{ 'data-testid': 'attributed-losses' }}>
+    <Section framed title="Attributed losses" help={attributedHelp({ declared })} attributes={{ 'data-testid': 'attributed-losses' }}>
       <DataState state={state} error={query.error} onRetry={() => void query.refetch()} detail={state === 'empty' ? emptyText : undefined}>
         {data && (
           <div className="space-y-2">

@@ -1,7 +1,7 @@
 import type { CurrencyValueView, GridWorkflowState, ResidualState } from '@/api/v2/types/period-overview';
 import type { CandidateState, ReconciliationView } from '@/api/v2/types/reconciliation';
 import { type DigitSystem, localizeNumber } from '@/lib/dates';
-import { formatCurrencyAmount } from '@/features/display-currency/money-format';
+import { formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
 import { GLOSSARY, GRID_WORKFLOW_LABELS, humanize, systemActorText } from '@/features/ux-kit/labels';
 import { roundDecimal } from '@/features/ux-kit/format/decimal';
 
@@ -94,6 +94,8 @@ export function formatMoney(value: CurrencyValueView, digits?: DigitSystem): str
 
 const VALUATION_REASON_LABELS: Record<string, string> = {
   policy_unapproved: 'Valuation policy not approved by finance',
+  currency_not_usd: 'Priced in a currency other than USD',
+  // fx_* labels: stored history (values approved before owner decision 9, USD only)
   fx_rate_missing: 'No approved FX rate for the date',
   fx_rate_provisional: 'Converted with a provisional FX rate (revalued when the final rate is approved)',
   rate_missing: 'No approved valuation rate',

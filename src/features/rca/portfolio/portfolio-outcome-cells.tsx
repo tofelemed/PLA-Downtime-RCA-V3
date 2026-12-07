@@ -1,5 +1,5 @@
 import type { RcaPortfolioRowView } from '@/api/v2/types/rca-portfolio';
-import { currencyDigits } from '@/features/display-currency/money-format';
+import { USD_DIGITS } from '@/features/ux-kit/format/money-format';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
@@ -16,11 +16,11 @@ interface MoneyCellProps {
 
 /** An amount bare under the heading's currency, or with it on a phone line. */
 function Amount({ amount, currency, withCurrency }: { amount: string; currency: string; withCurrency?: boolean }) {
-  const digits = currencyDigits(currency);
+  const digits = USD_DIGITS;
   return withCurrency ? <Quantity value={amount} uom={currency} fractionDigits={digits} /> : <NumberText value={amount} fractionDigits={digits} />;
 }
 
-/** The approved loss in the display currency as reported (ruling 23.10); absent, unreported or unvalued said in words, never 0. */
+/** The approved loss in US dollars as reported (ruling 23.10); absent, unreported or unvalued said in words, never 0. */
 export function ApprovedLossCell({ row, currency, withCurrency }: MoneyCellProps) {
   const value = row.approvedLoss.values?.find((v) => v.currency === currency);
   if (row.approvedLoss.lines === 0) return <span className="text-muted-foreground">No approved loss</span>;
@@ -35,7 +35,7 @@ export function ApprovedLossCell({ row, currency, withCurrency }: MoneyCellProps
   );
 }
 
-/** The owners' claims in the display currency, "No claim" when none (23.9); claims in another currency counted, never converted. */
+/** The owners' claims in US dollars, "No claim" when none (23.9); claims in another currency counted, never converted. */
 export function ClaimedCell({ row, currency, withCurrency }: MoneyCellProps) {
   const { number } = useNumberFormat();
   const claim = row.claimedAvoided?.find((c) => c.currency === currency);

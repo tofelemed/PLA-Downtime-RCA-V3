@@ -20,7 +20,6 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: world.declared, isDay: world.declared, isLoading: false }) }));
 vi.mock('@/features/ux-kit/labels/use-user-names', () => ({ useUserNames: () => ({ nameOf: (id: string) => USERS[id] ?? 'Former user', isLoading: false }) }));
 vi.mock('@/features/ux-kit/labels/use-asset-names', () => ({ useAssetNames: () => ({ nameOf: (id: string | null | undefined) => (id ? ASSETS[id] ?? '' : '') }) }));
-vi.mock('@/features/display-currency/display-currency-toggle', () => ({ DisplayCurrencyToggle: () => <button type="button">Display currency</button> }));
 vi.mock('@/features/master-data/reliability/work-orders/work-order-table', () => ({ WorkOrderTable: () => <table aria-label="Operations" /> }));
 vi.mock('@/api/v2/queries/production-events', async (original) => ({
   ...(await original<typeof import('@/api/v2/queries/production-events')>()),

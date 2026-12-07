@@ -5,8 +5,6 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { RcaCauseReportView } from '@/api/v2/types/rca-cause-report';
-import { DisplayCurrencyContext } from '@/features/display-currency/display-currency-context';
-import type { DisplayCurrency } from '@/features/display-currency/display-currency-store';
 import { actAs } from '@/test/acting-user';
 import { bandSummary, causeCasesHref, causeReportQuery, filtersFromParams, KIND_LABELS, paramsFromFilters, SORT_LABELS } from './cause-report-model';
 
@@ -36,12 +34,10 @@ const REPORT: RcaCauseReportView = {
 describe('item 1.1 recurring-cause ranking', () => {
   let urls: URL[];
   let report: RcaCauseReportView;
-  const renderAt = (path: string, currency: DisplayCurrency = 'USD', node: ReactNode = <CauseReportPage />) =>
+  const renderAt = (path: string, node: ReactNode = <CauseReportPage />) =>
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <DisplayCurrencyContext.Provider value={{ currency, setCurrency: () => undefined }}>
-          <MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>
-        </DisplayCurrencyContext.Provider>
+        <MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>
       </QueryClientProvider>,
     );
 

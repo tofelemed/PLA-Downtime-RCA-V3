@@ -3,7 +3,7 @@ import type { KpiAggregateView } from '@/api/v2/types/reports';
 import type { CurrencyValueView } from '@/api/v2/types/period-overview';
 import { formatRatio, reasonText } from '@/features/downtime-analysis/model/kpi-display';
 import { valuationReasonLabel } from '@/features/plan-dashboard/model/display';
-import { currencyDigits, formatCurrencyAmount } from '@/features/display-currency/money-format';
+import { USD_DIGITS, formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
 import { formatDecimal } from '@/features/ux-kit/format/decimal';
 import { plural } from '@/features/ux-kit/format/plural';
 import { type DigitSystem, toDigits } from '@/lib/dates';
@@ -135,7 +135,7 @@ export function amountText(
 ): string {
   const unit = row.unit ?? (metric === 'qty' ? 'unit unknown' : 'no currency');
   if (row.amount === null) return `Not valued (${notValuedReason(row.reasons)})`;
-  const digits = metric === 'qty' ? 2 : currencyDigits(row.unit);
+  const digits = metric === 'qty' ? 2 : USD_DIGITS;
   return `${formatDecimal(row.amount, digits, digitSystem)} ${unit}`;
 }
 
@@ -148,7 +148,7 @@ export function amountHeading(unit: string | null, metric: LossTreeMetric, view?
 /** An amount without its unit, for a column whose heading names it; "Not valued (reason)" stays in the cell. */
 export function amountFigure(row: Pick<LossTreeGroupView | LossTreeTotalView, 'amount' | 'unit' | 'reasons' | 'status'>, metric: LossTreeMetric, digitSystem?: DigitSystem): string {
   if (row.amount === null) return `Not valued (${notValuedReason(row.reasons)})`;
-  return formatDecimal(row.amount, metric === 'qty' ? 2 : currencyDigits(row.unit), digitSystem);
+  return formatDecimal(row.amount, metric === 'qty' ? 2 : USD_DIGITS, digitSystem);
 }
 
 export function notValuedReason(reasons: readonly string[]): string {
@@ -164,7 +164,7 @@ export function valueText(value: CurrencyValueView, digits?: DigitSystem): strin
 
 /** A value under a heading that names its currency ("Value (USD)"): the figure alone, or "Not valued (reason)" (page 7 ruling 5). */
 export function valueFigure(value: CurrencyValueView, digits?: DigitSystem): string {
-  if (value.amount !== null) return formatDecimal(value.amount, currencyDigits(value.currency), digits);
+  if (value.amount !== null) return formatDecimal(value.amount, USD_DIGITS, digits);
   return `Not valued (${notValuedReason(value.reasons)})`;
 }
 

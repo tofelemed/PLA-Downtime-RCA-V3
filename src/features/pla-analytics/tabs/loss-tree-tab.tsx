@@ -2,7 +2,6 @@ import { lazy, Suspense, useState } from 'react';
 import { useLossTree } from '@/api/v2/queries/pla-analytics';
 import type { LossTreeView } from '@/api/v2/types/pla-analytics';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useDisplayCurrency } from '@/features/display-currency/use-display-currency';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '../components/analytics-card';
 import { LossTable } from '../components/loss-table';
@@ -11,6 +10,7 @@ import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { scopeForMoneyAccess } from '../model/money-access';
 import { inSentence, LOSS_BREAKDOWN_EYEBROW, LOSS_GROUP_LABELS, shownMetricLabel } from '../model/display';
 import { lossLinesNote, lossGroupLink, noLinkReason } from '../model/links';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 
 /** What the total and the shares cover, and why it is not the statement's figure (pla-sme §3.10, SME check D4). */
 const TREE_TOTALS = {
@@ -55,7 +55,7 @@ export function LossTreeTab({ scope: shown }: LossTreeTabProps) {
 
 function LossTreeBody({ data, scope }: { data: LossTreeView; scope: AnalyticsScope }) {
   const units = data.totals.map((t) => t.unit);
-  const { currency } = useDisplayCurrency();
+  const currency = REPORTING_CURRENCY;
   const [chosen, setChosen] = useState<string | null>(null);
   const fallback = units.includes(currency) ? currency : (units[0] ?? null);
   const unit = chosen !== null && units.includes(chosen) ? chosen : fallback;
