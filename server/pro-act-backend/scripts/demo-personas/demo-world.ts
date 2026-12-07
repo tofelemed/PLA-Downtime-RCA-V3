@@ -113,30 +113,6 @@ async function ensureTenantRow(
   return id;
 }
 
-/** Copies every feature flag of `from` onto `to` (same keys, same values); existing rows are updated. */
-async function copyFeatureFlags(
-  client: Client,
-  from: PlantRow,
-  to: PlantRow,
-  summary: WorldSummary,
-): Promise<void> {
-  const source = await client.query<{ key: string; enabled: boolean }>(
-    `SELECT key, enabled FROM feature_flags WHERE tenant_id = $1 ORDER BY key`,
-    [from.id],
-  );
-  for (const flag of source.rows) {
-    const result = await client.query<{ inserted: boolean }>(
-      `INSERT INTO feature_flags (id, tenant_id, key, enabled, row_version)
-       VALUES ($1, $2, $3, $4, 1)
-       ON CONFLICT (tenant_id, key) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = now()
-       RETURNING (xmax = 0) AS inserted`,
-      [randomUUID(), to.id, flag.key, flag.enabled],
-    );
-    const bucket = result.rows[0].inserted ? summary.created : summary.kept;
-    bucket.push(`feature_flags ${to.code}/${flag.key}=${flag.enabled}`);
-  }
-}
-
 async function ensurePlants(
   client: Client,
   organizations: DemoWorld['organizations'],
@@ -199,7 +175,6 @@ export async function ensureDemoWorld(
       summary,
     );
   }
-  await copyFeatureFlags(client, plants.demoPlant, plants.demoPlant2, summary);
   // the showcase history with grade transitions lives in the Demo Plant (LA-08)
   await ensureDemoTransitionPolicy(client, plants.demoPlant, summary);
   return { organizations, plants, units };
@@ -252,21 +227,4 @@ export async function ensureHdpeWorld(
     plants: { demoPlant: plant, demoPlant2: plant, partnerPlant: plant },
     units,
   };
-}
-
-/** Current value of one flag per plant (registry default `false` when unset), for the verify probes. */
-export async function flagValues(
-  client: Client,
-  world: DemoWorld,
-  key: string,
-): Promise<Record<PlantKey, boolean>> {
-  const values = {} as Record<PlantKey, boolean>;
-  for (const plant of Object.keys(world.plants) as PlantKey[]) {
-    const result = await client.query<{ enabled: boolean }>(
-      `SELECT enabled FROM feature_flags WHERE tenant_id = $1 AND key = $2`,
-      [world.plants[plant].id, key],
-    );
-    values[plant] = result.rows[0]?.enabled ?? false;
-  }
-  return values;
 }

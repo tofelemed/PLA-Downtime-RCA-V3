@@ -15456,70 +15456,9 @@
         ]
       }
     },
-    "/api/v2/feature-flags": {
-      "get": {
-        "description": "Registry defaults (all off) overlaid with the tenant settings; readable by any tenant member.",
-        "operationId": "FeatureFlagsV2Controller_list_v2",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Every known flag with its value for the caller tenant",
-        "tags": [
-          "v2 · Feature flags"
-        ]
-      }
-    },
-    "/api/v2/feature-flags/{key}": {
-      "put": {
-        "description": "Idempotent set. Needs manager_approver and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); unknown keys are 404.",
-        "operationId": "FeatureFlagsV2Controller_set_v2",
-        "parameters": [
-          {
-            "name": "key",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/FeatureFlagSetDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Switch one flag for the whole tenant",
-        "tags": [
-          "v2 · Feature flags"
-        ]
-      }
-    },
     "/api/v2/session/bootstrap": {
       "get": {
-        "description": "Branding, feature flags, unread notification count, sites (first 100), the acting plant and the plant directory (every organization and plant the caller may see). Each part is exactly the body of GET /v2/branding, /v2/feature-flags, /v2/notifications/unread-count, /v2/sites?limit=100, /v2/tenants/{acting tenant} and every page of /v2/organizations and /v2/tenants. Read only.",
+        "description": "Branding, unread notification count, sites (first 100), the acting plant and the plant directory (every organization and plant the caller may see). Each part is exactly the body of GET /v2/branding, /v2/notifications/unread-count, /v2/sites?limit=100, /v2/tenants/{acting tenant} and every page of /v2/organizations and /v2/tenants. Read only.",
         "operationId": "SessionBootstrapV2Controller_bootstrap_v2",
         "parameters": [],
         "responses": {
@@ -32441,18 +32380,6 @@
         },
         "required": [
           "format"
-        ]
-      },
-      "FeatureFlagSetDto": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "description": "New value of the flag for the whole tenant"
-          }
-        },
-        "required": [
-          "enabled"
         ]
       },
       "RuleV2ValidateDto": {

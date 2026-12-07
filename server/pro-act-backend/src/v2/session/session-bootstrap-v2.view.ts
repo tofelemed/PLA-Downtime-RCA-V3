@@ -6,14 +6,11 @@ import {
 } from '../administration/hierarchy/hierarchy-v2.view';
 import { SiteV2View } from '../sites/site-v2.view';
 import { ListResponse } from '../common/response';
-import { FeatureFlagsV2View } from '../feature-flags/feature-flags-v2.controller';
 
 /** `GET /v2/session/bootstrap`: each part is exactly the body of the endpoint it replaces on page load. */
 export interface SessionBootstrapV2View {
   /** = `GET /v2/branding` */
   branding: BrandingV2View;
-  /** = `GET /v2/feature-flags` */
-  featureFlags: FeatureFlagsV2View;
   /** = `GET /v2/notifications/unread-count` */
   unreadNotifications: { unread: number };
   /** = `GET /v2/sites?limit=100` */

@@ -7,7 +7,6 @@ vi.mock('../client', () => ({ v2Request }));
 
 const BOOTSTRAP = {
   branding: { appName: 'Pro-Act' },
-  featureFlags: { items: [], asOf: '2026-10-20T00:00:00Z', scope: { tenantId: 't1' } },
   unreadNotifications: { unread: 4 },
   sites: { items: [{ id: 's1' }], nextCursor: null },
   plant: { id: 't1', name: 'HDPE' },

@@ -177,8 +177,6 @@ import { ReportExportsV2Controller } from './ops-reports/export/report-exports-v
 import { ReportExportService } from './ops-reports/export/report-export.service';
 import { LossValueReportV2Controller } from './reports/loss-value-v2.controller';
 import { LossValueReportV2Service } from './reports/loss-value-v2.service';
-import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
-import { FeatureFlagsV2Controller } from './feature-flags/feature-flags-v2.controller';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { SessionBootstrapV2Controller } from './session/session-bootstrap-v2.controller';
 import { SessionBootstrapV2Service } from './session/session-bootstrap-v2.service';
@@ -266,7 +264,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     ReconciliationModule,
     ExportsModule,
     ValuationModule,
-    FeatureFlagsModule,
     RulesModule,
     RcaCaseModule,
     RcaKnowledgeModule,
@@ -351,7 +348,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     OpsReportsV2Controller,
     ShiftNotesV2Controller,
     ReportExportsV2Controller,
-    FeatureFlagsV2Controller,
     SessionBootstrapV2Controller,
     RulesV2Controller,
     RcaCasesV2Controller,

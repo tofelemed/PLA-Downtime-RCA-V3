@@ -2,7 +2,6 @@ import {
   anonymousContext,
   RequestContext,
 } from '../../common/context/request-context';
-import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { BrandingV2Service } from '../administration/branding/branding-v2.service';
 import { HierarchyEditV2Service } from '../administration/hierarchy/hierarchy-edit-v2.service';
@@ -34,9 +33,6 @@ function services() {
       get: jest.fn().mockResolvedValue({ appName: 'Pro-Act' }),
     } as unknown as BrandingV2Service,
     {
-      list: jest.fn().mockResolvedValue([{ key: 'v2.x', enabled: true }]),
-    } as unknown as FeatureFlagsService,
-    {
       unreadCount: jest.fn().mockResolvedValue(3),
     } as unknown as NotificationsService,
     { list: listSites } as unknown as SitesV2Service,
@@ -51,10 +47,7 @@ describe('SessionBootstrapV2Service (perf audit P08)', () => {
     const { service, listSites, getPlant } = services();
     const view = await service.bootstrap(context);
     expect(view.branding).toEqual({ appName: 'Pro-Act' });
-    expect(view.featureFlags).toMatchObject({
-      items: [{ key: 'v2.x', enabled: true }],
-      scope: { tenantId: TENANT },
-    });
+    expect(view).not.toHaveProperty('featureFlags');
     expect(view.unreadNotifications).toEqual({ unread: 3 });
     expect(view.sites.items).toEqual([{ id: 's1' }]);
     expect(listSites).toHaveBeenCalledWith(context, { limit: 100 });

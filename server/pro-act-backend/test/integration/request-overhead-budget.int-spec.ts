@@ -74,7 +74,6 @@ describe('per-request statement budgets (perf audit)', () => {
   it.each([
     // identity (1, P01) + the read + RLS binding switches (P02)
     ['/api/v2/notifications/unread-count', 4],
-    ['/api/v2/feature-flags', 4],
     // v1 route: one auth guard only (P04)
     ['/api/production-events', 6],
     // every shell read in one request (P08)

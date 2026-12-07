@@ -380,4 +380,20 @@ describe('P6 config cleanup migrations', () => {
     expect(await rowCount('accounting_policies', seed.id)).toBe(0);
     await harness.runMigrations();
   });
+
+  it('DropFeatureFlags: up drops feature_flags; down recreates it with its unique key index and tenant RLS policy', async () => {
+    expect(await tableExists('feature_flags')).toBe(false);
+    await revertThrough(harness, 'DropFeatureFlags1795300800000');
+    expect(await tableExists('feature_flags')).toBe(true);
+    const policies = await query(
+      `SELECT 1 FROM pg_policies WHERE tablename = 'feature_flags' AND policyname = 'tenant_isolation'`,
+    );
+    expect(policies).toHaveLength(1);
+    const indexes = await query(
+      `SELECT 1 FROM pg_indexes WHERE tablename = 'feature_flags' AND indexname = 'UQ_feature_flags_tenant_key'`,
+    );
+    expect(indexes).toHaveLength(1);
+    await harness.runMigrations();
+    expect(await tableExists('feature_flags')).toBe(false);
+  });
 });

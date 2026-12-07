@@ -83,11 +83,7 @@ describe('RCA triggers (plan 3.9, RCA01, T42)', () => {
     expect(await evaluations(planned)).toHaveLength(0);
   });
 
-  it('RCA is v2 for every plant: a v2.rca row switched off changes nothing and no v1 case is auto-created', async () => {
-    await env.rows(
-      `UPDATE feature_flags SET enabled = false WHERE tenant_id = $1 AND key = 'v2.rca'`,
-      [env.world.tenantA],
-    );
+  it('RCA is v2 for every plant: no v1 case is auto-created', async () => {
     const stop = await env.stopEvent(env.world.unitA2, 600, 400);
     await env.relay();
     expect((await evaluations(stop)).length).toBeGreaterThan(0);
@@ -96,10 +92,12 @@ describe('RCA triggers (plan 3.9, RCA01, T42)', () => {
       [stop],
     );
     expect(event.rca_id).toBeNull();
-    await env.rows(
-      `UPDATE feature_flags SET enabled = true WHERE tenant_id = $1 AND key = 'v2.rca'`,
-      [env.world.tenantA],
-    );
+  });
+
+  it('feature-flag routes are gone and the session bootstrap has no featureFlags (6.7a)', async () => {
+    await env.get('feature-flags').expect(404);
+    const bootstrap = await env.get('session/bootstrap').expect(200);
+    expect(bootstrap.body).not.toHaveProperty('featureFlags');
   });
 
   it('policy autoCreate=create opens one case with the event linked (provisional marker in the case)', async () => {

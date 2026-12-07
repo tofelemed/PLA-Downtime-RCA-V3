@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { FeatureFlagKey } from '@/api/v2/types/flags';
 import { capabilitiesOf } from './capabilities';
 import { effectiveRoles, type RoleSubject } from './effective-roles';
 import { activeNavItem, entryHref, groupNavigationItems, isNavItemActive, NAV_SECTIONS, NAVIGATION_ITEMS, visibleNavigationItems } from './navigation-items';
@@ -85,17 +84,11 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   'Audit log': ['SuperAdmin', 'OrgAdmin', 'TenantAdmin', 'Manager'],
 };
 
-const FLAGS_ON: Partial<Record<FeatureFlagKey, boolean>> = {
-  'v2.downtimeAnalysis': true,
-  'v2.plansProfilesCalendars': true,
-  'v2.codesAdmin': true,
-};
-
 const HOME = 'plant-demo';
 const legacyUser = (role: string): RoleSubject => ({ role, tenantId: HOME, homeTenantId: HOME, organizationId: 'org-demo', scopes: [] });
 
 const menuFor = (user: RoleSubject, tenantId: string | null = HOME) =>
-  visibleNavigationItems(capabilitiesOf(effectiveRoles(user, { tenantId })), FLAGS_ON).map((item) => item.name);
+  visibleNavigationItems(capabilitiesOf(effectiveRoles(user, { tenantId }))).map((item) => item.name);
 
 describe('navigation items by capability', () => {
   it('every item is still listed, in section order', () => {
@@ -113,8 +106,8 @@ describe('navigation items by capability', () => {
     expect(menuFor(manager, null)).toEqual(menuFor(legacyUser('Manager')));
   });
 
-  it('Codes & failures and Valuation are v2 only: listed without any feature flag', () => {
-    const names = visibleNavigationItems(capabilitiesOf(['SuperAdmin']), {}).map((item) => item.name);
+  it('Codes & failures and Valuation are v2 only: listed by capability alone', () => {
+    const names = visibleNavigationItems(capabilitiesOf(['SuperAdmin'])).map((item) => item.name);
     expect(names).toContain('Codes & failures');
     expect(names).not.toContain('Codes & Rules');
     expect(names).toContain('Valuation');
@@ -142,7 +135,7 @@ describe('navigation items by capability', () => {
 
   it('only SuperAdmin sees the Integration section; production accounting reaches Source Priority / Status Rules by route only', () => {
     const integration = (roles: string[]) =>
-      groupNavigationItems(visibleNavigationItems(capabilitiesOf(roles), FLAGS_ON)).some((group) => group.section.key === 'integration');
+      groupNavigationItems(visibleNavigationItems(capabilitiesOf(roles))).some((group) => group.section.key === 'integration');
     expect(integration(['SuperAdmin'])).toBe(true);
     for (const roles of [['OrgAdmin'], ['TenantAdmin'], ['integration_admin'], ['production_accountant'], ['manager_approver'], ['viewer']]) {
       expect([roles.join(), integration(roles)]).toEqual([roles.join(), false]);
@@ -155,7 +148,7 @@ describe('navigation items by capability', () => {
 
   it('each setup page group is listed for whoever may open one of its pages (21 Oct 2026)', () => {
     const roleSets = [['master_data_admin'], ['manager_approver'], ['reliability_engineer'], ['operator'], ['viewer']];
-    const listed = (name: string) => roleSets.map((roles) => visibleNavigationItems(capabilitiesOf(roles), FLAGS_ON).some((item) => item.name === name));
+    const listed = (name: string) => roleSets.map((roles) => visibleNavigationItems(capabilitiesOf(roles)).some((item) => item.name === name));
     // page 51 Ask 51.2: every analysis role reads Production rules (the viewer too)
     expect(listed('Production rules')).toEqual([true, true, true, true, true]);
     expect(listed('Work-order operations')).toEqual([true, true, true, false, false]);
@@ -187,7 +180,7 @@ describe('navigation items by capability', () => {
     ];
     for (const roles of roleSets) {
       const capabilities = capabilitiesOf(roles);
-      const listed = visibleNavigationItems(capabilities, FLAGS_ON).some((item) => item.name === name);
+      const listed = visibleNavigationItems(capabilities).some((item) => item.name === name);
       expect(listed, roles.join('+')).toBe(capabilities[gate]);
     }
   });
@@ -217,7 +210,7 @@ describe('navigation items by capability', () => {
 });
 
 describe('menus of the guide roles (QA re-test 19 Oct)', () => {
-  const menuOf = (role: string) => visibleNavigationItems(capabilitiesOf([role]), FLAGS_ON).map((item) => item.name);
+  const menuOf = (role: string) => visibleNavigationItems(capabilitiesOf([role])).map((item) => item.name);
 
   it.each(['finance_maintainer', 'master_data_admin', 'integration_admin'])('%s has no Pending approvals: it decides no inbox kind', (role) => {
     expect(menuOf(role)).not.toContain('Pending approvals');
@@ -236,7 +229,7 @@ describe('menus of the guide roles (QA re-test 19 Oct)', () => {
 
 describe('navigation sections', () => {
   const sectionsOf = (role: string) =>
-    groupNavigationItems(visibleNavigationItems(capabilitiesOf(effectiveRoles(legacyUser(role), { tenantId: HOME })), FLAGS_ON)).map(
+    groupNavigationItems(visibleNavigationItems(capabilitiesOf(effectiveRoles(legacyUser(role), { tenantId: HOME })))).map(
       (group) => group.section.key,
     );
 
@@ -274,7 +267,7 @@ describe('navigation sections', () => {
   });
 
   it('a viewer in a plant where it has no role sees no section at all', () => {
-    expect(groupNavigationItems(visibleNavigationItems(capabilitiesOf([]), FLAGS_ON))).toEqual([]);
+    expect(groupNavigationItems(visibleNavigationItems(capabilitiesOf([])))).toEqual([]);
   });
 
   it('active item: own path and sub-paths only, plus activeAlso prefixes', () => {
@@ -332,7 +325,7 @@ describe('navigation sections', () => {
 
 // X-1 / page 47 N1 (owner D24): a sidebar entry opens the first page of its area the reader may open
 describe('sidebar entry targets', () => {
-  const hrefOf = (roles: string[], name: string) => visibleNavigationItems(capabilitiesOf(roles), FLAGS_ON).find((item) => item.name === name)?.href;
+  const hrefOf = (roles: string[], name: string) => visibleNavigationItems(capabilitiesOf(roles)).find((item) => item.name === name)?.href;
 
   it('an operator: Production rules opens Standby equipment, the first rules page it may open', () => {
     expect(hrefOf(['operator'], 'Production rules')).toBe('/master-data/standby-equipment');
@@ -366,7 +359,7 @@ describe('sidebar entry targets', () => {
   });
 
   it('Production units stay highlighted under Plant & equipment when the entry opens another page', () => {
-    const visible = visibleNavigationItems(capabilitiesOf(['manager_approver']), FLAGS_ON);
+    const visible = visibleNavigationItems(capabilitiesOf(['manager_approver']));
     expect(activeNavItem(visible, '/master-data/units/u1')?.name).toBe('Plant & equipment');
     expect(activeNavItem(visible, '/master-data/assets')?.name).toBe('Plant & equipment');
   });

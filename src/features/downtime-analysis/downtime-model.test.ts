@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reportKey } from '@/api/v2/queries/reports';
-import type { CodeView } from '@/api/v2/types/flags';
+import type { CodeView } from '@/api/v2/types/codes-admin';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import type { DowntimeGroupView, KpiAggregateView, ReliabilityRowView } from '@/api/v2/types/reports';
 import { downtimeQuery, parseFilters, previousWindow, reportBase, toSearchParams } from './model/downtime-filters';

@@ -75,12 +75,6 @@ describe('server role sets mirror', () => {
     expect(serverList('v2/intake/intake-roles.ts', 'REPLAY_ROLES')).toEqual([...Mirror.INTEGRATION_WRITERS]);
   });
 
-  it('feature flags are switched by manager approvers only', () => {
-    const text = readFileSync(join(SERVER, 'v2/feature-flags/feature-flags-v2.controller.ts'), 'utf8');
-    const roles = [...text.matchAll(/@Roles\(([^)]*)\)/g)].map((m) => m[1].replace(/'/g, '').split(/,\s*/));
-    expect(roles).toEqual([[...Mirror.FLAG_WRITERS]]);
-  });
-
   it('RCA policies are written by manager approvers only', () => {
     const text = readFileSync(join(SERVER, 'v2/rca-policies/rca-policies-v2.controller.ts'), 'utf8');
     const roles = [...text.matchAll(/@Roles\(([^)]*)\)/g)].map((m) => m[1].replace(/'/g, '').split(/,\s*/));

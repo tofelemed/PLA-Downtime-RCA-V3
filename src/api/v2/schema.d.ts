@@ -4581,46 +4581,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/feature-flags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Every known flag with its value for the caller tenant
-         * @description Registry defaults (all off) overlaid with the tenant settings; readable by any tenant member.
-         */
-        get: operations["FeatureFlagsV2Controller_list_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/feature-flags/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Switch one flag for the whole tenant
-         * @description Idempotent set. Needs manager_approver and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED); unknown keys are 404.
-         */
-        put: operations["FeatureFlagsV2Controller_set_v2"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/session/bootstrap": {
         parameters: {
             query?: never;
@@ -4630,7 +4590,7 @@ export interface paths {
         };
         /**
          * Everything the app shell reads on every page, in one request
-         * @description Branding, feature flags, unread notification count, sites (first 100), the acting plant and the plant directory (every organization and plant the caller may see). Each part is exactly the body of GET /v2/branding, /v2/feature-flags, /v2/notifications/unread-count, /v2/sites?limit=100, /v2/tenants/{acting tenant} and every page of /v2/organizations and /v2/tenants. Read only.
+         * @description Branding, unread notification count, sites (first 100), the acting plant and the plant directory (every organization and plant the caller may see). Each part is exactly the body of GET /v2/branding, /v2/notifications/unread-count, /v2/sites?limit=100, /v2/tenants/{acting tenant} and every page of /v2/organizations and /v2/tenants. Read only.
          */
         get: operations["SessionBootstrapV2Controller_bootstrap_v2"];
         put?: never;
@@ -10679,10 +10639,6 @@ export interface components {
              * @enum {string}
              */
             currency?: "USD" | "IRR";
-        };
-        FeatureFlagSetDto: {
-            /** @description New value of the flag for the whole tenant */
-            enabled: boolean;
         };
         RuleV2ValidateDto: {
             /** @enum {string} */
@@ -18845,46 +18801,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FeatureFlagsV2Controller_list_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    FeatureFlagsV2Controller_set_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeatureFlagSetDto"];
-            };
-        };
         responses: {
             200: {
                 headers: {

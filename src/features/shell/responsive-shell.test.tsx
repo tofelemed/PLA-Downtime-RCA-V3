@@ -9,7 +9,6 @@ import { capabilitiesOf } from '@/features/auth/capabilities';
 const passThrough = ({ children }: { children: ReactNode }) => <>{children}</>;
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { user: { id: 'u-shell' } } }) }));
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => capabilitiesOf(['manager_approver', 'Manager']) }));
-vi.mock('@/api/v2/queries/feature-flags', () => ({ useFeatureFlags: () => ({ data: { items: [] } }) }));
 vi.mock('@/app/routes', () => ({ preloadRoute: vi.fn() }));
 vi.mock('@/features/shell/use-branding', () => ({ useBranding: () => undefined }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));

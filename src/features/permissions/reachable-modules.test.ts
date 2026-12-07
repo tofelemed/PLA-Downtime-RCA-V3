@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { sidebarNameOf } from '@/features/auth/navigation-items';
 import { reachableModules, userRolesInPlant } from './reachable-modules';
 
-const names = (roles: string[]) => reachableModules(roles, {}).flatMap((group) => group.items.map((item) => item.name));
+const names = (roles: string[]) => reachableModules(roles).flatMap((group) => group.items.map((item) => item.name));
 
 describe('permissions: modules the user reaches (QA audit 2026-10-19)', () => {
   it('Sara (production accountant) does not reach Connectivity or Audit log; she reaches the Admin panel for Plant settings (owner D24, X-2 / 62.1)', () => {
@@ -29,7 +29,7 @@ describe('permissions: modules the user reaches (QA audit 2026-10-19)', () => {
   });
 
   it('lists the pages by their sidebar names (QA_SHELL N3)', () => {
-    const shown = reachableModules(['production_accountant'], {}).flatMap((group) => group.items.map(sidebarNameOf));
+    const shown = reachableModules(['production_accountant']).flatMap((group) => group.items.map(sidebarNameOf));
     expect(shown).toContain('Downtime overview');
     expect(shown).toContain('PLA overview');
     expect(shown).not.toContain('Downtime analysis');

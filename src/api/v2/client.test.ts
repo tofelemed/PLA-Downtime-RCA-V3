@@ -127,11 +127,11 @@ describe('v2 client (plan 3.1)', () => {
     session.refresh.mockResolvedValueOnce(true);
     responses.push(json(401, { code: 'UNAUTHORIZED', message: 'expired', correlationId: null, retryable: false }));
     responses.push(json(200, { ok: true }));
-    await expect(v2Request({ method: 'GET', path: '/feature-flags' })).resolves.toMatchObject({ data: { ok: true } });
+    await expect(v2Request({ method: 'GET', path: '/sites' })).resolves.toMatchObject({ data: { ok: true } });
     expect(session.expired).not.toHaveBeenCalled();
 
     responses.push(json(401, { code: 'UNAUTHORIZED', message: 'expired', correlationId: null, retryable: false }));
-    const error = await v2Request({ method: 'GET', path: '/feature-flags' }).catch((e: unknown) => e);
+    const error = await v2Request({ method: 'GET', path: '/sites' }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(SessionExpiredError);
     expect(session.expired).toHaveBeenCalledTimes(1);
   });

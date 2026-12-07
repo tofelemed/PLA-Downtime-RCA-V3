@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CodeView } from '@/api/v2/types/flags';
+import type { CodeView } from '@/api/v2/types/codes-admin';
 import { drillCrumbs, drillParamOf, drillSelectionOf, paretoAxisLabel, reasonBarLabel, reasonCodeName, serverLabelTick, subtreeIds } from './reason-drill';
 
 const code = (id: string, parentId: string | null, path: string, active = true) =>

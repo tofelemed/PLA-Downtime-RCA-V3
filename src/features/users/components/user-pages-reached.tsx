@@ -3,7 +3,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { sidebarNameOf } from '@/features/auth/navigation-items';
 import { reachableModules, userRolesInPlant } from '@/features/permissions/reachable-modules';
-import { useMenuFlags } from '@/features/shell/use-menu-flags';
 import { Section } from '@/features/ux-kit/page-layout';
 import { pagesReachedHelp } from '../model/user-help';
 
@@ -30,7 +29,7 @@ export function UserPagesReached({ user }: { user: UserView }) {
   const { session } = useAuth();
   const { selection } = usePlantSelection();
   const acting = selection?.tenant?.id || session?.tenant?.id || null;
-  const groups = reachableModules(userRolesInPlant(user, acting), useMenuFlags());
+  const groups = reachableModules(userRolesInPlant(user, acting));
   return (
     <Section framed title="Pages reached" help={pagesReachedHelp(user.name)} attributes={{ 'data-testid': 'module-permissions' }}>
       {groups.length === 0 ? (

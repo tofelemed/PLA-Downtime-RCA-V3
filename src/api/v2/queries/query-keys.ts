@@ -20,7 +20,6 @@ export type V2Resource =
   | 'sites'
   | 'units'
   | 'shift-instances'
-  | 'feature-flags'
   | 'jobs'
   | 'connections'
   | 'ingestion-jobs'

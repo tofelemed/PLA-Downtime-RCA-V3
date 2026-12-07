@@ -86,4 +86,14 @@ describe('configuration cleanup hygiene', () => {
       'reason_to_impact',
     ]);
   });
+
+  it('no feature-flag code remains (6.7a)', () => {
+    const pattern = /FeatureFlag|feature_flags|feature-flags|featureFlags/;
+    expect(grepSources(pattern)).toContain(
+      'src/database/migrations/1795300800000-DropFeatureFlags.ts',
+    );
+    expect(
+      grepSources(pattern, { except: ['src/database/migrations/'] }),
+    ).toEqual([]);
+  });
 });

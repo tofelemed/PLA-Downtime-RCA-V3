@@ -103,9 +103,6 @@ export const SOURCE_OWNERS = ['production_accountant'] as const;
 /** v2/rca-policies/rca-policies-v2.controller.ts (`@Roles` on the write) */
 export const RCA_POLICY_WRITERS = ['manager_approver'] as const;
 
-/** v2/feature-flags/feature-flags-v2.controller.ts */
-export const FLAG_WRITERS = ['manager_approver'] as const;
-
 /** v2/reliability/reliability-roles.ts (SME D9 standby log, D10 CMMS operations, D1 / D2 state mappings) */
 /** the failure dictionary: master-data writers only, on both sides (page 50 Ask 50.1, owner D24) */
 export const DICTIONARY_WRITERS = ['master_data_admin', 'manager_approver'] as const;

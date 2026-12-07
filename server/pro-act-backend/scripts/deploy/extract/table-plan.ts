@@ -72,7 +72,6 @@ export const TABLE_GROUPS: ReadonlyArray<TableGroup> = [
       'source_status_mappings',
       'source_hierarchy_mappings',
       'source_mappings',
-      'feature_flags',
       'app_settings',
     ],
   },

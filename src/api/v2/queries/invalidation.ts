@@ -23,7 +23,6 @@ export const RELATED_RESOURCES: Readonly<Record<string, readonly V2Resource[]>> 
   calendar_version: ['calendars', 'shift-instances', 'sites', 'production-periods', 'plans'],
   crew: ['crews', 'shift-instances'],
   export_job: ['jobs'],
-  feature_flag: ['feature-flags'],
   integration_connection: ['connections'],
   ingestion_job: ['ingestion-jobs', 'connections'],
   ingestion_exception: ['ingestion-exceptions'],

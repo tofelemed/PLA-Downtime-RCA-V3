@@ -90,14 +90,11 @@ test.describe('ADM-10 security spot-checks as an Operator', () => {
     test.setTimeout(120_000); // first visit compiles the lazy admin chunks on the dev server
     const liam = await apiLogin(USERS.liam);
     const adminApi = [
-      await probe(liam.token, 'PUT', `/v2/feature-flags/v2.eventHub`, { enabled: true }),
       await probe(liam.token, 'POST', '/app-settings/branding/value', { value: { appSubtitle: 'P-ADM must not apply' } }),
     ];
     for (const result of adminApi) note(test.info(), 'security-probe', `${result.route} → ${result.status} ${result.code ?? ''}`);
     expect(adminApi[0].status).toBe(403);
-    expect(adminApi[0].code).toBe('FORBIDDEN_ROLE');
-    expect(adminApi[1].status).toBe(403);
-    expect(adminApi[1].code).toBe('SETTING_NOT_WRITABLE');
+    expect(adminApi[0].code).toBe('SETTING_NOT_WRITABLE');
     await signIn(page, USERS.liam);
     await page.goto('/admin');
     // redesign (fix round 6): the refusal reads the current words; verify on run whether this role is still refused

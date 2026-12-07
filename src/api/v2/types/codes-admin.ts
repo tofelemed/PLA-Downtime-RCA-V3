@@ -1,4 +1,19 @@
-import type { CodeView } from './flags';
+/** `CodeV2View` (backend `src/code-library/code-view.ts`). */
+export interface CodeView {
+  id: string;
+  library: string;
+  code: string;
+  name: string;
+  description: string | null;
+  parentId: string | null;
+  path: string;
+  level: number;
+  version: number;
+  rowVersion: number;
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  active: boolean;
+}
 
 /** Libraries of the code management screen (plan 3.8) and their v2 paths. */
 export type CodeLibraryPath = 'reason-codes' | 'impact-codes' | 'oee-codes';

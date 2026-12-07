@@ -46,7 +46,7 @@ describe('focused analysis navigation', () => {
   });
 
   it.each([['operator'], ['viewer'], ['SuperAdmin']])('keeps analysis access under the original read capability: %s', (...roles) => {
-    const groups = groupNavigationItems(visibleNavigationItems(capabilitiesOf(roles), {}));
+    const groups = groupNavigationItems(visibleNavigationItems(capabilitiesOf(roles)));
     expect(groups.find((group) => group.section.key === 'downtime')?.items).toHaveLength(5);
     // the PLA section also lists "Period accounting" (UX audit B-5, analysis roles only) and the Accounting
     // statement (Task 13, every analysis role); Loss valuation is

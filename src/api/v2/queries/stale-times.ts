@@ -16,7 +16,6 @@ export const STALE_TIME: Readonly<Record<V2Resource, number>> = {
   products: 5 * MINUTE,
   calendars: 5 * MINUTE,
   crews: 5 * MINUTE,
-  'feature-flags': MINUTE,
   'production-events': 30_000,
   'production-periods': 30_000,
   'period-accounting': 30_000,
