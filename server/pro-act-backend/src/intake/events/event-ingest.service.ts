@@ -23,7 +23,7 @@ import {
   openAxesOf,
   withRuleBasis,
 } from '../../rules/rule-defaults';
-import { sourceCodingOf } from './source-coding';
+import { sourceCodingOf, sourceRecodingOf } from './source-coding';
 import {
   SourceEventContext,
   SourceEventRef,
@@ -47,9 +47,9 @@ function identityColumns(
 
 /**
  * Source event → production event, whatever the connector (PI frame, MQTT message): a known event gets a
- * source revision (codes are taken on create only, plan 1.2; a different resolved reason opens a review
- * item, F2); a new one is created as the connector with the code-rule classification defaults and then
- * the active `coding_default` rules (plan 3.8). Gateway events carry their source identity (connection,
+ * source revision (PI codes are taken on create only, plan 1.2; a gateway revision re-codes coding the source itself
+ * set, N1; a different resolved reason against a person's coding opens a review item, F2); a new one is created as
+ * the connector with the code-rule classification defaults and then the active `coding_default` rules (plan 3.8). Gateway events carry their source identity (connection,
  * `event_revision`, content hash; P3-2), which the gateway handlers' revision guard reads back.
  */
 @Injectable()
@@ -186,7 +186,11 @@ export class EventIngestService {
     return plan?.id;
   }
 
-  /** A source revision of a known event, then the gateway identity of the version (none for PI and legacy). */
+  /**
+   * A source revision of a known event, then the gateway identity of the version (none for PI and legacy). A gateway
+   * delivery hands its coding along (owner decision N1): the revision applies it while the event's coding is the
+   * source's own or nobody has coded it; PI keeps codes taken on create only (F2).
+   */
   private async reviseEvent(
     context: SourceEventContext,
     eventId: string,
@@ -194,13 +198,19 @@ export class EventIngestService {
     version: SourceEventVersion,
   ): Promise<StoredSourceEvent> {
     const { dto, facts } = delivered;
+    const sourceCoding = sourceCodingOf(dto, facts.reason);
+    if (version.identity) {
+      sourceCoding.recoding = sourceRecodingOf(
+        await this.withCodeDefaults(context.tenantId, dto),
+      );
+    }
     const outcome = await this.revisions.applySourceRevision(
       eventId,
       { ...sourceColumnsOf(dto), ...facts },
       {
         actorKind: 'connector',
         sourceRevision: version.sourceRevision ?? version.end?.toISOString(),
-        sourceCoding: sourceCodingOf(dto, facts.reason),
+        sourceCoding,
       },
       () => this.rulesFor(context),
     );

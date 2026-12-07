@@ -176,6 +176,7 @@ import { SourceStatusMappingsService } from '../periods/source-status-mappings.s
 import { RestatementService } from '../reconciliation/restatement.service';
 import { withAdministrationStubs } from './administration/administration-v2.stubs';
 import { ActivitySummaryV2Service } from './activity-summary/activity-summary-v2.service';
+import { CodeAlias } from '../intake/adapters/mqtt/gateway/codes/code-alias.entity';
 
 /** Stands in for the global common module: the clock the event writes read (DT-09). */
 @Global()
@@ -600,6 +601,8 @@ async function generate(): Promise<string> {
     .overrideProvider(getRepositoryToken(EventRelation))
     .useValue({})
     .overrideProvider(getRepositoryToken(IntegrationConnection))
+    .useValue({})
+    .overrideProvider(getRepositoryToken(CodeAlias))
     .useValue({})
     .overrideProvider(getRepositoryToken(IngestionJob))
     .useValue({})

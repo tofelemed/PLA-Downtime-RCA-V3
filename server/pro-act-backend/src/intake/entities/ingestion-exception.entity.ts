@@ -24,6 +24,11 @@ export const INGESTION_ERROR_CODES = [
   'stale_timestamp',
   'topic_not_allowed',
   'unmapped_value',
+  // MQTT gateway code mapping (P3 3.4, 06 §4.2): linked to an applied event whose code or split the plant must fix
+  'unknown_equipment',
+  'unknown_product',
+  'reason_split_invalid',
+  'uom_mismatch',
 ] as const;
 export type IngestionErrorCode = (typeof INGESTION_ERROR_CODES)[number];
 

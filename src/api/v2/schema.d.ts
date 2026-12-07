@@ -1200,6 +1200,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/connections/{id}/code-aliases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The aliases of a connection
+         * @description Any member of the tenant. Ordered by field and source code. A foreign connection is 404.
+         */
+        get: operations["CodeAliasesV2Controller_list_v2"];
+        put?: never;
+        /**
+         * Bind a code the gateway sends to a code of the plant
+         * @description Applied to every later message of the connection, and to a replay of a quarantined one (bind EXT1 → Extruder1, then replay the unknown_unit item). 422 ALIAS_TARGET_UNKNOWN when the target is not a unit, asset, reason or product code of the plant (a shift name is not checked); 409 ALIAS_EXISTS when the connection already aliases that field and source code (ignoring case).
+         */
+        post: operations["CodeAliasesV2Controller_create_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/connections/{id}/code-aliases/{aliasId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove an alias
+         * @description Later messages are looked up as sent. Events already stored keep their codes. Another id is 404.
+         */
+        delete: operations["CodeAliasesV2Controller_remove_v2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/connections/{id}/mqtt-preview": {
         parameters: {
             query?: never;
@@ -8829,6 +8873,37 @@ export interface components {
              */
             dryRun: boolean;
         };
+        CodeAliasV2View: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            field: "unit" | "equipment" | "reason" | "shift" | "product";
+            /** @description The code the gateway sends. */
+            sourceCode: string;
+            /** @description The plant's code it stands for. */
+            targetCode: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            createdBy: string | null;
+        };
+        CodeAliasListV2View: {
+            items: components["schemas"]["CodeAliasV2View"][];
+        };
+        CreateCodeAliasV2Dto: {
+            /** @enum {string} */
+            field: "unit" | "equipment" | "reason" | "shift" | "product";
+            /**
+             * @description The code the gateway sends (matched ignoring case).
+             * @example EXT1
+             */
+            sourceCode: string;
+            /**
+             * @description The plant's code it stands for: a unit, asset (equipment), reason or product code of the plant; a shift name is not checked (Phase 4 checks it against the calendar).
+             * @example Extruder1
+             */
+            targetCode: string;
+        };
         MqttPreviewV2Dto: {
             topic: string;
             /** @description Raw JSON payload text; decoded by the saved profile */
@@ -13529,6 +13604,72 @@ export interface operations {
             };
         };
     };
+    CodeAliasesV2Controller_list_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeAliasListV2View"];
+                };
+            };
+        };
+    };
+    CodeAliasesV2Controller_create_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCodeAliasV2Dto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeAliasV2View"];
+                };
+            };
+        };
+    };
+    CodeAliasesV2Controller_remove_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                aliasId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     MqttPreviewV2Controller_preview_v2: {
         parameters: {
             query?: never;
@@ -13677,7 +13818,7 @@ export interface operations {
                 /** @description Window end, ISO 8601 (exclusive) */
                 to?: string;
                 state?: "open" | "resolved" | "irrecoverable";
-                errorCode?: "unknown_template" | "unknown_code" | "unknown_unit" | "mapping_ambiguous" | "mapping_invalid_target" | "schema_invalid" | "unit_conflict" | "duration_conflict" | "order_conflict" | "no_handler" | "processing_failed" | "unknown_signal" | "topic_shape" | "not_json" | "too_large" | "unsupported_version" | "identity_mismatch" | "future_timestamp" | "stale_timestamp" | "topic_not_allowed" | "unmapped_value";
+                errorCode?: "unknown_template" | "unknown_code" | "unknown_unit" | "mapping_ambiguous" | "mapping_invalid_target" | "schema_invalid" | "unit_conflict" | "duration_conflict" | "order_conflict" | "no_handler" | "processing_failed" | "unknown_signal" | "topic_shape" | "not_json" | "too_large" | "unsupported_version" | "identity_mismatch" | "future_timestamp" | "stale_timestamp" | "topic_not_allowed" | "unmapped_value" | "unknown_equipment" | "unknown_product" | "reason_split_invalid" | "uom_mismatch";
                 connectionId?: string;
                 sourceObjectId?: string;
             };

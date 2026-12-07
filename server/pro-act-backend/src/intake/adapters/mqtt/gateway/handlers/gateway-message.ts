@@ -1,4 +1,3 @@
-import type { DataSource } from 'typeorm';
 import {
   EventFacts,
   FactRecord,
@@ -19,12 +18,16 @@ import {
   GatewayMessageTypeName,
   GatewayPiSource,
 } from '../message-types/message-type';
+import type {
+  GatewayCodeResolver,
+  GatewayCodeScope,
+} from '../codes/gateway-code-resolver.service';
 import { GATEWAY_MESSAGE_TYPES } from '../message-types/registry';
 
-/** What the gateway event handlers need: the event-ingest path and plain lookups of the plant's codes. */
+/** What the gateway event handlers need: the event-ingest path and the connection's code look-ups. */
 export interface GatewayEventDeps {
   events: EventIngestService;
-  dataSource: DataSource;
+  codes: Pick<GatewayCodeResolver, 'scopeOf' | 'unit'>;
 }
 
 /** One event write of a handler: the event fields, the source facts and the end (null = open). */
@@ -33,7 +36,13 @@ export interface GatewayEventWrite {
   facts: EventFacts;
   end: Date | null;
   /** e.g. an unknown reason code: the event is stored uncoded and the code parked (`unknown_code`) */
-  quarantine?: LinkedQuarantine | null;
+  quarantines?: LinkedQuarantine[];
+}
+
+/** The unit a message's event is written on, with the message's code scope (aliases read once). */
+export interface GatewayEventTarget {
+  unitId: string;
+  scope: GatewayCodeScope;
 }
 
 /** A decoded PLA or downtime message on its way to the event it names. */
@@ -44,7 +53,7 @@ export interface GatewayEventDraft {
   /** status `CANCELLED`: the plant withdrew the event */
   cancelled: boolean;
   /** the event write, once the unit is known */
-  build(unitId: string): Promise<GatewayEventWrite>;
+  build(target: GatewayEventTarget): Promise<GatewayEventWrite>;
 }
 
 /** `production_events.source` of every MQTT event (as the legacy MQTT handlers write it). */
@@ -103,21 +112,9 @@ export function piSourceFact(pi: GatewayPiSource | null): FactRecord | null {
   };
 }
 
-/** The asset of `code` under the unit (`assets.code`, case-insensitive, the exact spelling first); null when unknown. */
-export async function assetIdOf(
-  dataSource: DataSource,
-  scope: { tenantId: string; unitId: string },
-  code: string,
-): Promise<string | null> {
-  const rows = await dataSource.query<Array<{ id: string; code: string }>>(
-    `SELECT "id", "code" FROM "assets" WHERE "tenant_id" = $1 AND "unit_id" = $2 AND lower("code") = lower($3) ORDER BY ("code" = $3) DESC LIMIT 2`,
-    [scope.tenantId, scope.unitId, code],
-  );
-  return pickCode(rows, code);
-}
-
 /**
- * The flow both event handlers share (06 §4.3): unit by code (unknown → quarantine `unknown_unit`) → the revision
+ * The flow both event handlers share (06 §4.3): unit by code after the connection's alias (unknown → quarantine
+ * `unknown_unit`; bind a `unit` alias, then replay) → the revision
  * guard against the identity stored on the event → no change for a duplicate or a lower revision, `order_conflict`
  * for the same revision with other content → retract on `CANCELLED` → else create or source-revise the event with
  * the message's identity.
@@ -127,12 +124,9 @@ export async function writeGatewayEvent(
   draft: GatewayEventDraft,
 ): Promise<NormalizationResult> {
   const { envelope } = draft;
-  const unitId = await unitIdOf(
-    deps.dataSource,
-    envelope.tenantId,
-    draft.unitCode,
-  );
-  if (!unitId) return unknownUnit(draft.unitCode);
+  const scope = await deps.codes.scopeOf(envelope);
+  const unit = await deps.codes.unit(scope, draft.unitCode);
+  if (unit.status === 'unknown') return unknownUnit(draft.unitCode);
   const context = sourceContextOf(envelope);
   const identity = identityOf(envelope, draft.revision);
   const stored = await deps.events.findSourceEvent(
@@ -145,7 +139,7 @@ export async function writeGatewayEvent(
   }
   if (decision === 'conflict') return orderConflict(draft.revision);
   if (draft.cancelled) return cancelEvent(deps.events, stored, identity);
-  const write = await draft.build(unitId);
+  const write = await draft.build({ unitId: unit.id, scope });
   const result = await deps.events.storeEvent(context, write.dto, write.facts, {
     end: write.end,
     sourceRevision: String(draft.revision),
@@ -153,7 +147,7 @@ export async function writeGatewayEvent(
   });
   return {
     ...applied(result.outcome, result.eventId),
-    ...(write.quarantine ? { quarantine: write.quarantine } : {}),
+    ...(write.quarantines?.length ? { quarantines: write.quarantines } : {}),
   };
 }
 
@@ -171,29 +165,6 @@ async function cancelEvent(
   );
   await events.markSourceIdentity(stored.id, identity);
   return applied('retracted', stored.id);
-}
-
-/** The unit of `code` (`units.code`, case-insensitive, the exact spelling first); null when unknown. 3.4 adds aliases. */
-export async function unitIdOf(
-  dataSource: DataSource,
-  tenantId: string,
-  code: string,
-): Promise<string | null> {
-  const rows = await dataSource.query<Array<{ id: string; code: string }>>(
-    `SELECT "id", "code" FROM "units" WHERE "tenant_id" = $1 AND lower("code") = lower($2) ORDER BY ("code" = $2) DESC LIMIT 2`,
-    [tenantId, code],
-  );
-  return pickCode(rows, code);
-}
-
-/** One match, or the exact spelling among two that differ only in case; otherwise none. */
-function pickCode(
-  rows: ReadonlyArray<{ id: string; code: string }>,
-  code: string,
-): string | null {
-  const exact = rows.find((row) => row.code === code);
-  if (exact) return exact.id;
-  return rows.length === 1 ? rows[0].id : null;
 }
 
 function sourceContextOf(envelope: CanonicalEnvelope): SourceEventContext {
@@ -232,7 +203,7 @@ export function unknownUnit(code: string): NormalizationResult {
     outcome: 'unmapped',
     errorCode: 'unknown_unit',
     detail: {
-      reason: `No unit with code "${code}" in this plant; bind the code to a unit, then replay`,
+      reason: `No unit with code "${code}" in this plant; bind the code to a unit (a unit alias of the connection), then replay`,
       field: 'unit_code',
       delivered: code,
     },

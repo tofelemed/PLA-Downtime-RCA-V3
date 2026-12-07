@@ -37,6 +37,9 @@ const NOT_MAPPABLE = new Set([
   'productCode',
   'reasonSplit',
   'piSource',
+  // P3 3.4: the gateway stop's stated schedule class and measured capacity loss (N1 re-coding)
+  'statedScheduleClass',
+  'capacityLossFraction',
 ]);
 
 /** Plan 1.3 step 4 (I10): backend validation, the event fact sets and the UI catalog cannot drift. */

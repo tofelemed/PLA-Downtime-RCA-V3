@@ -6,9 +6,9 @@ import {
 } from '../../../../../../test/fixtures/mqtt/gateway';
 import { CanonicalEnvelope } from '../../../../envelope/canonical-envelope';
 import { SourceEventRef } from '../../../../events/source-event';
+import { aliasMapOf } from '../codes/alias-map';
 import { gatewayDecoder } from '../gateway.decoder';
 import {
-  assetIdOf,
   GatewayEventDeps,
   GatewayEventDraft,
   writeGatewayEvent,
@@ -29,11 +29,16 @@ function envelopeOf(change: Record<string, unknown> = {}): CanonicalEnvelope {
 /** The flow both gateway event handlers share (06 §4.3), with the event-ingest path stubbed. */
 describe('writeGatewayEvent', () => {
   let events: Record<string, jest.Mock>;
-  let query: jest.Mock;
+  let codes: Record<string, jest.Mock>;
   let build: jest.Mock;
   let deps: GatewayEventDeps;
   const envelope = envelopeOf();
   const hash = String(envelope.sourceControls?.mqtt?.contentHash);
+  const scope = {
+    tenantId: envelope.tenantId,
+    connectionId: GATEWAY_CONNECTION_ID,
+    aliases: aliasMapOf([]),
+  };
 
   beforeEach(() => {
     events = {
@@ -44,13 +49,20 @@ describe('writeGatewayEvent', () => {
       retractEvent: jest.fn().mockResolvedValue(undefined),
       markSourceIdentity: jest.fn().mockResolvedValue(undefined),
     };
-    query = jest.fn().mockResolvedValue([{ id: 'unit-1', code: 'Extruder1' }]);
+    codes = {
+      scopeOf: jest.fn().mockResolvedValue(scope),
+      unit: jest.fn().mockResolvedValue({
+        status: 'resolved',
+        id: 'unit-1',
+        code: 'Extruder1',
+      }),
+    };
     build = jest.fn().mockResolvedValue({
       dto: { eventId: envelope.sourceObjectId },
       facts: { reason: 'MECH-VIBRATION' },
       end: null,
     });
-    deps = { events: events as never, dataSource: { query } as never };
+    deps = { events: events as never, codes: codes as never };
   });
 
   const draft = (
@@ -82,7 +94,7 @@ describe('writeGatewayEvent', () => {
       }),
       'downtime:MRN-HDPE-EXT1-DT-20261103T1205Z',
     );
-    expect(build).toHaveBeenCalledWith('unit-1');
+    expect(build).toHaveBeenCalledWith({ unitId: 'unit-1', scope });
     expect(events.storeEvent).toHaveBeenCalledWith(
       expect.anything(),
       { eventId: envelope.sourceObjectId },
@@ -164,7 +176,7 @@ describe('writeGatewayEvent', () => {
   });
 
   it('an unknown unit is quarantined before the event is looked up', async () => {
-    query.mockResolvedValue([]);
+    codes.unit.mockResolvedValue({ status: 'unknown', delivered: 'EXT9' });
     await expect(
       writeGatewayEvent(deps, draft({ unitCode: 'EXT9' })),
     ).resolves.toMatchObject({
@@ -175,38 +187,11 @@ describe('writeGatewayEvent', () => {
     expect(events.findSourceEvent).not.toHaveBeenCalled();
   });
 
-  it('matches the unit code ignoring case, the exact spelling first', async () => {
-    query.mockResolvedValue([
-      { id: 'unit-lower', code: 'extruder1' },
-      { id: 'unit-1', code: 'Extruder1' },
-    ]);
-    await writeGatewayEvent(deps, draft());
-    expect(build).toHaveBeenCalledWith('unit-1');
-    query.mockResolvedValue([{ id: 'unit-2', code: 'POLY1' }]);
-    await writeGatewayEvent(deps, draft({ unitCode: 'poly1' }));
-    expect(build).toHaveBeenLastCalledWith('unit-2');
-  });
-
-  it('asks for the exact spelling first, so it is among the two rows however many case variants exist', async () => {
-    await writeGatewayEvent(deps, draft());
-    expect(query).toHaveBeenCalledWith(
-      expect.stringMatching(
-        /lower\("code"\) = lower\(\$2\) ORDER BY \("code" = \$2\) DESC LIMIT 2$/,
-      ),
-      [envelope.tenantId, 'Extruder1'],
-    );
-    query.mockClear();
-    await assetIdOf(
-      { query } as never,
-      { tenantId: 't1', unitId: 'unit-1' },
-      'EXT1-GP',
-    );
-    expect(query).toHaveBeenCalledWith(
-      expect.stringMatching(
-        /lower\("code"\) = lower\(\$3\) ORDER BY \("code" = \$3\) DESC LIMIT 2$/,
-      ),
-      ['t1', 'unit-1', 'EXT1-GP'],
-    );
+  it('looks the unit up after the connection aliases, read once for the message', async () => {
+    await writeGatewayEvent(deps, draft({ unitCode: 'EXT1' }));
+    expect(codes.scopeOf).toHaveBeenCalledTimes(1);
+    expect(codes.scopeOf).toHaveBeenCalledWith(envelope);
+    expect(codes.unit).toHaveBeenCalledWith(scope, 'EXT1');
   });
 
   it('a gateway envelope without its content hash is a defect: it throws before the event is looked up', async () => {
@@ -220,17 +205,26 @@ describe('writeGatewayEvent', () => {
     expect(events.storeEvent).not.toHaveBeenCalled();
   });
 
-  it('keeps the linked quarantine of the write next to the applied event', async () => {
-    const quarantine = {
-      errorCode: 'unknown_code' as const,
-      detail: { delivered: 'X' },
-    };
-    build.mockResolvedValue({ dto: {}, facts: {}, end: null, quarantine });
+  it('keeps the linked quarantines of the write next to the applied event', async () => {
+    const quarantines = [
+      { errorCode: 'unknown_equipment' as const, detail: { delivered: 'Y' } },
+      { errorCode: 'unknown_code' as const, detail: { delivered: 'X' } },
+    ];
+    build.mockResolvedValue({ dto: {}, facts: {}, end: null, quarantines });
     await expect(writeGatewayEvent(deps, draft())).resolves.toEqual({
       status: 'applied',
       outcome: 'created',
       canonicalEventId: 'e-new',
-      quarantine,
+      quarantines,
+    });
+  });
+
+  it('an empty list of linked quarantines adds nothing to the result', async () => {
+    build.mockResolvedValue({ dto: {}, facts: {}, end: null, quarantines: [] });
+    await expect(writeGatewayEvent(deps, draft())).resolves.toEqual({
+      status: 'applied',
+      outcome: 'created',
+      canonicalEventId: 'e-new',
     });
   });
 });

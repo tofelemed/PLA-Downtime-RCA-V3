@@ -89,7 +89,7 @@ export class PiIntervalHandler implements NormalizationHandler, OnModuleInit {
       outcome: result.outcome,
       canonicalEventId: result.eventId ?? null,
       detail: { diagnostics: result.diagnostics },
-      ...(quarantine ? { quarantine } : {}),
+      ...(quarantine ? { quarantines: [quarantine] } : {}),
     };
   }
 

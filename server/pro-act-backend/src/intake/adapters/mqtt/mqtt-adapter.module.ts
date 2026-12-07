@@ -7,6 +7,7 @@ import { ProductionEventModule } from '../../../production-event/production-even
 import { SignalsModule } from '../../../signals/signals.module';
 import { IntakeEventsModule } from '../../events/intake-events.module';
 import { IntakeModule } from '../../intake.module';
+import { GatewayCodesModule } from './gateway/codes/gateway-codes.module';
 import { GatewayPointIssue } from './gateway/entities/gateway-point-issue.entity';
 import { GatewayStatus } from './gateway/entities/gateway-status.entity';
 import { DowntimeStopHandler } from './gateway/handlers/downtime-stop.handler';
@@ -28,7 +29,8 @@ import { MqttAdapter } from './mqtt.adapter';
  * health; machine state → state signal samples). Measurements are handled by `MeasurementHandler`
  * (signals module), retractions by `RetractionHandler` (intake). Gateway messages (contract 1.0, P3) have
  * their own normalisers per message type (`gateway/handlers/`): measurement batches go to the signals module's
- * sample store; gateway status and unbound points live in the adapter's own tables (`gateway/entities/`).
+ * sample store; gateway status and unbound points live in the adapter's own tables (`gateway/entities/`); codes go
+ * through the connection's alias table (`gateway/codes/`).
  */
 @Module({
   imports: [
@@ -40,6 +42,7 @@ import { MqttAdapter } from './mqtt.adapter';
     AttributeMappingModule,
     ProductionEventModule,
     SignalsModule,
+    GatewayCodesModule,
   ],
   providers: [
     MqttAdapter,

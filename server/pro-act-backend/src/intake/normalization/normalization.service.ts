@@ -37,9 +37,9 @@ const SNAPSHOT_KINDS: ReadonlySet<EnvelopeKind> = new Set([
  * Consumer of `RawAccepted` (plan 1.5 step 6): loads the retained raw row, routes it by kind/source to
  * a registered handler, then records the result on the source object — applied (canonical event linked,
  * open exceptions resolved) or quarantined (`ingestion_exceptions` with the handler's error code), or
- * applied with one linked quarantine row kept open (an event created uncoded, plan 1.8). The inbox key
- * makes each request take effect once, whether it arrives inline (PI pull, replay) or through the
- * outbox relay. A quarantined record still counts as accepted for cursor purposes.
+ * applied with linked quarantine rows kept open (an event created uncoded, plan 1.8; a gateway stop's unknown
+ * equipment and reason, P3 3.4). The inbox key makes each request take effect once, whether it arrives inline
+ * (PI pull, replay) or through the outbox relay. A quarantined record still counts as accepted for cursor purposes.
  *
  * Revisions of an interval event (and its retraction) are normalised in order (design §4.2 stage 13):
  * intake only requests normalisation for provably newer versions, and the outbox relay publishes the
@@ -167,7 +167,7 @@ export class NormalizationService implements OnModuleInit {
   ): Promise<void> {
     const key = keyOf(ticket);
     const rawId = input.raw.originalRawId ?? input.raw.id;
-    const quarantine = quarantineOf(result);
+    const quarantines = quarantinesOf(result);
     await this.dataSource.transaction(async (manager) => {
       if (result.status === 'applied') {
         await markNormalized(manager, key, {
@@ -182,34 +182,31 @@ export class NormalizationService implements OnModuleInit {
             replayRunId: ticket.replayRunId,
             outcome: result.outcome,
           },
-          quarantine?.errorCode ?? null,
+          quarantines.map((entry) => entry.errorCode),
         );
       }
-      if (!quarantine) return;
-      await recordException(manager, {
-        ...key,
-        rawId: input.raw.id,
-        rawReceivedAt: input.raw.receivedAt,
-        errorCode: quarantine.errorCode,
-        detail: { ...quarantine.detail, replayRunId: ticket.replayRunId },
-      });
+      for (const quarantine of quarantines) {
+        await recordException(manager, {
+          ...key,
+          rawId: input.raw.id,
+          rawReceivedAt: input.raw.receivedAt,
+          errorCode: quarantine.errorCode,
+          detail: { ...quarantine.detail, replayRunId: ticket.replayRunId },
+        });
+      }
     });
   }
 }
 
-/** The row to park: the handler's quarantine, or the one linked to an applied record (with its event). */
-function quarantineOf(result: NormalizationResult): LinkedQuarantine | null {
+/** The rows to park: the handler's quarantine, or those linked to an applied record (each with its event). */
+export function quarantinesOf(result: NormalizationResult): LinkedQuarantine[] {
   if (result.status === 'quarantined') {
-    return { errorCode: result.errorCode, detail: result.detail };
+    return [{ errorCode: result.errorCode, detail: result.detail }];
   }
-  if (!result.quarantine) return null;
-  return {
-    errorCode: result.quarantine.errorCode,
-    detail: {
-      ...result.quarantine.detail,
-      canonicalEventId: result.canonicalEventId,
-    },
-  };
+  return (result.quarantines ?? []).map((entry) => ({
+    errorCode: entry.errorCode,
+    detail: { ...entry.detail, canonicalEventId: result.canonicalEventId },
+  }));
 }
 
 function keyOf(ticket: NormalizationTicket): ObjectKey {

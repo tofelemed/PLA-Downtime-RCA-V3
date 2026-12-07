@@ -31,7 +31,12 @@ import {
 import { EventReviewItem } from './event-review-item.entity';
 import { ActorKind, EventRevision } from './event-revision.entity';
 import { RevisionActor } from './revision-actor';
-import { reviewSourceCoding, SourceCoding } from './source-coding-review';
+import {
+  reviewSourceCoding,
+  reviewSourceFraction,
+  SourceCoding,
+} from './source-coding-review';
+import { applySourceRecodingIn } from './source-recoding';
 import {
   confirmedOverrides,
   resolveConfirmed,
@@ -52,7 +57,7 @@ export interface SourceProvenance {
   /** the source's own version marker, e.g. the PI frame end time */
   sourceRevision?: string;
   reason?: string;
-  /** the reason the delivery coded the event as; never written to the event (codes are the user's, F2) */
+  /** the reason the delivery coded the event as; written only as N1 allows (coding the source itself set) */
   sourceCoding?: SourceCoding;
 }
 
@@ -76,8 +81,9 @@ const DATE_FIELDS: ReadonlySet<string> = new Set(['startTime', 'endTime']);
  * ING01/ING06: identical content is a duplicate delivery (counted, no revision). Otherwise the changed
  * source fields without a user override are written, overridden ones open a review item (unless the
  * source now confirms the user's value: the override is dropped and its open items resolved, plan 1.4),
- * and a source revision is recorded. Coding, RCA and workflow state are never reset (B5/I1); a different
- * reason the source coded opens a review item instead (F2).
+ * and a source revision is recorded. Coding, RCA and workflow state are never reset (B5/I1). A gateway delivery
+ * re-codes coding the source itself set (or an event nobody coded) inside the same revision (owner decision N1);
+ * a different reason or capacity loss against a person's coding opens a review item instead (F2).
  */
 export async function applySourceIn(
   manager: EntityManager,
@@ -103,12 +109,16 @@ export async function applySourceIn(
   const ruleSet = retypes(existing, facts, plan.accepted)
     ? await (rules ?? (() => activeCodingRulesIn(manager, existing.tenantId)))()
     : [];
-  const updated = await writeEvent(manager, eventId, {
+  const written = await writeEvent(manager, eventId, {
     ...sourceColumns(existing, facts, plan.accepted, ruleSet),
     ...(plan.confirmed.length > 0
       ? { userOverrides: withoutOverrides(overrides, plan.confirmed) }
       : {}),
     currentSourceRevision: revision,
+  });
+  const updated = await applySourceRecodingIn(manager, written, {
+    recoding: provenance.sourceCoding?.recoding,
+    sourceRevision: revision,
   });
   const stored = await appendRevision(manager, updated, {
     revision,
@@ -121,6 +131,12 @@ export async function applySourceIn(
   await openConflicts(manager, updated, stored, plan.conflicts);
   await resolveConfirmed(manager, eventId, plan.confirmed);
   await reviewSourceCoding(manager, updated, stored, provenance.sourceCoding);
+  await reviewSourceFraction(
+    manager,
+    updated,
+    stored,
+    provenance.sourceCoding?.recoding?.impactFraction,
+  );
   if (existing.physicalState === 'superseded') {
     await openLateCorrection(manager, updated, stored);
   }

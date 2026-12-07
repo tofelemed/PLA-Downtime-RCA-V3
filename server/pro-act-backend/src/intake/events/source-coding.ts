@@ -1,5 +1,8 @@
+import { EventClassification } from '../../domain/events/event-classification';
+import { ReasonWeight } from '../../domain/events/reason-weights';
 import { FactValue } from '../../production-event/revisions/event-facts';
 import { SourceCoding } from '../../production-event/revisions/source-coding-review';
+import { SourceRecoding } from '../../production-event/revisions/source-recoding';
 
 /** Text of a delivered code value: a string, or the Name of a digital state. */
 export function codeTokenOf(value: FactValue | undefined): string | null {
@@ -25,4 +28,30 @@ export function sourceCodingOf(
       typeof dto.reasonCodeId === 'string' ? dto.reasonCodeId : null,
     reasonToken: codeTokenOf(reason),
   };
+}
+
+/**
+ * The coding a gateway delivery states (owner decision N1), from its event fields after the reason's code defaults:
+ * the resolved reason and complete split, the schedule class and the capacity loss when the delivery states them.
+ */
+export function sourceRecodingOf(
+  dto: Readonly<Record<string, unknown>>,
+): SourceRecoding {
+  const classification = dto.classification as
+    | Partial<EventClassification>
+    | undefined;
+  const recoding: SourceRecoding = {
+    reasonCodeId:
+      typeof dto.reasonCodeId === 'string' ? dto.reasonCodeId : null,
+    reasonWeights: Array.isArray(dto.reasonWeights)
+      ? (dto.reasonWeights as ReasonWeight[])
+      : null,
+  };
+  if (classification?.scheduleClass !== undefined) {
+    recoding.scheduleClass = classification.scheduleClass;
+  }
+  if (typeof dto.impactFraction === 'number') {
+    recoding.impactFraction = dto.impactFraction;
+  }
+  return recoding;
 }

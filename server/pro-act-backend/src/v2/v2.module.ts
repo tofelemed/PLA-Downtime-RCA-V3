@@ -67,6 +67,8 @@ import { IngestionJob } from '../intake/entities/ingestion-job.entity';
 import { IntegrationConnection } from '../intake/entities/integration-connection.entity';
 import { ReplayRun } from '../intake/entities/replay-run.entity';
 import { ConnectionsV2Controller } from './intake/connections-v2.controller';
+import { CodeAliasesV2Controller } from './intake/code-aliases-v2.controller';
+import { CodeAliasesModule } from '../intake/adapters/mqtt/gateway/codes/code-aliases.module';
 import { IngestionExceptionsV2Controller } from './intake/ingestion-exceptions-v2.controller';
 import { IngestionJobsV2Controller } from './intake/ingestion-jobs-v2.controller';
 import { IntakeQueriesV2Service } from './intake/intake-queries-v2.service';
@@ -251,6 +253,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     AttributeMappingModule,
     EventOperationsModule,
     IntakeModule,
+    CodeAliasesModule,
     SignalsModule,
     CalendarModule,
     ProfilesModule,
@@ -294,6 +297,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     CodeMappingRulesV2Controller,
     JobsV2Controller,
     ConnectionsV2Controller,
+    CodeAliasesV2Controller,
     MqttPreviewV2Controller,
     IntakeCapabilitiesV2Controller,
     IngestionJobsV2Controller,

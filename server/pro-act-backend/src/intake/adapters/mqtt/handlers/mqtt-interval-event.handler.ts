@@ -101,7 +101,7 @@ export class MqttIntervalEventHandler
       outcome: result.outcome,
       canonicalEventId: result.eventId ?? null,
       detail: { diagnostics: result.diagnostics },
-      ...(quarantine ? { quarantine } : {}),
+      ...(quarantine ? { quarantines: [quarantine] } : {}),
     };
   }
 

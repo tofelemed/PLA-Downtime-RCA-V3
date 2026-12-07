@@ -9,6 +9,7 @@ export interface GatewayEventRow {
   unit_id: string;
   asset_id: string | null;
   reason_code_id: string | null;
+  reason_weights: Array<{ reasonCodeId: string; weight: string }> | null;
   source: string | null;
   physical_type: string;
   physical_state: string;
@@ -77,7 +78,24 @@ export interface GatewayStatusRow {
   offline_since: Date | null;
 }
 
-const EVENT_COLUMNS = `e."id", e."tenant_id", e."event_id", e."unit_id", e."asset_id", e."reason_code_id", e."source",
+/** One `event_coding` revision of an event (author null = the connector or the system). */
+export interface GatewayCodingRow {
+  revision: number;
+  reason_code_id: string | null;
+  reason_weights: Array<{ reasonCodeId: string; weight: string }> | null;
+  author_id: string | null;
+  reason: string | null;
+}
+
+/** One `event_review_items` row of an event. */
+export interface GatewayReviewItemRow {
+  kind: string;
+  field: string | null;
+  state: string;
+}
+
+const EVENT_COLUMNS = `e."id", e."tenant_id", e."event_id", e."unit_id", e."asset_id", e."reason_code_id",
+  e."reason_weights", e."source",
   e."physical_type"::text AS "physical_type", e."physical_state"::text AS "physical_state",
   e."coding_state"::text AS "coding_state", e."schedule_class"::text AS "schedule_class",
   e."oee_component"::text AS "oee_component", e."impact_mode"::text AS "impact_mode",
@@ -182,6 +200,24 @@ export class GatewayWorldReads extends AccountingWorld {
       throw new Error(`${rows.length} gateway_status rows for ${gatewayId}`);
     }
     return rows[0];
+  }
+
+  /** The coding history of an event row, oldest first (P3 3.4, N1). */
+  codings(eventRowId: string): Promise<GatewayCodingRow[]> {
+    return this.rows<GatewayCodingRow>(
+      `SELECT "revision", "reason_code_id", "reason_weights", "author_id", "reason"
+         FROM "event_coding" WHERE "event_id" = $1 ORDER BY "revision"`,
+      [eventRowId],
+    );
+  }
+
+  /** The review items of an event row, oldest first. */
+  reviewItems(eventRowId: string): Promise<GatewayReviewItemRow[]> {
+    return this.rows<GatewayReviewItemRow>(
+      `SELECT "kind"::text AS "kind", "field", "state"::text AS "state"
+         FROM "event_review_items" WHERE "event_id" = $1 ORDER BY "created_at", "id"`,
+      [eventRowId],
+    );
   }
 
   async partitionExists(name: string): Promise<boolean> {

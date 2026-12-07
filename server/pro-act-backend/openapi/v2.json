@@ -4523,6 +4523,126 @@
         ]
       }
     },
+    "/api/v2/connections/{id}/code-aliases": {
+      "get": {
+        "description": "Any member of the tenant. Ordered by field and source code. A foreign connection is 404.",
+        "operationId": "CodeAliasesV2Controller_list_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeAliasListV2View"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The aliases of a connection",
+        "tags": [
+          "v2 · Connections"
+        ]
+      },
+      "post": {
+        "description": "Applied to every later message of the connection, and to a replay of a quarantined one (bind EXT1 → Extruder1, then replay the unknown_unit item). 422 ALIAS_TARGET_UNKNOWN when the target is not a unit, asset, reason or product code of the plant (a shift name is not checked); 409 ALIAS_EXISTS when the connection already aliases that field and source code (ignoring case).",
+        "operationId": "CodeAliasesV2Controller_create_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCodeAliasV2Dto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeAliasV2View"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Bind a code the gateway sends to a code of the plant",
+        "tags": [
+          "v2 · Connections"
+        ]
+      }
+    },
+    "/api/v2/connections/{id}/code-aliases/{aliasId}": {
+      "delete": {
+        "description": "Later messages are looked up as sent. Events already stored keep their codes. Another id is 404.",
+        "operationId": "CodeAliasesV2Controller_remove_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "aliasId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove an alias",
+        "tags": [
+          "v2 · Connections"
+        ]
+      }
+    },
     "/api/v2/connections/{id}/mqtt-preview": {
       "post": {
         "description": "Uses the saved payload profile, timestamp/quality/identity validation and tenant/unit-scoped signal lookup. Does not prove actual ingestion, event mapping, output authority or period accounting readiness.",
@@ -4903,7 +5023,11 @@
                 "future_timestamp",
                 "stale_timestamp",
                 "topic_not_allowed",
-                "unmapped_value"
+                "unmapped_value",
+                "unknown_equipment",
+                "unknown_product",
+                "reason_split_invalid",
+                "uom_mismatch"
               ],
               "type": "string"
             }
@@ -28626,6 +28750,96 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "CodeAliasV2View": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "unit",
+              "equipment",
+              "reason",
+              "shift",
+              "product"
+            ]
+          },
+          "sourceCode": {
+            "type": "string",
+            "description": "The code the gateway sends."
+          },
+          "targetCode": {
+            "type": "string",
+            "description": "The plant's code it stands for."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "field",
+          "sourceCode",
+          "targetCode",
+          "createdAt",
+          "createdBy"
+        ]
+      },
+      "CodeAliasListV2View": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeAliasV2View"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CreateCodeAliasV2Dto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "unit",
+              "equipment",
+              "reason",
+              "shift",
+              "product"
+            ]
+          },
+          "sourceCode": {
+            "type": "string",
+            "description": "The code the gateway sends (matched ignoring case).",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "example": "EXT1"
+          },
+          "targetCode": {
+            "type": "string",
+            "description": "The plant's code it stands for: a unit, asset (equipment), reason or product code of the plant; a shift name is not checked (Phase 4 checks it against the calendar).",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "example": "Extruder1"
+          }
+        },
+        "required": [
+          "field",
+          "sourceCode",
+          "targetCode"
         ]
       },
       "MqttPreviewV2Dto": {

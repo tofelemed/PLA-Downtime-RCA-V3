@@ -194,6 +194,78 @@ describe('EventIngestService source identity', () => {
     });
   });
 
+  it('hands a gateway revision its coding (N1): reason, split, schedule class after the code default, capacity loss', async () => {
+    findOne.mockResolvedValue({ id: 'e1', sourceEventRevision: 1 });
+    const weights = [
+      { reasonCodeId: 'reason-1', weight: '0.91406250' },
+      { reasonCodeId: 'reason-2', weight: '0.08593750' },
+    ];
+    await service.storeEvent(
+      mqtt,
+      {
+        ...dto,
+        reasonCodeId: 'reason-1',
+        reasonWeights: weights,
+        impactFraction: 0.25,
+        classification: { physicalType: 'downtime', scheduleClass: 'planned' },
+      },
+      { reason: 'MECH-VIBRATION' },
+      { end: null, sourceRevision: '2', identity: IDENTITY },
+    );
+    expect(applySourceRevision).toHaveBeenCalledWith(
+      'e1',
+      expect.anything(),
+      expect.objectContaining({
+        sourceCoding: {
+          reasonCodeId: 'reason-1',
+          reasonToken: 'MECH-VIBRATION',
+          recoding: {
+            reasonCodeId: 'reason-1',
+            reasonWeights: weights,
+            scheduleClass: 'planned',
+            impactFraction: 0.25,
+          },
+        },
+      }),
+      expect.any(Function),
+    );
+  });
+
+  it('a gateway revision without a stated schedule class or capacity loss leaves them out of the coding', async () => {
+    findOne.mockResolvedValue({ id: 'e1', sourceEventRevision: 1 });
+    await service.storeEvent(
+      mqtt,
+      { ...dto, classification: { physicalType: 'production_loss' } },
+      {},
+      { end: null, sourceRevision: '2', identity: IDENTITY },
+    );
+    const [, , provenance] = applySourceRevision.mock.calls[0] as [
+      unknown,
+      unknown,
+      { sourceCoding: { recoding: Record<string, unknown> } },
+    ];
+    expect(provenance.sourceCoding.recoding).toEqual({
+      reasonCodeId: null,
+      reasonWeights: null,
+    });
+  });
+
+  it('a PI revision carries no coding of its own (F2: codes are taken on create only)', async () => {
+    findOne.mockResolvedValue({ id: 'e1' });
+    await service.storeEvent(
+      { ...mqtt, sourceSystem: 'PI' },
+      { ...dto, reasonCodeId: 'reason-1' },
+      {},
+      { end: null, sourceRevision: null, identity: null },
+    );
+    const [, , provenance] = applySourceRevision.mock.calls[0] as [
+      unknown,
+      unknown,
+      { sourceCoding: Record<string, unknown> },
+    ];
+    expect(provenance.sourceCoding).not.toHaveProperty('recoding');
+  });
+
   it('retracts as the connector with the source revision', async () => {
     await service.retractEvent('e1', 'cancelled by the plant', '4');
     expect(retract).toHaveBeenCalledWith(

@@ -1,33 +1,42 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { EventFacts } from '../../../../../production-event/revisions/event-facts';
 import { CanonicalEnvelope } from '../../../../envelope/canonical-envelope';
 import { EventIngestService } from '../../../../events/event-ingest.service';
-import { MasterDataCodeResolverService } from '../../../../events/master-data-code-resolver.service';
-import { unresolvedReason } from '../../../../events/unresolved-reason';
 import {
+  LinkedQuarantine,
   NormalizationHandler,
   NormalizationHandlerRegistry,
   NormalizationInput,
   NormalizationResult,
 } from '../../../../normalization/normalization-handler';
+import { GatewayCodeResolver } from '../codes/gateway-code-resolver.service';
 import { DowntimeStopMessage } from '../message-types/downtime-stop';
 import {
-  assetIdOf,
   gatewayEventColumns,
+  GatewayEventTarget,
   GatewayEventWrite,
   gatewayMessageOf,
   isGatewayEnvelope,
   piSourceFact,
   writeGatewayEvent,
 } from './gateway-message';
+import { unknownEquipment, unknownStopReason } from './linked-quarantines';
+
+/** The stop's equipment and reason as looked up, with the rows to keep open for the unknown ones. */
+interface StopCodes {
+  assetId?: string;
+  reasonCodeId?: string;
+  quarantines: LinkedQuarantine[];
+}
 
 /**
  * Normaliser of `downtime_stop` (06 §3.2): one stop per unit (`downtime:<event_id>` of its connection), open while
- * `end_time` is null, closed and corrected by higher revisions, retracted by `CANCELLED`. Placed on the unit's
- * equipment by `equipment_code` when it is known; the reason is resolved at the stop start (a resolved reason's
- * classification defaults win over `schedule_class`); an unknown reason leaves the stop uncoded with an open
- * `unknown_code` item. The classification is taken on create; later revisions write the source fields only.
+ * `end_time` is null, closed and corrected by higher revisions, retracted by `CANCELLED`. Codes go through the
+ * connection's aliases (06 §4.2): an unknown equipment keeps the stop on its unit (`unknown_equipment`), an unknown
+ * reason leaves it uncoded (`unknown_code`); the reason is resolved at the stop start and its classification
+ * defaults win over `schedule_class`. The classification is taken on create; a later revision re-codes only coding
+ * the source itself set, or a stop nobody has coded (owner decision N1); the stated schedule class and the measured
+ * capacity loss are source facts, so a revision correcting only them is still a source revision.
  */
 @Injectable()
 export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
@@ -36,8 +45,7 @@ export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
   constructor(
     private readonly registry: NormalizationHandlerRegistry,
     private readonly events: EventIngestService,
-    private readonly codes: MasterDataCodeResolverService,
-    @InjectDataSource() private readonly dataSource: DataSource,
+    private readonly codes: GatewayCodeResolver,
   ) {}
 
   onModuleInit(): void {
@@ -55,13 +63,13 @@ export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
       'downtime_stop',
     );
     return writeGatewayEvent(
-      { events: this.events, dataSource: this.dataSource },
+      { events: this.events, codes: this.codes },
       {
         envelope,
         unitCode: message.unitCode,
         revision: message.eventRevision,
         cancelled: message.status === 'CANCELLED',
-        build: (unitId) => this.stopOf(envelope, message, unitId),
+        build: (target) => this.stopOf(envelope, message, target),
       },
     );
   }
@@ -69,38 +77,64 @@ export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
   private async stopOf(
     envelope: CanonicalEnvelope,
     message: DowntimeStopMessage,
-    unitId: string,
+    target: GatewayEventTarget,
   ): Promise<GatewayEventWrite> {
-    const { tenantId } = envelope;
     const start = new Date(message.startTime);
     const end = message.endTime === null ? null : new Date(message.endTime);
-    const assetId = message.equipmentCode
-      ? await assetIdOf(
-          this.dataSource,
-          { tenantId, unitId },
-          message.equipmentCode,
-        )
-      : null;
-    const facts = {
-      reason: message.reasonCode,
-      productionDate: message.productionDate,
-      piSource: piSourceFact(message.piSource),
-    };
-    const codes = await this.codes.resolveFacts(tenantId, facts, start);
+    const codes = await this.codesOf(message, target, start);
     return {
       dto: {
-        ...gatewayEventColumns(envelope, unitId),
+        ...gatewayEventColumns(envelope, target.unitId),
         ...stopColumns(message),
-        ...codes.ids,
-        assetId: assetId ?? undefined,
+        reasonCodeId: codes.reasonCodeId,
+        assetId: codes.assetId,
         startTime: start.toISOString(),
         endTime: end?.toISOString(),
       },
-      facts,
+      facts: stopFacts(message),
       end,
-      quarantine: unresolvedReason(codes.diagnostics, message.reasonCode),
+      quarantines: codes.quarantines,
     };
   }
+
+  /** Equipment under the unit and the reason in force at the stop start, both after the connection's aliases. */
+  private async codesOf(
+    message: DowntimeStopMessage,
+    target: GatewayEventTarget,
+    start: Date,
+  ): Promise<StopCodes> {
+    const codes: StopCodes = { quarantines: [] };
+    if (message.equipmentCode) {
+      const asset = await this.codes.equipment(
+        target.scope,
+        target.unitId,
+        message.equipmentCode,
+      );
+      if (asset.status === 'resolved') codes.assetId = asset.id;
+      else codes.quarantines.push(unknownEquipment(asset.delivered));
+    }
+    if (message.reasonCode) {
+      const reason = await this.codes.reason(
+        target.scope,
+        message.reasonCode,
+        start,
+      );
+      if (reason.status === 'resolved') codes.reasonCodeId = reason.id;
+      else codes.quarantines.push(unknownStopReason(reason.delivered));
+    }
+    return codes;
+  }
+}
+
+/** The stop's source facts (06 §5): the reason as delivered, its stated axes and capacity loss, date, provenance. */
+function stopFacts(message: DowntimeStopMessage): EventFacts {
+  return {
+    reason: message.reasonCode,
+    statedScheduleClass: message.scheduleClass,
+    capacityLossFraction: message.capacityLossFraction,
+    productionDate: message.productionDate,
+    piSource: piSourceFact(message.piSource),
+  };
 }
 
 /** The stop's own fields (06 §5): its kind and axes (taken on create), its capacity loss and its text. */
