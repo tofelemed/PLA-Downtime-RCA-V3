@@ -11,7 +11,7 @@ export interface CostPerHourValues {
 export type CostPerHourErrors = Partial<Record<keyof CostPerHourValues, string>>;
 
 /** What the client checks before sending; the server checks the rest (ownership, overlap, currency). */
-export function costPerHourErrors(values: CostPerHourValues): CostPerHourErrors {
+export function hourlyRateErrors(values: CostPerHourValues): CostPerHourErrors {
   const errors: CostPerHourErrors = {};
   if (!values.value) errors.value = 'Enter the cost per hour';
   else if (!(Number(values.value) > 0)) errors.value = 'Enter a cost above 0';
@@ -20,7 +20,7 @@ export function costPerHourErrors(values: CostPerHourValues): CostPerHourErrors 
 }
 
 /** A draft valuation rate owned by the cost code (decision 23): basis cost_per_hour, per hour, open-ended. */
-export function costPerHourBody(impactCodeId: string, values: CostPerHourValues): ValuationRateCreateBody {
+export function hourlyRateBody(impactCodeId: string, values: CostPerHourValues): ValuationRateCreateBody {
   return {
     impactCodeId,
     basis: 'cost_per_hour',

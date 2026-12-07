@@ -7,7 +7,7 @@ import { FormField } from '@/features/ux-kit/form-field';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { useCodesSaveFeedback } from '../hooks/use-codes-save-feedback';
 import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
-import { costPerHourBody, costPerHourErrors, type CostPerHourErrors, type CostPerHourValues } from './cost-per-hour-model';
+import { hourlyRateBody, hourlyRateErrors, type CostPerHourErrors, type CostPerHourValues } from './cost-per-hour-model';
 
 /**
  * A new cost per hour of a cost code (6.5 c1, decision 23): a draft valuation rate the cost code owns, in USD per
@@ -20,10 +20,10 @@ export function CostPerHourForm({ impactCodeId, onDone }: { impactCodeId: string
   const create = useCreateValuationRate();
   const feedback = useCodesSaveFeedback();
   const save = async () => {
-    const found = costPerHourErrors(values);
+    const found = hourlyRateErrors(values);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    const saved = await feedback.run(() => create.submit(costPerHourBody(impactCodeId, values)), 'Cost per hour sent for approval').catch(() => null);
+    const saved = await feedback.run(() => create.submit(hourlyRateBody(impactCodeId, values)), 'Cost per hour sent for approval').catch(() => null);
     if (saved) onDone();
   };
   return (

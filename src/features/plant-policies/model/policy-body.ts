@@ -60,7 +60,9 @@ export function materialityAt(body: Body): Materiality {
   return { enabled: booleanAt(raw, 'enabled', false), thresholds, reviewerRoles: roles };
 }
 
+/** `value` rounded to `places` decimals, as a number (float noise removed; display text is the caller's formatter's). */
+export const roundTo = (value: number, places: number): number => Math.round(value * 10 ** places) / 10 ** places;
 /** A 0–1 share as a percent figure without float noise (0.07 → 7). */
-export const percentOf = (share: number): number => Number((share * 100).toFixed(6));
+export const percentOf = (share: number): number => roundTo(share * 100, 6);
 /** A percent figure as the 0–1 share the server stores (98 → 0.98). */
-export const shareOf = (percent: number): number => Number((percent / 100).toFixed(8));
+export const shareOf = (percent: number): number => roundTo(percent / 100, 8);
