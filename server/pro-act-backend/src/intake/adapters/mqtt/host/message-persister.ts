@@ -3,7 +3,9 @@ import { IPublishPacket } from 'mqtt';
 import { withTimeout } from '../../../../common/helpers/time-bounds';
 import { ShutdownCoordinator } from '../../../../common/scheduling/shutdown-coordinator.service';
 import { IntakeService } from '../../../intake.service';
-import { DecodeConnection, DecodeInput } from '../decode-result';
+import { AcceptResult } from '../../../intake.types';
+import { DecodeConnection, DecodeInput, DecodeResult } from '../decode-result';
+import { GatewayArrivals } from '../gateway/monitoring/gateway-arrivals';
 import { decodeMqttMessage } from '../profiles';
 import { rejectedDeliveryOf } from './decode-quarantine';
 import { HealthTracker } from './subscription-health';
@@ -13,6 +15,8 @@ export interface PersisterDeps {
   shutdown: ShutdownCoordinator;
   health: HealthTracker;
   logger: Logger;
+  /** the gateway arrivals and intake metrics after every persist (P3 3.7) */
+  arrivals: GatewayArrivals;
 }
 
 /**
@@ -88,6 +92,27 @@ export class MessagePersister {
       decoded.ok ? result.status : 'quarantined',
       decoded.ok ? new Date(decoded.envelope.observedAt) : null,
     );
+    await this.recordArrival(input, decoded, result);
+  }
+
+  /** Arrivals and metrics (P3 3.7): the delivery is already durable, so a failure is logged and still acknowledged. */
+  private async recordArrival(
+    input: DecodeInput,
+    decoded: DecodeResult,
+    result: AcceptResult,
+  ): Promise<void> {
+    try {
+      await withTimeout(
+        this.deps.arrivals.afterPersist(input, decoded, result),
+        this.timeoutMs,
+        `arrival ${input.topic}`,
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.deps.logger.warn(
+        `MQTT connection ${this.connection.connectionId}: arrival of ${input.topic} not recorded: ${message}`,
+      );
+    }
   }
 
   private inputOf(packet: IPublishPacket, receivedAt: Date): DecodeInput {

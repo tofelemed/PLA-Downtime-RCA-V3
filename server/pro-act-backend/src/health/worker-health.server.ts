@@ -7,13 +7,15 @@ import {
 import { InjectDataSource } from '@nestjs/typeorm';
 import { createServer, IncomingMessage, Server, ServerResponse } from 'http';
 import { DataSource } from 'typeorm';
+import { writeMetrics } from '../common/metrics/metrics';
 import { ShutdownCoordinator } from '../common/scheduling/shutdown-coordinator.service';
 import { appConfig } from '../config/app-config';
 
 /**
  * Liveness/readiness probes for the worker process. The worker is a Nest application context
  * (no Express, no routed controllers), so a bare Node http server keeps its HTTP surface to
- * exactly GET /health/live and GET /health/ready on WORKER_PORT for Compose/Kubernetes checks.
+ * exactly GET /health/live and GET /health/ready on WORKER_PORT for Compose/Kubernetes checks, plus
+ * GET /metrics (the worker's registry, e.g. the MQTT intake metrics of P3 3.7).
  * Readiness turns 503 as soon as a shutdown starts so traffic managers stop counting on it.
  */
 @Injectable()
@@ -60,6 +62,7 @@ export class WorkerHealthServer
     if (path === '/health/live')
       return sendJson(res, 200, { status: 'ok', role: 'worker' });
     if (path === '/health/ready') return this.ready(res);
+    if (path === '/metrics') return writeMetrics(res);
     sendJson(res, 404, { status: 'not_found' });
   }
 

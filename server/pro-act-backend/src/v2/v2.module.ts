@@ -69,6 +69,11 @@ import { ReplayRun } from '../intake/entities/replay-run.entity';
 import { ConnectionsV2Controller } from './intake/connections-v2.controller';
 import { CodeAliasesV2Controller } from './intake/code-aliases-v2.controller';
 import { CodeAliasesModule } from '../intake/adapters/mqtt/gateway/codes/code-aliases.module';
+import { GatewayHealthV2Controller } from './intake/gateway-health-v2.controller';
+import {
+  GATEWAY_HEALTH_ENTITIES,
+  GatewayHealthV2Service,
+} from './intake/gateway-health-v2.service';
 import { IngestionExceptionsV2Controller } from './intake/ingestion-exceptions-v2.controller';
 import { IngestionJobsV2Controller } from './intake/ingestion-jobs-v2.controller';
 import { IntakeQueriesV2Service } from './intake/intake-queries-v2.service';
@@ -230,6 +235,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
       IngestionJobTransition,
       IngestionException,
       ReplayRun,
+      ...GATEWAY_HEALTH_ENTITIES,
       Signal,
       Site,
       CalendarVersion,
@@ -298,6 +304,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     JobsV2Controller,
     ConnectionsV2Controller,
     CodeAliasesV2Controller,
+    GatewayHealthV2Controller,
     MqttPreviewV2Controller,
     IntakeCapabilitiesV2Controller,
     IngestionJobsV2Controller,
@@ -386,6 +393,7 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     AttributeMappingPreviewService,
     IntakeQueriesV2Service,
     MqttPreviewV2Service,
+    GatewayHealthV2Service,
     SignalsV2Service,
     CalendarsV2Service,
     CalendarInForceV2Service,

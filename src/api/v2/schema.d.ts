@@ -1244,6 +1244,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/connections/{id}/gateway-health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The gateway health of a connection
+         * @description Any member of the tenant. Each gateway with its last heartbeat (offline when OFFLINE or silent for more than 3 × its heartbeat interval at the time of the read), the newest arrival per message type and unit, the measurement points that need a person, and the open feed alerts (gateway offline, PLA missing for a shift, PLA left DETECTED). A foreign connection is 404.
+         */
+        get: operations["GatewayHealthV2Controller_read_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/connections/{id}/mqtt-preview": {
         parameters: {
             query?: never;
@@ -8904,6 +8924,75 @@ export interface components {
              */
             targetCode: string;
         };
+        GatewayHealthGatewayV2View: {
+            gatewayId: string;
+            bootId: string;
+            /** @enum {string} */
+            state: "ONLINE" | "OFFLINE";
+            /**
+             * Format: date-time
+             * @description The last heartbeat's published_at.
+             */
+            publishedAt: string;
+            /**
+             * Format: date-time
+             * @description The last heartbeat's receive time.
+             */
+            receivedAt: string;
+            heartbeatIntervalS: number;
+            piConnected: boolean | null;
+            bufferedMessages: number | null;
+            /** @description OFFLINE, or no heartbeat received for more than 3 × heartbeatIntervalS (06 §4.3), at the time of the read. */
+            offline: boolean;
+            /** Format: date-time */
+            offlineSince: string | null;
+        };
+        GatewayHealthArrivalV2View: {
+            /** @enum {string} */
+            messageType: "pla_declared" | "downtime_stop" | "measurement" | "gateway_status";
+            /** @description '' for gateway_status. */
+            unitCode: string;
+            /** Format: date-time */
+            lastReceivedAt: string;
+            /** Format: date-time */
+            lastPublishedAt: string;
+            /** @description The event_id of the newest message (gateway_status: the gateway id). */
+            lastEventId: string;
+            /** @description Accepted messages of this type and unit so far. */
+            messages: number;
+        };
+        GatewayHealthPointIssueV2View: {
+            point: string;
+            unitCode: string;
+            /** @enum {string} */
+            issue: "unmapped" | "uom_mismatch";
+            deliveredUom: string | null;
+            /** Format: date-time */
+            lastSeen: string;
+            samples: number;
+        };
+        GatewayHealthAlertV2View: {
+            /** @enum {string} */
+            kind: "gateway_offline" | "pla_missing" | "pla_unconfirmed";
+            /** @description '' for a gateway alert. */
+            unitCode: string;
+            /**
+             * Format: date
+             * @description Plant date of the shift.
+             */
+            productionDate: string | null;
+            shiftName: string | null;
+            /** Format: date-time */
+            dueAt: string;
+            /** Format: date-time */
+            raisedAt: string;
+        };
+        GatewayHealthV2View: {
+            gateways: components["schemas"]["GatewayHealthGatewayV2View"][];
+            arrivals: components["schemas"]["GatewayHealthArrivalV2View"][];
+            pointIssues: components["schemas"]["GatewayHealthPointIssueV2View"][];
+            alerts: components["schemas"]["GatewayHealthAlertV2View"][];
+        };
         MqttPreviewV2Dto: {
             topic: string;
             /** @description Raw JSON payload text; decoded by the saved profile */
@@ -13667,6 +13756,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GatewayHealthV2Controller_read_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayHealthV2View"];
+                };
             };
         };
     };

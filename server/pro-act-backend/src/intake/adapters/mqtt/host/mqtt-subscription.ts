@@ -9,6 +9,7 @@ import { JobLease, recordTransition } from '../../../jobs/job-lease';
 import { AdapterError, adapterErrorOf } from '../../adapter-error';
 import { plantTimeZoneOf, plantZoneProblem } from '../gateway/gateway-profile';
 import { DecodeConnection } from '../decode-result';
+import { GatewayArrivals } from '../gateway/monitoring/gateway-arrivals';
 import { MqttConnectionConfig } from '../mqtt-config';
 import { MqttAdapter } from '../mqtt.adapter';
 import { MessagePersister } from './message-persister';
@@ -29,6 +30,7 @@ export interface SubscriptionDeps {
   dataSource: DataSource;
   adapter: MqttAdapter;
   intake: IntakeService;
+  arrivals: GatewayArrivals;
   shutdown: ShutdownCoordinator;
   /** `runnerIdentity()` of this process */
   owner: string;

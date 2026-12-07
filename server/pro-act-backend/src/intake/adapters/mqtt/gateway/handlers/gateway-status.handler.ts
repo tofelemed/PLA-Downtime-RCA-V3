@@ -17,24 +17,31 @@ const COLUMNS = `"tenant_id", "row_version", "connection_id", "gateway_id", "boo
 const CONFLICT = `ON CONFLICT ("tenant_id", "connection_id", "gateway_id") DO UPDATE SET`;
 const TOUCH = `"row_version" = s."row_version" + 1, "updated_at" = now()`;
 
-/** A heartbeat: everything it says, received now, no longer offline. */
+/**
+ * A heartbeat: everything it says, received now, no longer offline — unless it is older than the stored heartbeat of
+ * the same boot (a late copy or a replay never moves the health back; P3 3.7, "health must not lie"). Intake orders
+ * status messages by `published_at` as well; this guard also holds after identity pruning and on a replay.
+ */
 const UPSERT_ONLINE = `INSERT INTO "gateway_status" AS s (${COLUMNS})
   VALUES ($1, 1, $2, $3, $4, 'ONLINE', $5, $6, $7, $8, $9, NULL)
   ${CONFLICT} "state" = 'ONLINE', "boot_id" = EXCLUDED."boot_id", "published_at" = EXCLUDED."published_at",
     "received_at" = EXCLUDED."received_at", "heartbeat_interval_s" = EXCLUDED."heartbeat_interval_s",
     "pi_connected" = EXCLUDED."pi_connected", "buffered_messages" = EXCLUDED."buffered_messages",
-    "offline_since" = NULL, ${TOUCH}`;
+    "offline_since" = NULL, ${TOUCH}
+  WHERE NOT (s."boot_id" = EXCLUDED."boot_id" AND EXCLUDED."published_at" < s."published_at")`;
 
 /**
  * A Last Will: offline since its receive time, unless this boot is already offline (a later copy keeps the first
  * time). The last heartbeat's times, interval and PI facts stay: the Will's `published_at` is its connect time. A
- * first row from a Will (no heartbeat stored yet) takes the Will's own times.
+ * first row from a Will (no heartbeat stored yet) takes the Will's own times. The Will of another boot that connected
+ * before the stored heartbeat was published belongs to an older boot and changes nothing.
  */
 const UPSERT_OFFLINE = `INSERT INTO "gateway_status" AS s (${COLUMNS})
   VALUES ($1, 1, $2, $3, $4, 'OFFLINE', $5, $6, $7, $8, $9, $6)
   ${CONFLICT} "state" = 'OFFLINE', "boot_id" = EXCLUDED."boot_id",
     "offline_since" = CASE WHEN s."state" = 'OFFLINE' AND s."boot_id" = EXCLUDED."boot_id"
-      THEN s."offline_since" ELSE EXCLUDED."offline_since" END, ${TOUCH}`;
+      THEN s."offline_since" ELSE EXCLUDED."offline_since" END, ${TOUCH}
+  WHERE NOT (s."boot_id" <> EXCLUDED."boot_id" AND EXCLUDED."published_at" < s."published_at")`;
 
 /**
  * Normaliser of `gateway_status` (06 §3.4): one row per gateway and connection (`gateway_status`), the feed's

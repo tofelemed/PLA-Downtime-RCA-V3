@@ -244,7 +244,7 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
     ]);
   });
 
-  it('availability ONLINE / OFFLINE updates the source health and publishes SourceHealthChanged, never a stop', async () => {
+  it('availability ONLINE / OFFLINE updates the source health, publishes no outbox event and is never a stop', async () => {
     const topic = `${w.prefix}/gateway/availability`;
     const before = await countRows(w.harness.dataSource, 'production_events');
     await w.publish(
@@ -293,7 +293,7 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
       `SELECT payload FROM outbox WHERE type = 'SourceHealthChanged' AND aggregate_id = $1 ORDER BY id`,
       [events],
     );
-    expect(changes.map((row) => row.payload.available)).toEqual([true, false]);
+    expect(changes).toEqual([]);
     expect(await countRows(w.harness.dataSource, 'production_events')).toBe(
       before,
     );

@@ -4643,6 +4643,43 @@
         ]
       }
     },
+    "/api/v2/connections/{id}/gateway-health": {
+      "get": {
+        "description": "Any member of the tenant. Each gateway with its last heartbeat (offline when OFFLINE or silent for more than 3 × its heartbeat interval at the time of the read), the newest arrival per message type and unit, the measurement points that need a person, and the open feed alerts (gateway offline, PLA missing for a shift, PLA left DETECTED). A foreign connection is 404.",
+        "operationId": "GatewayHealthV2Controller_read_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GatewayHealthV2View"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The gateway health of a connection",
+        "tags": [
+          "v2 · Connections"
+        ]
+      }
+    },
     "/api/v2/connections/{id}/mqtt-preview": {
       "post": {
         "description": "Uses the saved payload profile, timestamp/quality/identity validation and tenant/unit-scoped signal lookup. Does not prove actual ingestion, event mapping, output authority or period accounting readiness.",
@@ -28840,6 +28877,223 @@
           "field",
           "sourceCode",
           "targetCode"
+        ]
+      },
+      "GatewayHealthGatewayV2View": {
+        "type": "object",
+        "properties": {
+          "gatewayId": {
+            "type": "string"
+          },
+          "bootId": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ONLINE",
+              "OFFLINE"
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last heartbeat's published_at."
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last heartbeat's receive time."
+          },
+          "heartbeatIntervalS": {
+            "type": "number"
+          },
+          "piConnected": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "bufferedMessages": {
+            "type": "number",
+            "nullable": true
+          },
+          "offline": {
+            "type": "boolean",
+            "description": "OFFLINE, or no heartbeat received for more than 3 × heartbeatIntervalS (06 §4.3), at the time of the read."
+          },
+          "offlineSince": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "gatewayId",
+          "bootId",
+          "state",
+          "publishedAt",
+          "receivedAt",
+          "heartbeatIntervalS",
+          "piConnected",
+          "bufferedMessages",
+          "offline",
+          "offlineSince"
+        ]
+      },
+      "GatewayHealthArrivalV2View": {
+        "type": "object",
+        "properties": {
+          "messageType": {
+            "type": "string",
+            "enum": [
+              "pla_declared",
+              "downtime_stop",
+              "measurement",
+              "gateway_status"
+            ]
+          },
+          "unitCode": {
+            "type": "string",
+            "description": "'' for gateway_status."
+          },
+          "lastReceivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastPublishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastEventId": {
+            "type": "string",
+            "description": "The event_id of the newest message (gateway_status: the gateway id)."
+          },
+          "messages": {
+            "type": "number",
+            "description": "Accepted messages of this type and unit so far."
+          }
+        },
+        "required": [
+          "messageType",
+          "unitCode",
+          "lastReceivedAt",
+          "lastPublishedAt",
+          "lastEventId",
+          "messages"
+        ]
+      },
+      "GatewayHealthPointIssueV2View": {
+        "type": "object",
+        "properties": {
+          "point": {
+            "type": "string"
+          },
+          "unitCode": {
+            "type": "string"
+          },
+          "issue": {
+            "type": "string",
+            "enum": [
+              "unmapped",
+              "uom_mismatch"
+            ]
+          },
+          "deliveredUom": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastSeen": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "samples": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "point",
+          "unitCode",
+          "issue",
+          "deliveredUom",
+          "lastSeen",
+          "samples"
+        ]
+      },
+      "GatewayHealthAlertV2View": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "gateway_offline",
+              "pla_missing",
+              "pla_unconfirmed"
+            ]
+          },
+          "unitCode": {
+            "type": "string",
+            "description": "'' for a gateway alert."
+          },
+          "productionDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Plant date of the shift."
+          },
+          "shiftName": {
+            "type": "string",
+            "nullable": true
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "raisedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "unitCode",
+          "productionDate",
+          "shiftName",
+          "dueAt",
+          "raisedAt"
+        ]
+      },
+      "GatewayHealthV2View": {
+        "type": "object",
+        "properties": {
+          "gateways": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatewayHealthGatewayV2View"
+            }
+          },
+          "arrivals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatewayHealthArrivalV2View"
+            }
+          },
+          "pointIssues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatewayHealthPointIssueV2View"
+            }
+          },
+          "alerts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GatewayHealthAlertV2View"
+            }
+          }
+        },
+        "required": [
+          "gateways",
+          "arrivals",
+          "pointIssues",
+          "alerts"
         ]
       },
       "MqttPreviewV2Dto": {

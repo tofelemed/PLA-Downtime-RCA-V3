@@ -8,8 +8,13 @@ import { SignalsModule } from '../../../signals/signals.module';
 import { IntakeEventsModule } from '../../events/intake-events.module';
 import { IntakeModule } from '../../intake.module';
 import { GatewayCodesModule } from './gateway/codes/gateway-codes.module';
+import { GatewayFeedAlert } from './gateway/entities/gateway-feed-alert.entity';
+import { GatewayFeedArrival } from './gateway/entities/gateway-feed-arrival.entity';
 import { GatewayPointIssue } from './gateway/entities/gateway-point-issue.entity';
 import { GatewayStatus } from './gateway/entities/gateway-status.entity';
+import { FeedMonitorJob } from './gateway/monitoring/feed-monitor.job';
+import { FeedMonitorService } from './gateway/monitoring/feed-monitor.service';
+import { GatewayArrivals } from './gateway/monitoring/gateway-arrivals';
 import { DowntimeStopHandler } from './gateway/handlers/downtime-stop.handler';
 import { GatewayStatusHandler } from './gateway/handlers/gateway-status.handler';
 import { MeasurementBatchHandler } from './gateway/handlers/measurement-batch.handler';
@@ -30,11 +35,17 @@ import { MqttAdapter } from './mqtt.adapter';
  * (signals module), retractions by `RetractionHandler` (intake). Gateway messages (contract 1.0, P3) have
  * their own normalisers per message type (`gateway/handlers/`): measurement batches go to the signals module's
  * sample store; gateway status and unbound points live in the adapter's own tables (`gateway/entities/`); codes go
- * through the connection's alias table (`gateway/codes/`).
+ * through the connection's alias table (`gateway/codes/`). Feed monitoring (`gateway/monitoring/`, 3.7): the arrival
+ * of every persisted gateway message with the intake metrics, and the per-minute feed monitor with its alerts.
  */
 @Module({
   imports: [
-    TypeOrmModule.forFeature([GatewayStatus, GatewayPointIssue]),
+    TypeOrmModule.forFeature([
+      GatewayStatus,
+      GatewayPointIssue,
+      GatewayFeedArrival,
+      GatewayFeedAlert,
+    ]),
     IntakeModule,
     OutboxModule,
     IntakeEventsModule,
@@ -56,7 +67,15 @@ import { MqttAdapter } from './mqtt.adapter';
     DowntimeStopHandler,
     MeasurementBatchHandler,
     GatewayStatusHandler,
+    GatewayArrivals,
+    FeedMonitorService,
+    FeedMonitorJob,
   ],
-  exports: [MqttAdapter, MqttSubscriberHost],
+  exports: [
+    MqttAdapter,
+    MqttSubscriberHost,
+    GatewayArrivals,
+    FeedMonitorService,
+  ],
 })
 export class MqttAdapterModule {}

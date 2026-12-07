@@ -37,6 +37,12 @@ export class MqttConfig {
   @Min(1)
   MQTT_SAMPLE_STALE_DAYS = 7;
 
+  /** the feed monitor reads shifts ending, and PLA events, within this many hours before now (I15) */
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  FEED_MONITOR_LOOKBACK_HOURS = 48;
+
   @EnvInt()
   @IsInt()
   @Min(1)

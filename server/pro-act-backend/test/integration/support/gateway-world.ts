@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto';
 import { InboxOutcome } from '../../../src/common/outbox/inbox.service';
 import { DecodeInput } from '../../../src/intake/adapters/mqtt/decode-result';
 import { plantTimeZoneOf } from '../../../src/intake/adapters/mqtt/gateway/gateway-profile';
+import { GatewayArrivals } from '../../../src/intake/adapters/mqtt/gateway/monitoring/gateway-arrivals';
 import { rejectedDeliveryOf } from '../../../src/intake/adapters/mqtt/host/decode-quarantine';
 import { MqttAdapterModule } from '../../../src/intake/adapters/mqtt/mqtt-adapter.module';
 import { parseMqttConfig } from '../../../src/intake/adapters/mqtt/mqtt-config';
@@ -44,7 +45,8 @@ const REASON_COPIES = ['SPEED-LOSS', 'FEED-STARVED', 'PROC-SCREEN'] as const;
  * R1 `MECH-VIBRATION` plus `SPEED-LOSS`, `FEED-STARVED`, `PROC-SCREEN`, product P1 `HD5502` — and two gateway
  * connections with `HDPE_GATEWAY_PROFILE`: A on `mqtts://broker.test:8883` and B, a second site's gateway, on
  * `mqtts://broker-b.test:8883` (the same broker and topics would be refused 422 `DUPLICATE_FEED`). `deliver` runs a
- * packet the way the subscriber does (decode → accept, or quarantine a decode failure) and normalises inline. The
+ * packet the way the subscriber does (decode → accept, or quarantine a decode failure → `GatewayArrivals`) and
+ * normalises inline. The
  * clock is fixed (`WORLD_NOW`), so no spec ages into a time rule. Test data only.
  */
 export class GatewayWorld extends GatewayWorldReads {
@@ -94,14 +96,15 @@ export class GatewayWorld extends GatewayWorldReads {
     const decoded = decodeMqttMessage(input);
     const binding = { tenantId: this.world.tenantA, connectionId };
     const intake = this.app.get(IntakeService);
+    const arrivals = this.app.get(GatewayArrivals);
     if (!decoded.ok) {
       const rejected = rejectedDeliveryOf(input, decoded);
-      return {
-        accepted: await intake.quarantineDelivery(binding, rejected),
-        outcome: null,
-      };
+      const accepted = await intake.quarantineDelivery(binding, rejected);
+      await arrivals.afterPersist(input, decoded, accepted);
+      return { accepted, outcome: null };
     }
     const accepted = await intake.accept(binding, decoded.envelope);
+    await arrivals.afterPersist(input, decoded, accepted);
     const outcome = accepted.ticket
       ? await this.app.get(NormalizationService).normalize(accepted.ticket)
       : null;
@@ -109,7 +112,7 @@ export class GatewayWorld extends GatewayWorldReads {
   }
 
   /** The packet as the subscriber builds it: the stored configuration and version, the plant zone. */
-  private async packetOf(
+  async packetOf(
     topic: string,
     payload: unknown,
     connectionId: string,

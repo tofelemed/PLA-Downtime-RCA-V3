@@ -79,6 +79,20 @@ export interface GatewayStatusRow {
   offline_since: Date | null;
 }
 
+/** A `gateway_feed_alerts` row (P3 3.7; `production_date` as `YYYY-MM-DD` text). */
+export interface GatewayAlertRow {
+  connection_id: string;
+  kind: string;
+  dedupe_key: string;
+  unit_code: string;
+  production_date: string | null;
+  shift_name: string | null;
+  gateway_id: string | null;
+  due_at: Date;
+  raised_at: Date;
+  cleared_at: Date | null;
+}
+
 /** One `event_coding` revision of an event (author null = the connector or the system). */
 export interface GatewayCodingRow {
   revision: number;
@@ -201,6 +215,17 @@ export class GatewayWorldReads extends AccountingWorld {
       throw new Error(`${rows.length} gateway_status rows for ${gatewayId}`);
     }
     return rows[0];
+  }
+
+  /** The feed alerts of tenant A whose dedupe key starts with `keyPrefix`, open and cleared, oldest first (P3 3.7). */
+  alerts(keyPrefix: string): Promise<GatewayAlertRow[]> {
+    return this.rows<GatewayAlertRow>(
+      `SELECT "connection_id", "kind", "dedupe_key", "unit_code", to_char("production_date", 'YYYY-MM-DD') AS "production_date",
+              "shift_name", "gateway_id", "due_at", "raised_at", "cleared_at"
+         FROM "gateway_feed_alerts"
+        WHERE "tenant_id" = $1 AND starts_with("dedupe_key", $2) ORDER BY "raised_at", "dedupe_key"`,
+      [this.world.tenantA, keyPrefix],
+    );
   }
 
   /** The coding history of an event row, oldest first (P3 3.4, N1). */

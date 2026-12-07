@@ -1,3 +1,6 @@
+import { GatewayStatusHandler } from '../../src/intake/adapters/mqtt/gateway/handlers/gateway-status.handler';
+import { decodeMqttMessage } from '../../src/intake/adapters/mqtt/profiles';
+import { RawObservation } from '../../src/intake/entities/raw-observation.entity';
 import { contractSample, TOPIC } from '../fixtures/mqtt/gateway';
 import { GatewayWorld } from './support/gateway-world';
 
@@ -99,5 +102,37 @@ describe('MQTT gateway status (P3 3.3c)', () => {
     const [stop, ...others] = await env.events(EXT1_STOP);
     expect(others).toEqual([]);
     expect(stop).toMatchObject({ end_time: null, retracted_at: null });
+  });
+
+  it('an older heartbeat of the boot, or the Will of an older boot, handed straight to the handler changes nothing (3.7)', async () => {
+    const handler = env.app.get(GatewayStatusHandler);
+    const handle = async (payload: Record<string, unknown>, at: string) => {
+      const packet = await env.packetOf(TOPIC.status, payload, env.connection, {
+        receivedAt: at,
+      });
+      const decoded = decodeMqttMessage(packet);
+      if (!decoded.ok) throw new Error(decoded.detail);
+      return handler.handle({
+        raw: new RawObservation(),
+        envelope: decoded.envelope,
+        canonicalEventId: null,
+      });
+    };
+    const older = {
+      ...contractSample(10),
+      boot_id: '20261103T123500Z',
+      published_at: '2026-11-03T12:35:30Z',
+    };
+    await handle(older, '2026-11-03T12:40:00Z');
+    await handle(contractSample(11), '2026-11-03T12:41:00Z');
+    expect(await env.gatewayStatus(GATEWAY)).toMatchObject({
+      state: 'ONLINE',
+      boot_id: '20261103T123500Z',
+      published_at: new Date('2026-11-03T12:36:00Z'),
+      received_at: new Date('2026-11-03T12:36:02Z'),
+      pi_connected: false,
+      buffered_messages: 12,
+      offline_since: null,
+    });
   });
 });

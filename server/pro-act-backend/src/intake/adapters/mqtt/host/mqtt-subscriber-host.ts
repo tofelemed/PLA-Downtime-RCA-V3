@@ -19,6 +19,7 @@ import { IntakeService } from '../../../intake.service';
 import { scopeHash } from '../../../jobs/ingestion-jobs.service';
 import { SUBSCRIBE_MODE } from '../../../jobs/job-lease';
 import { assertNoDuplicateFeed, FeedPeer } from '../duplicate-feed';
+import { GatewayArrivals } from '../gateway/monitoring/gateway-arrivals';
 import { parseMqttConfig } from '../mqtt-config';
 import { switchedOffKindOf } from '../payload-profile';
 import { MqttAdapter } from '../mqtt.adapter';
@@ -62,6 +63,7 @@ export class MqttSubscriberHost
     private readonly intake: IntakeService,
     private readonly bus: InProcessEventBus,
     private readonly shutdown: ShutdownCoordinator,
+    private readonly arrivals: GatewayArrivals,
   ) {}
 
   /** The fast path never holds the outbox relay: the sweep runs in the background and logs its failure. */
@@ -164,6 +166,7 @@ export class MqttSubscriberHost
           dataSource: this.dataSource,
           adapter: this.adapter,
           intake: this.intake,
+          arrivals: this.arrivals,
           shutdown: this.shutdown,
           owner: runnerIdentity(),
           leaseSeconds: appConfig().INTAKE_LEASE_SECONDS,
