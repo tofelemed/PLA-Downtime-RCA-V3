@@ -8,7 +8,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
-  IsUUID,
+  IsUUID,
   MaxLength,
 } from 'class-validator';
 import { IsInstant } from '../../common/validation/instant.validator';
