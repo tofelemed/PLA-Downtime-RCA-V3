@@ -7,6 +7,7 @@ import { configureV2Session } from '@/api/v2/config';
 import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis-snapshot-context';
 import type { CapacityGapReportView, CapacityGapRowView, CapacityKindView } from '@/api/v2/types/capacity-gap';
 import type { RateKind } from '@/api/v2/types/profiles';
+import { plantClockReply } from '@/test/plant-clock-view';
 import { actAs } from '@/test/acting-user';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -77,6 +78,8 @@ describe('Capacity gap page (page 8)', () => {
       vi.fn(async (input: string) => {
         const url = new URL(input);
         urls.push(url);
+        const clock = plantClockReply(url);
+        if (clock) return new Response(JSON.stringify(clock), { status: 200, headers: { 'Content-Type': 'application/json' } });
         const shown = { ...REPORT, items: [{ ...ROW, operatingMode: report.mode }] };
         const body = url.pathname.endsWith('/reports/capacity-gap') ? (report.empty ? { ...REPORT, items: [], truncated: false } : shown) : { items: [], nextCursor: null, asOf: REPORT.asOf, scope: { tenantId: 'tenant-a' } };
         return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -236,8 +239,8 @@ describe('Capacity gap page (page 8)', () => {
     const request = urls.find((url) => url.pathname.endsWith('/reports/capacity-gap'));
     expect(request?.searchParams.getAll('unitIds')).toEqual(['u1']);
     expect(request?.searchParams.getAll('productIds')).toEqual(['pr1']);
-    // 00:00 Tehran (UTC+03:30) on the chosen plant date
-    expect(request?.searchParams.get('at')).toBe('2026-10-18T20:30:00.000Z');
+    // the server start of that production day: 06:00 Tehran (UTC+03:30), never plant midnight (Task 1.8b)
+    expect(request?.searchParams.get('at')).toBe('2026-10-19T02:30:00.000Z');
   });
 
   it('no profile in force: the card says so itself, not "No data for these dates" / "Try other dates or units"', async () => {

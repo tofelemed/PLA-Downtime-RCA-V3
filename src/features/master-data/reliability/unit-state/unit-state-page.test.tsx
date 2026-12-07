@@ -4,10 +4,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { UnitStateCoverageView, UnitStateMappingView } from '@/api/v2/types/reliability';
 import { actAs } from '@/test/acting-user';
+import { hdpeClockView } from '@/test/plant-clock-view';
 import { errorBody, jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+/** the HDPE plant clock: these pages wait for the server's production day (1.9 review fix 13) */
+const CLOCK = { plantClock: hdpeClockView() };
 
 const { UnitStatePage } = await import('./unit-state-page');
 
@@ -59,7 +62,7 @@ describe('Unit state page (SME D1 / D2)', () => {
   });
 
   it('shows the versions and the coverage with scheduled availability bounds (no Provisional badge, page 51); gaps stay unknown', async () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     actAs('integration_admin');
     renderPage();
     const versions = await screen.findByRole('table', { name: 'State mapping versions' });
@@ -75,7 +78,7 @@ describe('Unit state page (SME D1 / D2)', () => {
 
   it('QA M3: a window opening before the first mapping shows coverage from that mapping, and says so', async () => {
     const clipped = { ...COVERAGE, coverageStartsAt: '2026-10-01T02:00:00.000Z' };
-    stubV2Fetch((call) => (call.url.pathname.endsWith('/unit-state-mappings/coverage') ? jsonResponse(200, clipped) : reply(call)));
+    stubV2Fetch((call) => (call.url.pathname.endsWith('/unit-state-mappings/coverage') ? jsonResponse(200, clipped) : reply(call)), CLOCK);
     actAs('integration_admin');
     renderPage();
     const note = await screen.findByTestId('coverage-starts-at');
@@ -85,7 +88,7 @@ describe('Unit state page (SME D1 / D2)', () => {
   });
 
   it('records a new version from the one in force and shows the server refusal', async () => {
-    const calls = stubV2Fetch(reply);
+    const calls = stubV2Fetch(reply, CLOCK);
     actAs('integration_admin');
     renderPage();
     // the page reads versions, then coverage; the editor is closed until asked for
@@ -118,7 +121,7 @@ describe('Unit state page (SME D1 / D2)', () => {
       }
       if (path.endsWith('/unit-state-mappings') && call.method === 'GET') return jsonResponse(200, listPage(rows));
       return reply(call);
-    });
+    }, CLOCK);
     actAs('integration_admin');
     renderPage();
     await openEditor();
@@ -141,7 +144,7 @@ describe('Unit state page (SME D1 / D2)', () => {
   });
 
   it('a role that may not write mappings only reads them', async () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     actAs('master_data_admin');
     renderPage();
     expect(await screen.findByRole('table', { name: 'State mapping versions' })).toBeInTheDocument();
@@ -158,7 +161,7 @@ describe('Unit state cleanup', () => {
   });
 
   it('without a unit: no description, a centred "choose a unit" message', () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={['/master-data/unit-state']}><UnitStatePage /></MemoryRouter>
@@ -169,7 +172,7 @@ describe('Unit state cleanup', () => {
   });
 
   it('with a unit: the versions and coverage are framed cards with one help each; the window is typed dates', async () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     renderPage();
     await screen.findByRole('table', { name: 'State mapping versions' });
     for (const title of ['Mapping versions', 'Coverage']) {
@@ -180,7 +183,7 @@ describe('Unit state cleanup', () => {
   });
 
   it('New mapping version: no ⓘ (its sentence is in the card help), Cancel before Record new version, Cancel and Esc close it', async () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     renderPage();
     await openEditor();
     const panel = screen.getByRole('dialog', { name: 'New mapping version' });

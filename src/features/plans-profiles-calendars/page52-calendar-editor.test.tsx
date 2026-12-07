@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { actAs } from '@/test/acting-user';
+import { hdpeClockView } from '@/test/plant-clock-view';
 import { jsonResponse, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 import { DRAFT_V3, openAt, readsOf, world } from './page52-test-kit';
 
@@ -22,6 +23,8 @@ vi.mock('@/features/ux-kit/labels/use-user-names', async (original) => {
   };
 });
 
+/** the HDPE plant clock: these pages wait for the server's production day (1.9 review fix 13) */
+const CLOCK = { plantClock: hdpeClockView() };
 const EDIT = '/planning/calendars/d3/edit';
 const daysGroup = () => screen.getByRole('group', { name: 'Days of shift 1' });
 
@@ -34,7 +37,7 @@ describe('page 52 — editing a draft and a new version', () => {
       if (call.method === 'PATCH') return jsonResponse(200, { ...DRAFT_V3, ...call.body, rowVersion: 2 });
       if (call.method === 'POST' && call.url.pathname.endsWith('/publish')) return jsonResponse(200, { version: { ...DRAFT_V3, state: 'published' }, materialization: [] });
       return reads(call);
-    });
+    }, CLOCK);
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -126,6 +129,6 @@ describe('page 52 — editing a draft and a new version', () => {
     expect(within(band).getByRole('textbox', { name: 'Calendar' })).toHaveTextContent('HDPE Extruder 1 · own calendar');
     expect(within(band).queryByRole('combobox')).toBeNull();
     expect(screen.queryByTestId('calendar-publish')).toBeNull();
-    expect(screen.getByTestId('preview-empty').textContent).toBe('No preview yet.');
+    expect((await screen.findByTestId('preview-empty')).textContent).toBe('No preview yet.');
   });
 });

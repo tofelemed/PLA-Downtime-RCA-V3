@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { MonthCloseView } from '@/api/v2/types/month-close';
 import { actAs } from '@/test/acting-user';
+import { hdpeClockView } from '@/test/plant-clock-view';
 import { monthCloseFixture, cappedMonthCloseFixture } from './month-close-test-fixtures';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -37,7 +38,9 @@ describe('month-close section navigation and command ownership', () => {
     view = monthCloseFixture(); calls = []; postReply = undefined; actAs('manager_approver', 'manager');
     unconfigure = configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
-      const path = new URL(url).pathname; const method = init.method ?? 'GET'; calls.push({ path, method });
+      const path = new URL(url).pathname; const method = init.method ?? 'GET';
+      if (path.endsWith('/plant-clock')) return json(hdpeClockView()); // the month nav's latest month, not a monthly read
+      calls.push({ path, method });
       if (method === 'POST' && postReply) return postReply();
       const month = path.split('/').at(-1)!;
       return json(method === 'GET' && month !== 'current' ? { ...view, monthKey: month } : view);

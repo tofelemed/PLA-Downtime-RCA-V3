@@ -7,7 +7,7 @@ import { IN_FORCE, NO_TOLERANCE, renderUncertainty, stubUncertainty, type Call }
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
-vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
+vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'plant', loading: false }) }));
 
 const JUSTIFICATION: ToleranceJustificationView = {
   budgetId: 'b2', found: true, unitId: 'unit-1', boundary: 'reactor_outlet', uom: 't', combinedStandardUncertainty: '4.24264069', coverageFactor: '2',

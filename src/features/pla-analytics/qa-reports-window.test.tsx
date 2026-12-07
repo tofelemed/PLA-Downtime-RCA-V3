@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import type { KpiAggregateView, OeeReportView, ReportGroupView } from '@/api/v2/types/reports';
-import { tehranDayRange } from '@/test/plant-clock-view';
+import { hdpeClockView, tehranDayRange } from '@/test/plant-clock-view';
 import { stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { tenant: { id: 'tenant-a' } } }) }));
@@ -28,7 +28,7 @@ let calls: V2Call[] = [];
 const wrap = (node: ReactNode) => render(<QueryClientProvider client={client}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>);
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  calls = stubV2Fetch(() => undefined);
+  calls = stubV2Fetch(() => undefined, { plantClock: hdpeClockView() });
 });
 afterEach(() => {
   client.clear();

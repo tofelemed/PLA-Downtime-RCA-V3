@@ -26,6 +26,7 @@ const fixtures: { scorecard: MonthlyScorecardView; rca: RcaActionTrackerView; re
 const ready = (data: unknown) => ({ data, isLoading: false, isError: false, error: null, refetch: () => undefined });
 const envelope = (data: unknown) => ({ data, isProvisional: true, coverage: { from: '', to: '', ratio: 1 } });
 
+vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewMoney: false }) }));

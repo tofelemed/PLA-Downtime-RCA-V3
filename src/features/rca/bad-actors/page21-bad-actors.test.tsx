@@ -5,10 +5,11 @@ import { MemoryRouter } from 'react-router-dom';
 import type { BadActorItemView, BadActorReportView } from '@/api/v2/types/bad-actors';
 import { actAs } from '@/test/acting-user';
 import { errorBody, jsonResponse, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
+import { hdpeClockView } from '@/test/plant-clock-view';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
-vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
+vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'plant', loading: false }) }));
 
 const { BadActorPage } = await import('./bad-actor-page');
 
@@ -64,7 +65,7 @@ beforeEach(() => {
   actAs('SuperAdmin', 'u-1');
   report = REPORT;
   reply = (call) => (call.url.pathname.endsWith('/reports/bad-actors') ? jsonResponse(200, envelope(report)) : undefined);
-  calls = stubV2Fetch((call) => reply(call));
+  calls = stubV2Fetch((call) => reply(call), { plantClock: hdpeClockView() });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -246,9 +247,10 @@ describe('page 21: phones, foot strip and states (rulings 21.13–21.15, S13)', 
   it('loading: a skeleton with the header, the tab row and the band kept', async () => {
     reply = (call) => (call.url.pathname.endsWith('/reports/bad-actors') ? (new Promise<Response>(() => undefined) as unknown as Response) : undefined);
     renderPage();
-    expect(await screen.findByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    // the band appears once the plant clock has answered (the month it offers); the report stays loading
+    expect(await screen.findByRole('group', { name: 'Reliability scope' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Reliability analysis pages' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Reliability scope' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Bad actors' })).toBeInTheDocument();
   });
 });

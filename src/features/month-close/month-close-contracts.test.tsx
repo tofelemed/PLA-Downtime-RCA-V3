@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { MonthCloseState, MonthCloseStep, MonthCloseView } from '@/api/v2/types/month-close';
 import { actAs } from '@/test/acting-user';
+import { hdpeClockView } from '@/test/plant-clock-view';
 import { monthCloseFixture, cappedMonthCloseFixture } from './month-close-test-fixtures';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -36,6 +37,7 @@ describe('month-close contracts retained during section restructuring', () => {
     unconfigure = configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
       const path = new URL(url).pathname; const method = init.method ?? 'GET';
+      if (path.endsWith('/plant-clock')) return json(200, hdpeClockView()); // the month nav's latest month, not a monthly read
       calls.push({ path, method, body: init.body ? JSON.parse(String(init.body)) : null, headers: new Headers(init.headers) });
       if (method === 'POST' && postStatus !== 200) return json(postStatus, {
         code: 'MONTH_PREREQUISITES', message: 'Month prerequisites changed; refresh and retry.', retryable: false, correlationId: 'close-refusal',

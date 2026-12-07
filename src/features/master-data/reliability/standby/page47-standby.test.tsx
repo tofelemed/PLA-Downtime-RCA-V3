@@ -4,10 +4,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { StandbyEquipmentView, StandbyMetricsView, StandbyRecordView } from '@/api/v2/types/reliability';
 import { actAs } from '@/test/acting-user';
+import { hdpeClockView } from '@/test/plant-clock-view';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+/** the HDPE plant clock on UTC (these tests read times in UTC); the page waits for the server's production day (1.9 review fix 13) */
+const CLOCK = { plantClock: hdpeClockView({ timeZone: 'UTC' }) };
 
 const { StandbyEquipmentPage } = await import('./standby-page');
 
@@ -77,7 +80,7 @@ describe('page 47 · Standby equipment', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
     state.noRegistrations = false;
-    calls = stubV2Fetch(reply);
+    calls = stubV2Fetch(reply, CLOCK);
   });
   afterEach(() => vi.unstubAllGlobals());
 

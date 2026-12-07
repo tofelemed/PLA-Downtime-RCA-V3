@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { actAs } from '@/test/acting-user';
+import { plantClockReply } from '@/test/plant-clock-view';
 import type { WorkflowActions } from './hooks/use-workflow-actions';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -55,6 +56,8 @@ describe('period navigation, sticky workflow and month-lock wording (UX audit D-
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       const parsed = new URL(url);
+      const clock = plantClockReply(parsed); // the server's production days of Go to date (HDPE, 06:00 Tehran)
+      if (clock) return new Response(JSON.stringify(clock), { status: 200, headers: { 'Content-Type': 'application/json' } });
       if (!parsed.pathname.endsWith('/loss-accounting')) urls.push(parsed);
       return new Response(JSON.stringify(listReply(parsed)), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }));
@@ -75,7 +78,7 @@ describe('period navigation, sticky workflow and month-lock wording (UX audit D-
     const field = screen.getByRole('textbox', { name: 'Go to date' });
     fireEvent.change(field, { target: { value: '2026-10-12' } });
     fireEvent.blur(field);
-    await waitFor(() => expect(urls.some((u) => u.searchParams.get('from') === '2026-10-12T00:00:00.000Z')).toBe(true));
+    await waitFor(() => expect(urls.some((u) => u.searchParams.get('from') === '2026-10-12T02:30:00.000Z')).toBe(true));
     expect(screen.getByTestId('location')).toHaveTextContent('/plans/plan1?state=draft&date=2026-10-12');
     fireEvent.click(screen.getByTestId('grid-date-clear'));
     expect(screen.getByTestId('location')).toHaveTextContent('/plans/plan1?state=draft');

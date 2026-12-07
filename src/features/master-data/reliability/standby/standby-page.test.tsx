@@ -4,10 +4,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { StandbyEquipmentView, StandbyMetricsView } from '@/api/v2/types/reliability';
 import { actAs } from '@/test/acting-user';
+import { hdpeClockView } from '@/test/plant-clock-view';
 import { errorBody, jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+/** the HDPE plant clock on UTC (these tests read times in UTC); the page waits for the server's production day (1.9 review fix 13) */
+const CLOCK = { plantClock: hdpeClockView({ timeZone: 'UTC' }) };
 
 const { StandbyEquipmentPage } = await import('./standby-page');
 
@@ -51,7 +54,7 @@ describe('Standby equipment page (SME D9)', () => {
   });
 
   it('shows the server measures: failure on demand with its counts; without failures the MTBF says so (exposure in its column)', async () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     actAs('reliability_engineer');
     renderPage(MEASURES);
     const table = await screen.findByRole('table', { name: 'Standby measures per asset' });
@@ -62,7 +65,7 @@ describe('Standby equipment page (SME D9)', () => {
   });
 
   it('Retire asks for confirmation before ending the duty', async () => {
-    const calls = stubV2Fetch(reply);
+    const calls = stubV2Fetch(reply, CLOCK);
     actAs('SuperAdmin');
     renderPage();
     const table = await screen.findByRole('table', { name: 'Standby registrations' });
@@ -78,7 +81,7 @@ describe('Standby equipment page (SME D9)', () => {
   });
 
   it('Register standby opens a dialog; registering ends in the result dialog and Add another opens an empty form', async () => {
-    const calls = stubV2Fetch((call) => (call.method === 'POST' && call.url.pathname.endsWith('/standby-equipment') ? jsonResponse(201, { ...REGISTRATION, id: 's2', evaluation: 'running' }) : reply(call)));
+    const calls = stubV2Fetch((call) => (call.method === 'POST' && call.url.pathname.endsWith('/standby-equipment') ? jsonResponse(201, { ...REGISTRATION, id: 's2', evaluation: 'running' }) : reply(call)), CLOCK);
     actAs('SuperAdmin');
     renderPage();
     fireEvent.click(await within(screen.getByTestId('standby-registrations')).findByRole('button', { name: 'Register standby' }));
@@ -101,7 +104,7 @@ describe('Standby equipment page (SME D9)', () => {
   });
 
   it('a refused retire is a red alert inside the confirmation, which stays open', async () => {
-    stubV2Fetch((call) => (call.url.pathname.endsWith('/retire') ? jsonResponse(409, errorBody('STALE_ROW_VERSION', 'The registration changed')) : reply(call)));
+    stubV2Fetch((call) => (call.url.pathname.endsWith('/retire') ? jsonResponse(409, errorBody('STALE_ROW_VERSION', 'The registration changed')) : reply(call)), CLOCK);
     actAs('SuperAdmin');
     renderPage();
     const table = await screen.findByRole('table', { name: 'Standby registrations' });
@@ -114,7 +117,7 @@ describe('Standby equipment page (SME D9)', () => {
 
   // page 47 rulings 20, 23: the actions moved from the header into the heads of the cards they act on
   it('shows the table first, Register standby in the Registrations head and Import log CSV in the Log entries head, without bottom forms', async () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     actAs('SuperAdmin');
     const view = renderPage();
     await screen.findByRole('table', { name: 'Standby registrations' });
@@ -130,7 +133,7 @@ describe('Standby equipment page (SME D9)', () => {
   });
 
   it('a role that may not write sees no register, retire or import', async () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     actAs('master_data_admin');
     renderPage();
     expect(await screen.findByRole('table', { name: 'Standby registrations' })).toBeInTheDocument();
@@ -148,14 +151,15 @@ describe('Standby equipment cleanup', () => {
   });
 
   it('has no description; framed cards with own empty messages; the window is typed dates, not browser date inputs', async () => {
-    stubV2Fetch((call) => (call.url.pathname.endsWith('/standby-equipment/metrics') ? jsonResponse(200, []) : call.url.pathname.endsWith('/assets') ? reply(call) : undefined));
+    stubV2Fetch((call) => (call.url.pathname.endsWith('/standby-equipment/metrics') ? jsonResponse(200, []) : call.url.pathname.endsWith('/assets') ? reply(call) : undefined), CLOCK);
     const view = renderPage();
     expect(screen.queryByText(/judged on failed starts per demand, not on calendar time\.$/)).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Registrations' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'About this card: Registrations' })).toBeInTheDocument();
     view.unmount();
     renderPage(MEASURES);
-    for (const title of ['Measures', 'Log entries']) expect(screen.getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
+    // the measures wait for the plant clock's production days (Task 1.8b)
+    for (const title of ['Measures', 'Log entries']) expect(await screen.findByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
     expect(await screen.findByText('No standby equipment in this window.')).toBeInTheDocument();
     expect(await screen.findByText('No log entries in this window.')).toBeInTheDocument();
     expect(screen.queryByText('No data for these dates')).toBeNull();
@@ -165,7 +169,7 @@ describe('Standby equipment cleanup', () => {
   });
 
   it('Register standby: Asset focused, Cancel before Register, Cancel closes and Esc closes', async () => {
-    stubV2Fetch(reply);
+    stubV2Fetch(reply, CLOCK);
     renderPage();
     fireEvent.click(await screen.findByTestId('standby-register-new'));
     const dialog = await screen.findByTestId('standby-register-dialog');

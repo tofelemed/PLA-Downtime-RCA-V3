@@ -1,8 +1,13 @@
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
-import { useAnalyticsScope, type AnalyticsScopeDefaults } from './use-analytics-scope';
+import { describe, expect, it, vi } from 'vitest';
+
+// the scope reads the server plant clock (Task 1.8b) and its production days (1.9 review fix 11)
+vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
+
+const { useAnalyticsScope } = await import('./use-analytics-scope');
+type AnalyticsScopeDefaults = import('./use-analytics-scope').AnalyticsScopeDefaults;
 
 const WINDOW = 'from=2026-10-01T02:30:00.000Z&to=2026-10-08T02:30:00.000Z';
 

@@ -5,7 +5,7 @@
  * window already on minute boundaries is unchanged, a rolling one maps to the same key for a minute,
  * and nothing inside the requested window is ever cut off.
  */
-import { startOfPlantDayUtc } from '@/lib/dates/zoned-time';
+import { addCalendarDays, startOfPlantDayUtc } from '@/lib/dates/zoned-time';
 
 export const MINUTE_MS = 60_000;
 
@@ -23,10 +23,8 @@ function roundInstant(value: string | undefined | null, direction: 'down' | 'up'
   return rounded === ms && !SECONDS_LESS_ZONED.test(value) ? value : new Date(rounded).toISOString();
 }
 
-function isCalendarDay(day: string): boolean {
-  const ms = Date.parse(`${day}T00:00:00Z`);
-  return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === day;
-}
+/** `YYYY-MM-DD` digits that name a real day (2026-02-30 rolls over to another day, so it does not). */
+const isCalendarDay = (day: string): boolean => addCalendarDays(day, 0) === day;
 
 /** True for a date-only address bound (`2026-11-01`). */
 export const isUrlDate = (value: string | null | undefined): boolean => typeof value === 'string' && URL_DATE.test(value.trim());

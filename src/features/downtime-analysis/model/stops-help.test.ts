@@ -59,7 +59,8 @@ describe('Stop timeline help (ruling 5)', () => {
     expect(text).not.toMatch(SCREEN_WORDS);
   });
 
-  it('calendar days when the site has no production-day start', () => {
-    expect(textOf(stopTimelineHelp({ dayStart: '00:00' }))).toContain('ticks mark days, which start at midnight');
+  it('a 00:00 day start is a production day like any other; no day start is said, never midnight (Task 1.8b)', () => {
+    expect(textOf(stopTimelineHelp({ dayStart: '00:00' }))).toContain('ticks mark production days, which start at 00:00');
+    expect(textOf(stopTimelineHelp({ dayStart: null }))).toContain('once the plant’s production day start is configured');
   });
 });

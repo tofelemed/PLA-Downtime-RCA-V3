@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { actAs } from '@/test/acting-user';
+import { hdpeClockView } from '@/test/plant-clock-view';
 import { errorBody, jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 import { siteCreateOf, validateSite } from './site-form-model';
 
@@ -33,7 +34,7 @@ describe('sites of the selected plant (Setup UX Phase 1)', () => {
       if (call.method === 'PATCH') return jsonResponse(200, { ...NORTH, name: 'North field' });
       if (call.url.pathname === '/api/v2/sites') return jsonResponse(200, listPage(listed));
       return undefined;
-    });
+    }, { plantClock: hdpeClockView() });
   });
   afterEach(() => {
     vi.unstubAllGlobals();
