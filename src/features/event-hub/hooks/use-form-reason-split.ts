@@ -1,5 +1,5 @@
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { recoveryValid, tonnesEntriesValid, tonnesSplitFits } from '../model/declared-split';
+import { recoveryValid, splitSumFits } from '../model/declared-split';
 import { splitChange, splitComplete, type SplitRow } from '../model/reason-split';
 import { shortfallOf } from '../model/production-loss';
 import type { EventFormState } from './use-event-form';
@@ -17,7 +17,7 @@ export function useFormReasonSplit(form: SplitForm, event: ProductionEventView |
   const { splitEnabled: enabled, splitMode: mode, splitRows: rows } = values;
   const setRows = (next: SplitRow[]) => setField('splitRows', next);
   const shortfall = event ? shortfallOf(event) : null;
-  const tonnesOk = mode !== 'tonnes' || (shortfall !== null && tonnesEntriesValid(rows) && tonnesSplitFits(rows, shortfall));
+  const uncodedShare = event?.uncodedShare ?? null;
   return {
     enabled,
     setEnabled: (next) => setField('splitEnabled', next),
@@ -30,6 +30,7 @@ export function useFormReasonSplit(form: SplitForm, event: ProductionEventView |
     change: () => splitChange(event?.reasonWeights ?? null, { enabled, rows, mode }),
     minutesAllowed: event?.durationSeconds != null,
     shortfall,
-    complete: !enabled || (splitComplete(rows) && recoveryValid(rows) && tonnesOk),
+    uncodedShare,
+    complete: !enabled || (splitComplete(rows) && recoveryValid(rows) && splitSumFits(rows, mode, { shortfall, partial: uncodedShare !== null })),
   };
 }

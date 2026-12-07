@@ -14,7 +14,7 @@ import {
 } from './linked-quarantines';
 import { ReasonSplitItem, reasonWeightsOf } from './reason-split';
 
-/** The coding a PLA message gives its loss: the split's columns when complete, and the rows to keep open. */
+/** The coding a PLA message gives its loss: the split's columns (complete, or a partial prefill), and the rows to keep open. */
 export interface PlaCoding {
   columns: { reasonCodeId?: string; reasonWeights?: ReasonWeight[] | null };
   quarantines: LinkedQuarantine[];
@@ -53,7 +53,8 @@ function columnsOf(weights: readonly ReasonWeight[]): PlaCoding['columns'] {
 /**
  * The reason split of a `pla_declared` message as coding (06 §3.1, P3-6): each code through the connection's alias
  * and the code library in force at the period start. A complete split codes the loss (`reasonWeights`, the primary
- * reason the largest weight); a partial one leaves it uncoded (unknown codes parked as `unknown_code`); an invalid
+ * reason the largest weight); a partial one prefills its resolved weights with no reason code, so the loss stays
+ * uncoded and the rest Unaccounted (decision 15; unknown codes parked as `unknown_code`); an invalid
  * one leaves it uncoded with `reason_split_invalid`. The split itself is always kept as the `reasonSplit` fact.
  */
 export async function plaCodingOf(
@@ -86,7 +87,8 @@ export async function plaCodingOf(
     .map((item) => item.reasonCode)
     .filter((code) => resolved.get(code) === null);
   return {
-    columns: {},
+    columns:
+      result.weights.length > 0 ? { reasonWeights: [...result.weights] } : {},
     quarantines: unknown.length > 0 ? [unknownSplitReasons(unknown)] : [],
   };
 }

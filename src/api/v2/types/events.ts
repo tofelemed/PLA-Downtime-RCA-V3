@@ -98,6 +98,11 @@ export interface ProductionEventView {
    * `reasonCodeId` alone
    */
   reasonWeights?: ReasonWeightView[] | null;
+  /**
+   * Decision 15: the share of a PLA message's partial split nobody has coded yet (8-place fraction); it stays
+   * Unaccounted until a person completes the split. Null for a complete split or none.
+   */
+  uncodedShare: string | null;
   /** declared mode: present on `production_loss` events; null / absent = none */
   declaredFigures?: DeclaredFigures | null;
   /** SME D12: explicitly under investigation (no specific reason yet) */

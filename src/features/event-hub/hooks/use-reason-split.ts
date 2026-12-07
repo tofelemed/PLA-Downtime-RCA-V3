@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { recoveryValid, tonnesEntriesValid, tonnesSplitFits } from '../model/declared-split';
-import { hasSplit, initialSplitRows, splitChange, splitComplete, type SplitChange, type SplitMode, type SplitRow } from '../model/reason-split';
+import { recoveryValid, splitSumFits } from '../model/declared-split';
+import { initialSplitRows, splitChange, splitComplete, startsSplit, type SplitChange, type SplitMode, type SplitRow, type SplitSource } from '../model/reason-split';
 
 export type { SplitChange } from '../model/reason-split';
 
@@ -20,7 +20,9 @@ export interface ReasonSplitState {
   minutesAllowed: boolean;
   /** declared mode: the day's shortfall in tonnes (null for a stop) */
   shortfall: number | null;
-  /** every row named and valued (and, in tonnes, adding up to the shortfall); true while not enabled */
+  /** decision 15: the uncoded share of a gateway partial prefill (8-place fraction); null otherwise */
+  uncodedShare: string | null;
+  /** every row named and valued (in tonnes adding up to the shortfall; a partial's percents to 100); true while not enabled */
   complete: boolean;
 }
 
@@ -28,8 +30,9 @@ export interface ReasonSplitState {
  * State of the optional "Split across several reasons" section of the coding dialog (D-T5). `shortfall`
  * (declared mode, a production loss event) offers tonnes instead of minutes: the tonnes must add up to it.
  */
-export function useReasonSplit(event: Pick<ProductionEventView, 'reasonCodeId' | 'reasonWeights' | 'durationSeconds'>, shortfall: number | null = null): ReasonSplitState {
-  const [enabled, setEnabled] = useState(hasSplit(event.reasonWeights));
+export function useReasonSplit(event: SplitSource & Pick<ProductionEventView, 'durationSeconds'>, shortfall: number | null = null): ReasonSplitState {
+  const [enabled, setEnabled] = useState(startsSplit(event));
+  const uncodedShare = event.uncodedShare ?? null;
   const [mode, setMode] = useState<SplitMode>('percent');
   const [rows, setRows] = useState<SplitRow[]>(() => initialSplitRows(event));
   const update = (key: number, patch: Partial<SplitRow>) =>
@@ -48,6 +51,7 @@ export function useReasonSplit(event: Pick<ProductionEventView, 'reasonCodeId' |
     change: () => splitChange(event.reasonWeights, { enabled, rows, mode }),
     minutesAllowed: event.durationSeconds !== null,
     shortfall,
-    complete: !enabled || (splitComplete(rows) && recoveryValid(rows) && (mode !== 'tonnes' || (shortfall !== null && tonnesEntriesValid(rows) && tonnesSplitFits(rows, shortfall)))),
+    uncodedShare,
+    complete: !enabled || (splitComplete(rows) && recoveryValid(rows) && splitSumFits(rows, mode, { shortfall, partial: uncodedShare !== null })),
   };
 }

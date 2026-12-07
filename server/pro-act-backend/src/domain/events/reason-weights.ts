@@ -303,11 +303,37 @@ export function normaliseReasonWeights(
   };
 }
 
-/** True for a split across two or more reasons. */
+/**
+ * True for a stored split: two or more reasons, or a gateway partial (decision 15: one entry below 1). One entry
+ * of weight 1 is the reason alone, as an unweighted event (WR04).
+ */
 export function isWeighted(
   weights: readonly ReasonWeight[] | null | undefined,
 ): weights is readonly ReasonWeight[] {
-  return Array.isArray(weights) && weights.length > 1;
+  if (!weights || weights.length === 0) return false;
+  return weights.length > 1 || new Dec(weights[0].weight).lessThan(1);
+}
+
+/** Σ loss weights − Σ recovery weights of a split. */
+function netWeight(weights: readonly ReasonWeight[]): Dec {
+  return weights.reduce(
+    (sum, w) => (isRecovery(w) ? sum.minus(w.weight) : sum.plus(w.weight)),
+    new Dec(0),
+  );
+}
+
+/**
+ * Decision 15: the share of a gateway partial split nobody has coded yet, 1 − Σ (net of recovery) at 8 places;
+ * null for a complete split or none.
+ */
+export function uncodedShareOf(
+  weights: readonly ReasonWeight[] | null | undefined,
+): string | null {
+  if (!isWeighted(weights)) return null;
+  const rest = new Dec(1).minus(netWeight(weights));
+  return rest.isPositive() && !rest.isZero()
+    ? rest.toFixed(WEIGHT_SCALE)
+    : null;
 }
 
 /**
@@ -334,14 +360,19 @@ function isReasonWeight(value: unknown): value is ReasonWeight {
   );
 }
 
-/** Stored weights (jsonb) as typed weights; null for no split or an unreadable value. */
+/**
+ * Stored weights (jsonb) as typed weights: one or more valid entries whose Σ loss − Σ recovery ≤ 1 (a complete
+ * split, or a gateway partial, decision 15); null for no split or an unreadable value.
+ */
 export function storedReasonWeights(raw: unknown): ReasonWeight[] | null {
   if (!Array.isArray(raw)) return null;
   const items: unknown[] = raw;
-  if (items.length < 2 || !items.every(isReasonWeight)) return null;
-  return items.map((item) => ({
+  if (items.length === 0 || !items.every(isReasonWeight)) return null;
+  const weights = items.map((item) => ({
     reasonCodeId: item.reasonCodeId,
     weight: item.weight,
     ...(item.recovery === true ? { recovery: true } : {}),
   }));
+  if (!isWeighted(weights)) return null;
+  return netWeight(weights).greaterThan(1) ? null : weights;
 }

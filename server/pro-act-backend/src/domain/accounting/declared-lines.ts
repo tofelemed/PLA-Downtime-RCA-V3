@@ -54,19 +54,19 @@ function sharesOf(event: LossEvent): ReasonShare[] {
 }
 
 /**
- * `shortfall × weight` rounded to 8 places; the last share takes the remainder, so the parts add up to
- * the shortfall exactly. Weights are signed: a recovery share's negative weight gives its (negative) gain.
+ * `shortfall × weight` rounded to 8 places. When the weights add up to 1 the last share takes the remainder, so
+ * the parts add up to the shortfall exactly; a gateway partial (Σ < 1, decision 15) books each share alone and
+ * the rest stays in the residual. Weights are signed: a recovery share's negative weight gives its (negative) gain.
  */
 export function shareQuantities(
   shortfall: Dec,
   weights: readonly Dec[],
 ): Dec[] {
   if (weights.length === 0) return [];
-  const head = weights
-    .slice(0, -1)
-    .map((w) =>
-      shortfall.mul(w).toDecimalPlaces(SCALE, Decimal.ROUND_HALF_EVEN),
-    );
+  const share = (w: Dec): Dec =>
+    shortfall.mul(w).toDecimalPlaces(SCALE, Decimal.ROUND_HALF_EVEN);
+  if (!sumOf(weights).eq(1)) return weights.map(share);
+  const head = weights.slice(0, -1).map(share);
   return [...head, shortfall.minus(sumOf(head))];
 }
 

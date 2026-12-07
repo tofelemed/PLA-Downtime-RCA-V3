@@ -116,12 +116,15 @@ describe('PlaDeclaredHandler code mapping', () => {
     );
   });
 
-  it('sample 2 is created uncoded, its partial split kept as a source fact (no quarantine)', async () => {
+  it('sample 2 prefills its partial split with no reason code, so it stays uncoded (decision 15, no quarantine)', async () => {
     const result = await handler.handle(inputOf(2));
     expect(linked(result)).toEqual([]);
     const [, dto, facts] = stored();
     expect(dto.reasonCodeId).toBeUndefined();
-    expect(dto.reasonWeights).toBeUndefined();
+    expect(dto.reasonWeights).toEqual([
+      { reasonCodeId: 'r-feed', weight: '0.50000000' },
+      { reasonCodeId: 'r-screen', weight: '0.35000000' },
+    ]);
     expect(facts.reasonSplit).toEqual([
       { reasonCode: 'FEED-STARVED', share: 0.5 },
       { reasonCode: 'PROC-SCREEN', share: 0.35 },
@@ -141,6 +144,9 @@ describe('PlaDeclaredHandler code mapping', () => {
       }),
     );
     expect(stored()[1].reasonCodeId).toBeUndefined();
+    expect(stored()[1].reasonWeights).toEqual([
+      { reasonCodeId: 'r-mech', weight: '0.80136986' },
+    ]);
     expect(linked(result)).toEqual([
       expect.objectContaining({
         errorCode: 'unknown_code',
@@ -161,6 +167,7 @@ describe('PlaDeclaredHandler code mapping', () => {
       }),
     );
     expect(stored()[1].reasonCodeId).toBeUndefined();
+    expect(stored()[1].reasonWeights).toBeUndefined();
     expect(linked(result)).toEqual([
       expect.objectContaining({ errorCode: 'reason_split_invalid' }),
     ]);

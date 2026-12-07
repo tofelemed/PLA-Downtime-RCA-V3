@@ -42,7 +42,9 @@ import { segmentSlice } from './segmentation';
 //         at 100 % (first_out by start, equal_share scaled; derate_capped); a fractional downtime is a derate for derateComponent
 // 2.11.5: P5 5.12 (D04) — a planned stop is cut at its approved end: only the planned part is excluded or planned,
 //         the overrun is unplanned stopped time (planned_overrun)
-export const ACCOUNTING_ENGINE_VERSION = '2.11.5';
+// 2.11.6: P5 5.14 (decision 15) — a PLA message's partial reason split books shortfall × weight per reason; the
+//         uncoded rest stays in the residual (the last share takes the remainder only when Σ weights = 1)
+export const ACCOUNTING_ENGINE_VERSION = '2.11.6';
 
 function computeSlices(
   input: PeriodAccountingInput,
