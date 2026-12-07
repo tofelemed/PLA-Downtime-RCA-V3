@@ -38,17 +38,17 @@ test('accountant records a lab downgrade with evidence; only Quality can decide 
   await form.getByTestId('disposition-save').click();
   await expect(form.getByTestId('field-error-dispLot')).toBeVisible();
   await expect(form.getByTestId('field-error-dispQuantity')).toBeVisible();
-  await form.getByLabel('Lot number', { exact: true }).fill(LOT);
-  await form.getByLabel('Disposition', { exact: true }).selectOption('downgrade');
-  await form.getByLabel('Quantity (t)', { exact: true }).fill('0.25');
-  await form.getByLabel('Evidence (lab certificate, sample number)').fill('DEMO-LIMS-MFR-025');
-  await form.getByLabel('Note (optional)').fill('Demo: MFR outside the prime grade target; approved secondary application pending independent lab review');
+  await form.getByRole('textbox', { name: /^Lot number/ }).fill(LOT);
+  await form.getByRole('combobox', { name: /^Disposition/ }).selectOption('downgrade');
+  await form.getByRole('textbox', { name: /^Quantity \(t\)/ }).fill('0.25');
+  await form.getByRole('textbox', { name: 'Evidence', exact: true }).fill('DEMO-LIMS-MFR-025');
+  await form.getByRole('textbox', { name: 'Note', exact: true }).fill('Demo: MFR outside the prime grade target; approved secondary application pending independent lab review');
   const created = page.waitForResponse((r) => r.url().endsWith('/v2/lot-dispositions') && r.request().method() === 'POST');
   await form.getByTestId('disposition-save').click();
   const response = await created;
   expect(response.status(), await response.text()).toBe(201);
   dispositionId = ((await response.json()) as LotDispositionView).id;
-  await expect(page).toHaveURL(`${path}/actuals`);
+  await expect(page).toHaveURL(new RegExp(`${path}/actuals(#disposition-[0-9a-f-]+)?$`)); // lands on the saved record
   await openPeriodSection(page, 'Actuals & quality');
   const row = page.getByRole('row').filter({ has: page.getByTestId('disposition-row').filter({ hasText: LOT }) });
   await expect(row).toContainText('DEMO-LIMS-MFR-025');

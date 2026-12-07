@@ -2,8 +2,9 @@
  * Shift calendar of the showcase: one published calendar version per showcase unit (3 × 8 h shifts
  * Morning / Afternoon / Night, operational day from 06:00 UTC, one public holiday), four crews on a
  * 2-2-2-2-off continental rotation (each crew works two mornings, two afternoons, two nights, then two
- * days off). The versions are unit-level on purpose: a site-level version would also schedule the ~100
- * test units of the plant. Authored by a master-data admin, published by a manager.
+ * days off). The plant's site calendar is published first with the same definition: since P1 (Task 1.5) it
+ * owns the production day, and a unit calendar before it is 422 NO_PUBLISHED_CALENDAR. Authored by a
+ * master-data admin, published by a manager.
  */
 import { MASTER_DATA_FROM } from './catalog-plants';
 import { ShowcaseContext } from './showcase-context';
@@ -53,15 +54,18 @@ interface RotationRow {
   crewId: string;
 }
 
-async function seedUnitCalendar(
+/** One published calendar version: the plant's site calendar (`unitId` null) or a unit's own. */
+async function seedCalendarVersion(
   ctx: ShowcaseContext,
-  unitKey: string,
-  unitId: string,
+  label: string,
+  unitId: string | null,
 ): Promise<void> {
   const author = ctx.as('authors', 0);
-  const versions = await author.listAll<VersionRow>('/v2/calendar-versions', {
-    unitId,
-  });
+  const listed = await author.listAll<VersionRow>(
+    '/v2/calendar-versions',
+    unitId ? { unitId } : {},
+  );
+  const versions = listed.filter((v) => (v.unitId ?? null) === unitId);
   if (versions.some((v) => v.state === 'published')) {
     ctx.tally.kept('calendar versions');
     return;
@@ -73,14 +77,14 @@ async function seedUnitCalendar(
     (await author.post<VersionRow>(
       '/v2/calendar-versions',
       {
-        unitId,
+        ...(unitId ? { unitId } : {}),
         timezone: 'Asia/Tehran',
         operationalDayStart: '06:00',
         shiftTemplates: SHIFTS.map((s) => ({ ...s })),
         holidays: [{ ...HOLIDAY, treatment: 'excluded' }],
         effectiveFrom: MASTER_DATA_FROM,
       },
-      `calendar ${unitKey}`,
+      `calendar ${label}`,
     ));
   await ctx
     .as('managers', 0)
@@ -144,7 +148,8 @@ export function crewOn(localDate: string, shiftName: string): string {
 
 export async function seedCalendars(ctx: ShowcaseContext): Promise<void> {
   await seedCrews(ctx);
+  await seedCalendarVersion(ctx, 'site', null);
   for (const [unitKey, unitId] of ctx.ids.units) {
-    await seedUnitCalendar(ctx, unitKey, unitId);
+    await seedCalendarVersion(ctx, unitKey, unitId);
   }
 }

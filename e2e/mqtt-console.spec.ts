@@ -110,7 +110,9 @@ test.describe('Integration console — MQTT panel (plan 1.8 step 5)', () => {
     const connection = (await connections()).find((row) => row.displayName === connectionName);
     expect(connection).not.toBeUndefined();
     const connectionId = connection?.id ?? '';
-    await expect(page.getByTestId('connection-endpoint')).toContainText(`client id proact-${connectionId}`);
+    // QA L24: the derived client id `proact-<id>` is internal, so the band names the gateway prefix only (step 3 reads the id)
+    await expect(page.getByTestId('connection-endpoint')).toContainText(`gateway ${gateway.topicPrefix}`);
+    await expect(page.getByTestId('connection-endpoint')).not.toContainText('client id');
 
     // 2. CONNACK test with a throwaway client id
     await page.getByTestId('run-diagnostics').click();

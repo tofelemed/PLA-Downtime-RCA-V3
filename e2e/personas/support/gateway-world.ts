@@ -80,13 +80,16 @@ export function heartbeat(topicPrefix: string, gatewayId: string, bootId: string
 
 /** A `measurement` batch (06 §3.3) of one sample of `point` on `unitCode`, under the journey's event-id prefix. */
 export function measurement(input: { topicPrefix: string; eventIdPrefix: string; unitCode: string; point: string; at: Date }): GatewayMessage {
-  const stamp = input.at.toISOString().replace(/[-:.]/g, '');
+  // 06 §2.2: <SITE>-<PLANT>-<UNIT>-<TYPE>-<key>, 5–8 upper-case segments (`^[A-Z0-9]+(-[A-Z0-9]+){4,7}$`)
+  const [day, time] = input.at.toISOString().replace(/[-:.Z]/g, '').split('T');
+  const unit = input.unitCode.toUpperCase().replace(/[^A-Z0-9]+/g, '');
+  const stamp = `${unit}-MEAS-${day}-T${time}`;
   return {
     topic: `${input.topicPrefix}/measurement/${input.unitCode}`,
     payload: {
       schema_version: '1.0',
       message_type: 'measurement',
-      event_id: `${input.eventIdPrefix}MEAS-${stamp}`,
+      event_id: `${input.eventIdPrefix}${stamp}`,
       event_revision: 1,
       published_at: new Date().toISOString(),
       unit_code: input.unitCode,

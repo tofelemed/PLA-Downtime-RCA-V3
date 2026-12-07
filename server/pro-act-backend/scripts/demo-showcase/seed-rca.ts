@@ -142,6 +142,28 @@ async function createCase(
   return { id, linked: stops };
 }
 
+/**
+ * The coded root cause closure needs (CODED_ROOT_CAUSE_MISSING, approved demo `rca_policy`): the case's root
+ * cause statement, coded with a cause of the demo 6M catalogue (`rca-causes` step), preferring "Demo" wear.
+ */
+async function addCodedRootCause(
+  session: PersonaSession,
+  id: string,
+  statement: string,
+): Promise<void> {
+  const causes = await session.listAll<{ id: string; code: string }>(
+    '/v2/rca-causes',
+    {},
+  );
+  const code = causes.find((c) => c.code === 'EQ-WEAR') ?? causes[0];
+  if (!code) return;
+  await session.post(
+    `/v2/rcas/${id}/causes`,
+    { kind: 'root', causeCodeId: code.id, statement },
+    `rca root cause ${id}`,
+  );
+}
+
 async function addAnalysisAndActions(
   ctx: ShowcaseContext,
   spec: CaseSpec,
@@ -151,6 +173,7 @@ async function addAnalysisAndActions(
   const fiveWhy = fiveWhyBody(spec);
   if (fiveWhy)
     await session.call('PUT', `/v2/rcas/${id}/analyses/five-why`, fiveWhy);
+  if (spec.rootCause) await addCodedRootCause(session, id, spec.rootCause);
   for (const [index, action] of spec.actions.entries()) {
     const row = await session.post<{ id: string; rowVersion: number }>(
       `/v2/rcas/${id}/actions`,

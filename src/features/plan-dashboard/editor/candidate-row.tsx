@@ -72,7 +72,7 @@ export function CandidateRow({ candidate, uom, saved, decision, setDraft, issues
           )}
           <span className="text-xs text-muted-foreground">
             {candidate.basis === 'declared' ? 'Declared' : `Automatic (${lossBasisLabel(candidate.basis).toLowerCase()})`} ·{' '}
-            {candidate.causeEventId ? <EventLink eventId={candidate.causeEventId}>{candidate.basis === 'declared' ? 'from production loss event' : 'from a recorded event'}</EventLink> : 'no cause event'}
+            {candidate.causeEventId ? <EventLink eventId={candidate.causeEventId} className="text-primary underline underline-offset-2">{candidate.basis === 'declared' ? 'from production loss event' : 'from a recorded event'}</EventLink> : 'no cause event'}
           </span>
           {candidate.causeEventRca && <EventRcaChip rcaState={candidate.causeEventRca.state} caseId={candidate.causeEventRca.caseId} />}
         </div>

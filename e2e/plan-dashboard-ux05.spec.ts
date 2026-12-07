@@ -32,7 +32,16 @@ async function openGrid(page: Page): Promise<void> {
   await page.goto(`/plans/${world.planId}`);
   await expect(page.getByTestId('period-grid')).toBeVisible({ timeout: 60_000 });
 }
-const figure = (page: Page, key: string) => page.getByTestId('reconciliation-summary').getByTestId(`figure-${key}`);
+type StatementKey = 'unaccounted' | 'grossAttributed';
+/** A row of the period's loss accounting statement (`data-value` = the server's decimal string). */
+const statementRow = (page: Page, key: StatementKey) =>
+  page.getByTestId('reconciliation-summary').locator(`[data-testid="statement-row"][data-key="${key}"]`);
+
+/** The statement figure as a number, polled until it equals `expected` (the server may send e.g. "10.000000"). */
+async function expectStatement(page: Page, key: StatementKey, expected: number): Promise<void> {
+  await expect(statementRow(page, key)).toBeVisible({ timeout: 60_000 });
+  await expect.poll(async () => Number(await statementRow(page, key).getAttribute('data-value')), { timeout: 30_000 }).toBe(expected);
+}
 
 async function openPeriod(page: Page, periodId: string): Promise<void> {
   await page.goto(`/plans/${world.planId}/periods/${periodId}`);
@@ -69,11 +78,13 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     });
     await openGrid(page);
     await expect(marker(page, world.periods.a)).toHaveAttribute('data-residual-state', 'unaccounted');
-    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150.00 t');
-    await expect(row(page, world.periods.a).getByTestId('cell-attributed')).toHaveText('140.00 t');
+    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150.00');
+    await expect(row(page, world.periods.a).getByTestId('cell-attributed')).toHaveText('140.00');
     await row(page, world.periods.a).click();
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', /.+/, { timeout: 60_000 });
-    await expect(figure(page, 'residual')).toHaveAttribute('data-value', '10');
+    await expectStatement(page, 'unaccounted', 10);
+    await expect(statementRow(page, 'unaccounted')).toContainText('10.00');
+    await expect(statementRow(page, 'grossAttributed')).toContainText('140.00');
     await expect(page.getByTestId('waterfall')).toHaveAttribute('data-closes', 'true');
     const bars = page.getByTestId('waterfall').getByTestId('waterfall-bar');
     await expect(bars.last()).toHaveAttribute('data-end', '570');
@@ -85,10 +96,10 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     expect(writes).toEqual([]); // KPI03: opening the dashboard writes nothing
 
     await openPeriodSection(page, 'Reconciliation');
-    await page.getByTestId('ledger-capacity').click();
+    await page.getByTestId('periodLedger').selectOption('capacity');
     await expect(page.getByTestId('waterfall')).toHaveAttribute('data-ledger', 'capacity');
     await expect(page.getByTestId('waterfall')).toHaveAttribute('data-closes', 'true');
-    await page.getByTestId('ledger-plan').click();
+    await page.getByTestId('periodLedger').selectOption('plan');
 
     await page.getByTestId('add-manual-line').click();
     await page.selectOption('#manualKind', 'quality'); // restart scrap after the stop: the stop's 90 t downtime loss is already claimed (SME R10)
@@ -96,7 +107,7 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     await page.locator(`[data-testid="evidence-event"][data-event-id="${world.stops.a}"]`).click();
     await page.getByTestId('manual-line-add').click();
     await page.getByTestId('save-lines').click();
-    await expect(figure(page, 'residual')).toHaveAttribute('data-value', '0');
+    await expectStatement(page, 'unaccounted', 0);
     await openPeriodSection(page, 'Review & close');
     await page.getByTestId('wf-submit').click();
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'in_review');
@@ -131,7 +142,7 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     await saveLines(manager, world.periods.b, world.reasonCodeId, ['60']);
     const submitter = await asUser(browser, MANAGER);
     await openPeriod(submitter, world.periods.b);
-    await expect(figure(submitter, 'residual')).toHaveAttribute('data-value', '0');
+    await expectStatement(submitter, 'unaccounted', 0);
     await openPeriodSection(submitter, 'Review & close');
     await submitter.getByTestId('wf-submit').click();
     await expect(submitter.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'in_review');
@@ -155,7 +166,7 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     await page.route(/socket\.io/, (route) => route.abort());
     await loginViaUI(page, ENGINEER.email, ENGINEER.password);
     await openGrid(page);
-    await expect(row(page, world.periods.c).getByTestId('cell-attributed')).toHaveText('0.00 t');
+    await expect(row(page, world.periods.c).getByTestId('cell-attributed')).toHaveText('0.00');
     await openPeriod(page, world.periods.c);
     await page.getByTestId('add-manual-line').click();
     await page.fill('#manualQuantity', '20');
@@ -172,7 +183,7 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     expect((await reconciliation(manager, world.periods.c)).candidates).toHaveLength(0);
     const saved = await call<{ lines: unknown[] }>(manager, 'GET', `/v2/production-periods/${world.periods.c}/reconciliation`);
     expect(saved.body.lines).toEqual([]); // nothing applied partially
-    await expect(figure(page, 'attributed')).toHaveAttribute('data-value', '0');
+    await expectStatement(page, 'grossAttributed', 0);
     await page.unroute('**/draft-lines');
 
     // another session changes an input and recomputes: the run the editor read is no longer current
@@ -192,7 +203,7 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     await page.getByTestId('rebase').click();
     await expect(page.getByTestId('candidate-row')).toHaveCount(1);
     await page.getByTestId('save-lines').click();
-    await expect(figure(page, 'attributed')).toHaveAttribute('data-value', '110');
+    await expectStatement(page, 'grossAttributed', 110);
     await expect(page.getByTestId('loss-line-editor')).toHaveAttribute('data-dirty', 'false');
   });
 });

@@ -1,37 +1,21 @@
 /**
- * Where the simulated events land: the unit of the simulated equipment (an existing one, `--unit`, or a
- * demo unit created through the units API) and the MQTT `source_mappings` rules that place the
- * simulator's element path and topics on it.
+ * The unit the demo feed reports on: an existing one (`--unit`, a unit coded like the simulated equipment, or the demo
+ * unit of an earlier run) or a demo unit created through the units API. Contract 1.0 messages name it by its code
+ * (`unit_code`), so no placement rule is needed.
  */
-import { normalizeMatchValue } from '../../src/source-mapping/mapping-rule';
-import {
-  DEMO_UNIT,
-  PlacementPlan,
-  PLACEMENTS,
-  SIM_EQUIPMENT,
-} from './demo-mqtt-plan';
+import { DEMO_UNIT, SIM_EQUIPMENT } from './demo-mqtt-plan';
 import {
   createUnlessDryRun,
   Outcome,
   report,
   sameText,
   SeedContext,
-  seedKey,
 } from './seed-support';
 
 interface UnitRow {
   id: string;
   code: string;
   name: string;
-}
-
-interface MappingRow {
-  id: string;
-  matchKind: string;
-  normalizedValue: string;
-  sourceSystem: string;
-  targetType: string;
-  targetId: string;
 }
 
 export interface UnitChoice {
@@ -92,71 +76,4 @@ async function createDemoUnit(ctx: SeedContext): Promise<{ id: string }> {
     tenantId: ctx.tenantId,
   });
   return { id: body.id };
-}
-
-/** One rule per plan entry; an active rule with the same kind and normalised value is kept as it is. */
-export async function ensurePlacements(
-  ctx: SeedContext,
-  unitId: string | null,
-): Promise<Outcome[]> {
-  const existing = await ctx.client.listAll<MappingRow>(
-    '/api/v2/source-mappings',
-  );
-  const outcomes: Outcome[] = [];
-  for (const plan of PLACEMENTS) {
-    const what = `source mapping ${plan.matchKind} ${plan.matchValue}`;
-    const normalized = normalizeMatchValue(plan.matchKind, plan.matchValue);
-    const found = existing.find(
-      (row) =>
-        row.matchKind === plan.matchKind &&
-        row.normalizedValue === normalized &&
-        (row.sourceSystem === 'MQTT' || row.sourceSystem === '*'),
-    );
-    if (found) {
-      const note =
-        found.targetId === unitId
-          ? `→ ${found.targetType} ${found.targetId}`
-          : `targets ${found.targetType} ${found.targetId}, not the chosen unit; left as is`;
-      outcomes.push(report(ctx, { what, status: 'kept', id: found.id, note }));
-      continue;
-    }
-    outcomes.push(
-      await createUnlessDryRun(ctx, what, () =>
-        createPlacement(ctx, plan, unitId),
-      ),
-    );
-  }
-  return outcomes;
-}
-
-async function createPlacement(
-  ctx: SeedContext,
-  plan: PlacementPlan,
-  unitId: string | null,
-): Promise<{ id: string }> {
-  if (!unitId) throw new Error('no unit to place the simulated events on');
-  const body = {
-    matchKind: plan.matchKind,
-    matchValue: plan.matchValue,
-    targetType: 'unit',
-    targetId: unitId,
-    sourceSystem: 'MQTT',
-    precedence: 0,
-    description: plan.description,
-  };
-  const { body: created } = await ctx.client.write<MappingRow>(
-    'POST',
-    '/api/v2/source-mappings',
-    body,
-    {
-      idempotencyKey: seedKey([
-        ctx.tenantId,
-        'source-mapping',
-        plan.matchKind,
-        plan.matchValue,
-        unitId,
-      ]),
-    },
-  );
-  return { id: created.id };
 }

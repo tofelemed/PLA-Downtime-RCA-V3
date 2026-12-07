@@ -1,10 +1,9 @@
 /**
- * The measurement signals of the simulator's `measurements` scenario, bound to the measurements
- * connection and the chosen unit: the numeric `--signal` (a tonnes counter) and the digital
- * `--digital-signal` (run state). `MeasurementHandler` binds a sample by `source_key` and connection;
- * without these every sample would be parked as `unknown_signal`.
+ * The two measurement signals of the demo feed, bound to the gateway connection and the chosen unit: a tonnes counter
+ * and the run state. The gateway's measurement handler binds a sample by its `point` (`source_key`) and connection;
+ * without these every point of a batch would be reported `unmapped`.
  */
-import { SIM_SIGNALS, SIM_TOPICS, SignalPlan } from './demo-mqtt-plan';
+import { SIM_SIGNALS, SignalPlan } from './demo-mqtt-plan';
 import {
   createUnlessDryRun,
   Outcome,
@@ -20,8 +19,10 @@ interface SignalRow {
 }
 
 export interface SignalTargets {
-  /** the measurements connection; null in a dry run that would create it */
+  /** the gateway connection; null in a dry run that would create it */
   connectionId: string | null;
+  /** the unit's measurement topic (`<prefix>/measurement/<unit_code>`), kept as the signal's source path */
+  sourcePath: string;
   /** the chosen unit; null in a dry run that would create it */
   unitId: string | null;
 }
@@ -31,7 +32,7 @@ function signalBody(plan: SignalPlan, targets: SignalTargets) {
     connectionId: targets.connectionId,
     name: plan.name,
     sourceKey: plan.sourceKey,
-    sourcePath: SIM_TOPICS.measurement(plan.attribute),
+    sourcePath: targets.sourcePath,
     unitId: targets.unitId,
     semanticType: plan.semanticType,
     ...(plan.canonicalUom ? { canonicalUom: plan.canonicalUom } : {}),

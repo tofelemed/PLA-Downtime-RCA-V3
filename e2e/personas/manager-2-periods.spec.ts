@@ -33,7 +33,12 @@ async function openGrid(page: Page): Promise<void> {
   await page.goto(`/plans/${world.planId}`);
   await expect(page.getByTestId('period-grid')).toBeVisible({ timeout: 60_000 });
 }
-const figure = (page: Page, key: string) => page.getByTestId('reconciliation-summary').getByTestId(`figure-${key}`);
+/** The period statement's unaccounted loss (`data-value` = the server's decimal string), polled as a number. */
+async function expectUnaccounted(page: Page, expected: number, timeout = 30_000): Promise<void> {
+  const unaccounted = page.getByTestId('reconciliation-summary').locator('[data-testid="statement-row"][data-key="unaccounted"]');
+  await expect(unaccounted).toBeVisible({ timeout: 60_000 });
+  await expect.poll(async () => Number(await unaccounted.getAttribute('data-value')), { timeout }).toBe(expected);
+}
 
 async function openPeriod(page: Page, periodId: string): Promise<void> {
   await page.goto(`/plans/${world.planId}/periods/${periodId}`);
@@ -73,10 +78,10 @@ test.describe('Manager persona — period accounting and adjustments (Plan Dashb
   test('J3a Jonas submits shift A; the submitter cannot approve (T36 SEPARATION_OF_DUTIES shown and 403)', async ({ page }) => {
     await loginViaUI(page, MANAGERS.jonas.email, MANAGERS.jonas.password);
     await openGrid(page);
-    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150.00 t');
+    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150.00'); // the unit is the column heading (owner D8)
     await row(page, world.periods.a).click();
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', /.+/, { timeout: 60_000 });
-    await expect(figure(page, 'residual')).toHaveAttribute('data-value', '0');
+    await expectUnaccounted(page, 0);
     await expect(page.getByTestId('waterfall')).toHaveAttribute('data-closes', 'true');
     await openPeriodSection(page, 'Review & close');
     await page.getByTestId('wf-submit').click();
@@ -121,7 +126,7 @@ test.describe('Manager persona — period accounting and adjustments (Plan Dashb
   test('J3c an unexplained residual cannot be submitted (422 shown); once explained, Laura rejects with a reason', async ({ browser }) => {
     const author = await asUser(browser, MANAGERS.erik);
     await openPeriod(author, world.periods.c);
-    await expect(figure(author, 'residual')).toHaveAttribute('data-value', '150');
+    await expectUnaccounted(author, 150);
     await openPeriodSection(author, 'Review & close');
     await author.getByTestId('wf-submit').click();
     await expect(author.getByTestId('workflow-problem')).toHaveAttribute('data-code', 'RESIDUAL_UNEXPLAINED');
@@ -129,7 +134,7 @@ test.describe('Manager persona — period accounting and adjustments (Plan Dashb
     await saveLines(erik.token, world.periods.c, ['150'], false);
     await author.reload();
     await openPeriodSection(author, 'Reconciliation');
-    await expect(figure(author, 'residual')).toHaveAttribute('data-value', '0', { timeout: 60_000 });
+    await expectUnaccounted(author, 0, 60_000);
     await openPeriodSection(author, 'Review & close');
     await author.getByTestId('wf-submit').click();
     await expect(author.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'in_review');
@@ -181,7 +186,7 @@ test.describe('Manager persona — period accounting and adjustments (Plan Dashb
     // the approved adjustment is listed with the period's adjustments the manager inspects (UX05)
     await page.reload();
     const approvedRow = page.getByTestId('adjustments').locator('tr', { has: page.locator('[data-testid="adjustment-row"][data-state="approved"]') });
-    await expect(approvedRow).toContainText('-5', { timeout: 60_000 });
+    await expect(approvedRow).toContainText('−5.00', { timeout: 60_000 }); // typographic minus, quantity digits
     await expect(approvedRow).toContainText('Approved');
   });
 });

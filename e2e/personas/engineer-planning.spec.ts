@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
 import { call, command } from '../test-utils/downtime-world';
 import { fillPlantDateTime, plantLocal, plantZoneOf } from '../test-utils/planning-world';
+import { zonedInstant } from '../test-utils/plant-time';
 import { AISHA, HANNAH, NOAH, SETUP_MANAGER, apiSession } from './support/engineer-users';
 import { seedEngineerWorld, type EngineerWorld } from './support/engineer-world';
 import { expectHidden, expectRefused } from './support/hidden-controls';
@@ -59,7 +60,7 @@ test.describe('Engineer — plans, profiles & calendars (journey 1 and planning 
 
   test('J1 Noah: validation errors, draft plan saved with a 300/300/400 preview, no approve control and the server refuses approval with 403, plan persists after reload', async ({ page }) => {
     const planName = `P-ENG PLAN ${world.suffix}`;
-    const dayStart = `${world.planDay}T06:00:00.000Z`;
+    const dayStart = new Date(zonedInstant(world.planDay, '06:00', timezone)).toISOString(); // P1: 06:00 plant time
     const nextDay = new Date(Date.parse(dayStart) + DAY).toISOString();
     await loginViaUI(page, NOAH.email, NOAH.password);
     await expect(page.locator('nav a[href="/planning"]')).toBeVisible();

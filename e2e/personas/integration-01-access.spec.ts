@@ -1,8 +1,9 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { PLANTS, expandTreeNode, openPlantTree, selectPlant } from './support/admin-helpers';
 import { findCode } from '../test-utils/codes-world';
 import { expectHidden, expectRefused } from './support/hidden-controls';
-import { apiLogin, BROKER, call, command, CONSOLE_ADMIN, DEMO_EVENTS_CONNECTION, DEMO_PLANT, DEMO_PLANT_2, findConnection, findOnPages, INT_USERS, newSuffix, NOAH, openConsole, PREFIX, uiLogin } from './support/integration-world';
+import { createGatewayConnection, gatewayNamespace } from './support/gateway-world';
+import { apiLogin, BROKER, call, command, CONSOLE_ADMIN, DEMO_PLANT, DEMO_PLANT_2, findConnection, findOnPages, INT_USERS, loadState, newSuffix, NOAH, openConsole, PREFIX, uiLogin } from './support/integration-world';
 
 /**
  * INTEGRATION ADMIN persona — journeys 1 (menu and access), 8 (cross-plant) and 9 (refusals).
@@ -15,6 +16,14 @@ import { apiLogin, BROKER, call, command, CONSOLE_ADMIN, DEMO_EVENTS_CONNECTION,
  * Approvals and codes are not an integration administrator's business: 403 FORBIDDEN_ROLE.
  */
 const suffix = newSuffix();
+/** The plant's gateway connection that integration-03 creates (P3: the legacy demo events connection is parked and not seeded). */
+const demoConnection = (): string => loadState().connectionName;
+
+/** The sidebar groups start collapsed (only Overview is open): open one before reading its links. */
+async function openGroup(nav: Locator, name: string): Promise<void> {
+  const group = nav.getByRole('button', { name, exact: true });
+  if ((await group.getAttribute('aria-expanded')) !== 'true') await group.click();
+}
 
 test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
@@ -23,14 +32,15 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     await uiLogin(page, CONSOLE_ADMIN);
     const nav = page.locator('nav').first();
     await nav.getByRole('button', { name: 'Expand sidebar' }).click();
+    await openGroup(nav, 'Integration');
     const link = nav.getByRole('link', { name: 'Connectivity' });
     await expect(link).toBeVisible();
     await link.click();
     await expect(page).toHaveURL(/\/connectivity/);
     await expect(page.getByTestId('integration-console')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Quarantine', exact: true })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Source mappings', exact: true })).toBeVisible();
-    await findOnPages(page, page.getByTestId('connection-item').filter({ hasText: DEMO_EVENTS_CONNECTION }));
+    await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Source mappings', exact: true })).toHaveCount(0); // P3: hidden while LEGACY_INTAKE_ENABLED is off
+    await findOnPages(page, page.getByTestId('connection-item').filter({ hasText: demoConnection() }));
     await page.screenshot({ path: test.info().outputPath('int-01a-console.png'), fullPage: true });
   });
 
@@ -38,19 +48,21 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     await uiLogin(page, INT_USERS.elena);
     const nav = page.locator('nav').first();
     await nav.getByRole('button', { name: 'Expand sidebar' }).click();
+    await openGroup(nav, 'Daily operations');
     await expect(nav.getByRole('link', { name: 'Event Hub' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Connectivity' })).toHaveCount(0);
     await page.goto('/connectivity');
     await expect(page.getByRole('heading', { name: 'Connectivity', level: 1 })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('integration-console')).toHaveCount(0);
     const elena = await apiLogin(INT_USERS.elena);
-    expect(await findConnection(elena.token, DEMO_EVENTS_CONNECTION), 'server rules unchanged: an integration admin reads connections').not.toBeNull();
+    expect(await findConnection(elena.token, demoConnection()), 'server rules unchanged: an integration admin reads connections').not.toBeNull();
   });
 
   test('INT-01b (noah): no Connectivity menu; a direct visit shows no console and the server refuses the test and a new connection (403 role)', async ({ page }) => {
     await uiLogin(page, NOAH);
     const nav = page.locator('nav').first();
     await nav.getByRole('button', { name: 'Expand sidebar' }).click();
+    await openGroup(nav, 'Daily operations');
     await expect(nav.getByRole('link', { name: 'Event Hub' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Connectivity' })).toHaveCount(0);
     // owner 18 Oct 2026: Integration is SuperAdmin-only
@@ -59,7 +71,7 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     await expect(page.getByTestId('integration-console')).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath('int-01b-noah-no-console.png'), fullPage: true });
     const noah = await apiLogin(NOAH);
-    const demoEvents = await findConnection(noah.token, DEMO_EVENTS_CONNECTION);
+    const demoEvents = await findConnection(noah.token, demoConnection());
     expect(demoEvents, 'the Demo events connection is readable by an engineer').not.toBeNull();
     expectRefused(await command(noah.token, `/v2/connections/${demoEvents?.id}/test`, {}), 'FORBIDDEN_ROLE');
     const create = await command<{ code: string }>(noah.token, '/v2/connections', {
@@ -78,21 +90,10 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     await selectPlant(page, PLANTS.demo2);
     await openConsole(page);
     await expect(page.getByTestId('connections-list')).toBeVisible();
-    await expect(page.getByTestId('connection-item').filter({ hasText: DEMO_EVENTS_CONNECTION })).toHaveCount(0);
+    await expect(page.getByTestId('connection-item').filter({ hasText: demoConnection() })).toHaveCount(0);
     const name = `${PREFIX}dp2-mqtt-${suffix}`;
-    await page.getByTestId('new-connection').click();
-    await page.getByTestId('source-type-mqtt').click();
-    await page.fill('#mqtt-template', `test/p-int-dp2-${suffix}/{site}/{area}/{line}/{unit}/events`);
-    await page.getByTestId('mqtt-next').click();
-    await page.fill('#mqtt-name', name);
-    await page.fill('#mqtt-broker', BROKER.plain);
-    await page.fill('#mqtt-topics', `test/p-int-dp2-${suffix}/+/+/+/+/events`);
-    await page.getByTestId('mqtt-next').click();
-    await page.fill('#mqtt-user', BROKER.username);
-    await page.fill('#mqtt-secret', BROKER.password);
-    await page.getByTestId('mqtt-next').click();
-    await page.getByTestId('connection-save').click();
-    await expect(page.getByTestId('connection-detail')).toHaveAttribute('data-source-type', 'mqtt');
+    // P3: the gateway wizard (the legacy profile kinds are refused 422 PROFILE_KIND_SWITCHED_OFF)
+    await createGatewayConnection(page, { ...gatewayNamespace('dp2', suffix), name, brokerUrl: BROKER.plain, username: BROKER.username, password: BROKER.password });
     await expect(page.getByTestId('connection-active')).toHaveText('Active');
     await page.screenshot({ path: test.info().outputPath('int-08a-demo-plant-2.png'), fullPage: true });
     const diego = await apiLogin(INT_USERS.diego);

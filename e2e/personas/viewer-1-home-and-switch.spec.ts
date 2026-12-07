@@ -74,9 +74,9 @@ test.describe('Viewer — home plant, plant switch, persistence', () => {
     expect(stored.body).toMatchObject({ unitId: line1.id, description: label, isOpen: false, tenantId: DEMO2.id });
     await page.reload();
     await openHub(page, line1.name);
-    // the row names the unit and the ended state (the description is shown in the detail drawer, not the row)
+    // the row names the unit and is not ongoing (the description is shown in the detail drawer, not the row)
     await expect(eventRow(page, event.id)).toContainText(line1.name);
-    await expect(eventRow(page, event.id)).toContainText('Ended');
+    await expect(eventRow(page, event.id)).not.toContainText('Ongoing'); // an ended row shows its duration, no state word
   });
 
   test('J2 Grace: switch to Demo Plant → read menus, Read-only badge, every screen shows Demo Plant data', async ({ page }) => {
