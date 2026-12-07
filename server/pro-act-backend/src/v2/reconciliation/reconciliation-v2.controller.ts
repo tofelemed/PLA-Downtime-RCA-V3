@@ -17,8 +17,10 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { ETagInterceptor } from '../../common/concurrency/etag.interceptor';
 import { IfMatch } from '../../common/concurrency/revision';
@@ -264,6 +266,7 @@ export class ReconciliationV2Controller {
   }
 
   @Get(':id/reversible-lines')
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'SME R9: approved lines of the unit’s earlier periods (62 days) a reversal of this period may name, newest first (keyset)',

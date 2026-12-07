@@ -3,8 +3,10 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
@@ -31,6 +33,7 @@ export class StopEventPolicyV2Controller {
   constructor(private readonly service: StopEventPolicyV2Service) {}
 
   @Get('stop-event-policies/current')
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'Stop-event settings in force now (unit override, else tenant-wide)',

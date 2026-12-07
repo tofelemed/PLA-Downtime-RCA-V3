@@ -15,7 +15,7 @@ export interface StopEventSettingsInForce {
 
 /**
  * Stop-event settings of a unit at an instant: the `stopEvents` option of the `oee_policy` version in
- * force (unit override, else tenant-wide; seeded with the D04 default on first use) over the pilot defaults.
+ * force (unit override, else tenant-wide; none is 422 POLICY_NOT_APPROVED, owner N4) over the pilot defaults.
  */
 @Injectable()
 export class StopEventSettingsService {

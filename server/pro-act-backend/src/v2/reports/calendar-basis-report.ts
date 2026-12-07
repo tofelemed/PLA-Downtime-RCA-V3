@@ -64,8 +64,6 @@ export interface CalendarBasisDayView {
 export interface CalendarBasisUnitView {
   unitId: string;
   unitName: string | null;
-  /** `default`: no `oee_policy` stored for the unit, the D04 defaults applied (micro-stop 60 s, first-out) */
-  policy: 'stored' | 'default';
   days: CalendarBasisDayView[];
   kpis: CalendarKpiView[];
 }
@@ -168,7 +166,6 @@ interface UnitResult {
   unitId: string;
   days: CalendarDay[];
   terms: CalendarBasisTerms;
-  stored: boolean;
 }
 
 /** Stops, policies and terms of the units with open days (a fixed number of queries, whatever the unit count). */
@@ -191,7 +188,6 @@ async function unitResults(
       unitId: unit.unitId,
       days,
       terms: unitTerms(stops, { ...unit, days, asOf: window.asOf }),
-      stored: unit.stored,
     };
   });
 }
@@ -262,7 +258,6 @@ function resultViews(
     units: results.map((r) => ({
       unitId: r.unitId,
       unitName: names.get(r.unitId) ?? null,
-      policy: r.stored ? 'stored' : 'default',
       days: r.days.map(dayView),
       kpis: kpis(r.terms, r.days.length),
     })),

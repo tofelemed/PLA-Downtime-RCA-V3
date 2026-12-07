@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { seedPlantPolicyDrafts } from '../../src/policies/plant-policy-seeds';
 import { ActualsWorld } from './support/actuals-world';
 
 interface PolicyBody {
@@ -17,12 +18,13 @@ interface PolicyBody {
 }
 
 /**
- * `rca_policy` over `/v2/rca-policies` (plan 3.9, D13) on real Postgres: the D13 default seeded on first
- * read, new versions proposed by one manager and approved by another (C02) closing the previous one, the unit
+ * `rca_policy` over `/v2/rca-policies` (plan 3.9, D13) on real Postgres: no version before a sign-off (422, owner N4),
+ * the plant's seeded template draft approved by a second person, new versions proposed by one manager and approved by another (C02) closing the previous one, the unit
  * override, roles and scope. Test data only.
  */
 describe('RCA trigger policy API (plan 3.9)', () => {
   const env = new ActualsWorld();
+  env.plantRules = false;
   let unitManager = '';
 
   const change = {
@@ -48,10 +50,42 @@ describe('RCA trigger policy API (plan 3.9)', () => {
   });
   afterAll(() => env.stop());
 
-  it('current seeds the D17 pilot default as version 1', async () => {
+  it('current answers 422 POLICY_NOT_APPROVED before any approval; a seeded draft approved by a second person is current', async () => {
+    const tenantId = env.world.tenantA;
+    const count = async () =>
+      (
+        await env.rows<{ n: number }>(
+          `SELECT count(*)::int AS n FROM accounting_policies WHERE tenant_id = $1`,
+          [tenantId],
+        )
+      )[0].n;
+    expect(
+      (await env.get('rca-policies/current', env.analyst).expect(422)).body,
+    ).toMatchObject({
+      code: 'POLICY_NOT_APPROVED',
+      details: { kind: 'rca_policy', unitId: null },
+    });
+    // the list no longer seeds either
+    expect((await env.get('rca-policies').expect(200)).body).toMatchObject({
+      items: [],
+    });
+    expect(await count()).toBe(0);
+    // the drafts a plant gets at creation (seedPlantPolicyDrafts), then a manager signs the RCA one off
+    await seedPlantPolicyDrafts(env.harness.dataSource.manager, {
+      tenantId,
+      createdBy: null,
+      at: new Date(),
+    });
+    const [seeded] = await env.rows<{ id: string }>(
+      `SELECT id FROM accounting_policies WHERE tenant_id = $1 AND policy_kind = 'rca_policy'`,
+      [tenantId],
+    );
+    await approve(seeded.id);
     expect(await current('', env.analyst)).toMatchObject({
+      id: seeded.id,
       unitId: null,
       version: 1,
+      state: 'approved',
       durationThresholdSeconds: 7200,
       lostQuantityShareOfDailyPlan: 0.01,
       repeatMatch: 'asset_and_mode',

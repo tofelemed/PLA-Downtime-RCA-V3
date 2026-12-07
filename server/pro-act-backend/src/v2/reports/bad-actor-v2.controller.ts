@@ -1,5 +1,11 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { assertMoneyVisible } from '../../auth/money/money-access';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
@@ -20,6 +26,7 @@ export class BadActorReportV2Controller {
   constructor(private readonly reports: BadActorReportV2Service) {}
 
   @Get('bad-actors')
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'Monthly bad-actor review: top assets or asset failure modes by approved loss, approved value or stops',

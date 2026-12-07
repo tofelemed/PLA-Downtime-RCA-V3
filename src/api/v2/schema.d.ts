@@ -4063,7 +4063,7 @@ export interface paths {
         };
         /**
          * Downtime seconds or stop frequency by reason, reason level 1, impact, OEE component, asset, shift, crew or time
-         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.
+         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
          */
         get: operations["KpiReportsV2Controller_downtime_v2"];
         put?: never;
@@ -4083,7 +4083,7 @@ export interface paths {
         };
         /**
          * Several downtime breakdowns (views) from one run selection, window and unit set (T24)
-         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. Each views token is <groupBy>[:duration|frequency][:<scheduleClass>]; every view equals `/reports/downtime` with that groupBy, metric and scheduleClass (no reason drill: use `/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared.
+         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. Each views token is <groupBy>[:duration|frequency][:<scheduleClass>]; every view equals `/reports/downtime` with that groupBy, metric and scheduleClass (no reason drill: use `/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
          */
         get: operations["KpiReportsV2Controller_downtimeBundle_v2"];
         put?: never;
@@ -8104,7 +8104,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A production day: shift periods with their workflow, the certification and the roll-up of the approved shifts per unit of measure */
+        /**
+         * A production day: shift periods with their workflow, the certification and the roll-up of the approved shifts per unit of measure
+         * @description The daily coding gate reads the approved tolerance (`dayGate`) of the unit at the first period of the day. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
+         */
         get: operations["ProductionDaysV2Controller_get_v2"];
         put?: never;
         post?: never;
@@ -8125,7 +8128,7 @@ export interface paths {
         put?: never;
         /**
          * One approval certifies the day: the roll-up of its approved shift revisions (each quantity stays on its shift)
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 422 DAY_NOT_READY (details list the shifts not approved), 409 DAY_CERTIFIED, 422 CODING_INCOMPLETE when the SME D12 daily coding gate (`dayGate`, warn at 99 % by default) is set to block and fails, 403 SEPARATION_OF_DUTIES for a submitter of one of the shifts. A revise of a shift reopens the day.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 422 DAY_NOT_READY (details list the shifts not approved), 409 DAY_CERTIFIED, 422 CODING_INCOMPLETE when the SME D12 daily coding gate (`dayGate` of the approved tolerance; warn at 99 % when the version names none) is set to block and fails, 403 SEPARATION_OF_DUTIES for a submitter of one of the shifts. A revise of a shift reopens the day. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
          */
         post: operations["ProductionDaysV2Controller_certify_v2"];
         delete?: never;
@@ -17004,7 +17007,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17148,7 +17152,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18029,7 +18034,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18932,7 +18938,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20943,7 +20950,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22288,7 +22296,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23390,7 +23399,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23433,7 +23443,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23974,7 +23985,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24037,7 +24049,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24057,7 +24070,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24206,7 +24220,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24277,7 +24292,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            200: {
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

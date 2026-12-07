@@ -11,11 +11,10 @@ import { AccountingPolicy } from '../../periods/entities/accounting-policy.entit
 import { assertBodyUnitsInScope } from '../../periods/period-scope';
 import { BackdateRequest } from '../../periods/policy-backdate';
 import { PolicyDraftsService } from '../../policies/policy-drafts.service';
+import { policyNotApproved } from '../../policies/policy-errors';
 import { invalidReference } from '../../profiles/profile-errors';
 
 const KIND = 'oee_policy';
-/** No unit has this id: resolving with it reads the tenant-wide version only. */
-const NO_UNIT = '00000000-0000-0000-0000-000000000000';
 
 export interface PolicyInForce {
   row: AccountingPolicy;
@@ -46,6 +45,11 @@ export class OeePolicyVersionsService {
     private readonly drafts: PolicyDraftsService,
   ) {}
 
+  /**
+   * The approved `oee_policy` version in force for the unit (its override, else tenant-wide), else 422
+   * POLICY_NOT_APPROVED naming `oee_policy` (N4). Only this kind is read, so a missing tolerance or loss-accounting
+   * version never blocks the stop-policy pages (N06).
+   */
   async current(
     context: RequestContext,
     unitId: string | undefined,
@@ -53,30 +57,25 @@ export class OeePolicyVersionsService {
   ): Promise<PolicyInForce> {
     const tenantId = requireTenantId(context);
     if (unitId) await this.assertUnit(context, tenantId, unitId);
-    const engine = await this.policies.resolveEngine(
+    const row = await this.policies.findInForce(
       manager,
-      { tenantId, unitId: unitId ?? NO_UNIT },
+      { tenantId, unitId: unitId ?? null },
+      KIND,
       new Date(),
     );
-    const ref = engine.refs.find((r) => r.kind === KIND);
-    const row = await manager.findOneByOrFail(AccountingPolicy, {
-      id: ref?.id,
-      tenantId,
-    });
-    return { row, body: engine.oee };
+    if (!row) throw policyNotApproved(KIND, unitId ?? null);
+    return { row, body: parseOeePolicy(row.body) };
   }
 
   /**
-   * A proposed version n+1 of the scope with `change` applied to the body in force (422 INVALID_POLICY when
-   * invalid); `row.approvedAt` is null. The version in force is read first, so the plant's built-in default
-   * exists before the first draft of a tenant (a draft alone would hide it from the default seed).
+   * A proposed version n+1 of the scope with `change` applied to the body in force, or to the template when the
+   * scope has none (422 INVALID_POLICY when invalid); `row.approvedAt` is null. Nothing is seeded (C04).
    */
   async write(
     context: RequestContext,
     scope: PolicyVersionScope,
     change: (base: OeePolicy) => OeePolicy,
   ): Promise<PolicyInForce> {
-    await this.current(context, scope.unitId);
     const row = await this.drafts.draft(context, KIND, scope, change);
     return { row, body: parseOeePolicy(row.body) };
   }

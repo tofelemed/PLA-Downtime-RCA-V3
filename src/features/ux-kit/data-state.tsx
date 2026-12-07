@@ -10,6 +10,7 @@ import { EmptyMessage, OwnEmptyMessage } from './data-table/data-table-states';
 import { REPORT_EMPTY, useReportLook } from './report-look/use-report-look';
 import { describeError, type FriendlyError } from './errors/describe-error';
 import { FieldMessageList } from './errors/field-message-list';
+import { PlantRuleLink } from './errors/plant-rule-link';
 import { SupportReference } from './errors/support-reference';
 
 export interface DataStateProps {
@@ -104,6 +105,7 @@ function StandardDataState({ state, error, onRetry, detail, children, back }: Da
         {state === 'error' && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <ErrorActions onRetry={onRetry} back={back} notFound={notFound} />
+            <PlantRuleLink error={error} />
             <SupportReference reference={friendly?.reference} />
           </div>
         )}

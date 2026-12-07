@@ -23,8 +23,6 @@ export interface CalendarBasisDayView {
 export interface CalendarBasisUnitView {
   unitId: string;
   unitName: string | null;
-  /** `default`: no OEE policy stored for the unit, the recorded defaults applied */
-  policy: 'stored' | 'default';
   days: CalendarBasisDayView[];
   kpis: KpiAggregateView[];
 }

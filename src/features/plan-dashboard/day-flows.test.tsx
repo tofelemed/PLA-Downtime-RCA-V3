@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { DayView } from '@/api/v2/types/production-day';
 import { actAs } from '@/test/acting-user';
@@ -187,5 +188,27 @@ describe('day certification panel (SME R2, owner decision 14 Oct)', () => {
     expect(state).toHaveAttribute('data-tone', 'info');
     expect(state.querySelector('svg')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'About this card: Production day 8 Oct' })).toBeInTheDocument();
+  });
+
+  it('a day without an approved tolerance: "Plant rule not configured" inside the Production day panel, no verdict and no Certify (owner N4)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json(422, {
+      code: 'POLICY_NOT_APPROVED',
+      message: 'Tolerance and coding gates is not configured: no approved version is in force. Sign off a version in Plant settings.',
+      details: { kind: 'reconciliation_tolerance', unitId: 'u1' },
+    })));
+    actAs('manager_approver', 'manager-1');
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+        <MemoryRouter>
+          <DayCertificationPanel unitId="u1" localDate="2026-10-08" />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const panel = (await screen.findByRole('heading', { name: /Production day 8 Oct/ })).closest('section') as HTMLElement;
+    await waitFor(() => expect(panel).toHaveTextContent('Plant rule not configured'));
+    expect(panel).toHaveTextContent('Tolerance and coding gates');
+    expect(within(panel).getByTestId('plant-rule-link')).toHaveAttribute('href', '/admin?tab=settings#plant-rule-reconciliation_tolerance');
+    expect(screen.queryByTestId('day-certify')).toBeNull();
+    expect(screen.queryByTestId('day-coding-gate')).toBeNull();
   });
 });

@@ -58,7 +58,10 @@ describe('Valuation migration', () => {
   });
 
   it('seeds every existing tenant with v1 (XXX history), v2 (IRR, USD) and v3 (SME pilot settings), all unapproved; down removes everything', async () => {
-    const world = await seedEventWorld(harness.dataSource);
+    // a migration round trip: the plants carry no plant-rule rows (Task 6.3a)
+    const world = await seedEventWorld(harness.dataSource, {
+      plantRules: false,
+    });
     while (await executed()) {
       await harness.dataSource.undoLastMigration({ transaction: 'all' });
     }

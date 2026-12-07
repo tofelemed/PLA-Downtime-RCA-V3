@@ -9,6 +9,7 @@ import { PlantRow, WorldSummary } from '../../scripts/demo-personas/demo-world';
 import { dataSourceOptions } from '../../src/database/data-source';
 import { AccountingPoliciesService } from '../../src/periods/accounting-policies.service';
 import { IntegrationHarness } from './harness';
+import { approvedPlantRules } from './support/plant-rules';
 
 /**
  * Demo seeder (LA-08): the Demo Plant stays on `transitionAllowanceInPlan = loss` because the showcase
@@ -26,13 +27,22 @@ describe('demo oee_policy: Demo Plant keeps the transition allowance as a plan l
     params: unknown[] = [],
   ) => harness.dataSource.query<T[]>(sql, params);
 
-  async function plant(): Promise<PlantRow> {
+  /**
+   * A plant whose other plant rules are approved, so `optionAt` (`resolveEngine`) resolves (reads never seed, Task
+   * 6.3a); `withOee` also approves the template `oee_policy` (planned) from 2000.
+   */
+  async function plant(withOee = false): Promise<PlantRow> {
     const id = randomUUID();
     const code = `demo-${id.slice(0, 8)}`;
     await q(
       `INSERT INTO tenants (id, code, name, organization_id, is_active, week_start, weekend_days) VALUES ($1, $2, $2, $3, true, 'monday', '{6,7}')`,
       [id, code, org],
     );
+    await approvedPlantRules(harness.dataSource.manager, {
+      tenantId: id,
+      approvedBy: null,
+      except: withOee ? [] : ['oee_policy'],
+    });
     return { id, code, name: code, organizationId: org };
   }
 
@@ -93,9 +103,9 @@ describe('demo oee_policy: Demo Plant keeps the transition allowance as a plan l
   });
 
   it('every scope whose latest version is planned gets a loss copy over the same window, nothing else changes', async () => {
-    const row = await plant();
+    const row = await plant(true);
     const unitId = randomUUID();
-    // first use seeds the product default (planned) from 1970; a unit override says planned from 2027-01-01
+    // the plant's approved template (planned) from 2000; a unit override says planned from 2027-01-01
     expect(await optionAt(row.id, unitId, '2026-06-01T00:00:00Z')).toBe(
       'planned',
     );
@@ -104,7 +114,7 @@ describe('demo oee_policy: Demo Plant keeps the transition allowance as a plan l
               effective_from, approved_at)
        SELECT tenant_id, 1, 'oee_policy', $2::uuid, $2, 1, body || '{"microStopSeconds": 120}'::jsonb,
               '2027-01-01T00:00:00Z', now()
-         FROM accounting_policies WHERE tenant_id = $1 AND policy_kind = 'oee_policy'`,
+         FROM accounting_policies WHERE tenant_id = $1 AND policy_kind = 'oee_policy' AND unit_id IS NULL`,
       [row.id, unitId],
     );
     expect((await ensure(row)).created).toHaveLength(2);

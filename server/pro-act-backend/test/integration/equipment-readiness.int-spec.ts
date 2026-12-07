@@ -5,6 +5,8 @@ import { plus } from './support/accounting-world';
 import { EquipmentReadinessView } from '../../src/v2/equipment-setup/readiness-v2.view';
 import { OEE_POLICY_DEFAULT } from '../../src/periods/engine-policy-bodies';
 import { SOURCE_AUTHORITY_DEFAULT } from '../../src/periods/policy-bodies';
+import { LOSS_ACCOUNTING_DEFAULT } from '../../src/periods/loss-accounting-policy';
+import { plantPolicyTemplates } from '../../src/policies/plant-policy-seeds';
 import { VALUATION_POLICY_V3_BODY } from '../../src/domain/valuation/valuation-policy';
 import { ReadinessStore } from '../../src/v2/equipment-setup/readiness-store';
 import { ProductionProfile } from '../../src/profiles/entities/production-profile.entity';
@@ -33,11 +35,40 @@ describe('equipment setup automatic readiness', () => {
     ).body as EquipmentReadinessView;
   const item = (snapshot: EquipmentReadinessView, id: string) =>
     snapshot.checks.find((row) => row.id === id)!;
-  const policy = async (kind: string, body: object, approved = true) =>
+  /** A plant-wide version from A; `approvedBy` null with `approved` = a system row nobody signed off. */
+  const policy = async (
+    kind: string,
+    body: object,
+    approved = true,
+    approvedBy: string | null = null,
+  ) =>
     env.rows(
-      `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, scope_key, version, body, effective_from, approved_at) VALUES ($1, 1, $2, 'tenant', (SELECT coalesce(max(version), 0) + 1 FROM accounting_policies WHERE tenant_id = $1 AND policy_kind = $2), $3, $4, $5)`,
-      [env.world.tenantA, kind, body, A, approved ? new Date(A) : null],
+      `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, scope_key, version, body, effective_from, approved_at, approved_by) VALUES ($1, 1, $2, 'tenant', (SELECT coalesce(max(version), 0) + 1 FROM accounting_policies WHERE tenant_id = $1 AND policy_kind = $2), $3, $4, $5, $6)`,
+      [
+        env.world.tenantA,
+        kind,
+        body,
+        A,
+        approved ? new Date(A) : null,
+        approvedBy,
+      ],
     );
+  /** An approved version of the unit's own scope from A, signed off by a person. */
+  const unitVersion = (kind: string, unitId: string, body: object) =>
+    env.rows(
+      `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body, effective_from, approved_at, approved_by)
+       VALUES ($1, 1, $2, $3::uuid, $3::text, (SELECT coalesce(max(version), 0) + 1 FROM accounting_policies WHERE tenant_id = $1 AND policy_kind = $2 AND scope_key = $3::text), $4, $5, $5, $6)`,
+      [env.world.tenantA, kind, unitId, body, A, randomUUID()],
+    );
+  /** the plant rules no earlier case gave an approved version */
+  const SIGNED_KINDS = [
+    'month_close',
+    'reconciliation_sla',
+    'coverage_gate',
+    'reconciliation_tolerance',
+    'rca_policy',
+    'loss_accounting',
+  ];
   beforeAll(async () => {
     await env.start();
     // The fixture setup may resolve defaults elsewhere; readiness itself must never seed missing policies.
@@ -56,6 +87,15 @@ describe('equipment setup automatic readiness', () => {
     expect(item(snapshot, 'authority').status).toBe('missing');
     expect(item(snapshot, 'state_coverage').status).toBe('missing');
     expect(item(snapshot, 'events').status).toBe('not_checked');
+    // owner N4: every plant rule without an approved version is named as not configured
+    expect(item(snapshot, 'policy_signoff')).toMatchObject({
+      stepId: 'plant',
+      label: 'Plant rules signed off',
+      status: 'missing',
+    });
+    expect(item(snapshot, 'policy_signoff').detail).toContain(
+      'Not configured: Month close, Reconciliation deadlines, Coverage gate, Tolerance and coding gates, OEE rules, RCA triggers, Loss accounting, Source priority',
+    );
     expect(
       await env.rows(
         'SELECT id FROM accounting_policies WHERE tenant_id = $1',
@@ -119,6 +159,60 @@ describe('equipment setup automatic readiness', () => {
       "UPDATE accounting_policies SET approved_at = $2 WHERE tenant_id = $1 AND policy_kind = 'source_authority'",
       [env.world.tenantA, A],
     );
+    expect(item(await read(), 'authority')).toMatchObject({
+      status: 'ready',
+      detail: 'Approved primary output source: mqtt',
+    });
+  });
+  it("readiness reports the plant's explicit choices (C03)", async () => {
+    const unit = env.world.unitA1;
+    await unitVersion('source_authority', unit, {
+      ...SOURCE_AUTHORITY_DEFAULT,
+      primarySource: 'manual',
+      fallback: null,
+    });
+    await unitVersion('loss_accounting', unit, {
+      ...LOSS_ACCOUNTING_DEFAULT,
+      lossBasis: 'declared',
+      targetSource: 'declared',
+    });
+    await unitVersion('oee_policy', unit, {
+      ...OEE_POLICY_DEFAULT,
+      stopEvents: { deriveFromState: false },
+    });
+    const snapshot = await read();
+    expect(item(snapshot, 'authority').status).toBe('ready');
+    expect(item(snapshot, 'authority').detail).toContain('manual');
+    expect(item(snapshot, 'stop_policy').status).toBe('ready');
+    expect(item(snapshot, 'stop_policy').detail).toContain('Declared basis');
+    await env.rows(
+      `DELETE FROM accounting_policies WHERE tenant_id = $1 AND unit_id = $2`,
+      [env.world.tenantA, unit],
+    );
+  });
+  it('policy_signoff lists backfilled defaults nobody signed off', async () => {
+    // the stop policy and source priority in force get a person's sign-off; the other rules a signed-off template
+    await env.rows(
+      'UPDATE accounting_policies SET approved_by = $2 WHERE tenant_id = $1 AND approved_at IS NOT NULL',
+      [env.world.tenantA, randomUUID()],
+    );
+    const templates = new Map(
+      plantPolicyTemplates().map((t) => [t.kind as string, t.body]),
+    );
+    for (const kind of SIGNED_KINDS) {
+      await policy(kind, templates.get(kind) ?? {}, true, randomUUID());
+    }
+    expect(item(await read(), 'policy_signoff').status).toBe('ready');
+    // approved_at set, approved_by NULL: a system row (a backfill or a pre-P6 first-use seed)
+    await policy(
+      'reconciliation_tolerance',
+      templates.get('reconciliation_tolerance') ?? {},
+      true,
+      null,
+    );
+    const signoff = item(await read(), 'policy_signoff');
+    expect(signoff.status).toBe('needs_attention');
+    expect(signoff.detail).toContain('Tolerance and coding gates');
   });
   it('quantifies stored output and state with the real engines, without saving any observations or calculations', async () => {
     stateId = await env.signal({

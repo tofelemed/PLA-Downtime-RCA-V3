@@ -11,6 +11,7 @@
 import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import { AppDataSource } from '../src/database/data-source';
+import { seedPlantPolicyDrafts } from '../src/policies/plant-policy-seeds';
 
 interface Args {
   email: string;
@@ -52,13 +53,13 @@ async function ensureByCode(
   table: 'organizations' | 'tenants',
   code: string,
   values: Record<string, unknown>,
-): Promise<string> {
+): Promise<{ id: string; created: boolean }> {
   const existing = await AppDataSource.query(
     `SELECT id FROM ${table} WHERE code = $1`,
     [code],
   );
   if (existing.length) {
-    return existing[0].id as string;
+    return { id: existing[0].id as string, created: false };
   }
   const row = { id: randomUUID(), code, ...values };
   const columns = Object.keys(row);
@@ -67,7 +68,32 @@ async function ensureByCode(
     Object.values(row),
   );
   console.log(`  created ${table} "${code}"`);
-  return row.id;
+  return { id: row.id, created: true };
+}
+
+/**
+ * The plant by code, else a new one. Week settings have no DB default (Task 1.6): the HDPE week (Saturday
+ * start, Thursday–Friday weekend), editable afterwards in Plant settings. A new plant gets draft plant rules
+ * that a person signs off (C04, owner N4); a found one keeps its own.
+ */
+async function ensurePlant(
+  args: Args,
+  organizationId: string,
+): Promise<string> {
+  const tenant = await ensureByCode('tenants', args.tenantCode, {
+    name: args.tenantName,
+    organization_id: organizationId,
+    week_start: 'saturday',
+    weekend_days: [4, 5],
+  });
+  if (tenant.created) {
+    await seedPlantPolicyDrafts(AppDataSource.manager, {
+      tenantId: tenant.id,
+      createdBy: null,
+      at: new Date(),
+    });
+  }
+  return tenant.id;
 }
 
 async function main(): Promise<void> {
@@ -82,17 +108,12 @@ async function main(): Promise<void> {
         `users table already has ${count} row(s); pass --force to add another SuperAdmin`,
       );
     }
-    const organizationId = await ensureByCode('organizations', args.orgCode, {
-      name: args.orgName,
-    });
-    // week settings have no DB default (Task 1.6): the HDPE week (Saturday start, Thursday–Friday
-    // weekend), editable afterwards in Plant settings
-    const tenantId = await ensureByCode('tenants', args.tenantCode, {
-      name: args.tenantName,
-      organization_id: organizationId,
-      week_start: 'saturday',
-      weekend_days: [4, 5],
-    });
+    const { id: organizationId } = await ensureByCode(
+      'organizations',
+      args.orgCode,
+      { name: args.orgName },
+    );
+    const tenantId = await ensurePlant(args, organizationId);
     const passwordHash = await bcrypt.hash(
       args.password,
       parseInt(process.env.BCRYPT_ROUNDS || '10', 10),

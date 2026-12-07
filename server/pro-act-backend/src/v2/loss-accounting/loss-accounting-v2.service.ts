@@ -10,6 +10,7 @@ import {
 import { AccountingPoliciesService } from '../../periods/accounting-policies.service';
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
 import {
+  LOSS_ACCOUNTING_DEFAULT,
   LossAccountingPolicy,
   parseLossAccounting,
 } from '../../periods/loss-accounting-policy';
@@ -17,14 +18,13 @@ import { assertBodyUnitsInScope } from '../../periods/period-scope';
 import { parseBackdate } from '../../periods/policy-backdate';
 import { effectiveFromOf } from '../../periods/policy-backdate.guard';
 import { PolicyBodyError } from '../../periods/policy-body-error';
+import { policyNotApproved } from '../../policies/policy-errors';
 import { invalid, invalidReference } from '../../profiles/profile-errors';
 import { assertTenantWideWriter } from '../../profiles/profile-scope';
 import { LOSS_ACCOUNTING_WRITERS } from './loss-accounting-roles';
 import { LossAccountingVersionDto } from './loss-accounting-v2.dto';
 
 export const LOSS_ACCOUNTING_KIND = 'loss_accounting';
-/** No unit has this id: resolving with it reads the tenant-wide version only. */
-const NO_UNIT = '00000000-0000-0000-0000-000000000000';
 
 export interface LossAccountingInForce {
   row: AccountingPolicy;
@@ -47,24 +47,32 @@ export class LossAccountingV2Service {
     this.manager = rows.manager;
   }
 
+  /** The version in force for the unit (its override, else tenant-wide), else 422 POLICY_NOT_APPROVED (N4). */
   async current(
     context: RequestContext,
     unitId: string | undefined,
     manager: EntityManager = this.manager,
   ): Promise<LossAccountingInForce> {
+    const found = await this.inForceOrNone(context, unitId, manager);
+    if (found) return found;
+    throw policyNotApproved(LOSS_ACCOUNTING_KIND, unitId ?? null);
+  }
+
+  /** The approved `loss_accounting` version in force for the scope, or null when none (never seeds, C04). */
+  async inForceOrNone(
+    context: RequestContext,
+    unitId: string | undefined,
+    manager: EntityManager,
+  ): Promise<LossAccountingInForce | null> {
     const tenantId = requireTenantId(context);
     if (unitId) await this.assertUnit(context, tenantId, unitId);
-    const resolved = await this.policies.resolveEngine(
+    const row = await this.policies.findInForce(
       manager,
-      { tenantId, unitId: unitId ?? NO_UNIT },
+      { tenantId, unitId: unitId ?? null },
+      LOSS_ACCOUNTING_KIND,
       new Date(),
     );
-    const ref = resolved.refs.find((r) => r.kind === LOSS_ACCOUNTING_KIND);
-    const row = await manager.findOneByOrFail(AccountingPolicy, {
-      id: ref?.id,
-      tenantId,
-    });
-    return { row, body: resolved.lossAccounting };
+    return row ? { row, body: parseLossAccounting(row.body) } : null;
   }
 
   /** A draft version of the scope from the version in force; it applies only once approved. */
@@ -79,7 +87,7 @@ export class LossAccountingV2Service {
     }
     const backdate = parseBackdate(change, new Date());
     return this.manager.transaction(async (manager) => {
-      const base = await this.current(context, change.unitId, manager);
+      const base = await this.inForceOrNone(context, change.unitId, manager);
       if (change.unitId) {
         await requireUnitRole(
           manager,
@@ -89,7 +97,8 @@ export class LossAccountingV2Service {
         );
       }
       await this.assertReferences(manager, context, change);
-      const body = checked({ ...base.body, ...policyFields(change) });
+      const start = base?.body ?? LOSS_ACCOUNTING_DEFAULT;
+      const body = checked({ ...start, ...policyFields(change) });
       const scopeKey = change.unitId ?? 'tenant';
       const version = await lockedNextVersion(manager, tenantId, scopeKey);
       await effectiveFromOf(
@@ -115,7 +124,7 @@ export class LossAccountingV2Service {
           effectiveTo: null,
           approvedBy: null,
           approvedAt: null,
-          basedOnId: base.row.id,
+          basedOnId: base?.row.id ?? null,
           notes: change.notes?.trim() || null,
           requestedEffectiveFrom: backdate?.effectiveFrom ?? null,
           backdateReason: backdate?.reason ?? null,

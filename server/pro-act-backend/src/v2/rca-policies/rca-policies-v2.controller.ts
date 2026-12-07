@@ -3,8 +3,10 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { Ctx } from '../../common/context/ctx.decorator';
 import {
@@ -35,6 +37,7 @@ export class RcaPoliciesV2Controller {
   constructor(private readonly policies: RcaPoliciesV2Service) {}
 
   @Get('current')
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'The RCA trigger policy in force now (unit override, else tenant-wide)',

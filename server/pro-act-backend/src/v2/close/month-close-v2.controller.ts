@@ -12,8 +12,10 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
@@ -51,6 +53,7 @@ export class MonthCloseV2Controller {
   constructor(private readonly closes: MonthCloseService) {}
 
   @Get('current')
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary: 'The month close of the month containing today (plant time)',
   })
@@ -59,6 +62,7 @@ export class MonthCloseV2Controller {
   }
 
   @Get(':month')
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'Month close: state, working-day deadlines and overdue flags, sign-offs, prerequisites (periods not ' +

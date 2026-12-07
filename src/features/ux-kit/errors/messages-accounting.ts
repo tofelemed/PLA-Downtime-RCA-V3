@@ -26,6 +26,8 @@ export const ACCOUNTING_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   MIXED_STREAMS: { title: 'Products of different streams cannot be mixed here' },
 
   SEPARATION_OF_DUTIES: { title: 'Someone else must approve this', text: 'You took part in it (you submitted, wrote lines in or reopened it), so another approver has to decide.' },
+  // no text: the server's message names the rule ("Month close is not configured: …", owner N4)
+  POLICY_NOT_APPROVED: { title: 'Plant rule not configured' },
   STALE_DRAFT: { title: 'This draft is out of date', text: 'Another version came into force after this draft was prepared. Draft again from it.' },
   STALE_SUBMISSION: { title: 'Inputs changed after submission', text: 'Recalculate and submit again.' },
   RUN_CHANGED: { title: 'A newer calculation exists', text: 'Review the updated suggestions, then save again.' },

@@ -29,8 +29,7 @@ const KIND = 'rca_policy';
 
 /**
  * `rca_policy` versions over HTTP (plan 3.9, D13). Reads resolve like the trigger service does (the unit's
- * own version, else the tenant-wide one; the D13 default is seeded on first use by
- * AccountingPoliciesService). A new version is a proposed draft of the scope (C02, `PolicyDraftsService`): it is
+ * own version, else the tenant-wide one; none is 422 POLICY_NOT_APPROVED, nothing is seeded, owner N4). A new version is a proposed draft of the scope (C02, `PolicyDraftsService`): it is
  * not in force until a second manager approves it at `POST /v2/policy-versions/{id}/approve`, which then ends the
  * previous version (a SuperAdmin may approve its own draft, owner N3 revised).
  */
@@ -67,12 +66,6 @@ export class RcaPoliciesV2Service {
   ): Promise<{ items: AccountingPolicy[]; nextCursor: string | null }> {
     const tenantId = requireTenantId(context);
     if (query.unitId) await this.assertUnit(context, tenantId, query.unitId);
-    // the tenant-wide D13 default exists before anyone lists versions
-    await this.policies.rcaPolicyInForce(
-      this.manager,
-      { tenantId, unitId: null },
-      new Date(),
-    );
     const qb = scopedQuery(this.manager.getRepository(AccountingPolicy), 'p', {
       context,
     })
@@ -102,12 +95,6 @@ export class RcaPoliciesV2Service {
     const unitId = dto.unitId ?? null;
     if (unitId) await this.assertUnit(context, tenantId, unitId);
     else assertTenantWideWriter(context, tenantId);
-    // the tenant-wide default is version 1 of its scope before the first draft (a draft alone hides it from the seed)
-    await this.policies.rcaPolicyInForce(
-      this.manager,
-      { tenantId, unitId: null },
-      new Date(),
-    );
     return this.drafts.draft(
       context,
       KIND,

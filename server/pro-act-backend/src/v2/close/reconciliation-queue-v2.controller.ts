@@ -3,8 +3,10 @@ import {
   ApiBearerAuth,
   ApiOperation,
   ApiPropertyOptional,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { Type } from 'class-transformer';
 import {
   IsInt,
@@ -106,6 +108,7 @@ export class ReconciliationQueueV2Controller {
   constructor(private readonly queue: ReconciliationQueueService) {}
 
   @Get()
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'Periods the caller should act on: prepare, review (not their own submission) or escalated to one of their roles',

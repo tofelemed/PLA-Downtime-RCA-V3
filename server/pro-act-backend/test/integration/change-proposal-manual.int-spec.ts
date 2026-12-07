@@ -79,7 +79,7 @@ describe('manual change proposal of a closed month (SME R4)', () => {
     engineer = await env.scopedUser('production_engineer');
     await approvePeriod(env.periodA1);
     await approvePeriod(env.periodB1);
-    // the month row as the first close command writes it (seeds the month_close policy on read)
+    // the month row as the first close command writes it (reads the approved month_close policy)
     await env.get(`month-closes/${MONTH}`).expect(200);
     await env.rows(
       `INSERT INTO month_closes (tenant_id, row_version, calendar, month_key, first_date, end_date, state,

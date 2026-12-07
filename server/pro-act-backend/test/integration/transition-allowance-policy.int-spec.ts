@@ -42,7 +42,8 @@ describe('transition allowance policy (engine 2.5.6)', () => {
   beforeAll(() => env.start());
   afterAll(() => env.stop());
 
-  it('reads the plant default and records a unit version that keeps the other fields', async () => {
+  it('reads the approved plant version and records a unit version that keeps the other fields', async () => {
+    // the world approved the template plant rules first (approvedPlantRules): reads never seed (Task 6.3a)
     const plant = await env
       .get('transition-allowance-policies/current')
       .expect(200);

@@ -173,13 +173,15 @@ export class LossAccountingDecisionsService {
     manager: EntityManager,
     draft: AccountingPolicy,
   ): Promise<AppliedDetail> {
-    const base = await this.versions.current(
+    const base = await this.versions.inForceOrNone(
       context,
       draft.unitId ?? undefined,
       manager,
     );
-    if (base.row.id !== draft.basedOnId) throw staleDraft(base.row.version);
-    await assertSupportedGrainChange(manager, draft, base);
+    if ((base?.row.id ?? null) !== draft.basedOnId) {
+      throw staleDraft(base?.row.version ?? null);
+    }
+    if (base) await assertSupportedGrainChange(manager, draft, base);
     const now = new Date();
     const from = await effectiveFromOf(
       manager,
@@ -306,9 +308,12 @@ function requestedBackdate(draft: AccountingPolicy): Backdate | null {
   };
 }
 
-function staleDraft(inForceVersion: number): ConflictException {
+function staleDraft(inForceVersion: number | null): ConflictException {
   return new ConflictException({
     code: 'STALE_DRAFT',
-    message: `version ${inForceVersion} came into force after this draft was prepared; draft again from it`,
+    message:
+      inForceVersion === null
+        ? 'the version this draft was prepared from is no longer in force; draft again'
+        : `version ${inForceVersion} came into force after this draft was prepared; draft again from it`,
   });
 }

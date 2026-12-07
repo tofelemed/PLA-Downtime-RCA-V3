@@ -13,8 +13,10 @@ import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { POLICY_NOT_APPROVED_NOTE } from '../../policies/policy-errors';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import {
   PeriodSlaService,
@@ -45,6 +47,7 @@ export class PeriodSlaV2Controller {
   constructor(private readonly slas: PeriodSlaService) {}
 
   @Get(':id/sla')
+  @ApiResponse({ status: 422, description: POLICY_NOT_APPROVED_NOTE })
   @ApiOperation({
     summary:
       'Due times (submit, approve), overdue, age without waits, escalation level and role, rejections, holds and the latest rejection',

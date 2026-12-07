@@ -90,6 +90,7 @@ describe('registration into a new plant needs its week settings (Task 1.6, contr
     );
     expect(tenantService.create).toHaveBeenCalledWith(
       expect.objectContaining({ weekStart: 'saturday', weekendDays: [4, 5] }),
+      superAdmin.userId,
     );
   });
 

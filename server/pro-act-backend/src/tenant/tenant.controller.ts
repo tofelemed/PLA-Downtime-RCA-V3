@@ -75,7 +75,7 @@ export class TenantController {
     @Body() data: CreateTenantDto,
   ): Promise<Tenant> {
     assertOrganizationWritable(ctx, data.organizationId);
-    return this.tenantService.create(data);
+    return this.tenantService.create(data, ctx.userId);
   }
 
   @Put(':id')

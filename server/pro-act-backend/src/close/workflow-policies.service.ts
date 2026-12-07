@@ -1,16 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import {
-  monthCloseDefault,
   MonthClosePolicy,
   parseMonthClosePolicy,
 } from '../domain/close/month-close-policy';
 import {
   parseReconciliationSla,
-  RECONCILIATION_SLA_DEFAULT,
   ReconciliationSlaPolicy,
 } from '../domain/close/sla-policy';
 import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
+import { policyNotApproved } from '../policies/policy-errors';
 
 export interface PolicyInForce<T> {
   policy: T;
@@ -19,8 +18,6 @@ export interface PolicyInForce<T> {
 }
 
 type WorkflowKind = 'month_close' | 'reconciliation_sla';
-
-const SEED_NOTE = 'Built-in default; change it by recording a new version.';
 
 const toPolicy = <T>(
   row: AccountingPolicy,
@@ -33,8 +30,8 @@ const toPolicy = <T>(
 
 /**
  * Plant-wide workflow policies of Area 3 — `month_close` (SME R1 / R4) and `reconciliation_sla` (R3 / R6):
- * the approved tenant-wide version in force at an instant, else version 1 of the pilot default seeded on
- * first use. The month close month calendar and weekend are plant settings, not policy (Task 1.6, A25).
+ * the approved tenant-wide version in force at an instant, else 422 POLICY_NOT_APPROVED (owner N4; a read never
+ * seeds, C04). The month close month calendar and weekend are plant settings, not policy (Task 1.6, A25).
  */
 @Injectable()
 export class WorkflowPoliciesService {
@@ -73,11 +70,7 @@ export class WorkflowPoliciesService {
   ): Promise<AccountingPolicy> {
     const found = await this.find(manager, tenantId, kind, at);
     if (found) return found;
-    await this.seed(manager, tenantId, kind);
-    const seeded = await this.find(manager, tenantId, kind, at);
-    if (!seeded)
-      throw new Error(`no ${kind} policy in force at ${at.toISOString()}`);
-    return seeded;
+    throw policyNotApproved(kind, null);
   }
 
   private find(
@@ -100,29 +93,5 @@ export class WorkflowPoliciesService {
       )
       .orderBy('p.version', 'DESC')
       .getOne();
-  }
-
-  /** The built-in body of a kind; the month close default is the same for every plant (Task 1.6). */
-  private defaultBody(kind: WorkflowKind): object {
-    return kind === 'reconciliation_sla'
-      ? RECONCILIATION_SLA_DEFAULT
-      : monthCloseDefault();
-  }
-
-  private async seed(
-    manager: EntityManager,
-    tenantId: string,
-    kind: WorkflowKind,
-  ): Promise<void> {
-    const body = this.defaultBody(kind);
-    await manager.query(
-      `INSERT INTO "accounting_policies" ("tenant_id", "row_version", "policy_kind", "unit_id", "scope_key",
-              "version", "body", "effective_from", "approved_at", "notes")
-       SELECT $1, 1, $2::accounting_policy_kind, NULL, 'tenant', 1, $3::jsonb, '1970-01-01T00:00:00Z', now(), $4
-        WHERE NOT EXISTS (SELECT 1 FROM "accounting_policies" WHERE "tenant_id" = $1
-                             AND "policy_kind" = $2::accounting_policy_kind AND "unit_id" IS NULL)
-       ON CONFLICT DO NOTHING`,
-      [tenantId, kind, JSON.stringify(body), SEED_NOTE],
-    );
   }
 }

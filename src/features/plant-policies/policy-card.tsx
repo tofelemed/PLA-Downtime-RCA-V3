@@ -46,6 +46,16 @@ function InForceFacts({ version }: { version: PolicyVersionView }) {
   );
 }
 
+/** No approved version: the rule is not configured; a new plant's template draft is listed below for sign-off (N4). */
+function NotInForce({ hasDrafts }: { hasDrafts: boolean }) {
+  return (
+    <p className="text-muted-foreground" data-testid="policy-not-in-force">
+      No version has been approved yet, so this rule is not configured.
+      {hasDrafts && ' Approve the draft below to put it in force.'}
+    </p>
+  );
+}
+
 /** Where a rule that is not drafted here is changed (RCA triggers). */
 function EditElsewhere({ href, label }: { href: string; label: string }) {
   return (
@@ -70,7 +80,7 @@ export function PolicyCard({ kind, unitId }: { kind: PlantPolicyKind; unitId: st
   return (
     <DataState state={dataStateOf(current)} error={current.error} onRetry={() => void current.refetch()}>
       <div className="space-y-3 text-sm">
-        {inForce ? <InForceFacts version={inForce} /> : <p className="text-muted-foreground">No version has been approved yet.</p>}
+        {inForce ? <InForceFacts version={inForce} /> : <NotInForce hasDrafts={(current.data?.drafts.length ?? 0) > 0} />}
         <PendingPolicyVersions kind={kind} unitId={unitId} />
         {inForce && canDraftPolicy(kind, roles) && (
           <Button size="sm" onClick={() => setDrafting(true)} data-testid="policy-new-version">

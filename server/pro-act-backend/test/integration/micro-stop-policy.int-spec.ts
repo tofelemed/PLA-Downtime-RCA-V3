@@ -49,7 +49,8 @@ describe('micro-stop threshold per asset class (SME D6)', () => {
   });
   afterAll(() => env.stop());
 
-  it('reads the default and writes a unit version with class thresholds and trip reasons', async () => {
+  it('reads the approved plant version and writes a unit version with class thresholds and trip reasons', async () => {
+    // the world approved the template plant rules first (approvedPlantRules): reads never seed (Task 6.3a)
     const current = await env
       .get(`micro-stop-policies/current?unitId=${env.world.unitA1}`)
       .expect(200);

@@ -1,7 +1,7 @@
 import { EntityManager } from 'typeorm';
-import { RequestContext } from '../../../common/context/request-context';
-import { Tenant } from '../../../tenant/tenant.entity';
+import { PLANT_POLICY_SEED_NOTE } from '../policies/plant-policy-seeds';
 import { provisionPlant } from './plant-provisioning';
+import { Tenant } from './tenant.entity';
 
 const PLANT = '11111111-1111-4111-8111-111111111111';
 const ORG = '22222222-2222-4222-8222-222222222222';
@@ -14,20 +14,6 @@ function plant(timezone: string | null = 'Asia/Tehran'): Tenant {
     organizationId: ORG,
     timezone,
   } as Tenant;
-}
-
-function creator(patch: Partial<RequestContext> = {}): RequestContext {
-  return {
-    userId: USER,
-    tenantId: '66666666-6666-4666-8666-666666666666',
-    organizationId: ORG,
-    legacyRole: 'OrgAdmin',
-    roles: ['OrgAdmin'],
-    scopes: [],
-    isSuperAdmin: false,
-    correlationId: 'c1',
-    ...patch,
-  };
 }
 
 function setup() {
@@ -57,10 +43,15 @@ function setup() {
   return { manager, inserted, queries };
 }
 
+/** The kinds of the one drafts insert, in parameter order (each kind is followed by its body). */
+function draftedKinds(params: unknown[]): unknown[] {
+  return params.slice(4).filter((_, i) => i % 2 === 0);
+}
+
 describe('provisionPlant', () => {
   it('creates the default site and grants no role (OrgAdmin reaches its plants by organization)', async () => {
-    const { manager, inserted, queries } = setup();
-    await provisionPlant(manager, plant(), creator());
+    const { manager, inserted } = setup();
+    await provisionPlant(manager, plant(), USER);
     expect(inserted).toEqual([
       expect.objectContaining({
         tenantId: PLANT,
@@ -74,26 +65,50 @@ describe('provisionPlant', () => {
     ]);
     // the plant's first calendar version names the day start (Task 1.5); the site stores none
     expect(inserted[0]).not.toHaveProperty('operationalDayStart');
-    expect(queries).toHaveLength(0);
+  });
+
+  it('drafts every plant rule except valuation in one insert, unapproved, under the creator, from now (C04, N4)', async () => {
+    const { manager, queries } = setup();
+    const before = Date.now();
+    await provisionPlant(manager, plant(), USER);
+    expect(queries).toHaveLength(1);
+    const [{ sql, params }] = queries;
+    expect(sql).toMatch(/INSERT INTO "accounting_policies"/);
+    expect(sql).not.toMatch(/1970-01-01/);
+    expect(params.slice(0, 4)).toEqual([
+      PLANT,
+      expect.any(Date),
+      PLANT_POLICY_SEED_NOTE,
+      USER,
+    ]);
+    expect((params[1] as Date).getTime()).toBeGreaterThanOrEqual(before);
+    expect([...draftedKinds(params)].sort()).toEqual([
+      'coverage_gate',
+      'loss_accounting',
+      'month_close',
+      'oee_policy',
+      'rca_policy',
+      'reconciliation_sla',
+      'reconciliation_tolerance',
+      'source_authority',
+    ]);
+    // approved_at is the literal NULL of every row: a draft, never in force
+    expect(sql).toMatch(/\$2, NULL, \$3, \$4, \$4\)/);
   });
 
   it('falls back to UTC for a plant without a valid time zone', async () => {
-    const { manager, inserted, queries } = setup();
-    await provisionPlant(
-      manager,
-      plant(null),
-      creator({ isSuperAdmin: true, legacyRole: 'SuperAdmin' }),
-    );
+    const { manager, inserted } = setup();
+    await provisionPlant(manager, plant(null), USER);
     expect(inserted[0]).toMatchObject({
       timezone: 'UTC',
       timezoneFallback: true,
     });
-    expect(queries).toHaveLength(0);
   });
 
-  it('records no creator for an identity without a user id', async () => {
-    const { manager, inserted } = setup();
-    await provisionPlant(manager, plant(), creator({ userId: 'service' }));
+  it('records no creator for an identity without a user id, on the site and the drafts', async () => {
+    const { manager, inserted, queries } = setup();
+    await provisionPlant(manager, plant(), 'service');
     expect(inserted[0]).toMatchObject({ createdBy: null });
+    expect(queries[0].params[3]).toBeNull();
   });
 });

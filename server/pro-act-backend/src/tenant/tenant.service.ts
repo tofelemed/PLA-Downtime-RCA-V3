@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, FindOptionsWhere, In, Repository } from 'typeorm';
+import { FindOptionsWhere, In, Repository } from 'typeorm';
 import { canWriteSetting } from '../app-settings/app-settings-access.policy';
 import { UpdateTenantDisplaySettingsDto } from './dto/update-tenant-display-settings.dto';
 import { randomUUID } from 'crypto';
@@ -17,6 +17,7 @@ import { changedFields } from '../audit-log/settings-change';
 import { announcePlantSettings } from '../realtime/settings-notices';
 import { WeekStart } from '../domain/calendar/week-start';
 import { DISPLAY_SETTING_LABELS } from './tenant-display-settings';
+import { provisionPlant } from './plant-provisioning';
 
 /** A new plant: its week start and weekend days are chosen by the caller, never defaulted (Task 1.6, A19). */
 export type NewTenantData = Partial<Tenant> & {
@@ -75,26 +76,18 @@ export class TenantService {
   }
 
   /**
-   * Creates a tenant. `provision` runs in the same transaction as the insert (default site, the creator's
-   * grant); the realtime notice goes out only after the commit.
+   * Creates a tenant and provisions it in the same transaction (default site, a draft of every plant rule under
+   * `createdBy`, C04); the realtime notice goes out only after the commit.
    */
-  async create(
-    data: NewTenantData,
-    provision?: (manager: EntityManager, tenant: Tenant) => Promise<void>,
-  ): Promise<Tenant> {
-    // Generate UUID manually for SQL Server compatibility
-    const id = randomUUID();
-    const tenant = this.tenantRepository.create({
-      id,
-      ...data,
-    });
-    const saved = provision
-      ? await this.tenantRepository.manager.transaction(async (manager) => {
-          const inserted = await manager.getRepository(Tenant).save(tenant);
-          await provision(manager, inserted);
-          return inserted;
-        })
-      : await this.tenantRepository.save(tenant);
+  async create(data: NewTenantData, createdBy: string | null): Promise<Tenant> {
+    const tenant = this.tenantRepository.create({ id: randomUUID(), ...data });
+    const saved = await this.tenantRepository.manager.transaction(
+      async (manager) => {
+        const inserted = await manager.getRepository(Tenant).save(tenant);
+        await provisionPlant(manager, inserted, createdBy);
+        return inserted;
+      },
+    );
     this.realtimeGateway.broadcastEntityEvent('Created', 'tenant', saved);
     return saved;
   }

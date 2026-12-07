@@ -232,4 +232,24 @@ describe('Plant settings: Plant rules (6.1c)', () => {
     expect(line).toHaveTextContent('Approved by System (migration)');
     expect(within(card('month_close')).getByTestId('policy-sign-off')).toHaveTextContent('Built-in default');
   });
+
+  it('a new plant: no version in force, the seeded template draft is listed and reza approves it (6.3a, N4)', async () => {
+    const seeded = version('month_close', { id: 'mc-seed', state: 'proposed', createdBy: 'admin-1', effectiveFrom: '2026-12-07T08:00:00.000Z' });
+    current.month_close = { kind: 'month_close', unitId: null, inForce: null, drafts: [seeded] };
+    approveReply = () => {
+      const approved = { ...seeded, state: 'approved' as const, signedOff: true, approvedBy: 'reza-1', approvedAt: '2026-12-07T09:00:00.000Z' };
+      current.month_close = { ...current.month_close, inForce: approved, drafts: [] };
+      return jsonResponse(200, approved);
+    };
+    actAs('manager_approver', 'reza-1');
+    renderSection();
+    const month = card('month_close');
+    expect(await within(month).findByTestId('policy-not-in-force')).toHaveTextContent('not configured. Approve the draft below to put it in force.');
+    expect(within(month).getByTestId('policy-pending')).toHaveTextContent('Version 1 — awaiting approval');
+    expect(within(month).queryByTestId('policy-new-version')).toBeNull();
+    fireEvent.click(within(month).getByTestId('policy-approve'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.pathname === '/api/v2/policy-versions/mc-seed/approve')).toBe(true));
+    await waitFor(() => expect(within(card('month_close')).getByTestId('policy-sign-off')).toHaveTextContent('Signed off'));
+    expect(within(card('month_close')).queryByTestId('policy-not-in-force')).toBeNull();
+  });
 });
