@@ -112,3 +112,43 @@ describe('CalendarPublishService.publish: plant lock, then the row (1.5 review f
     expect(calls).toEqual(['plant lock', 'row lock']);
   });
 });
+
+describe('CalendarPublishService.publish: the window of a unit version that ends (7.2a, T09)', () => {
+  const unitDraft = (): CalendarVersion => ({
+    ...draft('2026-12-10'),
+    unitId: 'u1',
+    effectiveFrom: '2026-12-01',
+  });
+  const publishWith = async (version: CalendarVersion) => {
+    const materialize = jest.fn(() => Promise.resolve([]));
+    const service = new CalendarPublishService(
+      {} as Repository<CalendarVersion>,
+      {
+        getWritable: () => Promise.resolve(version),
+      } as unknown as CalendarVersionsService,
+      {
+        resolve: () => Promise.resolve({ id: 's1', tenantId: 't1' }),
+        unitIdsOf: () => Promise.resolve(['u1']),
+      } as unknown as SitesService,
+      {
+        today: () => '2026-12-07',
+        materialize,
+      } as unknown as CalendarMaterializerService,
+    );
+    await service.publish(context, 'v1', {}, recordingManager(version));
+    return materialize.mock.calls[0] as unknown as [{ to: string }];
+  };
+
+  it('regenerates the unit up to the horizon: after the end date the site calendar applies again', async () => {
+    const [request] = await publishWith(unitDraft());
+    expect(request.to).toBe('2027-03-07');
+  });
+
+  it('guard: a site version that ends regenerates only its own dates', async () => {
+    const [request] = await publishWith({
+      ...unitDraft(),
+      unitId: null,
+    });
+    expect(request.to).toBe('2026-12-09');
+  });
+});

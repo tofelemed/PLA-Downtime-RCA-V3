@@ -49,6 +49,23 @@ describe('calendar in force (page 52 Asks 52.1, 52.2)', () => {
     expect([...ids].sort()).toEqual(['site-2', 'unit-1']);
   });
 
+  it('a newer unit version that has ended leaves the unit on the site calendar: no unit version is in force (7.2a, D-P7-2)', () => {
+    const versions = [
+      version({ id: 'site-1', version: 1 }),
+      version({ id: 'unit-1', unitId: 'u1', version: 1 }),
+      version({
+        id: 'unit-2',
+        unitId: 'u1',
+        version: 2,
+        effectiveFrom: '2026-11-01',
+        effectiveTo: '2026-11-10',
+      }),
+    ];
+    expect([...inForceIds(versions, today)]).toEqual(['site-1']);
+    expect(ownCalendarUnitIds(versions, today())).toEqual([]);
+    expect(ownCalendarUnitIds(versions, '2026-11-09')).toEqual(['u1']);
+  });
+
   it('reads today per site (each site has its own zone and day start)', () => {
     const ids = inForceIds(
       [

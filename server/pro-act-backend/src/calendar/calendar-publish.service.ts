@@ -177,9 +177,11 @@ export class CalendarPublishService {
     const earliest = addDays(today, -CALENDAR_BACKFILL_DAYS);
     const from = maxDate(version.effectiveFrom, earliest);
     const horizon = addDays(today, CALENDAR_HORIZON_DAYS);
-    const to = version.effectiveTo
-      ? minDate(addDays(version.effectiveTo, -1), horizon)
-      : horizon;
+    // a unit version that ends hands its unit back to the site calendar from its end on (7.2a, T09)
+    const to =
+      version.effectiveTo && !version.unitId
+        ? minDate(addDays(version.effectiveTo, -1), horizon)
+        : horizon;
     const replaceFrom = command.regenerateFrom ?? addDays(today, 1);
     if (command.regenerateFrom && (replaceFrom < from || replaceFrom > to)) {
       throw invalid(

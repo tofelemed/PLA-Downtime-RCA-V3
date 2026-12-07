@@ -109,10 +109,8 @@ export class CalendarInForceV2Service {
       .andWhere('v.siteId = :siteId', { siteId })
       .andWhere('v.unitId IS NOT NULL')
       .andWhere("v.state = 'published'")
+      // started versions, ended ones included: a newer ended version hands its unit back to the site (7.2a)
       .andWhere('v.effectiveFrom <= :day', { day: asOfDate })
-      .andWhere('(v.effectiveTo IS NULL OR v.effectiveTo > :day)', {
-        day: asOfDate,
-      })
       .getMany();
     return { siteId, asOfDate, unitIds: ownCalendarUnitIds(own, asOfDate) };
   }

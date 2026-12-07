@@ -1288,7 +1288,7 @@ export interface paths {
         };
         /**
          * Units of a site that run on their own calendar today
-         * @description Units whose own published calendar version covers the plant production day today (`asOfDate`); a unit without one uses the site calendar. Before the plant has a published site calendar no production day can be named: `asOfDate` is null and `unitIds` empty. Foreign sites are 404; a plant without a time zone is 422 PLANT_TIMEZONE_MISSING.
+         * @description Units whose own calendar governs the plant production day today (`asOfDate`): their newest started published version has not ended (a newer version that has ended hands the unit back to the site calendar). A unit without one uses the site calendar. Before the plant has a published site calendar no production day can be named: `asOfDate` is null and `unitIds` empty. Foreign sites are 404; a plant without a time zone is 422 PLANT_TIMEZONE_MISSING.
          */
         get: operations["CalendarVersionsV2Controller_ownCalendarUnits_v2"];
         put?: never;
@@ -9083,7 +9083,7 @@ export interface components {
             effectiveFrom: string;
             /**
              * Format: date
-             * @description Operational date the version ends (exclusive)
+             * @description Operational date the version ends (exclusive). On a unit version, ends the unit override; the site calendar applies from that date (a newer unit version that has started wins, and an older one does not return).
              */
             effectiveTo?: Record<string, never> | null;
             /**
@@ -9120,7 +9120,7 @@ export interface components {
             effectiveFrom?: string;
             /**
              * Format: date
-             * @description Operational date the version ends (exclusive)
+             * @description Operational date the version ends (exclusive). On a unit version, ends the unit override; the site calendar applies from that date (a newer unit version that has started wins, and an older one does not return).
              */
             effectiveTo?: Record<string, never> | null;
         };

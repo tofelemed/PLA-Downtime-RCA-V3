@@ -65,7 +65,13 @@ export function ViewWorkspace({ version, refs, back }: { version: CalendarVersio
   if (!weekStart) return WAITING_FOR_WEEK;
   return (
     <div className="space-y-6" data-testid="calendar-editor" data-state={version.state}>
-      <ReadOnlyVersion version={version} plantZone={refs.timezone} weekStart={weekStart} onNewFrom={(from) => navigate(keepingBack(`/planning/calendars/new?from=${from.id}`, back))} />
+      <ReadOnlyVersion
+        version={version}
+        plantZone={refs.timezone}
+        weekStart={weekStart}
+        onNewFrom={(from) => navigate(keepingBack(`/planning/calendars/new?from=${from.id}`, back))}
+        onEndOverride={(from) => navigate(keepingBack(`/planning/calendars/new?from=${from.id}&endOverride=1`, back))}
+      />
       <CalendarPreviewPanel candidate={() => ({ candidateVersionId: version.id })} unitOptions={refs.unitOptions} defaultUnitId={version.unitId ?? ''} timezone={refs.timezone} />
     </div>
   );

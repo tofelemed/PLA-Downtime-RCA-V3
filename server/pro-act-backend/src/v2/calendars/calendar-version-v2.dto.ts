@@ -219,7 +219,9 @@ export class CalendarVersionContentDto extends CalendarDefinitionDto {
   @ApiPropertyOptional({
     format: 'date',
     nullable: true,
-    description: 'Operational date the version ends (exclusive)',
+    description:
+      'Operational date the version ends (exclusive). On a unit version, ends the unit override; the site calendar ' +
+      'applies from that date (a newer unit version that has started wins, and an older one does not return).',
   })
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)

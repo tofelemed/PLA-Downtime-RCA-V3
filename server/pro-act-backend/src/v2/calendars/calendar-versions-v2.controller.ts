@@ -75,8 +75,9 @@ export class CalendarVersionsV2Controller {
   @ApiOperation({
     summary: 'Units of a site that run on their own calendar today',
     description:
-      'Units whose own published calendar version covers the plant production day today (`asOfDate`); a unit ' +
-      'without one uses the site calendar. Before the plant has a published site calendar no production day can ' +
+      'Units whose own calendar governs the plant production day today (`asOfDate`): their newest started ' +
+      'published version has not ended (a newer version that has ended hands the unit back to the site calendar). ' +
+      'A unit without one uses the site calendar. Before the plant has a published site calendar no production day can ' +
       'be named: `asOfDate` is null and `unitIds` empty. Foreign sites are 404; a plant without a time zone is ' +
       '422 PLANT_TIMEZONE_MISSING.',
   })

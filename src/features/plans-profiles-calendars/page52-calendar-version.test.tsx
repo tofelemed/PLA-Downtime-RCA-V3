@@ -117,6 +117,30 @@ describe('page 52 — calendar version page', () => {
     expect(screen.queryByTestId('calendar-new-from')).toBeNull();
   });
 
+  it('"End this override" (7.2a, T09): on the unit version in force only; it opens a new version ending on the next production day', async () => {
+    const view = openAt(`/planning/calendars/u1-v2?${BACK}`);
+    await screen.findByRole('heading', { level: 2, name: 'Version 2' });
+    fireEvent.click(within(card('Version 2')).getByRole('button', { name: 'End this override' }));
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toContain('/planning/calendars/new?from=u1-v2&endOverride=1'));
+    await waitFor(() => expect(document.getElementById('calTo')).toHaveValue('2026-11-15'));
+    expect(document.getElementById('calFrom')).toHaveValue('2026-10-28');
+    view.unmount();
+    const other = openAt('/planning/calendars/u1-v1');
+    await screen.findByRole('heading', { level: 2, name: 'Version 1' });
+    expect(screen.queryByRole('button', { name: 'End this override' })).toBeNull();
+    other.unmount();
+    openAt('/planning/calendars/site-v1');
+    await screen.findByRole('heading', { level: 2, name: 'Version 1' });
+    expect(screen.queryByRole('button', { name: 'End this override' })).toBeNull();
+  });
+
+  it('readers get no "End this override"', async () => {
+    actAs('production_accountant');
+    openAt(`/planning/calendars/u1-v2?${BACK}`);
+    await screen.findByRole('heading', { level: 2, name: 'Version 2' });
+    expect(screen.queryByRole('button', { name: 'End this override' })).toBeNull();
+  });
+
   it('shifts card: the 24 h shift reads "00:00 next day (24 h)" and "Every day"; days in the plant week order', async () => {
     vi.unstubAllGlobals();
     const v = { ...EXT_V2, shiftTemplates: [EXT_V2.shiftTemplates[0], { name: 'W', startLocal: '06:00', endLocal: '14:00', daysOfWeek: [6, 7, 1, 2, 3] }] };
