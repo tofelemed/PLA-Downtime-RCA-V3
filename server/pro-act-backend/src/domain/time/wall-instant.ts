@@ -5,6 +5,7 @@ import {
   msOfTime,
   wallOfDate,
 } from '../calendar/wall-clock';
+import { isValidTimeZone } from '../calendar/zone-timeline';
 
 /** The offsets (minutes) a wall time can take in `zone`: the one a day before and the one a day after. */
 function candidateOffsets(zone: IANAZone, wall: number): number[] {
@@ -22,7 +23,7 @@ function occurrences(zone: IANAZone, wall: number): number[] {
 }
 
 function ianaZone(zone: string): IANAZone {
-  if (!IANAZone.isValidZone(zone)) {
+  if (!isValidTimeZone(zone)) {
     throw new RangeError(`unknown IANA time zone ${zone}`);
   }
   return IANAZone.create(zone);
