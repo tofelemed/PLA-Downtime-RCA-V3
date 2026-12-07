@@ -144,6 +144,10 @@ describe('declared candidate and slice', () => {
     expect(FLAG_LABELS['exclusion:idle_stop']).toBe('Idle — no demand');
   });
 
+  it('5.11 (D07): names capped overlapping slowdowns', () => {
+    expect(FLAG_LABELS.derate_capped).toBe('Overlapping slowdowns capped at 100 %');
+  });
+
   it('5.5 (D02): names a reason code that is not the plant’s', () => {
     expect(FLAG_LABELS.reason_not_plant_code).toBe("Reason code is not one of this plant's codes");
   });

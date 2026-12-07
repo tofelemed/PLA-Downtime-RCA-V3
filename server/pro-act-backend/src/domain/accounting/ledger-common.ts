@@ -284,7 +284,11 @@ export function splitDerates(
   claims: readonly Claim[],
   derateComponent: 'performance' | 'availability',
 ): { performance: Claim[]; availability: Claim[] } {
-  const isDerate = (c: Claim) => c.event.physicalType === 'slowdown';
+  // D06: a derate is a slowdown or a fractional downtime, as in segmentation (`isPartialImpact`)
+  const isDerate = (c: Claim) =>
+    c.event.physicalType === 'slowdown' ||
+    (c.event.physicalType === 'downtime' &&
+      c.event.impactMode === 'fractional');
   if (derateComponent === 'performance')
     return { performance: [...claims], availability: [] };
   return {

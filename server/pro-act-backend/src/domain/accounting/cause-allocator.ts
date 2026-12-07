@@ -25,17 +25,21 @@ function causePerOccurrence(active: readonly LossEvent[]): LossEvent[] {
  * active (D7: 10:00–10:30 motor + 10:05–10:45 chute → 30 min motor, 15 min chute). `equal_share` (older
  * versions) splits it equally, 8-place shares with the remainder on the last occurrence id (Σ = 1).
  * Deterministic and independent of arrival order (ties by start, then event / occurrence id). Pure.
+ * D01 (5.11): first-out ranks occurrences by the occurrence's own start (`starts`, see `occurrenceStarts`), so
+ * a stop split into pieces keeps its rank after its first piece ends; without an entry, the active event's start.
  */
 export function allocateCauses(
   active: readonly LossEvent[],
   rule: OverlapAllocation = 'equal_share',
+  starts: ReadonlyMap<string, Date> = new Map(),
 ): SegmentCause[] {
   const causes = causePerOccurrence(active);
+  const startOf = (e: LossEvent) =>
+    (starts.get(e.occurrenceId) ?? e.start).getTime();
   if (rule === 'first_out' && causes.length > 1) {
     const first = [...causes].sort(
       (a, b) =>
-        a.start.getTime() - b.start.getTime() ||
-        a.occurrenceId.localeCompare(b.occurrenceId),
+        startOf(a) - startOf(b) || a.occurrenceId.localeCompare(b.occurrenceId),
     )[0];
     return [{ event: first, share: equalShares(1)[0] }];
   }

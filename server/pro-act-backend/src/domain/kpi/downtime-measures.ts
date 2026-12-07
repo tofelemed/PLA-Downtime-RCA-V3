@@ -1,3 +1,4 @@
+import { occurrenceStarts } from '../accounting/occurrence-starts';
 import { Dec, secondsBetween, ZERO } from '../actuals/decimal';
 import { LossEvent, OverlapAllocation } from '../accounting/accounting.types';
 import { BoundedInterval } from '../time/interval-algebra';
@@ -235,12 +236,10 @@ export function downtimeMeasures(input: DowntimeInput): {
   kpis: KpiDraft[];
   allocated: CauseSeconds[];
 } {
-  const allocated = allocateDowntime(
-    input.events,
-    input.window,
-    input.asOf,
-    input.overlapAllocation,
-  );
+  const allocated = allocateDowntime(input.events, input.window, input.asOf, {
+    rule: input.overlapAllocation,
+    starts: occurrenceStarts(input),
+  });
   const total = allocated.reduce((s, a) => s.plus(a.seconds), ZERO);
   return {
     kpis: [

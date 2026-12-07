@@ -35,7 +35,9 @@ import { StandbyExposure } from './standby-mtbf';
 // 2.7.11: D-T5 weighted multi-reason stops split their downtime by reason weight in the breakdown by reason
 // 2.8.0: P5 5.4 (P05) — reconciled OEE compares slice units ignoring case and spaces (uomEquals)
 // 2.8.1: P5 5.6 (D03) — idle-coded stop time leaves the KPI scheduled time; performance-coded stops are micro-stops
-export const KPI_ENGINE_VERSION = '2.8.1';
+// 2.8.2: P5 5.11 (D01, D06) — downtime allocation first-out by occurrence start; derateComponent availability counts
+//        the capped derate fractions as stopped time, as the ledger does
+export const KPI_ENGINE_VERSION = '2.8.2';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */
@@ -94,7 +96,7 @@ function sliceTerms(
     return [
       {
         slice,
-        time: timeTerms(segments),
+        time: timeTerms(segments, input.policy.derateComponent),
         ideal: idealTimes(clipped, segments),
       },
     ];
@@ -212,7 +214,10 @@ function scheduledTerms(
       plannedStopsInsideScheduleReduceAvailability: true,
     },
   };
-  return timeTerms(segmentSlice(everyStop, periodSlice(window)));
+  return timeTerms(
+    segmentSlice(everyStop, periodSlice(window)),
+    input.policy.derateComponent,
+  );
 }
 
 /**
@@ -258,7 +263,10 @@ function stoppingOccurrences(input: PeriodKpiInput): OccurrenceSpan[] {
 export function computePeriodKpis(input: PeriodKpiInput): KpiDraft[] {
   const accounting = input.accounting;
   const window = accounting.window;
-  const time = timeTerms(segmentSlice(accounting, periodSlice(window)));
+  const time = timeTerms(
+    segmentSlice(accounting, periodSlice(window)),
+    accounting.policy.derateComponent,
+  );
   const slices = sliceTerms(accounting, window);
   const classified = classifyEvents(accounting);
   const downtimeInput = {

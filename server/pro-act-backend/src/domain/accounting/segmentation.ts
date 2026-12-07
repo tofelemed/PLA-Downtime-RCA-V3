@@ -9,6 +9,8 @@ import {
 } from './accounting.types';
 import { allocateCauses } from './cause-allocator';
 import { occurrenceThresholds } from './micro-stop-threshold';
+import { cappedDerates } from './derate-cap';
+import { occurrenceStarts } from './occurrence-starts';
 import { splitByReasons } from './reason-split';
 import { IDLE_STOP_EXCLUSION, stopTreatment } from './stop-treatment';
 import { eventsOfStream, slicePieces, StreamPiece } from './streams';
@@ -185,6 +187,43 @@ function isExcluded(
   return active.length > 0 ? { kind: 'planned_stop', by: null } : false;
 }
 
+interface WindowContext {
+  input: PeriodAccountingInput;
+  slice: SliceInput;
+  piece: StreamPiece | null;
+  classified: ClassifiedEvents;
+  /** D01: each occurrence's start, the first-out rank of stops and derates */
+  starts: ReadonlyMap<string, Date>;
+}
+
+/** One atomic segment: its exclusion, rates, causes and (capped, D07) derates. */
+function segmentOf(ctx: WindowContext, part: BoundedInterval): Segment {
+  const { input, classified, piece } = ctx;
+  const rule = input.policy.overlapAllocation ?? 'equal_share';
+  const exclusion = isExcluded(input, part, classified.excludedStops);
+  const running = exclusion === false;
+  const active = (events: readonly LossEvent[]) =>
+    running ? activeIn(events, part, input.asOf) : [];
+  const causes = (events: readonly LossEvent[]) =>
+    allocateCauses(active(events), input.policy.overlapAllocation, ctx.starts);
+  return {
+    ...part,
+    seconds: secondsBetween(part.start.getTime(), part.end.getTime()),
+    excluded: !running,
+    exclusionKind: running ? null : exclusion.kind,
+    excludedBy: running ? null : exclusion.by,
+    sustained: rateAt(ctx.slice.sustainedRates, part.start),
+    planning: rateAt(ctx.slice.planningRates, part.start),
+    // D-T5: a weighted stop's share is split across its reasons inside the share it received
+    stops: splitByReasons(causes(classified.stops)),
+    microStops: splitByReasons(causes(classified.microStops)),
+    // D07 / T11.1: the ledger and the KPI read these capped fractions alike
+    derates: cappedDerates(active(classified.derates), rule, ctx.starts),
+    transitions: causes(classified.transitions),
+    ...(piece ? { capacityShare: piece.share, streamId: piece.streamId } : {}),
+  };
+}
+
 /** Atomic segments of one window of a slice (no streams: the slice window, share 1). */
 function segmentWindow(
   input: PeriodAccountingInput,
@@ -192,6 +231,13 @@ function segmentWindow(
   piece: StreamPiece | null,
 ): Segment[] {
   const classified = classifyEvents(input);
+  const ctx = {
+    input,
+    slice,
+    piece,
+    classified,
+    starts: occurrenceStarts(input),
+  };
   const cutters = [
     ...classified.stops,
     ...classified.microStops,
@@ -200,35 +246,11 @@ function segmentWindow(
     ...classified.transitions,
   ];
   const points = boundaries(input, slice, cutters);
-  return points.slice(0, -1).map((from, i) => {
-    const part = { start: new Date(from), end: new Date(points[i + 1]) };
-    const exclusion = isExcluded(input, part, classified.excludedStops);
-    const running = exclusion === false;
-    const causes = (events: readonly LossEvent[]) =>
-      running
-        ? allocateCauses(
-            activeIn(events, part, input.asOf),
-            input.policy.overlapAllocation,
-          )
-        : [];
-    return {
-      ...part,
-      seconds: secondsBetween(from, points[i + 1]),
-      excluded: !running,
-      exclusionKind: running ? null : exclusion.kind,
-      excludedBy: running ? null : exclusion.by,
-      sustained: rateAt(slice.sustainedRates, part.start),
-      planning: rateAt(slice.planningRates, part.start),
-      // D-T5: a weighted stop's share is split across its reasons inside the share it received
-      stops: splitByReasons(causes(classified.stops)),
-      microStops: splitByReasons(causes(classified.microStops)),
-      derates: running ? activeIn(classified.derates, part, input.asOf) : [],
-      transitions: causes(classified.transitions),
-      ...(piece
-        ? { capacityShare: piece.share, streamId: piece.streamId }
-        : {}),
-    };
-  });
+  return points
+    .slice(0, -1)
+    .map((from, i) =>
+      segmentOf(ctx, { start: new Date(from), end: new Date(points[i + 1]) }),
+    );
 }
 
 /**

@@ -1,3 +1,4 @@
+import { DERATE_CAPPED } from './derate-cap';
 import { Dec, ZERO } from '../actuals/decimal';
 import { qualityClassFlag } from '../actuals/period/quality-classes';
 import { BoundedInterval } from '../time/interval-algebra';
@@ -58,6 +59,7 @@ function claimLine(
     flags: [
       ...(claim.rateVersionIds.length > 1 ? ['several_rate_versions'] : []),
       ...(claim.pooled ? [PRODUCT_RUN_SHARE] : []),
+      ...(claim.capped ? [DERATE_CAPPED] : []),
       ...(event.recoveryOfEventId ? [TRIP_RECOVERY] : []),
       // SME E3: a quality event names the disposition of the tonnes it explains
       ...(input.kind === 'quality' && event.dispositionClass

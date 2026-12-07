@@ -11,7 +11,10 @@ import {
 } from '../../../src/domain/accounting/accounting.types';
 import { Dec, formatDec } from '../../../src/domain/actuals/decimal';
 import { KpiDraft, KpiMetric } from '../../../src/domain/kpi/kpi.types';
-import { computePeriodKpis } from '../../../src/domain/kpi/period-kpis';
+import {
+  computePeriodKpis,
+  PeriodKpiInput,
+} from '../../../src/domain/kpi/period-kpis';
 import { BoundedInterval } from '../../../src/domain/time/interval-algebra';
 import { OEE_POLICY_DEFAULT } from '../../../src/periods/engine-policy-bodies';
 
@@ -221,14 +224,25 @@ export function linesOf(
   return result.lines.filter((l) => l.ledger === ledger);
 }
 
-/** the run's KPIs of an accounting input (no ledger totals, occurrences or failures) */
+/** the KPI engine input of an accounting input (no ledger totals, occurrences or failures) */
+export function kpiInput(input: PeriodAccountingInput): PeriodKpiInput {
+  return { accounting: input, totals: [], occurrences: [], failures: [] };
+}
+
+/** the run's KPIs of an accounting input */
 export function kpisOf(input: PeriodAccountingInput): KpiDraft[] {
-  return computePeriodKpis({
-    accounting: input,
-    totals: [],
-    occurrences: [],
-    failures: [],
-  });
+  return computePeriodKpis(kpiInput(input));
+}
+
+/** a period-level KPI value, 8 dp; null when absent or unavailable */
+export function kpiValue(
+  kpis: readonly KpiDraft[],
+  metric: KpiMetric,
+): string | null {
+  const kpi = kpis.find(
+    (k) => k.metric === metric && k.scope.level === 'period',
+  );
+  return kpi?.value ? eightDp(kpi.value) : null;
 }
 
 /** numerator and denominator of a period-level KPI, as plain decimals ('36000'); null when absent */

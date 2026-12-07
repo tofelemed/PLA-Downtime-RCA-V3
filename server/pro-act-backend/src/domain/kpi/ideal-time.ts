@@ -9,13 +9,32 @@ export interface TimeTerms {
   stopped: Dec;
 }
 
-export function timeTerms(segments: readonly Segment[]): TimeTerms {
+/**
+ * D06 (5.11): with `derateComponent = availability` the derates' capped fractions count as stopped time, in the
+ * running segments where the ledger claims them (no stop, micro-stop or grade transition), so the KPI and the
+ * ledger book a derate alike.
+ */
+function derateSeconds(segment: Segment): Dec {
+  if (segment.microStops.length > 0 || segment.transitions.length > 0)
+    return ZERO;
+  return segment.derates.reduce(
+    (sum, d) => sum.plus(segment.seconds.mul(d.fraction)),
+    ZERO,
+  );
+}
+
+export function timeTerms(
+  segments: readonly Segment[],
+  derateComponent: 'performance' | 'availability' = 'performance',
+): TimeTerms {
   let scheduled = ZERO;
   let stopped = ZERO;
   for (const segment of segments) {
     if (segment.excluded) continue;
     scheduled = scheduled.plus(segment.seconds);
     if (segment.stops.length > 0) stopped = stopped.plus(segment.seconds);
+    else if (derateComponent === 'availability')
+      stopped = stopped.plus(derateSeconds(segment));
   }
   return { scheduled, stopped };
 }

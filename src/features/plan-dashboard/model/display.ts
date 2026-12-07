@@ -45,6 +45,7 @@ export const FLAG_LABELS: Readonly<Record<string, string>> = {
   reason_not_plant_code: "Reason code is not one of this plant's codes",
   oee_component_ignored: "Stop's OEE component not used here — booked as availability",
   'exclusion:idle_stop': 'Idle — no demand',
+  derate_capped: 'Overlapping slowdowns capped at 100 %',
   declared_actual_missing: 'OT actual missing — measured good used',
   capacity_not_applicable: 'Capacity figures not available (declared basis)',
   duplicate_declared_loss: 'Two production loss events cover this period',

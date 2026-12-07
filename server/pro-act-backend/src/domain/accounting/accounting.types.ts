@@ -221,6 +221,13 @@ export interface PeriodAccountingInput extends DeclaredAccountingInput {
 }
 
 /** One cause of a segment with its share (Σ shares of a segment = 1). */
+/** A derate active in a segment with the fraction it may claim there (D07, `derate-cap.ts`). */
+export interface CappedDerate {
+  event: LossEvent;
+  fraction: Dec;
+  capped: boolean;
+}
+
 export interface SegmentCause {
   event: LossEvent;
   share: Dec;
@@ -241,8 +248,8 @@ export interface Segment {
   stops: SegmentCause[];
   /** micro-stops (performance) active in the segment */
   microStops: SegmentCause[];
-  /** fractional derates active in the segment */
-  derates: LossEvent[];
+  /** fractional derates active in the segment, with the fraction each may claim (capped, Σ ≤ 1, D07) */
+  derates: CappedDerate[];
   /** grade transitions active in running time (they take the segment's capacity, LA-08) */
   transitions: SegmentCause[];
   /** SME E6: share of the unit's rate this segment's stream gives the slice; absent = the whole unit (1) */

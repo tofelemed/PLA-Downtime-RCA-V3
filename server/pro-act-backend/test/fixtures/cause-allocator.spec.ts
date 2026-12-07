@@ -91,7 +91,7 @@ function ledgerSeconds(events: LossEvent[], rule: OverlapAllocation) {
 
 function kpiSeconds(events: LossEvent[], rule: OverlapAllocation) {
   const totals = new Map<string, Dec>();
-  for (const c of allocateDowntime(events, WINDOW, WINDOW.end, rule)) {
+  for (const c of allocateDowntime(events, WINDOW, WINDOW.end, { rule })) {
     const id = c.event.eventId;
     totals.set(id, (totals.get(id) ?? new Dec(0)).plus(c.seconds));
   }

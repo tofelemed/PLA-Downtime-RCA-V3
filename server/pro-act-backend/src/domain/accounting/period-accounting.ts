@@ -38,7 +38,9 @@ import { segmentSlice } from './segmentation';
 // 2.11.3: P5 5.6 (D03, O2, O4) — a stop coded idle leaves the schedule (exclusion idle_stop; on the plan ledger a
 //         schedule_exclusion line caused by the stop), coded performance it is a micro-stop (rate loss); a stop coded
 //         quality, or none explicitly, stays availability flagged oee_component_ignored
-export const ACCOUNTING_ENGINE_VERSION = '2.11.3';
+// 2.11.4: P5 5.11 (D01, D06, D07) — first-out ranks occurrences by the occurrence's start; overlapping derates capped
+//         at 100 % (first_out by start, equal_share scaled; derate_capped); a fractional downtime is a derate for derateComponent
+export const ACCOUNTING_ENGINE_VERSION = '2.11.4';
 
 function computeSlices(
   input: PeriodAccountingInput,
