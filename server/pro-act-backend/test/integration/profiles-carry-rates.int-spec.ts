@@ -1,0 +1,150 @@
+import { ProfileBody, ProfileWorld, ratesOf } from './support/profile-world';
+
+interface ApprovedBody extends ProfileBody {
+  carriedRates: Array<{ kind: string; rateId: string }>;
+}
+
+interface RateRow {
+  rate_kind: string;
+  rate: string;
+  state: string;
+  effective_from: Date;
+  effective_to: Date | null;
+  approved_by: string | null;
+}
+
+/** 31 Oct 2026 00:00 Tehran, and 10 Nov 06:00 Tehran (the Day shift start). */
+const V1_FROM = '2026-10-30T20:30:00Z';
+const V2_FROM = '2026-11-10T02:30:00Z';
+
+/**
+ * P7 7.3a (P07, D-P7-3): approving a superseding profile version carries the predecessor's approved rates and
+ * valuation rates in force at its start, for the kinds it does not have. Unit A1 / product P1 stand for
+ * Extruder1 / HD5502: v1 from 31 Oct with planning 28, sustained 28 t/h and contribution margin 150 USD/t.
+ */
+describe('a superseding profile version keeps the rates (7.3a, P07)', () => {
+  const env = new ProfileWorld();
+  let v1: ProfileBody;
+
+  const ratesOfProfile = (profileId: string) =>
+    env.rows<RateRow>(
+      `SELECT rate_kind, rate, state, effective_from, effective_to, approved_by
+         FROM unit_product_rates WHERE profile_id = $1 ORDER BY rate_kind`,
+      [profileId],
+    );
+  const marginsOf = (profileId: string) =>
+    env.rows<{ value: string; state: string; effective_from: Date }>(
+      `SELECT value, state, effective_from FROM valuation_rates WHERE profile_id = $1 AND basis = 'contribution_margin'`,
+      [profileId],
+    );
+  const draftV2 = async (unitId = env.world.unitA1): Promise<ProfileBody> =>
+    env.profile({ unitId, effectiveFrom: V2_FROM }, false);
+  const approve = async (profile: ProfileBody, supersede: boolean) =>
+    (
+      await env
+        .post(`profiles/${profile.id}/approve`, { supersede }, env.approver)
+        .expect(200)
+    ).body as ApprovedBody;
+
+  async function seedV1(unitId: string): Promise<ProfileBody> {
+    const profile = await env.profile({ unitId, effectiveFrom: V1_FROM });
+    for (const rateKind of ['planning', 'sustained']) {
+      await env.rate(profile.id, {
+        rateKind,
+        rate: '28',
+        effectiveFrom: V1_FROM,
+      });
+    }
+    const margin = (
+      await env
+        .post(
+          'valuation-rates',
+          {
+            profileId: profile.id,
+            basis: 'contribution_margin',
+            value: '150',
+            currency: 'USD',
+            effectiveFrom: V1_FROM,
+          },
+          env.finance,
+        )
+        .expect(201)
+    ).body as { id: string };
+    await env
+      .post(`valuation-rates/${margin.id}/approve`, {}, env.financeApprover)
+      .expect(200);
+    return profile;
+  }
+
+  beforeAll(async () => {
+    await env.start();
+    v1 = await seedV1(env.world.unitA1);
+  });
+  afterAll(() => env.stop());
+
+  it('approving v2 with supersede from 10 Nov 06:00 Tehran carries the three rates; 10 Nov resolves 28 t/h (P07)', async () => {
+    const v2 = await draftV2();
+    const res = await approve(v2, true);
+    expect(res.carriedRates.map((c) => c.kind).sort()).toEqual([
+      'contribution_margin',
+      'planning',
+      'sustained',
+    ]);
+    expect(await ratesOfProfile(v2.id)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          rate_kind: 'planning',
+          rate: 28,
+          state: 'approved',
+          effective_from: new Date(V2_FROM),
+          effective_to: null,
+        }),
+      ]),
+    );
+    expect(await marginsOf(v2.id)).toEqual([
+      expect.objectContaining({
+        value: 150,
+        state: 'approved',
+        effective_from: new Date(V2_FROM),
+      }),
+    ]);
+    const resolved = await env
+      .get(
+        `profiles/resolve?unitId=${env.world.unitA1}&productId=${env.products.p1}&at=${V2_FROM}`,
+      )
+      .expect(200);
+    expect((resolved.body as { profile: ProfileBody }).profile.id).toBe(v2.id);
+    expect(Number(ratesOf(resolved).planning.rate)).toBe(28);
+    expect((await ratesOfProfile(v1.id)).length).toBe(2);
+  });
+
+  it('a planning rate drafted on v2 (30 t/h) is kept; only sustained and margin are carried', async () => {
+    await seedV1(env.world.unitA2);
+    const v2 = await draftV2(env.world.unitA2);
+    await env.rate(
+      v2.id,
+      { rateKind: 'planning', rate: '30', effectiveFrom: V2_FROM },
+      null,
+    );
+    const res = await approve(v2, true);
+    expect(res.carriedRates.map((c) => c.kind).sort()).toEqual([
+      'contribution_margin',
+      'sustained',
+    ]);
+    const planning = (await ratesOfProfile(v2.id)).filter(
+      (r) => r.rate_kind === 'planning',
+    );
+    expect(planning).toEqual([
+      expect.objectContaining({ rate: 30, state: 'draft' }),
+    ]);
+  });
+
+  it('approving without supersede carries nothing', async () => {
+    const lone = await env.profile(
+      { unitId: env.world.unitA3, effectiveFrom: V2_FROM },
+      false,
+    );
+    expect((await approve(lone, false)).carriedRates).toEqual([]);
+    expect(await ratesOfProfile(lone.id)).toEqual([]);
+  });
+});

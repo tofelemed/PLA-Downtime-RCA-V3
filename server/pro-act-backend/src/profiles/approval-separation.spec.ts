@@ -153,7 +153,11 @@ separationSuite('ProfilesService', (row) => {
   jest
     .spyOn(service, 'get')
     .mockResolvedValue(row as unknown as ProductionProfile);
-  return { approve: (ctx) => service.approve(ctx, 'row-1', false), save };
+  return {
+    approve: async (ctx) =>
+      (await service.approve(ctx, 'row-1', false)).profile,
+    save,
+  };
 });
 
 separationSuite('RatesService', (row) => {

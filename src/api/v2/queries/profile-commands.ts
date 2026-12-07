@@ -2,7 +2,7 @@ import { v2Request } from '../client';
 import { ifMatchOf } from '../etag-cache';
 import type { BodyOf } from '../schema-types';
 import type { JobAccepted } from '../types/envelopes';
-import type { ProfileView, RateImportView, RateView, TransitionStandardView, ValuationRateView } from '../types/profiles';
+import type { ProfileApprovedView, ProfileView, RateImportView, RateView, TransitionStandardView, ValuationRateView } from '../types/profiles';
 import { v2 } from '../v2';
 import type { ChangeNotice } from './invalidation';
 import { useV2Command } from './use-v2-command';
@@ -75,8 +75,8 @@ export interface VersionTransition {
 
 /** Approve (409 VERSION_OVERLAP with `details.conflicts`) or retire a version; the server checks the role. */
 export function useVersionTransition() {
-  return useBaselineCommand<VersionTransition, ProfileView | RateView | ValuationRateView | TransitionStandardView>(async (input, idempotencyKey) =>
-    (await v2Request<ProfileView | RateView | ValuationRateView | TransitionStandardView>({
+  return useBaselineCommand<VersionTransition, ProfileApprovedView | ProfileView | RateView | ValuationRateView | TransitionStandardView>(async (input, idempotencyKey) =>
+    (await v2Request<ProfileApprovedView | ProfileView | RateView | ValuationRateView | TransitionStandardView>({
       method: 'POST',
       path: `/${input.resource}/${input.id}/${input.action}`,
       body: input.action === 'approve' ? { supersede: input.supersede === true } : {},

@@ -1,0 +1,161 @@
+import { EntityManager } from 'typeorm';
+import { VersionState } from '../domain/profiles/profile.types';
+import { ProductionProfile } from './entities/production-profile.entity';
+import { UnitProductRate } from './entities/unit-product-rate.entity';
+import { ValuationRate } from './entities/valuation-rate.entity';
+import { recordBaselineChanges } from './profile-events';
+import { nextVersion } from './versioning';
+
+/** A rate or valuation rate seen by the carry rule: `kind` = `rate_kind`, or the valuation `basis`. */
+export interface RateRow {
+  kind: string;
+  state: VersionState;
+  effectiveFrom: Date;
+  effectiveTo: Date | null;
+}
+
+/** A rate copied onto the superseding version (approve answer `carriedRates`). */
+export interface CarriedRate {
+  kind: string;
+  rateId: string;
+}
+
+/**
+ * The source rows approved and in force at `at` (half-open) whose kind the target has in no state (D-P7-3, P07):
+ * a kind the new version already has, drafted, approved or retired, is the approver's choice and is kept.
+ */
+export function ratesToCarry<T extends RateRow>(
+  source: readonly T[],
+  target: readonly RateRow[],
+  at: Date,
+): T[] {
+  const taken = new Set(target.map((row) => row.kind));
+  return source.filter(
+    (row) =>
+      row.state === 'approved' &&
+      !taken.has(row.kind) &&
+      row.effectiveFrom <= at &&
+      (row.effectiveTo === null || at < row.effectiveTo),
+  );
+}
+
+/**
+ * On a supersede, copies the predecessor's rates and profile valuation rates in force at the new version's start
+ * onto it as approved rows (D-P7-3, P07): effective from the new version's start to the source row's end (cut at
+ * the new version's end), approved by the profile's approver, each with a baseline change, inside the approval's
+ * transaction. Nothing is carried when the quantity unit differs (every rate is per that unit).
+ */
+export async function carryRates(
+  manager: EntityManager,
+  input: {
+    from: ProductionProfile;
+    to: ProductionProfile;
+    approvedBy: string | null;
+  },
+): Promise<CarriedRate[]> {
+  if (input.from.quantityUom !== input.to.quantityUom) return [];
+  const rates = await carryUnitRates(manager, input);
+  const valuations = await carryValuationRates(manager, input);
+  await recordBaselineChanges(
+    manager,
+    [...rates, ...valuations].map((row) => ({ row, change: 'approved' })),
+  );
+  return [
+    ...rates.map((r) => ({ kind: r.rateKind, rateId: r.id })),
+    ...valuations.map((v) => ({ kind: v.basis, rateId: v.id })),
+  ];
+}
+
+type CarryInput = Parameters<typeof carryRates>[1];
+
+async function carryUnitRates(
+  manager: EntityManager,
+  input: CarryInput,
+): Promise<UnitProductRate[]> {
+  const asRow = (r: UnitProductRate) => ({ ...r, kind: r.rateKind as string });
+  const [source, target] = await Promise.all(
+    [input.from.id, input.to.id].map((profileId) =>
+      manager.find(UnitProductRate, { where: { profileId } }),
+    ),
+  );
+  const carried: UnitProductRate[] = [];
+  for (const row of ratesToCarry(
+    source.map(asRow),
+    target.map(asRow),
+    input.to.effectiveFrom,
+  )) {
+    const key = { profileId: input.to.id, rateKind: row.rateKind };
+    carried.push(
+      await manager.save(
+        manager.create(UnitProductRate, {
+          tenantId: input.to.tenantId,
+          ...key,
+          rate: row.rate,
+          timebase: row.timebase,
+          ...carriedFields(row, input),
+          version: await nextVersion(manager, UnitProductRate, key),
+          source: 'manual',
+        }),
+      ),
+    );
+  }
+  return carried;
+}
+
+async function carryValuationRates(
+  manager: EntityManager,
+  input: CarryInput,
+): Promise<ValuationRate[]> {
+  const asRow = (v: ValuationRate) => ({ ...v, kind: v.basis as string });
+  const [source, target] = await Promise.all(
+    [input.from.id, input.to.id].map((profileId) =>
+      manager.find(ValuationRate, { where: { profileId } }),
+    ),
+  );
+  const carried: ValuationRate[] = [];
+  for (const row of ratesToCarry(
+    source.map(asRow),
+    target.map(asRow),
+    input.to.effectiveFrom,
+  )) {
+    const key = {
+      profileId: input.to.id,
+      impactCodeId: null,
+      basis: row.basis,
+    };
+    carried.push(
+      await manager.save(
+        manager.create(ValuationRate, {
+          tenantId: input.to.tenantId,
+          ...key,
+          value: row.value,
+          currency: row.currency,
+          perUom: row.perUom,
+          ...carriedFields(row, input),
+          version: await nextVersion(manager, ValuationRate, key),
+        }),
+      ),
+    );
+  }
+  return carried;
+}
+
+/** Validity and approval of a carried copy: from the new version's start to the source's end, cut at the version's end. */
+function carriedFields(row: RateRow, input: CarryInput) {
+  const versionEnd = input.to.effectiveTo;
+  const end =
+    row.effectiveTo === null
+      ? versionEnd
+      : versionEnd === null || row.effectiveTo < versionEnd
+        ? row.effectiveTo
+        : versionEnd;
+  return {
+    effectiveFrom: input.to.effectiveFrom,
+    effectiveTo: end,
+    state: 'approved' as const,
+    approvedBy: input.approvedBy,
+    approvedAt: new Date(),
+    createdBy: input.approvedBy,
+    updatedBy: input.approvedBy,
+  };
+}

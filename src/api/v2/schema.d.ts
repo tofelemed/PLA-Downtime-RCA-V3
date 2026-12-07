@@ -1913,7 +1913,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a draft profile version
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase. With `supersede`, the predecessor’s rates and valuation rates approved and in force at the new effectiveFrom are carried over as approved rows (from the new effectiveFrom to the source row’s end) for every kind or basis the new version has in no state; `carriedRates` lists them (P07). Nothing is carried without supersede or when the quantity unit differs.
          */
         post: operations["ProfilesV2Controller_approve_v2"];
         delete?: never;
