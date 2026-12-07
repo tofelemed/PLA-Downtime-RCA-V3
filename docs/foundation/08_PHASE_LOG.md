@@ -965,3 +965,88 @@ Task 1.7 (2026-12-07, on top of `39921da7`). **Behaviour change, no route, DTO o
 | 1.7-b | `npx tsc --noEmit -p tsconfig.json` (includes `test/`) | pass | 0 errors |
 | 1.7-c | `npx eslint` on the 23 touched or new backend `.ts` files | no new error | 0 errors; 2 pre-existing warnings (`request(app.getHttpServer())` in `work-item-resolution.int-spec.ts` and `work-reminder-notifications.int-spec.ts`) |
 | 1.7-d | integration: `month-close`, `work-reminder-notifications`, `work-item-resolution`, `work-item-role-lost` (extended or given a published calendar), and the brief's Step 4 set `month-close-declared`, `reconciliation-*`, `sla-reminders`, `reversal-lines`, `period-plan-link` | **not run** (owner test policy: typecheck only; they run at the P1 phase exit, 1.9) | — |
+
+## P1 exit (Task 1.9)
+
+### Part A — fix wave and full checks without Docker (2026-12-07)
+
+Task 1.9 Part A (on top of `12ee483f`): the 19 items of the P1 review fix wave, then every check that needs no test database. Commits: `5f0643bb` (backend: items 1–3, 6–8, 18), `56639d94` (frontend: items 1, 4, 5, 10–17), `d9fd5a97` (tests that P1 broke; item 19).
+
+**Contract change (flagged):**
+
+- `PATCH /v2/tenants/:id/display-settings` and v1 `PUT /tenants/:id/display-settings`: a `calendarSystem` change is refused **409 `MONTH_CLOSE_OPEN`** (`details.months`, oldest first) while any `month_closes` row of the plant is not `locked`. Other display settings, and a `calendarSystem` equal to the stored one, are not refused. The frontend shows "The month calendar cannot change while a month close is open" with the server reason.
+- Documentation only: the report routes (KPI reports, loss value, bad actors, ops reports, PLA reports, loss statement, site loss), month close and "My queue" (`/v2/reconciliation-queue`) list 422 `PLANT_TIMEZONE_MISSING` / `NO_PUBLISHED_CALENDAR`; the `current` month close summary names the current production day. `openapi/v2.json` and `src/api/v2/schema.d.ts` regenerated.
+- Migration `1794800400000-MonthCloseWeekendSnapshot`: `month_closes.weekend_days smallint[]` (nullable, backfilled from the plant's current weekend, `CHK_month_closes_weekend_days`; `down` drops the check and the column). A stored month close keeps the weekend it was first acted on under; a month without a row uses the plant setting (DECISIONS 2026-12-07 entry amended).
+- **Engine versions:** none bumped. No accounting, KPI, valuation or actuals calculation changed (close deadlines, notification windows, refusals, frontend loading and error states only).
+
+**Fix wave, items by area:**
+
+- Backend: 1 (409 above, `src/tenant/month-close-open-guard.ts`), 2 (snapshot above), 3 (`TenantService.create` stores `weekendDays` sorted), 6 (422s in OpenAPI, `ApiPlantClockResponses()`), 7 (`work-item-resolution.int-spec.ts` codes the HDPE stop with no reason), 8 (SLA escalation prefilter `UTC date − QUEUE_WINDOW_DAYS − 2`), 18 (`month-close.int-spec.ts` 478 → 381 lines; production-day cases in `month-close-production-day.int-spec.ts`, the view type in `test/integration/support/month-close-body.ts`).
+- Frontend: 4 (the plant week panel shows the error with a retry), 5 (close help: the weekend comes from Plant settings and a month keeps the weekend it was first acted on under), 10 (`usePlantTimezone` returns `source: 'loading'` while the clock loads; Event Hub, the plan context, adjustment and disposition forms, delegations, flow routes, impact rules, buffer levels and stream runs wait for the zone), 11 (date-only URL bounds on PLA analytics, Downtime analysis and Event Hub resolve through `usePlantDayRange`: `?from=2026-11-01&to=2026-11-15` → `2026-11-01T02:30Z … 2026-11-16T02:30Z` on HDPE), 12 (Historian passes its zone to `useHistorianParams`, plant midnight), 13 (`stubV2Fetch` answers the plant clock only with `{ plantClock }`), 14 (Reports, Bad actors, the downtime date range and the equipment guide show a failed clock as an error with a retry; "not configured" only for a real 422 `PLANT_TIMEZONE_MISSING` / `NO_PUBLISHED_CALENDAR`, `isPlantNotConfigured`), 15 (`usePlantDayRange` returns `error`; the pickers show a refused range in words and keep the applied window), 16 (`keepPreviousData`), 17 (`monthly-statement.tsx` drops `dayStart`), 19 (no `source: 'site' | 'tenant'` mock was left in the touched suites).
+
+**Release note (item 9):** at rollout, open `uncoded_backlog` work items may resolve as `completed` when their stop's production day moves (the fallback day is now `plant_operational_date`, not the UTC date in the plant zone) or when the plant has no published calendar (such stops are skipped). The controller counts them read-only on HDPE-TRAIN before deploy.
+
+**Note only (no change):** client day-name maths in ops reports (`month-to-date.ts`, `window-range.ts:25`, `use-report-own-params.ts:60`) use today's day start for every day of the window. Acceptable in P1 (one day start per plant on HDPE-TRAIN); server month bounds are a later task.
+
+| # | Command (backend from `server/pro-act-backend`, frontend from `D:\HMI_Project_Usama\ProAct`) | Result | Counts / failures beyond the green start |
+|---|---|---|---|
+| 1.9-a | `npx eslint "{src,test,scripts}/**/*.ts"` | fail, already failing (B1) | 298 errors, 155 warnings (green start 298 / 156); no new error; no new warning in a touched file |
+| 1.9-b | `npx tsc --noEmit -p tsconfig.json` | pass | 0 errors |
+| 1.9-c | `npx jest <group> --selectProjects unit --maxWorkers=2`: `src/domain`; `src/v2`; `src/calendar src/close src/notifications src/periods`; rest of `src` part 1 and part 2 (as B7, B8); `scripts`; `src/config src/asset` (folders with specs not in the B7/B8 lists) | pass | 98 / 1,409; 106 / 499; 29 / 176; 102 / 827; 56 / 371; 7 / 39; 6 / 33 = **404 suites, 3,354 tests**, none failed |
+| 1.9-d | `npx jest --selectProjects fixtures --maxWorkers=2` | pass | 35 suites, 475 tests |
+| 1.9-e | `npm run openapi:v2:update`; root `npm run api:types` | done | `openapi/v2.json` and `src/api/v2/schema.d.ts` regenerated, committed in `5f0643bb` |
+| 1.9-f | root `npm run lint` | pass | 0 errors, 222 warnings (green start 222) |
+| 1.9-g | root `npm run typecheck` | pass | 0 errors |
+| 1.9-h | Vitest, one feature folder per run, `--maxWorkers=2` (35 folders) | no failure beyond the green start | see the folder table; the only failures left are green-start F4 tests: `auth` 10 (navigation-items 9, page-names 1), `delegations` 2 (page61, the `IN_FORCE` fixture date), `pla-analytics` 3 (`pla-analytics-model.test.ts`) |
+| 1.9-i | Vitest `src/api`, `src/lib`, `src/test` | pass | 15 / 99; 7 / 31; 1 / 3 |
+
+Vitest folders (final run of each folder after the fixes; files / tests, failed in brackets):
+
+| Folder | Files | Tests | Failed |
+|---|---|---|---|
+| accounting-mode | 1 | 4 | 0 |
+| admin | 15 | 111 | 0 (the green-start timeouts passed) |
+| analysis-navigation | 5 | 45 | 0 |
+| approvals | 14 | 144 | 0 |
+| audit | 7 | 45 | 0 |
+| auth | 10 | 321 | 10, green start |
+| codes-admin | 14 | 103 | 0 |
+| delegations | 4 | 36 | 2, green start |
+| display-currency | 3 | 10 | 0 |
+| downtime-analysis | 47 | 341 | 0 |
+| equipment-setup | 7 | 50 | 0 |
+| event-hub | 67 | 525 | 0 |
+| event-hub-v1 | 1 | 1 | 0 |
+| finance | 8 | 60 | 0 |
+| integration-console | 30 | 239 | 0 |
+| master-data | 62 | 416 | 0 |
+| measurement-uncertainty | 7 | 50 | 0 |
+| month-close | 22 | 197 | 0 |
+| notifications | 2 | 10 | 0 |
+| ops-reports | 16 | 60 | 0 |
+| permissions | 1 | 4 | 0 |
+| pla-analytics | 93 | 631 | 3, green start |
+| plan-dashboard | 74 | 456 | 0 |
+| plans-profiles-calendars | 38 | 259 | 0 |
+| plant-selector | 3 | 11 | 0 |
+| policy-backdate | 1 | 4 | 0 |
+| rca | 83 | 641 | 0 (the green-start timeouts passed) |
+| rca-knowledge | 7 | 61 | 0 |
+| settings | 8 | 45 | 0 |
+| shell | 12 | 70 | 0 |
+| tasks | 7 | 57 | 0 |
+| users | 8 | 55 | 0 |
+| ux-kit | 77 | 454 | 0 |
+| v2-foundation | 1 | 3 | 0 |
+| valuation-breakdown | 1 | 9 | 0 |
+
+**Failures P1 caused, fixed in this task** (first folder runs): sites-section (1), stops-help (1), master-data reliability suites (15), use-analytics-scope / qa-reports-window / capacity-gap (8), page52 calendar editor (1), page50 code page (1, instant now `.000Z`), measurement uncertainty (6, the short date needs the clock's production day), month-close contracts/sections (5, the month nav's clock call counted as a monthly read), report-tables (3, `useDaysFrom` needs a QueryClient), period-navigation-flows (1, Go to date is the server's production day), page21 bad actors (15, the clock is opt-in in `stubV2Fetch`), raw-formatting scan (1, `toISOString().slice` in `time-window.ts` and `src/test/plant-clock-view.ts`). Most were left by 1.8a/1.8b (the clock read through `stubV2Fetch`'s default answer or not at all), the rest by item 13; all are test-side except the raw-formatting one (`addCalendarDays` instead of slicing). No product behaviour was changed to make a test pass.
+
+### Part B — pending (test server / owner go)
+
+| Step | What | State |
+|---|---|---|
+| B1 | Integration, one file at a time on the throwaway test database (127.0.0.1:5434): the new and changed specs `tenant-display-settings`, `month-close`, `month-close-production-day`, `month-close-weekend-snapshot-migration`, `work-item-resolution`, then the deferred lists of 1.6 and 1.7 (`work-reminder-notifications`, `work-item-role-lost`, `month-close-declared`, `reconciliation-*`, `sla-reminders`, `reversal-lines`, `period-plan-link`) and the rest of the suite by feature, against the integration green start | pending — test server / owner go |
+| B2 | EXPLAIN ANALYZE of `BACKLOG_SQL` and `UNCODED_BACKLOG` (1.7 Step 5) on `proact_baseline` | pending — test server / owner go |
+| B3 | Baseline restore (Task 0.3 Step 8), export `hdpe-2026-11-asis.p1.json`, compare and explain every diff (1.9 Steps 2–3) | pending — test server / owner go |
+| B4 | Role check on screen (1.9 Step 4): admin, reza, omid, sara, leila, farid | pending — test server / owner go |
