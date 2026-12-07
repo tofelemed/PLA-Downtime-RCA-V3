@@ -97,6 +97,18 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     expect(document.title).not.toBe('');
   });
 
+  it('M3: a plant without approved OEE rules says "not configured" once, with no Retry, and the three cards stay away (owner N4)', async () => {
+    const notConfigured = errorBody('POLICY_NOT_APPROVED', 'OEE rules is not configured: no approved version is in force.', { kind: 'oee_policy', unitId: null });
+    stubV2Fetch((call) => (call.url.pathname.endsWith('/current') && !call.url.pathname.includes('/policy-versions') ? jsonResponse(422, notConfigured) : plantRuleReply(call, [])));
+    actAs('manager_approver');
+    renderPage();
+    await waitFor(() => expect(screen.getAllByText('Plant rule not configured')).toHaveLength(1));
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(screen.getByTestId('plant-rule-link')).toHaveAttribute('href', '/admin?tab=settings#plant-rule-oee_policy');
+    expect(screen.queryByTestId('stop-engine-current')).toBeNull();
+    expect(screen.queryByTestId('transition-allowance')).toBeNull();
+  });
+
   it('shows the plant settings in force and sends a micro-stop version carrying the class thresholds for approval (C02)', async () => {
     let drafts: PolicyVersionView[] = [];
     const calls = stubV2Fetch((call) => {

@@ -1,6 +1,8 @@
 import { useSearchParams } from 'react-router-dom';
+import { useMicroStopPolicy } from '@/api/v2/queries/reliability-policies';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { PendingPolicyVersions } from '@/features/plant-policies/pending-policy-versions';
+import { isPolicyNotApproved } from '@/features/ux-kit/errors/policy-not-approved';
 import { MasterDataLayout } from '../../components/master-data-layout';
 import { UnitBandField } from '../../components/unit-band-field';
 import { useReliabilityFormat } from '../shared/use-reliability-format';
@@ -22,14 +24,20 @@ export function StopPolicyPage() {
   const [params, setParams] = useSearchParams();
   const unitId = params.get('unitId') ?? '';
   const choose = (next: string) => setParams(next ? { unitId: next } : {}, { replace: true });
+  // owner N4, each fact once: with no approved OEE rules the strip says "not configured" once and the cards stay away
+  const notConfigured = isPolicyNotApproved(useMicroStopPolicy(unitId).error);
   return (
     <MasterDataLayout title="Stop and plan policy" eyebrow="Configuration" alsoAllowed={canWriteOeePolicy || canViewAnalysis}>
       <UnitBandField bandLabel="Policy scope" label="Applies to" allLabel="Whole plant" value={unitId} onChange={choose} testId="policy-band" />
       <PolicyVersionStrip key={`strip-${unitId}`} unitId={unitId} format={format} canWrite={canWriteOeePolicy} />
       <PendingPolicyVersions kind="oee_policy" unitId={unitId || null} />
-      <StopEngineSection key={unitId} unitId={unitId} canWrite={canWriteOeePolicy} format={format} />
-      <MicroStopSection key={`micro-${unitId}`} unitId={unitId} canWrite={canWriteOeePolicy} format={format} />
-      <TransitionAllowanceControl key={`allowance-${unitId}`} unitId={unitId} canWrite={canWriteOeePolicy} format={format} />
+      {!notConfigured && (
+        <>
+          <StopEngineSection key={unitId} unitId={unitId} canWrite={canWriteOeePolicy} format={format} />
+          <MicroStopSection key={`micro-${unitId}`} unitId={unitId} canWrite={canWriteOeePolicy} format={format} />
+          <TransitionAllowanceControl key={`allowance-${unitId}`} unitId={unitId} canWrite={canWriteOeePolicy} format={format} />
+        </>
+      )}
     </MasterDataLayout>
   );
 }
