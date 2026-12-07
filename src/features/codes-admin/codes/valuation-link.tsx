@@ -1,12 +1,12 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { useImpactValuationRates } from '@/api/v2/queries/codes-admin';
+import { Button } from '@/components/ui/button';
+import { useCapabilities } from '@/features/auth/use-capabilities';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { plural } from '@/features/ux-kit/format/plural';
-
-/** Where valuation rates are kept (decision 23: a cost code carries no cost of its own). */
-export const VALUATION_RATES_PATH = '/planning/profiles';
+import { CostPerHourForm } from './cost-per-hour-form';
 
 /** The status badge: valued by valuation rate versions (neutral), or "Not valued" (a warning that stays visible). */
 function ValuationStatus({ impactCodeId }: { impactCodeId: string }) {
@@ -27,22 +27,35 @@ function ValuationStatus({ impactCodeId }: { impactCodeId: string }) {
   );
 }
 
+/** "Add cost per hour" for finance maintainers, opening the draft form in place (6.5 c1). */
+function CostPerHourAction({ impactCodeId }: { impactCodeId: string }) {
+  const { canMaintainValuation } = useCapabilities();
+  const [open, setOpen] = useState(false);
+  if (!canMaintainValuation) return null;
+  if (open) return <CostPerHourForm impactCodeId={impactCodeId} onDone={() => setOpen(false)} />;
+  return (
+    <Button size="sm" variant="outline" onClick={() => setOpen(true)} data-testid="cost-per-hour-add">
+      Add cost per hour
+    </Button>
+  );
+}
+
 /**
  * The cost code's valuation as one line of the Valuation part (plan 2.6, page 50 ruling 20): valued by valuation rate
  * versions, or "Not valued" — a loss on an unvalued cost code carries no value (pla-sme C2). Cost per hour lives only
- * in valuation rates (decision 23), so the line says where it is set and links there. Money roles only (the caller
- * checks).
+ * in the cost code's valuation rates (decision 23); finance maintainers add one here as a draft a second person
+ * approves. Money roles only (the caller checks).
  */
 export function ValuationLink({ impactCodeId }: { impactCodeId: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <ValuationStatus impactCodeId={impactCodeId} />
-      <p className="text-sm text-muted-foreground" data-testid="valuation-rates-note">
-        Cost per hour is set as a valuation rate on the profile.{' '}
-        <Link to={VALUATION_RATES_PATH} className="rounded-sm underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" data-testid="valuation-rates-link">
-          Valuation rates
-        </Link>
-      </p>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <ValuationStatus impactCodeId={impactCodeId} />
+        <p className="text-sm text-muted-foreground" data-testid="valuation-rates-note">
+          Cost per hour is a valuation rate of this cost code; each version applies once a second person approves it.
+        </p>
+      </div>
+      <CostPerHourAction impactCodeId={impactCodeId} />
     </div>
   );
 }

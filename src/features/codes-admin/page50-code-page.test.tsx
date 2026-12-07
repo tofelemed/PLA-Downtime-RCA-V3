@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { CodeDetailView, CodeMappingPreviewView, CodeMappingRuleView, CodeVersionView } from '@/api/v2/types/codes-admin';
@@ -161,13 +161,42 @@ describe('page 50 · code page', () => {
     const badge = await screen.findByTestId('valuation-link');
     expect(badge).toHaveTextContent('Not valued');
     expect(badge).toHaveAttribute('data-tone', 'warning');
-    expect(screen.getByTestId('valuation-rates-note')).toHaveTextContent('Cost per hour is set as a valuation rate on the profile');
-    expect(screen.getByRole('link', { name: 'Valuation rates' })).toHaveAttribute('href', '/planning/profiles');
+    expect(screen.getByTestId('valuation-rates-note')).toHaveTextContent('Cost per hour is a valuation rate of this cost code; each version applies once a second person approves it.');
+    expect(screen.queryByRole('link', { name: 'Valuation rates' })).toBeNull();
     expect(screen.queryByLabelText(/Cost per hour/)).toBeNull();
     admin.unmount();
     actAs('operator');
     show('/master-data/codes-rules/impact-codes/imp');
     await screen.findByTestId('code-details');
     expect(screen.queryByTestId('code-part-valuation')).toBeNull();
+  });
+
+  it('cost per hour (6.5 c1): a finance maintainer sends a cost-code-owned USD/h valuation rate for approval; a reader gets no Add', async () => {
+    const posts: V2Call[] = [];
+    reply = (call) => {
+      if (call.method === 'POST' && call.url.pathname.endsWith('/valuation-rates')) { posts.push(call); return jsonResponse(201, { id: 'vr-1', state: 'draft' }); }
+      return call.url.pathname.includes('valuation') ? jsonResponse(200, listPage([])) : answer(call);
+    };
+    actAs('finance_maintainer');
+    const maintainer = show('/master-data/codes-rules/impact-codes/imp');
+    fireEvent.click(await screen.findByTestId('cost-per-hour-add'));
+    const form = screen.getByTestId('cost-per-hour-form');
+    fireEvent.click(within(form).getByTestId('cost-per-hour-save'));
+    expect(await within(form).findByText('Enter the cost per hour')).toBeInTheDocument();
+    expect(within(form).getByText('Enter the start')).toBeInTheDocument();
+    expect(posts).toHaveLength(0);
+    fireEvent.change(within(form).getByLabelText(/Cost per hour \(USD\/h\)/), { target: { value: '1250.5' } });
+    fireEvent.change(within(form).getByLabelText('Effective from date'), { target: { value: '2026-12-01' } });
+    fireEvent.change(within(form).getByLabelText('Effective from time'), { target: { value: '06:00' } });
+    fireEvent.click(within(form).getByTestId('cost-per-hour-save'));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0].body).toEqual({ impactCodeId: 'imp', basis: 'cost_per_hour', value: '1250.5', currency: 'USD', perUom: 'h', effectiveFrom: expect.stringMatching(/^2026-12-0[01]T/) });
+    expect(posts[0].headers.get('Idempotency-Key')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('cost-per-hour-form')).toBeNull());
+    maintainer.unmount();
+    actAs('production_accountant');
+    show('/master-data/codes-rules/impact-codes/imp');
+    await screen.findByTestId('valuation-link');
+    expect(screen.queryByTestId('cost-per-hour-add')).toBeNull();
   });
 });
