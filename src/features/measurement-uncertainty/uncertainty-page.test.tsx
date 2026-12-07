@@ -76,6 +76,9 @@ describe('measurement uncertainty screen (SME E4)', () => {
         calls.push(call);
         if (call.method === 'POST') return json(200, { ...PROPOSED, state: 'approved', inForce: true });
         if (call.url.pathname.endsWith('/units')) return json(200, { items: [{ id: 'unit-1', name: 'HDPE line 1' }], nextCursor: null });
+        // the tolerance line's plant rule: a budget answered here reached `changedFacts` as a policy draft (unhandled TypeError, P7)
+        if (call.url.pathname.endsWith('/policy-versions/current')) return json(200, { kind: 'reconciliation_tolerance', unitId: null, inForce: null, drafts: [] });
+        if (call.url.pathname.endsWith('/policy-versions')) return json(200, { items: [], nextCursor: null });
         return json(200, { items: [PROPOSED], nextCursor: null });
       }),
     );
