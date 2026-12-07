@@ -1,3 +1,5 @@
+import { PlantClock } from '../../domain/time/plant-clock';
+import { HDPE_06 } from '../../../test/fixtures/time/hdpe-clock';
 import { EntityManager } from 'typeorm';
 import {
   componentGroups,
@@ -38,7 +40,7 @@ const SCOPE: ReportScope = {
   from: new Date('2027-03-01T00:00:00Z'),
   to: new Date('2027-03-02T00:00:00Z'),
   approvedOnly: false,
-  weekStart: 'saturday',
+  clock: new PlantClock(HDPE_06),
 };
 
 function managerOf(rows: Row[]): {

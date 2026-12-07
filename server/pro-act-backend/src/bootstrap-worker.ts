@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { DataSource } from 'typeorm';
 import { reportTzdataProblems } from './common/startup/report-tzdata';
 import { WorkerModule } from './worker.module';
 
@@ -10,8 +11,9 @@ import { WorkerModule } from './worker.module';
  * in-flight jobs finish (bounded by SHUTDOWN_DRAIN_TIMEOUT_MS) before TypeORM disconnects.
  */
 export async function bootstrapWorker(): Promise<void> {
-  reportTzdataProblems();
   const app = await NestFactory.createApplicationContext(WorkerModule);
+  // the zones in use live in the database, reachable only once Nest has started (A11)
+  await reportTzdataProblems(app.get(DataSource));
   app.enableShutdownHooks();
   new Logger('Worker').log(
     'Worker process started: schedulers active, HTTP API disabled',

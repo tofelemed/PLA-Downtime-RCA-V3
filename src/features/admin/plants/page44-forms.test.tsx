@@ -39,6 +39,8 @@ function show(path: string, route: string, node: ReactNode) {
 const details = () => screen.getByRole('region', { name: 'Details' });
 
 beforeEach(() => {
+  // the weekend checkboxes (Radix) measure themselves
+  vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
   actAs('SuperAdmin');
   calls = stubV2Fetch((call) => {
     if (call.method === 'POST' && call.url.pathname === '/api/v2/tenants') return jsonResponse(201, { ...PLANT, id: 'tenant-new', code: 'NEW', name: 'New plant' });
@@ -60,11 +62,18 @@ describe('page 44 forms', () => {
     const plantPart = within(details()).getByRole('group', { name: 'Plant' });
     for (const label of [/^Organization/, /^Code/, /^Name/, /^Time zone/, /^Description/]) expect(within(plantPart).getByLabelText(label)).toBeInTheDocument();
     const week = within(details()).getByRole('group', { name: 'Reporting week' });
-    expect(within(week).getByRole('combobox', { name: /First day of the week/ })).toHaveTextContent('Automatic');
-    expect(within(week).getByText(/^Automatic: Saturday for Asia\/Tehran, otherwise Monday\./)).toBeInTheDocument();
+    // Task 1.6 (A26): chosen at creation, the HDPE week pre-set; no "Automatic" any more
+    expect(within(week).getByRole('combobox', { name: /First day of the week/ })).toHaveTextContent('Saturday');
+    expect(within(week).queryByText('Automatic')).toBeNull();
+    const weekend = within(week).getByRole('group', { name: /Weekend days/ });
+    expect(within(weekend).getAllByRole('checkbox')).toHaveLength(7);
+    expect(within(weekend).getAllByRole('checkbox', { checked: true })).toHaveLength(2);
+    expect(within(weekend).getByRole('checkbox', { name: 'Thursday' })).toBeChecked();
+    expect(within(weekend).getByRole('checkbox', { name: 'Friday' })).toBeChecked();
+    expect(within(weekend).getByRole('checkbox', { name: 'Saturday' })).not.toBeChecked();
   });
 
-  it('add plant: "Automatic" sends no week start', async () => {
+  it('add plant: the POST body always carries the week start and the weekend days', async () => {
     show('/setup/plants/new?organizationId=o1', '/setup/plants/new', <PlantNewPage />);
     await screen.findByRole('heading', { level: 1, name: 'Add plant' });
     await waitFor(() => expect(calls.some((call) => call.url.pathname === '/api/v2/organizations')).toBe(true));
@@ -74,7 +83,17 @@ describe('page 44 forms', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create plant' }));
     await waitFor(() => expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1));
     const body = calls.find((call) => call.method === 'POST')?.body;
-    expect(body).toEqual({ code: 'NEW', name: 'New plant', organizationId: 'o1', timezone: 'Asia/Tehran' });
+    expect(body).toEqual({ code: 'NEW', name: 'New plant', organizationId: 'o1', timezone: 'Asia/Tehran', weekStart: 'saturday', weekendDays: [4, 5] });
+  });
+
+  it('add plant: ticking all seven weekend days is refused, leaving a working day', async () => {
+    show('/setup/plants/new?organizationId=o1', '/setup/plants/new', <PlantNewPage />);
+    await screen.findByRole('heading', { level: 1, name: 'Add plant' });
+    const weekend = within(details()).getByRole('group', { name: /Weekend days/ });
+    for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Saturday', 'Sunday']) fireEvent.click(within(weekend).getByRole('checkbox', { name: day }));
+    expect(await within(details()).findByText('Leave at least one working day')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Create plant' }));
+    await waitFor(() => expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0));
   });
 
   it('add organization: one untitled part with Code, Name and Description', async () => {

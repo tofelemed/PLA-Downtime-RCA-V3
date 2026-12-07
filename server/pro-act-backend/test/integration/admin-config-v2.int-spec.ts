@@ -230,7 +230,26 @@ describe('v2 administration: attributes, hierarchy, branding', () => {
       name: 'New Plant',
       organizationId: org.id,
       timezone: 'Asia/Tehran',
+      weekStart: 'saturday',
+      weekendDays: [4, 5],
     };
+    // week start and weekend are chosen at creation, never defaulted (Task 1.6, A19)
+    const missing = bodyOf(
+      await http()
+        .post('/api/v2/tenants')
+        .set(bearer(superAdmin.token))
+        .set(key())
+        .send({
+          code: plant.code,
+          name: plant.name,
+          organizationId: org.id,
+          timezone: plant.timezone,
+        })
+        .expect(422),
+    );
+    expect(missing.code).toBe('VALIDATION_FAILED');
+    expect(JSON.stringify(missing)).toContain('weekStart');
+    expect(JSON.stringify(missing)).toContain('weekendDays');
     expect(
       bodyOf(
         await http()
@@ -253,8 +272,9 @@ describe('v2 administration: attributes, hierarchy, branding', () => {
       organizationName: 'New Org',
       timezone: 'Asia/Tehran',
       calendarSystem: 'gregorian',
-      // DT-10: an Iranian plant's week starts on Saturday unless the creator says otherwise
+      // a plant created with Saturday and Thu + Fri stores and shows both (Task 1.6)
       weekStart: 'saturday',
+      weekendDays: [4, 5],
     });
     expect(
       bodyOf(

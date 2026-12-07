@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { dayToggles, daysListOf, daysTextOf, daysWords, NO_DAYS } from './calendar-days';
 
 describe('shift days in the plant week order (page 52 rulings 17, 19)', () => {
-  it('orders the toggles from the plant week start; unset is Saturday', () => {
+  it('orders the toggles from the plant week start (callers wait for it: no default, Task 1.6)', () => {
     expect(dayToggles('saturday').map((d) => d.short)).toEqual(['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
     expect(dayToggles('monday').map((d) => d.short)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
-    expect(dayToggles(undefined).map((d) => d.iso)).toEqual([6, 7, 1, 2, 3, 4, 5]);
+    expect(dayToggles('saturday').map((d) => d.iso)).toEqual([6, 7, 1, 2, 3, 4, 5]);
   });
 
   it('keeps the stored ISO weekdays: text round trip, none chosen is the sentinel', () => {

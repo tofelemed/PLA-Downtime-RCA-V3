@@ -33,6 +33,8 @@ const show = (path: string, route: string, node: JSX.Element) =>
 // Organizations & plants cleanup (25 Oct 2026)
 describe('Organizations & plants', () => {
   beforeEach(() => {
+    // the weekend checkboxes (Radix) measure themselves
+    vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
     actAs('SuperAdmin');
     stubV2Fetch((call) => {
       const path = call.url.pathname;

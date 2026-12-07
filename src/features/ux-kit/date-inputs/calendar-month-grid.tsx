@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useRef } from 'react';
+import type { WeekStart } from '@/api/v2/types/administration';
 import { type CalendarSystem, type DigitSystem, toDigits } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { type CalendarDay, type CalendarMonth, monthTitle, monthWeeks, moveDay, weekdayLabels } from './calendar-month-model';
@@ -8,7 +9,7 @@ export interface CalendarMonthGridProps {
   month: CalendarMonth;
   calendar: CalendarSystem;
   digits: DigitSystem;
-  weekStart: string | null | undefined;
+  weekStart: WeekStart;
   /** the chosen ISO date, or `''` */
   selected: string;
   /** the ISO date that holds keyboard focus */

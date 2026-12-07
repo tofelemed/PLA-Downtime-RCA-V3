@@ -203,6 +203,9 @@ export async function createTestTenant(
       name,
       code: `TEST-TENANT-${Date.now()}`,
       organizationId,
+      // required since Task 1.6: the HDPE week
+      weekStart: 'saturday',
+      weekendDays: [4, 5],
     }),
   });
 }

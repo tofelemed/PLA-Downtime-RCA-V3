@@ -59,6 +59,9 @@ export function unitKey(plant: PlantKey, unitCode: string): string {
   return `${plant}:${unitCode}`;
 }
 
+/** Week settings of a demo plant (no DB default since Task 1.6): Saturday start, Thursday–Friday weekend. */
+const DEMO_WEEK = { week_start: 'saturday', weekend_days: [4, 5] };
+
 /** Same shape as seed-demo-users: find by `code`, otherwise insert the given columns. */
 async function ensureByCode(
   client: Client,
@@ -147,7 +150,7 @@ async function ensurePlants(
       client,
       'tenants',
       plant.code,
-      { name: plant.name, organization_id: organizationId },
+      { name: plant.name, organization_id: organizationId, ...DEMO_WEEK },
       summary,
     );
     plants[key] = { id, code: plant.code, name: plant.name, organizationId };
@@ -222,7 +225,7 @@ export async function ensureHdpeWorld(
     client,
     'tenants',
     'demo-plant',
-    { name: 'HDPE', organization_id: organizationId },
+    { name: 'HDPE', organization_id: organizationId, ...DEMO_WEEK },
     summary,
   );
   await client.query(

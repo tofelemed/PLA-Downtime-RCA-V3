@@ -16,6 +16,7 @@ export const PLANT = {
   calendarSystem: 'gregorian',
   digits: 'latin',
   weekStart: 'saturday',
+  weekendDays: [4, 5],
 };
 
 export const DECLARED: LossAccountingPolicyView = {

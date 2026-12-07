@@ -157,7 +157,8 @@ describe('plant clock: loader, SQL function, GET /v2/plant-clock (Task 1.3)', ()
     ]);
     tenantD = randomUUID();
     await manager.query(
-      `INSERT INTO tenants (id, code, name, organization_id, is_active) VALUES ($1, $2, $2, $3, true)`,
+      `INSERT INTO tenants (id, code, name, organization_id, is_active, week_start, weekend_days)
+       VALUES ($1, $2, $2, $3, true, 'monday', '{6,7}')`,
       [tenantD, `NOZONE-${tenantD.slice(0, 8)}`, world.world.organizationId],
     );
   });
@@ -355,11 +356,12 @@ describe('plant clock: loader, SQL function, GET /v2/plant-clock (Task 1.3)', ()
     expect(codeOf(range)).toBe('NO_PUBLISHED_CALENDAR');
   });
 
-  it('a new tenant row without weekend_days gets the temporary default {6,7} (A19)', async () => {
-    const [row] = await manager.query<Array<{ weekend_days: number[] }>>(
-      `SELECT weekend_days FROM tenants WHERE id = $1`,
-      [tenantD],
-    );
-    expect(row.weekend_days).toEqual([6, 7]);
+  it('a raw tenant insert without week_start or weekend_days fails once the defaults are gone (Task 1.6, A19)', async () => {
+    await expect(
+      manager.query(
+        `INSERT INTO tenants (id, code, name, organization_id, is_active) VALUES ($1, 'x', 'x', $2, true)`,
+        [randomUUID(), world.world.organizationId],
+      ),
+    ).rejects.toThrow(/null value in column "(week_start|weekend_days)"/);
   });
 });

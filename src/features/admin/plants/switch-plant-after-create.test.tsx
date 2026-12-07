@@ -50,6 +50,8 @@ describe('after creating a plant (owner decision 22 Oct 2026)', () => {
   };
 
   beforeEach(() => {
+    // the weekend checkboxes (Radix) measure themselves
+    vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
     actAs('OrgAdmin');
     setSelection.mockReset();
     client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });

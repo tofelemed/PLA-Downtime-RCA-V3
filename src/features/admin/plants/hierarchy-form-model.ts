@@ -1,13 +1,16 @@
-import type { CreateOrganizationInput, CreatePlantInput } from '@/api/v2/types/administration';
+import type { CreateOrganizationInput, CreatePlantInput, WeekStart } from '@/api/v2/types/administration';
+import { weekendError } from '@/features/settings/weekend-days';
 import type { HierarchyFieldErrors, HierarchyFieldValues } from './hierarchy-fields';
 
 const CODE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
-/** the server picks the week start: Saturday for Iranian plants (Asia/Tehran), Monday otherwise */
-export const AUTO_WEEK = 'auto';
+/** The week a new plant starts with (Task 1.6, A26): the HDPE week, Saturday start and Thursday–Friday weekend. */
+const HDPE_WEEK_START: WeekStart = 'saturday';
+const HDPE_WEEKEND: readonly number[] = [4, 5];
 
 export interface HierarchyFormValues extends HierarchyFieldValues {
   organizationId: string;
-  weekStart: string;
+  weekStart: WeekStart;
+  weekendDays: number[];
 }
 
 export function validateHierarchy(values: HierarchyFormValues, plant: boolean): HierarchyFieldErrors {
@@ -16,17 +19,19 @@ export function validateHierarchy(values: HierarchyFormValues, plant: boolean): 
   if (!values.name.trim()) errors.name = 'Enter a name.';
   if (plant && !values.organizationId) errors.organizationId = 'Choose the organization.';
   if (plant && !values.timezone) errors.timezone = 'Choose the plant’s time zone.';
+  const weekend = plant ? weekendError(values.weekendDays) : null;
+  if (weekend) errors.weekendDays = weekend;
   return errors;
 }
 
-/** An empty form; "Add plant" on an organization row preselects it (`?organizationId=`). */
+/** An empty form with the HDPE week pre-selected; "Add plant" on an organization row preselects it (`?organizationId=`). */
 export function initialValues(organizationId: string | null): HierarchyFormValues {
-  return { code: '', name: '', description: '', organizationId: organizationId ?? '', timezone: '', weekStart: AUTO_WEEK };
+  return { code: '', name: '', description: '', organizationId: organizationId ?? '', timezone: '', weekStart: HDPE_WEEK_START, weekendDays: [...HDPE_WEEKEND] };
 }
 
-/** "Add another": an empty form that keeps the organization and the week start just used. */
+/** "Add another": an empty form that keeps the organization and the week just used. */
 export function anotherOf(values: HierarchyFormValues): HierarchyFormValues {
-  return { ...initialValues(values.organizationId || null), weekStart: values.weekStart };
+  return { ...initialValues(values.organizationId || null), weekStart: values.weekStart, weekendDays: [...values.weekendDays] };
 }
 
 export function organizationBodyOf(values: HierarchyFormValues): CreateOrganizationInput {
@@ -34,8 +39,13 @@ export function organizationBodyOf(values: HierarchyFormValues): CreateOrganizat
   return { code: values.code, name: values.name.trim(), ...(description ? { description } : {}) };
 }
 
-/** The week start is left out on "Automatic": the server picks it from the time zone. */
+/** The week start and weekend days are always sent: the server has no default (Task 1.6, A19). */
 export function plantBodyOf(values: HierarchyFormValues): CreatePlantInput {
-  const weekStart = values.weekStart === AUTO_WEEK ? {} : { weekStart: values.weekStart };
-  return { ...organizationBodyOf(values), organizationId: values.organizationId, timezone: values.timezone, ...weekStart };
+  return {
+    ...organizationBodyOf(values),
+    organizationId: values.organizationId,
+    timezone: values.timezone,
+    weekStart: values.weekStart,
+    weekendDays: values.weekendDays,
+  };
 }

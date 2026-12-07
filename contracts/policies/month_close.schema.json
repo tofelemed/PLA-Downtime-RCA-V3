@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://proact.local/contracts/policies/month_close.schema.json",
   "title": "Month close policy",
-  "description": "Financial month close of a plant (SME R1 / R4, EXPERT_REVIEW phase R-B): the calendar of the financial month, the weekend days of the close calendar (holidays come from the plant calendar), the working-day deadlines after month end for the quantity close (plant management) and the finance sign-off, whether open change proposals block the close, and the optional materiality routing (an extra reviewer before finance when the month's adjustments reach a threshold per unit of measure). Tenant-wide; seeded per plant on first use (Iranian plants: Solar Hijri months and a Thursday-Friday weekend). Consumed by `src/close/month-close.service.ts`.",
+  "description": "Financial month close of a plant (SME R1 / R4, EXPERT_REVIEW phase R-B): the working-day deadlines after month end for the quantity close (plant management) and the finance sign-off, whether open change proposals block the close, and the optional materiality routing (an extra reviewer before finance when the month's adjustments reach a threshold per unit of measure). The month calendar and the weekend days of the close calendar are plant settings (Task 1.6; holidays come from the plant calendar). Tenant-wide; seeded per plant on first use. Consumed by `src/close/month-close.service.ts`.",
   "type": "object",
   "required": ["policyKind", "version", "effectiveFrom", "scope", "body"],
   "additionalProperties": false,
@@ -18,20 +18,22 @@
   "$defs": {
     "body": {
       "type": "object",
-      "required": ["financialCalendar", "weekendDays", "quantitiesCloseWorkingDay", "financeSignOffWorkingDay", "blockOnOpenProposals", "materiality"],
+      "required": ["quantitiesCloseWorkingDay", "financeSignOffWorkingDay", "blockOnOpenProposals", "materiality"],
       "additionalProperties": false,
       "properties": {
         "financialCalendar": {
           "type": "string",
           "enum": ["gregorian", "persian"],
-          "description": "Calendar of the financial month: Gregorian calendar months, or Solar Hijri (Jalali) months."
+          "deprecated": true,
+          "description": "Deprecated and ignored (Task 1.6, A25): the month calendar is the plant setting `calendar_system` (Plant settings). Kept so stored bodies stay valid."
         },
         "weekendDays": {
           "type": "array",
           "items": { "type": "integer", "minimum": 1, "maximum": 7 },
           "uniqueItems": true,
           "maxItems": 6,
-          "description": "ISO weekdays (1 = Monday ... 7 = Sunday) that are not working days of the close calendar."
+          "deprecated": true,
+          "description": "Deprecated and ignored (Task 1.6, A25): the weekend is the plant setting `weekend_days` (Plant settings). Kept so stored bodies stay valid."
         },
         "quantitiesCloseWorkingDay": {
           "type": "integer",

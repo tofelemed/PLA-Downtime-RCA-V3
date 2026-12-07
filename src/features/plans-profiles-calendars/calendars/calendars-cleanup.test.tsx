@@ -56,6 +56,8 @@ describe('Calendars & crews cleanup', () => {
     stubV2Fetch((call) => {
       if (call.method !== 'GET') return undefined;
       if (call.url.pathname.endsWith('/crews')) return jsonResponse(200, listPage(crews));
+      // the calendar popover waits for the plant's own week start (Task 1.6)
+      if (call.url.pathname === '/api/v2/tenants/tenant-a') return jsonResponse(200, { id: 'tenant-a', name: 'HDPE', calendarSystem: 'gregorian', digits: 'latin', weekStart: 'saturday', weekendDays: [4, 5] });
       return undefined;
     });
   });

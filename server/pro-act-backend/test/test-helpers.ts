@@ -102,6 +102,8 @@ export class TestHelpers {
         code: `TNT${Date.now()}`,
         organizationId,
         description: 'Test tenant for automated testing',
+        weekStart: 'saturday',
+        weekendDays: [4, 5],
       })
       .expect(201);
 

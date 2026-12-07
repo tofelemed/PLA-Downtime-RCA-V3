@@ -3,6 +3,7 @@ import { validate } from 'class-validator';
 import { CreateTenantDto } from './create-tenant.dto';
 import { UpdateTenantDisplaySettingsDto } from './update-tenant-display-settings.dto';
 import { UpdateTenantDto } from './update-tenant.dto';
+import { rejectedFields } from '../../../test/support/dto-validation';
 
 async function failedFields(
   type: new () => object,
@@ -47,8 +48,56 @@ describe('tenant display settings DTOs', () => {
         code: 'T1',
         name: 'Plant 1',
         organizationId: '6f1c1b1e-8f43-4c1a-9d55-0d3c6b1f2a10',
+        weekStart: 'saturday',
+        weekendDays: [4, 5],
         digits: 'jalali',
       }),
     ).toEqual(['digits']);
+  });
+
+  it('v1 create needs weekStart and weekendDays like v2 (Task 1.6, controller ruling 29 Nov): 400 without them', async () => {
+    const plant = {
+      code: 'T1',
+      name: 'Plant 1',
+      organizationId: '6f1c1b1e-8f43-4c1a-9d55-0d3c6b1f2a10',
+    };
+    expect(await rejectedFields(CreateTenantDto, plant)).toEqual([
+      'weekStart',
+      'weekendDays',
+    ]);
+    expect(
+      await rejectedFields(CreateTenantDto, {
+        ...plant,
+        weekStart: 'saturday',
+      }),
+    ).toEqual(['weekendDays']);
+    expect(
+      await rejectedFields(CreateTenantDto, {
+        ...plant,
+        weekStart: 'saturday',
+        weekendDays: [4, 5],
+      }),
+    ).toEqual([]);
+  });
+
+  it('display settings take weekend days: distinct ISO weekdays leaving a working day', async () => {
+    expect(
+      await failedFields(UpdateTenantDisplaySettingsDto, {
+        weekendDays: [4, 5],
+      }),
+    ).toEqual([]);
+    expect(
+      await failedFields(UpdateTenantDisplaySettingsDto, { weekendDays: [] }),
+    ).toEqual([]);
+    expect(
+      await failedFields(UpdateTenantDisplaySettingsDto, {
+        weekendDays: [5, 5],
+      }),
+    ).toEqual(['weekendDays']);
+    expect(
+      await failedFields(UpdateTenantDisplaySettingsDto, {
+        weekendDays: [1, 2, 3, 4, 5, 6, 7],
+      }),
+    ).toEqual(['weekendDays']);
   });
 });

@@ -1,27 +1,27 @@
-import { zoneOffsetAt } from './zone-timeline';
+import { isValidTimeZone } from './zone-timeline';
 
-type OffsetAt = (zone: string, instant: Date) => number;
-
-/** Rules the pilot depends on, with an instant and the offset (minutes east of UTC) current tzdata gives. */
-const KNOWN_OFFSETS = [
-  {
-    zone: 'Asia/Tehran',
-    instant: new Date('2027-07-01T12:00:00Z'),
-    minutes: 210,
-    rule: 'Iran abolished DST in 2022 (tzdata 2022b)',
-  },
-] as const;
+/** Iran abolished DST in 2022: older tz data shifts every summer shift of an Iranian plant by an hour. */
+const MIN_TZDATA = '2022b';
 
 /**
- * LA-13: shift instances and period windows are built from the runtime's ICU time-zone data. Stale data
- * shifts every summer shift of the pilot plant by an hour, so the processes report it at start-up.
+ * LA-13: shift instances, period windows and plant days are built from the runtime's ICU time-zone data. The
+ * processes report at start-up every zone in use (the plants' zones) the data does not know, and data older
+ * than 2022b. tz release names (`2024a`) order as text; an unknown version is not reported.
  */
-export function tzdataProblems(offsetAt: OffsetAt = zoneOffsetAt): string[] {
-  return KNOWN_OFFSETS.flatMap(({ zone, instant, minutes, rule }) => {
-    const actual = offsetAt(zone, instant);
-    if (actual === minutes) return [];
-    return [
-      `${zone} at ${instant.toISOString()} is UTC${actual / 60 >= 0 ? '+' : ''}${actual / 60} h, expected +${minutes / 60} h: the runtime's time-zone data predates "${rule}"`,
-    ];
-  });
+export function tzdataProblems(
+  zonesInUse: readonly string[],
+  tzVersion: string | undefined = process.versions.tz,
+): string[] {
+  const problems = [...new Set(zonesInUse)]
+    .filter((zone) => !isValidTimeZone(zone))
+    .map(
+      (zone) =>
+        `time zone "${zone}" is in use by a plant but unknown to the runtime's time-zone data`,
+    );
+  if (tzVersion !== undefined && tzVersion < MIN_TZDATA) {
+    problems.push(
+      `the runtime's time-zone data is ${tzVersion}, older than ${MIN_TZDATA} (Iran abolished DST in 2022)`,
+    );
+  }
+  return problems;
 }

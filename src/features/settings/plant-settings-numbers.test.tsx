@@ -38,6 +38,7 @@ const plant = (digits: string): PlantView => ({
   calendarSystem: 'gregorian',
   digits,
   weekStart: 'saturday',
+  weekendDays: [4, 5],
   isActive: true,
   canDelete: false,
   deleteBlockedReason: null,

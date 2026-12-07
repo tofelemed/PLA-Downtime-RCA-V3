@@ -8,7 +8,11 @@ import {
   assertBodyUnitsInScope,
   periodScopeUnits,
 } from '../../periods/period-scope';
-import { WeekStart } from '../../domain/calendar/week-start';
+import {
+  asPlantClockUnprocessable,
+  loadPlantClock,
+} from '../../calendar/plant-clock.service';
+import { PlantClock } from '../../domain/time/plant-clock';
 import { invalid, invalidReference } from '../../profiles/profile-errors';
 import {
   DowntimeSelectionQueryDto,
@@ -26,8 +30,8 @@ export interface ReportScope {
   from: Date;
   to: Date;
   approvedOnly: boolean;
-  /** the plant's first day of the week (week buckets, DT-10) */
-  weekStart: WeekStart;
+  /** the plant clock: week buckets on its week start (DT-10), months in its month calendar (Task 1.6, T12) */
+  clock: PlantClock;
   /** downtime page filters: only periods of these products, shifts or crews (absent = every period) */
   selection?: PeriodSelection;
 }
@@ -84,7 +88,10 @@ export async function resolveReportScope(
     from,
     to,
     approvedOnly: query.approvedOnly ?? false,
-    weekStart: await tenantWeekStart(manager, tenantId),
+    // a plant without a valid zone is 422 PLANT_TIMEZONE_MISSING; no week-start fallback (Task 1.6)
+    clock: await asPlantClockUnprocessable(() =>
+      loadPlantClock(manager, tenantId),
+    ),
     selection: selectionOf(query),
   };
 }
@@ -104,17 +111,6 @@ export async function namedReportUnits(
   const found = await tenantUnits(manager, requireTenantId(context), named);
   if (found.length !== named.length) throw invalidReference('unitIds', 'unit');
   return named;
-}
-
-async function tenantWeekStart(
-  manager: EntityManager,
-  tenantId: string,
-): Promise<WeekStart> {
-  const [row]: Array<{ week_start: WeekStart }> = await manager.query(
-    `SELECT "week_start" FROM "tenants" WHERE "id"::text = $1::text`,
-    [tenantId],
-  );
-  return row?.week_start ?? 'monday';
 }
 
 async function tenantUnits(

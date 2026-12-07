@@ -12,6 +12,7 @@ import {
 import { MonthClosePolicy } from '../domain/close/month-close-policy';
 import { resolveMonthKey } from '../domain/close/month-key';
 import { loadPlantClock } from '../calendar/plant-clock.service';
+import { PlantClock } from '../domain/time/plant-clock';
 import {
   defaultSiteOf,
   endOfLocalDay,
@@ -41,12 +42,11 @@ export type MonthSelector = { key: string } | 'current';
 
 async function monthFor(
   manager: EntityManager,
-  tenantId: string,
-  selector: MonthSelector,
-  policy: MonthClosePolicy,
-  now: Date,
+  input: { tenantId: string; selector: MonthSelector; now: Date },
+  clock: PlantClock,
 ): Promise<FinancialMonth> {
-  const calendar = policy.financialCalendar;
+  const { tenantId, selector, now } = input;
+  const calendar = clock.settings.calendarSystem;
   if (selector !== 'current') {
     const resolved = resolveMonthKey(selector.key, calendar);
     if (!resolved.ok) {
@@ -73,9 +73,11 @@ function monthOfRow(row: MonthClose): FinancialMonth {
 }
 
 /**
- * The month of a selector under the `month_close` version in force now; once a month was acted on, the
- * version and dates stored on its row win (its deadlines do not move with a later version). The zone of the
- * deadlines is the plant clock's (Task 1.4); a plant without one throws PLANT_TIMEZONE_MISSING.
+ * The month of a selector in the plant's month calendar, under the `month_close` version in force now; once a
+ * month was acted on, the version and dates stored on its row win (a closed month keeps its stored calendar).
+ * The plant clock is loaded once (A25): its month calendar names the month, its zone (Task 1.4) and weekend
+ * days (Task 1.6) set the deadlines, so a weekend edit moves the deadlines of months not yet closed. A plant
+ * without a zone throws PLANT_TIMEZONE_MISSING.
  */
 export async function loadMonthContext(
   manager: EntityManager,
@@ -83,14 +85,9 @@ export async function loadMonthContext(
   input: { tenantId: string; selector: MonthSelector; now: Date },
 ): Promise<MonthContext> {
   const { tenantId, now } = input;
+  const clock = await loadPlantClock(manager, tenantId);
   const inForce = await policies.monthClose(manager, tenantId, now);
-  const candidate = await monthFor(
-    manager,
-    tenantId,
-    input.selector,
-    inForce.policy,
-    now,
-  );
+  const candidate = await monthFor(manager, input, clock);
   const row = await manager.findOneBy(MonthClose, {
     tenantId,
     firstDate: candidate.firstDate,
@@ -101,8 +98,7 @@ export async function loadMonthContext(
   const month = row ? monthOfRow(row) : candidate;
   const calendar = await plantCloseCalendar(manager, tenantId, {
     from: month.endDate,
-    weekendDays: policy.policy.weekendDays,
-    clock: await loadPlantClock(manager, tenantId),
+    clock,
   });
   const deadlines = closeDeadlines(month, policy.policy, calendar.working);
   return {

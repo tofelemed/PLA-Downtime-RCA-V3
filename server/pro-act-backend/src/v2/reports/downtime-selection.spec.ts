@@ -1,3 +1,5 @@
+import { PlantClock } from '../../domain/time/plant-clock';
+import { HDPE_06 } from '../../../test/fixtures/time/hdpe-clock';
 import { ValidationFailedException } from '../../common/errors/validation-failed.exception';
 import { createValidationPipe } from '../../common/validation/validation-pipe.factory';
 import {
@@ -58,7 +60,7 @@ describe('downtime period selection (product, shift, crew filters)', () => {
       from: new Date(WINDOW.from),
       to: new Date(WINDOW.to),
       approvedOnly: true,
-      weekStart: 'saturday' as const,
+      clock: new PlantClock(HDPE_06),
     };
     expect(JSON.parse(params(scope)[4] as string)).toEqual({
       approvedOnly: true,

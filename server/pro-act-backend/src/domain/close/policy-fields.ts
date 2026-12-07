@@ -50,15 +50,3 @@ export function stringList(value: unknown, field: string): string[] {
   }
   return value as string[];
 }
-
-/** ISO weekdays 1–7, each once. */
-export function weekdays(value: unknown, field: string): number[] {
-  if (
-    !Array.isArray(value) ||
-    value.some((d) => !Number.isInteger(d) || d < 1 || d > 7) ||
-    new Set(value).size !== value.length
-  ) {
-    throw new WorkflowPolicyError(`${field} must list ISO weekdays 1–7 once`);
-  }
-  return [...(value as number[])].sort((a, b) => a - b);
-}

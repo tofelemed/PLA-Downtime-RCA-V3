@@ -4,14 +4,15 @@ import { monthOfDate, monthTitle, monthWeeks, moveDay, shiftMonth, weekdayLabels
 const days = (week: ReadonlyArray<{ day: number } | null>) => week.map((cell) => cell?.day ?? null);
 
 describe('calendar month model', () => {
-  it('lays out a Gregorian month from the plant week start (default Saturday)', () => {
+  it('lays out a Gregorian month from the plant week start (Saturday here)', () => {
     // 1 Oct 2026 is a Thursday: Sat, Sun, Mon, Tue, Wed are blank
     const weeks = monthWeeks({ year: 2026, month: 10 }, 'gregorian', 'saturday');
     expect(days(weeks[0])).toEqual([null, null, null, null, null, 1, 2]);
     expect(weeks.flat().filter(Boolean)).toHaveLength(31);
     expect(weeks.every((week) => week.length === 7)).toBe(true);
     expect(weeks[0][5]?.iso).toBe('2026-10-01');
-    expect(weekStartIndex(undefined)).toBe(weekStartIndex('saturday'));
+    expect(weekStartIndex('saturday')).toBe(6);
+    expect(weekStartIndex('monday')).toBe(1);
   });
 
   it('honours another week start', () => {

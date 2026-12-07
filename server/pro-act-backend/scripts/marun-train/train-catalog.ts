@@ -20,6 +20,8 @@ export const PLANT = {
   calendarSystem: 'gregorian',
   digits: 'latin',
   weekStart: 'saturday',
+  /** ISO weekdays: Thursday and Friday (required at plant creation since Task 1.6) */
+  weekendDays: [4, 5],
 } as const;
 
 /** Instants (UTC). Asia/Tehran is UTC+03:30 all year (no daylight saving since 2022). */

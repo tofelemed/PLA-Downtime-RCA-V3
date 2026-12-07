@@ -93,6 +93,8 @@ describe('v2 sites and plant provisioning', () => {
           name: 'New Plant',
           organizationId: world.org1,
           timezone: 'Asia/Tehran',
+          weekStart: 'saturday',
+          weekendDays: [4, 5],
         })
         .expect(201),
     );

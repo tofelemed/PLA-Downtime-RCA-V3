@@ -38,7 +38,7 @@ describe('RCA lessons between plants (SME CA9) and similarity by failure mode (R
       [organization, `ORG-${organization.slice(0, 8)}`],
     );
     await env.rows(
-      `INSERT INTO tenants (id, code, name, organization_id, is_active) VALUES ($1, $2, 'Other group plant', $3, true)`,
+      `INSERT INTO tenants (id, code, name, organization_id, is_active, week_start, weekend_days) VALUES ($1, $2, 'Other group plant', $3, true, 'monday', '{6,7}')`,
       [tenant, `TEN-${tenant.slice(0, 8)}`, organization],
     );
     return tenant;

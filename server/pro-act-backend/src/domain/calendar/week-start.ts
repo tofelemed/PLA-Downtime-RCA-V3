@@ -20,20 +20,6 @@ export function isoDayOf(weekStart: WeekStart): number {
 
 const DAY_MS = 86_400_000;
 
-/**
- * Week start of a new plant when none is given (owner decision 13 Oct 2026): Iranian plants — time zone
- * Asia/Tehran or the Persian calendar — start on Saturday (the weekend is Thursday–Friday); every other
- * plant uses the ISO 8601 Monday week.
- */
-export function defaultWeekStart(
-  timezone: string | null | undefined,
-  calendarSystem: string | null | undefined,
-): WeekStart {
-  return timezone === 'Asia/Tehran' || calendarSystem === 'persian'
-    ? 'saturday'
-    : 'monday';
-}
-
 /** ISO 8601 week of an operational date (`YYYY-"W"WW`, the same key as the SQL `IYYY-"W"IW`). */
 export function isoWeek(localDate: string): string {
   const date = new Date(`${localDate}T00:00:00Z`);

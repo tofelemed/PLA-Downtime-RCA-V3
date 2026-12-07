@@ -5,10 +5,7 @@ export async function seedApprovalMonths(
   env: ActualsWorld,
   actor: string,
 ): Promise<void> {
-  const policyBody = monthCloseDefault({
-    timezone: 'UTC',
-    calendarSystem: 'gregorian',
-  });
+  const policyBody = monthCloseDefault();
   const [policy] = await env.rows<{ id: string; version: number }>(
     `INSERT INTO accounting_policies (tenant_id,row_version,policy_kind,scope_key,version,body,effective_from,approved_at) VALUES ($1,1,'month_close','tenant',(SELECT coalesce(max(version),0)+1 FROM accounting_policies WHERE tenant_id=$1 AND policy_kind='month_close'),$2,'2026-01-01',now()) RETURNING id,version`,
     [env.world.tenantA, policyBody],

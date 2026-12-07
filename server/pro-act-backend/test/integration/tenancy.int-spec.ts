@@ -396,6 +396,48 @@ describe('tenancy, scopes and API02 concurrency (plan 0.4 part 2)', () => {
         'ORGANIZATION_CREATE_NOT_ALLOWED',
       );
     });
+
+    it('a new plant needs its week settings; joining an existing plant needs neither (Task 1.6)', async () => {
+      const superAdmin = await insertUser(harness.dataSource, {
+        tenantId: world.tenantA,
+        role: 'SuperAdmin',
+      });
+      const token = signToken(app, {
+        userId: superAdmin,
+        tenantId: world.tenantA,
+        organizationId: world.organizationId,
+        role: 'SuperAdmin',
+      });
+      const register = (extra: Record<string, unknown>) =>
+        http()
+          .post('/api/auth/register')
+          .set(bearer(token))
+          .send({
+            ...payload,
+            email: `${randomUUID()}@test.local`,
+            organizationId: world.organizationId,
+            ...extra,
+          });
+      const plantName = `Plant ${randomUUID().slice(0, 8)}`;
+      const refused = await register({ tenantName: plantName }).expect(400);
+      expect((refused.body as { code?: string }).code).toBe(
+        'PLANT_WEEK_SETTINGS_REQUIRED',
+      );
+      expect(JSON.stringify(refused.body)).toContain('weekendDays');
+      await register({
+        tenantName: plantName,
+        weekStart: 'saturday',
+        weekendDays: [4, 5],
+      }).expect(201);
+      const [plant] = await harness.dataSource.query<
+        Array<{ week_start: string; weekend_days: number[] }>
+      >(`SELECT week_start, weekend_days FROM tenants WHERE name = $1`, [
+        plantName,
+      ]);
+      expect(plant).toEqual({ week_start: 'saturday', weekend_days: [4, 5] });
+      await register({ tenantName: plantName }).expect(201);
+      await register({ tenantId: world.tenantA }).expect(201);
+    });
   });
 
   describe('roles follow the acting tenant', () => {

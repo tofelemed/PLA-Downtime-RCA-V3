@@ -1,3 +1,4 @@
+import type { WeekStart } from '@/api/v2/types/administration';
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -14,7 +15,7 @@ export interface ShiftTemplatesEditorProps {
   rows: TemplateRow[];
   errors: FieldErrors;
   /** the plant week start: the day toggles follow it (ruling 19) */
-  weekStart: string | null | undefined;
+  weekStart: WeekStart;
   onChange: (rows: TemplateRow[]) => void;
 }
 
@@ -24,7 +25,7 @@ const TOGGLE_ON = 'bg-surface-selected font-semibold text-action-primary';
 interface DaysFieldProps {
   index: number;
   days: string;
-  weekStart: string | null | undefined;
+  weekStart: WeekStart;
   error?: string;
   onChange: (days: string) => void;
 }
@@ -68,7 +69,7 @@ interface ShiftRowProps {
   row: TemplateRow;
   index: number;
   errors: FieldErrors;
-  weekStart: string | null | undefined;
+  weekStart: WeekStart;
   onRow: (patch: Partial<TemplateRow>) => void;
   onRemove: () => void;
 }

@@ -15,12 +15,13 @@ import { memberTenantIds } from '../auth/roles/grant-policy';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { changedFields } from '../audit-log/settings-change';
 import { announcePlantSettings } from '../realtime/settings-notices';
+import { WeekStart } from '../domain/calendar/week-start';
+import { DISPLAY_SETTING_LABELS } from './tenant-display-settings';
 
-/** Audit labels of the plant display settings. */
-const DISPLAY_SETTING_LABELS = {
-  calendarSystem: 'calendar',
-  digits: 'digits',
-  weekStart: 'week start',
+/** A new plant: its week start and weekend days are chosen by the caller, never defaulted (Task 1.6, A19). */
+export type NewTenantData = Partial<Tenant> & {
+  weekStart: WeekStart;
+  weekendDays: number[];
 };
 
 @Injectable()
@@ -78,7 +79,7 @@ export class TenantService {
    * grant); the realtime notice goes out only after the commit.
    */
   async create(
-    data: Partial<Tenant>,
+    data: NewTenantData,
     provision?: (manager: EntityManager, tenant: Tenant) => Promise<void>,
   ): Promise<Tenant> {
     // Generate UUID manually for SQL Server compatibility
@@ -108,8 +109,8 @@ export class TenantService {
   }
 
   /**
-   * Calendar, digit display and week start of one tenant. Same rule as a tenant-owned app setting: SuperAdmin,
-   * or a TenantAdmin / manager approver acting in that tenant. Only these columns change; the change is
+   * Calendar, digit display, week start and weekend days of one tenant. Same rule as a tenant-owned app
+   * setting: SuperAdmin, or a TenantAdmin / manager approver acting in that tenant. Only these columns change; the change is
    * audited with its old and new values under the edited plant.
    */
   async updateDisplaySettings(
@@ -132,6 +133,8 @@ export class TenantService {
     if (dto.calendarSystem) changes.calendarSystem = dto.calendarSystem;
     if (dto.digits) changes.digits = dto.digits;
     if (dto.weekStart) changes.weekStart = dto.weekStart;
+    if (dto.weekendDays)
+      changes.weekendDays = [...dto.weekendDays].sort((a, b) => a - b);
     if (!Object.keys(changes).length) return tenant;
     await this.tenantRepository.update(tenant.id, changes);
     const updated = (await this.findOne(tenant.id)) ?? {
@@ -148,6 +151,7 @@ export class TenantService {
         'calendarSystem',
         'digits',
         'weekStart',
+        'weekendDays',
       ]),
       labels: DISPLAY_SETTING_LABELS,
     });

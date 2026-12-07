@@ -6,20 +6,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
-import { WEEK_START_CHOICES } from '@/features/settings/week-start-choices';
 import { StatusIcon } from '@/lib/icons';
 import { FormField } from '../shared/form-field';
 import { PageGate } from '../shared/page-gate';
 import { organizationFormHelp, plantFormHelp } from './form-help';
 import { HierarchyEditForm } from './hierarchy-edit-form';
-import { HierarchyFields, type HierarchyFieldErrors } from './hierarchy-fields';
-import { AUTO_WEEK, type HierarchyFormValues } from './hierarchy-form-model';
+import { HierarchyFields, PlantWeekFields, type HierarchyFieldErrors } from './hierarchy-fields';
+import type { HierarchyFormValues } from './hierarchy-form-model';
 import { PLANTS_PAGE } from './plants-page-path';
 import { SwitchPlantDialog } from './switch-plant-dialog';
 import { useHierarchyForm } from './use-hierarchy-form';
 
 const EYEBROW = 'Configuration';
-const WEEK_HINT = 'Automatic: Saturday for Asia/Tehran, otherwise Monday. Weekly trends and reports group the days from it; it can be changed later in Plant settings.';
+const WEEK_HINT = 'Weekly trends and reports group the days from it; it can be changed later in Plant settings.';
+const WEEKEND_HINT = 'Month close does not count these days as working days; at least one working day stays. Editable in Plant settings.';
 
 type Kind = 'organization' | 'plant';
 
@@ -42,20 +42,11 @@ function OrganizationField({ values, errors, set, writable }: PartProps & { writ
   );
 }
 
-/** "Reporting week": "Automatic" first, its rule in the hint (ruling 10). */
+/** "Reporting week" (ruling 10, Task 1.6): the first day of the week and the weekend days, the HDPE week pre-selected. */
 function WeekPart({ values, set }: Omit<PartProps, 'errors'>) {
-  const id = useId();
   return (
     <FormPart title="Reporting week">
-      <FormField htmlFor={id} label="First day of the week" hint={WEEK_HINT}>
-        <Select value={values.weekStart} onValueChange={(weekStart) => set({ weekStart })}>
-          <SelectTrigger id={id}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={AUTO_WEEK}>Automatic</SelectItem>
-            {WEEK_START_CHOICES.map((choice) => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </FormField>
+      <PlantWeekFields weekStart={values.weekStart} weekendDays={values.weekendDays} set={set} weekStartHint={WEEK_HINT} weekendHint={WEEKEND_HINT} />
     </FormPart>
   );
 }

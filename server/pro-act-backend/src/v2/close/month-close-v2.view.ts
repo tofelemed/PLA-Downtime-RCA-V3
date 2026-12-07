@@ -56,6 +56,7 @@ export interface MonthCloseV2View {
     version: number;
     quantitiesCloseWorkingDay: number;
     financeSignOffWorkingDay: number;
+    /** the plant weekend days (Plant settings, Task 1.6); no longer part of the policy body */
     weekendDays: number[];
     blockOnOpenProposals: boolean;
     requireCertifiedDays: boolean;
@@ -233,7 +234,8 @@ export function toMonthCloseView(
       version: context.policy.version,
       quantitiesCloseWorkingDay: policy.quantitiesCloseWorkingDay,
       financeSignOffWorkingDay: policy.financeSignOffWorkingDay,
-      weekendDays: policy.weekendDays,
+      // the plant setting (Task 1.6, A25), shown where the policy used to carry it; shape unchanged
+      weekendDays: [...context.calendar.working.weekendDays],
       blockOnOpenProposals: policy.blockOnOpenProposals,
       requireCertifiedDays: policy.requireCertifiedDays,
       materialityEnabled: policy.materiality.enabled,

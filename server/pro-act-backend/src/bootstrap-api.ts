@@ -19,9 +19,10 @@ import {
 } from './common/metrics/metrics';
 
 export async function bootstrap() {
-  reportTzdataProblems();
   await runMigrationsOnBoot();
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // the zones in use live in the database, reachable only once Nest has started (A11)
+  await reportTzdataProblems(app.get(DataSource));
   // SIGTERM/SIGINT run the shutdown hooks (ShutdownCoordinator drains in-flight jobs in role "all")
   app.enableShutdownHooks();
 

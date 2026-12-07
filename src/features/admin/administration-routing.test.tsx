@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
@@ -10,7 +10,9 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 function Location() { const location = useLocation(); return <output data-testid="location">{location.pathname}{location.search}{location.hash}</output>; }
 function show(path: string) {
-  stubV2Fetch((call) => call.url.pathname === '/api/v2/tenants/tenant-a' ? jsonResponse(200, { id: 'tenant-a', name: 'Plant A', calendarSystem: 'gregorian', digits: 'latin', weekStart: 'saturday', timezone: 'Asia/Dubai' }) : undefined);
+  stubV2Fetch((call) => call.url.pathname === '/api/v2/tenants/tenant-a' ? jsonResponse(200, { id: 'tenant-a', name: 'Plant A', calendarSystem: 'gregorian', digits: 'latin', weekStart: 'saturday', weekendDays: [4, 5], timezone: 'Asia/Dubai' }) : undefined);
+  // the weekend checkboxes (Radix, Task 1.6) measure themselves
+  vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}><Location /><Routes>
     <Route path="/master-data/setup" element={<AdministrationRedirect kind="setup" />} />
     <Route path="/equipment-setup" element={<p>Equipment setup guide</p>} />
@@ -54,7 +56,8 @@ describe('moved administration pages', () => {
     // page 62 ruling 2: one tab, no tab row
     expect(screen.queryByRole('navigation', { name: 'Admin panel' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Branding' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(2);
+    // calendar and digits, week start, weekend days (Task 1.6)
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Save' })).toHaveLength(3));
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
   it('a production accountant reads Plant settings through the Settings deep link, display and week read only (page 62 Ask 62.1)', async () => {

@@ -1,11 +1,21 @@
-import { defaultWeekStart, isoDayOf, WEEK_STARTS, weekKey } from './week-start';
+import { grepSources, sourceFiles } from '../../../test/support/source-scan';
+import { isoDayOf, WEEK_STARTS, weekKey } from './week-start';
 
-describe('plant week start (DT-10, owner 13 Oct 2026: Iran weeks start on Saturday)', () => {
-  it('Iranian plants (Asia/Tehran or the Persian calendar) start the week on Saturday; others on Monday (ISO)', () => {
-    expect(defaultWeekStart('Asia/Tehran', 'gregorian')).toBe('saturday');
-    expect(defaultWeekStart(null, 'persian')).toBe('saturday');
-    expect(defaultWeekStart('Europe/Berlin', 'gregorian')).toBe('monday');
-    expect(defaultWeekStart(null, 'gregorian')).toBe('monday');
+describe('plant week start (DT-10; any day, chosen at plant creation since Task 1.6)', () => {
+  // Rule shapes only: a comparison with 'Asia/Tehran' is a rule, a swagger `example: 'Asia/Tehran'` is API
+  // documentation (B-1.6 a). grepSources skips specs, so these patterns never match this file.
+  it('no Tehran rule and no week-start fallback remain', () => {
+    expect(sourceFiles()).toContain('src/main.ts');
+    expect(
+      grepSources(/[!=]==\s*'Asia\/Tehran'|'Asia\/Tehran'\s*[!=]==/, {
+        except: ['src/database/migrations/'],
+      }),
+    ).toEqual([]);
+    expect(
+      grepSources(
+        /defaultWeekStart|\?\? 'monday'|weekStart: WeekStart = 'monday'/,
+      ),
+    ).toEqual([]);
   });
 
   it('a Monday week keeps the ISO 8601 key', () => {

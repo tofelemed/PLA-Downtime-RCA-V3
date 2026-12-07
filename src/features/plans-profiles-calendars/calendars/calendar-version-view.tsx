@@ -1,3 +1,4 @@
+import type { WeekStart } from '@/api/v2/types/administration';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import type { CalendarVersionView as Version } from '@/api/v2/types/calendars';
@@ -16,7 +17,7 @@ export interface CalendarVersionViewProps {
   version: Version;
   /** the plant zone: the publish time reads on the plant clock */
   plantZone: string;
-  weekStart: string | null | undefined;
+  weekStart: WeekStart;
   onNewFrom: (version: Version) => void;
 }
 

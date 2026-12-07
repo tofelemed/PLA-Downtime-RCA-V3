@@ -14,6 +14,11 @@ import {
   DIGIT_SYSTEMS,
   DigitSystem,
 } from '../tenant-display-settings';
+import { WEEK_STARTS, WeekStart } from '../../domain/calendar/week-start';
+import {
+  IsWeekendDays,
+  WEEKEND_DAYS_DESCRIPTION,
+} from '../weekend-days-validation';
 
 export class CreateTenantDto {
   @ApiProperty()
@@ -79,4 +84,22 @@ export class CreateTenantDto {
   @IsOptional()
   @IsIn(DIGIT_SYSTEMS)
   digits?: DigitSystem;
+
+  @ApiProperty({
+    enum: WEEK_STARTS,
+    description: 'First day of the reporting week, chosen at creation',
+  })
+  @IsIn(WEEK_STARTS)
+  weekStart: WeekStart;
+
+  @ApiProperty({
+    type: [Number],
+    minimum: 1,
+    maximum: 7,
+    maxItems: 6,
+    uniqueItems: true,
+    description: WEEKEND_DAYS_DESCRIPTION,
+  })
+  @IsWeekendDays()
+  weekendDays: number[];
 }

@@ -16,7 +16,7 @@ import {
 /** The acting plant's record (`GET /v2/tenants/:id`): shared key, fresh for 5 minutes, set after a save. */
 export const tenantKey = (tenantId: string) => v2Keys.detail(tenantId, 'admin-config', tenantId, 'plant');
 
-type PlantDisplay = Pick<PlantView, 'name' | 'calendarSystem' | 'digits'> & Partial<Pick<PlantView, 'code' | 'organizationName' | 'weekStart' | 'timezone'>>;
+type PlantDisplay = Pick<PlantView, 'name' | 'calendarSystem' | 'digits'> & Partial<Pick<PlantView, 'code' | 'organizationName' | 'weekStart' | 'weekendDays' | 'timezone'>>;
 
 /**
  * The acting plant (`plantSelection?.tenant?.id || session?.tenant?.id`) as the server has it now —
@@ -69,12 +69,22 @@ export function useSaveDisplaySettings() {
   });
 }
 
-/** Saves the plant's first day of the reporting week (`PATCH /v2/tenants/:id/display-settings`, DT-10). */
-export function useSaveWeekStart() {
+/** Saves one plant setting of `PATCH /v2/tenants/:id/display-settings`; the plant record and its queries follow. */
+function useSavePlantSetting<T>(bodyOf: (value: T) => Record<string, unknown>) {
   const queryClient = useQueryClient();
   const tenantId = useV2TenantId();
   return useMutation({
-    mutationFn: (weekStart: string) => adminCall<PlantView>('PATCH', `/tenants/${tenantId}/display-settings`, { body: { weekStart } }),
+    mutationFn: (value: T) => adminCall<PlantView>('PATCH', `/tenants/${tenantId}/display-settings`, { body: bodyOf(value) }),
     onSuccess: (plant) => (tenantId ? applyPlantSettings(queryClient, tenantId, plant) : undefined),
   });
+}
+
+/** Saves the plant's first day of the reporting week (DT-10). */
+export function useSaveWeekStart() {
+  return useSavePlantSetting((weekStart: string) => ({ weekStart }));
+}
+
+/** Saves the plant's weekend days, ISO 1 = Monday … 7 = Sunday (Task 1.6): reports and month close read them. */
+export function useSaveWeekendDays() {
+  return useSavePlantSetting((weekendDays: number[]) => ({ weekendDays }));
 }

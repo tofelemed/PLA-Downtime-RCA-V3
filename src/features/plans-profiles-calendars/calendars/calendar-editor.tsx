@@ -1,3 +1,4 @@
+import type { WeekStart } from '@/api/v2/types/administration';
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,7 @@ export interface CalendarEditorProps {
   version: CalendarVersionView | null;
   /** the plant zone: an empty date's calendar opens on the plant today */
   plantZone: string;
-  weekStart: string | null | undefined;
+  weekStart: WeekStart;
   onSaved: (version: CalendarVersionView) => void;
   /** Cancel's target: the calendars list as the user left it */
   cancelTo: string;

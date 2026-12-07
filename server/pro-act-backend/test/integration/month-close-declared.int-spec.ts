@@ -1,3 +1,5 @@
+import { PlantClock } from '../../src/domain/time/plant-clock';
+import { HDPE_06 } from '../fixtures/time/hdpe-clock';
 import { SlaEscalationNotifier } from '../../src/notifications/sla-escalation-notifier';
 import { uncoveredPeriodCount } from '../../src/v2/reports/bad-actor-sql';
 import { dataCoverage } from '../../src/v2/reports/data-coverage';
@@ -248,7 +250,11 @@ describe('month close counts every declared-run period (owners D21, D31)', () =>
       from: new Date('2027-02-28T00:00:00Z'),
       to: new Date('2027-03-03T00:00:00Z'),
       approvedOnly: false,
-      weekStart: 'saturday',
+      clock: new PlantClock({
+        ...HDPE_06,
+        timeZone: 'UTC',
+        calendarSystem: 'gregorian',
+      }),
     };
     const manager = env.harness.dataSource.manager;
     const [{ periods }] = await env.rows<{ periods: number }>(

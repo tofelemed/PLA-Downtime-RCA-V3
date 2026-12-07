@@ -112,6 +112,8 @@ describe('Master Data Integration Tests', () => {
       name: `Test Tenant ${Date.now()}`,
       code: `TEST-TENANT-${Date.now()}`,
       organizationId: createdOrgId,
+      weekStart: 'saturday',
+      weekendDays: [4, 5],
     };
 
     const tenant = await authenticatedRequest<TenantRecord>('/tenants', {

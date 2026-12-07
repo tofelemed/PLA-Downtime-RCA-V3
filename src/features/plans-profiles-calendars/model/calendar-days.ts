@@ -1,3 +1,4 @@
+import type { WeekStart } from '@/api/v2/types/administration';
 import { weekStartIndex } from '@/features/ux-kit/date-inputs/calendar-month-model';
 
 /**
@@ -20,8 +21,8 @@ export const DAYS_REQUIRED = 'Choose at least one day, or Every day.';
 
 const isoOfIndex = (index: number) => (index === 0 ? 7 : index);
 
-/** The seven day toggles in the plant week order (Sat … Fri when the week starts on Saturday or is unset). */
-export function dayToggles(weekStart: string | null | undefined): DayToggle[] {
+/** The seven day toggles in the plant week order (Sat … Fri when the week starts on Saturday). */
+export function dayToggles(weekStart: WeekStart): DayToggle[] {
   const start = weekStartIndex(weekStart);
   return SHORT.map((_, offset) => {
     const index = (start + offset) % 7;
@@ -44,7 +45,7 @@ export function daysTextOf(isoList: readonly number[]): string {
 }
 
 /** "Sat, Sun, Mon" in the plant week order, or "Every day" when no day is stored. */
-export function daysWords(days: readonly number[] | undefined, weekStart: string | null | undefined): string {
+export function daysWords(days: readonly number[] | undefined, weekStart: WeekStart): string {
   if (!days || days.length === 0) return EVERY_DAY;
   const chosen = new Set(days);
   return dayToggles(weekStart)

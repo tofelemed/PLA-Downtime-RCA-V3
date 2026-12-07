@@ -15,6 +15,10 @@ import {
   type DigitSystem,
 } from '../../../tenant/tenant-display-settings';
 import { WEEK_STARTS, WeekStart } from '../../../domain/calendar/week-start';
+import {
+  IsWeekendDays,
+  WEEKEND_DAYS_DESCRIPTION,
+} from '../../../tenant/weekend-days-validation';
 import { ListQueryDto } from '../../common/list-query.dto';
 
 const CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
@@ -74,17 +78,27 @@ export class CreatePlantV2Dto extends CreateOrganizationV2Dto {
   @IsIn(DIGIT_SYSTEMS)
   digits?: DigitSystem;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     enum: WEEK_STARTS,
-    description:
-      'First day of the reporting week; when omitted on create: saturday for Asia/Tehran or the Persian calendar, else monday (ISO)',
+    description: 'First day of the reporting week, chosen at creation',
   })
-  @IsOptional()
   @IsIn(WEEK_STARTS)
-  weekStart?: WeekStart;
+  weekStart: WeekStart;
+
+  @ApiProperty({
+    type: [Number],
+    minimum: 1,
+    maximum: 7,
+    maxItems: 6,
+    uniqueItems: true,
+    example: [4, 5],
+    description: WEEKEND_DAYS_DESCRIPTION,
+  })
+  @IsWeekendDays()
+  weekendDays: number[];
 }
 
-/** `PATCH /v2/tenants/{id}/display-settings`: how dates and digits show in the plant, and its week start. */
+/** `PATCH /v2/tenants/{id}/display-settings`: how dates and digits show in the plant, its week start and weekend. */
 export class PlantDisplaySettingsV2Dto {
   @ApiPropertyOptional({ enum: CALENDAR_SYSTEMS })
   @IsOptional()
@@ -99,11 +113,24 @@ export class PlantDisplaySettingsV2Dto {
   @ApiPropertyOptional({
     enum: WEEK_STARTS,
     description:
-      'First day of the reporting week: monday (ISO 8601) or saturday (Iranian week, weekend Thursday–Friday)',
+      'First day of the reporting week (any day); editable in Plant settings',
   })
   @IsOptional()
   @IsIn(WEEK_STARTS)
   weekStart?: WeekStart;
+
+  @ApiPropertyOptional({
+    type: [Number],
+    minimum: 1,
+    maximum: 7,
+    maxItems: 6,
+    uniqueItems: true,
+    example: [4, 5],
+    description: WEEKEND_DAYS_DESCRIPTION,
+  })
+  @IsOptional()
+  @IsWeekendDays()
+  weekendDays?: number[];
 }
 
 const NOT_BLANK = /\S/;

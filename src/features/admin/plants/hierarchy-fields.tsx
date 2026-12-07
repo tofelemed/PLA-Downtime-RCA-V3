@@ -1,6 +1,10 @@
 import { useId } from 'react';
+import type { WeekStart } from '@/api/v2/types/administration';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { isWeekStart, WEEK_START_CHOICES } from '@/features/settings/week-start-choices';
+import { WeekendDaysField } from '@/features/settings/weekend-days-field';
 import { ReadOnlyField } from '@/features/master-data/components/read-only-field';
 import { FormField } from '../shared/form-field';
 
@@ -23,7 +27,7 @@ export interface HierarchyFieldValues {
   timezone: string;
 }
 
-export type HierarchyFieldErrors = Partial<Record<keyof HierarchyFieldValues | 'organizationId', string>>;
+export type HierarchyFieldErrors = Partial<Record<keyof HierarchyFieldValues | 'organizationId' | 'weekStart' | 'weekendDays', string>>;
 
 export interface HierarchyFieldsProps {
   values: HierarchyFieldValues;
@@ -100,6 +104,32 @@ function EditableHierarchyFields({ values, errors, set, plant, codeReadOnly, tim
           <Textarea id={ids.description} rows={3} maxLength={2000} value={values.description} disabled={disabled} onChange={(e) => set({ description: e.target.value })} />
         </FormField>
       </div>
+    </>
+  );
+}
+
+export interface PlantWeekFieldsProps {
+  weekStart: WeekStart;
+  weekendDays: readonly number[];
+  set: (patch: { weekStart?: WeekStart; weekendDays?: number[] }) => void;
+  weekStartHint: string;
+  weekendHint: string;
+}
+
+/** A new plant's reporting week (Task 1.6, A26): the required first day of the week and the weekend checkboxes. */
+export function PlantWeekFields({ weekStart, weekendDays, set, weekStartHint, weekendHint }: PlantWeekFieldsProps) {
+  const id = useId();
+  return (
+    <>
+      <FormField htmlFor={id} label="First day of the week" hint={weekStartHint} required>
+        <Select value={weekStart} onValueChange={(value) => isWeekStart(value) && set({ weekStart: value })}>
+          <SelectTrigger id={id}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {WEEK_START_CHOICES.map((choice) => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </FormField>
+      <WeekendDaysField value={weekendDays} onChange={(days) => set({ weekendDays: days })} required hint={weekendHint} />
     </>
   );
 }

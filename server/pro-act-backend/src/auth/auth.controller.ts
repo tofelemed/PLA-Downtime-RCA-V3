@@ -67,7 +67,11 @@ export class AuthController {
   })
   @ApiBody({ type: RegisterDto })
   @ApiResponse({ status: 201, description: 'User registered successfully' })
-  @ApiResponse({ status: 400, description: 'Invalid data' })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Invalid data; PLANT_WEEK_SETTINGS_REQUIRED when the call creates a plant without weekStart and weekendDays',
+  })
   @ApiResponse({ status: 409, description: 'Email already exists' })
   async register(@Body() body: RegisterDto) {
     return this.authService.register({
@@ -85,6 +89,8 @@ export class AuthController {
           : undefined,
       organizationName: body.organizationName,
       tenantName: body.tenantName,
+      weekStart: body.weekStart,
+      weekendDays: body.weekendDays,
       isActive: true,
     });
   }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { PROTECTED_ROUTES } from '@/app/routes';
 import { CrumbReachFromRoutes } from '@/app/routes/crumb-reach-from-routes';
-import { DECLARED, IN_FORCE, PROPOSED, stubAdmin, version, VERSIONS, type AdminWorld } from '@/features/admin/page62-test-fixtures';
+import { DECLARED, IN_FORCE, PLANT, PROPOSED, stubAdmin, version, VERSIONS, type AdminWorld } from '@/features/admin/page62-test-fixtures';
 import { renderAt } from '@/features/users/page60-test-world';
 import { actAs } from '@/test/acting-user';
 import type { V2Call } from '@/test/v2-fetch';
@@ -55,6 +55,18 @@ describe('page 62: Plant settings', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(order);
     fireEvent.click(screen.getByRole('button', { name: 'About this card: Date and number display' }));
     expect(await screen.findByRole('dialog', { name: 'About date and number display' })).toHaveTextContent(DISPLAY_INFO);
+  });
+
+  it('the reporting week card saves the weekend: Thu + Fri sends PATCH display-settings { weekendDays: [4, 5] } (Task 1.6)', async () => {
+    show('SuperAdmin', 'user-1', { plant: { ...PLANT, weekendDays: [6, 7] } });
+    const week = await card('Reporting week');
+    const weekend = await within(week).findByRole('group', { name: /Weekend days/ });
+    for (const day of ['Thursday', 'Friday', 'Saturday', 'Sunday']) fireEvent.click(within(weekend).getByRole('checkbox', { name: day }));
+    fireEvent.click(within(week).getByTestId('save-weekend-days'));
+    await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true));
+    const patch = calls.find((call) => call.method === 'PATCH');
+    expect(patch?.url.pathname).toBe('/api/v2/tenants/tenant-a/display-settings');
+    expect(patch?.body).toEqual({ weekendDays: [4, 5] });
   });
 
   it('a disabled Save says "No change to save." until something changes', async () => {

@@ -1,3 +1,5 @@
+import type { WeekStart } from '@/api/v2/types/administration';
+
 /**
  * The seven possible first days of a plant's reporting week (DT-10; any day since 21 Oct 2026). A plain hint names only
  * the last day, as the label already names the first (UI review 62.5); the two named weeks keep their full hints.
@@ -10,7 +12,12 @@ export const WEEK_START_CHOICES = [
   { value: 'wednesday', label: 'Wednesday', hint: 'to Tuesday' },
   { value: 'thursday', label: 'Thursday', hint: 'to Wednesday' },
   { value: 'friday', label: 'Friday', hint: 'to Thursday' },
-] as const;
+] as const satisfies ReadonlyArray<{ value: WeekStart; label: string; hint: string }>;
+
+/** Whether a select's value is one of the seven week starts. */
+export function isWeekStart(value: string): value is WeekStart {
+  return WEEK_START_CHOICES.some((choice) => choice.value === value);
+}
 
 /** Display name of a stored week start ("Not set" when the plant record has none yet). */
 export function weekStartLabel(weekStart: string | null | undefined): string {

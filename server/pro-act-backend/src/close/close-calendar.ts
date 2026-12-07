@@ -38,12 +38,13 @@ export async function defaultSiteOf(
 /**
  * Holidays of the default site's published calendar versions in force on each date of `[from, from + 60
  * days)` (SME R4: working days count against the approved holiday calendar). Every holiday treatment
- * counts as a non-working day for the close (engineering default). The zone is the plant clock's (Task 1.4).
+ * counts as a non-working day for the close (engineering default). The zone (Task 1.4) and the weekend days
+ * (Task 1.6, A23) are the plant clock's.
  */
 export async function plantCloseCalendar(
   manager: EntityManager,
   tenantId: string,
-  input: { from: string; weekendDays: readonly number[]; clock: PlantClock },
+  input: { from: string; clock: PlantClock },
 ): Promise<PlantCloseCalendar> {
   const to = addDays(input.from, HORIZON_DAYS);
   const site = await defaultSiteOf(manager, tenantId);
@@ -71,7 +72,7 @@ export async function plantCloseCalendar(
   }
   return {
     timezone: input.clock.timeZone,
-    working: { weekendDays: input.weekendDays, holidays },
+    working: { weekendDays: input.clock.settings.weekendDays, holidays },
   };
 }
 

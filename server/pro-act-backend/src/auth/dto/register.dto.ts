@@ -5,8 +5,14 @@ import {
   IsNotEmpty,
   IsOptional,
   IsUUID,
+  IsIn,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { WEEK_STARTS, WeekStart } from '../../domain/calendar/week-start';
+import {
+  IsWeekendDays,
+  WEEKEND_DAYS_DESCRIPTION,
+} from '../../tenant/weekend-days-validation';
 
 export class RegisterDto {
   @ApiProperty()
@@ -70,4 +76,27 @@ export class RegisterDto {
   @IsString()
   @Transform(({ value }) => (value === '' || value == null ? undefined : value))
   tenantName?: string;
+
+  @ApiProperty({
+    required: false,
+    enum: WEEK_STARTS,
+    description:
+      'First day of the reporting week of the plant created from tenantName; required only when the call creates a new plant (400 PLANT_WEEK_SETTINGS_REQUIRED)',
+  })
+  @IsOptional()
+  @IsIn(WEEK_STARTS)
+  weekStart?: WeekStart;
+
+  @ApiProperty({
+    required: false,
+    type: [Number],
+    minimum: 1,
+    maximum: 7,
+    maxItems: 6,
+    uniqueItems: true,
+    description: `${WEEKEND_DAYS_DESCRIPTION}. Required only when the call creates a new plant (400 PLANT_WEEK_SETTINGS_REQUIRED)`,
+  })
+  @IsOptional()
+  @IsWeekendDays()
+  weekendDays?: number[];
 }

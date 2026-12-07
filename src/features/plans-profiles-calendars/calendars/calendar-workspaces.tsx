@@ -12,6 +12,13 @@ import { CalendarPreviewPanel } from './calendar-preview-panel';
 import { CalendarVersionView as ReadOnlyVersion } from './calendar-version-view';
 import { PublishCard } from './publish-card';
 
+/** Shift days read in the plant week order, so the workspaces wait for the plant's own week start (Task 1.6, A26). */
+const WAITING_FOR_WEEK = (
+  <p role="status" className="text-sm text-muted-foreground">
+    Loading the plant week…
+  </p>
+);
+
 export interface EditWorkspaceProps {
   /** the stored draft, or null on `/new` */
   version: CalendarVersionView | null;
@@ -33,6 +40,7 @@ export function EditWorkspace({ version, seed, scope, refs, back, onPublished }:
   const weekStart = usePlantWeekStart();
   const editor = useCalendarEditor(version, seed, scope);
   const calendarName = scope.unitId ? refs.unitName(scope.unitId) : 'the site';
+  if (!weekStart) return WAITING_FOR_WEEK;
   return (
     <div className="space-y-6" data-testid="calendar-editor" data-state={version?.state ?? 'new'}>
       <SaveRefusalAlert error={editor.failure} timezone={refs.timezone} />
@@ -54,6 +62,7 @@ export function EditWorkspace({ version, seed, scope, refs, back, onPublished }:
 export function ViewWorkspace({ version, refs, back }: { version: CalendarVersionView; refs: PlanningRefs; back: string }) {
   const navigate = useNavigate();
   const weekStart = usePlantWeekStart();
+  if (!weekStart) return WAITING_FOR_WEEK;
   return (
     <div className="space-y-6" data-testid="calendar-editor" data-state={version.state}>
       <ReadOnlyVersion version={version} plantZone={refs.timezone} weekStart={weekStart} onNewFrom={(from) => navigate(keepingBack(`/planning/calendars/new?from=${from.id}`, back))} />

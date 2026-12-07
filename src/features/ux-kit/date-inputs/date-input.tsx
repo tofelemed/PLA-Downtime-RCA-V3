@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from 'react';
+import type { WeekStart } from '@/api/v2/types/administration';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { type CalendarSystem, useCalendarPreference } from '@/lib/dates';
@@ -12,7 +13,7 @@ import { WithTrailing } from './with-trailing';
 /** The calendar button beside the field (see {@link CalendarPopover}). */
 export interface CalendarPickerOptions {
   /** defaults to the acting plant's week start */
-  weekStart?: string | null;
+  weekStart?: WeekStart;
   /** the date the calendar opens on while the field is empty; defaults to today on the plant clock */
   fallbackDate?: string;
 }

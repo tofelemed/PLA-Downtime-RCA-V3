@@ -30,7 +30,7 @@ describe('demo oee_policy: Demo Plant keeps the transition allowance as a plan l
     const id = randomUUID();
     const code = `demo-${id.slice(0, 8)}`;
     await q(
-      `INSERT INTO tenants (id, code, name, organization_id, is_active) VALUES ($1, $2, $2, $3, true)`,
+      `INSERT INTO tenants (id, code, name, organization_id, is_active, week_start, weekend_days) VALUES ($1, $2, $2, $3, true, 'monday', '{6,7}')`,
       [id, code, org],
     );
     return { id, code, name: code, organizationId: org };

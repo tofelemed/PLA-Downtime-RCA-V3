@@ -20,6 +20,7 @@ interface PlantRow {
   calendarSystem: string;
   digits: string;
   weekStart: string;
+  weekendDays: number[];
 }
 
 interface OrganizationRow {
@@ -146,6 +147,7 @@ async function findOrCreatePlant(
     calendarSystem,
     digits,
     weekStart,
+    weekendDays,
   } = PLANT;
   return home.post<PlantRow>(
     '/v2/tenants',
@@ -157,6 +159,7 @@ async function findOrCreatePlant(
       calendarSystem,
       digits,
       weekStart,
+      weekendDays,
       organizationId,
     },
     `plant ${PLANT.code}`,
@@ -181,11 +184,13 @@ async function alignPlantSettings(
     calendarSystem: PLANT.calendarSystem,
     digits: PLANT.digits,
     weekStart: PLANT.weekStart,
+    weekendDays: [...PLANT.weekendDays],
   };
   const same =
     plant.calendarSystem === display.calendarSystem &&
     plant.digits === display.digits &&
-    plant.weekStart === display.weekStart;
+    plant.weekStart === display.weekStart &&
+    JSON.stringify(plant.weekendDays) === JSON.stringify(display.weekendDays);
   if (same) {
     ctx.tally.kept('plant settings');
     return;
@@ -194,7 +199,7 @@ async function alignPlantSettings(
     'plant settings',
     1,
     0,
-    'Gregorian, Latin digits, week starts Saturday',
+    'Gregorian, Latin digits, week starts Saturday, weekend Thursday–Friday',
   );
   if (!ctx.dryRun)
     await admin.call(

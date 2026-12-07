@@ -106,6 +106,31 @@ describe('TenantService.updateDisplaySettings', () => {
     ]);
   });
 
+  it('writes and audits the weekend days, an empty weekend included (Task 1.6, A19)', async () => {
+    const { service, repository, auditLog } = setup();
+    await service.updateDisplaySettings(caller('TenantAdmin'), TENANT_A, {
+      weekendDays: [4, 5],
+    });
+    expect(repository.update).toHaveBeenCalledWith(TENANT_A, {
+      weekendDays: [4, 5],
+    });
+    expect(auditLog.recordChange).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        changes: { weekendDays: { from: [6, 7], to: [4, 5] } },
+        labels: expect.objectContaining({
+          weekendDays: 'Weekend days',
+        }) as unknown,
+      }),
+    );
+    await service.updateDisplaySettings(caller('TenantAdmin'), TENANT_A, {
+      weekendDays: [],
+    });
+    expect(repository.update).toHaveBeenLastCalledWith(TENANT_A, {
+      weekendDays: [],
+    });
+  });
+
   it.each([
     ['SuperAdmin', caller('SuperAdmin', { tenantId: null })],
     ['a TenantAdmin of the tenant', caller('TenantAdmin')],

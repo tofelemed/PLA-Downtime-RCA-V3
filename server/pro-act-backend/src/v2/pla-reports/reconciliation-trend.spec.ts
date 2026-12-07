@@ -4,11 +4,16 @@ import {
   SliceReconciliation,
 } from '../../domain/reconciliation/reconciliation.types';
 import { PeriodState } from '../period-overview/period-states';
+import { PlantClock } from '../../domain/time/plant-clock';
+import { HDPE_06 } from '../../../test/fixtures/time/hdpe-clock';
 import {
   addTrendStates,
+  bucketOf,
   trendAccumulator,
   trendView,
 } from './reconciliation-trend';
+
+const HDPE_CLOCK = new PlantClock(HDPE_06);
 
 const d = (value: number) => new Dec(value);
 
@@ -67,9 +72,34 @@ const unaccountedLine = (quantity: number): DecisionLine => ({
 
 const bucketOfStates = (states: PeriodState[]) => {
   const acc = trendAccumulator();
-  addTrendStates(acc, states, { groupBy: 'day', weekStart: 'monday' });
+  addTrendStates(acc, states, { groupBy: 'day', clock: HDPE_CLOCK });
   return trendView(acc, 'day').buckets[0];
 };
+
+describe('reconciliation trend buckets follow the plant clock (Task 1.6, T12)', () => {
+  const on = (localDate: string) =>
+    ({
+      period: { id: 'p', localDate, shiftName: 'Day' },
+    }) as unknown as PeriodState;
+
+  it('months are the plant month calendar: 2026-11-03 is Aban 1405 on a Persian plant, not 2026-11', () => {
+    expect(bucketOf(on('2026-11-03'), 'month', HDPE_CLOCK)).toBe('1405-08');
+    const gregorian = new PlantClock({
+      ...HDPE_06,
+      calendarSystem: 'gregorian',
+    });
+    expect(bucketOf(on('2026-11-03'), 'month', gregorian)).toBe('2026-11');
+  });
+
+  it('weeks start on the plant week start (Saturday at HDPE)', () => {
+    // 2026-11-03 is a Tuesday; its Saturday week began on 31 Oct
+    expect(bucketOf(on('2026-11-03'), 'week', HDPE_CLOCK)).toBe('2026-10-31');
+    expect(bucketOf(on('2026-11-03'), 'day', HDPE_CLOCK)).toBe('2026-11-03');
+    expect(bucketOf(on('2026-11-03'), 'shift', HDPE_CLOCK)).toBe(
+      '2026-11-03 Day',
+    );
+  });
+});
 
 describe('reconciliation trend: unexplained loss (SME R7)', () => {
   it('reports unexplained loss against plan and against the shortfall (1 % of plan is 10 % of the shortfall)', () => {
@@ -137,7 +167,7 @@ describe('reconciliation trend: unexplained loss (SME R7)', () => {
 
 const viewOf = (states: PeriodState[]) => {
   const acc = trendAccumulator();
-  addTrendStates(acc, states, { groupBy: 'day', weekStart: 'monday' });
+  addTrendStates(acc, states, { groupBy: 'day', clock: HDPE_CLOCK });
   return trendView(acc, 'day');
 };
 

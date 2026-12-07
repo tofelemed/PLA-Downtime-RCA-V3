@@ -33,8 +33,10 @@ export interface PlantV2View {
   timezone: string | null;
   calendarSystem: string;
   digits: string;
-  /** first day of the reporting week: monday (ISO) or saturday (Iranian plants) */
+  /** first day of the reporting week (any day), chosen at creation */
   weekStart: string;
+  /** ISO weekdays that are not working days (1 = Monday … 7 = Sunday); empty = no weekend */
+  weekendDays: number[];
   isActive: boolean;
   /** whether the caller may delete it (super administrators; never while it has units or users, nor the caller's own plant) */
   canDelete: boolean;
@@ -89,6 +91,7 @@ export function toPlantView(
     calendarSystem: plant.calendarSystem,
     digits: plant.digits,
     weekStart: plant.weekStart,
+    weekendDays: plant.weekendDays,
     isActive: plant.isActive,
     rowVersion: plant.rowVersion,
     ...flags,

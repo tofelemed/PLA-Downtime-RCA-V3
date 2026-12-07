@@ -8,6 +8,7 @@ import {
   monthNames,
   toDigits,
 } from '@/lib/dates';
+import type { WeekStart } from '@/api/v2/types/administration';
 
 /** A month in the plant calendar: Gregorian, or Solar Hijri (`persian`, month 1 = Farvardin). */
 export interface CalendarMonth {
@@ -25,19 +26,16 @@ export type CalendarWeek = ReadonlyArray<CalendarDay | null>;
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-/** The plant week starts on Saturday unless the plant says otherwise (Iranian week). */
-const DEFAULT_WEEK_START = 6;
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-/** Index (0 = Sunday) of a stored plant week start; Saturday when unknown or unset. */
-export function weekStartIndex(weekStart: string | null | undefined): number {
-  const index = WEEKDAYS.indexOf(weekStart as (typeof WEEKDAYS)[number]);
-  return index < 0 ? DEFAULT_WEEK_START : index;
+/** Index (0 = Sunday) of the plant week start; callers wait for the plant's own (Task 1.6, A26: no default). */
+export function weekStartIndex(weekStart: WeekStart): number {
+  return WEEKDAYS.indexOf(weekStart);
 }
 
 /** Short weekday names in week order, starting on the plant week start. */
-export function weekdayLabels(weekStart: string | null | undefined): string[] {
+export function weekdayLabels(weekStart: WeekStart): string[] {
   const start = weekStartIndex(weekStart);
   return WEEKDAY_SHORT.map((_, offset) => WEEKDAY_SHORT[(start + offset) % 7]);
 }
@@ -78,7 +76,7 @@ export function firstDayOf(month: CalendarMonth, calendar: CalendarSystem): stri
 }
 
 /** Weeks of seven cells (blank outside the month), each week starting on the plant week start. */
-export function monthWeeks(month: CalendarMonth, calendar: CalendarSystem, weekStart: string | null | undefined): CalendarWeek[] {
+export function monthWeeks(month: CalendarMonth, calendar: CalendarSystem, weekStart: WeekStart): CalendarWeek[] {
   const days = daysOfMonth(month, calendar);
   const firstWeekday = new Date(`${days[0].iso}T00:00:00Z`).getUTCDay();
   const lead = (firstWeekday - weekStartIndex(weekStart) + 7) % 7;

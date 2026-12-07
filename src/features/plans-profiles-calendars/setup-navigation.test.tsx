@@ -8,6 +8,8 @@ import type { ProfileView } from '@/api/v2/types/profiles';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
+// the calendar workspaces wait for the plant's own week start (Task 1.6)
+vi.mock('./hooks/use-plant-week-start', () => ({ usePlantWeekStart: () => 'saturday' }));
 
 const REFS = {
   timezone: 'Asia/Tehran', timezoneIsFallback: false, unitOptions: [{ value: 'u1', label: 'Unit 1' }], productOptions: [{ value: 'p1', label: 'HDPE (P1)' }],

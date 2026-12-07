@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { WeekStart } from '@/api/v2/types/administration';
 import { type CalendarSystem, utcToPlantLocal } from '@/lib/dates';
 import {
   type InstantRange,
@@ -30,7 +31,7 @@ export interface DateRangeInputProps {
   /** `date` mode: a calendar button beside each field (default on, X25; `false` hides it) */
   calendarPicker?: boolean;
   /** with `calendarPicker`: first day of the week; defaults to the acting plant's week start */
-  weekStart?: string | null;
+  weekStart?: WeekStart;
   /** `date` mode: the legend is read by assistive technology only (the fields keep "From" / "To") */
   hideLegend?: boolean;
   /**

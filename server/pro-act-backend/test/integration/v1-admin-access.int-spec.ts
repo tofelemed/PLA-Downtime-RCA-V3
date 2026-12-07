@@ -290,11 +290,24 @@ describe('v1 administration access', () => {
           code: `T-${randomUUID().slice(0, 8)}`,
           name: 'Foreign',
           organizationId: otherOrganizationId,
+          weekStart: 'saturday',
+          weekendDays: [4, 5],
         })
         .expect(403);
       expect((foreignTenant.body as ErrorBody).code).toBe(
         'ORGANIZATION_NOT_ALLOWED',
       );
+      // v1 create follows v2: week start and weekend days are required (Task 1.6, controller ruling 29 Nov)
+      await http()
+        .post('/api/tenants')
+        .set(bearer(orgAdmin.token))
+        .send({
+          code: `T-${randomUUID().slice(0, 8)}`,
+          name: 'No week',
+          organizationId: world.organizationId,
+          weekStart: 'saturday',
+        })
+        .expect(400);
       await http()
         .post('/api/organizations')
         .set(bearer(orgAdmin.token))

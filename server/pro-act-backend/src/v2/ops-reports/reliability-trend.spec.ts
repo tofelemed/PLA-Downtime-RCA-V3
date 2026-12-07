@@ -1,3 +1,5 @@
+import { PlantClock } from '../../domain/time/plant-clock';
+import { HDPE_06 } from '../../../test/fixtures/time/hdpe-clock';
 import { UnprocessableEntityException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { Dec, toDec } from '../../domain/actuals/decimal';
@@ -100,7 +102,7 @@ const scope: ReportScope = {
   from: new Date('2026-09-01T00:00:00Z'),
   to: new Date('2026-11-01T00:00:00Z'),
   approvedOnly: false,
-  weekStart: 'saturday',
+  clock: new PlantClock(HDPE_06),
 };
 
 function world(facts: Fact[]): void {

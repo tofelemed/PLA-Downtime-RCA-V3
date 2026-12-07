@@ -47,9 +47,12 @@ async function main() {
 
   try {
     const organizationId = await ensureRow(client, 'organizations', 'demo-org', { name: 'Demo Org' });
+    // week settings have no DB default (Task 1.6): the HDPE week, Saturday start, Thursday–Friday weekend
     const tenantId = await ensureRow(client, 'tenants', 'demo-plant', {
       name: 'Demo Plant',
       organization_id: organizationId,
+      week_start: 'saturday',
+      weekend_days: [4, 5],
     });
 
     for (const user of DEMO_USERS) {

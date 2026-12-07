@@ -60,6 +60,8 @@ describe('administration screens on v2', () => {
 
   beforeEach(() => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
+    // the plant form's weekend checkboxes (Radix, Task 1.6) measure themselves
+    vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
     calls = [];
     client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {

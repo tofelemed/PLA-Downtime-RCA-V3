@@ -1,6 +1,6 @@
 import { PeriodState } from '../period-overview/period-states';
 import { TrendGroup } from './pla-reports.dto';
-import { WeekStart, weekKey } from '../../domain/calendar/week-start';
+import { PlantClock } from '../../domain/time/plant-clock';
 import {
   addSlice,
   Bucket,
@@ -28,18 +28,19 @@ export interface ReconciliationTrendView {
 export const TOTAL_KEY = 'total';
 
 /**
- * Site-local bucket of a period: its stored operational date and shift label, never UTC (AN03); weeks
- * start on the plant's week start (DT-10).
+ * Plant-local bucket of a period: its stored operational date and shift label, never UTC (AN03); weeks
+ * start on the plant's week start (DT-10) and months follow its month calendar (Task 1.6, T12: a Persian
+ * plant's months are Solar Hijri, the same months as its month close).
  */
 export function bucketOf(
   state: PeriodState,
   groupBy: TrendGroup,
-  weekStart: WeekStart = 'monday',
+  clock: PlantClock,
 ): string {
   const date = state.period.localDate;
   if (groupBy === 'shift') return `${date} ${state.period.shiftName ?? ''}`;
-  if (groupBy === 'week') return weekKey(date, weekStart);
-  if (groupBy === 'month') return date.slice(0, 7);
+  if (groupBy === 'week') return clock.weekKey(date);
+  if (groupBy === 'month') return clock.monthKey(date);
   return date;
 }
 
@@ -71,11 +72,11 @@ function addPeriod(
 export function addTrendStates(
   acc: TrendAccumulator,
   states: readonly PeriodState[],
-  bucket: { groupBy: TrendGroup; weekStart: WeekStart },
+  bucket: { groupBy: TrendGroup; clock: PlantClock },
 ): void {
   for (const state of states) {
     if (state.run) acc.runIds.add(state.run.id);
-    const key = bucketOf(state, bucket.groupBy, bucket.weekStart);
+    const key = bucketOf(state, bucket.groupBy, bucket.clock);
     if (!state.run || !state.reconciliation) {
       bucketFor(acc.buckets, key, null).excluded += 1;
       bucketFor(acc.totals, TOTAL_KEY, null).excluded += 1;

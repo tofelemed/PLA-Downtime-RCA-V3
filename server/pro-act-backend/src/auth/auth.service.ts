@@ -24,6 +24,10 @@ import {
 import { AuthTokenService, IssuedTokens } from './tokens/auth-token.service';
 import { SessionAuditService } from './session-audit.service';
 import { isAccessToken } from './tokens/token-config';
+import {
+  newPlantWeekSettings,
+  RegisterPlantFields,
+} from './register-plant-settings';
 
 /** The grants the browser needs to derive its effective roles per acting plant (WF05). */
 interface SessionGrants {
@@ -142,11 +146,11 @@ export class AuthService {
   }
 
   async register(
-    data: Partial<User> & {
-      password: string;
-      organizationName?: string;
-      tenantName?: string;
-    },
+    data: Partial<User> &
+      RegisterPlantFields & {
+        password: string;
+        organizationName?: string;
+      },
   ) {
     if (!data.email || !data.password || !data.name || !data.role) {
       throw new BadRequestException('Missing required fields');
@@ -196,34 +200,8 @@ export class AuthService {
     }
 
     // Auto-create tenant if name is provided but ID is not
-    // Tenant requires organizationId
     if (!tenantId && data.tenantName) {
-      if (!organizationId) {
-        throw new BadRequestException(
-          'Organization ID or name is required to create a tenant',
-        );
-      }
-      const tenantCode = data.tenantName
-        .toLowerCase()
-        .replace(/\s+/g, '-')
-        .substring(0, 50);
-      // Check if tenant with this code already exists in this organization
-      const existingTenant = await this.tenantService.findByCodeAndOrganization(
-        tenantCode,
-        organizationId,
-      );
-      if (existingTenant) {
-        tenantId = existingTenant.id;
-      } else {
-        const newTenant = await this.tenantService.create({
-          name: data.tenantName,
-          code: tenantCode,
-          organizationId: organizationId,
-          // isActive column doesn't exist in database schema
-          // isActive: true,
-        });
-        tenantId = newTenant.id;
-      }
+      tenantId = await this.tenantByName(data.tenantName, data, organizationId);
     }
 
     // For SuperAdmin role, allow registration without org/tenant
@@ -260,6 +238,35 @@ export class AuthService {
       return { user: publicUser(user) };
     }
     return this.login(user);
+  }
+
+  /**
+   * The plant named `tenantName` in the organization, created when it does not exist yet; a new plant needs
+   * its week start and weekend days (400 PLANT_WEEK_SETTINGS_REQUIRED, Task 1.6), joining one needs neither.
+   */
+  private async tenantByName(
+    tenantName: string,
+    data: RegisterPlantFields,
+    organizationId: string | undefined,
+  ): Promise<string> {
+    if (!organizationId) {
+      throw new BadRequestException(
+        'Organization ID or name is required to create a tenant',
+      );
+    }
+    const code = tenantName.toLowerCase().replace(/\s+/g, '-').substring(0, 50);
+    const existing = await this.tenantService.findByCodeAndOrganization(
+      code,
+      organizationId,
+    );
+    if (existing) return existing.id;
+    const created = await this.tenantService.create({
+      name: tenantName,
+      code,
+      organizationId,
+      ...newPlantWeekSettings(data),
+    });
+    return created.id;
   }
 }
 

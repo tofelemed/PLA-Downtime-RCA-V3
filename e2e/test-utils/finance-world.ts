@@ -10,7 +10,7 @@ import { grantPlantRole } from './finance-users';
  * whose policy versions are the owner's finance decision. FX rates of Demo Plant are only touched in a dedicated past window
  * (2001-01-01 → 2001-01-02 on the plant clock, source "E2E finance …"), retired again at the end.
  */
-export const FINANCE_TENANT = { name: 'E2E Test Tenant finance', code: 'E2E-TENANT-FINANCE' };
+export const FINANCE_TENANT = { name: 'E2E Test Tenant finance', code: 'E2E-TENANT-FINANCE', weekStart: 'saturday', weekendDays: [4, 5] };
 const FINANCE_ORG = { name: 'E2E Test Org finance', code: 'E2E-ORG-FINANCE' };
 export const FINANCE_AUTHOR = { email: 'e2e-finance-author@acme.com', password: 'E2e-finance-1!' };
 export const E2E_FX_SOURCE = 'E2E finance';

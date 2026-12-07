@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import type { WeekStart } from '@/api/v2/types/administration';
 import { type CalendarSystem, type DigitSystem, useCalendarPreference } from '@/lib/dates';
 import { UiIcon } from '@/lib/icons';
 import { useActingTenant } from '@/features/settings/use-tenant-display-settings';
@@ -19,8 +20,8 @@ export interface CalendarPopoverProps {
   /** defaults to the plant preference (`useCalendarPreference()`) */
   calendar?: CalendarSystem;
   digits?: DigitSystem;
-  /** first day of the week (`saturday` …); defaults to the acting plant's week start, else Saturday */
-  weekStart?: string | null;
+  /** first day of the week (`saturday` …); defaults to the acting plant's week start (the grid waits for it) */
+  weekStart?: WeekStart;
   /** the date shown when `value` is empty; defaults to today on the plant clock (read only while the calendar is open) */
   fallbackDate?: string;
   disabled?: boolean;
@@ -71,22 +72,30 @@ interface PanelProps {
 }
 
 /** `weekStart` when given, else the acting plant's week start (read only while the calendar is open). */
-function WeekPanel({ weekStart, ...props }: PanelProps & { weekStart?: string | null }) {
-  return weekStart === undefined ? <PlantWeekPanel {...props} /> : <CalendarPanel {...props} weekStart={weekStart} />;
+function WeekPanel({ weekStart, ...props }: PanelProps & { weekStart?: WeekStart }) {
+  return weekStart ? <CalendarPanel {...props} weekStart={weekStart} /> : <PlantWeekPanel {...props} />;
 }
 
+/** Waits for the plant's own week start: there is no default week (Task 1.6, A26). */
 function PlantWeekPanel(props: PanelProps) {
-  const plant = useActingTenant();
-  return <CalendarPanel {...props} weekStart={plant.data?.weekStart} />;
+  const weekStart = useActingTenant().data?.weekStart;
+  if (!weekStart) {
+    return (
+      <p role="status" className="p-2 text-sm text-muted-foreground">
+        Loading the plant week…
+      </p>
+    );
+  }
+  return <CalendarPanel {...props} weekStart={weekStart} />;
 }
 
 /** An empty field without a fallback date opens on today on the plant clock (X25). */
-function PlantTodayPanel(props: Omit<PanelProps, 'value'> & { weekStart?: string | null }) {
+function PlantTodayPanel(props: Omit<PanelProps, 'value'> & { weekStart?: WeekStart }) {
   const { timezone } = usePlantTimezone();
   return <WeekPanel {...props} value={plantToday(timezone)} />;
 }
 
-function CalendarPanel({ value, selected, calendar, digits, weekStart, onSelect }: PanelProps & { weekStart: string | null | undefined }) {
+function CalendarPanel({ value, selected, calendar, digits, weekStart, onSelect }: PanelProps & { weekStart: WeekStart }) {
   const [active, setActive] = useState(value);
   const [month, setMonth] = useState<CalendarMonth>(() => monthOfDate(value, calendar));
   const moveActive = (isoDate: string) => {

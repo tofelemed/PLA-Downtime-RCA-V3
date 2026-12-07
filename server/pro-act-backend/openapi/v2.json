@@ -34700,14 +34700,31 @@
               "saturday",
               "sunday"
             ],
-            "description": "First day of the reporting week; when omitted on create: saturday for Asia/Tehran or the Persian calendar, else monday (ISO)"
+            "description": "First day of the reporting week, chosen at creation"
+          },
+          "weekendDays": {
+            "maxItems": 6,
+            "uniqueItems": true,
+            "example": [
+              4,
+              5
+            ],
+            "description": "Weekend days, ISO 1 = Monday … 7 = Sunday; chosen at creation, editable in Plant settings",
+            "type": "array",
+            "items": {
+              "type": "number",
+              "maximum": 7,
+              "minimum": 1
+            }
           }
         },
         "required": [
           "code",
           "name",
           "organizationId",
-          "timezone"
+          "timezone",
+          "weekStart",
+          "weekendDays"
         ]
       },
       "PlantDisplaySettingsV2Dto": {
@@ -34738,7 +34755,22 @@
               "saturday",
               "sunday"
             ],
-            "description": "First day of the reporting week: monday (ISO 8601) or saturday (Iranian week, weekend Thursday–Friday)"
+            "description": "First day of the reporting week (any day); editable in Plant settings"
+          },
+          "weekendDays": {
+            "maxItems": 6,
+            "uniqueItems": true,
+            "example": [
+              4,
+              5
+            ],
+            "description": "Weekend days, ISO 1 = Monday … 7 = Sunday; chosen at creation, editable in Plant settings",
+            "type": "array",
+            "items": {
+              "type": "number",
+              "maximum": 7,
+              "minimum": 1
+            }
           }
         }
       },

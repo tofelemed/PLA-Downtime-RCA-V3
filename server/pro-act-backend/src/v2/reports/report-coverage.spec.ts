@@ -1,3 +1,5 @@
+import { PlantClock } from '../../domain/time/plant-clock';
+import { HDPE_06 } from '../../../test/fixtures/time/hdpe-clock';
 import { EntityManager } from 'typeorm';
 import { closeCoveredSql } from '../../close/plan-coverage-sql';
 import { uncoveredPeriodCount } from './bad-actor-sql';
@@ -22,7 +24,7 @@ const SCOPE: ReportScope = {
   from: new Date('2026-10-23T02:30:00Z'),
   to: new Date('2026-11-22T02:30:00Z'),
   approvedOnly: false,
-  weekStart: 'saturday',
+  clock: new PlantClock(HDPE_06),
 };
 
 /**

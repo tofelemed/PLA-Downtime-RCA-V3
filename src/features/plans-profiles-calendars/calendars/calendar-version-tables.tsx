@@ -1,3 +1,4 @@
+import type { WeekStart } from '@/api/v2/types/administration';
 import type { CalendarVersionView, Holiday, ScheduleExclusion, ShiftTemplate } from '@/api/v2/types/calendars';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { EXCLUSION_KIND_LABELS, HOLIDAY_TREATMENT_LABELS, labelOf } from '@/features/ux-kit/labels';
@@ -9,7 +10,7 @@ import { daysWords } from '../model/calendar-days';
 import { shiftEndText } from '../model/calendar-words';
 
 /** The Shifts card of a stored version (ruling 17): Name · Start · End · Days, stacked on a phone. */
-export function ShiftsCard({ version, weekStart }: { version: CalendarVersionView; weekStart: string | null | undefined }) {
+export function ShiftsCard({ version, weekStart }: { version: CalendarVersionView; weekStart: WeekStart }) {
   const wide = useMediaQuery('(min-width: 640px)', true);
   const days = (s: ShiftTemplate) => daysWords(s.daysOfWeek, weekStart);
   const columns: DataTableColumn<ShiftTemplate>[] = wide

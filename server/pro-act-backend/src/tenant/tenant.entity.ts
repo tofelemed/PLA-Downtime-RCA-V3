@@ -101,25 +101,15 @@ export class Tenant {
   })
   digits: DigitSystem;
 
-  /** First day of the reporting week, any weekday (DT-10; Monday = ISO weeks, Saturday for Iranian plants). */
-  @Column({
-    name: 'week_start',
-    type: 'varchar',
-    length: 16,
-    default: 'monday',
-  })
+  /** First day of the reporting week, any weekday (DT-10), chosen at plant creation, no default (Task 1.6). */
+  @Column({ name: 'week_start', type: 'varchar', length: 16 })
   weekStart: WeekStart;
 
   /**
    * ISO weekdays that are not working days (1 = Monday … 7 = Sunday), read by reports and month close (owner #7,
-   * A19). The `{6,7}` DB default is temporary: Task 1.6 makes it required at plant creation and drops it.
+   * A19). Chosen at plant creation, no default (Task 1.6); an empty list means no weekend.
    */
-  @Column({
-    name: 'weekend_days',
-    type: 'smallint',
-    array: true,
-    default: () => "'{6,7}'",
-  })
+  @Column({ name: 'weekend_days', type: 'smallint', array: true })
   weekendDays: number[];
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })

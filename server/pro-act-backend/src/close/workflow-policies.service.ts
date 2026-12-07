@@ -11,7 +11,6 @@ import {
   ReconciliationSlaPolicy,
 } from '../domain/close/sla-policy';
 import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
-import { defaultSiteOf } from './close-calendar';
 
 export interface PolicyInForce<T> {
   policy: T;
@@ -35,8 +34,7 @@ const toPolicy = <T>(
 /**
  * Plant-wide workflow policies of Area 3 — `month_close` (SME R1 / R4) and `reconciliation_sla` (R3 / R6):
  * the approved tenant-wide version in force at an instant, else version 1 of the pilot default seeded on
- * first use. The month close default follows the plant (Asia/Tehran or the Persian display calendar →
- * Solar Hijri months, Thursday–Friday weekend).
+ * first use. The month close month calendar and weekend are plant settings, not policy (Task 1.6, A25).
  */
 @Injectable()
 export class WorkflowPoliciesService {
@@ -104,22 +102,11 @@ export class WorkflowPoliciesService {
       .getOne();
   }
 
-  private async defaultBody(
-    manager: EntityManager,
-    tenantId: string,
-    kind: WorkflowKind,
-  ): Promise<object> {
-    if (kind === 'reconciliation_sla') return RECONCILIATION_SLA_DEFAULT;
-    const rows: Array<{ timezone: string | null; calendar: string | null }> =
-      await manager.query(
-        `SELECT t."timezone", t."calendar_system" AS "calendar" FROM "tenants" t WHERE t."id" = $1`,
-        [tenantId],
-      );
-    const site = await defaultSiteOf(manager, tenantId);
-    return monthCloseDefault({
-      timezone: site?.timezone ?? rows[0]?.timezone ?? null,
-      calendarSystem: rows[0]?.calendar ?? null,
-    });
+  /** The built-in body of a kind; the month close default is the same for every plant (Task 1.6). */
+  private defaultBody(kind: WorkflowKind): object {
+    return kind === 'reconciliation_sla'
+      ? RECONCILIATION_SLA_DEFAULT
+      : monthCloseDefault();
   }
 
   private async seed(
@@ -127,7 +114,7 @@ export class WorkflowPoliciesService {
     tenantId: string,
     kind: WorkflowKind,
   ): Promise<void> {
-    const body = await this.defaultBody(manager, tenantId, kind);
+    const body = this.defaultBody(kind);
     await manager.query(
       `INSERT INTO "accounting_policies" ("tenant_id", "row_version", "policy_kind", "unit_id", "scope_key",
               "version", "body", "effective_from", "approved_at", "notes")

@@ -28,6 +28,7 @@ export function weekHelp(): CardHelpContent {
     sections: [
       { heading: 'What it sets', text: WEEK_INFO },
       { heading: 'Week names', text: 'A week from Monday keeps its ISO week name; a week from any other day is named by its first day.' },
+      { heading: 'Weekend days', text: 'The days month close does not count as working days. Changing them moves the close deadlines of months not yet closed; a closed month keeps its own. At least one working day stays.' },
       WHO_CHANGES,
       RECORDED,
     ],

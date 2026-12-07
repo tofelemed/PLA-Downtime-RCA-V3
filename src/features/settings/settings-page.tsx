@@ -13,8 +13,8 @@ import { LossAccountingCard } from './loss-accounting/loss-accounting-card';
 import { CalendarSettingsForm } from './calendar-settings-form';
 import { FactList } from './fact-list';
 import { displayHelp, lossAccountingHelp, plantHelp, weekHelp } from './settings-help';
-import { calendarPreferenceOf, useActingTenant, useSaveWeekStart } from './use-tenant-display-settings';
-import { WeekStartForm } from './week-start-form';
+import { ReportingWeekForms } from './reporting-week-forms';
+import { calendarPreferenceOf, useActingTenant } from './use-tenant-display-settings';
 
 const ZONE_SOURCE: Record<string, string> = {
   site: 'from the default site',
@@ -69,7 +69,8 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
   const digits = tenant.data?.digits;
   const saved = useMemo(() => calendarPreferenceOf({ calendarSystem: calendar, digits }), [calendar, digits]);
   const state = dataStateOf(tenant);
-  const saveWeek = useSaveWeekStart();
+  // the session placeholder has no week settings: an edit started on it would save over the plant's real weekend
+  const weekState = tenant.isPlaceholderData && state === 'ready' ? 'loading' : state;
   const retry = () => void tenant.refetch();
   return (
     <SectionPage embedded={embedded} title="Plant settings">
@@ -82,8 +83,8 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
         </DataState>
       </Section>
       <Section framed title="Reporting week" titleAside={readOnlyBadge(canManagePlantSettings)} help={weekHelp()} attributes={{ 'data-testid': 'plant-week-start' }}>
-        <DataState state={state} error={tenant.error} onRetry={retry}>
-          <WeekStartForm saved={tenant.data?.weekStart ?? ''} canEdit={canManagePlantSettings} pending={saveWeek.isPending} error={saveWeek.error} onSave={(weekStart) => saveWeek.mutate(weekStart)} />
+        <DataState state={weekState} error={tenant.error} onRetry={retry}>
+          <ReportingWeekForms plant={tenant.data} canEdit={canManagePlantSettings} />
         </DataState>
       </Section>
       <Section framed title="Plant" actions={<PlantsLink />} help={plantHelp()}>

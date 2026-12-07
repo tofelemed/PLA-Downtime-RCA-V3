@@ -85,9 +85,13 @@ async function main(): Promise<void> {
     const organizationId = await ensureByCode('organizations', args.orgCode, {
       name: args.orgName,
     });
+    // week settings have no DB default (Task 1.6): the HDPE week (Saturday start, Thursday–Friday
+    // weekend), editable afterwards in Plant settings
     const tenantId = await ensureByCode('tenants', args.tenantCode, {
       name: args.tenantName,
       organization_id: organizationId,
+      week_start: 'saturday',
+      weekend_days: [4, 5],
     });
     const passwordHash = await bcrypt.hash(
       args.password,

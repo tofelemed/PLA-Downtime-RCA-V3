@@ -11210,10 +11210,18 @@ export interface components {
              */
             digits: "latin" | "persian";
             /**
-             * @description First day of the reporting week; when omitted on create: saturday for Asia/Tehran or the Persian calendar, else monday (ISO)
+             * @description First day of the reporting week, chosen at creation
              * @enum {string}
              */
-            weekStart?: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+            weekStart: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+            /**
+             * @description Weekend days, ISO 1 = Monday … 7 = Sunday; chosen at creation, editable in Plant settings
+             * @example [
+             *       4,
+             *       5
+             *     ]
+             */
+            weekendDays: number[];
         };
         PlantDisplaySettingsV2Dto: {
             /** @enum {string} */
@@ -11221,10 +11229,18 @@ export interface components {
             /** @enum {string} */
             digits?: "latin" | "persian";
             /**
-             * @description First day of the reporting week: monday (ISO 8601) or saturday (Iranian week, weekend Thursday–Friday)
+             * @description First day of the reporting week (any day); editable in Plant settings
              * @enum {string}
              */
             weekStart?: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+            /**
+             * @description Weekend days, ISO 1 = Monday … 7 = Sunday; chosen at creation, editable in Plant settings
+             * @example [
+             *       4,
+             *       5
+             *     ]
+             */
+            weekendDays?: number[];
         };
         BrandingV2View: {
             appName: string;

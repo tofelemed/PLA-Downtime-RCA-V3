@@ -248,6 +248,9 @@ export interface OrganizationView {
   rowVersion: number;
 }
 
+/** First day of a plant's reporting week: any day (DT-10), chosen when the plant is created (Task 1.6). */
+export type WeekStart = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+
 /** `GET /v2/tenants` item: a plant. */
 export interface PlantView {
   id: string;
@@ -259,8 +262,10 @@ export interface PlantView {
   timezone: string | null;
   calendarSystem: string;
   digits: string;
-  /** first day of the reporting week: monday (ISO) or saturday (Iranian plants) */
-  weekStart: string;
+  /** first day of the reporting week, chosen at creation */
+  weekStart: WeekStart;
+  /** ISO weekdays that are not working days (1 = Monday … 7 = Sunday); empty = no weekend */
+  weekendDays: number[];
   isActive: boolean;
   /** whether the caller may delete it now (super administrators; never with units or users, nor the plant in the header) */
   canDelete: boolean;
@@ -300,8 +305,10 @@ export interface CreateOrganizationInput {
 export interface CreatePlantInput extends CreateOrganizationInput {
   organizationId: string;
   timezone: string;
-  /** first day of the reporting week; omitted = Saturday for Iranian plants, Monday otherwise */
-  weekStart?: string;
+  /** first day of the reporting week, always sent (no server default, Task 1.6) */
+  weekStart: WeekStart;
+  /** weekend days, ISO 1 = Monday … 7 = Sunday; always sent, at least one working day left */
+  weekendDays: number[];
 }
 
 /** `GET /v2/branding`. */

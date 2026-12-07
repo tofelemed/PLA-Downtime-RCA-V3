@@ -1,14 +1,11 @@
-import { FINANCIAL_CALENDARS, FinancialCalendar } from './financial-month';
 import {
   flag,
   integer,
-  oneOf,
   positive,
   Raw,
   record,
   stringList,
   WorkflowPolicyError,
-  weekdays,
 } from './policy-fields';
 
 /**
@@ -23,11 +20,12 @@ export interface MaterialityRule {
   reviewerRoles: string[];
 }
 
-/** `month_close` body (contracts/policies/month_close.schema.json; SME R1 / R4 pilot settings). */
+/**
+ * `month_close` body (contracts/policies/month_close.schema.json; SME R1 / R4 pilot settings). The month
+ * calendar and the weekend are plant settings (Task 1.6, A25: `tenants.calendar_system`, `tenants.weekend_days`,
+ * read through the plant clock); the legacy body keys `financialCalendar` and `weekendDays` are ignored.
+ */
 export interface MonthClosePolicy {
-  financialCalendar: FinancialCalendar;
-  /** ISO weekdays that are not working days (holidays come from the plant calendar) */
-  weekendDays: number[];
   /** quantities closed by plant management by this working day after month end */
   quantitiesCloseWorkingDay: number;
   /** finance sign-off by this working day after month end */
@@ -49,19 +47,11 @@ export const MATERIALITY_OFF: MaterialityRule = {
 };
 
 /**
- * Pilot default (SME R4: quantities by working day 3, finance by working day 5). Iranian plants — time zone
- * Asia/Tehran or the Persian display calendar — close Solar Hijri months with a Thursday–Friday weekend;
- * every other plant Gregorian months with a Saturday–Sunday weekend. Seeds a plant's first version only.
+ * Pilot default (SME R4: quantities by working day 3, finance by working day 5), the same for every plant:
+ * the month calendar and weekend come from the plant settings. Seeds a plant's first version only.
  */
-export function monthCloseDefault(plant: {
-  timezone: string | null;
-  calendarSystem: string | null;
-}): MonthClosePolicy {
-  const iranian =
-    plant.timezone === 'Asia/Tehran' || plant.calendarSystem === 'persian';
+export function monthCloseDefault(): MonthClosePolicy {
   return {
-    financialCalendar: iranian ? 'persian' : 'gregorian',
-    weekendDays: iranian ? [4, 5] : [6, 7],
     quantitiesCloseWorkingDay: 3,
     financeSignOffWorkingDay: 5,
     blockOnOpenProposals: true,
@@ -84,15 +74,10 @@ function materiality(raw: Raw): MaterialityRule {
   };
 }
 
+/** Parses a stored body; the legacy keys `financialCalendar` and `weekendDays` are ignored (Task 1.6). */
 export function parseMonthClosePolicy(body: unknown): MonthClosePolicy {
   const raw = record(body, 'month_close');
   const policy: MonthClosePolicy = {
-    financialCalendar: oneOf(
-      raw.financialCalendar,
-      FINANCIAL_CALENDARS,
-      'financialCalendar',
-    ),
-    weekendDays: weekdays(raw.weekendDays, 'weekendDays'),
     quantitiesCloseWorkingDay: integer(
       raw.quantitiesCloseWorkingDay,
       'quantitiesCloseWorkingDay',
@@ -113,9 +98,6 @@ export function parseMonthClosePolicy(body: unknown): MonthClosePolicy {
         : flag(raw.requireCertifiedDays, 'requireCertifiedDays'),
     materiality: materiality(record(raw.materiality, 'materiality')),
   };
-  if (policy.weekendDays.length === 7) {
-    throw new WorkflowPolicyError('weekendDays leaves no working day');
-  }
   if (policy.financeSignOffWorkingDay < policy.quantitiesCloseWorkingDay) {
     throw new WorkflowPolicyError(
       'finance signs off after quantities are closed',

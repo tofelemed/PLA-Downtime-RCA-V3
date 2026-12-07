@@ -2,7 +2,8 @@ import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
 
 const CODE_TERM = { term: 'Code', text: 'Short and unique, e.g. HDPE-1. It never changes after creation: history and integrations refer to it.' };
 
-const WEEK_TERM = { term: 'First day of the week', text: 'Automatic: Saturday for Asia/Tehran, otherwise Monday. Weekly trends and reports group the days from it.' };
+const WEEK_TERM = { term: 'First day of the week', text: 'Chosen when the plant is created (Saturday pre-selected); editable in Plant settings.' };
+const WEEKEND_TERM = { term: 'Weekend days', text: 'Chosen when the plant is created (Thursday and Friday pre-selected); editable in Plant settings.' };
 const ZONE_TERM = { term: 'Time zone', text: 'Times of this plant are shown in it; it locks once the plant has data.' };
 
 /**
@@ -10,7 +11,7 @@ const ZONE_TERM = { term: 'Time zone', text: 'Times of this plant are shown in i
  * happens after saving (the edit form has no week start and no result dialog).
  */
 export function plantFormHelp(creating: boolean): CardHelpContent {
-  const fields: HelpSection = { heading: 'Fields', terms: creating ? [CODE_TERM, ZONE_TERM, WEEK_TERM] : [CODE_TERM, ZONE_TERM] };
+  const fields: HelpSection = { heading: 'Fields', terms: creating ? [CODE_TERM, ZONE_TERM, WEEK_TERM, WEEKEND_TERM] : [CODE_TERM, ZONE_TERM] };
   const after: HelpSection = { heading: 'After saving', text: 'The result offers “Switch to <plant>”: units, assets and products are created in the plant selected in the header.' };
   return { eyebrow: 'Configuration', title: 'About plants', sections: creating ? [fields, after] : [fields] };
 }

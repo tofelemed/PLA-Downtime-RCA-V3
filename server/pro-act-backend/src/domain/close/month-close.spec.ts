@@ -270,32 +270,42 @@ describe('month close transitions (SME R1 / R4)', () => {
 });
 
 describe('month close policy and materiality', () => {
-  it('pilot defaults: Iranian plants close Solar Hijri months, Thursday–Friday weekend', () => {
-    expect(
-      monthCloseDefault({ timezone: 'Asia/Tehran', calendarSystem: null }),
-    ).toMatchObject({
-      financialCalendar: 'persian',
-      weekendDays: [4, 5],
+  it('pilot defaults: quantities by working day 3, finance by 5; the month calendar and weekend are plant settings (Task 1.6)', () => {
+    const base = monthCloseDefault();
+    expect(base).toEqual({
       quantitiesCloseWorkingDay: 3,
       financeSignOffWorkingDay: 5,
-      materiality: { enabled: false },
+      blockOnOpenProposals: true,
+      requireCertifiedDays: true,
+      materiality: {
+        enabled: false,
+        thresholds: {},
+        reviewerRoles: ['production_accountant'],
+      },
     });
-    const other = monthCloseDefault({
-      timezone: 'Europe/Berlin',
-      calendarSystem: 'gregorian',
-    });
-    expect(other).toMatchObject({
+    expect(parseMonthClosePolicy(base)).toEqual(base);
+  });
+
+  it('a stored body with the legacy financialCalendar and weekendDays keys parses without them (Task 1.6)', () => {
+    const base = monthCloseDefault();
+    const legacy = {
+      ...base,
       financialCalendar: 'gregorian',
       weekendDays: [6, 7],
-    });
-    expect(parseMonthClosePolicy(other)).toEqual(other);
+    };
+    expect(parseMonthClosePolicy(legacy)).toEqual(base);
+    // even a legacy value that would no longer be valid is ignored, never a reason to refuse the version
+    expect(
+      parseMonthClosePolicy({
+        ...base,
+        financialCalendar: 'lunar',
+        weekendDays: [1, 2, 3, 4, 5, 6, 7],
+      }),
+    ).toEqual(base);
   });
 
   it('refuses malformed bodies instead of guessing', () => {
-    const base = monthCloseDefault({ timezone: null, calendarSystem: null });
-    expect(() =>
-      parseMonthClosePolicy({ ...base, weekendDays: [1, 2, 3, 4, 5, 6, 7] }),
-    ).toThrow(WorkflowPolicyError);
+    const base = monthCloseDefault();
     expect(() =>
       parseMonthClosePolicy({
         ...base,
@@ -304,7 +314,7 @@ describe('month close policy and materiality', () => {
       }),
     ).toThrow(WorkflowPolicyError);
     expect(() =>
-      parseMonthClosePolicy({ ...base, financialCalendar: 'lunar' }),
+      parseMonthClosePolicy({ ...base, blockOnOpenProposals: 'yes' }),
     ).toThrow(WorkflowPolicyError);
   });
 

@@ -43,6 +43,9 @@ export async function createTestFixture(): Promise<TestFixture> {
       name: `E2E Test Tenant ${tenantUniqueId}`,
       code: `E2E-TENANT-${tenantUniqueId}`,
       organizationId: organization.id,
+      // required since Task 1.6: the HDPE week
+      weekStart: 'saturday',
+      weekendDays: [4, 5],
     }),
   });
 
