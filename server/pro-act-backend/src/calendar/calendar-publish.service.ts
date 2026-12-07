@@ -20,7 +20,10 @@ import {
 import { assertPublishDuties } from './calendar-publish-duties';
 import { calendarRecalcRequest } from './calendar-recalc';
 import { definitionOf } from './calendar-resolution';
-import { assertDayStartConsistent } from './day-start-guards';
+import {
+  assertDayStartConsistent,
+  lockPlantCalendars,
+} from './day-start-guards';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { Site } from './entities/site.entity';
 import {
@@ -119,9 +122,12 @@ export class CalendarPublishService {
     context: RequestContext,
     job: Publication,
   ): Promise<PublishResult> {
-    const { current, command, site, unitIds } = job;
-    if (current.state === 'draft') await assertDraftFitsPlant(tx, current);
-    const version = await this.markPublished(tx, context, current, command);
+    const { command, site, unitIds } = job;
+    const locked = await lockForPublish(tx, job.current);
+    assertCommand(locked, command);
+    assertPublishable(locked);
+    if (locked.state === 'draft') await assertDraftFitsPlant(tx, locked);
+    const version = await this.markPublished(tx, context, locked, command);
     const clock = await plantClockOf(tx, version.tenantId);
     const window = await asPlantClockUnprocessable(() =>
       this.window(clock, version, command),
@@ -145,13 +151,9 @@ export class CalendarPublishService {
   private async markPublished(
     manager: EntityManager,
     context: RequestContext,
-    current: CalendarVersion,
+    locked: CalendarVersion,
     command: PublishCommand,
   ): Promise<CalendarVersion> {
-    const locked = await manager.findOneOrFail(CalendarVersion, {
-      where: { id: current.id },
-      lock: { mode: 'pessimistic_write' },
-    });
     if (locked.state === 'draft') {
       locked.state = 'published';
       locked.publishedAt = new Date();
@@ -191,6 +193,21 @@ export class CalendarPublishService {
 
 const plantClockOf = (manager: EntityManager, tenantId: string) =>
   asPlantClockUnprocessable(() => loadPlantClock(manager, tenantId));
+
+/**
+ * The plant lock first, then the version row (the order of create, update and the day-grain approval): the
+ * checks and the publication then see the row as it is under both locks, never the copy read before them.
+ */
+async function lockForPublish(
+  manager: EntityManager,
+  current: CalendarVersion,
+): Promise<CalendarVersion> {
+  await lockPlantCalendars(manager, current.tenantId);
+  return manager.findOneOrFail(CalendarVersion, {
+    where: { id: current.id, tenantId: current.tenantId },
+    lock: { mode: 'pessimistic_write' },
+  });
+}
 
 /**
  * A draft meets the write rules (A04: a re-publication of a stored version only has to generate). Stored

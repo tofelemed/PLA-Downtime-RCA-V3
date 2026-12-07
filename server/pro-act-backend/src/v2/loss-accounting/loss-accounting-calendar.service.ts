@@ -4,6 +4,7 @@ import { EntityManager, IsNull, Repository } from 'typeorm';
 import { CalendarPublishService } from '../../calendar/calendar-publish.service';
 import { versionOn } from '../../calendar/calendar-resolution';
 import { CalendarVersionsService } from '../../calendar/calendar-versions.service';
+import { lockPlantCalendars } from '../../calendar/day-start-guards';
 import { CalendarVersion } from '../../calendar/entities/calendar-version.entity';
 import { Site } from '../../calendar/entities/site.entity';
 import {
@@ -160,6 +161,9 @@ export class LossAccountingCalendarService {
   ): Promise<DailyCalendarResult> {
     const calendarVersionId =
       plan.existingVersionId ?? (await this.draftFor(context, plan));
+    // the plant lock before the cuts' row and per-unit locks, the order of a plain publish (no 40P01);
+    // after the draft, which is written in its own transaction
+    await lockPlantCalendars(manager, plan.site.tenantId);
     const cut = plan.switchStart
       ? await this.cutOldCalendar(manager, plan, calendarVersionId, context)
       : { retired: 0, clippedPeriods: 0 };
