@@ -1,7 +1,6 @@
 import {
   Controller,
   Get,
-  Post,
   Put,
   Delete,
   Param,
@@ -12,14 +11,11 @@ import {
 import { TenantService } from './tenant.service';
 import { Tenant } from './tenant.entity';
 import { ApiBody, ApiTags, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
-import { CreateTenantDto } from './dto/create-tenant.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
-import { UpdateTenantDisplaySettingsDto } from './dto/update-tenant-display-settings.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { assertOrganizationWritable } from '../auth/roles/org-access';
 import { Ctx } from '../common/context/ctx.decorator';
 import { RequestContext } from '../common/context/request-context';
-import { SkipAudit } from '../audit-log/skip-audit.decorator';
 
 /**
  * Plant settings the v1 update no longer writes: the time zone has a lock and a default-site sync
@@ -66,18 +62,6 @@ export class TenantController {
     return this.tenantService.findOneVisible(ctx, id);
   }
 
-  @Post()
-  @Roles('SuperAdmin', 'OrgAdmin')
-  @ApiBody({ type: CreateTenantDto })
-  @ApiResponse({ status: 201, description: 'Create tenant', type: Tenant })
-  create(
-    @Ctx() ctx: RequestContext,
-    @Body() data: CreateTenantDto,
-  ): Promise<Tenant> {
-    assertOrganizationWritable(ctx, data.organizationId);
-    return this.tenantService.create(data, ctx.userId);
-  }
-
   @Put(':id')
   @Roles('SuperAdmin', 'OrgAdmin')
   @ApiBody({ type: UpdateTenantDto })
@@ -97,25 +81,6 @@ export class TenantController {
     if (data.organizationId)
       assertOrganizationWritable(ctx, data.organizationId);
     return this.tenantService.update(id, data);
-  }
-
-  /** No `@Roles`: who may write is the tenant-setting rule, checked in the service (which audits the change). */
-  @Put(':id/display-settings')
-  @SkipAudit()
-  @ApiBody({ type: UpdateTenantDisplaySettingsDto })
-  @ApiResponse({
-    status: 200,
-    description: 'Calendar and digit display of the tenant updated',
-    type: Tenant,
-  })
-  @ApiResponse({ status: 403, description: 'FORBIDDEN_ROLE' })
-  @ApiResponse({ status: 404, description: 'NOT_FOUND (tenant not visible)' })
-  updateDisplaySettings(
-    @Ctx() ctx: RequestContext,
-    @Param('id') id: string,
-    @Body() data: UpdateTenantDisplaySettingsDto,
-  ): Promise<Tenant> {
-    return this.tenantService.updateDisplaySettings(ctx, id, data);
   }
 
   @Delete(':id')

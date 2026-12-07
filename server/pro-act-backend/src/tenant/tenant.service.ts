@@ -6,7 +6,6 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, In, Repository } from 'typeorm';
 import { canWriteSetting } from '../app-settings/app-settings-access.policy';
-import { UpdateTenantDisplaySettingsDto } from './dto/update-tenant-display-settings.dto';
 import { randomUUID } from 'crypto';
 import { Tenant } from './tenant.entity';
 import { RealtimeGateway } from '../realtime.gateway';
@@ -16,7 +15,11 @@ import { AuditLogService } from '../audit-log/audit-log.service';
 import { changedFields } from '../audit-log/settings-change';
 import { announcePlantSettings } from '../realtime/settings-notices';
 import { WeekStart } from '../domain/calendar/week-start';
-import { DISPLAY_SETTING_LABELS } from './tenant-display-settings';
+import {
+  CalendarSystem,
+  DigitSystem,
+  DISPLAY_SETTING_LABELS,
+} from './tenant-display-settings';
 import { provisionPlant } from './plant-provisioning';
 
 /** A new plant: its week start and weekend days are chosen by the caller, never defaulted (Task 1.6, A19). */
@@ -24,6 +27,14 @@ export type NewTenantData = Partial<Tenant> & {
   weekStart: WeekStart;
   weekendDays: number[];
 };
+
+/** Display settings of one plant (`PATCH /v2/tenants/:id/display-settings`); omitted fields keep their value. */
+export interface TenantDisplaySettingsInput {
+  calendarSystem?: CalendarSystem;
+  digits?: DigitSystem;
+  weekStart?: WeekStart;
+  weekendDays?: number[];
+}
 
 @Injectable()
 export class TenantService {
@@ -109,7 +120,7 @@ export class TenantService {
   async updateDisplaySettings(
     caller: RequestContext,
     id: string,
-    dto: UpdateTenantDisplaySettingsDto,
+    dto: TenantDisplaySettingsInput,
   ): Promise<Tenant> {
     const tenant = await this.findOneVisible(caller, id);
     if (!tenant) {

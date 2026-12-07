@@ -5,6 +5,7 @@
  * All data is created via backend API calls.
  */
 
+import { randomUUID } from 'node:crypto';
 import { apiRequest, authenticate, AuthTokens, NamedEntityRef } from './api-helpers';
 
 export interface TestFixture {
@@ -36,13 +37,15 @@ export async function createTestFixture(): Promise<TestFixture> {
 
   // Create tenant with unique timestamp and random suffix
   const tenantUniqueId = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-  const tenant = await apiRequest<NamedEntityRef>('/tenants', {
+  const tenant = await apiRequest<NamedEntityRef>('/v2/tenants', {
     method: 'POST',
     token: tokens.accessToken,
+    headers: { 'Idempotency-Key': randomUUID() },
     body: JSON.stringify({
       name: `E2E Test Tenant ${tenantUniqueId}`,
       code: `E2E-TENANT-${tenantUniqueId}`,
       organizationId: organization.id,
+      timezone: 'Asia/Tehran',
       // required since Task 1.6: the HDPE week
       weekStart: 'saturday',
       weekendDays: [4, 5],

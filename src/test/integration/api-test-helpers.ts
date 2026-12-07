@@ -75,6 +75,7 @@ export async function authenticatedRequest<T>(
     method?: string;
     body?: unknown;
     token: string;
+    headers?: Record<string, string>;
   }
 ): Promise<T> {
   // Set token provider
@@ -84,7 +85,7 @@ export async function authenticatedRequest<T>(
   if (method === 'GET') {
     return httpClient.get<T>(endpoint).then(r => r.data);
   } else if (method === 'POST') {
-    return httpClient.post<T>(endpoint, options.body).then(r => r.data);
+    return httpClient.post<T>(endpoint, options.body, { headers: options.headers }).then(r => r.data);
   } else if (method === 'PUT') {
     return httpClient.put<T>(endpoint, options.body).then(r => r.data);
   } else if (method === 'PATCH') {

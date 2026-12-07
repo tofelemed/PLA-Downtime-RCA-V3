@@ -5,6 +5,7 @@
  * to set up test data, verify state, and clean up after tests.
  */
 
+import { randomUUID } from 'node:crypto';
 import type { AuthenticatedUser } from '../../src/services/api/authApi';
 
 const API_BASE_URL = process.env.VITE_API_BASE_URL || 'http://localhost:4004/api';
@@ -196,13 +197,15 @@ export async function createTestTenant(
   organizationId: string,
   name: string = `Test Tenant ${Date.now()}`
 ): Promise<NamedEntityRef> {
-  return apiRequest('/tenants', {
+  return apiRequest('/v2/tenants', {
     method: 'POST',
     token,
+    headers: { 'Idempotency-Key': randomUUID() },
     body: JSON.stringify({
       name,
       code: `TEST-TENANT-${Date.now()}`,
       organizationId,
+      timezone: 'Asia/Tehran',
       // required since Task 1.6: the HDPE week
       weekStart: 'saturday',
       weekendDays: [4, 5],
