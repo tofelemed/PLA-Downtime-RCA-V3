@@ -38,10 +38,13 @@ export function ToleranceLine({ query, timezone, unitId }: { query: UseQueryResu
   const pref = useCalendarPreference();
   if (query.isError) {
     return (
-      <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="tolerance-in-force" role="status">
-        <span>The unit’s tolerance in force could not be read.</span>
-        <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>Retry</Button>
-      </p>
+      <div className="space-y-1">
+        <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="tolerance-in-force" role="status">
+          <span>The unit’s tolerance in force could not be read.</span>
+          <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>Retry</Button>
+        </p>
+        <PendingPolicyVersions kind="reconciliation_tolerance" unitId={unitId} />
+      </div>
     );
   }
   const t = query.data;

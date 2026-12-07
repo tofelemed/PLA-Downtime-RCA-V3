@@ -54,7 +54,8 @@ export const toleranceVersion = (over: Partial<PolicyVersionView> = {}): PolicyV
 
 export interface Replies {
   budgets: () => UncertaintyBudgetView[] | null;
-  tolerance: () => ToleranceInForceView;
+  /** the unit's tolerance in force; null = the read fails */
+  tolerance: () => ToleranceInForceView | null;
   post?: (call: Call) => Response;
   /** pending tolerance drafts of unit 1 (none when absent) */
   drafts?: () => PolicyVersionView[];
@@ -71,7 +72,10 @@ function policyReply(call: Call, drafts: PolicyVersionView[]) {
 /** The reads other than the budget list: the units, the tolerance in force and the plant-rule versions. */
 function readReply(call: Call, replies: Replies): Response | null {
   if (call.url.pathname.endsWith('/units')) return json(200, { items: UNITS, nextCursor: null });
-  if (call.url.pathname.endsWith('/tolerance-in-force')) return json(200, replies.tolerance());
+  if (call.url.pathname.endsWith('/tolerance-in-force')) {
+    const tolerance = replies.tolerance();
+    return tolerance === null ? json(500, { code: 'INTERNAL', message: 'down', retryable: true }) : json(200, tolerance);
+  }
   if (call.url.pathname.includes('/policy-versions')) return policyReply(call, replies.drafts?.() ?? []);
   return null;
 }
