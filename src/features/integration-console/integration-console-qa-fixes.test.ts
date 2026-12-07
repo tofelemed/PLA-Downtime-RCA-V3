@@ -3,7 +3,7 @@ import type { UnitStateCoverageView } from '@/api/v2/types/reliability';
 import { sampleDisplayValue, type SignalSample } from './historian/historian-model';
 import { ERROR_CODE_INFO } from './model/exception-flow';
 import { signalUomText } from './model/signal-uom';
-import { coverageSummaryText } from './mqtt/model/coverage-text';
+import { coverageSummaryText } from './mqtt/model/state-coverage-summary';
 
 describe('integration console QA fixes (2026-10-19)', () => {
   it('M5: a counter shows its unit alone; only a rate carries the time base', () => {
