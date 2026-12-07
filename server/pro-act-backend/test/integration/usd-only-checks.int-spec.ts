@@ -25,8 +25,6 @@ const CURRENCY_TABLES = [...VALUATION_TABLES, 'valuation_rates'];
 const IRR_DRAFT_RATE = { currency: 'IRR', state: 'draft' };
 /** The row that copy is made from: the approved 300 USD/t contribution margin of `approvedValuation`. */
 const APPROVED_MARGIN = `x."basis" = 'contribution_margin' AND x."state" = 'approved' AND x."value" = 300 AND x."currency" = 'USD'`;
-/** Setup hooks on the shared, CPU-bound test machine: `start()` alone has exceeded the 300 s default. */
-const SETUP_HOOK_MS = 900_000;
 
 /**
  * Migration `UsdOnlyCurrencyChecks` (P2 Task 2.5, owner decision 9): every currency column refuses anything but
@@ -149,15 +147,15 @@ describe('UsdOnlyCurrencyChecks migration', () => {
     };
   };
 
-  // three hooks; start() runs every migration, the CHECKs included
-  beforeAll(() => env.start(), SETUP_HOOK_MS);
-  beforeAll(valuedWorld, SETUP_HOOK_MS);
+  // three hooks; start() clones the migrated template (the CHECKs included)
+  beforeAll(() => env.start());
+  beforeAll(valuedWorld);
   // under the CHECKs: approvePeriodA1 asserts 200 on save, submit and approve
   beforeAll(async () => {
     runId = await legacyRunContext();
     await env.approvePeriodA1(reason);
     await actionAndYield();
-  }, SETUP_HOOK_MS);
+  });
   afterAll(() => env.stop());
 
   it('approving a revision whose stored run context still lists IRR wrote USD rows only (review focus 2)', async () => {

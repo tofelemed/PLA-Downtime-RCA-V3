@@ -364,9 +364,17 @@ describe('pending approvals inbox (isolated proact_test)', () => {
     await runner.connect();
     try {
       const migration = new ApprovalInboxIndexes1794190800000();
+      // the whole round trip is rolled back: `UsdOnlyData` (P2, D-P2-10) dropped `fx_rates`, so an empty stand-in
+      // with this migration's index lets its down run at head; DDL is transactional in Postgres
+      await runner.startTransaction();
+      await runner.query(
+        'CREATE TABLE fx_rates (id uuid, tenant_id uuid, created_at timestamptz, state varchar)',
+      );
+      await runner.query(
+        `CREATE INDEX "IDX_approval_inbox_fx_rates" ON fx_rates (tenant_id, created_at, id) WHERE state = 'draft'`,
+      );
       await migration.down(runner);
       await migration.up(runner);
-      await runner.startTransaction();
       await runner.query('SET LOCAL enable_seqscan = off');
       const plan: unknown = await runner.query(
         "EXPLAIN (ANALYZE, FORMAT JSON) SELECT id, created_at FROM production_profiles WHERE tenant_id = $1 AND state = 'draft' ORDER BY created_at, id LIMIT 21",

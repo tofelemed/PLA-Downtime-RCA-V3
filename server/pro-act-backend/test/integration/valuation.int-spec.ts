@@ -341,14 +341,13 @@ describe('valuation (plan 2.6)', () => {
     const [row] = ExportWorld.records((await env.download(jobId)).text).filter(
       (r) => r.period_id === env.periodA1,
     );
+    // P2 2.7: one USD value column (decision 11), no currency pairs
     expect(row).toMatchObject({
       valuation_view: 'contribution_margin',
-      value_1: '300.00',
-      currency_1: 'USD',
-      value_2: '',
-      currency_2: '',
+      value_usd: '300.00',
       valuation_status: 'valued',
     });
+    expect(row).not.toHaveProperty('value_1');
   });
 
   it('revaluing an approved period opens a change proposal; the approved revision and snapshot are untouched', async () => {
