@@ -38,13 +38,7 @@ export class PlanPeriodGeneratorService {
       version.unitId,
       window,
     );
-    const ratesAt = await this.inputs.ratesLookup(
-      version.tenantId,
-      version.unitId,
-      slices,
-      window,
-    );
-    const capacityModels = await this.inputs.capacityModels(
+    const { ratesAt, capacityModels } = await this.inputs.sliceInputs(
       version.tenantId,
       version.unitId,
       slices,
