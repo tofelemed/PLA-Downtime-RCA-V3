@@ -1,9 +1,10 @@
 /**
  * P4 4.11a: recalculation and the period workflow of the test weeks. Every Extruder1 period of the window is
  * recomputed (one job each, awaited); sara submits 1–9 Nov, reza approves 1–6 Nov (7–9 stay in review), maryam
- * certifies 1–4 Nov. Re-runnable: a submitted or approved revision and a certified day are kept.
+ * certifies 1–4 Nov. Re-runnable: a submitted or approved revision and a certified day (409 DAY_CERTIFIED) are kept.
  */
 import { setTimeout as sleep } from 'timers/promises';
+import { ApiResult } from '../../demo-showcase/showcase-client';
 import { UNIT } from '../train-catalog';
 import { WINDOW, WORKFLOW } from './schedule';
 import { unitId, Week } from './week-context';
@@ -132,21 +133,38 @@ export async function submitAndApprove(week: Week): Promise<void> {
   }
 }
 
+/**
+ * 200 is a new certification and 409 `DAY_CERTIFIED` a kept one (re-run). Any other 409 (an idempotency replay still
+ * in flight or a mismatched key) leaves the day's state unknown, so the run stops (P4 review #5).
+ */
+export function certifyOutcome(
+  result: ApiResult<unknown>,
+  date: string,
+): 'created' | 'kept' {
+  if (result.status !== 409) return 'created';
+  const body = result.body as { code?: unknown } | undefined;
+  if (body?.code === 'DAY_CERTIFIED') return 'kept';
+  throw new Error(
+    `certify ${date} → HTTP 409 ${JSON.stringify(result.body ?? null).slice(0, 300)}`,
+  );
+}
+
 export async function certifyDays(week: Week): Promise<void> {
   const ext1 = unitId(week, UNIT.code);
   const dates = [
     ...new Set((await windowPeriods(week)).map((p) => p.localDate)),
   ];
   for (const date of dates.filter((d) => d <= WORKFLOW.certifiedThrough)) {
-    await week.ctx.as('maryam').call(
-      'POST',
-      `/v2/production-days/${ext1}/${date}/certify`,
-      { comment: 'Day checked and certified' },
-      {
-        command: `certify ${date}`,
-        accept: [409],
-      },
-    );
-    week.ctx.tally.created('days certified');
+    const result = await week.ctx
+      .as('maryam')
+      .call(
+        'POST',
+        `/v2/production-days/${ext1}/${date}/certify`,
+        { comment: 'Day checked and certified' },
+        { command: `certify ${date}`, accept: [409] },
+      );
+    if (certifyOutcome(result, date) === 'kept')
+      week.ctx.tally.kept('days certified');
+    else week.ctx.tally.created('days certified');
   }
 }
