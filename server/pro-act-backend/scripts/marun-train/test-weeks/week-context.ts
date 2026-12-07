@@ -35,6 +35,8 @@ export interface WeekEvent {
   rowVersion: number;
   classification: { physicalType: string };
   verification: { verifiedAt: string | null };
+  /** the PLA's declared figures; `sourceStatus` is DETECTED (revision 1) or CONFIRMED (revision 2) */
+  declaredFigures?: { sourceStatus: string | null } | null;
 }
 
 export interface Week {
