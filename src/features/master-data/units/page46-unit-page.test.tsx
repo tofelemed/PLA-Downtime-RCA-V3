@@ -115,6 +115,13 @@ describe('page 46 unit page', () => {
     expect(within(band()).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('href', '/master-data/hierarchy');
   });
 
+  it('retire confirm (7.1, F08): the shifts and periods after now are removed and history stays', async () => {
+    show();
+    await ready();
+    fireEvent.click(within(band()).getByRole('button', { name: 'Retire unit' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Its shifts and periods after now are removed; history stays.');
+  });
+
   it('selector: choosing another unit opens its page and keeps the way back', async () => {
     const backTo = encodeURIComponent('/master-data/units?status=all');
     show(`/master-data/units/u1?back=${backTo}`);

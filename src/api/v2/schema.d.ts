@@ -6490,7 +6490,7 @@ export interface paths {
         put?: never;
         /**
          * Retire a unit (history and references stay)
-         * @description Requires `Idempotency-Key`. 409 UNIT_HAS_ACTIVE_ASSETS (`details.activeAssets`) while the unit has active assets; 409 MASTER_DATA_RETIRED when already retired.
+         * @description Requires `Idempotency-Key`. Its shifts and periods after now are removed; history stays. 409 UNIT_HAS_ACTIVE_ASSETS (`details.activeAssets`) while the unit has active assets; 409 UNIT_HAS_ACCOUNTED_PERIODS (`details.dates`) while a period after now has an approved revision, an approved or proposed actuals adjustment or an open data hold; 409 MASTER_DATA_RETIRED when already retired.
          */
         post: operations["UnitsV2Controller_retire_v2"];
         delete?: never;
@@ -6510,7 +6510,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a retired unit
-         * @description Requires `Idempotency-Key`. 409 MASTER_DATA_NOT_RETIRED for an active unit.
+         * @description Requires `Idempotency-Key`. Shifts and periods are generated again by the next materialization. 409 MASTER_DATA_NOT_RETIRED for an active unit.
          */
         post: operations["UnitsV2Controller_restore_v2"];
         delete?: never;

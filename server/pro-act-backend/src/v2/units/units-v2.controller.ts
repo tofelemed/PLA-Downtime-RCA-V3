@@ -127,8 +127,10 @@ export class UnitsV2Controller {
   @ApiOperation({
     summary: 'Retire a unit (history and references stay)',
     description:
-      'Requires `Idempotency-Key`. 409 UNIT_HAS_ACTIVE_ASSETS (`details.activeAssets`) while the unit has ' +
-      'active assets; 409 MASTER_DATA_RETIRED when already retired.',
+      'Requires `Idempotency-Key`. Its shifts and periods after now are removed; history stays. ' +
+      '409 UNIT_HAS_ACTIVE_ASSETS (`details.activeAssets`) while the unit has active assets; ' +
+      '409 UNIT_HAS_ACCOUNTED_PERIODS (`details.dates`) while a period after now has an approved revision, ' +
+      'an approved or proposed actuals adjustment or an open data hold; 409 MASTER_DATA_RETIRED when already retired.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   retire(
@@ -145,7 +147,8 @@ export class UnitsV2Controller {
   @ApiOperation({
     summary: 'Restore a retired unit',
     description:
-      'Requires `Idempotency-Key`. 409 MASTER_DATA_NOT_RETIRED for an active unit.',
+      'Requires `Idempotency-Key`. Shifts and periods are generated again by the next materialization. ' +
+      '409 MASTER_DATA_NOT_RETIRED for an active unit.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   restore(

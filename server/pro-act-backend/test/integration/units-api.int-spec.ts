@@ -102,7 +102,7 @@ describe('v2 units (plan 3.2)', () => {
 
   it('reports asset presence per unit, counting only active assets', async () => {
     await harness.dataSource.query(
-      `INSERT INTO assets (code, name, unit_id, tenant_id, organization_id, retired_at) SELECT 'RET-' || $1::text, 'Retired asset', $2::text, $3::uuid, organization_id, now() FROM units WHERE id = $2::uuid`,
+      `INSERT INTO assets (code, name, unit_id, tenant_id, organization_id, retired_at) SELECT 'RET-' || $1::text, 'Retired asset', $2::uuid, $3::uuid, organization_id, now() FROM units WHERE id = $2::uuid`,
       [world.unitA2.slice(0, 8), world.unitA2, world.tenantA],
     );
     const read = async (token: string) =>

@@ -17,7 +17,7 @@ export interface UnitBandProps {
   canWrite: boolean;
 }
 
-const RETIRE_NOTE = 'Events, plans and profiles keep this unit; it can no longer be chosen for new records. A unit with active assets cannot be retired.';
+const RETIRE_NOTE = 'Its shifts and periods after now are removed; history stays. Events, plans and profiles keep this unit; it can no longer be chosen for new records. A unit with active assets, or with an approved period after now, cannot be retired.';
 
 /** The plant's active units as "CODE — Name", plus the shown unit when it is retired (it is not among them). */
 function useUnitOptions(unit: MasterUnitView | null) {

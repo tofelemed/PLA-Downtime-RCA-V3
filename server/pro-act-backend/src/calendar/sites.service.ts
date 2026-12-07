@@ -67,12 +67,16 @@ export class SitesService {
     return { unit, site };
   }
 
-  /** Units of a site (the default site also owns units without `site_id`). */
-  async unitIdsOf(site: Site): Promise<string[]> {
+  /**
+   * Units of a site that are not retired at `at` (default now; P7 7.1, F08: a retired unit gets no new shift
+   * instances). The default site also owns units without `site_id`.
+   */
+  async unitIdsOf(site: Site, at: Date = new Date()): Promise<string[]> {
     const qb = this.units
       .createQueryBuilder('u')
       .select('u.id', 'id')
-      .where('u.tenantId = :tenantId', { tenantId: site.tenantId });
+      .where('u.tenantId = :tenantId', { tenantId: site.tenantId })
+      .andWhere('(u.retiredAt IS NULL OR u.retiredAt > :at)', { at });
     if (site.isDefault) {
       qb.andWhere('(u.siteId = :siteId OR u.siteId IS NULL)', {
         siteId: site.id,
