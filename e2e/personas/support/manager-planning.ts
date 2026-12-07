@@ -7,8 +7,9 @@ export type PlanningTab = 'plans' | 'profiles' | 'calendars';
 let timezone = 'UTC';
 
 /** The plant clock the date + time fields type in (page 33: the scope header that showed it is gone). */
-export async function loadPlantZone(token: string): Promise<void> {
+export async function loadPlantZone(token: string): Promise<string> {
   timezone = await plantZoneOf(token);
+  return timezone;
 }
 
 /** `?tab=profiles` / `?tab=calendars` redirect to `/setup/profiles` / `/setup/calendars` (Calendar versions view). */

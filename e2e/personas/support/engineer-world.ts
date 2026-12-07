@@ -3,6 +3,7 @@ import { call, command } from '../../test-utils/downtime-world';
 import { reconciliation, type DashboardWorld } from '../../test-utils/dashboard-world';
 import { secondApproverToken } from '../../test-utils/second-approver';
 import { PREFIX } from './engineer-users';
+import { plantDayStart } from '../../test-utils/plant-time';
 
 /**
  * Seeds the production engineer persona journeys through the API. Everything is new data prefixed
@@ -149,7 +150,7 @@ export async function seedEngineerWorld(setup: string, engineer: string, tenantI
   const base = { suffix, ...(await masterData(setup, tenantId, suffix, kind)), reasonCodeId: '', planDay: utcDate(5) };
   base.reasonCodeId = base.reasons.feed;
   if (kind === 'PLAN') return { ...base, planId: '', periods: { a: '', b: '', c: '' }, stops: { a: '', b: '' }, dayStart: 0 };
-  const dayStart = Date.parse(`${utcDate(-3)}T06:00:00.000Z`);
+  const dayStart = await plantDayStart(setup, tenantId, utcDate(-3));
   const planId = await approvedPlan(engineer, setup, base.unitId, base.productId, suffix, dayStart);
   return periodsOfTheDay(engineer, base, dayStart, planId);
 }

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { secondApproverToken } from '../../test-utils/second-approver';
 import { api, created, itemsOf, ok, post, until } from './manager-api';
 import { PREFIX, shortId, utcDate } from './manager-users';
+import { plantDayStart } from '../../test-utils/plant-time';
 
 /**
  * Worlds of the manager persona, seeded through the API with `P-MGR-` names (the patterns of
@@ -133,7 +134,7 @@ async function calculatedPeriods(token: string, unitId: string, day: { from: str
 async function seedPeriodWorld(token: string, tenantId: string): Promise<PeriodWorld> {
   const unit = await seedPlanningUnit(token, tenantId, 'PD');
   const suffix = unit.unitCode.slice(-8);
-  const dayStart = Date.parse(`${utcDate(-3)}T06:00:00.000Z`);
+  const dayStart = await plantDayStart(token, tenantId, utcDate(-3));
   const { planId, planName } = await approvedPlan(token, unit, suffix, dayStart);
   const day = { from: new Date(dayStart).toISOString(), to: new Date(dayStart + DAY).toISOString() };
   await ok(post(token, '/v2/production-periods/materialize', { unitIds: [unit.unitId], ...day }), 'materialize');
@@ -192,7 +193,7 @@ async function waitForRuns(token: string, unitId: string, from: string, to: stri
 async function seedDowntimeWorld(token: string, tenantId: string): Promise<DowntimeWorld> {
   const unit = await seedPlanningUnit(token, tenantId, 'DT');
   const suffix = unit.unitCode.slice(-8);
-  const dayStart = Date.parse(`${utcDate(-2)}T06:00:00.000Z`);
+  const dayStart = await plantDayStart(token, tenantId, utcDate(-2));
   const from = new Date(dayStart).toISOString();
   const to = new Date(dayStart + DAY).toISOString();
   const materialized = await ok(post<{ created: number }>(token, '/v2/production-periods/materialize', { unitIds: [unit.unitId], from, to }), 'materialize');

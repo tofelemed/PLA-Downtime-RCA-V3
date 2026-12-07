@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { call, command } from './downtime-world';
 import { secondApproverToken } from './second-approver';
+import { plantDayStart } from './plant-time';
 
 /**
  * Seeds the plan 3.5 e2e through the API (new "E2E PD …" unit / product / reason code / plan; nothing
- * existing is changed): a published UTC unit calendar (A 06–14, B 14–22, C 22–06), an approved profile
+ * existing is changed): a published unit calendar in the plant zone (P1) (A 06–14, B 14–22, C 22–06), an approved profile
  * with planning 90 t/h and sustained 100 t/h, an approved quantity plan of 2160 t (the planned rate equals the 90 t/h planning rate, LA-01) over one operational
  * day three days ago (720 t per 8 h shift), the production periods of that day with an output of 570 t
  * each (gap 150) and a 1 h stop in shifts A and B (an availability candidate of 90 t at the planned
@@ -95,7 +96,7 @@ export async function seedDashboardWorld(token: string, tenantId: string): Promi
   const suffix = randomUUID().slice(0, 8);
   const approver = await secondApproverToken(token);
   const { unitId, unitName, productId } = await unitWithProfile(token, approver, tenantId, suffix);
-  const dayStart = Date.parse(`${utcDate(-3)}T06:00:00.000Z`);
+  const dayStart = await plantDayStart(token, tenantId, utcDate(-3));
   const planId = await approvedPlan({ author: token, approver }, { unitId, productId }, suffix, dayStart);
   const window = { from: new Date(dayStart).toISOString(), to: new Date(dayStart + DAY).toISOString() };
   const materialized = await command<{ created: number }>(token, '/v2/production-periods/materialize', { unitIds: [unitId], ...window });

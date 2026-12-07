@@ -5,6 +5,7 @@ import { chooseCalendarOf, fillPlantDateTime } from '../test-utils/planning-worl
 import { addRateDraft, loadPlantZone, local, openCrews, openPlanOfUnit, openPlanningTab, openProfile, previewPeriods, previewTargets, rateLine, rateRow } from './support/manager-planning';
 import { asUser, MANAGERS, PREFIX, sessionOf, utcDate, type Session } from './support/manager-users';
 import { seedPlanningUnit, type PlanningUnit } from './support/manager-world';
+import { zonedInstant } from '../test-utils/plant-time';
 
 /**
  * Manager approver persona — journeys 1 and 2 on `/planning` (plan 3.4):
@@ -28,8 +29,9 @@ let planName = '';
 let profileId = '';
 let crewName = '';
 const planDay = utcDate(5);
-const dayStart = `${planDay}T06:00:00.000Z`;
-const nextDay = new Date(Date.parse(dayStart) + DAY).toISOString();
+// P1: the operational day starts at 06:00 plant time (set once the plant zone is read)
+let dayStart = '';
+let nextDay = '';
 
 test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
@@ -58,7 +60,9 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
   test.beforeAll(async () => {
     test.setTimeout(240_000);
     jonas = await sessionOf(MANAGERS.jonas);
-    await loadPlantZone(jonas.token);
+    const zone = await loadPlantZone(jonas.token);
+    dayStart = new Date(zonedInstant(planDay, '06:00', zone)).toISOString();
+    nextDay = new Date(Date.parse(dayStart) + DAY).toISOString();
     planUnit = await seedPlanningUnit(jonas.token, jonas.tenantId, 'PLAN');
     calUnit = await seedPlanningUnit(jonas.token, jonas.tenantId, 'CAL', { bare: true });
     planName = `${PREFIX}PLAN ${planUnit.unitCode.slice(-8)}`;
@@ -125,11 +129,12 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
     await openPlanningTab(page, 'calendars');
     await chooseCalendarOf(page, calUnit.unitName); // page 52: the band's unit search field (was the #calendarScope select)
     await page.getByTestId('calendar-new').click();
-    await page.fill('#calTimezone', 'UTC');
-    await page.fill('#calDayStart', '07:00'); // a change enables "Save"; the effective date is still missing
+    // P1: the zone is the plant's (prefilled) and a unit's day starts with the site calendar's; a change enables "Save"
+    await page.fill('#calDayStart', '07:00');
     await page.getByTestId('calendar-save').click(); // no effective date: refused, nothing stored
     await expect(page.getByTestId('calendar-editor').locator('[role="alert"]').first()).toBeVisible();
     await page.fill('#calFrom', utcDate(-1));
+    await page.fill('#calDayStart', '06:00'); // back to the site day start (DAY_START_DIFFERS_FROM_SITE otherwise)
     await page.getByTestId('calendar-save').click();
     await expect(page.getByTestId('calendar-editor')).toHaveAttribute('data-state', 'draft');
     // page 52 (owner D24, Ask 52.3): the drafter cannot publish its version; another calendar writer (Laura) publishes it

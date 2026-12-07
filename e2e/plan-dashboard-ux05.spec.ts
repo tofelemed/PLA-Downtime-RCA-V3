@@ -69,8 +69,8 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     });
     await openGrid(page);
     await expect(marker(page, world.periods.a)).toHaveAttribute('data-residual-state', 'unaccounted');
-    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150.00 t');
-    await expect(row(page, world.periods.a).getByTestId('cell-attributed')).toHaveText('140.00 t');
+    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150.00');
+    await expect(row(page, world.periods.a).getByTestId('cell-attributed')).toHaveText('140.00');
     await row(page, world.periods.a).click();
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', /.+/, { timeout: 60_000 });
     await expect(figure(page, 'residual')).toHaveAttribute('data-value', '10');
@@ -155,7 +155,7 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     await page.route(/socket\.io/, (route) => route.abort());
     await loginViaUI(page, ENGINEER.email, ENGINEER.password);
     await openGrid(page);
-    await expect(row(page, world.periods.c).getByTestId('cell-attributed')).toHaveText('0.00 t');
+    await expect(row(page, world.periods.c).getByTestId('cell-attributed')).toHaveText('0.00');
     await openPeriod(page, world.periods.c);
     await page.getByTestId('add-manual-line').click();
     await page.fill('#manualQuantity', '20');

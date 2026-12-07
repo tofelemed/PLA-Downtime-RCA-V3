@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { secondApproverToken } from './second-approver';
+import { plantDayStart } from './plant-time';
 
 /**
  * Seeds a computed downtime window through the API for the plan 3.3 e2e (Demo Plant has no calendar or
- * approved profile): a fresh unit with its own published UTC calendar (3 × 8 h shifts), a product and
+ * approved profile): a fresh unit with its own published calendar in the plant zone (P1) (3 × 8 h shifts), a product and
  * an approved profile (approved by the second approver, D06), the periods of one operational day two
  * days ago, two assets, a reason tree and four stops, then a recalculation; waits until the downtime
  * report shows the calculated runs.
@@ -110,7 +111,7 @@ async function stops(token: string, world: Omit<DowntimeWorld, 'from' | 'to'>, d
 export async function seedDowntimeWorld(token: string, tenantId: string): Promise<DowntimeWorld> {
   const suffix = randomUUID().slice(0, 8);
   const { unitId, unitName } = await unitWithCalendar(token, tenantId, suffix);
-  const dayStart = Date.parse(`${localDate(-2)}T06:00:00.000Z`);
+  const dayStart = await plantDayStart(token, tenantId, localDate(-2));
   const from = new Date(dayStart).toISOString();
   const to = new Date(dayStart + DAY).toISOString();
   const materialized = await command<{ created: number }>(token, '/v2/production-periods/materialize', { unitIds: [unitId], from, to });
