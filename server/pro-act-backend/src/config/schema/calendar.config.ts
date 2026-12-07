@@ -1,4 +1,4 @@
-import { IsInt, Min } from 'class-validator';
+import { IsInt, Max, Min } from 'class-validator';
 import { EnvInt } from './env-parsers';
 
 /** Shift-instance generation, production-period materialisation, actuals and plan/flow limits. */
@@ -36,11 +36,12 @@ export class CalendarConfig {
   @Min(1)
   ACTUALS_RECHECK_DAYS = 7;
 
-  /** samples read per signal for one period at most (until Task 5.13 removes the cap) */
+  /** signal samples read per keyset page when a period's actuals are computed (5.13a: no cap, every page is read) */
   @EnvInt()
   @IsInt()
-  @Min(1)
-  PERIOD_SAMPLE_CAP = 50_000;
+  @Min(1000)
+  @Max(100000)
+  PERIOD_SAMPLE_PAGE_SIZE = 10_000;
 
   /** upstream/downstream levels followed in the plant flow map (engine and recalculation) */
   @EnvInt()

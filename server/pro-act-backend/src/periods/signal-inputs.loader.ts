@@ -108,38 +108,62 @@ async function withSamples(
   return inputs;
 }
 
-/** The latest sample revisions of every version in `[start − maxGap, end + maxGap + lag]`, capped per period. */
+/** The latest sample revisions of every version in `[start − maxGap, end + maxGap + lag]`, all of them (5.13a, I08). */
 async function readSamples(
   manager: EntityManager,
   samples: SampleStore,
   of: { period: ProductionPeriod; group: Signal[]; lagSeconds: number },
-): Promise<{ samples: EngineSample[]; truncated: boolean }> {
+): Promise<{ samples: EngineSample[] }> {
   const { period, group } = of;
   const margin = group[group.length - 1].maxGapSeconds * 1000;
   const lag = of.lagSeconds * 1000;
   const all: EngineSample[] = [];
-  let truncated = false;
-  // samples read per signal for one period at most (more → `too_many_samples`, not quantified)
-  const cap = appConfig().PERIOD_SAMPLE_CAP;
   for (const version of group) {
-    const rows = await samples.latestSamples(manager, {
+    const read = await readAllSamples(manager, samples, {
       tenantId: period.tenantId,
       signalId: version.id,
       from: new Date(period.utcStart.getTime() - margin),
       to: new Date(period.utcEnd.getTime() + margin + lag),
-      limit: cap + 1,
+      pageSize: appConfig().PERIOD_SAMPLE_PAGE_SIZE,
     });
-    truncated ||= rows.length > cap;
-    all.push(
-      ...rows.map((row) => ({
-        at: row.observedAt,
-        value: row.value,
-        quality: row.quality,
-      })),
-    );
+    all.push(...read);
   }
   all.sort((a, b) => a.at.getTime() - b.at.getTime());
-  return { samples: all, truncated };
+  return { samples: all };
+}
+
+/**
+ * Every latest sample revision of one signal version in `[from, to]`, oldest first, read in keyset pages of
+ * `pageSize` (5.13a, I08: no sample cap; a page shorter than `pageSize` is the last).
+ */
+export async function readAllSamples(
+  manager: EntityManager,
+  samples: SampleStore,
+  query: {
+    tenantId: string;
+    signalId: string;
+    from: Date;
+    to: Date;
+    pageSize: number;
+  },
+): Promise<EngineSample[]> {
+  const out: EngineSample[] = [];
+  let after: Date | null = null;
+  for (;;) {
+    const page = await samples.samplesPage(manager, {
+      tenantId: query.tenantId,
+      signalId: query.signalId,
+      after,
+      from: query.from,
+      to: query.to,
+      limit: query.pageSize,
+    });
+    for (const row of page) {
+      out.push({ at: row.observedAt, value: row.value, quality: row.quality });
+    }
+    if (page.length < query.pageSize) return out;
+    after = page[page.length - 1].observedAt;
+  }
 }
 
 async function connectionTypes(

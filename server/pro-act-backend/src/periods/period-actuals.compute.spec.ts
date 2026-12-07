@@ -59,7 +59,6 @@ const input = (
   source,
   samples,
   versions: 1,
-  truncated: false,
 });
 
 const entry = (overrides: Partial<HierarchyEntry>): HierarchyEntry => ({

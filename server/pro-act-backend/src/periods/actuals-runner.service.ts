@@ -39,7 +39,8 @@ import {
 //        the read margin; a period past the horizon without summaries keeps its run
 // 2.4.7: P5 5.10 (I04) — output events grouped by origin (pi / mqtt / manual), each candidate reads its own only;
 //        MQTT output events are the mqtt candidate when the unit has no MQTT signal
-export const ACTUALS_ENGINE_VERSION = '2.4.7';
+// 2.4.8: P5 5.13a (I08) — no sample cap: every signal sample is read in keyset pages; `too_many_samples` is gone
+export const ACTUALS_ENGINE_VERSION = '2.4.8';
 
 /** Finding of a run that kept the current run: past the sample horizon, the unit's signals left no summary. */
 export const SIGNAL_SUMMARIES_MISSING = 'signal_summaries_missing';

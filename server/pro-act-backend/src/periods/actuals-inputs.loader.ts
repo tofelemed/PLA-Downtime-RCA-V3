@@ -59,7 +59,6 @@ export interface SignalInput {
   /** latest revision per timestamp, oldest first, boundary neighbours included */
   samples: EngineSample[];
   versions: number;
-  truncated: boolean;
   /** 3.8b: a period read past the sample horizon reads the candidates a run stored per slice (samples `[]`) */
   summary?: StoredSignalSummary;
 }
