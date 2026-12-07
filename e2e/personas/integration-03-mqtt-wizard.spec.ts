@@ -1,49 +1,28 @@
 import { test, expect, type Page } from '@playwright/test';
+import { createGatewayConnection, gatewayNamespace } from './support/gateway-world';
 import { CONSOLE_ADMIN, apiLogin, BROKER, caPem, findConnection, INT_USERS, newSuffix, openConsole, PREFIX, saveState, selectConnection, subscribeJob, uiLogin, type IntSession } from './support/integration-world';
 
 /**
- * INTEGRATION ADMIN persona — journey 3, the MQTT wizard as Omar against the Compose broker's password
- * listener (1885) and TLS listener (8885): a new connection `P-INT-mqtt-…` with the `proact-sim`
+ * INTEGRATION ADMIN persona — journey 3, the MQTT gateway wizard (P3 3.10: gateway → basics → connection) as Omar
+ * against the Compose broker's password listener (1885) and TLS listener (8885): a new gateway connection
+ * `P-INT-mqtt-…` on its own topic prefix `proact/p-int/main-<suffix>` (subscribed `<prefix>/#`) with the `proact-sim`
  * credentials typed in the wizard (write-only; `hasSecret`, never echoed), CONNACK test → success;
  * a connection with a wrong password → the test FAILS with the broker's refusal text and is then
  * corrected; a TLS connection without the CA → the TLS failure with the servername / CA hint, then the
  * CA PEM pasted → success. Every connection stays active; the first one is handed to the later specs.
  */
 const suffix = newSuffix();
-const namespace = `test/p-int-${suffix}`;
+const main = gatewayNamespace('main', suffix);
+const namespace = main.topicPrefix;
 const mainName = `${PREFIX}mqtt-${suffix}`;
 let omar: IntSession;
 
 test.describe.configure({ mode: 'serial', timeout: 240_000 });
 
-interface WizardInput {
-  name: string;
-  family: string;
-  brokerUrl: string;
-  password: string;
-}
-
-/** profile → basics → connection → advanced → save; returns once the detail of the new connection shows. */
-async function createMqtt(page: Page, input: WizardInput): Promise<void> {
-  await page.getByTestId('new-connection').click();
-  await page.getByTestId('source-type-mqtt').click();
-  await expect(page.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', 'profile');
-  await page.getByTestId('mqtt-kind').selectOption('interval_event_json');
-  await page.fill('#mqtt-template', `${input.family}/{site}/{area}/{line}/{unit}/events`);
-  await page.getByTestId('mqtt-next').click();
-  await expect(page.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', 'basics');
-  await page.fill('#mqtt-name', input.name);
-  await page.fill('#mqtt-broker', input.brokerUrl);
-  await page.fill('#mqtt-topics', `${input.family}/+/+/+/+/events`);
-  await page.getByTestId('mqtt-next').click();
-  await expect(page.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', 'connection');
-  await page.fill('#mqtt-user', BROKER.username);
-  await page.fill('#mqtt-secret', input.password);
-  await page.getByTestId('mqtt-next').click();
-  await expect(page.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', 'advanced');
-  await page.getByTestId('connection-save').click();
-  await expect(page.getByTestId('connection-detail')).toHaveAttribute('data-source-type', 'mqtt', { timeout: 20_000 });
-  await expect(page.getByTestId('connection-secret')).toHaveText('Credential stored (write-only)');
+/** gateway → basics → connection → save (P3 3.10 wizard); returns once the detail of the new connection shows. */
+async function createMqtt(page: Page, input: { name: string; label: string; brokerUrl: string; password: string }): Promise<void> {
+  const { topicPrefix, eventIdPrefix } = input.label === 'main' ? main : gatewayNamespace(input.label, suffix);
+  await createGatewayConnection(page, { name: input.name, topicPrefix, eventIdPrefix, brokerUrl: input.brokerUrl, username: BROKER.username, password: input.password });
 }
 
 const testStep = (page: Page, step: string) => page.locator(`[data-testid="diagnostic-step"][data-step="${step}"]`);
@@ -63,9 +42,16 @@ test.describe('Integration admin — MQTT wizard', () => {
     await uiLogin(page, CONSOLE_ADMIN);
     await openConsole(page);
 
-    // validation: a broker URL that is not mqtt(s)://host is refused inline before anything is sent
+    // validation: the gateway step refuses a topic prefix outside proact/<site>/<plant>; a broker URL that is not
+    // mqtt(s)://host is refused inline before anything is sent
     await page.getByTestId('new-connection').click();
     await page.getByTestId('source-type-mqtt').click();
+    await page.fill('#gateway-topic-prefix', 'Plant/HDPE');
+    await page.fill('#gateway-event-id-prefix', main.eventIdPrefix);
+    await page.getByTestId('mqtt-next').click();
+    await expect(page.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', 'gateway');
+    await expect(page.locator('#gateway-topic-prefix-error')).toBeVisible();
+    await page.fill('#gateway-topic-prefix', main.topicPrefix);
     await page.getByTestId('mqtt-next').click();
     await page.fill('#mqtt-name', mainName);
     await page.fill('#mqtt-broker', 'http://not-a-broker');
@@ -76,15 +62,16 @@ test.describe('Integration admin — MQTT wizard', () => {
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByTestId('connection-wizard')).toBeHidden();
 
-    await createMqtt(page, { name: mainName, family: namespace, brokerUrl: BROKER.plain, password: BROKER.password });
+    await createMqtt(page, { name: mainName, label: 'main', brokerUrl: BROKER.plain, password: BROKER.password });
     const connection = await findConnection(omar.token, mainName);
     expect(connection).not.toBeNull();
     expect(connection?.hasSecret).toBe(true);
     expect(connection?.isActive).toBe(true);
-    expect(connection?.endpointConfig.mqtt?.topics).toEqual([`${namespace}/+/+/+/+/events`]);
+    expect(connection?.endpointConfig.mqtt?.topics).toEqual([`${namespace}/#`]);
+    expect(connection?.endpointConfig.payloadProfile).toMatchObject({ kind: 'gateway', topicPrefix: namespace, eventIdPrefix: main.eventIdPrefix });
     const connectionId = connection?.id ?? '';
     await expect(page.getByTestId('connection-endpoint')).toContainText(`client id proact-${connectionId}`);
-    saveState({ suffix, namespace, connectionId, connectionName: mainName });
+    saveState({ suffix, namespace, eventIdPrefix: main.eventIdPrefix, connectionId, connectionName: mainName });
 
     await page.getByTestId('run-diagnostics').click();
     await expect(page.getByTestId('mqtt-test')).toHaveAttribute('data-health', 'connected', { timeout: 60_000 });
@@ -113,7 +100,7 @@ test.describe('Integration admin — MQTT wizard', () => {
     // owner 18 Oct 2026: Integration is SuperAdmin-only; the console UI runs as the SuperAdmin
     await uiLogin(page, CONSOLE_ADMIN);
     await openConsole(page);
-    await createMqtt(page, { name, family: `test/p-int-badpw-${suffix}`, brokerUrl: BROKER.plain, password: `wrong-${suffix}` });
+    await createMqtt(page, { name, label: 'badpw', brokerUrl: BROKER.plain, password: `wrong-${suffix}` });
     await page.getByTestId('run-diagnostics').click();
     await expect(page.getByTestId('mqtt-test')).toHaveAttribute('data-health', 'failed', { timeout: 60_000 });
     await expect(page.getByTestId('mqtt-test-message')).toContainText(/Broker refused connection: (BadUserNameOrPassword|NotAuthorized)/);
@@ -139,7 +126,7 @@ test.describe('Integration admin — MQTT wizard', () => {
     // owner 18 Oct 2026: Integration is SuperAdmin-only; the console UI runs as the SuperAdmin
     await uiLogin(page, CONSOLE_ADMIN);
     await openConsole(page);
-    await createMqtt(page, { name, family: `test/p-int-tls-${suffix}`, brokerUrl: BROKER.tls, password: BROKER.password });
+    await createMqtt(page, { name, label: 'tls', brokerUrl: BROKER.tls, password: BROKER.password });
     await page.getByTestId('run-diagnostics').click();
     await expect(page.getByTestId('mqtt-test')).toHaveAttribute('data-health', 'failed', { timeout: 60_000 });
     await expect(page.getByTestId('mqtt-test-message')).toContainText('TLS handshake failed');
