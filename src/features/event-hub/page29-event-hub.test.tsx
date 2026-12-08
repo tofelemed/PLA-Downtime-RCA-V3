@@ -113,6 +113,16 @@ describe('page 29: header and band', () => {
     expect(screen.queryByRole('button', { name: 'About Window' })).toBeNull();
   });
 
+  it('units: a unit ticked from "Show all units" and closed with Escape reaches the list request (P4 follow-up 1)', async () => {
+    openHub();
+    const units = await screen.findByTestId('filter-units');
+    fireEvent.click(within(units).getByRole('button', { name: 'Show all units' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'HDPE Extruder 1' }));
+    fireEvent.keyDown(within(units).getByRole('button', { name: 'Show all units' }), { key: 'Escape' });
+    const listed = (url: URL) => url.pathname.endsWith('/production-events') && url.searchParams.getAll('unitIds').join(',').split(',').includes('u1');
+    await waitFor(() => expect(calls.some(listed)).toBe(true));
+  });
+
   it('phone band: one summary button; To code adds its words', async () => {
     phone(true);
     openHub();
