@@ -31,10 +31,16 @@ describe('HeaderApprovals', () => {
     expect(screen.getByText('3')).toHaveClass('bg-status-warning-bg', 'text-status-warning-fg');
   });
 
-  it('shows the server’s exact count, formatted, beyond one inbox page (P7 perf A)', () => {
+  it('names the server’s exact count, formatted; the badge caps at 99+ (P7 perf A, P4 follow-up 6)', () => {
     state.count = 1234;
+    const { unmount } = renderButton();
+    const link = screen.getByRole('link', { name: 'Pending approvals, 1,234 pending' });
+    expect(link).toHaveTextContent('99+');
+    expect(link).not.toHaveTextContent('1,234');
+    unmount();
+    state.count = 99;
     renderButton();
-    expect(screen.getByRole('link', { name: 'Pending approvals, 1,234 pending' })).toHaveTextContent('1,234');
+    expect(screen.getByRole('link', { name: 'Pending approvals, 99 pending' })).toHaveTextContent('99');
   });
 
   it('hides the badge at 0 and while the count loads', () => {

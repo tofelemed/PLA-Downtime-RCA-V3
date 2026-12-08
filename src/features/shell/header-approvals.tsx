@@ -2,12 +2,13 @@ import { Link } from 'react-router-dom';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { EntityIcon } from '@/lib/icons';
-import { usePendingApprovalsCount } from './pending-approvals-badge';
+import { usePendingApprovalsBadge, usePendingApprovalsCount } from './pending-approvals-badge';
 
 const LABEL = 'Pending approvals';
 
 function ApprovalsButton() {
   const count = usePendingApprovalsCount();
+  const badge = usePendingApprovalsBadge();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -19,9 +20,9 @@ function ApprovalsButton() {
         >
           <EntityIcon.approvals className="h-5 w-5" aria-hidden />
           {/* the one place the count shows (owner rule: each fact once); pending = the warning tone (skill §4) */}
-          {count && (
+          {badge && (
             <span aria-hidden className="absolute right-0 top-0 rounded-full border border-status-warning-fg bg-status-warning-bg px-1.5 text-xs font-semibold text-status-warning-fg">
-              {count}
+              {badge}
             </span>
           )}
         </Link>
@@ -31,7 +32,7 @@ function ApprovalsButton() {
   );
 }
 
-/** The header's Pending approvals shortcut with the sidebar's "N" / "N+" count; only for users who can reach the approvals inbox. */
+/** The header's Pending approvals shortcut with its count ("99+" past 99); only for users who can reach the approvals inbox. */
 export function HeaderApprovals() {
   const { canReachApprovals } = useCapabilities();
   return canReachApprovals ? <ApprovalsButton /> : null;
