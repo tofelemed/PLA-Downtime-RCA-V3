@@ -28,6 +28,8 @@ const nameLink = (unit: MasterUnitView, options: UnitColumnOptions) => (
   </RecordLink>
 );
 const code = (unit: MasterUnitView) => <span className="font-mono">{unit.code}</span>;
+/** F01 (5.7b): whether plant totals add the unit's losses (absent from older servers = counted). */
+const plantTotalText = (unit: MasterUnitView) => (unit.countsInPlantTotal === false ? 'Not added' : 'Counted');
 
 /**
  * One line, cut with an ellipsis only when it overflows the column, the whole text on hover (design system §13 rule 15);
@@ -43,13 +45,14 @@ function descriptionCell(unit: MasterUnitView) {
   );
 }
 
-/** Wide: Code · Name · Description · Status (with all) · Site (several sites), ruling 6. */
+/** Wide: Code · Name · Description · Plant total · Status (with all) · Site (several sites), ruling 6. */
 function wideColumns(options: UnitColumnOptions): DataTableColumn<MasterUnitView>[] {
   const columns: DataTableColumn<MasterUnitView>[] = [
     { id: 'code', header: 'Code', cell: code, nowrap: true },
     // whole names: the description column takes the remaining width, so the other columns keep their text on one line
     { id: 'name', header: 'Name', cell: (unit) => nameLink(unit, options), nowrap: true },
     { id: 'description', header: 'Description', cell: descriptionCell, width: '100%' },
+    { id: 'plantTotal', header: 'Plant total', cell: plantTotalText, nowrap: true },
   ];
   if (options.showStatus) columns.push({ id: 'status', header: 'Status', nowrap: true, cell: (unit) => <RecordStatusBadge retired={unit.retiredAt !== null} /> });
   const sites = options.sites;
@@ -64,6 +67,7 @@ function stackedColumns(options: UnitColumnOptions): DataTableColumn<MasterUnitV
     { parts: [code(unit)], tone: 'muted' as const, keepWhole: true },
     { parts: unit.description ? [<span key="description" className="line-clamp-2" title={unit.description}>{unit.description}</span>] : [] },
     { parts: options.sites ? [`Site: ${siteTextOf(unit, options.sites)}`] : [], tone: 'muted' as const },
+    { parts: unit.countsInPlantTotal === false ? ['Not added to the plant total'] : [], tone: 'muted' as const },
   ];
   return [{ id: 'unit', header: 'Unit', cell: (unit) => <StackedCell lines={lines(unit)} /> }];
 }

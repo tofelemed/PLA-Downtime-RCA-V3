@@ -8,8 +8,10 @@ export interface SiteLossRow {
   uom: string | null;
   quantity: string;
   lines: number;
-  /** the unit fed another unit of the map then (its loss reaches the site only through that unit) */
+  /** the unit fed another unit through an approved feed route then (information) */
   upstream: boolean;
+  /** F02 (5.7b): the unit counts in the plant total (the 5.7a rule): its loss is the site's */
+  countsInPlantTotal: boolean;
 }
 
 export interface QuantityView {
@@ -19,9 +21,9 @@ export interface QuantityView {
 
 /** SME Q13 views: origin (cause), impact (each unit's own variance) and the consolidated consequence. */
 export interface SiteLossView {
-  /** units whose loss is the site's: they feed no other unit (the agreed site / product boundary) */
+  /** units whose loss is the site's: those that count in the plant total (F02, one rule with 5.7a) */
   boundaryUnitIds: string[];
-  /** units that feed another unit: their own loss is impact, not added again at the site */
+  /** units with an outgoing approved feed route (information; the flag decides what the site adds) */
   upstreamUnitIds: string[];
   /** the consolidated site loss per unit of measure (boundary units only, never double counted) */
   siteTotals: QuantityView[];
@@ -51,8 +53,9 @@ const byQuantity = (a: QuantityView, b: QuantityView) =>
 
 /**
  * SME E2 / Q13 consolidation at the site boundary: a unit's real loss is kept as its impact, but only the
- * units that feed no other unit add to the site loss, so an upstream stop counts once — where it reaches
- * the boundary (a stop the buffer absorbed costs the site nothing) — and is attributed to its origin.
+ * units that count in the plant total add to the site loss (F02, 5.7b: the flag, not the route topology, so an
+ * alternate route never drops a unit), so an upstream stop counts once — where it reaches a counted unit (a stop
+ * the buffer absorbed costs the site nothing) — and is attributed to its origin.
  */
 export function consolidateSiteLoss(
   rows: readonly SiteLossRow[],
@@ -63,14 +66,14 @@ export function consolidateSiteLoss(
   const upstream = new Set(rows.filter((r) => r.upstream).map((r) => r.unitId));
   for (const row of rows) {
     add(impact, keyOf(row.unitId, row.uom), row);
-    if (row.upstream) continue;
+    if (!row.countsInPlantTotal) continue;
     add(site, keyOf(row.uom), row);
     add(origin, keyOf(row.originUnitId, row.uom), row);
   }
   const split = (key: string) => key.split('\u0000').map((p) => p || null);
   return {
     boundaryUnitIds: [
-      ...new Set(rows.filter((r) => !r.upstream).map((r) => r.unitId)),
+      ...new Set(rows.filter((r) => r.countsInPlantTotal).map((r) => r.unitId)),
     ].sort(),
     upstreamUnitIds: [...upstream].sort(),
     siteTotals: [...site].map(([key, v]) => ({

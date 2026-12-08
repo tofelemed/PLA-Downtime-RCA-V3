@@ -21,6 +21,7 @@ import {
 } from './loss-value-v2.dto';
 import { params, periodStats, plantMonthSql, SHOWN } from './report-sql';
 import { ReportScope } from './report-scope';
+import { PlantTotalV2View, plantTotalOf, totalScopeOf } from './plant-total';
 
 export interface CurrencyValueView {
   currency: string;
@@ -54,11 +55,14 @@ export interface LossValueReportView {
   ledger: 'plan' | 'capacity';
   groupBy: LossValueGroup;
   basis: string;
+  /** F01 (5.7a/b): by unit every unit; by kind, day or month the units that count in the plant total */
   groups: LossValueGroupView[];
+  /** F01: over the units that count in the plant total (`plantTotal`) */
   total: LossValueGroupView;
   /** VA-04, `groupBy=component` only: the economic view by component (else null; `groups` is then empty) */
   components: ComponentGroupView[] | null;
   calculationRunIds: string[];
+  plantTotal: PlantTotalV2View;
 }
 
 interface CellRow {
@@ -230,16 +234,18 @@ export async function lossValueReport(
   }
   const lossKinds = groupBy === 'kind' ? null : [...LOSS_VALUE_KINDS];
   const spec = { view, ledger, kinds: lossKinds };
+  const counted = totalScopeOf(scope);
+  const groupScope = groupBy === 'unit' ? scope : counted;
   const rows = byComponent
     ? []
-    : await cells(manager, scope, { ...spec, groupSql: GROUPS[groupBy] });
-  const totalRows = await cells(manager, scope, {
+    : await cells(manager, groupScope, { ...spec, groupSql: GROUPS[groupBy] });
+  const totalRows = await cells(manager, counted, {
     ...spec,
     kinds: [...LOSS_VALUE_KINDS],
     groupSql: `'total'`,
   });
   const components = byComponent
-    ? await componentGroups(manager, scope, {
+    ? await componentGroups(manager, counted, {
         ledger,
         kinds: [...LOSS_VALUE_KINDS],
       })
@@ -257,6 +263,7 @@ export async function lossValueReport(
     total,
     components,
     calculationRunIds: stats.runIds,
+    plantTotal: plantTotalOf(scope),
   };
   return reportEnvelope(data, {
     scope,

@@ -121,4 +121,45 @@ describe('plant flow and buffers (SME E2)', () => {
     );
     expect(fromA2?.quantity).toBe('200');
   });
+
+  it('5.7b (F02): an alternate route out of A1 keeps it in the site total; flagged off, A1 is left out', async () => {
+    await approve(
+      await route(env.world.unitA1, env.world.unitA3, 'a1a3-alt', {
+        routeRole: 'alternate',
+        bufferName: null,
+        usableInventory: null,
+        inventoryUom: null,
+        drawRatePerHour: null,
+      }),
+      'a1a3-alt',
+    ).expect(200);
+    const site = async () =>
+      (
+        (
+          await env
+            .get(`reports/site-loss?from=${A}&to=${B}&ledger=capacity`)
+            .expect(200)
+        ).body as {
+          data: {
+            boundaryUnitIds: string[];
+            upstreamUnitIds: string[];
+            siteTotals: Array<{ quantity: string }>;
+          };
+        }
+      ).data;
+    const withAlternate = await site();
+    expect(withAlternate.boundaryUnitIds).toContain(env.world.unitA1);
+    expect(withAlternate.upstreamUnitIds).not.toContain(env.world.unitA1);
+    await env.rows(
+      `UPDATE "units" SET "counts_in_plant_total" = false WHERE "id" = $1`,
+      [env.world.unitA1],
+    );
+    await env.rows(
+      `UPDATE "units" SET "counts_in_plant_total" = true WHERE "id" = ANY($1::uuid[])`,
+      [[env.world.unitA2, env.world.unitA3]],
+    );
+    const flaggedOff = await site();
+    expect(flaggedOff.boundaryUnitIds).not.toContain(env.world.unitA1);
+    expect(flaggedOff.siteTotals).toEqual([]);
+  });
 });

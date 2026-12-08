@@ -120,7 +120,7 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   // 6.5 (decision 23): a cost code carries no cost per hour; the reason code its defaults
   { name: 'cost code change', route: '/api/v2/impact-codes/{id}', method: 'put', body: () => changeBodyOf(LIBRARIES['impact-codes'], codeForm) },
   { name: 'reason code change', route: '/api/v2/reason-codes/{id}', method: 'put', body: () => changeBodyOf(LIBRARIES['reason-codes'], codeForm) },
-  { name: 'unit create', route: '/api/v2/units', method: 'post', body: () => unitBodyOf({ code: 'EXT1', name: 'Extruder 1', siteId: ID(6), description: 'd' }) },
+  { name: 'unit create', route: '/api/v2/units', method: 'post', body: () => unitBodyOf({ code: 'EXT1', name: 'Extruder 1', siteId: ID(6), description: 'd', countsInPlantTotal: false }) },
   // page 49: the availability is chosen on Create (Ask 49.2); 6.4c: no unit of measure or cost (profiles and valuation rates own them); 5.3a: family and spec
   { name: 'product create', route: '/api/v2/products', method: 'post', body: () => productCreateOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', description: 'd', family: 'HDPE film', spec: 'MFI 0.3', availability: 'plant' }) },
   { name: 'product change', route: '/api/v2/products/{id}', method: 'patch', body: () => productChangeOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', family: 'HDPE film', spec: 'MFI 0.3' }) },

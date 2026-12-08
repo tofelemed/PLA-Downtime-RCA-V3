@@ -7,6 +7,7 @@ import { AnalyticsResponse } from '../common/response';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import { SiteLossQueryDto } from './plant-flow-v2.dto';
 import { SiteLossV2Service } from './site-loss-v2.service';
+import { PlantTotalV2View } from '../reports/plant-total';
 import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
 /** SME E2 / Q13: loss consolidated at the site boundary of the material-flow map. */
@@ -30,7 +31,11 @@ export class SiteLossV2Controller {
   siteLoss(
     @Ctx() ctx: RequestContext,
     @Query() query: SiteLossQueryDto,
-  ): Promise<AnalyticsResponse<SiteLossView & { ledger: string }>> {
+  ): Promise<
+    AnalyticsResponse<
+      SiteLossView & { ledger: string; plantTotal: PlantTotalV2View }
+    >
+  > {
     return this.reports.siteLoss(ctx, query);
   }
 }

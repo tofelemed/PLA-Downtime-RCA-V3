@@ -1,4 +1,6 @@
 import type { FormEvent } from 'react';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { ActingPlantField } from '../components/acting-plant-field';
 import { FormActions } from '../components/form-actions';
@@ -26,6 +28,7 @@ const PLANT_HINT = 'The unit is created in this plant, the one selected in the h
 const CODE_HINT = 'Unique in this plant, e.g. EXT-LINE-3.';
 /** Ask 46.1 (a): the code stays editable; the edit form says what a change breaks */
 const CODE_EDIT_HINT = `${CODE_HINT} Rate import files name the unit by this code.`;
+const PLANT_TOTAL_HINT = 'Turn off for units whose output another unit measures again, such as a reactor feeding an extruder.';
 
 type FieldsProps = Pick<UnitFormProps, 'draft' | 'errors' | 'onChange' | 'readOnly' | 'isNew'>;
 
@@ -42,7 +45,23 @@ function UnitPart({ draft, errors, onChange, readOnly, isNew }: FieldsProps) {
       <div className="sm:col-span-2">
         <TextField id="description" label="Description" value={draft.description} onChange={(description) => onChange({ description })} multiline asText={readOnly} />
       </div>
+      <PlantTotalSwitch checked={draft.countsInPlantTotal} onChange={(countsInPlantTotal) => onChange({ countsInPlantTotal })} readOnly={readOnly} />
     </FormPart>
+  );
+}
+
+/** F01 (5.7b): "Counts in plant total" — off for a unit whose losses a downstream unit already shows. */
+function PlantTotalSwitch({ checked, onChange, readOnly }: { checked: boolean; onChange: (next: boolean) => void; readOnly: boolean }) {
+  return (
+    <div className="space-y-1 sm:col-span-2">
+      <div className="flex min-h-10 items-center gap-2">
+        <Switch id="countsInPlantTotal" checked={checked} onCheckedChange={onChange} disabled={readOnly} aria-describedby="countsInPlantTotal-hint" />
+        <Label htmlFor="countsInPlantTotal">Counts in plant total</Label>
+      </div>
+      <p id="countsInPlantTotal-hint" className="text-xs text-muted-foreground">
+        {PLANT_TOTAL_HINT}
+      </p>
+    </div>
   );
 }
 

@@ -23,6 +23,11 @@ import {
   TIME_GROUPS,
 } from '../reports/report-sql';
 import { ReportScope } from '../reports/report-scope';
+import {
+  PlantTotalV2View,
+  plantTotalOf,
+  totalScopeOf,
+} from '../reports/plant-total';
 import { ratio } from './production-by-product';
 
 const OEE: readonly KpiMetric[] = [
@@ -66,6 +71,8 @@ export interface MonthlyScorecardView {
   /** the valuation view of `lossValue` (the approved policy's default management view) */
   valueMetric: string;
   calculationRunIds: string[];
+  /** F01 (5.7b): the months sum the units that count in the plant total */
+  plantTotal: PlantTotalV2View;
 }
 
 export interface OutputRow {
@@ -165,20 +172,22 @@ export async function monthlyScorecard(
   scope: ReportScope,
 ): Promise<AnalyticsResponse<MonthlyScorecardView>> {
   const metric = await defaultLossValueMetric(manager, scope.tenantId);
+  const counted = totalScopeOf(scope);
   const [oee, output, values, stats] = await Promise.all([
-    kpiGroups(manager, scope, {
+    kpiGroups(manager, counted, {
       groupSql: TIME_GROUPS.month,
       metrics: OEE,
       level: 'period',
     }),
-    manager.query<OutputRow[]>(OUTPUT_SQL, params(scope)),
-    valuesByMonth(manager, scope, metric),
+    manager.query<OutputRow[]>(OUTPUT_SQL, params(counted)),
+    valuesByMonth(manager, counted, metric),
     periodStats(manager, scope),
   ]);
   const data: MonthlyScorecardView = {
     months: monthsOf(oee, output, values),
     valueMetric: metric,
     calculationRunIds: stats.runIds,
+    plantTotal: plantTotalOf(scope),
   };
   const unvalued = data.months.some((m) =>
     m.lossValue.some((v) => v.amount === null),

@@ -12,6 +12,7 @@ import { AnalyticsResponse } from '../common/response';
 import { LOSS_TREE_KINDS } from '../pla-reports/pla-reports.dto';
 import { reportEnvelope } from '../reports/kpi-reports-v2.view';
 import { resolveReportScope } from '../reports/report-scope';
+import { PlantTotalV2View, plantTotalOf } from '../reports/plant-total';
 import {
   params,
   periodStats,
@@ -30,6 +31,7 @@ SELECT s."unit_id"::text AS "unit_id",
        l."uom", sum(l."quantity")::text AS "quantity", count(*)::int AS "lines",
        EXISTS (SELECT 1 FROM "plant_flow_routes" fr
                 WHERE fr."tenant_id" = $1 AND fr."from_unit_id" = s."unit_id" AND fr."state" = 'approved'
+                  AND fr."route_role" = 'feed'
                   AND fr."effective_from" <= p."utc_start" AND (fr."effective_to" IS NULL OR fr."effective_to" > p."utc_start"))
          AS "upstream"
   FROM shown s
@@ -59,8 +61,9 @@ interface Row {
 }
 
 /**
- * SME E2 / Q13 site loss: the loss of the shown periods consolidated at the site boundary (units that feed
- * no other unit in the approved flow map), by origin, next to every unit's own impact. Read-only.
+ * SME E2 / Q13 site loss: the loss of the shown periods consolidated at the site boundary (F02, 5.7b: the units
+ * that count in the plant total, the report scope's `totalUnitIds`), by origin, next to every unit's own impact.
+ * Read-only.
  */
 @Injectable()
 export class SiteLossV2Service {
@@ -72,7 +75,11 @@ export class SiteLossV2Service {
   async siteLoss(
     context: RequestContext,
     query: SiteLossQueryDto,
-  ): Promise<AnalyticsResponse<SiteLossView & { ledger: string }>> {
+  ): Promise<
+    AnalyticsResponse<
+      SiteLossView & { ledger: string; plantTotal: PlantTotalV2View }
+    >
+  > {
     const manager = this.periods.manager;
     const scope = await resolveReportScope(manager, context, query);
     const ledger = query.ledger ?? 'plan';
@@ -81,6 +88,7 @@ export class SiteLossV2Service {
       ledger,
       [...LOSS_TREE_KINDS],
     ]);
+    const counted = new Set(scope.totalUnitIds);
     const data = consolidateSiteLoss(
       rows.map(
         (r): SiteLossRow => ({
@@ -90,12 +98,13 @@ export class SiteLossV2Service {
           quantity: r.quantity,
           lines: r.lines,
           upstream: r.upstream,
+          countsInPlantTotal: counted.has(r.unit_id),
         }),
       ),
     );
     const stats = await periodStats(manager, scope);
     return reportEnvelope(
-      { ...data, ledger },
+      { ...data, ledger, plantTotal: plantTotalOf(scope) },
       {
         scope,
         stats,

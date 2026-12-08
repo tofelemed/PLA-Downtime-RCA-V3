@@ -39,6 +39,7 @@ import { reportEnvelope } from './kpi-reports-v2.view';
 import { valuationStatusOf } from './loss-value-default';
 import { periodStats } from './report-sql';
 import { ReportScope, resolveReportScope } from './report-scope';
+import { PlantTotalV2View, plantTotalOf } from './plant-total';
 
 const DEFAULT_WINDOW_DAYS = 90;
 
@@ -85,6 +86,8 @@ export interface BadActorReportView {
   uncoveredPeriods: number;
   basis: string;
   items: BadActorItemView[];
+  /** F01 (5.7b): lost quantity and value read the lines of these units' periods; stops read every unit */
+  plantTotal: PlantTotalV2View;
 }
 
 /** How the review is built, in words shown under the table (QA re-test: sentence case, no rule codes). */
@@ -165,6 +168,7 @@ export class BadActorReportV2Service {
       uncoveredPeriods,
       basis: BASIS,
       items,
+      plantTotal: plantTotalOf(scope),
     };
     return reportEnvelope(data, {
       scope,

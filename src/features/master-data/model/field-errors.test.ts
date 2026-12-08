@@ -40,8 +40,16 @@ describe('master-data form model', () => {
   });
 
   it('sends only the changed fields of a unit, blanks as null', () => {
-    const stored = { code: 'L1', name: 'Line 1', description: 'old' };
+    const stored = { code: 'L1', name: 'Line 1', description: 'old', countsInPlantTotal: true };
     const draft = { ...unitDraftOf(null), code: 'L1', name: 'Line 1', description: '' };
     expect(changedFields(unitBodyOf(draft), stored)).toEqual({ description: null });
+  });
+
+  it('5.7b (F01): a new unit counts in the plant total; a unit flagged off keeps it off; a switch is a changed field', () => {
+    expect(unitBodyOf(unitDraftOf(null)).countsInPlantTotal).toBe(true);
+    const stored = { id: 'u1', code: 'POLY1', name: 'Reactor', siteId: null, description: null, retiredAt: null, rowVersion: 1, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z', countsInPlantTotal: false };
+    const draft = unitDraftOf(stored);
+    expect(draft.countsInPlantTotal).toBe(false);
+    expect(changedFields(unitBodyOf({ ...draft, countsInPlantTotal: true }), stored)).toEqual({ countsInPlantTotal: true });
   });
 });

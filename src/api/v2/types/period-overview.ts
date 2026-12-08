@@ -184,6 +184,8 @@ export interface LossValueReportView {
   /** VA-04, `groupBy=component` only: the economic view by component (else null; `groups` is then empty) */
   components?: EconomicComponentGroupView[] | null;
   calculationRunIds: string[];
+  /** F01 (5.7b): the units `total` sums (absent from older servers) */
+  plantTotal?: PlantTotalV2View;
 }
 
 /** One economic component in one reporting currency (server `loss-value-components.ts`). */

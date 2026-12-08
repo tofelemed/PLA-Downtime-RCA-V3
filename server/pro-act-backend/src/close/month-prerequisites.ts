@@ -246,7 +246,8 @@ export async function monthPrerequisites(
 
 /**
  * Σ |quantity| per unit of measure of the adjustment lines (bridge, classified Unaccounted, tolerance
- * adjustment) in the published approved revision of each period of the month (SME R1 materiality).
+ * adjustment) in the published approved revision of each period of the month (SME R1 materiality). F01 (5.7b):
+ * periods of units that count in the plant total only — every unit when the plant flags none (the 5.7a rule).
  */
 export async function adjustmentTotals(
   manager: EntityManager,
@@ -260,7 +261,10 @@ export async function adjustmentTotals(
                         WHERE ar."period_id" = p."id" AND ar."lifecycle" = 'approved'
                         ORDER BY ar."revision" DESC LIMIT 1) pub ON true
          JOIN "approved_loss_lines" l ON l."tenant_id" = $1 AND l."revision_id" = pub."id"
+         JOIN "units" u ON u."id" = p."unit_id" AND u."tenant_id" = $1
         WHERE p."tenant_id" = $1 AND p."local_date" >= $2 AND p."local_date" < $3
+          AND (u."counts_in_plant_total" OR NOT EXISTS (
+                SELECT 1 FROM "units" c WHERE c."tenant_id" = $1 AND c."counts_in_plant_total"))
           AND l."kind"::text = ANY($4::text[])
         GROUP BY l."uom" ORDER BY l."uom"`,
       [...paramsOf(month), [...MATERIAL_KINDS]],

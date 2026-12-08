@@ -20,7 +20,7 @@ const { UnitDetailPage } = await import('./unit-detail-page');
 const DESCRIPTION = 'Extruder production function; owns the production account (pellet output at the extruder outlet)';
 const UNIT = {
   id: 'u1', code: 'Extruder1', name: 'HDPE Extruder 1', siteId: null, siteName: 'HDPE plant', description: DESCRIPTION,
-  retiredAt: null as string | null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
+  retiredAt: null as string | null, countsInPlantTotal: true, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
 };
 const OTHER = { ...UNIT, id: 'u2', code: 'EXT-Line2', name: 'EXT-Line2', description: 'test' };
 const ASSETS = [
@@ -58,6 +58,8 @@ const ready = () => screen.findByRole('textbox', { name: /^Name/ });
 const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
 
 beforeEach(() => {
+  // the Radix switch "Counts in plant total" (5.7b) measures its hidden input
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   actAs('SuperAdmin');
   writer.value = true;
   Object.assign(world, { extras: false, mappingsOnly: false, retired: false });

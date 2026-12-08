@@ -26,7 +26,9 @@ const KINDS = [...LOSS_VALUE_KINDS];
 /**
  * Approved plan lines of the approved periods in scope with their cause event's group key ($1–$5 the
  * report scope with approvedOnly, $6 loss kinds): the stored approved lines, or the approved run's lines
- * for revisions approved before they were stored (VA-01b), like the loss tree.
+ * for revisions approved before they were stored (VA-01b), like the loss tree. F01 (5.7b): periods of the units
+ * that count in the plant total only (`base`); the cause stop may be on any unit, so an upstream asset still ranks
+ * through the downstream line charged to its stop.
  */
 const APPROVED = (key: string) => `${SHOWN}, al AS (
   SELECT x."line_id", x."origin", x."uom", x."quantity", ${key} AS "group_key"
@@ -64,7 +66,7 @@ export interface Selection {
 }
 
 const base = (scope: ReportScope, selection: Selection) => [
-  ...params({ ...scope, approvedOnly: true }),
+  ...params({ ...scope, unitIds: scope.totalUnitIds, approvedOnly: true }),
   KINDS,
   selection.keys,
   selection.limit,

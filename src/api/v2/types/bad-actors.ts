@@ -1,3 +1,5 @@
+import type { PlantTotalV2View } from './loss-statement';
+
 /**
  * CA8 bad-actor review (backend `src/v2/reports/bad-actor-v2.service.ts`, SME 14 Oct 2026). Hand-written:
  * the OpenAPI snapshot describes the query, not the body. Numbers are decimal strings or server counts.
@@ -68,4 +70,6 @@ export interface BadActorReportView {
   uncoveredPeriods: number;
   basis: string;
   items: BadActorItemView[];
+  /** F01 (5.7b): lost quantity and value read these units' lines (absent from older servers) */
+  plantTotal?: PlantTotalV2View;
 }

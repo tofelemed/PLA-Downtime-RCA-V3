@@ -7,6 +7,8 @@ export interface UnitDraft {
   /** '' = the plant's default site */
   siteId: string;
   description: string;
+  /** F01 (5.7a/b): the unit's losses count in plant totals */
+  countsInPlantTotal: boolean;
 }
 
 export interface UnitBody {
@@ -15,9 +17,10 @@ export interface UnitBody {
   /** null = the plant's default site */
   siteId: string | null;
   description: string | null;
+  countsInPlantTotal: boolean;
 }
 
-const EMPTY_UNIT: UnitDraft = { code: '', name: '', siteId: '', description: '' };
+const EMPTY_UNIT: UnitDraft = { code: '', name: '', siteId: '', description: '', countsInPlantTotal: true };
 
 export function unitDraftOf(unit: MasterUnitView | null): UnitDraft {
   if (!unit) return { ...EMPTY_UNIT };
@@ -26,6 +29,7 @@ export function unitDraftOf(unit: MasterUnitView | null): UnitDraft {
     name: unit.name,
     siteId: unit.siteId ?? '',
     description: unit.description ?? '',
+    countsInPlantTotal: unit.countsInPlantTotal ?? true,
   };
 }
 
@@ -43,6 +47,7 @@ export function unitBodyOf(draft: UnitDraft): UnitBody {
     name: draft.name.trim(),
     siteId: draft.siteId || null,
     description: textOrNull(draft.description),
+    countsInPlantTotal: draft.countsInPlantTotal,
   };
 }
 
