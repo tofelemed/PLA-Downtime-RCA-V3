@@ -1,4 +1,4 @@
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -38,7 +38,7 @@ function TabBody({ tab }: { tab: RcaListTab }) {
 }
 
 function ListScreen() {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const legacy = legacyRedirect(params);
   if (legacy) return <Navigate to={legacy} replace />;
   const tab = tabOf(params.get('tab'));

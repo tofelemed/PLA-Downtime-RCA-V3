@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { ViewRow } from '@/features/pla-analytics/components/view-row';
@@ -19,6 +19,7 @@ import { RcaPolicyForm, type PolicyScope } from './rca-policy-form';
 import { HistoryView } from './rca-policy-history';
 import { InForceView } from './rca-policy-in-force';
 import { nextOf, VERSION_PARAM, VIEW_PARAM, viewChoice, viewOf } from './rca-policy-views';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** The main exit, outlined with ↗ (owner band pattern, as the plan and knowledge bands). */
 const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
@@ -56,7 +57,7 @@ function ScopeBand({ scope, onChange }: ScopeBandProps) {
 function usePolicyScreen() {
   const env = useEventHubEnv();
   const { canManageRcaPolicies } = useCapabilities();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const unitId = params.get('unit');
   const scope: PolicyScope = { unitId, name: scopeName(unitId, env) };
   const guard = useRef<(() => Promise<boolean>) | null>(null);

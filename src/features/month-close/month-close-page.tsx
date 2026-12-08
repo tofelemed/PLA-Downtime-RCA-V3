@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { useMonthClose } from '@/api/v2/queries/month-close';
 import type { MonthCloseView } from '@/api/v2/types/month-close';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
@@ -16,6 +15,7 @@ import { MonthCloseBand } from './components/month-close-band';
 import { CloseExceptions } from './exceptions/close-exceptions';
 import { CLOSE_LOOK } from './model/close-look';
 import { closeSearch, closeSection, nextSectionOf, type CloseSection } from './model/close-section';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** The section's content, by `?section=` (an unknown value reads Overview without rewriting the address). */
 function SectionContent({ view, section, params }: { view: MonthCloseView; section: CloseSection; params: URLSearchParams }) {
@@ -26,7 +26,7 @@ function SectionContent({ view, section, params }: { view: MonthCloseView; secti
 }
 
 function MonthCloseScreen() {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const pref = useCalendarPreference();
   const section = closeSection(params.get('section'));
   const query = useMonthClose(params.get('month') ?? 'current');

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuditPage, useAuditSummary } from '@/api/v2/queries/administration-audit';
 import { DAY_MS, rollingWindow } from '@/api/v2/queries/time-window';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,6 +22,7 @@ import { ExportAuditButton } from './components/export-audit-button';
 import { toAuditFilters, type AuditUrlFilters } from './model/audit-filters';
 import { entriesHelp } from './model/audit-help';
 import { auditRecordLink } from './model/audit-record-links';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** Work summary loads only when its view is opened. */
 const WorkSummary = lazy(() => import('./work-summary').then((module) => ({ default: module.WorkSummary })));
@@ -50,7 +51,7 @@ function AuditScreen() {
   const dates = usePlantDates();
   const [defaults] = useState<AuditUrlFilters>(() => ({ ...rollingWindow(30 * DAY_MS), q: '', action: ALL, entity: ALL, signins: '' }));
   const [values, setValues] = useUrlFilters(defaults);
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const view = params.get('view') === 'work-summary' ? 'work-summary' : 'entries';
   return (
     <Page width="wide">

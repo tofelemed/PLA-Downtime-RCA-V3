@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { PageBand } from '@/features/ux-kit/band';
 import { Section } from '@/features/ux-kit/page-layout';
@@ -8,6 +7,7 @@ import { recommendedHelp } from '../model/list-help';
 import { ListBandEnd } from '../pages/list-band-end';
 import { useUnitNames } from '../use-unit-names';
 import { RecommendationQueue } from './recommendation-queue';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const TAB = 'recommended';
 
@@ -17,7 +17,7 @@ const TAB = 'recommended';
  */
 export function RecommendedTab() {
   const { units, unitName } = useUnitNames();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const unitId = params.get('unitId') || ANY;
   const setUnit = (next: string) => setParams(next === ANY ? { tab: TAB } : { tab: TAB, unitId: next }, { replace: true });
   return (

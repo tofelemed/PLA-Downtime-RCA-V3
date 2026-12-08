@@ -1,5 +1,4 @@
 import { useMemo, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useAllCodes } from '@/api/v2/queries/reference-data';
 import { useUnits } from '@/api/v2/queries/units';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
@@ -9,6 +8,7 @@ import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { useUrlPlantDays } from '@/features/ux-kit/use-url-plant-days';
 import { codeNameResolver } from './model/code-names';
 import { EventHubEnvContext, type EventHubEnv } from './use-event-hub-env';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const nameOf = <T extends { id: string }>(rows: readonly T[], label: (row: T) => string) => {
   const byId = new Map(rows.map((row) => [row.id, label(row)]));
@@ -28,7 +28,7 @@ const distinctCodeOf = (rows: readonly UnitView[]) => {
  */
 export function EventHubEnvProvider({ tenantId, children }: { tenantId: string; children: ReactNode }) {
   const zone = usePlantTimezone();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const urlDays = useUrlPlantDays(params);
   const units = useUnits();
   const reasons = useAllCodes('reason-codes', { includeRetired: true });

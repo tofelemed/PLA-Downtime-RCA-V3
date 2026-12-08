@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { PageFootStrip } from '@/features/ux-kit/band';
@@ -9,11 +8,12 @@ import { MyRcaActionsTab } from './my-rca-actions-tab';
 import { MyTasksTab } from './my-tasks-tab';
 import { MyWorkTabRow } from './my-work-tab-row';
 import { defaultTabFor, myWorkHref, myWorkTabOf, myWorkTabsFor, nextTabOf } from './my-work-tabs';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** The reader's tabs in their first tab's order (Ask 1, 36.3), first tab, current tab (`?tab=` wins) and the tab after it. */
 function useMyWorkTabs() {
   const capabilities = useCapabilities();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const reader = { canViewAnalysis: capabilities.canViewAnalysis, hasPeriodRole: capabilities.canWritePeriods || capabilities.canApproveRevisions };
   const tabs = myWorkTabsFor(reader);
   const first = defaultTabFor(reader);

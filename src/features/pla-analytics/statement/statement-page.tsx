@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { useLossStatement } from '@/api/v2/queries/loss-statement';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -9,6 +8,7 @@ import { basisSection } from '../model/statement-page-help';
 import { statementQuery } from '../model/statement-page';
 import { StatementRowsCard } from './statement-rows-card';
 import { StatementTotalCard } from './statement-total-card';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * PLA "Accounting statement" (Task 13 addendum, owner 27 Oct 2026; redesign D8, D10, D11): the Total of the
@@ -19,7 +19,7 @@ import { StatementTotalCard } from './statement-total-card';
 export function StatementPage({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const report = useLossStatement(statementQuery(scope), env.timezone);
   const pages = report.data?.pages ?? [];
   const first = pages[0];

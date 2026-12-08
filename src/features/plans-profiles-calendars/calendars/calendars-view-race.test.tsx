@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, useLocation, useSearchParams } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 vi.mock('./calendar-versions-view', () => ({ CalendarVersionsView: () => <p>Calendar versions</p> }));
 vi.mock('./crews-view', () => ({ CrewsView: () => <p>Crews</p> }));
@@ -9,7 +10,7 @@ const { CalendarsView } = await import('./calendars-view');
 
 /** A band control of the page: writes the unit to the address (react-router shows it in a transition). */
 function UnitWriter() {
-  const [, setParams] = useSearchParams();
+  const [, setParams] = useLatestSearchParams();
   const location = useLocation();
   return (
     <>

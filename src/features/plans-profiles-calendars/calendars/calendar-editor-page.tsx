@@ -1,4 +1,4 @@
-import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import type { CalendarPublishView, CalendarVersionView } from '@/api/v2/types/calendars';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -18,6 +18,7 @@ import { plantToday } from '@/lib/dates/zoned-time';
 import { calendarPublishedResult } from './calendar-published-result';
 import { CalendarVersionBand } from './calendar-version-band';
 import { EditWorkspace, ViewWorkspace } from './calendar-workspaces';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const EYEBROW = 'Configuration';
 
@@ -109,7 +110,7 @@ export function CalendarVersionPage() {
  * site, with the plant clock's day start.
  */
 function useNewVersionStart(refs: PlanningRefs) {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const fromId = params.get('from');
   const from = useCalendarVersion(fromId);
   const unitId = from.data?.unitId ?? params.get('unitId') ?? '';

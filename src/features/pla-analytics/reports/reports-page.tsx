@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { usePlantClock, usePlantDayRange } from '@/api/v2/queries/plant-clock';
 import { isPlantNotConfigured } from '@/features/ux-kit/plant-clock-refusal';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
@@ -37,7 +37,7 @@ const NO_DAY_START = 'The plant has no production day start yet: publish a site 
  */
 export function ReportsV2Page() {
   const tenantId = useV2TenantId();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   if (params.get('view') === 'activity') {
     const search = new URLSearchParams({ view: 'work-summary' });
     for (const key of ['from', 'to']) {

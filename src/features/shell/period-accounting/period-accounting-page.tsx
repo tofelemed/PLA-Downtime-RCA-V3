@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { usePlans } from '@/api/v2/queries/plans';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import { PlanChooserFrame } from '@/features/plan-dashboard/plan-chooser-frame';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { PLAN_LIST_PATH, periodAccountingTarget, singleUnitOf, type PeriodAccountingTarget } from './period-accounting-target';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * `/period-accounting` (UX audit B-5): resolves the plan only when the menu entry is opened (the sidebar itself fetches
@@ -14,7 +15,7 @@ import { PLAN_LIST_PATH, periodAccountingTarget, singleUnitOf, type PeriodAccoun
  * Period accounting). The resolution rule is unchanged. Same header as the period grid (page 9 ruling 23).
  */
 export function PeriodAccountingPage() {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const unitId = singleUnitOf(params);
   const plans = usePlans(unitId ?? undefined);
   const { data, hasNextPage } = plans;

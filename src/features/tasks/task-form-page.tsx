@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useCreateTask, useTask, useUpdateTask } from '@/api/v2/queries/administration-tasks';
 import type { TaskView } from '@/api/v2/types/administration';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,6 +17,7 @@ import { TaskForm } from './components/task-form';
 import { formOfTask, newTaskForm, toCreateTask, toUpdateTask, type TaskFormValues } from './model/task-form';
 import { useTaskDates } from './model/task-dates';
 import { useTaskReturn } from './model/task-return';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const EYEBROW = 'Asset reliability';
 
@@ -55,7 +56,7 @@ function NewTask() {
 /** Creates the task, then opens its own page (replace) keeping the way back (ruling 12); a refusal stays inline. */
 function NewTaskForm() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const { session } = useAuth();
   const dates = usePlantDates();
   const create = useCreateTask();

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -9,6 +9,7 @@ import { useUnitParam } from './hooks/use-unit-param';
 import { profilesTabPath, type ProfilesAreaTab } from './model/profiles-area';
 import { PageFootStrip } from '@/features/ux-kit/band';
 import { pageNameOf } from '@/features/auth/navigation-items';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const PlansTab = lazy(() => import('./plans/plans-tab').then((m) => ({ default: m.PlansTab })));
 const ProfilesTab = lazy(() => import('./profiles/profiles-tab').then((m) => ({ default: m.ProfilesTab })));
@@ -72,7 +73,7 @@ function ViewHeader({ view, title }: { view: PlanningView; title: string }) {
  */
 export function PlanningPage({ view = 'plans' }: { view?: PlanningView }) {
   const tenantId = useV2TenantId();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const [unitId] = useUnitParam();
   const page = VIEWS[view];
   const tabs = TABS.filter((t) => (page.tabs as readonly string[]).includes(t.value));

@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useValuationPolicies, useValuationPolicy } from '@/api/v2/queries/valuation';
 import type { ValuationPolicyView } from '@/api/v2/types/valuation';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -13,6 +13,7 @@ import { PolicyStatusBadge } from '../components/policy-status-badge';
 import { POLICIES_PATH, policyVersionResult } from '../model/finance-save-results';
 import { inForceBasis } from '../model/policy-form';
 import { PolicyForm } from './policy-form';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** With `?from=`: the version the form copies, stated once in a read-only band with its status (page 55 ruling 12). */
 function FromVersionBand({ source }: { source: ValuationPolicyView }) {
@@ -34,7 +35,7 @@ export function PolicyNewPage() {
   const navigate = useNavigate();
   const capabilities = useCapabilities();
   const result = useSaveResult();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const fromId = params.get('from');
   const source = useValuationPolicy(fromId);
   const policies = useValuationPolicies();

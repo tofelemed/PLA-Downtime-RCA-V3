@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useConnection } from '@/api/v2/queries/integration-connections';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -8,6 +8,7 @@ import { useDocumentTitle } from '@/features/ux-kit/page-layout/use-document-tit
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { ConnectionBand } from '../connections/connection-band';
 import { ConnectionDetail } from '../connections/connection-detail';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * `/connectivity/connections/:connectionId` (page 56 rulings 1, 5): the eyebrow and "Connection", the object band (also
@@ -15,7 +16,7 @@ import { ConnectionDetail } from '../connections/connection-detail';
  */
 export function ConnectionPage() {
   const { connectionId = '' } = useParams();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const tenantId = useV2TenantId();
   const { timezone } = usePlantTimezone();
   const query = useConnection(tenantId ? connectionId : null);

@@ -1,5 +1,4 @@
 import { useEffect, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useProductionEventHistory } from '@/api/v2/queries/production-events';
 import type { ProductionEventHistoryView, ProductionEventView } from '@/api/v2/types/events';
 import { RepairEvidencePanel } from '@/features/master-data/reliability/work-orders/repair-evidence-panel';
@@ -15,6 +14,7 @@ import { EvidencePanel } from './evidence-panel';
 import { ReviewItemsList } from './review-items-list';
 import { RevisionTimeline } from './revision-timeline';
 import { SourceEffectiveTable } from './source-effective-table';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** Old `?tab=periods` links: the Periods card is the page's `#periods` (page 30 Ask 2). */
 function useScrollToPeriods(asked: string | null) {
@@ -49,7 +49,7 @@ function ViewBody({ event, view }: { event: ProductionEventView; view: EventView
  * and the current view in one framed, titleless card with its help. The open conflict count is in the state strip.
  */
 export function EventDetailViews({ event }: { event: ProductionEventView }) {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const isStop = event.classification.physicalType === 'downtime';
   const asked = params.get('tab');
   const view = viewOf(asked, isStop);

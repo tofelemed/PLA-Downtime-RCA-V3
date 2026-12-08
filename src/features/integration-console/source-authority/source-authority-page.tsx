@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useSourceAuthorityInForce, useSourceAuthorityVersions } from '@/api/v2/queries/source-authority';
 import { useUnits } from '@/api/v2/queries/units';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
@@ -25,6 +25,7 @@ import { DeclaredUnitNote } from './declared-unit-note';
 import { HierarchyEditor } from './hierarchy-editor';
 import { sourcePriorityHelp } from './source-priority-help';
 import { VersionCard } from './version-card';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 interface Unit {
   id: string;
@@ -34,7 +35,7 @@ interface Unit {
 function useChosenUnit() {
   const units = useUnits();
   const unitOptions = flattenPages(units.data?.pages).map((unit) => ({ value: unit.id, label: unit.name }));
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const setUnitId = (id: string) =>
     setParams((current) => {
       const next = new URLSearchParams(current);

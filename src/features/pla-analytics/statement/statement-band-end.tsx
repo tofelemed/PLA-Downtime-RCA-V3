@@ -1,14 +1,15 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useLossStatement } from '@/api/v2/queries/loss-statement';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { exportBlockedReason, type AnalyticsScope } from '../model/analytics-scope';
 import { backEventOf, statementQuery } from '../model/statement-page';
 import { StatementExport } from './statement-export';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** "Back to the event ↗" when the statement was opened from an event (`source=event:<id>`), the main exit. */
 function BackToEvent() {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const eventId = backEventOf(params);
   if (!eventId) return null;
   return (

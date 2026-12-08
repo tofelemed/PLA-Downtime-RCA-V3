@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useProducts } from '@/api/v2/queries/profiles';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
@@ -9,6 +8,7 @@ import { resolveView, trendViewsFor } from '../model/view-modes';
 import { ResidualTrendCard } from '../components/residual-trend-card';
 import { OeeComparisonCard } from './oee-comparison-card';
 import { OeeTrendCard } from './oee-trend-card';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 export interface TrendsTabProps { scope: AnalyticsScope; onChange: (patch: Partial<AnalyticsScope>) => void; }
 
@@ -17,7 +17,7 @@ export interface TrendsTabProps { scope: AnalyticsScope; onChange: (patch: Parti
  * meter readings and say so (owner decision 2026-12-08).
  */
 export function TrendsTab({ scope }: TrendsTabProps) {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
   const view = resolveView(trendViewsFor(), params.get('series'));
   if (view === 'residual') return <ResidualTrendCard scope={scope} declared={isDeclared} />;

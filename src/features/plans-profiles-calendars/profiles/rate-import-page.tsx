@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -18,6 +18,7 @@ import { RATE_FILE_PLACEHOLDER } from '../model/rate-import';
 import { StatusIcon } from '@/lib/icons';
 import { RateFileColumns } from './rate-file-columns';
 import { RateImportStatus } from './rate-import-status';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const KINDS = [
   { value: 'budget', label: 'Budget (monthly)' },
@@ -44,7 +45,7 @@ function ImportNote() {
  */
 export function RateImportPage() {
   const refs = usePlanningRefs();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const back = useProfilesBack();
   // the result dialog's "Back to Profiles & rates" returns to the list as the user left it
   const form = useRateImportForm(back.to);

@@ -1,4 +1,4 @@
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { ViewRow } from '@/features/pla-analytics/components/view-row';
 import { resolveView } from '@/features/pla-analytics/model/view-modes';
@@ -34,7 +34,7 @@ function EntriesView() {
  * plants shared — then the view. The band shows on Entries only, because the other plants' lessons take no filter.
  */
 function KnowledgeScreen() {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const legacy = params.get('entry');
   if (legacy) return <Navigate to={`/rca-knowledge-base/${encodeURIComponent(legacy)}`} replace />;
   const view = resolveView(KNOWLEDGE_VIEWS, params.get('view'));

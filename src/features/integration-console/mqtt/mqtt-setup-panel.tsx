@@ -1,9 +1,9 @@
-import { useSearchParams } from 'react-router-dom';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { UnitSelect } from '@/features/master-data/components/unit-select';
 import { PageBand } from '@/features/ux-kit/band';
 import { MqttSamplePreview } from './mqtt-sample-preview';
 import { UnitReadiness } from './mqtt-unit-readiness';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 export interface MqttSetupPanelProps {
   connectionId: string;
@@ -15,7 +15,7 @@ export interface MqttSetupPanelProps {
  * writers, then the chosen unit's readiness cards.
  */
 export function MqttSetupPanel({ connectionId, timezone }: MqttSetupPanelProps) {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const unitId = params.get('unitId') ?? '';
   const { canWriteIntegration } = useCapabilities();
   const setUnitId = (id: string) =>

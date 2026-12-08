@@ -1,5 +1,5 @@
-import { useSearchParams } from 'react-router-dom';
 import { Label } from '@/components/ui/label';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 interface AnalysisModeSelectProps {
   param: string;
@@ -13,7 +13,7 @@ interface AnalysisModeSelectProps {
 
 /** A focused analysis inside a page; the URL retains the choice for Back and shared links. */
 export function AnalysisModeSelect({ param, label, options, stacked = false, fallback }: AnalysisModeSelectProps) {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const value = options.find((option) => option.value === params.get(param))?.value ?? fallback ?? options[0].value;
   return (
     <div className={stacked ? 'flex flex-col gap-1.5' : 'flex flex-wrap items-center gap-2'}>
