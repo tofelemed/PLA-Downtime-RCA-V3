@@ -1,23 +1,21 @@
 /**
- * Owner 2026-12-08: in HDPE-TRAIN only BAG1 (saleable product) counts in the plant total; Extruder1, POLY1 and DRY1
- * feed it and are not counted. A new plant gets the setting when the unit is created (catalogue `countsInPlantTotal`).
- * An existing plant whose setting in force differs, now or at commissioning, gets an effective-dated version from the
- * commissioning instant (P5 review I7): Bahram drafts it, Reza approves it and closes the version it supersedes.
- * Runs after `line`; re-runnable.
+ * Owner 2026-12-08 (superseding the BAG1-only decision of the same day): in HDPE-TRAIN only Extruder1 counts in the
+ * plant total, since it owns the production account; POLY1, DRY1 and BAG1 are not counted. A new plant gets the setting
+ * when the unit is created (catalogue `countsInPlantTotal`). An existing plant whose setting in force differs, now or at
+ * commissioning, gets an effective-dated version from the commissioning instant (P5 review I7): Reza retires the
+ * approved versions that start at or after commissioning (they would overlap it), Bahram drafts the new one, Reza
+ * approves it and closes the version it supersedes. Runs after `line`; re-runnable.
  */
 import { TIMES, UNIT } from './train-catalog';
 import { LINE_UNITS } from './train-catalog-line';
 import { TrainContext } from './train-context';
 
 export interface PlantTotalVersion {
+  id: string;
   countsInPlantTotal: boolean;
   state: string;
   effectiveFrom: string;
   effectiveTo: string | null;
-}
-
-interface VersionRow extends PlantTotalVersion {
-  id: string;
 }
 
 interface UnitRow {
@@ -33,7 +31,7 @@ export interface PlantTotalDraft {
 }
 
 const REASON =
-  'Only BAG1 (saleable product) counts in the HDPE-TRAIN plant total; units feeding it are not counted (owner 2026-12-08)';
+  'Only Extruder1 (owns the production account) counts in the HDPE-TRAIN plant total; POLY1, DRY1 and BAG1 are not counted (owner 2026-12-08)';
 
 function inForceAt(
   versions: readonly PlantTotalVersion[],
@@ -48,23 +46,38 @@ function inForceAt(
   );
 }
 
-/** The version to draft so the unit's setting holds from commissioning; null when it already does now and then. */
-export function plantTotalDraft(
+export interface PlantTotalChange {
+  /** approved versions starting at or after commissioning: the new open-ended version would overlap them */
+  retireIds: string[];
+  draft: PlantTotalDraft;
+}
+
+/** What makes the unit's setting hold from commissioning; null when it already does now and then. */
+export function plantTotalChange(
   unitId: string,
   counts: boolean,
   versions: readonly PlantTotalVersion[],
   now: Date,
-): PlantTotalDraft | null {
-  const instants = [new Date(TIMES.commissioningFrom), now];
-  const holds = instants.every(
+): PlantTotalChange | null {
+  const from = new Date(TIMES.commissioningFrom);
+  const holds = [from, now].every(
     (at) => inForceAt(versions, at)?.countsInPlantTotal === counts,
   );
   if (holds) return null;
+  const retireIds = versions
+    .filter(
+      (v) =>
+        v.state === 'approved' && Date.parse(v.effectiveFrom) >= from.getTime(),
+    )
+    .map((v) => v.id);
   return {
-    unitId,
-    countsInPlantTotal: counts,
-    reason: REASON,
-    effectiveFrom: TIMES.commissioningFrom,
+    retireIds,
+    draft: {
+      unitId,
+      countsInPlantTotal: counts,
+      reason: REASON,
+      effectiveFrom: TIMES.commissioningFrom,
+    },
   };
 }
 
@@ -75,19 +88,29 @@ async function ensureUnitSetting(
 ): Promise<void> {
   const versions = await ctx
     .as('bahram')
-    .listAll<VersionRow>('/v2/unit-plant-total-versions', { unitId: unit.id });
-  const draft = plantTotalDraft(unit.id, counts, versions, new Date());
-  if (!draft) {
+    .listAll<PlantTotalVersion>('/v2/unit-plant-total-versions', {
+      unitId: unit.id,
+    });
+  const change = plantTotalChange(unit.id, counts, versions, new Date());
+  if (!change) {
     ctx.tally.kept('plant total settings');
     return;
   }
   ctx.tally.created('plant total settings');
   if (ctx.dryRun) return;
+  for (const id of change.retireIds)
+    await ctx
+      .as('reza')
+      .post(
+        `/v2/unit-plant-total-versions/${id}/retire`,
+        {},
+        `retire plant total ${unit.code} ${id}`,
+      );
   const created = await ctx
     .as('bahram')
-    .post<VersionRow>(
+    .post<PlantTotalVersion>(
       '/v2/unit-plant-total-versions',
-      draft,
+      change.draft,
       `plant total ${unit.code}`,
     );
   await ctx

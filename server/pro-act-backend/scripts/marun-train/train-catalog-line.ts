@@ -10,7 +10,7 @@ export interface LineUnitSpec {
   code: string;
   name: string;
   description: string;
-  /** owner 2026-12-08: only BAG1 (saleable product) counts in the plant total */
+  /** owner 2026-12-08: only Extruder1 counts in the plant total (it owns the production account) */
   countsInPlantTotal: boolean;
 }
 
@@ -40,7 +40,7 @@ export const LINE_UNITS: readonly LineUnitSpec[] = [
     code: 'BAG1',
     name: 'Bagging',
     description: 'Pellet silo and bagging line after the extruder',
-    countsInPlantTotal: true,
+    countsInPlantTotal: false,
   },
 ];
 
