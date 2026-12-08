@@ -8,6 +8,7 @@ import { COUNTER_POINT } from '../train-catalog-setup';
 import { SCHEMA_VERSION } from './messages';
 import {
   EXTRUDER_IDLE_STOPS,
+  IdleSpan,
   plaFigures,
   shiftsOf,
   TEST_DAYS,
@@ -28,43 +29,61 @@ export interface CounterSample {
 
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
-function stoppedAt(ms: number): boolean {
-  return EXTRUDER_IDLE_STOPS.some(
-    (s) => Date.parse(s.start) <= ms && ms < Date.parse(s.end),
-  );
+/** A declared window and the actual good output OT declares for it. */
+export interface DeclaredOutput {
+  window: Window;
+  actual: number;
 }
 
-/** The running minutes of a window (minute starts outside every Extruder1 stop and every POLY1 / DRY1 stop). */
-function runningMinutes(window: Window): number[] {
+function stoppedAt(ms: number, idle: readonly IdleSpan[]): boolean {
+  return idle.some((s) => Date.parse(s.start) <= ms && ms < Date.parse(s.end));
+}
+
+/** The running minutes of a window (minute starts outside every idle span). */
+function runningMinutes(window: Window, idle: readonly IdleSpan[]): number[] {
   const minutes: number[] = [];
   for (
     let ms = Date.parse(window.from);
     ms < Date.parse(window.to);
     ms += MINUTE_MS
   ) {
-    if (!stoppedAt(ms)) minutes.push(ms);
+    if (!stoppedAt(ms, idle)) minutes.push(ms);
   }
   return minutes;
 }
 
-/** Tonnes produced in each running minute, keyed by the minute's start. */
-function minuteOutput(): Map<number, number> {
+/** Tonnes produced in each running minute of the declared windows, keyed by the minute's start. */
+export function minuteOutputOf(
+  declared: readonly DeclaredOutput[],
+  idle: readonly IdleSpan[],
+): Map<number, number> {
   const output = new Map<number, number>();
-  for (const date of TEST_DAYS) {
-    for (const shift of shiftsOf(date)) {
-      const running = runningMinutes(windowOf(date, shift));
-      const perMinute = plaFigures(date, shift).actual / running.length;
-      running.forEach((ms) => output.set(ms, perMinute));
-    }
+  for (const { window, actual } of declared) {
+    const running = runningMinutes(window, idle);
+    running.forEach((ms) => output.set(ms, actual / running.length));
   }
   return output;
 }
 
-/** Totaliser readings at every minute boundary of `window`, both ends included. */
-export function counterSamples(window: Window): CounterSample[] {
-  const output = minuteOutput();
+/** The test weeks' output: every shift (or fault day) at its declared actual, idle in every Extruder1 / upstream stop. */
+function minuteOutput(): Map<number, number> {
+  const declared = TEST_DAYS.flatMap((date) =>
+    shiftsOf(date).map((shift) => ({
+      window: windowOf(date, shift),
+      actual: plaFigures(date, shift).actual,
+    })),
+  );
+  return minuteOutputOf(declared, EXTRUDER_IDLE_STOPS);
+}
+
+/** Totaliser readings at every minute boundary of `window`, both ends included (the test weeks' output by default). */
+export function counterSamples(
+  window: Window,
+  output: ReadonlyMap<number, number> = minuteOutput(),
+  start: number = COUNTER_START_T,
+): CounterSample[] {
   const samples: CounterSample[] = [];
-  let total = COUNTER_START_T;
+  let total = start;
   for (
     let ms = Date.parse(window.from);
     ms <= Date.parse(window.to);

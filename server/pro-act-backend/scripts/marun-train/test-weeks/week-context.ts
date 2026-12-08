@@ -107,9 +107,9 @@ export function isSourceId(stored: string | null, eventId: string): boolean {
 }
 
 /** The event with the gateway's `event_id`, or undefined when it has not arrived. */
-export function bySourceId(
-  events: readonly WeekEvent[],
+export function bySourceId<T extends WeekEvent>(
+  events: readonly T[],
   eventId: string,
-): WeekEvent | undefined {
+): T | undefined {
   return events.find((event) => isSourceId(event.eventId, eventId));
 }

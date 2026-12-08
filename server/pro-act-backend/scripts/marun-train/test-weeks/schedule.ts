@@ -31,6 +31,9 @@ export interface Window {
   to: string;
 }
 
+/** A span during which Extruder1 makes nothing (its own stop or an upstream one). */
+export type IdleSpan = Pick<ScheduledStop, 'start' | 'end'>;
+
 const MINUTE_MS = 60_000;
 const DAY_START_Z = 'T02:30:00Z';
 const SHIFT_SPLIT_Z = 'T14:30:00Z';

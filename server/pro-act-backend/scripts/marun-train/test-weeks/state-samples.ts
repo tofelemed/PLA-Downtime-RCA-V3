@@ -8,7 +8,7 @@
 import { STATE_POINT } from '../train-catalog-setup';
 import { SAMPLES_PER_MESSAGE } from './measurements';
 import { SCHEMA_VERSION } from './messages';
-import { EXTRUDER_IDLE_STOPS, Window } from './schedule';
+import { EXTRUDER_IDLE_STOPS, IdleSpan, Window } from './schedule';
 
 const MINUTE_MS = 60_000;
 
@@ -19,14 +19,15 @@ export interface StateSample {
   value: RunState;
 }
 
-function stoppedAt(ms: number): boolean {
-  return EXTRUDER_IDLE_STOPS.some(
-    (s) => Date.parse(s.start) <= ms && ms < Date.parse(s.end),
-  );
+function stoppedAt(ms: number, idle: readonly IdleSpan[]): boolean {
+  return idle.some((s) => Date.parse(s.start) <= ms && ms < Date.parse(s.end));
 }
 
-/** Run state at every minute boundary of `window`, both ends included. */
-export function stateSamples(window: Window): StateSample[] {
+/** Run state at every minute boundary of `window`, both ends included: STOP inside `idle` (the test weeks' by default). */
+export function stateSamples(
+  window: Window,
+  idle: readonly IdleSpan[] = EXTRUDER_IDLE_STOPS,
+): StateSample[] {
   const samples: StateSample[] = [];
   for (
     let ms = Date.parse(window.from);
@@ -35,7 +36,7 @@ export function stateSamples(window: Window): StateSample[] {
   ) {
     samples.push({
       timestamp: new Date(ms).toISOString(),
-      value: stoppedAt(ms) ? 'STOP' : 'RUN',
+      value: stoppedAt(ms, idle) ? 'STOP' : 'RUN',
     });
   }
   return samples;
