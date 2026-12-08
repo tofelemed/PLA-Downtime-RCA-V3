@@ -27,7 +27,7 @@ export function ApprovalNotice({ title, detail, backTo, workspace }: Props) {
           <div className="space-y-3">
             <p className="text-sm">{detail}</p>
             <div className="flex flex-wrap items-center gap-3">
-              {workspace && (
+              {workspace?.href && (
                 <Button variant="outline" asChild>
                   <Link to={workspace.href}>
                     {workspace.label}

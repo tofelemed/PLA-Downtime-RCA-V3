@@ -7,7 +7,7 @@ import { ApprovalDecisionDialog } from './approval-decision-dialog';
 import { approvalHref } from './approval-links';
 import { ChangeHeadline } from './changes/change-headline';
 import { approvalTitleText, type TitleDates } from './model/approval-titles';
-import { workspaceLinkOf } from './model/workspace-links';
+import { useWorkspaceLink } from './use-workspace-link';
 
 /** Decisions that keep the record (shown first); the others retire, reject or return it and stand apart. */
 const POSITIVE: ReadonlySet<ApprovalAction> = new Set(['approve', 'activate']);
@@ -32,10 +32,14 @@ export function RecordCell({ item, dates, returnTo }: { item: ApprovalItem; date
   );
 }
 
-/** The record's own page, named by its destination with ↗ (ruling 11); none for a link to the approval page itself. */
+/**
+ * The record's own page, named by its destination with ↗ (ruling 11); none for a link to the approval page itself; the
+ * unit's name as plain text when the reader may not open the unit page (P5 follow-up).
+ */
 export function WorkspaceLink({ item }: { item: ApprovalItem }) {
-  const link = workspaceLinkOf(item);
+  const link = useWorkspaceLink(item);
   if (!link) return null;
+  if (!link.href) return <span className="whitespace-nowrap text-sm">{link.label}</span>;
   return (
     <Link className="whitespace-nowrap text-sm font-medium text-primary hover:underline" to={link.href} onClick={stop}>
       {link.label}
