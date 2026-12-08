@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import { enqueueOutbox } from '../../src/common/outbox/outbox-writer';
 import { PLAN_VERSION_APPROVED } from '../../src/plans/plan-events';
-import { A, HOUR } from './support/actuals-world';
+import { A, C, HOUR } from './support/actuals-world';
 import { plus } from './support/accounting-world';
 import { ApiError, DAY1, DAY2 } from './support/plan-world';
 import {
@@ -301,5 +301,27 @@ describe('late corrections and change proposals (plan 2.8)', () => {
         }),
       ]),
     );
+  });
+
+  it('fix wave 14: an event edit that leaves the figures as they are (a new description, an RCA link) does not make the submission stale', async () => {
+    const stopId = await env.lossEvent(env.world.unitA1, plus(C, HOUR), 1);
+    await env.settle();
+    await submitBalanced(env.periodC1);
+    const current = await env.get(`production-events/${stopId}`).expect(200);
+    const { rowVersion } = current.body as { rowVersion: number };
+    await env
+      .patch(
+        `production-events/${stopId}`,
+        { description: 'conveyor jam, cleared' },
+        `"${rowVersion}"`,
+      )
+      .expect(200);
+    await env.settle();
+    const after = await env.view(env.periodC1);
+    expect(after.revision).toMatchObject({
+      lifecycle: 'in_review',
+      isStale: false,
+    });
+    await env.approve(after, env.approver, env.periodC1).expect(200);
   });
 });

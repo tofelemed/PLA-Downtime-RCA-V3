@@ -26,6 +26,12 @@ import {
 
 const SERVICE = 'accounting-run';
 
+interface Compared {
+  period: ProductionPeriod;
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
+}
+
 /**
  * Late corrections (WF04, plan 2.8 step 5), called by the 2.5 run inside its transaction when the inputs
  * of a period differ from the run of its latest revision and that revision is not a draft (drafts are
@@ -33,7 +39,8 @@ const SERVICE = 'accounting-run';
  * 409 STALE_SUBMISSION, T34); an approved revision is never touched (the database keeps it immutable) — its change
  * proposal opens or is refreshed with the approved figures and a preview from the new inputs (T35), and the open
  * proposal is what marks the approved period stale. Same hash → nothing; P7 ruling (5.5 T5.1): a new hash whose
- * preview has the approved figures raises no proposal and dismisses an open system proposal (figures unchanged).
+ * preview has the submitted or approved figures (an event's new description, a linked investigation) neither marks
+ * an in-review revision stale (exit fix wave 14) nor raises a proposal, and dismisses an open system proposal.
  */
 @Injectable()
 export class WorkflowRevisionHooks extends AccountingRevisionHooks {
@@ -47,13 +54,47 @@ export class WorkflowRevisionHooks extends AccountingRevisionHooks {
     change: InputsChange,
   ): Promise<void> {
     if (revision.inputHash === change.inputHash) return;
+    if (revision.lifecycle !== 'in_review' && revision.lifecycle !== 'approved')
+      return;
+    if (revision.lifecycle === 'in_review' && revision.isStale) return;
+    const compared = await this.compare(manager, revision, change);
+    // a revision without a calculation (an excluded day submitted as such) has no figures to keep
+    const unchanged =
+      revision.inputHash !== null &&
+      sameFigures(compared.before, compared.after);
     if (revision.lifecycle === 'in_review') {
-      await this.markStale(manager, revision, change);
+      if (!unchanged) await this.markStale(manager, revision, change);
       return;
     }
-    if (revision.lifecycle === 'approved') {
-      await this.propose(manager, revision, change);
+    if (unchanged) {
+      await dismissEqualFigures(manager, revision, serviceActor(SERVICE));
+      return;
     }
+    await this.propose(manager, revision, change, compared);
+  }
+
+  /** The revision's figures (before) and the figures the new inputs give it (after), as a proposal shows them. */
+  private async compare(
+    manager: EntityManager,
+    revision: AccountingRevision,
+    change: InputsChange,
+  ): Promise<Compared> {
+    const period = await manager.findOneByOrFail(ProductionPeriod, {
+      id: revision.periodId,
+    });
+    const state = await loadRevisionState(
+      manager,
+      period,
+      revision,
+      this.policies,
+    );
+    const after = afterOf(state, {
+      preview: change.preview(),
+      inputHash: change.inputHash,
+      causeCoding: await approvedCauseCoding(manager, state),
+      valuation: change.valuation,
+    });
+    return { period, before: beforeOf(state), after };
   }
 
   private async markStale(
@@ -87,28 +128,8 @@ export class WorkflowRevisionHooks extends AccountingRevisionHooks {
     manager: EntityManager,
     approved: AccountingRevision,
     change: InputsChange,
+    { period, before, after }: Compared,
   ): Promise<void> {
-    const period = await manager.findOneByOrFail(ProductionPeriod, {
-      id: approved.periodId,
-    });
-    const state = await loadRevisionState(
-      manager,
-      period,
-      approved,
-      this.policies,
-    );
-    const before = beforeOf(state);
-    const after = afterOf(state, {
-      preview: change.preview(),
-      inputHash: change.inputHash,
-      causeCoding: await approvedCauseCoding(manager, state),
-      valuation: change.valuation,
-    });
-    // an approved revision without a calculation (an excluded day approved as such) has no figures to keep
-    if (approved.inputHash !== null && sameFigures(before, after)) {
-      await dismissEqualFigures(manager, approved, serviceActor(SERVICE));
-      return;
-    }
     await upsertProposal(
       manager,
       {
