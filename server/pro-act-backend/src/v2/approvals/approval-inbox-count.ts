@@ -7,7 +7,7 @@ import { inboxRowsQuery } from './approval-inbox-query';
 type QueryPart = [sql: string, parameters: unknown[]];
 
 /**
- * One statement summing the per-kind counts. Each part is a native query numbered from $1; its placeholders are
+ * One statement summing the per-kind counts. Each part is a raw SQL query numbered from $1; its placeholders are
  * shifted past the parameters of the parts before it so the parameter list is the parts' lists in order.
  */
 export function unionCountQuery(parts: readonly QueryPart[]): QueryPart {

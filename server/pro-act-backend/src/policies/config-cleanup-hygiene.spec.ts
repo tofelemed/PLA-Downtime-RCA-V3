@@ -46,12 +46,14 @@ describe('configuration cleanup hygiene', () => {
     expect(grepSources(pattern)).toContain(
       'src/database/migrations/1795300300000-DropUnitProductLegacyFields.ts',
     );
-    // the profile's `legacy_values` keeps the 2.2 seed's review record (`idealCycleTime`); the profile owns it
+    // the profile's `legacy_values` keeps the 2.2 seed's review record (`idealCycleTime`); the profile owns it, and
+    // its v2 view describes that record for the OpenAPI snapshot (P7 review M7)
     expect(
       grepSources(pattern, {
         except: [
           'src/database/migrations/',
           'src/profiles/entities/production-profile.entity.ts',
+          'src/v2/profiles/profile-v2.view.ts',
         ],
       }),
     ).toEqual([]);
