@@ -1,4 +1,8 @@
-import { ProductEvidence, runningProductSpans } from './product-evidence';
+import {
+  CARRY_IN_HORIZON_DAYS,
+  ProductEvidence,
+  runningProductSpans,
+} from './product-evidence';
 
 const at = (iso: string) => new Date(iso);
 const DAY = {
@@ -53,6 +57,24 @@ describe('runningProductSpans', () => {
         ],
         'p-hd',
       ),
+    ).toEqual([{ ...DAY, productId: 'p-tb', source: 'evidence_transition' }]);
+  });
+
+  it('a change older than the carry-in horizon does not carry in: the fallback (plan) holds (P5 review M8)', () => {
+    const stale = new Date(
+      DAY.from.getTime() - (CARRY_IN_HORIZON_DAYS + 1) * 86_400_000,
+    );
+    expect(
+      runningProductSpans(DAY, [change(stale.toISOString(), 'p-tb')], 'p-hd'),
+    ).toEqual([{ ...DAY, productId: 'p-hd', source: null }]);
+  });
+
+  it('a change exactly at the horizon still carries in (P5 review M8)', () => {
+    const edge = new Date(
+      DAY.from.getTime() - CARRY_IN_HORIZON_DAYS * 86_400_000,
+    );
+    expect(
+      runningProductSpans(DAY, [change(edge.toISOString(), 'p-tb')], 'p-hd'),
     ).toEqual([{ ...DAY, productId: 'p-tb', source: 'evidence_transition' }]);
   });
 

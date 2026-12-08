@@ -2,7 +2,7 @@ import { EntityManager } from 'typeorm';
 import type { PeriodGrain } from '../domain/cadence/period-grain';
 import { declaredMatch } from '../domain/accounting/declared-match';
 import { plantProductIds } from '../product/plant-products';
-import { ProductEvidence } from './product-evidence';
+import { carryInFloor, ProductEvidence } from './product-evidence';
 
 interface TransitionRow {
   id: string;
@@ -35,7 +35,8 @@ export interface DeclaredPeriodRef {
 const LIVE = `e."physical_state" IN ('open', 'closed')`;
 
 /**
- * Grade transitions of the units starting in `[from, to)` plus each unit's latest one before `from` (it carries in).
+ * Grade transitions of the units starting in `[from, to)` plus each unit's latest one in `[floor, from)` (it carries
+ * in; `floor` = from − CARRY_IN_HORIZON_DAYS, P5 review M8).
  * Uses IDX_production_events_tenant_unit_start.
  */
 const TRANSITIONS_SQL = `(SELECT e."id", e."unit_id", e."start_time", e."to_product_id" FROM "production_events" e
@@ -45,6 +46,7 @@ const TRANSITIONS_SQL = `(SELECT e."id", e."unit_id", e."start_time", e."to_prod
  (SELECT DISTINCT ON (e."unit_id") e."id", e."unit_id", e."start_time", e."to_product_id" FROM "production_events" e
    WHERE e."tenant_id" = $1 AND e."unit_id" = ANY($2::uuid[]) AND e."physical_type" = 'grade_transition'
      AND e."to_product_id" IS NOT NULL AND ${LIVE} AND e."start_time" < $3
+     AND e."start_time" >= $5
    ORDER BY e."unit_id", e."start_time" DESC, e."id" DESC)`;
 
 /** The declared losses of the unit dates with the product code of their latest source revision (the P3 fact). */
@@ -71,6 +73,7 @@ export async function loadTransitionEvidence(
     [...scope.unitIds],
     scope.from,
     scope.to,
+    carryInFloor(scope.from),
   ]);
   for (const row of rows) {
     const list = byUnit.get(row.unit_id) ?? [];
@@ -93,11 +96,31 @@ async function productsByCode(
 ): Promise<Map<string, string>> {
   if (codes.length === 0) return new Map();
   const ids = [...(await plantProductIds(manager, tenantId))];
-  const rows = await manager.query<Array<{ id: string; code: string }>>(
-    `SELECT "id", upper("code") AS "code" FROM "products" WHERE "id" = ANY($1::uuid[]) AND upper("code") = ANY($2::text[])`,
+  const rows = await manager.query<ProductCodeRow[]>(
+    `SELECT "id", upper("code") AS "code", ("tenant_id" IS NOT NULL) AS "own" FROM "products"
+      WHERE "id" = ANY($1::uuid[]) AND upper("code") = ANY($2::text[])`,
     [ids, codes.map((c) => c.toUpperCase())],
   );
-  return new Map(rows.map((row) => [row.code, row.id]));
+  return productIdByCode(rows);
+}
+
+interface ProductCodeRow {
+  id: string;
+  code: string;
+  own: boolean;
+}
+
+/**
+ * Code → product id. When a plant product and an enabled organisation grade share a code, the plant's own product
+ * wins; between two of the same kind, the lower id (deterministic, never row order) (P5 review M8).
+ */
+export function productIdByCode(
+  rows: readonly ProductCodeRow[],
+): Map<string, string> {
+  const ranked = [...rows].sort(
+    (a, b) => Number(a.own) - Number(b.own) || b.id.localeCompare(a.id),
+  );
+  return new Map(ranked.map((row) => [row.code, row.id]));
 }
 
 /**

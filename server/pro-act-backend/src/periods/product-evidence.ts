@@ -17,6 +17,18 @@ export interface RunningProductSpan {
   source: EvidenceSliceSource | null;
 }
 
+/**
+ * P5 review M8: a grade transition carries in for at most this many days before the window; an older one is stale
+ * (no later transition was recorded) and the plan or default holds. Engineering default, to confirm with the owner.
+ */
+export const CARRY_IN_HORIZON_DAYS = 31;
+const CARRY_IN_HORIZON_MS = CARRY_IN_HORIZON_DAYS * 86_400_000;
+
+/** The earliest transition start that may still carry into a window starting at `from`. */
+export function carryInFloor(from: Date): Date {
+  return new Date(from.getTime() - CARRY_IN_HORIZON_MS);
+}
+
 const byAt = (a: ProductEvidence, b: ProductEvidence) =>
   a.at.getTime() - b.at.getTime();
 
@@ -56,7 +68,10 @@ function transitionSpans(
   transitions: readonly ProductEvidence[],
   fallbackProductId: string | null,
 ): RunningProductSpan[] {
-  const carried = transitions.filter((e) => e.at <= window.from).pop();
+  const floor = carryInFloor(window.from);
+  const carried = transitions
+    .filter((e) => e.at <= window.from && e.at >= floor)
+    .pop();
   let current = spanFrom(window.from, window.to, carried, fallbackProductId);
   const spans: RunningProductSpan[] = [];
   for (const change of transitions.filter((e) => e.at > window.from)) {
@@ -69,7 +84,8 @@ function transitionSpans(
 /**
  * The running product over a window (5.3b, P03). A `declared_payload` item covers the whole window and wins (the
  * latest one). Otherwise the product at an instant is the to-product of the latest transition with `at ≤ instant`,
- * so a transition before the window carries in; before any transition the `fallbackProductId` holds (source null).
+ * so a transition before the window carries in (within `CARRY_IN_HORIZON_DAYS`); before any transition the
+ * `fallbackProductId` holds (source null).
  */
 export function runningProductSpans(
   window: { from: Date; to: Date },
