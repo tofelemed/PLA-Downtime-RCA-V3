@@ -23,6 +23,7 @@ export interface DeclaredPeriodRef {
 }
 
 interface CandidateRow {
+  id: string;
   source_kind: string;
   declared_figures: unknown;
   production_date: string | null;
@@ -39,7 +40,7 @@ interface CandidateRow {
  * The unit's live production loss events of an operational date, in the engine's order (earliest start, then
  * earliest recorded, then lowest id). Uses IDX_production_events_declared_day (tenant, unit, production_date).
  */
-const CANDIDATES_SQL = `SELECT e."source_kind"::text AS "source_kind", e."declared_figures",
+const CANDIDATES_SQL = `SELECT e."id", e."source_kind"::text AS "source_kind", e."declared_figures",
        to_char(e."production_date", 'YYYY-MM-DD') AS "production_date", e."shift_name", e."start_time", e."end_time",
        e."reason_code_id" IS NOT NULL AS "coded", e."investigation_pending", e."verified_at" IS NOT NULL AS "verified",
        e."quantity"::text AS "quantity"
@@ -127,6 +128,22 @@ export async function lossEventCodingCounts(
   return countsOf(
     await matchedTo(manager, { ...scope, ...scope.period }, rows),
   );
+}
+
+/**
+ * SME D13 bulk verification of a period on the declared basis: the production loss events matched to it (the events
+ * its declared coding gate counts) whose coding is not verified yet, in the engine's order.
+ */
+export async function unverifiedLossEventIds(
+  manager: EntityManager,
+  period: DeclaredPeriodRef,
+): Promise<string[]> {
+  const matched = await matchedTo(
+    manager,
+    period,
+    await candidatesOf(manager, period),
+  );
+  return matched.filter((row) => !row.verified).map((row) => row.id);
 }
 
 /** 409 DECLARED_NOT_CONFIRMED (D8): OT has not confirmed the production loss the period is booked on. */

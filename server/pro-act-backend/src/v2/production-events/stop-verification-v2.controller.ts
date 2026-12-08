@@ -51,7 +51,8 @@ export class VerifyStopsV2Dto {
   @ApiPropertyOptional({
     format: 'uuid',
     description:
-      'Bulk verify of a shift: every unverified stop overlapping the production period (exclusive with eventIds)',
+      'Bulk verify of a shift: every unverified stop overlapping the production period, and on the declared basis ' +
+      'the unverified production loss events matched to it (exclusive with eventIds)',
   })
   @IsOptional()
   @IsUUID()
@@ -75,7 +76,8 @@ export class StopVerificationV2Controller {
     summary: 'Verify the coding of stops as their supervisor (SME D13)',
     description:
       'SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. ' +
-      'Supervisor = manager_approver or production_engineer of the stop’s unit. Stops that do not qualify are ' +
+      'Supervisor = manager_approver or production_engineer of the stop’s unit. A declared production loss event ' +
+      'is verified like a stop. Stops that do not qualify are ' +
       'skipped with the reason (NOT_FOUND, NOT_AUTHORIZED, NOT_A_STOP, NOT_CODED — neither a reason code nor ' +
       '"investigation pending", ALREADY_VERIFIED, OWN_CODING — the verifier entered the current coding). A later ' +
       'change of the coding clears the verification. 422 SELECTION_REQUIRED unless exactly one of eventIds / periodId.',

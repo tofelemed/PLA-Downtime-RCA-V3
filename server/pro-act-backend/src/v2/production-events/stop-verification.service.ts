@@ -24,6 +24,7 @@ import {
   periodInScope,
   requireUser,
 } from '../../reconciliation/revision-access';
+import { unverifiedLossEventIds } from '../../reconciliation/declared-events';
 import { FAILURE_VALIDATORS, STOP_VERIFIERS } from './verification-roles';
 
 /** At most this many stops per call (a shift has far fewer). */
@@ -47,6 +48,7 @@ interface StopRow {
   unit_id: string;
   site_id: string | null;
   is_stop: boolean;
+  is_loss_event: boolean;
   reason_code_id: string | null;
   investigation_pending: boolean;
   verified_at: Date | null;
@@ -58,6 +60,8 @@ interface StopRow {
 /** Stops of the acting tenant (and unit scope), locked, with who entered their current coding. */
 const STOPS_SQL = `SELECT e."id", e."unit_id", n."site_id",
        (e."physical_type" = 'downtime' AND e."physical_state" IN ('open', 'closed')) AS "is_stop",
+       (e."physical_type" = 'production_loss' AND e."declared_figures" IS NOT NULL AND e."retracted_at" IS NULL
+        AND e."physical_state" IN ('open', 'closed')) AS "is_loss_event",
        e."reason_code_id", e."investigation_pending", e."verified_at", e."validated_at",
        (e."failure_mode" IS NOT NULL OR e."failure_severity" IS NOT NULL OR e."maintainable_item" IS NOT NULL
         OR e."failure_mechanism" IS NOT NULL OR e."failure_cause" IS NOT NULL) AS "has_failure_detail",
@@ -79,6 +83,7 @@ const PERIOD_STOPS_SQL = `SELECT e."id" FROM "production_events" e
 
 const toStop = (row: StopRow): StopForVerification => ({
   isStop: row.is_stop,
+  isLossEvent: row.is_loss_event,
   reasonCodeId: row.reason_code_id,
   investigationPending: row.investigation_pending,
   verifiedAt: row.verified_at,
@@ -216,7 +221,9 @@ export class StopVerificationService {
         message: `more than ${VERIFY_LIMIT} unverified stops`,
       });
     }
-    return rows.map((r) => r.id);
+    // declared basis: the production loss events the period's declared coding gate counts
+    const losses = await unverifiedLossEventIds(manager, period);
+    return [...rows.map((r) => r.id), ...losses];
   }
 
   private async apply(

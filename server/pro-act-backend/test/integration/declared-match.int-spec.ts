@@ -1,6 +1,7 @@
 import {
   assertDeclaredConfirmed,
   lossEventCodingCounts,
+  unverifiedLossEventIds,
 } from '../../src/reconciliation/declared-events';
 import { accountingPeriodsOf } from '../../src/v2/production-events/event-accounting-period';
 import {
@@ -126,6 +127,27 @@ describe('declared events matched by production date and shift (4.6)', () => {
       }),
     );
     expect(ofDayShift.events).toBe(1);
+  });
+
+  it('the bulk verification of a period takes its matched production loss events not verified yet (D13, declared)', async () => {
+    const dayShift = await periodOf('2026-11-03', 'Day');
+    const pending = () =>
+      env.harness.dataSource.transaction((manager) =>
+        unverifiedLossEventIds(manager, refOf(dayShift)),
+      );
+    const matched = await pending();
+    expect(matched).toEqual([await idOf(SHIFT_DAY)]);
+    await env.rows(
+      `UPDATE production_events SET verified_at = now(), verified_by = gen_random_uuid() WHERE id = $1 RETURNING id`,
+      [matched[0]],
+    );
+    expect(await pending()).toEqual([]);
+    const otherDay = refOf(await periodOf('2026-11-02', 'Day'));
+    expect(
+      await env.harness.dataSource.transaction((manager) =>
+        unverifiedLossEventIds(manager, otherDay),
+      ),
+    ).toEqual([]);
   });
 
   it('View accounting links a declared event to its matched period', async () => {

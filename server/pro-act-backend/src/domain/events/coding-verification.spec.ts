@@ -8,6 +8,7 @@ import {
 
 const stop: StopForVerification = {
   isStop: true,
+  isLossEvent: false,
   reasonCodeId: 'r1',
   investigationPending: false,
   verifiedAt: null,
@@ -40,6 +41,26 @@ describe('coding verification (SME D13)', () => {
       'ALREADY_VERIFIED',
     );
     expect(verifyRefusal(stop, 'operator')).toBe('OWN_CODING');
+  });
+
+  it('a supervisor verifies the coding of a declared production loss event (declared basis), never its failure detail', () => {
+    const loss = {
+      ...stop,
+      isStop: false,
+      isLossEvent: true,
+      hasFailureDetail: false,
+    };
+    expect(verifyRefusal(loss, 'supervisor')).toBeNull();
+    expect(verifyRefusal({ ...loss, reasonCodeId: null }, 'supervisor')).toBe(
+      'NOT_CODED',
+    );
+    expect(verifyRefusal(loss, 'operator')).toBe('OWN_CODING');
+    expect(
+      validateRefusal(
+        { ...loss, verifiedAt: at, hasFailureDetail: true },
+        'maintenance',
+      ),
+    ).toBe('NOT_A_STOP');
   });
 
   it('maintenance validates failure detail only after verification', () => {
