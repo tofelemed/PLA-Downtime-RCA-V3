@@ -2,12 +2,14 @@ import { Logger } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { AppConfig, appConfig } from '../config/app-config';
 import { dataSourceOptions } from './data-source';
+import { withMigrationLock } from './migration-lock';
 
 /**
  * Applies pending migrations before the API starts, on a dedicated connection without the runtime
  * statement timeout (plan 3.11), all in one transaction. Opt-in (`DB_MIGRATIONS_RUN=true`, set by the
  * development `.env` and docker-compose.yml): production images apply the schema as an explicit release
- * step with the migration scripts under deploy/db (TF-PREP-001 §4.6).
+ * step with the migration scripts under deploy/db (TF-PREP-001 §4.6). The run holds the boot lock
+ * (`withMigrationLock`), so API processes started together apply them one at a time.
  */
 export async function runMigrationsOnBoot(
   config: Pick<AppConfig, 'DB_MIGRATIONS_RUN'> = appConfig(),
@@ -20,7 +22,9 @@ export async function runMigrationsOnBoot(
   });
   await dataSource.initialize();
   try {
-    const applied = await dataSource.runMigrations({ transaction: 'all' });
+    const applied = await withMigrationLock(dataSource, () =>
+      dataSource.runMigrations({ transaction: 'all' }),
+    );
     if (applied.length > 0) {
       logger.log(
         `Applied ${applied.length} migration(s): ${applied.map((m) => m.name).join(', ')}`,

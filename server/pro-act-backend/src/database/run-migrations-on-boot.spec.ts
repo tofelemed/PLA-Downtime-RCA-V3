@@ -1,4 +1,4 @@
-import { DataSource } from 'typeorm';
+import { DataSource, QueryRunner } from 'typeorm';
 import { loadAppConfig } from '../config/app-config';
 import { runMigrationsOnBoot } from './run-migrations-on-boot';
 
@@ -26,14 +26,31 @@ describe('runMigrationsOnBoot (TF-PREP-001 §4.6: migrations are an explicit rel
     ) {
       return Promise.resolve(this);
     });
+    const order: string[] = [];
+    const runner = {
+      connect: () => Promise.resolve(),
+      query: (sql: string) => {
+        order.push(sql.includes('unlock') ? 'unlock' : 'lock');
+        return Promise.resolve([]);
+      },
+      release: () => Promise.resolve(),
+    };
+    jest
+      .spyOn(DataSource.prototype, 'createQueryRunner')
+      .mockReturnValue(runner as unknown as QueryRunner);
     const run = jest
       .spyOn(DataSource.prototype, 'runMigrations')
-      .mockResolvedValue([]);
+      .mockImplementation(() => {
+        order.push('run');
+        return Promise.resolve([]);
+      });
     const destroy = jest
       .spyOn(DataSource.prototype, 'destroy')
       .mockResolvedValue(undefined);
     await runMigrationsOnBoot({ DB_MIGRATIONS_RUN: true });
     expect(run).toHaveBeenCalledWith({ transaction: 'all' });
+    // two API processes never apply migrations at once: the run happens under the boot lock
+    expect(order).toEqual(['lock', 'run', 'unlock']);
     expect(destroy).toHaveBeenCalled();
   });
 });
