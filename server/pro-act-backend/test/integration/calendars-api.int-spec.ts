@@ -361,13 +361,11 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
     const day = [{ name: 'Day', startLocal: '06:00', endLocal: '06:00' }];
     await env.publish({
       unitId: env.world.unitA2,
-      timezone: 'UTC',
       shiftTemplates: day,
       effectiveFrom: await env.todayA(-1),
     });
     await env.publish({
       unitId: env.world.unitA2,
-      timezone: 'UTC',
       shiftTemplates: day,
       effectiveFrom: await env.todayA(-2),
     });

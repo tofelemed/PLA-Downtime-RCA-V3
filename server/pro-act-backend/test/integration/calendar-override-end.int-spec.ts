@@ -12,7 +12,6 @@ const RETIRED_AT = '2026-11-15T02:30:00Z';
 
 /** Extruder1's own calendar: one 24 h "Day" shift from the site's 06:00 day start (P1 1.5 lets it publish). */
 const OVERRIDE = {
-  timezone: 'Asia/Tehran',
   operationalDayStart: '06:00',
   shiftTemplates: [{ name: 'Day', startLocal: '06:00', endLocal: '06:00' }],
   effectiveFrom: '2026-11-01',

@@ -31,7 +31,6 @@ interface OverlapError extends ApiError {
 
 /** HDPE-TRAIN shifts: Day 06:00–18:00, Night 18:00–06:00 Tehran. */
 const DAY_NIGHT = {
-  timezone: 'Asia/Tehran',
   operationalDayStart: '06:00',
   shiftTemplates: [
     { name: 'Day', startLocal: '06:00', endLocal: '18:00' },
