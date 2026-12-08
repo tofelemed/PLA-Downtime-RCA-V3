@@ -6,7 +6,7 @@
 -- migrated past 7.1 (assets.unit_id uuid + FK) section (a) reads only the NULL-tenant and cross-tenant rows.
 -- Rows whose tenant_id is NULL (legacy nullable columns) show as '(no tenant)'.
 -- PRE-DEPLOY (final wave 4, P7 7.1 premise): (o1) and (o2) must be empty before a deploy; clean a plant with
--- shift-instance-cleanup.sql.
+-- shift-instance-cleanup.sql. (o3) (D15 follow-up) must be empty too; clean a plant with retracted-rca-cleanup.sql.
 \set ON_ERROR_STOP on
 
 \echo '== (a) STOP: assets whose unit_id is not a UUID, names no unit, names a unit of another tenant, or tenant_id NULL =='
@@ -258,3 +258,15 @@ SELECT t.code AS tenant_code, u.code AS unit_code, si.shift_name, c.name AS crew
           % jsonb_array_length(r.pattern->'cycle'))) IS DISTINCT FROM si.shift_name
  GROUP BY t.code, u.code, si.shift_name, c.name
  ORDER BY t.code, u.code, si.shift_name, c.name;
+
+\echo '== (o3) PRE-DEPLOY: open RCA recommendations of a retracted event, retracted before the D15 withdrawal (expect none) =='
+-- the app withdraws them on EventRetracted (trigger-withdrawal.ts retractedOpen: state open, outcome recommended)
+SELECT coalesce(t.code, '(no tenant)') AS tenant_code, te.outcome, count(*) AS open_evaluations,
+       count(DISTINCT te.event_id) AS events, count(*) FILTER (WHERE te.provisional) AS provisional,
+       min(e.retracted_at) AS first_retracted_at, max(e.retracted_at) AS last_retracted_at
+  FROM rca_trigger_evaluations te
+  JOIN production_events e ON e.id = te.event_id AND e.retracted_at IS NOT NULL
+  LEFT JOIN tenants t ON t.id = te.tenant_id
+ WHERE te.state = 'open'
+ GROUP BY 1, te.outcome
+ ORDER BY 1, te.outcome;
