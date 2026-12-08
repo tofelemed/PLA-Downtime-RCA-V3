@@ -10,15 +10,11 @@ import {
 import { PeriodState } from '../period-overview/period-states';
 import { KindAmount, PeriodStatement, periodStatement } from './loss-statement';
 
-/** Kinds of the run's automatic plan lines that are not reconciliation candidates but enter the statement. */
-const RUN_ONLY_KINDS = [
-  'gain',
-  'unaccounted_classified',
-  'transition_excess',
-  'transition_allowance',
-  // 5.6 (O2): on the plan ledger only an idle stop books schedule_exclusion ("Idle — no demand")
-  'schedule_exclusion',
-];
+/**
+ * Kinds of the run's automatic plan lines that are not reconciliation candidates but enter the statement.
+ * Transition and idle (`schedule_exclusion`) lines are candidates since P5 review C1 (PLAN_CANDIDATE_KINDS).
+ */
+const RUN_ONLY_KINDS = ['gain', 'unaccounted_classified'];
 
 /**
  * Per run: Σ quantity of its automatic plan lines of `RUN_ONLY_KINDS` by kind, and whether a declared

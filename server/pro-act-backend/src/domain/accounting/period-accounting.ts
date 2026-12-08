@@ -48,7 +48,10 @@ import { segmentSlice } from './segmentation';
 // 2.11.8: P5 5.3b (P03, B29) — slices cut at the running product (grade transition start, PLA payload product);
 //         plan-leaf targets clipped to each slice window, a displaced leaf's product filters its targets
 // 2.12.0: P5 phase merge — minor bump over fix/foundation's 2.10.2 for the P5 engine changes (2.11.0–2.11.8)
-export const ACCOUNTING_ENGINE_VERSION = '2.12.0';
+// 2.12.1: P5 review C1 — grade-change plan lines (transition allowance and overrun) and idle plan lines
+//         (schedule_exclusion) are reconciliation candidates: attributed as in the statement, decided like any
+//         candidate and written to the approved ledger
+export const ACCOUNTING_ENGINE_VERSION = '2.12.1';
 
 function computeSlices(
   input: PeriodAccountingInput,

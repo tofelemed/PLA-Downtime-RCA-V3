@@ -79,6 +79,8 @@ export const KIND_LABELS: Record<string, string> = {
   tolerance_adjustment: 'Tolerance adjustment',
   transition_allowance: 'Grade transition (within standard)',
   transition_excess: 'Grade transition overrun',
+  // P5 review C1: an idle stop's plan line is a reconciliation candidate
+  schedule_exclusion: 'Idle — no demand',
   reversal: 'Reversal of an earlier entry',
 };
 
