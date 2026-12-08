@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useDowntimeReport } from '@/api/v2/queries/reports';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import { DRILL_PARAM, drillParamOf, drillSelectionOf, paretoQuery, type DrillSelection } from '../model/reason-drill';
 
@@ -18,7 +18,7 @@ export interface DrillSelectionState {
  */
 export function useDrillSelection(filters: DowntimeFilters, active: boolean): DrillSelectionState {
   const env = useEventHubEnv();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const value = active ? params.get(DRILL_PARAM) : null;
   const report = useDowntimeReport(value ? paretoQuery(filters) : null, env.timezone);
   const data = report.data?.data;

@@ -12,6 +12,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 
 const { useDowntimeBundle } = await import('./hooks/use-downtime-bundle');
 const { useDowntimeFilters } = await import('./hooks/use-downtime-filters');
+const { useControllableView } = await import('./hooks/use-controllable-view');
 const { KpiSummary } = await import('./components/kpi-summary');
 const { pageBundleQuery } = await import('./model/bundle-views');
 const { parseFilters } = await import('./model/downtime-filters');
@@ -92,5 +93,19 @@ describe('Downtime QA audit fixes (F1, F2, L15)', () => {
     expect(params.get('drill')).toBeNull();
     expect(params.get('analysis')).toBe('reasons');
     expect(params.get('class')).toBe('unplanned');
+  });
+
+  it('filter race: two filter changes made before the router shows the first (a transition) both stay, with the controllable view', () => {
+    const { result } = renderHook(() => ({ state: useDowntimeFilters(), controllable: useControllableView(), location: useLocation() }), { wrapper });
+    act(() => {
+      result.current.state.change({ unitIds: ['u2'] });
+      result.current.state.change({ scheduleClass: 'unplanned' });
+      result.current.controllable[1](true);
+    });
+    const params = new URLSearchParams(result.current.location.search);
+    expect(params.get('units')).toBe('u2');
+    expect(params.get('class')).toBe('unplanned');
+    expect(params.get('controllable')).toBe('1');
+    expect(params.get('analysis')).toBe('reasons');
   });
 });
