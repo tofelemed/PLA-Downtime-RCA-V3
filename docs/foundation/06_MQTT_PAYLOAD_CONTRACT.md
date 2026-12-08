@@ -717,9 +717,9 @@ There is one alias table per connection, used only where gateway codes differ fr
 | `event_revision` | Source revision in `event_revisions`; `production_events.current_source_revision` |
 | `published_at` | Raw message record (`raw_observations`); delivery-lag metric |
 | `unit_code` | `production_events.unit_id` via `units.code` |
-| `production_date` | `production_events.production_date` (task 4.1) |
-| `cadence` | Checked against the unit's cadence row `unit_period_grains` (task 4.2) |
-| `shift_name` | `production_events.shift_name` (task 4.1) → calendar shift instance |
+| `production_date` | `production_events.production_date`: written by the gateway handler; trigger `trg_production_events_day` (task 4.1) |
+| `cadence` | Checked against `unit_period_grains`; a mismatch is the review item `declared_grain_mismatch` (tasks 4.2, 4.7) |
+| `shift_name` | `production_events.shift_name`: written by the gateway handler; trigger `trg_production_events_day` (task 4.1) → calendar shift instance |
 | `period_start` / `period_end` | `production_events.start_time` / `end_time`; the period in `production_periods` is matched by unit + date (+ shift) |
 | `product_code` | `products.id` → the period's product slice (`period_product_slices`, decision 21) |
 | `planned`, `actual_good`, `shortfall` | `production_events.declared_figures` (`planned`, `actual`, `shortfall`, `uom`); `quantity` / `quantity_uom` = shortfall |

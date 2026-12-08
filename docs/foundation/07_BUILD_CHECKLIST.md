@@ -138,17 +138,22 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 
 | Task | What | Faults | Built | Reviewed | Tested | Commits | Notes |
 |---|---|---|---|---|---|---|---|
-| 4.1 | Event production date + shift name | — | ☐ | ☐ | ☐ | | |
-| 4.2 | Per-unit cadence setting | F07 | ☐ | ☐ | ☐ | | |
-| 4.3 | Period grain + retired | — | ☐ | ☐ | ☐ | | |
-| 4.4 | Period builder (day = union of shifts) | T01, T02, T03 | ☐ | ☐ | ☐ | | |
-| 4.5 | Switch both ways | T08 | ☐ | ☐ | ☐ | | |
-| 4.6 | Match by date + shift | I10 | ☐ | ☐ | ☐ | | |
-| 4.7 | Mismatch flags + one-click action | — | ☐ | ☐ | ☐ | | |
-| 4.8 | Remove daily-calendar mechanism | T07 | ☐ | ☐ | ☐ | | |
-| 4.9 | Day plan leaves, day target per product | P06 | ☐ | ☐ | ☐ | | |
-| 4.10 | Cadence settings page, per-unit labels | F10 | ☐ | ☐ | ☐ | | |
-| 4.11 | Correct Marun setup + regenerate test data | — | ☐ | ☐ | ☐ | | owner go |
+| 4.1 | Event production date + shift name | I10 | ☑ | ☑ | ☑ | 878377e2 | trigger `trg_production_events_day` (D-P4-1) |
+| 4.2a | Per-unit cadence rows (`unit_period_grains`) | F07 | ☑ | ☑ | ☑ | 98c7f5ae | |
+| 4.2b | Loss basis per unit, `anyDeclared`, run records its basis | F07 | ☑ | ☑ | ☑ | 15f0e9ae | |
+| 4.3 | Period grain + retired | — | ☑ | ☑ | ☑ | 8078b002 | |
+| 4.4 | Period builder (day = union of shifts) | T01, T02, T03 | ☑ | ☑ | ☑ | 51f796e9 | |
+| 4.5 | Switch both ways; calendar republish rebuild | T08, T07 | ☑ | ☑ | ☑ | 705b877b | T07 moved here from 4.8 |
+| 4.6 | Match by date + shift | I10 | ☑ | ☑ | ☑ | 9fb84764 | |
+| 4.6b | Declared match follow-ups | I10 | ☑ | ☑ | ☑ | dcc5254f | |
+| 4.7 | Mismatch flags + one-click action | — | ☑ | ☑ | ☑ | 19eb5d8c | |
+| 4.8 | Remove daily-calendar mechanism | — | ☑ | ☑ | ☑ | 4ec53bf1 | |
+| 4.9 | Day plan leaves, day target per product | P06 | ☑ | ☑ | ☑ | b425cc24 | |
+| 4.10a | Reports: `dayAccounted`, F4 note | F10 | ☑ | ☑ | ☑ | c12c859e | |
+| 4.10b | Cadence settings card, per-unit labels | F10 | ☑ | ☑ | ☑ | bd319542; 56cdb258 (4.12 fix) | |
+| 4.11a | Marun seeder on the 06:00 clock, 2 × 12 h, cadence | — | ☑ | ☑ | ☑ | 6651b015 | |
+| 4.11b | Corrected Marun seed + baseline (dev stack, ruling 34) | — | ☑ | ☐ | ☑ | 6aa71c31, 844012fd, 8dffd336, 70af9d51, 72e0dc9c, 56ef25fd, b36e1006, 6ca072f4, 52da7a7d, 517c5090, 8c9eeda9, 7c1ea747 | seed 27/27, Step 4 pass, 5,692 figures; throwaway determinism rerun not run (ruling) |
+| 4.12 | Phase 4 exit (dev stack) | — | ☑ | ☐ | ◐ | f872897a, 56cdb258 | e2e in chunks + role check; Step 1 full suites and Step 3 as-is restore not run here, see 08 log |
 
 ## P5 — Accounting correctness
 

@@ -2300,3 +2300,55 @@ On `077d346a` (branch `fix/foundation-p6-config`, template-database harness `c05
   - Extruder1 statement totals, as-is → corrected: planned 9,408 → 9,408 t; actual 8,909.6 → 8,942.866 t; shortfall 498.4 → 465.134 t; availability 347.7 → 336.0 t; performance 44.6 → 63.8 t; quality 13.0 → 8.0 t; unaccounted 65.1 → 57.333 t.
   - Downtime: Extruder1 total 54,300 → 47,820 s.
   - OEE: null everywhere (`actuals_missing`) → 0.92–0.98.
+
+## Phase 4 — Task 4.12 (phase exit on the dev stack)
+
+- **Date:** 2026-12-08. **Target:** the dev stack (ruling 34, owner's 7 Dec standing go), as in 4.11b. The integration database is reserved for the P5 exit agent (coordinator, 8 Dec), so no int spec ran here.
+- **Step 1, partial.** Run here:
+  - backend `tsc --noEmit`: clean;
+  - `jest scripts/marun-train src/domain/cadence`: 16 suites, 46 tests passed;
+  - frontend `npm run typecheck`: clean;
+  - Vitest `src/features/settings/cadence`: 9/9 passed.
+
+  Not run: the full lint, jest, Vitest and int sweep. It is listed for the controller to schedule. Backend lint over `scripts/marun-train` shows 2 prettier errors in `publish-production-day.ts` and `repair-closed-case-texts.ts`. Both are from `f1af62c2` (20 Oct), not P4.
+- **Step 2, grep check.** Outside migrations, the allowed files and specs, the retired names appear only in two places:
+  - the `PUT /v2/loss-accounting` Swagger text, which names `accountingUnitId` as refused (400), and its copy in `src/api/v2/schema.d.ts`;
+  - `src/features/ux-kit/errors/messages-accounting.ts`, which still maps the retired `GRAIN_CHANGE_UNSUPPORTED` code; its test asserts that mapping. The server no longer raises the code, so the entry is dead text, left for Phase 8.
+- **Step 3/4 (restore the as-is dump, export `asis.p4`, compare): not run.** The dev stack carries the 4.11b data, and no throwaway pair is allowed. The 4.11b comparison of the corrected export with `hdpe-2026-11-asis.json` stands in for it (4.11b entry above).
+- **Step 5, e2e** (Playwright, `--workers=2`, at most 3 files per run, against :8070 and :4004):
+  - **Totals:** 53 passed, 3 failed, 3 did not run, 11 skipped.
+  - **Specs run:** `hdpe-settings-operations` and the 16 period / loss-accounting persona specs (`grep -rln "loss-accounting\|period" e2e/personas`).
+  - **Spec drift fixed** in `f872897a`: `engineer-period-accounting` (3/3 pass after the fix). The grid cells carry no unit (owner D8), the statement's `unaccounted` row replaced `figure-residual`, and the adjustment row uses a typographic minus.
+  - **Timing failures under parallel load, which pass when the spec runs alone:**
+    - `hdpe-accounting-operations` "day certification": the certify INSERT took 7.3 s and the request 9.9 s; alone, 7/7 pass;
+    - `manager-1-plans` J2a: the calendar POST took 5.6 s; alone, 5/5 pass.
+  - **Still failing (redesign drift from 14–15 Nov, specs updated "not run" in `0bea1a41`, not P4 pages):**
+    - `engineer-events-analytics`: the Event Hub unit filter never reaches the request (no `unitIds` in `GET /v2/production-events`), so the world's stop is not listed; 1 failed, 3 did not run;
+    - `operator-analytics-tasks`: the Downtime overview no longer holds `reason-pareto` and repeats `kpi-downtime_total` (calendar-basis tiles), and "Mark … complete" sends no request; 2 failed.
+  - **Skipped:** `hdpe-period-workspace` and `hdpe-month-close-workspace` need the :4006 database. `hdpe-locked-month-readonly` needs `HDPE_ONLY=1`.
+- **Step 6, role check** (read-only, scripted, a screenshot per page): admin, reza, omid, sara, leila and farid on 11 pages.
+  - **Plant settings:**
+    - admin, reza and sara see the Loss accounting and PLA cadence cards, with Extruder1 labelled "Declared · per shift" per unit;
+    - admin and sara have "Change PLA cadence"; reza has no request button;
+    - omid, leila and farid have no Plant settings content.
+  - **No plant-wide mode label anywhere,** with one exception (see the concern below).
+  - **All six roles:**
+    - Event page of the 4 Nov day message: day accounting card, "4 Nov 06:00–06:00", review item already accepted, so no action button;
+    - period pages of 4 Nov (day) and 5 Nov Day (shift): approved, balanced, "Capacity figures not available (declared basis)";
+    - statement over 3–5 Nov: "Mixed";
+    - Downtime trends: crew comparison and trend by shift;
+    - PLA trends: by-shift view.
+  - **Product bug fixed (TDD, `56cdb258`, frontend rebuilt):**
+    - **Before:** the PLA cadence line read "per shift 5 – 4 Nov 2026" and "per shift 12 – 11 Nov 2026". The server stores both rows of a bounded request with one `until_date`, and the card took it as the return row's end.
+    - **After:** "Per shift from 17 Oct 2026 · per day 4 Nov 2026 · per shift from 5 Nov 2026 · per day 11 Nov 2026 · per shift from 12 Nov 2026 · per shift from 7 Dec 2026 (Today: per shift)".
+  - **Concern for the owner (not changed):**
+    - The OEE page and the dashboard OEE card with Extruder1, and the dashboard plant-wide (`anyDeclared`), show "Not available: this plant declares its losses, so capacity figures are not computed". That is owner D16 / 4.10b A31.
+    - Yet the server now computes Extruder1's OEE: 0.92–0.98 in the 4.11b baseline.
+    - The wording also names the plant, not the unit.
+  - **Observations:**
+    - The Marun plan "Extruder1 HD5502 — 17 Oct 2026" covers one day (17–18 Oct), so its period grid is empty. The 1–14 Nov periods take their target from the declared figures, and the period page notes "outside the plan's window".
+    - The event page lists "Cadence: Not recorded / day — Differs from the source".
+- **Docs:**
+  - 07 P4 rows rewritten (4.2a/b, 4.6b, 4.10a/b, 4.11a/b and 4.12; T07 moved to 4.5).
+  - DECISIONS "2026-11-29 — Phase 4 cadence: plan decisions D-P4-1 … D-P4-10".
+  - 06 §5: rows for `production_date`, `shift_name` and `cadence`.
