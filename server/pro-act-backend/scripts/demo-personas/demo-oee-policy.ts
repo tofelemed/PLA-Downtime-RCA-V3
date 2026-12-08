@@ -58,7 +58,11 @@ export async function ensureDemoTransitionPolicy(
 ): Promise<void> {
   for (const latest of await latestVersions(client, plant.id)) {
     const label = `oee_policy ${plant.code}/${latest.scope_key} transitionAllowanceInPlan=loss`;
-    if (latest.body.transitionAllowanceInPlan === 'loss') {
+    // a plant without any version still gets version 1 (reads never seed, 6.3a), though the default says loss (5.1)
+    if (
+      latest.version > 0 &&
+      latest.body.transitionAllowanceInPlan === 'loss'
+    ) {
       summary.kept.push(label);
       continue;
     }
