@@ -34,7 +34,10 @@ export function uomEquals(
   return sameUom(a, b);
 }
 
-/** Group key of a unit: `normUom`, null stays its own group (one unit is one group, no row summed twice). */
+/**
+ * Group key of a unit: `normUom`, null stays its own group (one unit is one group, no row summed twice). M7: a blank
+ * unit is a missing one (null), never a separate '' group.
+ */
 export function uomKey(uom: string | null): string | null {
-  return uom === null ? null : normUom(uom);
+  return present(uom) ? normUom(uom) : null;
 }

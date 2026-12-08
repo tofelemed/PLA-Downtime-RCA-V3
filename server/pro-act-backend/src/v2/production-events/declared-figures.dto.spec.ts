@@ -21,6 +21,12 @@ describe('DeclaredFiguresDto (5.4, P05)', () => {
     ).toEqual(['uom']);
   });
 
+  it('M7: a whitespace-only uom is refused (it would read as missing)', async () => {
+    expect(
+      await rejectedFields(DeclaredFiguresDto, { shortfall: 14.6, uom: '  ' }),
+    ).toEqual(['uom']);
+  });
+
   it('accepts figures with a uom', async () => {
     expect(
       await rejectedFields(DeclaredFiguresDto, { shortfall: 14.6, uom: 't' }),

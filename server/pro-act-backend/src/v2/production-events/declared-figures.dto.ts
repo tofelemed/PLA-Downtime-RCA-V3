@@ -7,6 +7,7 @@ import {
   IsNumber,
   Length,
   IsOptional,
+  Matches,
   IsString,
   MaxLength,
   Min,
@@ -97,6 +98,8 @@ export class DeclaredFiguresDto {
   })
   @IsString()
   @Length(1, 50)
+  // M7: whitespace only reads as missing (uom_missing), so it is refused here
+  @Matches(/\S/, { message: 'uom must not be blank' })
   uom!: string;
 
   @ApiPropertyOptional({ nullable: true, maxLength: 64 })

@@ -1,4 +1,4 @@
-import { normUom, sameUom, uomEquals } from './uom';
+import { normUom, sameUom, uomEquals, uomKey } from './uom';
 
 describe('units of measure compared one way (5.4, D-P5-5)', () => {
   it('normalises by removing whitespace and lower-casing (the old rule)', () => {
@@ -23,5 +23,14 @@ describe('units of measure compared one way (5.4, D-P5-5)', () => {
       uomEquals(null, 't'),
       uomEquals('T ', 't'),
     ]).toEqual([true, true, false, true]);
+  });
+
+  it('M7: a blank unit groups with the missing ones (null), never as its own empty group', () => {
+    expect([uomKey(null), uomKey(''), uomKey('  '), uomKey(' T ')]).toEqual([
+      null,
+      null,
+      null,
+      't',
+    ]);
   });
 });
