@@ -1,4 +1,6 @@
 import { ROLE_LOST } from './role-lost-resolution-sql';
+import { UNPLANNED_STOP_SQL } from '../domain/reliability/stop-definition';
+import { BACKLOG_STOP } from './downtime-alerts';
 
 /**
  * Set-based resolution of shared work-item notifications (owner 18 Oct). Each statement updates every open
@@ -10,8 +12,8 @@ import { ROLE_LOST } from './role-lost-resolution-sql';
 const OPEN = `n."tenant_id" = $1 AND n."resolved_at" IS NULL AND n."work_item_key" IS NOT NULL`;
 const RESOLVE = `"resolved_at" = $2, "updated_at" = $2, "row_version" = n."row_version" + 1`;
 
-/** Same class filter as the reminder producers (`downtime-alerts.ts`). */
-const UNPLANNED_STOP = `e."physical_type" = 'downtime' AND e."schedule_class" IN ('unplanned', 'unknown')`;
+/** The long-stop producer's filter (`downtime-alerts.ts`, D-P7-4): an unplanned or not-classified stop. */
+const UNPLANNED_STOP = UNPLANNED_STOP_SQL('e');
 
 /**
  * The production day of stop `e`, as the backlog producer groups it (`downtime-alerts.ts`): the day of the
@@ -21,8 +23,9 @@ const UNPLANNED_STOP = `e."physical_type" = 'downtime' AND e."schedule_class" IN
 const STOP_DAY = `coalesce(pd."local_date", "plant_operational_date"(e."tenant_id", e."start_time"))`;
 
 /**
- * `uncoded_backlog`: resolved once the unit and production day has no closed uncoded unplanned stop left
- * (coded, marked for investigation, reclassified or retracted), the day per `STOP_DAY`.
+ * `uncoded_backlog`: resolved once the unit and production day has no closed uncoded stop left (coded, marked for
+ * investigation or retracted), the day per `STOP_DAY` and the stops per the producer's `BACKLOG_STOP` (any class,
+ * micro-stops left out, D-P7-4 / T5.1): a day whose last uncoded stops are micro-stops resolves.
  */
 const UNCODED_BACKLOG = `UPDATE "user_notifications" n SET ${RESOLVE}, "resolution" = 'completed'
  WHERE ${OPEN} AND n."kind" = 'uncoded_backlog' AND n."detail" ? 'localDate'
@@ -33,7 +36,7 @@ const UNCODED_BACKLOG = `UPDATE "user_notifications" n SET ${RESOLVE}, "resoluti
                              AND p."utc_start" <= e."start_time" AND p."utc_end" > e."start_time"
                            ORDER BY p."utc_start" DESC LIMIT 1) pd ON true
       WHERE e."tenant_id" = n."tenant_id" AND e."unit_id" = n."entity_id"
-        AND e."coding_state" = 'uncoded' AND e."physical_state" = 'closed' AND ${UNPLANNED_STOP}
+        AND e."coding_state" = 'uncoded' AND e."physical_state" = 'closed' AND ${BACKLOG_STOP}
         AND e."start_time" >= ((n."detail"->>'localDate')::date - 2)::timestamptz
         AND e."start_time" < ((n."detail"->>'localDate')::date + 3)::timestamptz
         AND ${STOP_DAY} = (n."detail"->>'localDate')::date)
@@ -109,7 +112,7 @@ const SLA = `UPDATE "user_notifications" n SET ${RESOLVE}, "resolution" = 'compl
 /**
  * `uncoded_backlog` still owed (O2, owner manual test): the notification of an open work item states the work
  * as it is now, not as it was at alert time. After the resolutions, every open backlog notification whose
- * unit and production day still has closed uncoded unplanned stops gets the current count, uncoded seconds,
+ * unit and production day still has closed uncoded stops (`BACKLOG_STOP`) gets the current count, uncoded seconds,
  * oldest end and message (same day rule as `UNCODED_BACKLOG`), for every recipient at once. Only changed
  * counts / durations are written; the read state, level and alert time (`created_at`, the list order) are kept.
  */
@@ -132,7 +135,7 @@ const REFRESH_UNCODED_BACKLOG = `UPDATE "user_notifications" n
                                      AND p."utc_start" <= e."start_time" AND p."utc_end" > e."start_time"
                                    ORDER BY p."utc_start" DESC LIMIT 1) pd ON true
               WHERE e."tenant_id" = n2."tenant_id" AND e."unit_id" = n2."entity_id"
-                AND e."coding_state" = 'uncoded' AND e."physical_state" = 'closed' AND ${UNPLANNED_STOP}
+                AND e."coding_state" = 'uncoded' AND e."physical_state" = 'closed' AND ${BACKLOG_STOP}
                 AND e."start_time" >= ((n2."detail"->>'localDate')::date - 2)::timestamptz
                 AND e."start_time" < ((n2."detail"->>'localDate')::date + 3)::timestamptz
                 AND ${STOP_DAY} = (n2."detail"->>'localDate')::date) agg

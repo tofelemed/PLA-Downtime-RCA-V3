@@ -19,14 +19,15 @@ import {
   equivalentDowntimeKpi,
   OccurrenceSpan,
 } from './downtime-measures';
-import { idealTimes, IdealTimes, TimeTerms } from './ideal-time';
+import { idealTimes, IdealTimes, TimeTerms, timeTerms } from './ideal-time';
 import {
   KnownTimeTerms,
   knownTimeTerms,
   recordedEvents,
   Timeline,
 } from './known-time';
-import { markUnknownExcluded } from './unknown-time';
+import { markUnknownExcluded, unknownSecondsOf } from './unknown-time';
+import { mtbfExposure } from '../reliability/stop-definition';
 import { KpiDraft, KpiScope } from './kpi.types';
 import { unavailable } from './kpi-values';
 import { operationalOee } from './operational-oee';
@@ -51,7 +52,9 @@ import { StandbyExposure } from './standby-mtbf';
 // 2.9.1: P5 5.9 (T04, T9.1) — state coverage follows the schedule spans only, never the stored period exclusion flag
 // 2.10.0: P5 phase merge — minor bump over fix/foundation's 2.7.11 for the P5 KPI changes (2.8.0–2.9.1)
 // 2.10.1: P5 review M1 — net of unknown time, stopped time is capped at S − U (run time never below 0)
-export const KPI_ENGINE_VERSION = '2.10.1';
+// 2.11.0: P7 7.5 (D10, D14) — one stop and failure definition (unknown class is unplanned); coded ratio without
+//         micro-stops; one MTBF exposure (scheduled − stop seconds; micro-stops and derates are operating time)
+export const KPI_ENGINE_VERSION = '2.11.0';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */
@@ -298,10 +301,6 @@ export function computePeriodKpis(input: PeriodKpiInput): KpiDraft[] {
   const period = periodTerms(accounting, timeline);
   // O5: the downtime analysis measures keep the recorded stops; OEE availability takes the derived ones too
   const recorded = { ...accounting, events: [...recordedEvents(input)] };
-  const recordedPeriod =
-    recorded.events.length === accounting.events.length
-      ? period
-      : periodTerms(recorded, timeline);
   const downtimeInput = downtimeInputOf(input, recorded, timeline, period);
   const downtime = downtimeMeasures(downtimeInput);
   const drafts = [
@@ -314,7 +313,7 @@ export function computePeriodKpis(input: PeriodKpiInput): KpiDraft[] {
       accounting.events.filter(isPartialImpact),
     ),
     ...downtimeBreakdown(downtimeInput, downtime.allocated),
-    ...reliabilityOf(input, downtimeInput, recordedPeriod),
+    ...reliabilityOf(input, downtimeInput, mtbfExposureOf(recorded, timeline)),
     coverageKpi(accounting.slices),
     ...(timeline ? stateKpis(accounting, timeline) : []),
   ];
@@ -322,18 +321,32 @@ export function computePeriodKpis(input: PeriodKpiInput): KpiDraft[] {
   return timeline ? drafts.map(markUnknownExcluded) : drafts;
 }
 
-/** MTBF / MTTR on the recorded stops (O5); exposure = recorded run time net of unknown time (D08). */
+/**
+ * D10 (7.5): the one MTBF exposure of the recorded stops (O5) — scheduled seconds minus stop seconds, net of unknown
+ * state time (D08). Derates stay operating time whatever `derateComponent` says (stops only, as `performance`).
+ */
+function mtbfExposureOf(recorded: PeriodAccountingInput, timeline: Timeline) {
+  const segments = segmentSlice(recorded, periodSlice(recorded.window));
+  const terms = timeTerms(segments, 'performance');
+  return mtbfExposure({
+    scheduledSeconds: terms.scheduled,
+    stopSeconds: terms.stopped,
+    unknownSeconds: timeline ? unknownSecondsOf(timeline, segments) : undefined,
+  });
+}
+
+/** MTBF / MTTR on the recorded stops (O5) over the one MTBF exposure (D10). */
 function reliabilityOf(
   input: PeriodKpiInput,
   downtimeInput: DowntimeInput,
-  recorded: KnownTimeTerms,
+  exposure: Dec,
 ): KpiDraft[] {
   const accounting = input.accounting;
   return reliability({
     window: accounting.window,
     asOf: accounting.asOf,
     failures: input.failures,
-    exposure: recorded.time.scheduled.minus(recorded.time.stopped),
+    exposure,
     microStopSeconds: accounting.policy.microStopSeconds,
     microStopSecondsByOccurrence: occurrenceThresholds(
       downtimeInput.events,

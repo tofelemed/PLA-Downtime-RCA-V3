@@ -4,7 +4,7 @@ import type { CodeView } from '@/api/v2/types/codes-admin';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import type { DowntimeGroupView, KpiAggregateView, ReliabilityRowView } from '@/api/v2/types/reports';
 import { downtimeQuery, parseFilters, previousWindow, reportBase, toSearchParams } from './model/downtime-filters';
-import { formatCount, formatRatio, hasUnknownTime, reasonText, REPAIR_COLUMNS, SUMMARY_TILES } from './model/kpi-display';
+import { CALENDAR_TILES, formatCount, formatRatio, hasUnknownTime, reasonText, REPAIR_COLUMNS, SUMMARY_TILES } from './model/kpi-display';
 import { barAction, drillEventQuery, paretoQuery, subtreeIds } from './model/reason-drill';
 import { boundaryLeft, oldestStart, segmentText, timelineRows } from './model/timeline';
 import { trendRows } from './model/trend-rows';
@@ -107,6 +107,16 @@ describe('KPI labels and formatting (KPI05–KPI08)', () => {
     const tile = SUMMARY_TILES.find((entry) => entry.metric === 'coded_downtime_ratio');
     expect(tile).toMatchObject({ title: 'Stop time coded', kind: 'ratio' });
     expect(tile?.note).toMatch(/95 %.*99 %/);
+  });
+
+  it('7.5 (D-P7-4): coded share leaves micro-stops out; MTBF states the one failure definition', () => {
+    const coded = SUMMARY_TILES.find((entry) => entry.metric === 'coded_downtime_ratio');
+    expect(coded?.note).toContain('Micro-stops are not coded by hand and are not counted');
+    const mtbf = CALENDAR_TILES.find((entry) => entry.metric === 'mtbf');
+    expect(mtbf?.note).toContain(
+      'Failures: unplanned or not-classified stops with a failure mode or critical / degraded severity, and failure work orders; one per incident; incipient and micro-stops excluded',
+    );
+    expect(CALENDAR_TILES.find((entry) => entry.metric === 'downtime_unplanned')?.note).toBe('Stops classed unplanned or not classified');
   });
 
   it('SME D10: mean active repair time and mean time to restore production side by side', () => {

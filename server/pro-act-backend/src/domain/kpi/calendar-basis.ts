@@ -9,6 +9,7 @@ import { BoundedInterval } from '../time/interval-algebra';
 import { allocateDowntime } from './downtime-allocation';
 import { OccurrenceSpan } from './downtime-measures';
 import { countedFailures, eligibleFailures, FailureSpan } from './reliability';
+import { isUnplannedClass } from '../reliability/stop-definition';
 
 /** The `oee_policy` fields the calendar basis applies (micro-stop rule and overlap sharing). */
 export type CalendarPolicy = MicroStopPolicy & {
@@ -37,7 +38,7 @@ export interface CalendarBasisTerms {
   unplannedSeconds: Dec;
   stopCount: number;
   failureCount: number;
-  /** calendar run time: calendar time minus stop time (MTBF exposure) */
+  /** calendar run time: calendar time minus stop time without micro-stops (MTBF exposure, D10) */
   exposureSeconds: Dec;
 }
 
@@ -92,26 +93,28 @@ export function microOccurrences(input: CalendarBasisInput): Set<string> {
   return micro;
 }
 
-/** Stop seconds of one day by the plan 1.10 allocation: total, and unplanned availability stops. */
+/** Stop seconds of one day by the plan 1.10 allocation: total, unplanned availability stops, micro-stops. */
 function daySeconds(
   input: CalendarBasisInput,
   day: BoundedInterval,
   micro: ReadonlySet<string>,
-): { total: Dec; unplanned: Dec } {
+): { total: Dec; unplanned: Dec; micro: Dec } {
   const allocated = allocateDowntime(input.events, day, input.asOf, {
     rule: input.policy.overlapAllocation ?? 'equal_share',
     starts: occurrenceStarts(input),
   });
   let total = ZERO;
   let unplanned = ZERO;
+  let microSeconds = ZERO;
   for (const part of allocated) {
     total = total.plus(part.seconds);
-    const isStop = !micro.has(part.event.occurrenceId);
-    if (isStop && part.scheduleClass === 'unplanned') {
+    if (micro.has(part.event.occurrenceId)) {
+      microSeconds = microSeconds.plus(part.seconds);
+    } else if (isUnplannedClass(part.scheduleClass)) {
       unplanned = unplanned.plus(part.seconds);
     }
   }
-  return { total, unplanned };
+  return { total, unplanned, micro: microSeconds };
 }
 
 /** D13 failures (micro-stop rule per occurrence, incidents once) starting inside one of the days. */
@@ -140,7 +143,8 @@ function failuresStarted(
  * window is calendar time (24 h per plant day, clipped), every stop second is charged once through the
  * same overlap allocation as the KPI engine (`allocateDowntime`), and:
  * - downtime = all stop time (micro-stops included, as `downtime_total`);
- * - unplanned = availability stops classed unplanned (maintenance overrun included, micro-stops not);
+ * - unplanned = availability stops classed unplanned or not classified (D-P7-4; overrun included, micro-stops not);
+ * - exposure = calendar − (downtime − micro-stop time): micro-stops are operating time (D10);
  * - stop count = availability-stop occurrences starting inside the days (split fragments once);
  * - failures = D13 eligible failures (incidents once) starting inside the days, over calendar run time.
  */
@@ -152,6 +156,7 @@ export function calendarBasisTerms(
   let calendar = ZERO;
   let downtime = ZERO;
   let unplanned = ZERO;
+  let microSeconds = ZERO;
   for (const day of input.days) {
     calendar = calendar.plus(
       secondsBetween(day.start.getTime(), day.end.getTime()),
@@ -159,8 +164,9 @@ export function calendarBasisTerms(
     const seconds = daySeconds(input, day, micro);
     downtime = downtime.plus(seconds.total);
     unplanned = unplanned.plus(seconds.unplanned);
+    microSeconds = microSeconds.plus(seconds.micro);
   }
-  const exposure = calendar.minus(downtime);
+  const exposure = calendar.minus(downtime.minus(microSeconds));
   const hull = {
     start: input.days[0].start,
     end: input.days[input.days.length - 1].end,

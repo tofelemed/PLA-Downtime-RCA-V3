@@ -8,6 +8,7 @@ import { PlantCalendar } from '../../domain/calendar/plant-month';
 import { addDays } from '../../domain/calendar/wall-clock';
 import { BadActorGroup } from '../../domain/rca/bad-actor';
 import { failureModeKeySql } from '../../domain/rca/failure-mode-key';
+import { UNPLANNED_STOP_SQL } from '../../domain/reliability/stop-definition';
 import { LOSS_VALUE_KINDS } from '../../domain/valuation/reconciled-valuation';
 import { INCIDENT } from '../../rca-case/triggers/trigger-inputs';
 import { reviewMonthDates } from './bad-actor-month';
@@ -202,8 +203,7 @@ export function modeSeconds(
          FROM "production_events" e
         WHERE e."tenant_id" = $1 AND e."unit_id" = ANY($2::uuid[]) AND e."asset_id" = ANY($5::uuid[])
           AND e."start_time" >= $3 AND e."start_time" < $4
-          AND e."physical_state" IN ('open', 'closed') AND e."physical_type" = 'downtime'
-          AND e."schedule_class" = 'unplanned' AND ${MODE} IS NOT NULL
+          AND e."physical_state" IN ('open', 'closed') AND ${UNPLANNED_STOP_SQL('e')} AND ${MODE} IS NOT NULL
         GROUP BY 1, 2) m
       GROUP BY 1`,
     [scope.tenantId, scope.unitIds, scope.from, scope.to, assetIds],

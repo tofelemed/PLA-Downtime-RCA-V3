@@ -218,21 +218,29 @@ function availabilityKpis(input: DowntimeInput, total: Dec): KpiDraft[] {
 }
 
 /**
- * SME D12: the share of stopped time (stops and micro-stops, each second once) whose cause event carries a
- * reason code — the coding-coverage measure behind the shift-end and daily-approval targets.
+ * SME D12: the share of stop time (each second once) whose cause event carries a reason code — the coding-coverage
+ * measure behind the shift-end and daily-approval targets. D-P7-4 (D14): micro-stops are not coded by hand, so
+ * their time leaves both terms, as the coding gate counts stops only.
  */
-function codedKpi(allocated: readonly CauseSeconds[]): KpiDraft {
+function codedKpi(
+  allocated: readonly CauseSeconds[],
+  input: DowntimeInput,
+): KpiDraft {
+  const stops = allocated.filter(
+    (a) => stopKindOf(input, a.event.occurrenceId) !== 'micro',
+  );
   const coded = sum(
-    allocated
-      .filter((a) => a.event.reasonCodeId !== null)
-      .map((a) => a.seconds),
+    stops.filter((a) => a.event.reasonCodeId !== null).map((a) => a.seconds),
   );
   return ratioKpi(
     { metric: 'coded_downtime_ratio', scope: PERIOD },
     {
       numerator: coded,
-      denominator: sum(allocated.map((a) => a.seconds)),
-      cohort: { meaning: 'stop time with a reason code / all stop time' },
+      denominator: sum(stops.map((a) => a.seconds)),
+      cohort: {
+        meaning: 'stop time with a reason code / all stop time',
+        excludes: 'micro-stops',
+      },
     },
     'no_downtime',
   );
@@ -253,7 +261,7 @@ export function downtimeMeasures(input: DowntimeInput): {
       ...durationKpis(input, allocated),
       ...countKpis(input),
       ...availabilityKpis(input, total),
-      codedKpi(allocated),
+      codedKpi(allocated, input),
     ],
     allocated,
   };
