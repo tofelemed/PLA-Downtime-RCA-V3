@@ -1,5 +1,17 @@
 import { EngineException, QuantitySegment } from './actuals.types';
 import { Dec, formatDec, toDec } from './decimal';
+import { ProvenanceTotals } from './provenance-totals';
+
+/**
+ * Segments, and exceptions, one window keeps in memory (I08 security review): past it new entries are counted, not
+ * kept (an exception of a code not yet kept is still kept, so every code is seen), while `totals` keeps folding
+ * every figure. Memory is then bounded by the cap plus one page. A stored segment is about 216 bytes of jsonb and a
+ * finding about 132, so the two lists of a row stay under about 17 MB, well below the ~255 MB jsonb limit.
+ */
+export const PROVENANCE_ENTRY_MAX = 50_000;
+
+/** `detail.reason` of the `too_many_samples` info finding that marks provenance left out past the cap. */
+export const PROVENANCE_CAPPED = 'provenance_capped';
 
 /** Exception codes whose touching pieces are one run (I08 ruling 8 Dec: coalesced provenance). */
 const RUN_CODES: ReadonlySet<EngineException['code']> = new Set([
@@ -19,6 +31,11 @@ const RUN_CODES: ReadonlySet<EngineException['code']> = new Set([
 export class ProvenanceRuns {
   readonly segments: QuantitySegment[] = [];
   readonly exceptions: EngineException[] = [];
+  readonly totals = new ProvenanceTotals();
+  /** entries counted but not kept past `PROVENANCE_ENTRY_MAX` */
+  omittedSegments = 0;
+  omittedExceptions = 0;
+  private readonly codes = new Set<string>();
   private lastQuantity: Dec | null = null;
   /** segment pieces added so far, and their count when the last exception was added */
   private pieces = 0;
@@ -26,8 +43,10 @@ export class ProvenanceRuns {
 
   addSegment(segment: QuantitySegment): void {
     this.pieces += 1;
+    this.totals.add(segment);
     const last = this.segments[this.segments.length - 1];
     if (
+      !this.capped &&
       last &&
       last.kind === segment.kind &&
       last.basis === segment.basis &&
@@ -41,8 +60,17 @@ export class ProvenanceRuns {
       }
       return;
     }
+    if (this.segments.length >= PROVENANCE_ENTRY_MAX) {
+      this.omittedSegments += 1;
+      return;
+    }
     this.segments.push({ ...segment });
     this.lastQuantity = toDec(segment.quantity);
+  }
+
+  /** Once anything was left out, nothing merges any more (a run never spans an entry not kept). */
+  private get capped(): boolean {
+    return this.omittedSegments > 0 || this.omittedExceptions > 0;
   }
 
   /** Called after the segment piece the exception belongs to; a run never spans another segment piece. */
@@ -51,6 +79,7 @@ export class ProvenanceRuns {
     const adjacent = this.pieces === this.piecesAtException + 1;
     this.piecesAtException = this.pieces;
     if (
+      !this.capped &&
       adjacent &&
       last &&
       last.code === exception.code &&
@@ -62,6 +91,14 @@ export class ProvenanceRuns {
       last.detail = mergedDetail(last.detail, exception.detail);
       return;
     }
+    if (
+      this.exceptions.length >= PROVENANCE_ENTRY_MAX &&
+      this.codes.has(exception.code)
+    ) {
+      this.omittedExceptions += 1;
+      return;
+    }
+    this.codes.add(exception.code);
     this.exceptions.push({ ...exception });
   }
 }

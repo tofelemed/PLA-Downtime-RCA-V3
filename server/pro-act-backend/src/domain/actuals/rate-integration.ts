@@ -8,7 +8,12 @@ import {
   RateTimebase,
   TimeWindow,
 } from './actuals.types';
-import { refusedResult, resultOf, windowProblem } from './coverage';
+import {
+  coverageFromSpans,
+  refusedResult,
+  resultOf,
+  windowProblem,
+} from './coverage';
 import { Dec, timebaseSeconds, toDec, ZERO } from './decimal';
 import { ProvenanceRuns } from './provenance-runs';
 import { assertTimeOrder, foldAll, QuantityFold } from './quantity-fold';
@@ -55,6 +60,7 @@ export function rateFold(signal: EngineSignal, window: TimeWindow): RateFold {
       push: () => undefined,
       pushPoint: () => undefined,
       finish: () => refusedResult(window, method, refused),
+      provenance: () => null,
     };
   }
   return new RateIntegral(signal, window, method);
@@ -124,7 +130,12 @@ class RateIntegral implements RateFold {
       method: this.method,
       segments: this.runs.segments,
       exceptions,
+      coverage: coverageFromSpans(this.window, this.runs.totals.spans()),
     });
+  }
+
+  provenance(): ProvenanceRuns {
+    return this.runs;
   }
 }
 

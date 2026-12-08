@@ -3,15 +3,15 @@ import {
   SourceSegment,
 } from '../domain/actuals/period/period-actuals.types';
 
-/**
- * Entries kept in each stored provenance list (`source_segments` and a result's `exceptions`; a summary's `segments`
- * and `findings`) of one row (I08 review 1). Figures never depend on it: quantities, coverage and observed time are
- * computed from the full lists in memory; only what is written is capped. A stored segment is about 216 bytes of
- * jsonb and a finding about 132, so the two lists of a row stay under about 17 MB, well below the ~255 MB jsonb limit.
- */
-export const PROVENANCE_ENTRY_MAX = 50_000;
+import {
+  PROVENANCE_CAPPED,
+  PROVENANCE_ENTRY_MAX,
+} from '../domain/actuals/provenance-runs';
 
-const MARKER_REASON = 'provenance_capped';
+export { PROVENANCE_ENTRY_MAX };
+
+/** Stored lists are capped as the folds cap them in memory (`PROVENANCE_ENTRY_MAX`, I08 review 1). */
+const MARKER_REASON = PROVENANCE_CAPPED;
 
 /**
  * The lists as stored: at most `PROVENANCE_ENTRY_MAX` segments (the first ones); the first `PROVENANCE_ENTRY_MAX`

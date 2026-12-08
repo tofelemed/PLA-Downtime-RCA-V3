@@ -5,8 +5,8 @@ import {
   SourceSegment,
 } from '../domain/actuals/period/period-actuals.types';
 import { signalCandidate } from '../domain/actuals/period/signal-candidate';
-import { integrateRate } from '../domain/actuals/rate-integration';
 import { storedColumnsOf } from './period-signal-summaries';
+import { windowKey, WindowQuantities } from './signal-windows';
 import { cappedProvenance, PROVENANCE_ENTRY_MAX } from './stored-provenance';
 
 const T0 = Date.parse('2026-11-03T02:30:00Z');
@@ -63,7 +63,7 @@ describe('stored provenance cap (I08 review 1: figures never depend on the cap)'
     expect(cappedProvenance(capped)).toEqual(capped);
   });
 
-  it('a rate meter reading noise around 0 at a stopped line (~120 000 entries): figures equal the per-step engine; only the stored lists are capped', () => {
+  it('a rate meter reading noise around 0 at a stopped line (~120 000 entries): memory holds the cap, figures equal the per-step engine (security review)', () => {
     const count = 80_001;
     const samples = Array.from({ length: count }, (_, i) => ({
       at: at(i),
@@ -79,27 +79,41 @@ describe('stored provenance cap (I08 review 1: figures never depend on the cap)'
       canonicalUom: 't',
     };
     const window = { from: at(0), to: at(count - 1) };
-    const result = integrateRate(samples, signal, window);
     const before = perStepIntegrateRate(samples, signal, window);
-    expect(result.segments.length + result.exceptions.length).toBeGreaterThan(
+    expect(before.segments.length + before.exceptions.length).toBeGreaterThan(
       119_000,
+    );
+    const entry = WindowQuantities.of(samples, signal, [window]).get(
+      windowKey(window),
+    );
+    if (entry?.quantity.engine !== 'rate_integration') throw new Error('rate');
+    const result = entry.quantity.result;
+    // in memory: the fold stopped appending at the cap, but kept folding
+    expect(result.segments).toHaveLength(PROVENANCE_ENTRY_MAX);
+    expect(entry.provenance?.omittedSegments).toBe(
+      before.segments.length - PROVENANCE_ENTRY_MAX,
     );
     expect(result.quantity).toBe(before.quantity);
     expect(result.coverage).toEqual(before.coverage);
-    const candidate = signalCandidate('mqtt', 's1', result);
+    expect(result.qualityState).toBe(before.qualityState);
+    const candidate = signalCandidate('mqtt', 's1', result, entry.provenance);
     const reference = signalCandidate('mqtt', 's1', before);
     expect(candidate.quantity?.toFixed()).toBe(reference.quantity?.toFixed());
     expect(candidate.measured.toFixed()).toBe(reference.measured.toFixed());
+    expect(candidate.estimated.toFixed()).toBe(reference.estimated.toFixed());
+    expect(candidate.available).toBe(reference.available);
     expect(candidate.observed).toEqual(reference.observed);
+    const marker = candidate.findings.find(
+      (f) => f.code === 'too_many_samples',
+    );
+    expect(marker?.severity).toBe('info');
+    expect(marker?.detail?.reason).toBe('provenance_capped');
     const stored = storedColumnsOf(candidate);
     expect(stored.segments).toHaveLength(PROVENANCE_ENTRY_MAX);
     expect(stored.quantity).toBe(reference.quantity?.toFixed());
     expect(stored.measured).toBe(reference.measured.toFixed());
-    expect(stored.findings.map((f) => f.code)).toEqual(
-      expect.arrayContaining(['out_of_range', 'too_many_samples']),
-    );
-    expect(stored.findings.length).toBeLessThanOrEqual(
-      PROVENANCE_ENTRY_MAX + 2,
-    );
+    expect(
+      stored.findings.filter((f) => f.code === 'too_many_samples'),
+    ).toHaveLength(1);
   });
 });

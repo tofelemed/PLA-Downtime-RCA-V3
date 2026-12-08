@@ -7,7 +7,13 @@ import {
   QuantitySegment,
   TimeWindow,
 } from './actuals.types';
-import { iso, refusedResult, resultOf, windowProblem } from './coverage';
+import {
+  coverageFromSpans,
+  iso,
+  refusedResult,
+  resultOf,
+  windowProblem,
+} from './coverage';
 import {
   boundaryValue,
   CounterPoint,
@@ -67,6 +73,7 @@ export function counterFold(
       push: () => undefined,
       pushReading: () => undefined,
       finish: () => refusedResult(window, method, refused),
+      provenance: () => null,
     };
   }
   return new CounterPath(signal, window, options, method);
@@ -93,6 +100,7 @@ class CounterPath implements CounterFold {
   private points = 0;
   private sum: Dec = ZERO;
   private unresolved = false;
+  private complete = false;
 
   constructor(
     private readonly signal: EngineSignal,
@@ -183,6 +191,7 @@ class CounterPath implements CounterFold {
     if (this.phase === 'inside') this.end(undefined);
     const window = { from: new Date(this.from), to: new Date(this.to) };
     if (this.points < 2) {
+      this.complete = true;
       return resultOf({
         window,
         quantity: null,
@@ -199,7 +208,12 @@ class CounterPath implements CounterFold {
       method: this.method,
       segments: this.runs.segments,
       exceptions: this.runs.exceptions,
+      coverage: coverageFromSpans(window, this.runs.totals.spans()),
     });
+  }
+
+  provenance(): ProvenanceRuns | null {
+    return this.complete ? null : this.runs;
   }
 }
 

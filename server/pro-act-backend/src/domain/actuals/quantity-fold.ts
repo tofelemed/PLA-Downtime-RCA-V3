@@ -1,4 +1,5 @@
 import { EngineSample, QuantityResult } from './actuals.types';
+import { ProvenanceRuns } from './provenance-runs';
 
 /**
  * A quantity engine fed one sample at a time, in time order (I08: paged quantification). Memory is the carried
@@ -9,6 +10,11 @@ export interface QuantityFold {
   /** the next sample; never earlier than the previous one */
   push(sample: EngineSample): void;
   finish(): QuantityResult;
+  /**
+   * After `finish`: the window's provenance with its folded totals and the entries left out past the cap (I08); null
+   * when the result's own segments are complete (refused window, no data).
+   */
+  provenance(): ProvenanceRuns | null;
 }
 
 /** Throws when a sample arrives before the previous one: a fold needs time order (a caller bug, not data). */

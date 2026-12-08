@@ -233,12 +233,13 @@ export function signalCandidateOf(
       findings: [{ code: 'too_many_samples', severity: 'problem' }],
     };
   }
-  const quantity = input.quantities.get(windowKey(window));
-  if (!quantity) {
+  const entry = input.quantities.get(windowKey(window));
+  if (!entry) {
     throw new Error(
       `signal ${input.signal.id}: window ${window.from.toISOString()}–${window.to.toISOString()} was not quantified`,
     );
   }
+  const { quantity } = entry;
   if (
     quantity.engine !== 'counter_delta' &&
     quantity.engine !== 'rate_integration'
@@ -249,6 +250,7 @@ export function signalCandidateOf(
     input.source,
     input.signal.id,
     quantity.result,
+    entry.provenance,
   );
   if (input.versions > 1) {
     candidate.findings.push({

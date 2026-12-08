@@ -238,7 +238,7 @@ describe('paged quantification equals the whole period on real samples (5.13a-b,
           : perStepIntegrateRate;
       for (const window of windows) {
         const key = `${window.from.getTime()}|${window.to.getTime()}`;
-        const coalesced = resultOf(one.quantities.get(key));
+        const coalesced = resultOf(one.quantities.get(key)?.quantity);
         const before = perStep(all, signal, window);
         expect(figures(coalesced)).toEqual(figures(before));
         expect(coalesced.segments.length).toBeLessThan(

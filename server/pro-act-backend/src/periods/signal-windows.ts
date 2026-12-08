@@ -5,6 +5,7 @@ import {
 } from '../domain/actuals/actuals.types';
 import { CounterFold } from '../domain/actuals/counter-delta';
 import { usableReading } from '../domain/actuals/counter-points';
+import { ProvenanceRuns } from '../domain/actuals/provenance-runs';
 import { RateFold, rateRange } from '../domain/actuals/rate-integration';
 import { ratePointOf } from '../domain/actuals/rate-piece';
 import {
@@ -13,6 +14,15 @@ import {
   signalFold,
 } from '../domain/actuals/signal-quantity';
 import { ActualsSource } from '../domain/actuals/period/period-actuals.types';
+
+/**
+ * One window's engine result and, when its kept segments may be capped, the fold's provenance with the totals every
+ * figure is read from (I08 security review).
+ */
+export interface WindowResult {
+  quantity: SignalQuantity;
+  provenance: ProvenanceRuns | null;
+}
 
 /** The key of a quantified window (epoch ms of both ends). */
 export function windowKey(window: TimeWindow): string {
@@ -77,7 +87,7 @@ export class WindowQuantities {
     samples: readonly EngineSample[],
     signal: EngineSignal,
     windows: readonly TimeWindow[],
-  ): Map<string, SignalQuantity> {
+  ): Map<string, WindowResult> {
     const quantities = new WindowQuantities(signal, windows);
     const ordered = [...samples].sort(
       (a, b) => a.at.getTime() - b.at.getTime(),
@@ -98,16 +108,27 @@ export class WindowQuantities {
     }
   }
 
-  finish(): Map<string, SignalQuantity> {
-    const out = new Map<string, SignalQuantity>();
+  finish(): Map<string, WindowResult> {
+    const out = new Map<string, WindowResult>();
     for (const { key, fold } of this.counters) {
-      out.set(key, { engine: 'counter_delta', result: fold.finish() });
+      const result = fold.finish();
+      out.set(key, {
+        quantity: { engine: 'counter_delta', result },
+        provenance: fold.provenance(),
+      });
     }
     for (const { key, fold } of this.rates) {
-      out.set(key, { engine: 'rate_integration', result: fold.finish() });
+      const result = fold.finish();
+      out.set(key, {
+        quantity: { engine: 'rate_integration', result },
+        provenance: fold.provenance(),
+      });
     }
     for (const { key, window } of this.others) {
-      out.set(key, quantifySignal([], this.signal, window));
+      out.set(key, {
+        quantity: quantifySignal([], this.signal, window),
+        provenance: null,
+      });
     }
     return out;
   }

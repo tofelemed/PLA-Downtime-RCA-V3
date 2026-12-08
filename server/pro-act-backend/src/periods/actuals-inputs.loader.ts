@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { TimeWindow } from '../domain/actuals/actuals.types';
-import { SignalQuantity } from '../domain/actuals/signal-quantity';
 import {
   PeriodOutputEvent,
   StoppedSpan,
@@ -27,6 +26,7 @@ import { ProductionPeriod } from './entities/production-period.entity';
 import { OUTPUT_EVENTS_SQL, toOutputEvent } from './output-event-rows';
 import { StoredSignalSummary } from './period-signal-summaries';
 import { loadSignalInputs } from './signal-inputs.loader';
+import { WindowResult } from './signal-windows';
 
 export { sourceOf } from './signal-inputs.loader';
 
@@ -58,7 +58,7 @@ export interface SignalInput {
   /** samples read (latest revision per timestamp, boundary neighbours included); 0 from summaries */
   sampleCount: number;
   /** I08 5.13a-b: the engine result per quantified window (`windowKey`), folded page by page; empty from summaries */
-  quantities: ReadonlyMap<string, SignalQuantity>;
+  quantities: ReadonlyMap<string, WindowResult>;
   versions: number;
   /** more samples than `PERIOD_SAMPLE_MAX_TOTAL` (security bound): not quantified, `too_many_samples` */
   truncated?: boolean;
