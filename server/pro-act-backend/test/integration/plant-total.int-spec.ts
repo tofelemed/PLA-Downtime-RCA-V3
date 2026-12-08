@@ -133,6 +133,30 @@ describe('plant totals count each loss once (5.7a, F01)', () => {
     );
   });
 
+  it('P5 review I1: the OEE day groups sum the same counted units as the total; unit groups keep both units', async () => {
+    const { unitA1, unitA2 } = env.world;
+    interface OeeBody {
+      data: {
+        groups: Array<{ key: string; metrics: unknown }>;
+        total: unknown;
+      };
+    }
+    const oee = async (query: string) =>
+      (
+        (await env.get(`reports/oee?${WINDOW}${query}`).expect(200))
+          .body as OeeBody
+      ).data;
+    const byDay = await oee('&groupBy=day');
+    expect(byDay.groups).toHaveLength(1);
+    expect(byDay.groups[0].metrics).toEqual(byDay.total);
+    const a2Day = await oee(`&groupBy=day&unitIds=${unitA2}`);
+    expect(byDay.groups[0].metrics).toEqual(a2Day.groups[0].metrics);
+    const byUnit = await oee('&groupBy=unit');
+    expect(new Set(byUnit.groups.map((g) => g.key))).toEqual(
+      new Set([unitA1, unitA2]),
+    );
+  });
+
   it('two counted units joined by a feed route are named in countedFeedsCounted (S-c)', async () => {
     await setCountsInPlantTotal(env.world.unitA1, true);
     const body = await statement();

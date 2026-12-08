@@ -71,7 +71,7 @@ export interface OeeReportView {
   calculationRunIds: string[];
   /** days accounted per day, filled when grouping by shift or crew (absent from older servers) */
   dayAccounted?: DayAccountedV2View[];
-  /** F01 (5.7a): the units `total` sums; groups read every unit (absent from older servers) */
+  /** F01 (5.7a): the units `total` sums; so do the groups except unit groups (P5 review I1; absent from older servers) */
   plantTotal?: PlantTotalV2View;
 }
 

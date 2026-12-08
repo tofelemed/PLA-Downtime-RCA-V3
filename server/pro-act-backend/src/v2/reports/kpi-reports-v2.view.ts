@@ -77,7 +77,7 @@ export interface OeeReportView {
   label: string;
   groupBy: string;
   groups: ReportGroupView[];
-  /** F01 (5.7a): over the units that count in the plant total (`plantTotal`); groups read every unit */
+  /** F01 (5.7a): over the units that count in the plant total (`plantTotal`); so do the groups, except unit groups */
   total: KpiAggregateView[];
   calculationRunIds: string[];
   /**
