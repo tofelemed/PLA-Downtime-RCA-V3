@@ -2385,3 +2385,26 @@ On `077d346a` (branch `fix/foundation-p6-config`, template-database harness `c05
 - **Engines after:** ACCOUNTING 2.12.1, KPI 2.10.1, ACTUALS 2.6.1, VALUATION 2.9.0.
 - **Contract changes (OpenAPI + `schema.d.ts` regenerated):** `productFilterBasis` on loss tree / bad actors / loss value; `unit-plant-total-versions` routes; `UnitV2ChangeDto` no longer takes `countsInPlantTotal` (422); `PRODUCT_IN_USE` `details.uses` gains `signal`, `demand_status`, `loss_accounting`.
 - **Tests:** see `.superpowers/sdd/2026-11-29-p5-accounting/fix-wave-report.md`.
+
+## Phase 7 — start (7.0)
+
+- **Date:** 2026-12-08. **Branch:** `fix/foundation-p7-hygiene` (worktree `D:/HMI_Project_Usama/wt/proact-p3`) after merging `fix/foundation` `8b248a33` (P5 exit) as `52382a26`. The P5-independent tasks (7.1, 7.2a, 7.2b, 7.3a, 7.6, 7.8) were built earlier in the lane; this entry records the start check for the post-P5 tasks.
+- **Step 1, earlier phases:** 20 exit / exit-task subjects on `fix/foundation` (P1–P5). Present: `src/periods/period-retirement.ts`, `src/periods/day-blockers.ts`, `src/cadence/unit-cadence.loader.ts`, `test/fixtures/support/hdpe-engine.ts`, `test/baseline/hdpe-2026-11.json`, `scripts/marun-train/test-weeks/schedule.ts` (under `server/pro-act-backend/`). `withStarvation` is exported from `domain/accounting/period-accounting.ts:87`; `recordedEvents` moved to `domain/kpi/known-time.ts:33` (P5 5.12) and is imported by `period-kpis.ts`. P6 has merged (6.8 exit on `fix/foundation`): 7.7b drops its `yieldFactor` steps (pre-flight ruling), new specs use `approvedPlantRules`.
+- **Step 2:** not re-run (node_modules present in the worktree; both typechecks pass).
+- **Step 3, faults at this HEAD (paths under `server/pro-act-backend/src/`):**
+  - F03 open: `plant-model/plant-flow-routes.service.ts:148` `changed()` (`subject: 'plant_flow'` `:157`), `plant-model/buffer-levels.service.ts:72`, `periods/baseline-recalc-scope.ts:57` `UNIT_SUBJECTS`.
+  - F04 open (blocked downstream deferred, OD1): `accounting/loss-event-rows.ts:101` excludes `fractional`; `flow-propagation.ts:150` merges feeds.
+  - F05 open: `flow-propagation.ts:78` `usableAt`, `:96` `coverMs`, `:128` `starvedBy`.
+  - F06 open: `flow-propagation.ts:24` `merged`, `:164` `starvationStops`.
+  - F08, F12, T09, T10, P07, D11, D12 and 02 §8 fixed in the lane (7.1 `6324508b`, 7.2a `85813d95`, 7.2b `a2c0ad3d`, 7.3a `2d44f33a`, 7.6 `4b074c6c`, 7.8 `e9685ecb`).
+  - F09 open: `domain/accounting/streams.ts:53` `slicePieces`.
+  - P08 open: `periods/slice-resolver.service.ts:227` `"operating_mode" = 'normal'`.
+  - D05 open: `domain/rca/rca-triggers.ts:84` `isUnplannedStop`, `:91` `triggerSeconds`, `:134` duration candidate; `rca-case/triggers/trigger-inputs.ts:21,138` unplanned only.
+  - D10 open: `domain/kpi/period-kpis.ts:336` exposure `scheduled − stopped`; `domain/kpi/calendar-basis.ts` `calendar − downtime`.
+  - D14 open: `reconciliation/coding-gate.loader.ts`, `domain/kpi/downtime-measures.ts`, `notifications/downtime-alerts.ts`, `notifications/work-item-resolution-sql.ts`, `v2/reports/bad-actor-sql.ts` (re-read in 7.5).
+  - Engine constants: `ACCOUNTING_ENGINE_VERSION` 2.12.1, `KPI_ENGINE_VERSION` 2.10.1, `VALUATION_ENGINE_VERSION` 2.9.0, `ACTUALS_ENGINE_VERSION` 2.6.1.
+  - First-out orderings P5 5.11 left: `allocateCauses` (`domain/accounting/cause-allocator.ts`) ranks occurrences by `starts.get(occurrenceId) ?? event.start`, then occurrence id; `cappedDerates` (`domain/accounting/derate-cap.ts` `rankOf`) the same key plus event id; `domain/kpi/downtime-allocation.ts` calls `allocateCauses` with the same `starts`. Two comparators, one key (`occurrenceStarts` in `occurrence-starts.ts`); 7.7a makes them one `firstOutOrder`.
+  - Line counts: `flow-propagation.ts` 196, `accounting.types.ts` 328, `accounting-run.service.ts` 313, `period-kpis.ts` 378.
+- **Step 4, start delta: not run in the lane** (owner rule 7 Dec: per task only its own spec files; folder suites and integration at the phase exit).
+- **Step 5:** `server/pro-act-backend/scripts/foundation/p7-hygiene-facts.sql` written (SELECT only), items (a)–(n); (d) is split into (d1) same-crew overlaps (STOP), (d2) cross-crew overlapping rotations of one site and (d3) instances without a crew in the next 366 days (crew conflicts are preview warnings, not stored).
+- **Step 6:** only (h) was run, read-only, by the controller on 7 Dec (0 NULL-tenant rows, 0 duplicates). The full script is for the controller at the P7 exit (7.9); `docs/foundation/p7-hygiene-facts-2026-11-30.txt` is not written by the lane.
