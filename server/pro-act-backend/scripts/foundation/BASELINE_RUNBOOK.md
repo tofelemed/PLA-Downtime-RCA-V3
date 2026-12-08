@@ -177,6 +177,8 @@ Decimals stay strings and are compared as strings.
 
 Task 4.11b regenerates the two test weeks on the corrected setup (2 × 12 h from 06:00, Extruder1 per shift, the full HDPE line) and exports `test/baseline/hdpe-2026-11.json`, the baseline of Phases 5–8. Code: `scripts/marun-train/seed-marun-train.ts` (configuration), `scripts/marun-train/seed-test-weeks.ts` (1–14 Nov through the MQTT intake).
 
+Since P7 (7.7e) the seeder publishes no Extruder1 "No powder feed" (`FEED-STARVED`) twin of the six POLY1 and DRY1 stops: the app derives that starvation (7.7a), the declared PLA figures and the totaliser keep their values, and a fresh run differs from `hdpe-2026-11.json` by the missing twin stops (27 gateway stops instead of 33), which the P7 exit compare explains.
+
 Target (ledger ruling 34, the owner's 7 Dec standing go): the **dev stack** — the dev API on 4004, the dev database `proact` and the dev broker `proact-mqtt-1` (Compose service `mqtt`). The throwaway pair below stays for the determinism rerun (plan 4.11b Step 5).
 
 Rules for every line below (A35):

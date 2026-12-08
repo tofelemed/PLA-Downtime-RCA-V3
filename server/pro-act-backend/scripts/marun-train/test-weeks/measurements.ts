@@ -7,10 +7,9 @@
 import { COUNTER_POINT } from '../train-catalog-setup';
 import { SCHEMA_VERSION } from './messages';
 import {
+  EXTRUDER_IDLE_STOPS,
   plaFigures,
-  ScheduledStop,
   shiftsOf,
-  STOPS,
   TEST_DAYS,
   Window,
   windowOf,
@@ -29,17 +28,13 @@ export interface CounterSample {
 
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
-const EXTRUDER_STOPS: readonly ScheduledStop[] = STOPS.filter(
-  (s) => s.unitCode === 'Extruder1',
-);
-
 function stoppedAt(ms: number): boolean {
-  return EXTRUDER_STOPS.some(
+  return EXTRUDER_IDLE_STOPS.some(
     (s) => Date.parse(s.start) <= ms && ms < Date.parse(s.end),
   );
 }
 
-/** The running minutes of a window (minute starts outside every Extruder1 stop). */
+/** The running minutes of a window (minute starts outside every Extruder1 stop and every POLY1 / DRY1 stop). */
 function runningMinutes(window: Window): number[] {
   const minutes: number[] = [];
   for (
