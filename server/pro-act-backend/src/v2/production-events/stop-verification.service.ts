@@ -39,6 +39,8 @@ export interface VerificationSkip {
 export interface VerificationOutcome {
   /** the events this call verified (or validated), in id order */
   done: string[];
+  /** `done` split by subject: stops, and declared production loss events (declared basis) */
+  doneByKind: { stops: number; lossEvents: number };
   skipped: VerificationSkip[];
   at: string;
 }
@@ -255,7 +257,12 @@ export class StopVerificationService {
       { done, actor, at, tenantId },
       stage,
     );
-    return { outcome: { done, skipped, at: at.toISOString() }, messages };
+    const lossEvents = done.filter((id) => found.get(id)?.is_loss_event).length;
+    const doneByKind = { stops: done.length - lossEvents, lossEvents };
+    return {
+      outcome: { done, doneByKind, skipped, at: at.toISOString() },
+      messages,
+    };
   }
 
   /** Stamps the qualifying stops, records their revisions and outbox messages. */

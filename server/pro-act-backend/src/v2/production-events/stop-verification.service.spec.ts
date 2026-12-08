@@ -81,6 +81,7 @@ describe('StopVerificationService (declared production loss events)', () => {
     ]);
     const outcome = await service.verify(context, { periodId: 'period-1' });
     expect(outcome.done).toEqual(['loss-1', 'stop-1']);
+    expect(outcome.doneByKind).toEqual({ stops: 1, lossEvents: 1 });
     expect(outcome.skipped).toEqual([]);
     const locked = query.mock.calls.find(([sql]) =>
       sql.includes('FOR UPDATE OF e'),
@@ -96,5 +97,6 @@ describe('StopVerificationService (declared production loss events)', () => {
     expect(outcome.skipped).toEqual([
       { eventId: 'other-1', reason: 'NOT_A_STOP' },
     ]);
+    expect(outcome.doneByKind).toEqual({ stops: 0, lossEvents: 0 });
   });
 });

@@ -237,7 +237,7 @@ export interface paths {
         put?: never;
         /**
          * Verify the coding of stops as their supervisor (SME D13)
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Supervisor = manager_approver or production_engineer of the stop’s unit. A declared production loss event is verified like a stop. Stops that do not qualify are skipped with the reason (NOT_FOUND, NOT_AUTHORIZED, NOT_A_STOP, NOT_CODED — neither a reason code nor "investigation pending", ALREADY_VERIFIED, OWN_CODING — the verifier entered the current coding). A later change of the coding clears the verification. 422 SELECTION_REQUIRED unless exactly one of eventIds / periodId.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Supervisor = manager_approver or production_engineer of the stop’s unit. A declared production loss event is verified like a stop. Stops that do not qualify are skipped with the reason (NOT_FOUND, NOT_AUTHORIZED, NOT_A_STOP, NOT_CODED — neither a reason code nor "investigation pending", ALREADY_VERIFIED, OWN_CODING — the verifier entered the current coding). A later change of the coding clears the verification. 422 SELECTION_REQUIRED unless exactly one of eventIds / periodId. Returns { done, doneByKind: { stops, lossEvents }, skipped, at }.
          */
         post: operations["StopVerificationV2Controller_verify_v2"];
         delete?: never;

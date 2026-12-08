@@ -17,6 +17,7 @@ import { formatRatioPercent } from '../model/display';
 import { codingHelp } from '../model/review-card-help';
 import { periodStopsHref } from './period-stops-href';
 import { verifyBlockedReason } from './verify-reason';
+import { verifyOutcomeText } from './verify-outcome-text';
 import { plural } from '@/features/ux-kit/format/plural';
 
 /** The failed rules in the plant's digits, from the server's counts (never computed here). */
@@ -79,11 +80,7 @@ function VerifyShiftButton({ view, gate, declared }: { view: ReconciliationView;
         </Link>
       </ConfirmDialog>
       <DisabledReason id={reasonId} reason={blocked} />
-      {outcome && (
-        <p data-testid="verify-outcome">
-          {number(outcome.done.length)} verified{outcome.skipped.length > 0 ? `, ${number(outcome.skipped.length)} skipped (not coded, already verified or coded by you)` : ''}
-        </p>
-      )}
+      {outcome && <p data-testid="verify-outcome">{verifyOutcomeText(outcome, number)}</p>}
       {verify.error ? <FriendlyErrorAlert error={verify.error} /> : null}
     </div>
   );
