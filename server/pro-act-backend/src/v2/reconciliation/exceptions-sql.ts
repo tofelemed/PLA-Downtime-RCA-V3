@@ -18,7 +18,7 @@ export interface ExceptionRow {
   ref_event_id: string | null;
   unit_id: string;
   unit_name: string | null;
-  /** the plan the period page opens under (`periodPlanIdSql`, a declared period's included); null when the unit has no plan */
+  /** the period's own plan (`periodPlanIdSql`); null without one: its page is `/periods/:periodId` */
   plan_id: string | null;
   local_date: string;
   shift_name: string | null;

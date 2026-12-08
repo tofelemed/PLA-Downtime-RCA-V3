@@ -6,7 +6,8 @@ import { ExceptionType, ExceptionWorkflow } from './exceptions-v2.dto';
 export type ExceptionTarget =
   | {
       screen: 'period';
-      planId: string;
+      /** the period's plan; null = a period without a plan, whose page is `/periods/:periodId` (owner, 8 Dec 2026) */
+      planId: string | null;
       periodId: string;
       section: 'reconciliation' | 'actuals' | 'review';
     }
@@ -18,9 +19,7 @@ export type ExceptionTarget =
       filter: 'uncoded';
     }
   | { screen: 'stop_merge'; eventId: string; reconciliationId: string }
-  | { screen: 'stop_merges'; unitId: string; from: string; to: string }
-  /** a period whose unit has no plan: the period workspace is not reachable yet */
-  | { screen: 'none' };
+  | { screen: 'stop_merges'; unitId: string; from: string; to: string };
 
 /** One open problem of one period (plan 2.4). */
 export interface ReconciliationExceptionV2View {
@@ -105,7 +104,6 @@ function targetOf(
         }
       : { screen: 'stop_merges', unitId: row.unit_id, ...window };
   }
-  if (!row.plan_id) return { screen: 'none' };
   return {
     screen: 'period',
     planId: row.plan_id,

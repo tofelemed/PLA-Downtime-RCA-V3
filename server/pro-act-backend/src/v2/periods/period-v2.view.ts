@@ -13,6 +13,7 @@ import {
   ProductionPeriod,
 } from '../../periods/entities/production-period.entity';
 import { decimalView } from '../plans/plan-v2.view';
+import type { DeclaredTargetV2View } from './period-declared-target';
 
 const iso = (value: Date | null | undefined) =>
   value ? value.toISOString() : null;
@@ -86,6 +87,11 @@ export interface PeriodV2View {
 }
 
 export interface PeriodDetailV2View extends Omit<PeriodV2View, 'slices'> {
+  /**
+   * A period without a plan whose latest run takes its target from the OT feed: the declared planned figure, its unit
+   * and the instant the source declared it for (owner, 8 Dec 2026, the period page's notice); null otherwise
+   */
+  declaredTarget: DeclaredTargetV2View | null;
   slices: Array<
     Omit<PeriodSliceV2View, 'actuals'> & {
       actuals: SliceActualsDetailV2View | null;

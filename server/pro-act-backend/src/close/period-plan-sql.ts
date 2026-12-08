@@ -1,22 +1,20 @@
 /**
- * The plan a period's page is opened under (`/plans/:planId/periods/:periodId`; UI review 36.1 / 37.2, owner D21): the
- * plan of the period's selected plan version; otherwise a plan of the period's own unit. A declared accounting unit's
- * periods are never resolved against a plan version (their target comes from OT), and the app already opens them under
- * their unit's plan (HDPE-TRAIN's declared days under plan 274b143e…: the period page lists a period outside its plan's
- * window by the unit's periods, owner 10.10). Of the unit's plan versions: an approved one first, then the latest that
- * starts at or before the period, else the earliest after it. Null only when the unit has no plan at all.
+ * The plan of a period's page (`/plans/:planId/periods/:periodId`): the plan of the period's selected plan version;
+ * null without one. A period without a plan (a declared unit's day whose target comes from the OT feed) has its own
+ * page, `/periods/:periodId` (owner, 8 Dec 2026), so no list borrows another plan of its unit for it any more (this
+ * replaces the unit-plan fallback of UI review 36.1 / 37.2).
  *
- * `alias` names a row with `tenant_id`, `unit_id`, `utc_start` and `selected_plan_version_id` (a production period).
- * Uses the plan_versions primary key and IDX_plan_versions_tenant_unit.
+ * `alias` names a row with `selected_plan_version_id` (a production period). Uses the plan_versions primary key.
  */
 export function periodPlanIdSql(alias: string): string {
-  return `COALESCE(
-    (SELECT pp_sel."plan_id" FROM "plan_versions" pp_sel
-      WHERE pp_sel."id" = ${alias}."selected_plan_version_id"),
-    (SELECT pp_unit."plan_id" FROM "plan_versions" pp_unit
-      WHERE pp_unit."tenant_id" = ${alias}."tenant_id" AND pp_unit."unit_id" = ${alias}."unit_id"
-      ORDER BY (pp_unit."approval_state" = 'approved') DESC, (pp_unit."valid_from" <= ${alias}."utc_start") DESC,
-               CASE WHEN pp_unit."valid_from" <= ${alias}."utc_start" THEN pp_unit."valid_from" END DESC NULLS LAST,
-               pp_unit."valid_from", pp_unit."id"
-      LIMIT 1))::text`;
+  return `(SELECT pp_sel."plan_id" FROM "plan_versions" pp_sel
+      WHERE pp_sel."id" = ${alias}."selected_plan_version_id")::text`;
+}
+
+/**
+ * The period page's address in SQL (`'/plans/<plan>/periods/<period>'`, or `'/periods/<period>'` without a plan);
+ * `periodIdSql` is the period id expression, `alias` the period row of `periodPlanIdSql`.
+ */
+export function periodPageSql(alias: string, periodIdSql: string): string {
+  return `COALESCE('/plans/' || ${periodPlanIdSql(alias)} || '/periods/', '/periods/') || ${periodIdSql}`;
 }

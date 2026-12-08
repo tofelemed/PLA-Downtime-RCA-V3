@@ -38,17 +38,16 @@ const DECLARED_POLICY = {
 };
 
 /**
- * UI review 36.1 / 37.2 (page 36 and 37 fix round, owner D21) on real Postgres. Unit A3 runs declared: its 1 Mar period
- * A has a declared target (OT planned 120 t), so the month close counts it and My work lists it, but no plan version
- * was selected for it. A3 has an approved plan on 2 Mar and a draft plan on 28 Feb, neither covering the period; the
- * month close Periods row and the My work row now carry the approved plan, so the period page opens under it
- * (`/plans/<plan>/periods/<period>`, as HDPE-TRAIN's declared days open under their unit's plan). A planned period
- * keeps its own plan, and a period whose unit has no plan stays without one. The SLA notifications, the Pending
- * approvals period records and the month close Exceptions tab take the plan from the same rule (Daily operations and
- * Overview reviews, 14 Nov). The period list of a Dashboard reconciliation drill counts the same periods (39.2), and a
- * quality disposition of the declared period opens it under the same plan (41.5). Test data only.
+ * Owner, 8 Dec 2026, on real Postgres: a period without a plan has its own page, `/periods/:periodId`. Unit A3 runs
+ * declared: its 1 Mar period A has a declared target (OT planned 120 t), so the month close counts it and My work
+ * lists it, but no plan version was selected for it. A3 has an approved plan on 2 Mar and a draft plan on 28 Feb,
+ * neither covering the period. Every list now carries the period's own plan, null for the declared one (no borrowed
+ * unit plan, which replaced UI review 36.1 / 37.2), and every link opens `/periods/<period>`; a planned period keeps its
+ * own plan. The SLA notifications, the Pending approvals period records, a quality disposition and the month close
+ * Exceptions tab follow the same rule. The period list of a Dashboard reconciliation drill counts the same periods
+ * (39.2). Test data only.
  */
-describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2)', () => {
+describe('a period without a plan opens its own page (owner, 8 Dec 2026)', () => {
   const env = new ReconciliationWorld();
   let declared = '';
   let unitPlan = '';
@@ -145,11 +144,33 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
     expect(unitPlan).not.toBe(draftPlan);
   });
 
-  it('the rule: the selected plan, else the unit’s approved plan before a nearer draft; none for a unit without a plan', async () => {
+  it('the rule: the selected plan; none for the declared period, whose unit has plans, and none for a unit without a plan', async () => {
     expect(await planOf(env.periodA1)).toBe(a1Plan);
-    expect(await planOf(declared)).toBe(unitPlan);
+    expect(await planOf(declared)).toBeNull();
     await env.materialize([env.world.unitA2]);
     expect(await planOf(await env.periodId(env.world.unitA2, A))).toBeNull();
+  });
+
+  it('the declared period’s detail states its declared target; a planned period has none', async () => {
+    const detail = async (id: string) =>
+      (
+        (await env.get(`production-periods/${id}`).expect(200)).body as {
+          data: { planId: string | null; declaredTarget: unknown };
+        }
+      ).data;
+    expect(await detail(declared)).toMatchObject({
+      planId: null,
+      declaredTarget: {
+        value: '120',
+        uom: 't',
+        sourceTime: new Date(A).toISOString(),
+        grain: 'shift',
+      },
+    });
+    expect(await detail(env.periodA1)).toMatchObject({
+      planId: a1Plan,
+      declaredTarget: null,
+    });
   });
 
   it('Dashboard drill (39.2): coveredOnly lists the periods the month close counts, the declared one included', async () => {
@@ -174,7 +195,7 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
     expect(covered).not.toContain(uncovered);
   });
 
-  it('Pending approvals (41.5): a declared period’s quality disposition opens its period under its unit’s plan', async () => {
+  it('Pending approvals: a declared period’s quality disposition opens the period’s own page', async () => {
     const disposition = (
       await env
         .post('lot-dispositions', {
@@ -201,35 +222,35 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
     expect(
       inbox.items.find((item) => item.id === disposition.id),
     ).toMatchObject({
-      reviewHref: `/plans/${unitPlan}/periods/${declared}/actuals#disposition-${disposition.id}`,
-      target: { periodId: declared, planId: unitPlan },
+      reviewHref: `/periods/${declared}/actuals#disposition-${disposition.id}`,
+      target: { periodId: declared, planId: null },
     });
   });
 
-  it('month close Periods (37.2): the declared period’s row carries its unit’s plan; planned rows keep theirs', async () => {
+  it('month close Periods: the declared period’s row has no plan; planned rows keep theirs', async () => {
     const body = (await env.get(`month-closes/${MONTH}`).expect(200))
       .body as MonthBody;
     const byPeriod = new Map(
       body.prerequisites.pending.map((row) => [row.periodId, row.planId]),
     );
-    expect(byPeriod.get(declared)).toBe(unitPlan);
+    expect(byPeriod.get(declared)).toBeNull();
     for (const id of [env.periodA1, env.periodB1, env.periodC1]) {
       expect(byPeriod.get(id)).toBe(a1Plan);
     }
   });
 
-  it('My work (36.1): the declared period’s queue row carries its unit’s plan', async () => {
+  it('My work: the declared period’s queue row has no plan', async () => {
     await endDeclaredFourDaysAgo();
     const accountant = await env.scopedUser('production_accountant');
     const body = (
       await env.get('reconciliation-queue?limit=200', accountant).expect(200)
     ).body as QueueBody;
     const row = body.items.find((item) => item.periodId === declared);
-    expect(row).toMatchObject({ planId: unitPlan });
+    expect(row).toMatchObject({ planId: null });
     expect(row?.task).toBeDefined();
   });
 
-  it('SLA notifications: the declared period’s reminder and escalations link under its unit’s plan', async () => {
+  it('SLA notifications: the declared period’s reminder and escalations carry no plan', async () => {
     await endDeclaredFourDaysAgo();
     await env.scopedUser('production_accountant');
     await env.scopedUser('manager_approver');
@@ -244,10 +265,10 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
       'sla_escalation',
       'sla_reminder',
     ]);
-    expect(notices.filter((notice) => notice.plan_id !== unitPlan)).toEqual([]);
+    expect(notices.filter((notice) => notice.plan_id !== null)).toEqual([]);
   });
 
-  it('Pending approvals and month close Exceptions: the declared period’s stale review opens under its unit’s plan', async () => {
+  it('Pending approvals and month close Exceptions: the declared period’s stale review opens its own page', async () => {
     const localDate = await endDeclaredFourDaysAgo();
     // fixture: someone else submitted the declared period's revision, then its inputs changed (a stale submission)
     const submitter = randomUUID();
@@ -272,8 +293,8 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
       (item) => item.target.periodId === declared,
     );
     expect(review).toMatchObject({
-      reviewHref: `/plans/${unitPlan}/periods/${declared}/review#period-review`,
-      target: { periodId: declared, planId: unitPlan },
+      reviewHref: `/periods/${declared}/review#period-review`,
+      target: { periodId: declared, planId: null },
     });
     const next = new Date(Date.parse(`${localDate}T00:00:00Z`) + DAY_MS);
     const exceptions = (
@@ -286,10 +307,10 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
     expect(
       exceptions.items.find((item) => item.periodId === declared),
     ).toMatchObject({
-      planId: unitPlan,
+      planId: null,
       target: {
         screen: 'period',
-        planId: unitPlan,
+        planId: null,
         periodId: declared,
         section: 'review',
       },

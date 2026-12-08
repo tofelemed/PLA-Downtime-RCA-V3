@@ -38,7 +38,7 @@ export interface QueueRow {
   id: string;
   unit_id: string;
   unit_name: string | null;
-  /** the plan the period page opens under (`periodPlanIdSql`); null when the unit has no plan */
+  /** the period's own plan (`periodPlanIdSql`); null without one: its page is `/periods/:periodId` */
   plan_id: string | null;
   local_date: string;
   shift_name: string | null;
@@ -94,7 +94,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * act on — to prepare (draft or never reconciled), to review (submitted by someone else), or escalated to
  * one of their roles — earliest due first; periods no approved plan or declared run covers wait instead
  * (owner decision 2026-10-19, D21, D31) (keyset on due time and id), with the SLA columns computed in SQL. Each row
- * carries the plan its period page opens under, a declared period's included (UI review 36.1).
+ * carries the period's own plan, null without one (its page is `/periods/:periodId`, owner 8 Dec 2026).
  */
 @Injectable()
 export class ReconciliationQueueService {

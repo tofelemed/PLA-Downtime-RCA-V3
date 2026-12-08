@@ -23,6 +23,7 @@ import {
   ListScope,
 } from '../common/response';
 import { planIdOf, planIdsOfVersions } from './period-plan-ids';
+import { periodDeclaredTarget } from './period-declared-target';
 import { PeriodListQueryDto } from './period-v2.dto';
 import {
   PeriodDetailV2View,
@@ -107,6 +108,7 @@ export class PeriodsV2Service {
     );
     const data: PeriodDetailV2View = {
       ...toPeriodBase(period, planIdOf(period, plans)),
+      declaredTarget: await periodDeclaredTarget(this.periods.manager, period),
       slices: slices.map((slice) => {
         const result = results.find((r) => r.sliceId === slice.id);
         return toSliceView(slice, result ? toDetail(result) : null);

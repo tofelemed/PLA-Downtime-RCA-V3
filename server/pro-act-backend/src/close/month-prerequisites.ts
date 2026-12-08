@@ -15,7 +15,7 @@ export interface PendingPeriod {
   shiftName: string | null;
   /** latest revision's lifecycle (`none` = never reconciled; `stale` = in review with changed inputs) */
   workflow: string;
-  /** the plan the period page opens under (`periodPlanIdSql`, a declared period's included); null when the unit has no plan */
+  /** the period's own plan (`periodPlanIdSql`); null without one: its page is `/periods/:periodId` */
   planId: string | null;
   /**
    * owner D31 (UI review 37.6): counted by its declared run, whose plan ledger has no target (the OT planned figure is
@@ -30,7 +30,7 @@ export interface OpenProposal {
   unitId: string;
   localDate: string;
   trigger: string;
-  /** the plan the period page opens under (`periodPlanIdSql`); null when the unit has no plan */
+  /** the period's own plan (`periodPlanIdSql`); null without one: its page is `/periods/:periodId` */
   planId: string | null;
   /** SME R4: a manual correction's reason (null for a system proposal) */
   manualReason: string | null;
