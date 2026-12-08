@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import { urlWindow } from '@/api/v2/queries/time-window';
 import { addCalendarDays } from '@/lib/dates';
 import { rangeFromDates, type InstantRange } from '@/features/ux-kit/date-inputs';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const NO_RANGE: InstantRange = { from: null, to: null };
 
@@ -30,7 +30,7 @@ export function windowFromParams(params: URLSearchParams, timeZone?: string): In
  * With `inUrl` the chosen window lives in the address (`from` / `to`, QA L11), so reload and links keep it.
  */
 export function usePlantWindow(days: number, timeZone: string, inUrl = false) {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const fromUrl = inUrl ? windowFromParams(params, timeZone) : null;
   const today = usePlantClock().clock?.operationalDate ?? null;
   const [local, setLocal] = useState<InstantRange>(() => lastPlantDays(days, timeZone, today));

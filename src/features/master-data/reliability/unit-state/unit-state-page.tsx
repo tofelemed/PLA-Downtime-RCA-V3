@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useUnitStateMappingsPage } from '@/api/v2/queries/reliability-unit-state';
 import type { UnitStateMappingView } from '@/api/v2/types/reliability';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Section } from '@/features/ux-kit/page-layout';
 import { OwnEmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { ActionIcon } from '@/lib/icons';
 import { MasterDataLayout } from '../../components/master-data-layout';
@@ -69,7 +69,7 @@ function UnitStateSections({ unitId, canWrite, format }: { unitId: string; canWr
 export function UnitStatePage() {
   const { canWriteStateMappings, canViewAnalysis } = useCapabilities();
   const format = useReliabilityFormat();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const unitId = params.get('unitId') ?? '';
   const choose = (next: string) => setParams(next ? { unitId: next } : {}, { replace: true });
   return (
