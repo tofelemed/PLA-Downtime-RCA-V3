@@ -93,6 +93,8 @@ export interface StarvationAtOriginView {
   originUnitId: string;
   originUnitCode: string;
   seconds: string;
+  /** of `seconds`, the derived micro-stops (absent from older servers) */
+  microSeconds?: string;
 }
 
 export interface DowntimeGroupView {

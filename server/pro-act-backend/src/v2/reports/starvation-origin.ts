@@ -18,6 +18,8 @@ export interface StarvationAtOriginView {
   originUnitId: string;
   originUnitCode: string;
   seconds: string;
+  /** of `seconds`, the derived stops shorter than the micro-stop threshold (micro-stops, not availability stops) */
+  microSeconds: string;
 }
 
 /** Unit codes of the tenant's units (id → code). */
@@ -49,9 +51,13 @@ export function originView(
   };
 }
 
-/** $1–$5 the shown runs: derived starvation seconds (reason rows, every stop kind) per origin unit in the scope. */
+/**
+ * $1–$5 the shown runs: derived starvation seconds (reason rows, every stop kind) per origin unit in the scope, and
+ * the micro-stop part of them.
+ */
 const AT_ORIGIN_SQL = `${SHOWN}
- SELECT k."scope"->'origin'->>'unitId' AS "origin_unit_id", sum(k."numerator")::text AS "seconds"
+ SELECT k."scope"->'origin'->>'unitId' AS "origin_unit_id", sum(k."numerator")::text AS "seconds",
+        coalesce(sum(k."numerator") FILTER (WHERE k."scope"->>'stopKind' = 'micro'), 0)::text AS "micro_seconds"
    FROM shown s
    JOIN "kpi_results" k ON k."run_id" = s."run_id" AND k."tenant_id" = $1 AND k."metric" = 'downtime_total'
     AND k."scope"->>'level' = 'breakdown' AND k."scope"->>'dimension' = 'reason'
@@ -67,8 +73,11 @@ export async function starvationAtOrigin(
   scope: ReportScope,
 ): Promise<StarvationAtOriginView[]> {
   if (scope.unitIds.length < 2) return [];
-  const rows: Array<{ origin_unit_id: string; seconds: string }> =
-    await manager.query(AT_ORIGIN_SQL, params(scope));
+  const rows: Array<{
+    origin_unit_id: string;
+    seconds: string;
+    micro_seconds: string;
+  }> = await manager.query(AT_ORIGIN_SQL, params(scope));
   const codes = await unitCodesOf(
     manager,
     scope.tenantId,
@@ -78,13 +87,21 @@ export async function starvationAtOrigin(
     originUnitId: r.origin_unit_id,
     originUnitCode: codes.get(r.origin_unit_id) ?? r.origin_unit_id,
     seconds: formatDec(new Dec(r.seconds)),
+    microSeconds: formatDec(new Dec(r.micro_seconds)),
   }));
 }
 
-/** The summary durations derived starvation sits in (stopped time, class external). */
-const COUNTED_AT_ORIGIN: ReadonlySet<KpiMetric> = new Set<KpiMetric>([
-  'downtime_total',
-  'downtime_external',
+/**
+ * The summary durations derived starvation sits in and the part of it each holds: all of it in `downtime_total`, the
+ * availability stops (class external) in `downtime_external`, the micro-stops in `microstop_time` (review part 2 M1).
+ */
+const COUNTED_AT_ORIGIN: ReadonlyMap<
+  KpiMetric,
+  (a: StarvationAtOriginView) => Dec
+> = new Map<KpiMetric, (a: StarvationAtOriginView) => Dec>([
+  ['downtime_total', (a) => new Dec(a.seconds)],
+  ['downtime_external', (a) => new Dec(a.seconds).minus(a.microSeconds)],
+  ['microstop_time', (a) => new Dec(a.microSeconds)],
 ]);
 
 /** OD9: the multi-unit summary without the derived seconds counted at their origin unit (`starvationAtOrigin`). */
@@ -96,12 +113,16 @@ export function withoutCountedAtOrigin<
   },
 >(summary: readonly T[], atOrigin: readonly StarvationAtOriginView[]): T[] {
   if (atOrigin.length === 0) return [...summary];
-  const seconds = atOrigin.reduce((s, a) => s.plus(a.seconds), ZERO);
-  const less = (value: string | null) =>
-    value === null ? null : formatDec(new Dec(value).minus(seconds));
-  return summary.map((view) =>
-    COUNTED_AT_ORIGIN.has(view.metric)
-      ? { ...view, numerator: less(view.numerator), value: less(view.value) }
-      : view,
-  );
+  return summary.map((view) => {
+    const part = COUNTED_AT_ORIGIN.get(view.metric);
+    if (!part) return view;
+    const seconds = atOrigin.reduce((s, a) => s.plus(part(a)), ZERO);
+    const less = (value: string | null) =>
+      value === null ? null : formatDec(new Dec(value).minus(seconds));
+    return {
+      ...view,
+      numerator: less(view.numerator),
+      value: less(view.value),
+    };
+  });
 }

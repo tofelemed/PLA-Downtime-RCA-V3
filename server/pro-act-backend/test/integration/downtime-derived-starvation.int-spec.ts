@@ -23,6 +23,7 @@ interface ReportBody {
       originUnitId: string;
       originUnitCode: string;
       seconds: string;
+      microSeconds: string;
     }>;
   };
 }
@@ -122,6 +123,7 @@ describe('derived starvation in the downtime report (7.7d, D-P7-9, OD9)', () => 
         originUnitId: env.world.unitA3,
         originUnitCode: codeA3,
         seconds: '3600',
+        microSeconds: '0',
       },
     ]);
   });

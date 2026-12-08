@@ -26,7 +26,12 @@ describe('derived starvation in the downtime reports (7.7d, D-P7-9, OD9)', () =>
       view('downtime_planned', null),
     ];
     const atOrigin = [
-      { originUnitId: 'u-poly1', originUnitCode: 'POLY1', seconds: '7200' },
+      {
+        originUnitId: 'u-poly1',
+        originUnitCode: 'POLY1',
+        seconds: '7200',
+        microSeconds: '0',
+      },
     ];
     expect(withoutCountedAtOrigin(summary, atOrigin)).toEqual([
       view('downtime_total', '10800'),
@@ -35,5 +40,26 @@ describe('derived starvation in the downtime reports (7.7d, D-P7-9, OD9)', () =>
       view('downtime_planned', null),
     ]);
     expect(withoutCountedAtOrigin(summary, [])).toEqual(summary);
+  });
+
+  it('review part 2 M1: the micro-stop part of the derived seconds comes off downtime_total and microstop_time, never off downtime_external', () => {
+    const summary = [
+      view('downtime_total', '18045'),
+      view('downtime_external', '7200'),
+      view('microstop_time', '45'),
+    ];
+    const atOrigin = [
+      {
+        originUnitId: 'u-poly1',
+        originUnitCode: 'POLY1',
+        seconds: '7245',
+        microSeconds: '45',
+      },
+    ];
+    expect(withoutCountedAtOrigin(summary, atOrigin)).toEqual([
+      view('downtime_total', '10800'),
+      view('downtime_external', '0'),
+      view('microstop_time', '0'),
+    ]);
   });
 });
