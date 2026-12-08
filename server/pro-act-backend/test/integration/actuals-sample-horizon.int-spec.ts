@@ -35,9 +35,10 @@ describe('Period actuals past the sample horizon (P3 3.8b)', () => {
     await env.start();
     await publishHdpeCalendar(env);
     runner = env.app.get(ActualsRunnerService);
-    // HD5502 is Extruder1's only normal profile, so the Day period gets its default-product slice
+    // HD5502 is Extruder1's only approved profile, so the Day period gets its default-product slice (P7 7.3b:
+    // approved profiles of every operating mode count, so the other product's profile goes back to draft)
     await env.rows(
-      `UPDATE production_profiles SET operating_mode = 'test_retired' WHERE unit_id = $1 AND product_id = $2`,
+      `UPDATE production_profiles SET state = 'draft' WHERE unit_id = $1 AND product_id = $2`,
       [env.extruder1, env.products.p2],
     );
     await env.unitPolicy(env.extruder1, 'source_authority', {

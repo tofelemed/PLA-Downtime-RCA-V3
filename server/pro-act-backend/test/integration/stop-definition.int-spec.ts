@@ -17,7 +17,6 @@ import { plantPolicyTemplates } from '../../src/policies/plant-policy-seeds';
 import { stopCodingCounts } from '../../src/reconciliation/coding-gate.loader';
 import { IntegrationHarness } from './harness';
 import { HdpePlant, seedHdpePlant } from './support/hdpe-plant';
-import { approvedPlantRules } from './support/plant-rules';
 import { seedEventWorld } from './support/seed-event-world';
 
 const TEHRAN_OFFSET_MS = 3.5 * 3_600_000;
@@ -196,11 +195,9 @@ describe('one stop and one failure definition (D-P7-4)', () => {
     await harness.start();
     manager = harness.dataSource.manager;
     const world = await seedEventWorld(harness.dataSource);
-    plant = await seedHdpePlant(manager, world.organizationId);
-    await approvedPlantRules(manager, {
-      tenantId: plant.tenantId,
-      approvedBy: null,
-      except: ['oee_policy'],
+    // every approved plant rule but oee_policy, which approveOeePolicy writes with this spec's micro-stop fields
+    plant = await seedHdpePlant(manager, world.organizationId, {
+      exceptRules: ['oee_policy'],
     });
     await approveOeePolicy();
     coded = await reasonCode('MECH');
@@ -387,11 +384,8 @@ describe('one stop and one failure definition (D-P7-4)', () => {
 
   it('no approved oee_policy: the sweeps apply no micro filter (a 40 s stop is a backlog candidate) and the coding gate answers 422 (OD7, N4)', async () => {
     const world = await seedEventWorld(harness.dataSource);
-    const bare = await seedHdpePlant(manager, world.organizationId);
-    await approvedPlantRules(manager, {
-      tenantId: bare.tenantId,
-      approvedBy: null,
-      except: ['oee_policy'],
+    const bare = await seedHdpePlant(manager, world.organizationId, {
+      exceptRules: ['oee_policy'],
     });
     await insertStop('BARE40', { start: '14:00:00', end: '14:00:40' }, bare);
     expect(await backlogStops(bare)).toBe(1);
