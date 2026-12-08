@@ -6,15 +6,11 @@ import { defaultValuationBasis } from '../valuation/valuation-policy.store';
 /** One reporting currency of the approved impact (same status semantics as the loss-value report). */
 export interface ApprovedImpactValue {
   currency: string;
-  /** decimal string; null when any line is not valued or lacks an FX rate (never estimated, D08) */
+  /** decimal string; null when any line is not valued or has no USD amount (never estimated, D08) */
   amount: string | null;
   valuedLines: number;
   unvaluedLines: number;
-  /** SME V7: valued lines converted with an authorised provisional FX rate */
-  provisionalLines: number;
   status: 'valued' | 'unvalued' | 'mixed';
-  /** SME V7: the amount includes provisional-rate conversions (revalued when the final rate is approved) */
-  fxProvisional: boolean;
 }
 
 /** Approved historical loss of a set of events or loss lines (RCA02 / RCA03), from the ledger only. */
@@ -84,14 +80,13 @@ const VALUES_SQL = (filter: 'event' | 'line') => `${APPROVED_LINES(filter)}
        SELECT v."currency",
               CASE WHEN bool_and(v."status" = 'valued' AND v."amount" IS NOT NULL) THEN sum(v."amount")::text END AS "amount",
               count(*) FILTER (WHERE v."status" = 'valued' AND v."amount" IS NOT NULL)::int AS "valued",
-              count(*) FILTER (WHERE NOT (v."status" = 'valued' AND v."amount" IS NOT NULL))::int AS "unvalued",
-              count(*) FILTER (WHERE v."status" = 'valued' AND v."amount" IS NOT NULL AND v."provisional")::int AS "provisional"
+              count(*) FILTER (WHERE NOT (v."status" = 'valued' AND v."amount" IS NOT NULL))::int AS "unvalued"
          FROM approved a
          JOIN LATERAL (
-           SELECT lv."currency", lv."amount", lv."status"::text AS "status", lv."provisional" FROM "loss_line_valuations" lv
+           SELECT lv."currency", lv."amount", lv."status"::text AS "status" FROM "loss_line_valuations" lv
             WHERE a."origin" = 'run' AND lv."tenant_id" = $1 AND lv."loss_line_id" = a."id" AND lv."view" = $4::valuation_view
            UNION ALL
-           SELECT av."currency", av."amount", av."status", av."provisional" FROM "approved_loss_line_valuations" av
+           SELECT av."currency", av."amount", av."status" FROM "approved_loss_line_valuations" av
             WHERE a."origin" = 'approved' AND av."tenant_id" = $1 AND av."approved_line_id" = a."id"
               AND av."view" = $4::valuation_view
          ) v ON true
@@ -102,7 +97,6 @@ interface ValueRow {
   amount: string | null;
   valued: number;
   unvalued: number;
-  provisional: number;
 }
 
 function valueOf(row: ValueRow): ApprovedImpactValue {
@@ -111,10 +105,8 @@ function valueOf(row: ValueRow): ApprovedImpactValue {
     amount: row.amount,
     valuedLines: row.valued,
     unvaluedLines: row.unvalued,
-    provisionalLines: row.provisional,
     status:
       row.valued === 0 ? 'unvalued' : row.unvalued === 0 ? 'valued' : 'mixed',
-    fxProvisional: row.provisional > 0,
   };
 }
 

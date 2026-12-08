@@ -58,6 +58,33 @@ const toDayStart = (row: DayStartRow): DayStartVersion => ({
   dayStart: row.dayStart,
 });
 
+/** The plant's zone when it is a valid IANA name; otherwise `PLANT_TIMEZONE_MISSING` (A17b). */
+function validZone(timezone: string | null): string {
+  if (!timezone || !isValidTimeZone(timezone)) {
+    throw new PlantClockError(
+      'PLANT_TIMEZONE_MISSING',
+      'the plant has no valid IANA time zone; set it in Plant settings',
+    );
+  }
+  return timezone;
+}
+
+/**
+ * The plant's time zone alone (Task 1.4: the plant owns it; sites and calendar versions store none since P8 8.2c),
+ * for code that needs no production day. Refused like `loadPlantClock` when the plant has no valid zone.
+ */
+export async function loadPlantZone(
+  manager: EntityManager,
+  tenantId: string,
+): Promise<string> {
+  const [plant] = await manager.query<Array<Pick<PlantRow, 'timezone'>>>(
+    `SELECT "timezone" FROM "tenants" WHERE "id" = $1`,
+    [tenantId],
+  );
+  if (!plant) throw notFound('plant');
+  return validZone(plant.timezone);
+}
+
 /**
  * The plant clock of a tenant (Task 1.3): the tenant's zone, week start, weekend days and month calendar,
  * and the published site versions of its default site (their day starts). A tenant without a valid IANA
@@ -70,15 +97,10 @@ export async function loadPlantClock(
 ): Promise<PlantClock> {
   const [plant] = await manager.query<PlantRow[]>(PLANT_SQL, [tenantId]);
   if (!plant) throw notFound('plant');
-  if (!plant.timezone || !isValidTimeZone(plant.timezone)) {
-    throw new PlantClockError(
-      'PLANT_TIMEZONE_MISSING',
-      'the plant has no valid IANA time zone; set it in Plant settings',
-    );
-  }
+  const timeZone = validZone(plant.timezone);
   const rows = await manager.query<DayStartRow[]>(DAY_STARTS_SQL, [tenantId]);
   return new PlantClock({
-    timeZone: plant.timezone,
+    timeZone,
     weekStart: plant.week_start,
     weekendDays: plant.weekend_days,
     calendarSystem: plant.calendar_system,

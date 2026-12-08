@@ -23,7 +23,7 @@ const RESTATEMENT = {
   periodId: 'p29', revision: 2, lifecycle: 'in_review', afterClose: false, supersededRevision: 1, operationalEffectiveDate: '2026-10-29', posting: null,
   totals: [{ uom: 't', figures: { actual: { old: '210', new: '208', delta: '-2' } } }], actuals: [], lines: [],
 };
-const LOSS_VALUE = envelope({ metric: 'contribution_margin', view: 'contribution_margin', label: 'Contribution margin', defaultView: true, valuationStatus: 'approved', approvedPeriods: 1, periods: 1, ledger: 'plan', groupBy: 'kind', basis: 'x', groups: [], total: { key: 'total', label: 'Total', currencies: [{ currency: 'USD', amount: '5120', nativeAmount: '5120', status: 'valued', reasons: [] }], unvalued: [] }, calculationRunIds: [] });
+const LOSS_VALUE = envelope({ metric: 'contribution_margin', view: 'contribution_margin', label: 'Contribution margin', defaultView: true, valuationStatus: 'approved', approvedPeriods: 1, periods: 1, ledger: 'plan', groupBy: 'kind', basis: 'x', groups: [], total: { key: 'total', label: 'Total', currencies: [{ currency: 'USD', amount: '5120', status: 'valued', reasons: [] }], unvalued: [] }, calculationRunIds: [] });
 const action = (patch: Json): Json => ({ id: 'a1', revisionId: 'rev2', action: 'approve', fromLifecycle: 'in_review', toLifecycle: 'approved', actorId: 'sara', service: null, reason: 'checked against the OT log', submittedHash: 'h', correlationId: null, at: '2026-10-29T07:04:00.000Z', ...patch });
 
 /** Every card title of the tab (dialogs closed) sits in a framed card. */

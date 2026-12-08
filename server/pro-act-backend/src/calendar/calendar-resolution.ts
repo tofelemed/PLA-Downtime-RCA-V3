@@ -76,20 +76,20 @@ export function versionRuns<V extends ResolvableVersion>(
   return runs;
 }
 
-/** The generator's view of a stored version. */
+/** The generator's view of a stored version, in the plant zone (a version stores none, P8 8.2c). */
 export function definitionOf(
   version: Pick<
     CalendarVersion,
-    | 'timezone'
     | 'operationalDayStart'
     | 'shiftTemplates'
     | 'workingIntervals'
     | 'holidays'
     | 'exclusions'
   >,
+  plantZone: string,
 ): CalendarDefinition {
   return {
-    timezone: version.timezone,
+    timezone: plantZone,
     operationalDayStart: normalizeTime(version.operationalDayStart),
     shiftTemplates: version.shiftTemplates,
     workingIntervals: version.workingIntervals ?? [],

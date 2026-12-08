@@ -29,8 +29,8 @@ import { Site } from './entities/site.entity';
 import {
   asPlantClockUnprocessable,
   loadPlantClock,
+  loadPlantZone,
 } from './plant-clock.service';
-import { assertPlantZone } from './plant-zone';
 import { SitesService } from './sites.service';
 
 export interface PublishCommand {
@@ -97,7 +97,12 @@ export class CalendarPublishService {
   ): Promise<PublishResult> {
     const current = await this.calendarVersions.getWritable(context, id);
     assertCommand(current, command);
-    assertPublishable(current);
+    assertPublishable(
+      current,
+      await asPlantClockUnprocessable(() =>
+        loadPlantZone(this.versions.manager, current.tenantId),
+      ),
+    );
     const site = await this.sites.resolve(current.tenantId, current.siteId);
     // a retired unit gets no new shift instances, from its own calendar either (7.1 F08, P7 review M2)
     const unitIds = current.unitId
@@ -126,7 +131,10 @@ export class CalendarPublishService {
     const { command, site, unitIds } = job;
     const locked = await lockForPublish(tx, job.current);
     assertCommand(locked, command);
-    assertPublishable(locked);
+    const plantZone = await asPlantClockUnprocessable(() =>
+      loadPlantZone(tx, locked.tenantId),
+    );
+    assertPublishable(locked, plantZone);
     if (locked.state === 'draft') await assertDraftFitsPlant(tx, locked);
     const version = await this.markPublished(tx, context, locked, command);
     const clock = await plantClockOf(tx, version.tenantId);
@@ -218,9 +226,9 @@ async function lockForPublish(
  * A draft meets the write rules (A04: a re-publication of a stored version only has to generate). Stored
  * versions keep generating whatever rule came later (T06, seconds-less exclusions).
  */
-function assertPublishable(current: CalendarVersion): void {
+function assertPublishable(current: CalendarVersion, plantZone: string): void {
   const content = {
-    ...definitionOf(current),
+    ...definitionOf(current, plantZone),
     effectiveFrom: current.effectiveFrom,
     effectiveTo: current.effectiveTo,
   };
@@ -229,8 +237,8 @@ function assertPublishable(current: CalendarVersion): void {
 }
 
 /**
- * A draft is published only in the plant zone (Task 1.4) and with the plant's production day (Task 1.5, the
- * guards of `assertDayStartConsistent`). A unit override or another site's calendar needs the plant's
+ * A draft is published only with the plant's production day (Task 1.5, the guards of `assertDayStartConsistent`).
+ * It is always in the plant zone (Task 1.4; a version stores none since P8 8.2c). A unit override or another site's calendar needs the plant's
  * published site calendar first: without it the guards answer 422 NO_PUBLISHED_CALENDAR, so no plant runs
  * on overrides alone (the plant clock, the hourly top-up and crew regeneration all need that calendar).
  * The plant's first site calendar names its own day: the clock is read again after it is marked published.
@@ -240,9 +248,8 @@ async function assertDraftFitsPlant(
   current: CalendarVersion,
 ): Promise<void> {
   const clock = await plantClockOf(manager, current.tenantId);
-  assertPlantZone(clock.timeZone, current.timezone, 'timezone');
   const content = {
-    ...definitionOf(current),
+    ...definitionOf(current, clock.timeZone),
     effectiveFrom: current.effectiveFrom,
     effectiveTo: current.effectiveTo,
   };

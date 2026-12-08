@@ -50,7 +50,6 @@ describe('a calendar republish rebuilds periods (4.5)', () => {
   ): Promise<RebuildResult> => {
     const created = await env
       .post('calendar-versions', {
-        timezone: 'Asia/Tehran',
         operationalDayStart: template.dayStart,
         shiftTemplates: [
           {

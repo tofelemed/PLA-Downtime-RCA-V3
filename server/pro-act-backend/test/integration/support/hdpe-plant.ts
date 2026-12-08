@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { EntityManager } from 'typeorm';
 import { HDPE_SHIFTS_06 } from '../../fixtures/time/hdpe-clock';
+import { approvedPlantRules } from './plant-rules';
 
 export interface HdpePlant {
   tenantId: string;
@@ -14,6 +15,8 @@ export interface HdpePlant {
  * Thursday–Friday weekend, a default site whose published site calendar (2 × 12 h, HDPE_SHIFTS_06) starts
  * the production day at 06:00 from 1 Jan 2026, and the unit `HDPE Extruder 1`. No shift instances or periods.
  * `publishCalendar: false` leaves the site without a published calendar (no production day can be named).
+ * The plant rules are the approved template versions (`approvedPlantRules`): reads and reminders need a rule in force
+ * since Task 6.3a (owner N4), and the SQL tenant gets no drafts at creation.
  */
 export async function seedHdpePlant(
   manager: EntityManager,
@@ -29,15 +32,15 @@ export async function seedHdpePlant(
     [tenantId, code, organizationId],
   );
   const [site] = await manager.query<Array<{ id: string }>>(
-    `INSERT INTO sites (tenant_id, name, timezone, timezone_fallback, operational_day_start, is_default, row_version)
-     VALUES ($1, 'HDPE', 'Asia/Tehran', false, '06:00', true, 1) RETURNING id`,
+    `INSERT INTO sites (tenant_id, name, is_default, row_version)
+     VALUES ($1, 'HDPE', true, 1) RETURNING id`,
     [tenantId],
   );
   if (options.publishCalendar !== false) {
     await manager.query(
-      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state,
          operational_day_start, shift_templates, effective_from, published_at)
-       VALUES ($1, 1, $2, NULL, 1, 'published', 'Asia/Tehran', '06:00', $3::jsonb, '2026-01-01', now())`,
+       VALUES ($1, 1, $2, NULL, 1, 'published', '06:00', $3::jsonb, '2026-01-01', now())`,
       [tenantId, site.id, JSON.stringify(HDPE_SHIFTS_06)],
     );
   }
@@ -45,36 +48,31 @@ export async function seedHdpePlant(
     `INSERT INTO units (id, code, name, tenant_id, organization_id) VALUES ($1, $2, 'HDPE Extruder 1', $3, $4)`,
     [extruder1Id, `EXT1-${extruder1Id.slice(0, 8)}`, tenantId, organizationId],
   );
+  await approvedPlantRules(manager, { tenantId, approvedBy: null });
   return { tenantId, siteId: site.id, extruder1Id };
 }
 
 /**
- * Gives an existing plant a default site with a published site calendar from `dayStart` in its own zone, so
+ * Gives an existing plant a default site with a published site calendar from `dayStart` (in the plant's zone), so
  * the plant clock (and SQL `plant_operational_date`) can name its production days (Task 1.7).
  */
 export async function publishSiteDayStart(
   manager: EntityManager,
-  input: { tenantId: string; timezone: string; dayStart: string },
+  input: { tenantId: string; dayStart: string },
 ): Promise<void> {
   const [site] = await manager.query<Array<{ id: string }>>(
-    `INSERT INTO sites (tenant_id, name, timezone, timezone_fallback, operational_day_start, is_default, row_version)
-     VALUES ($1, 'Site', $2, false, $3, true, 1) RETURNING id`,
-    [input.tenantId, input.timezone, input.dayStart],
+    `INSERT INTO sites (tenant_id, name, is_default, row_version)
+     VALUES ($1, 'Site', true, 1) RETURNING id`,
+    [input.tenantId],
   );
   const shifts = [
     { name: 'Day', startLocal: input.dayStart, endLocal: input.dayStart },
   ];
   await manager.query(
-    `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+    `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state,
        operational_day_start, shift_templates, effective_from, published_at)
-     VALUES ($1, 1, $2, NULL, 1, 'published', $3, $4, $5::jsonb, '2026-01-01', now())`,
-    [
-      input.tenantId,
-      site.id,
-      input.timezone,
-      input.dayStart,
-      JSON.stringify(shifts),
-    ],
+     VALUES ($1, 1, $2, NULL, 1, 'published', $3, $4::jsonb, '2026-01-01', now())`,
+    [input.tenantId, site.id, input.dayStart, JSON.stringify(shifts)],
   );
 }
 

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { CalendarVersionView } from '@/api/v2/types/calendars';
 import { DateInput } from '@/features/ux-kit/date-inputs';
+import { ReadOnlyField } from '@/features/master-data/components/read-only-field';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { Section } from '@/features/ux-kit/page-layout';
@@ -17,7 +18,6 @@ import { detailsHelp } from '../model/calendar-help';
 import { ExclusionsEditor } from './exclusions-editor';
 import { HolidaysEditor } from './holidays-editor';
 import { ShiftTemplatesEditor } from './shift-templates-editor';
-import { TimezoneInput } from './timezone-input';
 
 export interface CalendarEditorProps {
   editor: CalendarEditorState;
@@ -39,16 +39,14 @@ function pickersOf(draft: CalendarDraft, plantZone: string) {
   return { from: { fallbackDate: today }, to: { fallbackDate: draft.effectiveFrom || today } };
 }
 
-/** The Calendar part (ruling 18): time zone, production day start, effective from and to, at 40 px. */
+/** The Calendar part (ruling 18): the plant time zone (read-only, P8 8.2c), production day start, effective from and to, at 40 px. */
 function CalendarFields({ editor, plantZone }: { editor: CalendarEditorState; plantZone: string }) {
   const { draft, errors } = editor;
   const pickers = pickersOf(draft, plantZone);
   const set = <K extends keyof CalendarDraft>(key: K, value: CalendarDraft[K]) => editor.setDraft({ ...draft, [key]: value });
   return (
     <>
-      <FormField id="calTimezone" label="Time zone" error={errors.timezone} required>
-        <TimezoneInput id="calTimezone" value={draft.timezone} onChange={(v) => set('timezone', v)} />
-      </FormField>
+      <ReadOnlyField label="Time zone" value={draft.timezone} />
       <FormField id="calDayStart" label="Production day starts at" hint="Start of each production day, on the calendar’s clock" error={errors.operationalDayStart} required>
         <Input id="calDayStart" value={draft.operationalDayStart} placeholder="06:00" onChange={(e) => set('operationalDayStart', e.target.value)} />
       </FormField>

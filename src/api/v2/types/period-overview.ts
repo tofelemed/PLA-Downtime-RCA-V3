@@ -153,10 +153,7 @@ export interface PeriodAccountingView {
 export interface CurrencyValueView {
   currency: string;
   amount: string | null;
-  nativeAmount: string;
   status: 'valued' | 'unvalued' | 'mixed';
-  /** frozen false since USD only (D-P2-2; dropped in Phase 8); never rendered; optional so older fixtures compile */
-  fxProvisional?: boolean;
   reasons: string[];
 }
 
@@ -196,7 +193,6 @@ export interface EconomicComponentValueView {
   /** decimal string; null when unvalued (never estimated) */
   amount: string | null;
   status: 'valued' | 'unvalued' | 'mixed';
-  fxProvisional: boolean;
   reasons: string[];
   lines: number;
 }

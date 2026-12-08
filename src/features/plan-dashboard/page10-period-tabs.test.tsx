@@ -181,7 +181,7 @@ describe('page 10 — Production period: tabs', () => {
 
   it('19 · Value and History: one provisional marker, export says why', async () => {
     server.reconciliation = () => json(draft({ statement: recon().statement }));
-    reply('/reports/loss-value', envelope({ metric: 'contribution_margin', view: 'contribution_margin', label: 'Contribution margin', defaultView: true, valuationStatus: 'provisional', approvedPeriods: 0, periods: 1, ledger: 'plan', groupBy: 'kind', basis: 'x', groups: [], total: { key: 'total', label: 'Total', currencies: [{ currency: 'USD', amount: '5120', nativeAmount: '5120', status: 'valued', reasons: [] }], unvalued: [] }, calculationRunIds: [] }));
+    reply('/reports/loss-value', envelope({ metric: 'contribution_margin', view: 'contribution_margin', label: 'Contribution margin', defaultView: true, valuationStatus: 'provisional', approvedPeriods: 0, periods: 1, ledger: 'plan', groupBy: 'kind', basis: 'x', groups: [], total: { key: 'total', label: 'Total', currencies: [{ currency: 'USD', amount: '5120', status: 'valued', reasons: [] }], unvalued: [] }, calculationRunIds: [] }));
     const first = open(`${BASE}/value`);
     const status = await screen.findByTestId('valuation-status');
     expect(status).toHaveTextContent('Provisional value');

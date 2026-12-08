@@ -13,7 +13,6 @@ import { GatewayWorld } from './gateway-world';
 export async function publishHdpeCalendar(world: GatewayWorld): Promise<void> {
   const created = await world
     .post('calendar-versions', {
-      timezone: 'Asia/Tehran',
       operationalDayStart: '06:00',
       shiftTemplates: [
         { name: 'Day', startLocal: '06:00', endLocal: '18:00' },

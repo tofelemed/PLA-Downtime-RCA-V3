@@ -1,12 +1,14 @@
 import { randomUUID } from 'crypto';
 import { IntegrationHarness } from './harness';
+import { revertThrough } from './support/migration-steps';
 
 const CALENDARS = 'Calendars1792188800000';
 
 /**
  * Plan 2.1 step 1: the `Calendars` migration gives every existing tenant one default site from
  * `tenants.timezone` (trimmed; `UTC` + `timezone_fallback` when it is not a time-zone name), operational
- * day start 06:00 (D03), and points every unit at its tenant's default site.
+ * day start 06:00 (D03), and points every unit at its tenant's default site. Since P8 8.2c a site stores no zone or day
+ * start; `DropDuplicateTimeColumns` down re-adds the zone by the same rule (and no day start), which the spec reads.
  */
 describe('Calendars migration: default sites and units.site_id backfill', () => {
   const harness = new IntegrationHarness();
@@ -69,6 +71,8 @@ describe('Calendars migration: default sites and units.site_id backfill', () => 
   }
 
   it('creates one default site per tenant with the tenant zone or a flagged UTC fallback', async () => {
+    // P8 8.2c dropped the site zone copy; its `down` restores it by the same rule (and no day start)
+    await revertThrough(harness, 'DropDuplicateTimeColumns1795800400000');
     const sites = await harness.dataSource.query<
       Array<{
         tenant_id: string;
@@ -87,7 +91,7 @@ describe('Calendars migration: default sites and units.site_id backfill', () => 
     expect(byTenant.get(tenants.tehran)).toMatchObject({
       timezone: 'Asia/Tehran',
       timezone_fallback: false,
-      day_start: '06:00:00',
+      day_start: null,
       name: 'Plant tehran',
     });
     expect(byTenant.get(tenants.berlin)).toMatchObject({
@@ -102,6 +106,7 @@ describe('Calendars migration: default sites and units.site_id backfill', () => 
       timezone: 'UTC',
       timezone_fallback: true,
     });
+    await harness.runMigrations();
   });
 
   it('points every unit at its tenant default site', async () => {

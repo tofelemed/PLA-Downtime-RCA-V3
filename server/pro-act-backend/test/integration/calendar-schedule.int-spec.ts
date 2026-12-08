@@ -54,18 +54,18 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
 
   beforeAll(async () => {
     await env.start();
-    // the plant owns the zone (Task 1.4): each override is written while the plant runs on its zone; this
-    // legacy fixture keeps two zones in one plant on purpose (DST in Berlin, an exclusion in Dubai)
+    // the plant owns the zone (Task 1.4; a version stores none, P8 8.2c): each override is materialized while the
+    // plant runs on its zone, so the stored instances keep two zones on purpose (DST in Berlin, an exclusion in Dubai)
     await env.setPlantZone(env.world.tenantA, 'Europe/Berlin');
     // a unit override needs the plant's published site calendar (Task 1.5: it names the production day); this
     // one starts after every date the specs read, so it generates nothing they look at
     await env.publish({
-      ...threeShiftCalendar('Europe/Berlin'),
+      ...threeShiftCalendar(),
       effectiveFrom: '2027-06-01',
     });
     await env.publish({
       unitId: env.world.unitA1,
-      ...threeShiftCalendar('Europe/Berlin'),
+      ...threeShiftCalendar(),
       effectiveFrom: '2026-10-01',
     });
     await materialize(env.world.unitA1, '2026-10-20', '2026-10-31');
@@ -73,7 +73,6 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
     await env.setPlantZone(env.world.tenantA, 'Asia/Dubai');
     await env.publish({
       unitId: env.world.unitA3,
-      timezone: 'Asia/Dubai',
       operationalDayStart: '06:00',
       shiftTemplates: [
         { name: 'Morning', startLocal: '06:00', endLocal: '14:00' },
@@ -237,7 +236,7 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
       unitId: env.world.unitA2,
       localFrom: '2026-10-24',
       localTo: '2026-10-24',
-      candidateVersion: threeShiftCalendar('Europe/Berlin'),
+      candidateVersion: threeShiftCalendar(),
     });
     expect(berlin.scheduledSeconds).toBe(90_000);
     // the plant has a zone (Task 1.4), so its sites carry no UTC fallback warning
@@ -249,7 +248,6 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
       localFrom: '2026-10-21',
       localTo: '2026-10-22',
       candidateVersion: {
-        timezone: 'Europe/Berlin',
         shiftTemplates: [
           { name: 'Day', startLocal: '06:00', endLocal: '18:00' },
           { name: 'Night', startLocal: '18:00', endLocal: '06:00' },
@@ -282,7 +280,7 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
       await codeOf({
         ...base,
         unitId: env.world.unitB1,
-        candidateVersion: threeShiftCalendar('UTC'),
+        candidateVersion: threeShiftCalendar(),
       }),
     ).toBe('INVALID_REFERENCE');
     expect(
@@ -302,18 +300,18 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
       ),
     ).toBe('INVALID_REFERENCE');
     expect(await codeOf(base)).toBe('CANDIDATE_REQUIRED');
-    // a candidate in another zone than the plant's (Europe/Berlin here) is refused (Task 1.4)
+    // a candidate names no zone: it is the plant's (Task 1.4, P8 8.2c)
     expect(
       await codeOf({
         ...base,
-        candidateVersion: threeShiftCalendar('Asia/Tokyo'),
+        candidateVersion: { ...threeShiftCalendar(), timezone: 'Asia/Tokyo' },
       }),
-    ).toBe('TIMEZONE_NOT_PLANT_ZONE');
+    ).toBe('VALIDATION_FAILED');
     expect(
       await codeOf({
         ...base,
         localTo: '2027-01-01',
-        candidateVersion: threeShiftCalendar('UTC'),
+        candidateVersion: threeShiftCalendar(),
       }),
     ).toBe('INVALID_RANGE');
   });
@@ -321,7 +319,7 @@ describe('calendar schedule: DST, exclusions, downtime by shift, preview (plan 2
   it('the materialization job fills missing future instances once and is idempotent', async () => {
     // the job names "today" on the plant clock, which needs the plant's site calendar (Task 1.4)
     await env.publish({
-      ...threeShiftCalendar('Europe/Berlin'),
+      ...threeShiftCalendar(),
       effectiveFrom: '2026-10-01',
     });
     const today = await env.todayA();

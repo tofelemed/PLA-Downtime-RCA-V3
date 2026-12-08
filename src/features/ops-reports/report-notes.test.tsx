@@ -77,8 +77,8 @@ describe('Operating reports: notes behind an ⓘ, no captions, no Provisional ch
   });
 
   it('Loss breakdowns, value with no USD amount: the not-valued lines with their reasons, never a legacy IRR line or "No loss lines" (2.8 review fix 1)', () => {
-    const line = (key: string, unit: string | null, amount: string | null) => ({ key, label: `${key} name`, unit, amount, share: null, cumulativeShare: null, lines: 1, status: amount === null ? 'unvalued' : 'valued', fxProvisional: false, reasons: amount === null ? ['not_valued'] : [] });
-    const total = (unit: string | null, amount: string | null) => ({ unit, amount, lines: 1, groups: 1, status: amount === null ? 'unvalued' : 'valued', fxProvisional: false, reasons: amount === null ? ['not_valued'] : [] });
+    const line = (key: string, unit: string | null, amount: string | null) => ({ key, label: `${key} name`, unit, amount, share: null, cumulativeShare: null, lines: 1, status: amount === null ? 'unvalued' : 'valued', reasons: amount === null ? ['not_valued'] : [] });
+    const total = (unit: string | null, amount: string | null) => ({ unit, amount, lines: 1, groups: 1, status: amount === null ? 'unvalued' : 'valued', reasons: amount === null ? ['not_valued'] : [] });
     lossWorld.money = true;
     lossWorld.valueTree = { groupBy: 'reason', metric: 'margin', groups: [line('R1', 'IRR', '900'), line('R2', null, null)], totals: [total('IRR', '900'), total(null, null)] };
     try {
@@ -94,8 +94,8 @@ describe('Operating reports: notes behind an ⓘ, no captions, no Provisional ch
   });
 
   it('Loss breakdowns, value with USD and not-valued lines: both tables, the second headed "Not valued" (P2 fix wave 1)', () => {
-    const line = (key: string, unit: string | null, amount: string | null) => ({ key, label: `${key} name`, unit, amount, share: null, cumulativeShare: null, lines: 1, status: amount === null ? 'unvalued' : 'valued', fxProvisional: false, reasons: amount === null ? ['not_valued'] : [] });
-    const total = (unit: string | null, amount: string | null) => ({ unit, amount, lines: 1, groups: 1, status: amount === null ? 'unvalued' : 'valued', fxProvisional: false, reasons: amount === null ? ['not_valued'] : [] });
+    const line = (key: string, unit: string | null, amount: string | null) => ({ key, label: `${key} name`, unit, amount, share: null, cumulativeShare: null, lines: 1, status: amount === null ? 'unvalued' : 'valued', reasons: amount === null ? ['not_valued'] : [] });
+    const total = (unit: string | null, amount: string | null) => ({ unit, amount, lines: 1, groups: 1, status: amount === null ? 'unvalued' : 'valued', reasons: amount === null ? ['not_valued'] : [] });
     lossWorld.money = true;
     lossWorld.valueTree = { groupBy: 'reason', metric: 'margin', groups: [line('R1', 'USD', '900'), line('R2', null, null), line('R3', 'IRR', '5')], totals: [total('USD', '900'), total(null, null), total('IRR', '5')] };
     try {

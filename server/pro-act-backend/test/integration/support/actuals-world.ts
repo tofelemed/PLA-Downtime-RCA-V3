@@ -160,7 +160,6 @@ export class ActualsWorld extends PlanWorld {
   /** A unit-specific 24 h calendar (daily leaf, D03) replacing the unit's instances from 1 Mar 2027. */
   async dailyCalendar(unitId: string): Promise<void> {
     const created = await this.post('calendar-versions', {
-      timezone: 'Asia/Tehran',
       operationalDayStart: '06:00',
       shiftTemplates: [{ name: 'D', startLocal: '06:00', endLocal: '06:00' }],
       unitId,

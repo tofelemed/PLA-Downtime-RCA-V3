@@ -1,7 +1,6 @@
 import { Ledger, LossKind } from '../accounting/accounting.types';
 import { Dec } from '../actuals/decimal';
-import { provisionalMark } from './currency-amounts';
-import { CURRENCY_NOT_USD } from './fx';
+import { CURRENCY_NOT_USD } from './currency-amounts';
 import {
   INDEPENDENT_VIEW,
   LineValuation,
@@ -33,23 +32,20 @@ export interface ValuationTotal {
   uom: string | null;
   /** Σ valued lines in this currency; null when nothing is valued or a valued line has no amount in it (T45) */
   amount: Dec | null;
-  /** Σ components priced in this currency itself (no conversion) — always available */
+  /**
+   * Σ components priced in this currency. Only the reviewed content of runs valued before `FX_FREE_REVIEW_FROM`
+   * shows it (as `nativeAmount`, D-P8-6); nothing stores or serves it.
+   */
   nativeAmount: Dec;
   valuedLines: number;
   unvaluedLines: number;
-  /** valued lines without an amount in this currency (`currency_not_usd`; stored history: `fx_rate_missing`) */
-  fxMissingLines: number;
-  /** stored history only (SME V7, before valuation 2.9.0): valued lines converted with a provisional FX rate */
-  fxProvisionalLines: number;
+  /** valued lines without an amount in this currency (`currency_not_usd`) */
+  missingLines: number;
   unvaluedQuantity: Dec;
   unvaluedSeconds: Dec;
   status: TotalStatus;
   reasons: string[];
-  fxRateIds: string[];
 }
-
-/** SME V7 reason on a total or report whose amount includes provisional-rate conversions (stored history). */
-export const FX_PROVISIONAL = 'fx_rate_provisional';
 
 type Slot = { view: TotalsView; valuation: LineViewValuation };
 
@@ -80,9 +76,6 @@ function combined(
         currency: a.currency,
         amount: unvalued ? null : amount,
         reason: unvalued?.reason ?? (amount ? null : missingReason(a, b)),
-        fxRateIds: [...new Set([...a.fxRateIds, ...(b?.fxRateIds ?? [])])],
-        native: a.native && Boolean(b?.native),
-        ...provisionalMark(Boolean(a.provisional || b?.provisional)),
       };
     }),
   };
@@ -117,13 +110,11 @@ function emptyTotal(
     nativeAmount: new Dec(0),
     valuedLines: 0,
     unvaluedLines: 0,
-    fxMissingLines: 0,
-    fxProvisionalLines: 0,
+    missingLines: 0,
     unvaluedQuantity: new Dec(0),
     unvaluedSeconds: new Dec(0),
     status: 'valued',
     reasons: [],
-    fxRateIds: [],
   };
 }
 
@@ -154,33 +145,25 @@ function accumulate(
     .filter((c) => c.currency === total.currency)
     .reduce((sum, c) => sum.plus(c.amount), total.nativeAmount);
   if (!amount || amount.amount === null) {
-    total.fxMissingLines += 1;
+    total.missingLines += 1;
     addReason(total, missingReason(amount));
     return;
   }
   total.amount = (total.amount ?? new Dec(0)).plus(amount.amount);
-  if (amount.provisional) {
-    total.fxProvisionalLines += 1;
-    addReason(total, FX_PROVISIONAL);
-  }
-  amount.fxRateIds.forEach((id) => {
-    if (!total.fxRateIds.includes(id)) total.fxRateIds.push(id);
-  });
 }
 
 function finish(total: ValuationTotal): ValuationTotal {
   const nothing = total.valuedLines === 0;
   const status: TotalStatus = nothing
     ? 'unvalued'
-    : total.unvaluedLines === 0 && total.fxMissingLines === 0
+    : total.unvaluedLines === 0 && total.missingLines === 0
       ? 'valued'
       : 'mixed';
   return {
     ...total,
-    amount: nothing || total.fxMissingLines > 0 ? null : total.amount,
+    amount: nothing || total.missingLines > 0 ? null : total.amount,
     status,
     reasons: [...total.reasons].sort(),
-    fxRateIds: [...total.fxRateIds].sort(),
   };
 }
 
@@ -189,9 +172,8 @@ function finish(total: ValuationTotal): ValuationTotal {
  * Views are never added to each other (VAL02) — the only sum across views is the `independent_components`
  * row for cost codes the policy marks independent; kinds are never netted (gains and residuals keep
  * their own rows). Missing prices keep their quantity (`unvaluedQuantity`, T38); a valued line without an
- * amount in the currency (`currency_not_usd`; stored lines: `fx_rate_missing`) makes the total null while
- * `nativeAmount` keeps the per-currency sum (T45). Stored lines converted with a provisional FX rate (before
- * 2.9.0) are summed but counted (`fxProvisionalLines`, reason `fx_rate_provisional`, V7). Totals pair
+ * amount in the currency (`currency_not_usd`) makes the total null while
+ * `nativeAmount` keeps the per-currency sum (T45). Totals pair
  * `policy.currencies[i]` with each line's `amounts[i]`: stored history is read through `runValuationContext`
  * and `loadLineValuation`, which filter both lists to USD together (review focus 1).
  */

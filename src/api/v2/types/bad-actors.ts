@@ -13,8 +13,6 @@ export interface BadActorValueView {
   /** null when nothing is valued — never 0 */
   amount: string | null;
   status: 'valued' | 'unvalued' | 'mixed';
-  /** frozen false since USD only (D-P2-2; dropped in Phase 8); never rendered */
-  fxProvisional: boolean;
 }
 
 export interface BadActorTriggerView {

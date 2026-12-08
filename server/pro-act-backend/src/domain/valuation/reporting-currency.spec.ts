@@ -1,3 +1,4 @@
+import { grepSources } from '../../../test/support/source-scan';
 import {
   isReportingCurrency,
   onlyReported,
@@ -22,5 +23,13 @@ describe('reporting currency (USD only)', () => {
         { currency: 'USD', amount: '8400' },
       ]),
     ).toEqual([{ currency: 'USD', amount: '8400' }]);
+  });
+
+  it('no per-module copy of the currency list is left (8.2b)', () => {
+    expect(
+      grepSources(
+        /COST_CURRENCIES|CLAIM_CURRENCIES|PDF_CURRENCIES|BAD_ACTOR_CURRENCIES|RCA_PORTFOLIO_CURRENCIES/,
+      ),
+    ).toEqual([]);
   });
 });

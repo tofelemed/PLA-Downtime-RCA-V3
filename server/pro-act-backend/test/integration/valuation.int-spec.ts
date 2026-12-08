@@ -242,14 +242,14 @@ describe('valuation (plan 2.6)', () => {
     });
     const body = await recompute();
     const line = stopLine(body);
-    // valuation 2.9.0 freezes no FX: no rates, no rule, fxPolicy 'none' (owner decision 9)
+    // valuation 2.9.0+ freezes no FX: no rates, no rule, fxPolicy 'none' (owner decision 9)
     expect(line.valuation?.engineVersion).toBe(VALUATION_ENGINE_VERSION);
     const [run] = await env.rows<{ ctx: { policy: object } }>(
       `SELECT valuation_context AS ctx FROM calculation_runs WHERE id = $1`,
       [body.data.run.id],
     );
     expect(run.ctx).toMatchObject({
-      engineVersion: '2.9.0',
+      engineVersion: VALUATION_ENGINE_VERSION,
       policy: { currencies: ['USD'], fxPolicy: 'none' },
     });
     expect(
@@ -263,13 +263,15 @@ describe('valuation (plan 2.6)', () => {
       amount: '200',
       status: 'valued',
     });
-    expect(amount(view(line, 'contribution_margin'), 'USD').fxRateIds).toEqual(
-      [],
+    // 8.2a: no FX field on a line amount or a total
+    expect(
+      Object.keys(amount(view(line, 'contribution_margin'), 'USD')).sort(),
+    ).toEqual(['amount', 'currency', 'reason']);
+    const independent = total(body, 'independent_components', 'USD');
+    expect(independent).toMatchObject({ amount: '320' });
+    expect(JSON.stringify(independent)).not.toMatch(
+      /fxRateIds|fxMissingLines|nativeAmount/,
     );
-    expect(total(body, 'independent_components', 'USD')).toMatchObject({
-      amount: '320',
-      fxRateIds: [],
-    });
   });
 
   it('GET /reports/loss-value sums stored totals per view and currency; unit-limited callers stay in scope', async () => {

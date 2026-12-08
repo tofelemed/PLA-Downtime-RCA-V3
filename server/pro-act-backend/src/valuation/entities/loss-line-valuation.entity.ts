@@ -23,8 +23,8 @@ export type LineValuationStatus = (typeof LINE_VALUATION_STATUSES)[number];
 
 /**
  * Normalized copy of `loss_lines.valuation` for querying (plan 2.6): one row per line, view and reporting
- * currency with the amount (null = unvalued or no approved FX rate, never zero), the rate and FX versions
- * and the valuation date. Written with the run, immutable.
+ * currency with the amount (null = unvalued or no USD amount, never zero), the rate versions and the
+ * valuation date. Written with the run, immutable.
  */
 @Entity('loss_line_valuations')
 @Unique('UQ_loss_line_valuations_line_view_currency', [
@@ -95,10 +95,6 @@ export class LossLineValuation extends TenantOwnedEntity {
   })
   amount: string | null;
 
-  /** every component was priced in this currency (no conversion) */
-  @Column({ name: 'native', type: 'boolean' })
-  native: boolean;
-
   @Column({
     name: 'status',
     type: 'enum',
@@ -110,15 +106,8 @@ export class LossLineValuation extends TenantOwnedEntity {
   @Column({ name: 'reason', type: 'varchar', length: 64, nullable: true })
   reason: string | null;
 
-  /** SME V7: the amount was converted with an authorised provisional FX rate */
-  @Column({ name: 'provisional', type: 'boolean', default: false })
-  provisional: boolean;
-
   @Column({ name: 'rate_version_ids', type: 'jsonb', default: () => "'[]'" })
   rateVersionIds: string[];
-
-  @Column({ name: 'fx_rate_ids', type: 'jsonb', default: () => "'[]'" })
-  fxRateIds: string[];
 
   @Column({ name: 'valuation_date', type: 'timestamptz' })
   valuationDate: Date;

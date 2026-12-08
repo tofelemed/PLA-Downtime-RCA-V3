@@ -66,7 +66,6 @@ function valuationRows(
       reason: amount.reason ?? view.reason,
       // owner D30: a valued zero says why, as the run's line stored it
       zeroReason: view.zeroReason ?? null,
-      provisional: amount.provisional === true,
       // VA-04: the economic parts in this currency (none for runs without a frozen context)
       components: context ? componentAmounts(view, amount.currency) : null,
       createdBy: scope.approver,

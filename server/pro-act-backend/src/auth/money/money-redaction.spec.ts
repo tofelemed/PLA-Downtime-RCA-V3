@@ -38,13 +38,11 @@ describe('withoutMoney', () => {
             currency: 'USD',
             amount: '4200',
             status: 'valued',
-            fxProvisional: false,
           },
           {
             currency: 'IRR',
             amount: null,
             status: 'unvalued',
-            fxProvisional: false,
           },
         ],
         valuationView: 'contribution_margin',

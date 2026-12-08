@@ -37,7 +37,8 @@ async function storedBranding(manager: EntityManager) {
 
 /**
  * Name and colours of the configured branding (owner 21 Oct 2026: report exports follow the branding); null
- * while none is stored, so exports keep their original look (the Marun colours and `assets/marun.png`).
+ * while none is stored, and the export then takes the default branding (`BRANDING_DEFAULTS` name and colours,
+ * through `productNameOf` and `themeOf`) and the `REPORT_LOGO_PATH` logo, if any.
  */
 export async function exportBrandOf(
   manager: EntityManager,

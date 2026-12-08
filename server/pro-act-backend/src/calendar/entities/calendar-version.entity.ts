@@ -69,9 +69,6 @@ export class CalendarVersion extends TenantScopedEntity {
   })
   state: CalendarVersionState;
 
-  @Column({ name: 'timezone', type: 'varchar', length: 64 })
-  timezone: string;
-
   @Column({ name: 'operational_day_start', type: 'time' })
   operationalDayStart: string;
 

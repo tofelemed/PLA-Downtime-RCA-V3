@@ -134,15 +134,15 @@ const LOSSES: EventAttributedLossesView = {
       planId: 'plan-1', planVersionId: 'pv1', revisionId: 'r1', revision: 1, lifecycle: 'approved', status: 'approved',
       quantities: [{ kind: 'availability', uom: 't', quantity: '12.5', lines: 2 }],
       values: [
-        { currency: 'USD', amount: '1500.00', valuedLines: 2, unvaluedLines: 0, provisionalLines: 0, status: 'valued', fxProvisional: false, zeroReason: null },
-        { currency: 'IRR', amount: '63000000', valuedLines: 2, unvaluedLines: 0, provisionalLines: 2, status: 'valued', fxProvisional: true, zeroReason: null },
+        { currency: 'USD', amount: '1500.00', valuedLines: 2, unvaluedLines: 0, status: 'valued', zeroReason: null },
+        { currency: 'IRR', amount: '63000000', valuedLines: 2, unvaluedLines: 0, status: 'valued', zeroReason: null },
       ],
     },
     {
       periodId: 'p2', unitId: 'u1', localDate: '2026-10-16', shiftName: null, utcStart: '2026-10-16T06:00:00.000Z', utcEnd: '2026-10-16T14:00:00.000Z',
       planId: null, planVersionId: null, revisionId: 'r2', revision: 3, lifecycle: 'draft', status: 'provisional',
       quantities: [{ kind: 'performance', uom: 't', quantity: '3', lines: 1 }],
-      values: [{ currency: 'USD', amount: null, valuedLines: 1, unvaluedLines: 2, provisionalLines: 0, status: 'mixed', fxProvisional: false, zeroReason: null }],
+      values: [{ currency: 'USD', amount: null, valuedLines: 1, unvaluedLines: 2, status: 'mixed', zeroReason: null }],
     },
   ],
 };
@@ -198,7 +198,7 @@ describe('G-2(b) attributed losses of an event', () => {
   });
 
   it('says when nothing is valued and when the list was cut by the server', () => {
-    const unvalued = { ...LOSSES.items[1], values: [{ currency: 'USD', amount: null, valuedLines: 0, unvaluedLines: 1, provisionalLines: 0, status: 'unvalued' as const, fxProvisional: false, zeroReason: null }] };
+    const unvalued = { ...LOSSES.items[1], values: [{ currency: 'USD', amount: null, valuedLines: 0, unvaluedLines: 1, status: 'unvalued' as const, zeroReason: null }] };
     losses.query = stub({ ...LOSSES, truncated: true, items: [unvalued] });
     wrap(<AttributedLossesCard event={STOP} />);
     expect(screen.getByTestId('attributed-value')).toHaveTextContent('Not valued in USD (no line has a value yet)');

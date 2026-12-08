@@ -141,7 +141,7 @@ export class PlaReportsV2Service {
       },
     );
     const unvalued = data.totals.some(
-      (t) => t.status === 'unvalued' || t.status === 'mixed' || t.fxProvisional,
+      (t) => t.status === 'unvalued' || t.status === 'mixed',
     );
     return this.envelope(
       scope,

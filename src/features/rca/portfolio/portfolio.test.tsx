@@ -23,7 +23,7 @@ const UNIT = '11111111-1111-4111-8111-111111111111';
 const NOW = Date.parse('2026-10-20T10:00:30Z');
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const value = (currency: string, amount: string | null) =>
-  ({ currency, amount, valuedLines: 2, unvaluedLines: 0, provisionalLines: 0, status: amount === null ? 'unvalued' : 'valued', fxProvisional: false }) as const;
+  ({ currency, amount, valuedLines: 2, unvaluedLines: 0, status: amount === null ? 'unvalued' : 'valued' }) as const;
 
 const row = (key: string, overrides: Partial<RcaPortfolioRowView> = {}): RcaPortfolioRowView => ({
   key,

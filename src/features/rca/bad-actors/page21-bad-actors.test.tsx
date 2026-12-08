@@ -25,10 +25,10 @@ const item = (patch: Partial<BadActorItemView>): BadActorItemView => ({
 });
 
 const ITEMS: BadActorItemView[] = [
-  item({ rank: 1, key: 'a1', assetId: 'a1', assetCode: 'EXT-1', assetName: 'Extruder', stops: 10, downtimeSeconds: '9000', quantity: '100', value: { currency: 'USD', amount: '30000', status: 'valued', fxProvisional: true }, trigger: trigger({ state: 'over_threshold', seconds: 32400 }) }),
-  item({ rank: 2, key: 'p1', assetId: 'p1', assetCode: 'P-101', assetName: 'Feed pump', stops: 2, downtimeSeconds: '19800', quantity: '60', value: { currency: 'USD', amount: null, status: 'unvalued', fxProvisional: false }, trigger: trigger({ state: 'fired', seconds: 19800, thresholdSeconds: 14400, criticalAsset: true, firedAt: '2027-03-21T13:00:00.000Z', rcaId: 'c9', outcome: 'recommended' }) }),
+  item({ rank: 1, key: 'a1', assetId: 'a1', assetCode: 'EXT-1', assetName: 'Extruder', stops: 10, downtimeSeconds: '9000', quantity: '100', value: { currency: 'USD', amount: '30000', status: 'valued' }, trigger: trigger({ state: 'over_threshold', seconds: 32400 }) }),
+  item({ rank: 2, key: 'p1', assetId: 'p1', assetCode: 'P-101', assetName: 'Feed pump', stops: 2, downtimeSeconds: '19800', quantity: '60', value: { currency: 'USD', amount: null, status: 'unvalued' }, trigger: trigger({ state: 'fired', seconds: 19800, thresholdSeconds: 14400, criticalAsset: true, firedAt: '2027-03-21T13:00:00.000Z', rcaId: 'c9', outcome: 'recommended' }) }),
   item({ rank: 3, key: 'b3', assetId: 'b3', assetCode: 'BL-3', assetName: 'Conveying blower', stops: 4, downtimeSeconds: '7500', trigger: trigger({ state: 'below', seconds: 7500, outcome: 'recommended' }) }),
-  item({ rank: 4, key: 's4', assetId: 's4', assetCode: 'SC-2', assetName: 'Screen changer', stops: 2, downtimeSeconds: '3120', quantity: '6', value: { currency: 'USD', amount: '900', status: 'mixed', fxProvisional: false }, trigger: trigger({ state: 'off', thresholdSeconds: null, windowDays: null }) }),
+  item({ rank: 4, key: 's4', assetId: 's4', assetCode: 'SC-2', assetName: 'Screen changer', stops: 2, downtimeSeconds: '3120', quantity: '6', value: { currency: 'USD', amount: '900', status: 'mixed' }, trigger: trigger({ state: 'off', thresholdSeconds: null, windowDays: null }) }),
 ];
 
 const REPORT: BadActorReportView = {

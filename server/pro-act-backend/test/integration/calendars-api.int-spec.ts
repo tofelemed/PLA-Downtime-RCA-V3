@@ -54,7 +54,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
 
   it('needs a calendar writer role (403 for an analyst) and an Idempotency-Key (428)', async () => {
     const body = {
-      ...threeShiftCalendar('Asia/Tehran'),
+      ...threeShiftCalendar(),
       effectiveFrom: await env.todayA(),
     };
     await env.post('calendar-versions', body, env.analyst).expect(403);
@@ -73,7 +73,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       .defaultSite(env.world.tenantB);
     // tenant A runs on UTC in this world (Task 1.4: the plant owns the zone)
     const base = {
-      ...threeShiftCalendar('UTC'),
+      ...threeShiftCalendar(),
       effectiveFrom: '2026-10-10',
     };
     const codeOf = async (body: object): Promise<string> =>
@@ -85,8 +85,9 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
     expect(await codeOf({ ...base, unitId: env.world.unitB1 })).toBe(
       'INVALID_REFERENCE',
     );
+    // a version names no zone: it is the plant's (P8 8.2c)
     expect(await codeOf({ ...base, timezone: 'Mars/Olympus' })).toBe(
-      'TIMEZONE_NOT_PLANT_ZONE',
+      'VALIDATION_FAILED',
     );
     const overlapping = {
       ...base,
@@ -108,7 +109,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
   });
 
   it('creates a draft in the plant zone (UTC in this world); the plant’s first calendar names the day start (Task 1.5)', async () => {
-    const { shiftTemplates } = threeShiftCalendar('UTC') as {
+    const { shiftTemplates } = threeShiftCalendar() as {
       shiftTemplates: object[];
     };
     const created = await env
@@ -217,7 +218,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
     expect((again.body as ApiError).code).toBe('ALREADY_PUBLISHED');
     await expect(
       env.rows(
-        `UPDATE calendar_versions SET timezone = 'Asia/Dubai' WHERE id = $1`,
+        `UPDATE calendar_versions SET operational_day_start = '07:00' WHERE id = $1`,
         [draftId],
       ),
     ).rejects.toThrow(/immutable/);
@@ -301,7 +302,6 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
     const from = await env.todayA(5);
     await env.publish({
       unitId: env.world.unitA2,
-      timezone: 'UTC',
       shiftTemplates: [
         { name: 'Day', startLocal: '06:00', endLocal: '18:00' },
         { name: 'Night', startLocal: '18:00', endLocal: '06:00' },
@@ -336,7 +336,6 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
   it('names the units on their own calendar today and marks the version in force per calendar (Asks 52.1, 52.2)', async () => {
     await env.publish({
       unitId: env.world.unitA3,
-      timezone: 'UTC',
       shiftTemplates: [{ name: 'Day', startLocal: '06:00', endLocal: '06:00' }],
       effectiveFrom: await env.todayA(-1),
     });
@@ -506,7 +505,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       role: 'Operator',
     });
     const base = {
-      ...threeShiftCalendar('UTC'),
+      ...threeShiftCalendar(),
       effectiveFrom: await env.todayA(30),
     };
     const siteWide = await env

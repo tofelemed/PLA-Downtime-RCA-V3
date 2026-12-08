@@ -15,7 +15,6 @@ type Row = {
   amount: string | null;
   lines: number;
   fx_missing: number;
-  fx_provisional: number;
   quantity: string | null;
   reasons: string[] | null;
 };
@@ -27,7 +26,6 @@ const row = (over: Partial<Row>): Row => ({
   amount: '600',
   lines: 1,
   fx_missing: 0,
-  fx_provisional: 0,
   quantity: '10',
   reasons: null,
   ...over,
@@ -81,7 +79,6 @@ describe('VA-04 economic view by component (loss-value groupBy=component)', () =
         component: 'yield_loss_variable_cost',
         amount: '700',
         quantity: '1',
-        fx_provisional: 1,
       }),
     ]);
     const groups = await componentGroups(manager, SCOPE, {
@@ -101,16 +98,18 @@ describe('VA-04 economic view by component (loss-value groupBy=component)', () =
         currency: 'USD',
         amount: '600',
         status: 'valued',
-        fxProvisional: false,
         reasons: [],
         lines: 1,
       },
     ]);
     expect(rework?.quantities).toEqual([{ uom: 't', quantity: '10' }]);
     const yieldLoss = groups.find((g) => g.key === 'yield_loss_variable_cost');
-    expect(yieldLoss?.currencies[0]).toMatchObject({
-      fxProvisional: true,
-      reasons: ['fx_rate_provisional'],
+    expect(yieldLoss?.currencies[0]).toEqual({
+      currency: 'USD',
+      amount: '700',
+      status: 'valued',
+      reasons: [],
+      lines: 1,
     });
     const unvalued = groups.find((g) => g.key === UNVALUED);
     expect(unvalued?.currencies[0]).toMatchObject({
@@ -148,7 +147,7 @@ describe('VA-04 economic view by component (loss-value groupBy=component)', () =
     expect(group.currencies[0]).toMatchObject({
       amount: null,
       status: 'mixed',
-      reasons: ['fx_rate_missing'],
+      reasons: ['currency_not_usd'],
     });
   });
 });

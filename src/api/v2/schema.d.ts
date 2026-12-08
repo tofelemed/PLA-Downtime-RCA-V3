@@ -1324,7 +1324,7 @@ export interface paths {
         put?: never;
         /**
          * Create a draft calendar version (next version of the site calendar or unit override)
-         * @description Requires `Idempotency-Key`. siteId / unitId must be of the tenant (422 INVALID_REFERENCE). The time zone is always the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 PLANT_TIMEZONE_MISSING. The calendar version in force owns the production day start (Task 1.5): it defaults to the plant clock’s on effectiveFrom, and the plant’s first calendar must name it (422 OPERATIONAL_DAY_START_REQUIRED). It must be a shift start on every working weekday (422 DAY_START_OFF_SHIFT_BOUNDARY) and exist in the plant zone (422 DAY_START_IN_DST_GAP). One production day per plant, over the whole span [effectiveFrom, effectiveTo): every site calendar and the plant clock in force there start it at the same time (422 DAY_START_DIFFERS_FROM_SITE, `details.siteId`, `details.sites`), and so does every unit calendar in force there (422 DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, `details.unitIds`, `details.units` with each unit and its day start); a unit override or another site’s version before the plant has a published site calendar is 422 NO_PUBLISHED_CALENDAR. Two weeks are generated to validate it (422 OVERLAPPING_SHIFTS, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).
+         * @description Requires `Idempotency-Key`. siteId / unitId must be of the tenant (422 INVALID_REFERENCE). The time zone is always the plant’s and is not sent (a `timezone` field is 422 VALIDATION_FAILED); a plant without a zone is 422 PLANT_TIMEZONE_MISSING. The calendar version in force owns the production day start (Task 1.5): it defaults to the plant clock’s on effectiveFrom, and the plant’s first calendar must name it (422 OPERATIONAL_DAY_START_REQUIRED). It must be a shift start on every working weekday (422 DAY_START_OFF_SHIFT_BOUNDARY) and exist in the plant zone (422 DAY_START_IN_DST_GAP). One production day per plant, over the whole span [effectiveFrom, effectiveTo): every site calendar and the plant clock in force there start it at the same time (422 DAY_START_DIFFERS_FROM_SITE, `details.siteId`, `details.sites`), and so does every unit calendar in force there (422 DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, `details.unitIds`, `details.units` with each unit and its day start); a unit override or another site’s version before the plant has a published site calendar is 422 NO_PUBLISHED_CALENDAR. Two weeks are generated to validate it (422 OVERLAPPING_SHIFTS, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).
          */
         post: operations["CalendarVersionsV2Controller_create_v2"];
         delete?: never;
@@ -1369,7 +1369,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a draft calendar version
-         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). A published version is immutable: 409 CALENDAR_VERSION_PUBLISHED (create a new version instead). The time zone stays the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE. The day-start rules of create apply (422 DAY_START_OFF_SHIFT_BOUNDARY, DAY_START_IN_DST_GAP, DAY_START_DIFFERS_FROM_SITE, DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, NO_PUBLISHED_CALENDAR).
+         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). A published version is immutable: 409 CALENDAR_VERSION_PUBLISHED (create a new version instead). The time zone stays the plant’s (a `timezone` field is 422 VALIDATION_FAILED). The day-start rules of create apply (422 DAY_START_OFF_SHIFT_BOUNDARY, DAY_START_IN_DST_GAP, DAY_START_DIFFERS_FROM_SITE, DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, NO_PUBLISHED_CALENDAR).
          */
         patch: operations["CalendarVersionsV2Controller_update_v2"];
         trace?: never;
@@ -1385,7 +1385,7 @@ export interface paths {
         put?: never;
         /**
          * Publish a calendar version and generate its shift instances
-         * @description Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason (409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin. "Today" is the plant clock’s; a draft stored in another zone than the plant’s is 422 TIMEZONE_NOT_PLANT_ZONE, and a draft meets the day-start rules of create again (Task 1.5; a unit override or another site’s draft before the plant has a published site calendar is 422 NO_PUBLISHED_CALENDAR). Re-publishing a stored version only has to generate.
+         * @description Requires `Idempotency-Key`. Generates instances of the governed units from max(effectiveFrom, today − 366 d) to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason (409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin. "Today" is the plant clock’s; a draft is always in the plant zone and meets the day-start rules of create again (Task 1.5; a unit override or another site’s draft before the plant has a published site calendar is 422 NO_PUBLISHED_CALENDAR). Re-publishing a stored version only has to generate.
          */
         post: operations["CalendarVersionsV2Controller_publish_v2"];
         delete?: never;
@@ -1409,7 +1409,7 @@ export interface paths {
         put?: never;
         /**
          * Create a site in the acting plant
-         * @description Requires `Idempotency-Key`. Super administrators, plant administrators, or the administrator of the plant’s organization (403 ORGANIZATION_NOT_ALLOWED). The time zone is always the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 PLANT_TIMEZONE_MISSING. No day start: every site has the plant’s production day, whose start the calendar version in force owns (the view’s `operationalDayStart` is today’s, null before the plant has a published calendar). 409 SITE_NAME_EXISTS (case-insensitive).
+         * @description Requires `Idempotency-Key`. Super administrators, plant administrators, or the administrator of the plant’s organization (403 ORGANIZATION_NOT_ALLOWED). The time zone is always the plant’s and is not sent (a `timezone` field is 422 VALIDATION_FAILED); a plant without a zone is 422 PLANT_TIMEZONE_MISSING. No day start: every site has the plant’s production day, whose start the calendar version in force owns (the view’s `operationalDayStart` is today’s, null before the plant has a published calendar). 409 SITE_NAME_EXISTS (case-insensitive).
          */
         post: operations["SitesV2Controller_create_v2"];
         delete?: never;
@@ -1470,7 +1470,7 @@ export interface paths {
         put?: never;
         /**
          * Preview a candidate calendar for one unit without storing anything
-         * @description Exactly one of candidateVersionId (a version of the unit or its site) and candidateVersion (inline). An inline candidate is in the plant time zone (another `candidateVersion.timezone`: 422 TIMEZONE_NOT_PLANT_ZONE; a plant without a zone: 422 PLANT_TIMEZONE_MISSING). Returns the instances, DST / crew warnings and the diff against the stored instances; at most 62 days.
+         * @description Exactly one of candidateVersionId (a version of the unit or its site) and candidateVersion (inline). Both are in the plant time zone (an inline candidate sends none: `candidateVersion.timezone` is 422 VALIDATION_FAILED; a plant without a zone: 422 PLANT_TIMEZONE_MISSING). Returns the instances, DST / crew warnings and the diff against the stored instances; at most 62 days.
          */
         post: operations["CalendarScheduleV2Controller_preview_v2"];
         delete?: never;
@@ -4374,7 +4374,7 @@ export interface paths {
         };
         /**
          * Monthly bad-actor review: top assets or asset failure modes by approved loss, approved value or stops
-         * @description CA8: the rolling window of the tenant RCA policy (pilot 90 days) ending at the end of `month` in the plant time zone. Approved lost quantity and value come from approved periods only (value in the view frozen when the periods were approved, else the policy default view — `viewSource`, SME V8; null when not valued, never zero; fxProvisional when a provisional FX rate converted it); stops = unplanned stops and failure work orders. Ranked on the server, top `limit` (≤ 50). Each item carries the cumulative bad-actor trigger state of its asset (fired, over_threshold, below, off). unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. A month key whose year belongs to the other calendar (1405-07 on a Gregorian plant) is 422 MONTH_KEY_AMBIGUOUS.
+         * @description CA8: the rolling window of the tenant RCA policy (pilot 90 days) ending at the end of `month` in the plant time zone. Approved lost quantity and value come from approved periods only (value in the view frozen when the periods were approved, else the policy default view — `viewSource`, SME V8; null when not valued, never zero); stops = unplanned stops and failure work orders. Ranked on the server, top `limit` (≤ 50). Each item carries the cumulative bad-actor trigger state of its asset (fired, over_threshold, below, off). unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. A month key whose year belongs to the other calendar (1405-07 on a Gregorian plant) is 422 MONTH_KEY_AMBIGUOUS.
          */
         get: operations["BadActorReportV2Controller_badActors_v2"];
         put?: never;
@@ -9325,11 +9325,6 @@ export interface components {
         };
         CalendarVersionCreateDto: {
             /**
-             * @description IANA zone. Optional: a calendar version is always in the plant time zone; any other zone is 422 TIMEZONE_NOT_PLANT_ZONE
-             * @example Asia/Tehran
-             */
-            timezone?: string;
-            /**
              * @description Start of the production day (the calendar version in force owns it, Task 1.5). Default: the plant clock’s on effectiveFrom; required for the plant’s first calendar. Must be a shift start
              * @example 06:00
              */
@@ -9362,11 +9357,6 @@ export interface components {
         };
         CalendarVersionPatchDto: {
             /**
-             * @description IANA zone. Optional: a calendar version is always in the plant time zone; any other zone is 422 TIMEZONE_NOT_PLANT_ZONE
-             * @example Asia/Tehran
-             */
-            timezone?: string;
-            /**
              * @description Start of the production day (the calendar version in force owns it, Task 1.5). Default: the plant clock’s on effectiveFrom; required for the plant’s first calendar. Must be a shift start
              * @example 06:00
              */
@@ -9398,11 +9388,6 @@ export interface components {
             regenerateFrom?: string;
         };
         CalendarDefinitionDto: {
-            /**
-             * @description IANA zone. Optional: a calendar version is always in the plant time zone; any other zone is 422 TIMEZONE_NOT_PLANT_ZONE
-             * @example Asia/Tehran
-             */
-            timezone?: string;
             /**
              * @description Start of the production day (the calendar version in force owns it, Task 1.5). Default: the plant clock’s on effectiveFrom; required for the plant’s first calendar. Must be a shift start
              * @example 06:00
@@ -12514,11 +12499,6 @@ export interface components {
         SiteV2CreateDto: {
             /** @example North yard */
             name: string;
-            /**
-             * @description IANA time zone. Optional: a site always has the plant time zone; any other zone is 422 TIMEZONE_NOT_PLANT_ZONE
-             * @example Asia/Tehran
-             */
-            timezone?: string;
         };
         SiteV2ChangeDto: {
             name: string;

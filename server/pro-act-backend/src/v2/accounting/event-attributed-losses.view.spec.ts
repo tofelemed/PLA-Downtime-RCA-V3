@@ -37,7 +37,6 @@ function value(period: string, overrides: Partial<ValueRow> = {}): ValueRow {
     amount: '1000',
     valued: 1,
     unvalued: 0,
-    provisional: 0,
     zero_reason: null,
     ...overrides,
   };
@@ -65,7 +64,6 @@ describe('attributed losses of an event (UX G-2b)', () => {
           revision_id: 'rev-open',
           valued: 1,
           unvalued: 1,
-          provisional: 1,
         }),
       ],
       200,
@@ -88,7 +86,6 @@ describe('attributed losses of an event (UX G-2b)', () => {
           currency: 'USD',
           amount: '1000',
           status: 'valued',
-          fxProvisional: false,
           zeroReason: null,
         },
       ],
@@ -97,7 +94,7 @@ describe('attributed losses of an event (UX G-2b)', () => {
       revisionId: 'rev-open',
       lifecycle: 'draft',
       status: 'provisional',
-      values: [{ status: 'mixed', fxProvisional: true, provisionalLines: 1 }],
+      values: [{ status: 'mixed', valuedLines: 1, unvaluedLines: 1 }],
     });
     expect(items[2]).toMatchObject({
       periodId: 'p2',

@@ -6,8 +6,8 @@ import { Tenant } from './tenant.entity';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Runs inside the plant-creation transaction: the plant's default site (named after the plant, in its time
- * zone) and a draft of every plant rule under the creator's name (C04, owner N4), which a person signs off
+ * Runs inside the plant-creation transaction: the plant's default site (named after the plant; the zone is the
+ * plant's own) and a draft of every plant rule under the creator's name (C04, owner N4), which a person signs off
  * before it applies. No role is granted: an organization administrator reaches every plant of its
  * organization (`maySelectTenant`, DECISIONS 2026-10-22).
  */

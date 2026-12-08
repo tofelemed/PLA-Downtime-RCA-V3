@@ -9,13 +9,11 @@ export interface ApprovedEventImpact {
   occurrenceId: string | null;
   /**
    * approved value per currency in the policy's default view (SME V8: economic impact from valuation
-   * policy version 3); amount null while any line is unvalued (never estimated); `provisional` when an
-   * authorised provisional FX rate converted some of it (SME V7)
+   * policy version 3); amount null while any line is unvalued (never estimated)
    */
   values: ReadonlyArray<{
     currency: string;
     amount: string | null;
-    provisional?: boolean;
   }>;
   /** the valuation view of `values` (recorded on a cost firing) */
   valueView?: string;
@@ -53,11 +51,7 @@ function candidate(
   };
 }
 
-/**
- * D17 money limit (finance): the approved value in the policy currency; never halved, null = off. A value
- * resting on a provisional FX rate is not final money (SME V7): it waits for the final rate, whose
- * restatement then fires once under the same per-occurrence key.
- */
+/** D17 money limit (finance): the approved value in the policy currency; never halved, null = off. */
 function costCandidate(
   impact: ApprovedEventImpact,
   context: ApprovedContext,
@@ -65,7 +59,7 @@ function costCandidate(
   const { costThreshold, costCurrency } = context.policy;
   if (costThreshold === null || !costCurrency) return null;
   const value = impact.values.find((entry) => entry.currency === costCurrency);
-  if (!value?.amount || value.provisional) return null;
+  if (!value?.amount) return null;
   if (new Dec(value.amount).lt(new Dec(costThreshold))) return null;
   return candidate(impact, context, {
     trigger: 'cost',

@@ -152,14 +152,14 @@ describe('RCA flows (v2 case workspace)', () => {
     actAs('SuperAdmin');
   });
 
-  it('SME V8: the approved impact names its view (economic impact); a stored fxProvisional is never shown (USD only)', async () => {
+  it('SME V8: the approved impact names its view (economic impact); no exchange-rate mark is shown (USD only)', async () => {
     const outcome: RcaOutcomeView = {
       rcaId: 'c1',
       approvedHistoricalLoss: {
         lines: 1,
         quantities: [{ kind: 'availability', uom: 't', quantity: '50' }],
         view: 'economic_impact',
-        values: [{ currency: 'USD', amount: '50', valuedLines: 1, unvaluedLines: 0, provisionalLines: 1, status: 'valued', fxProvisional: true }],
+        values: [{ currency: 'USD', amount: '50', valuedLines: 1, unvaluedLines: 0, status: 'valued' }],
         basis: 'b',
       },
       claimedAvoided: [],

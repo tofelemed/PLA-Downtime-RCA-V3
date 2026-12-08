@@ -1,4 +1,4 @@
-import { ValidationFailedException } from '../common/errors/validation-failed.exception';
+import { rejectedFields as refusedBy } from '../../test/support/dto-validation';
 import { createValidationPipe } from '../common/validation/validation-pipe.factory';
 import { CreateExportDto } from './exports/export-v2.dto';
 import { ReportExportBodyDto } from './ops-reports/export/report-export.dto';
@@ -39,20 +39,11 @@ const PDF_EXPORT = {
  * parses it: query DTOs as `type: 'query'`, the others as `body`. A refusal is VALIDATION_FAILED, which
  * the ApiExceptionFilter answers with 422 on /api/v2 (400 on v1 only).
  */
-async function rejectedFields(
+function rejectedFields(
   metatype: Metatype,
   body: Record<string, unknown>,
 ): Promise<string[]> {
-  const type = QUERY_DTOS.has(metatype) ? 'query' : 'body';
-  try {
-    await createValidationPipe().transform(body, { type, metatype });
-  } catch (error) {
-    expect(error).toBeInstanceOf(ValidationFailedException);
-    return (error as ValidationFailedException).fieldErrors.map(
-      (fieldError) => fieldError.field,
-    );
-  }
-  return [];
+  return refusedBy(metatype, body, QUERY_DTOS.has(metatype) ? 'query' : 'body');
 }
 
 describe('every currency field accepts USD only (owner decision 9)', () => {

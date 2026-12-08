@@ -17,8 +17,6 @@ export interface StoredComponentAmount {
   amount: string | null;
   /** tonnes the part applies to (Σ of its rate pieces) */
   quantity: string | null;
-  /** stored history only (SME V7, before valuation 2.9.0): converted with a provisional FX rate */
-  provisional?: true;
 }
 
 function byComponent(

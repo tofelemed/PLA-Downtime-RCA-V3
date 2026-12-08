@@ -17,9 +17,9 @@ const { ReportChrome } = await import('../components/report-chrome');
 const { LossValueCard } = await import('./loss-value-card');
 
 const SCOPE = parseScope(new URLSearchParams('from=2026-10-11T00:00:00.000Z&to=2026-11-10T00:00:00.000Z'), 0);
-const usd = (amount: string | null, over: Partial<CurrencyValueView> = {}): CurrencyValueView => ({ currency: 'USD', amount, nativeAmount: '0', status: amount === null ? 'unvalued' : 'valued', reasons: amount === null ? ['rate_missing'] : [], ...over });
+const usd = (amount: string | null, over: Partial<CurrencyValueView> = {}): CurrencyValueView => ({ currency: 'USD', amount, status: amount === null ? 'unvalued' : 'valued', reasons: amount === null ? ['rate_missing'] : [], ...over });
 /** a legacy snapshot priced in another currency only (stored history, owner decision 9) */
-const legacy = (amount: string | null): CurrencyValueView => ({ currency: 'EUR', amount, nativeAmount: '0', status: 'valued', reasons: [] });
+const legacy = (amount: string | null): CurrencyValueView => ({ currency: 'EUR', amount, status: 'valued', reasons: [] });
 const group = (key: string, currencies: CurrencyValueView[]) => ({ key, currencies, unvalued: [] });
 
 function respond(data: Partial<LossValueReportView>, isProvisional = false) {
@@ -87,8 +87,8 @@ describe('Loss value card (page 7 rulings 4–11, every host)', () => {
     expect(within(card()).queryByTestId('report-value-total')).toBeNull();
   });
 
-  it('rows and total carry the valuation flags; a stored fxProvisional is never shown (USD only)', () => {
-    respond({ groups: [group('u1', [usd('1500', { status: 'mixed' })]), group('u2', [usd('2000', { fxProvisional: true })])], total: group('total', [usd('3500', { status: 'mixed', fxProvisional: true })]) });
+  it('rows and total carry the valuation flags; no exchange-rate mark is shown (USD only)', () => {
+    respond({ groups: [group('u1', [usd('1500', { status: 'mixed' })]), group('u2', [usd('2000')])], total: group('total', [usd('3500', { status: 'mixed' })]) });
     onReports(<LossValueCard scope={SCOPE} />);
     expect(row('u1')).toHaveTextContent('partly valued');
     expect(within(row('u2')).queryByTestId('fx-provisional-mark')).toBeNull();

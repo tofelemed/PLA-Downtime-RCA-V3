@@ -26,8 +26,6 @@ export interface LossTreeGroupView {
   /** lines that explain an event; 0 = manual or lot-disposition lines only, so there is no event to open (absent from older servers) */
   eventLines?: number;
   status: LossTreeStatus;
-  /** frozen false since USD only (D-P2-2; dropped in Phase 8); never rendered */
-  fxProvisional: boolean;
   reasons: string[];
 }
 
@@ -37,7 +35,6 @@ export interface LossTreeTotalView {
   lines: number;
   groups: number;
   status: LossTreeStatus;
-  fxProvisional: boolean;
   reasons: string[];
 }
 

@@ -7,7 +7,6 @@ import {
   LEGACY_IRR_PER_USD,
 } from '../../test/fixtures/valuation/hdpe-usd';
 import { Dec, formatDec } from '../domain/actuals/decimal';
-import { StoredLineValuation } from '../domain/valuation/valuation-snapshot';
 import { approvalValuation } from './period-approval-event';
 import { approvedValuesPart } from './proposal-values';
 import { RevisionState } from './revision-state';
@@ -62,8 +61,11 @@ function legacyContext(): unknown {
   };
 }
 
-/** The Extruder1 stop line as the 2.8.1 run stored it: 5,040,000,000 IRR (converted) first, then 8,400 USD. */
-function storedStop(): StoredLineValuation {
+/**
+ * The Extruder1 stop line as the 2.8.1 run stored it: 5,040,000,000 IRR (converted) first, then 8,400 USD, with the
+ * FX keys snapshots stored before 2.10.0 hold (8.2a: nothing reads them).
+ */
+function storedStop(): unknown {
   const margin = {
     rateVersionId: 'm-hd5502',
     rateVersion: 1,

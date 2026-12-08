@@ -10,7 +10,7 @@ import {
 import { createValidationPipe } from '../../../common/validation/validation-pipe.factory';
 import { ExportJob } from '../../../exports/entities/export-job.entity';
 import { presentationOf } from '../../../exports/export-presentation';
-import { DEFAULT_PDF_CURRENCY } from '../../../exports/pdf/pdf-model';
+import { REPORTING_CURRENCY } from '../../../domain/valuation/reporting-currency';
 import { inReportingCurrency } from './document-parts';
 import { ProductionPeriod } from '../../../periods/entities/production-period.entity';
 import { requireUser } from '../../../reconciliation/revision-access';
@@ -71,12 +71,12 @@ export class ReportExportService {
       context,
       query,
       money: canViewMoney(context),
-      currency: body.currency ?? DEFAULT_PDF_CURRENCY,
+      currency: body.currency ?? REPORTING_CURRENCY,
       services: this.services,
     });
     const document = inReportingCurrency(
       built.document,
-      body.currency ?? DEFAULT_PDF_CURRENCY,
+      body.currency ?? REPORTING_CURRENCY,
     );
     return this.periods.manager.transaction(async (manager) => {
       const job = await manager.save(

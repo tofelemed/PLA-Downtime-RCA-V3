@@ -6,27 +6,12 @@ import {
   IsOptional,
   IsString,
   MaxLength,
-  Validate,
-  ValidatorConstraint,
-  ValidatorConstraintInterface,
 } from 'class-validator';
-import { isValidTimeZone } from '../../domain/calendar/zone-timeline';
 import { ListQueryDto } from '../common/list-query.dto';
 import { trimmed } from '../units/unit-v2.dto';
 
 export const SITE_SORTS = ['name', 'createdAt'] as const;
 const SORT_VALUES = SITE_SORTS.flatMap((field) => [field, `-${field}`]);
-
-@ValidatorConstraint({ name: 'ianaTimeZone' })
-class IanaTimeZone implements ValidatorConstraintInterface {
-  validate(value: unknown): boolean {
-    return typeof value === 'string' && isValidTimeZone(value);
-  }
-
-  defaultMessage(): string {
-    return 'timezone must be an IANA time zone such as Asia/Tehran';
-  }
-}
 
 /** `GET /api/v2/sites`: keyset paging, a name search and a name or creation-time sort. */
 export class SitesListQueryDto extends ListQueryDto {
@@ -45,7 +30,7 @@ export class SitesListQueryDto extends ListQueryDto {
   q?: string;
 }
 
-/** `POST /api/v2/sites`: a new site of the acting plant. */
+/** `POST /api/v2/sites`: a new site of the acting plant, named only (its zone and day are the plant's). */
 export class SiteV2CreateDto {
   @ApiProperty({ minLength: 1, maxLength: 255, example: 'North yard' })
   @Transform(trimmed)
@@ -53,20 +38,6 @@ export class SiteV2CreateDto {
   @IsNotEmpty()
   @MaxLength(255)
   name: string;
-
-  @ApiPropertyOptional({
-    maxLength: 64,
-    example: 'Asia/Tehran',
-    description:
-      'IANA time zone. Optional: a site always has the plant time zone; any other zone is 422 ' +
-      'TIMEZONE_NOT_PLANT_ZONE',
-  })
-  @IsOptional()
-  @Transform(trimmed)
-  @IsString()
-  @MaxLength(64)
-  @Validate(IanaTimeZone)
-  timezone?: string;
 }
 
 /** `PATCH /api/v2/sites/{id}`: rename only. */

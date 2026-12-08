@@ -84,9 +84,9 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
       [hdpe2],
     );
     await env.rows(
-      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state,
          operational_day_start, shift_templates, effective_from, published_at)
-       VALUES ($1, 1, $2, NULL, 1, 'published', 'Asia/Tehran', '06:00', $3::jsonb, '2026-01-01', now())`,
+       VALUES ($1, 1, $2, NULL, 1, 'published', '06:00', $3::jsonb, '2026-01-01', now())`,
       [hdpe2, site.id, JSON.stringify(HDPE_SHIFTS_06)],
     );
     const [period] = await env.rows<{ id: string }>(

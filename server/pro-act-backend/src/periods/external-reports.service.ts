@@ -3,6 +3,10 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { requireTenantRole } from '../auth/roles/require-tenant-role';
 import { Site } from '../calendar/entities/site.entity';
+import {
+  asPlantClockUnprocessable,
+  loadPlantZone,
+} from '../calendar/plant-clock.service';
 import { SitesService } from '../calendar/sites.service';
 import {
   compareRevisions,
@@ -201,6 +205,9 @@ export class ExternalReportsService {
       importer.tenantId,
       draft.siteId ?? undefined,
     );
+    const plantZone = await asPlantClockUnprocessable(() =>
+      loadPlantZone(manager, importer.tenantId),
+    );
     const mapping = await this.mappings.inForce(
       manager,
       importer.tenantId,
@@ -209,7 +216,7 @@ export class ExternalReportsService {
     );
     const report = await repo.save(
       repo.create({
-        ...reportRow(importer, draft, { site, mapping }),
+        ...reportRow(importer, draft, { site, mapping, plantZone }),
         state: newer ? 'current' : 'superseded',
         supersededById: newer ? null : (current?.id ?? null),
       }),
@@ -305,16 +312,20 @@ async function lockedSiblings(
 function reportRow(
   importer: Importer,
   draft: ExternalReportDraft,
-  context: { site: Site; mapping: SourceStatusMapping | null },
+  context: {
+    site: Site;
+    mapping: SourceStatusMapping | null;
+    plantZone: string;
+  },
 ): Partial<ExternalProductionReport> {
-  const { site, mapping } = context;
+  const { site, mapping, plantZone } = context;
   return {
     tenantId: importer.tenantId,
     externalReportId: draft.externalReportId,
     externalRevision: draft.externalRevision,
     siteId: site.id,
     localProductionDate: draft.localProductionDate,
-    timezone: draft.timezone ?? site.timezone,
+    timezone: draft.timezone ?? plantZone,
     utcStart: draft.utcStart,
     utcEnd: draft.utcEnd,
     lines: draft.lines,

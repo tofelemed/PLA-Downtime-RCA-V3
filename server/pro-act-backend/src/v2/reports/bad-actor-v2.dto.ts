@@ -18,12 +18,13 @@ import {
   BadActorGroup,
   BadActorRank,
 } from '../../domain/rca/bad-actor';
-import { REPORTING_CURRENCIES } from '../../domain/valuation/reporting-currency';
+import {
+  REPORTING_CURRENCIES,
+  ReportingCurrency,
+} from '../../domain/valuation/reporting-currency';
 import { PRODUCT_FILTER_DESCRIPTION } from './product-filter.dto';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-/** USD only (owner decision 9). */
-export const BAD_ACTOR_CURRENCIES = REPORTING_CURRENCIES;
 
 /** `GET /reports/bad-actors`: CA8 monthly bad-actor review (top assets / failure modes). */
 export class BadActorReportQueryDto {
@@ -63,14 +64,14 @@ export class BadActorReportQueryDto {
   limit?: number;
 
   @ApiPropertyOptional({
-    enum: BAD_ACTOR_CURRENCIES,
+    enum: REPORTING_CURRENCIES,
     default: 'USD',
     description:
       'Currency of the value column and the value ranking: USD only (422 VALIDATION_FAILED otherwise); omitted = USD',
   })
   @IsOptional()
-  @IsIn(BAD_ACTOR_CURRENCIES)
-  currency?: (typeof BAD_ACTOR_CURRENCIES)[number];
+  @IsIn(REPORTING_CURRENCIES)
+  currency?: ReportingCurrency;
 
   @ApiPropertyOptional({
     type: [String],

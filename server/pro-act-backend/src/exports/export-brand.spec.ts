@@ -1,6 +1,7 @@
 import { EntityManager } from 'typeorm';
 import { brandLogoOf, exportBrandOf } from './export-brand';
 import { exportFileName } from './export-file-name';
+import { BRANDING_DEFAULTS } from '../v2/administration/branding/branding-stored';
 import { productNameOf, THEME, themeOf } from './report/report-pdf-kit';
 import { ExportJob } from './entities/export-job.entity';
 
@@ -13,9 +14,13 @@ const managerWith = (value: object | null) =>
   }) as unknown as EntityManager;
 
 describe('report exports follow the branding (owner 21 Oct 2026)', () => {
-  it('keeps the original look while no branding is stored', async () => {
+  it('takes the default branding while none is stored (P8 8.2e)', async () => {
     expect(await exportBrandOf(managerWith(null))).toBeNull();
-    expect(themeOf(null)).toBe(THEME);
+    expect(themeOf(null)).toEqual({
+      ...THEME,
+      navy: BRANDING_DEFAULTS.primaryColor,
+      red: BRANDING_DEFAULTS.secondaryColor,
+    });
     expect(productNameOf(null)).toBe('Traverse Forge');
     expect(await brandLogoOf(managerWith(null))).toBeNull();
   });

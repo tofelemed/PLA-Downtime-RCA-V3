@@ -6,7 +6,6 @@ import {
   asPlantClockUnprocessable,
   loadPlantClock,
 } from '../../calendar/plant-clock.service';
-import { assertPlantZone } from '../../calendar/plant-zone';
 import { SitesService } from '../../calendar/sites.service';
 import {
   RequestContext,
@@ -90,7 +89,6 @@ export class SitesV2Service {
     const clock = await asPlantClockUnprocessable(() =>
       loadPlantClock(this.sites.manager, tenantId),
     );
-    assertPlantZone(clock.timeZone, input.timezone, 'timezone');
     const name = { tenantId, name: input.name };
     const site = await this.writeNamed(name, (manager) =>
       manager.getRepository(Site).save(
@@ -98,8 +96,6 @@ export class SitesV2Service {
           tenantId,
           organizationId: plant.organizationId,
           name: input.name,
-          timezone: clock.timeZone,
-          timezoneFallback: false,
           isDefault: false,
           createdBy: context.userId,
           updatedBy: context.userId,

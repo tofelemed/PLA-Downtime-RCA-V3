@@ -18,7 +18,7 @@ import {
   RotationRow,
   rotationMatches,
 } from './calendar-supersede';
-import { CREWS, PLANT, SHIFTS, TIMES, UNIT } from './train-catalog';
+import { CREWS, SHIFTS, TIMES, UNIT } from './train-catalog';
 import { known, TrainContext } from './train-context';
 
 interface CrewRow {
@@ -49,7 +49,6 @@ async function publishCorrected(
     (await ctx.as('bahram').post<CalendarVersionRow>(
       '/v2/calendar-versions',
       {
-        timezone: PLANT.timezone,
         operationalDayStart: DAY_START,
         shiftTemplates: SHIFTS.map((s) => ({ ...s })),
         effectiveFrom: TIMES.operationalDate,

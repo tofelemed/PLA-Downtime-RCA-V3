@@ -123,9 +123,6 @@ export const VALUATION_REASON_LABELS: Readonly<Record<string, string>> = {
   not_valued: 'No valuation recorded',
   policy_unapproved: 'Valuation policy not approved by finance',
   currency_not_usd: 'Priced in a currency other than USD',
-  // fx_* labels: stored history (values approved before owner decision 9, USD only)
-  fx_rate_missing: 'No approved exchange rate for the date (before USD only)',
-  fx_rate_provisional: 'Converted with a provisional exchange rate (before USD only)',
   rate_missing: 'No approved valuation rate',
   uom_mismatch: 'Rate unit differs from the loss unit',
 };

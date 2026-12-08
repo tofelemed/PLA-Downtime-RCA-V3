@@ -43,7 +43,7 @@ const quantity = (name: string) => ({
 
 /**
  * Valuation totals of a run (plan 2.6 step 3) per slice, ledger, loss kind, view and reporting currency:
- * the currency total (null when nothing is valued or an FX rate is missing), the native per-currency sum,
+ * the currency total (null when nothing is valued or a valued line has no USD amount), the
  * line counts and the unvalued quantity / seconds (T38, T45). Views and kinds are separate rows — never
  * added to each other (VAL02). Immutable, written with the run.
  */
@@ -111,21 +111,11 @@ export class PeriodValuationTotal extends TenantOwnedEntity {
   @Column(money('amount', true))
   amount: string | null;
 
-  @Column(money('native_amount', false))
-  nativeAmount: string;
-
   @Column({ name: 'valued_lines', type: 'int' })
   valuedLines: number;
 
   @Column({ name: 'unvalued_lines', type: 'int' })
   unvaluedLines: number;
-
-  @Column({ name: 'fx_missing_lines', type: 'int' })
-  fxMissingLines: number;
-
-  /** SME V7: valued lines whose amount used a provisional FX rate */
-  @Column({ name: 'fx_provisional_lines', type: 'int', default: 0 })
-  fxProvisionalLines: number;
 
   @Column(quantity('unvalued_quantity'))
   unvaluedQuantity: string;
@@ -139,7 +129,4 @@ export class PeriodValuationTotal extends TenantOwnedEntity {
 
   @Column({ name: 'reasons', type: 'jsonb', default: () => "'[]'" })
   reasons: string[];
-
-  @Column({ name: 'fx_rate_ids', type: 'jsonb', default: () => "'[]'" })
-  fxRateIds: string[];
 }

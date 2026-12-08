@@ -148,11 +148,7 @@ describe('valuation economic view (SME V1–V8)', () => {
     const body = await env.valued();
     const economic = view(env.stopLine(body), 'economic_impact');
     expect(economic.amounts).toEqual([
-      expect.objectContaining({
-        currency: 'USD',
-        amount: '30000',
-        fxRateIds: [],
-      }),
+      { currency: 'USD', amount: '30000', reason: null },
     ]);
   });
 

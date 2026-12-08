@@ -14,10 +14,9 @@ export interface SiteV2View {
   unitCount: number;
 }
 
-/** `POST /v2/sites`: exactly these fields (the server refuses any other; a site has no day start of its own). */
+/** `POST /v2/sites`: exactly the name (the server refuses any other field; a site has no zone or day start of its own). */
 export interface CreateSiteInput {
   name: string;
-  timezone?: string;
 }
 
 /** `PATCH /v2/sites/:id`: a rename. */

@@ -203,25 +203,22 @@ function merge(parts: readonly ValuationTotal[]): ValuationTotal {
     parts.reduce((acc, t) => acc.plus(pick(t)), new Dec(0));
   const valued = parts.reduce((n, t) => n + t.valuedLines, 0);
   const unvalued = parts.reduce((n, t) => n + t.unvaluedLines, 0);
-  const fxMissing = parts.reduce((n, t) => n + t.fxMissingLines, 0);
-  const fxProvisional = parts.reduce((n, t) => n + t.fxProvisionalLines, 0);
+  const missing = parts.reduce((n, t) => n + t.missingLines, 0);
   const status =
-    valued === 0 ? 'unvalued' : unvalued + fxMissing === 0 ? 'valued' : 'mixed';
+    valued === 0 ? 'unvalued' : unvalued + missing === 0 ? 'valued' : 'mixed';
   return {
     ...first,
     kind: 'availability',
     amount:
-      valued === 0 || fxMissing > 0 ? null : sum((t) => t.amount ?? new Dec(0)),
+      valued === 0 || missing > 0 ? null : sum((t) => t.amount ?? new Dec(0)),
     nativeAmount: sum((t) => t.nativeAmount),
     valuedLines: valued,
     unvaluedLines: unvalued,
-    fxMissingLines: fxMissing,
-    fxProvisionalLines: fxProvisional,
+    missingLines: missing,
     unvaluedQuantity: sum((t) => t.unvaluedQuantity),
     unvaluedSeconds: sum((t) => t.unvaluedSeconds),
     status,
     reasons: [...new Set(parts.flatMap((t) => t.reasons))].sort(),
-    fxRateIds: [...new Set(parts.flatMap((t) => t.fxRateIds))].sort(),
   };
 }
 

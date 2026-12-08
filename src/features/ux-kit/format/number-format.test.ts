@@ -44,7 +44,7 @@ describe('feature number helpers follow the digits', () => {
   it('money keeps the currency code as an identifier', () => {
     expect(formatCurrencyAmount('1234567.5', 'USD', 'persian')).toBe('۱٬۲۳۴٬۵۶۷٫۵۰ USD');
     expect(formatCurrencyAmount('1234.5', 'USD')).toBe('1,234.50 USD');
-    expect(formatMoney({ amount: '-1234.5', nativeAmount: '-1234.5', currency: 'USD', status: 'valued', reasons: [] }, 'persian')).toBe('-۱٬۲۳۴٫۵۰ USD');
+    expect(formatMoney({ amount: '-1234.5', currency: 'USD', status: 'valued', reasons: [] }, 'persian')).toBe('-۱٬۲۳۴٫۵۰ USD');
   });
 });
 

@@ -39,7 +39,12 @@ export class CalendarVersionV2View {
   unitId: string | null;
   @ApiProperty() version: number;
   @ApiProperty({ enum: CALENDAR_VERSION_STATES }) state: string;
-  @ApiProperty({ example: 'Asia/Tehran' }) timezone: string;
+  @ApiProperty({
+    example: 'Asia/Tehran',
+    description:
+      "the plant's IANA zone (Task 1.4): a version stores none (P8 8.2c)",
+  })
+  timezone: string;
   @ApiProperty({ example: '06:00' }) operationalDayStart: string;
   @ApiProperty({ type: [ShiftTemplateDto] }) shiftTemplates: ShiftTemplate[];
   @ApiProperty({ type: [WorkingIntervalDto] })
@@ -153,19 +158,26 @@ export interface CalendarPreviewV2View {
   };
 }
 
+/** What a version view shows beside the stored row: the plant zone and the server's in-force, superseded and policy facts. */
+export interface CalendarVersionShown {
+  plantZone: string;
+  inForce: boolean;
+  superseded: boolean;
+  publishedWithPolicyVersion: number | null;
+}
+
 export function toCalendarVersionView(
   version: CalendarVersion,
-  inForce = false,
-  publishedWithPolicyVersion: number | null = null,
-  superseded = false,
+  shown: CalendarVersionShown,
 ): CalendarVersionV2View {
+  const { plantZone, inForce, superseded, publishedWithPolicyVersion } = shown;
   return {
     id: version.id,
     siteId: version.siteId,
     unitId: version.unitId,
     version: version.version,
     state: version.state,
-    timezone: version.timezone,
+    timezone: plantZone,
     operationalDayStart: normalizeTime(version.operationalDayStart),
     shiftTemplates: version.shiftTemplates,
     workingIntervals: version.workingIntervals,
@@ -224,12 +236,9 @@ export function toStoredInstanceView(
 
 export function toPublishView(
   result: PublishResult,
-  inForce = false,
+  version: CalendarVersionV2View,
 ): CalendarPublishV2View {
-  return {
-    version: toCalendarVersionView(result.version, inForce),
-    materialization: result.materialization,
-  };
+  return { version, materialization: result.materialization };
 }
 
 export function toPreviewView(preview: CalendarPreview): CalendarPreviewV2View {

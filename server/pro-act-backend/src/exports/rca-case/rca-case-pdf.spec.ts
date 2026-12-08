@@ -27,9 +27,7 @@ const value = (currency: string, amount: string | null, status = 'valued') => ({
   amount,
   valuedLines: 2,
   unvaluedLines: 0,
-  provisionalLines: 0,
   status: status as 'valued' | 'mixed' | 'unvalued',
-  fxProvisional: false,
 });
 
 function content(

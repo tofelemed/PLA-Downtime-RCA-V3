@@ -21,7 +21,7 @@ const { ScopeExport } = await import('./components/scope-export');
 const SCOPE = parseScope(new URLSearchParams('from=2026-10-17T02:30:00.000Z&to=2026-10-18T02:30:00.000Z'), 0);
 const GREGORIAN = { calendar: 'gregorian', digits: 'latin' } as const;
 const wrap = (node: ReactNode) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>);
-const group = (over: Partial<LossTreeGroupView>): LossTreeGroupView => ({ key: null, label: null, unit: 't', amount: '1', share: '1', cumulativeShare: '1', lines: 1, eventLines: 0, status: 'quantity', fxProvisional: false, reasons: [], ...over });
+const group = (over: Partial<LossTreeGroupView>): LossTreeGroupView => ({ key: null, label: null, unit: 't', amount: '1', share: '1', cumulativeShare: '1', lines: 1, eventLines: 0, status: 'quantity', reasons: [], ...over });
 
 describe('QA PLA fixes', () => {
   it('M2: the loss events list reads the attributed loss of each event from the loss lines (per unit, never the event quantity)', () => {
@@ -36,7 +36,7 @@ describe('QA PLA fixes', () => {
     wrap(
       <LossTable
         groups={[group({ key: 'quality_dispositions', label: 'Quality (dispositions)', amount: '5' }), group({ key: null, amount: '14', eventLines: 1 }), group({ key: 'r9', label: 'SPEED-LOSS', amount: '4' })]}
-        total={{ unit: 't', amount: '23', lines: 3, groups: 3, status: 'quantity', fxProvisional: false, reasons: [] }}
+        total={{ unit: 't', amount: '23', lines: 3, groups: 3, status: 'quantity', reasons: [] }}
         metric="qty"
         groupTitle="Reason"
         testId="t"
@@ -50,7 +50,7 @@ describe('QA PLA fixes', () => {
   });
 
   it('lows: plurals, acronyms keep their case, period labels without nested brackets', () => {
-    wrap(<LossTable groups={[group({ key: 'r1', label: 'R' })]} total={{ unit: 't', amount: '1', lines: 1, groups: 1, status: 'quantity', fxProvisional: false, reasons: [] }} metric="qty" groupTitle="Reason" testId="t" />);
+    wrap(<LossTable groups={[group({ key: 'r1', label: 'R' })]} total={{ unit: 't', amount: '1', lines: 1, groups: 1, status: 'quantity', reasons: [] }} metric="qty" groupTitle="Reason" testId="t" />);
     expect(screen.getByTestId('loss-total')).toHaveTextContent(/^Total \(1 group\)1\.00\s*1$/);
     expect(inSentence('OEE component')).toBe('OEE component');
     expect(inSentence('Reason')).toBe('reason');
@@ -61,8 +61,8 @@ describe('QA PLA fixes', () => {
   });
 
   it('cost views without an input say "Not valued" with the reason, never a bare "—"', () => {
-    expect(valueText({ currency: 'USD', amount: null, nativeAmount: '0', status: 'unvalued', reasons: ['rate_missing'] })).toBe('Not valued in USD (No approved valuation rate)');
-    expect(valueText({ currency: 'USD', amount: '7650', nativeAmount: '7650', status: 'valued', reasons: [] })).toBe('7,650.00 USD');
+    expect(valueText({ currency: 'USD', amount: null, status: 'unvalued', reasons: ['rate_missing'] })).toBe('Not valued in USD (No approved valuation rate)');
+    expect(valueText({ currency: 'USD', amount: '7650', status: 'valued', reasons: [] })).toBe('7,650.00 USD');
   });
 
   it('Reports: one wording for the revision selection; captions and coverage follow it (43 % approved vs 86 % calculated)', () => {

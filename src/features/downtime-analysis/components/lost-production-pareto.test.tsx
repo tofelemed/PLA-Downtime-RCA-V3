@@ -7,12 +7,12 @@ import { parseFilters } from '../model/downtime-filters';
 import { LostProductionBody } from './lost-production-pareto';
 
 const group = (key: string, unit: string, amount: string | null, cumulativeShare: string | null): LossTreeGroupView => ({
-  key, label: `${key.toUpperCase()} name`, unit, amount, share: null, cumulativeShare, lines: 1, status: amount === null ? 'unvalued' : 'valued', fxProvisional: false, reasons: [],
+  key, label: `${key.toUpperCase()} name`, unit, amount, share: null, cumulativeShare, lines: 1, status: amount === null ? 'unvalued' : 'valued', reasons: [],
 });
 
 const view = (groups: LossTreeGroupView[], units: string[]): LossTreeView => ({
   groupBy: 'reason', metric: 'margin', view: 'contribution_margin', defaultView: false, valuationStatus: 'approved', approvedPeriods: 1, periods: 1, ledger: 'plan', basis: 'b', groups, truncated: 0, calculationRunIds: [],
-  totals: units.map((unit) => ({ unit, amount: null, lines: 1, groups: 1, status: 'valued', fxProvisional: false, reasons: [] })),
+  totals: units.map((unit) => ({ unit, amount: null, lines: 1, groups: 1, status: 'valued', reasons: [] })),
 });
 
 const FILTERS = parseFilters(new URLSearchParams('window=30d&units=u1'), Date.parse('2026-11-10T00:00:00.000Z'));
@@ -30,7 +30,7 @@ describe('LostProductionBody (FE-08)', () => {
   it('QA N2: no USD value (legacy IRR and lines without a value): the not-valued lines with their reasons, never the IRR table', () => {
     const notValued: LossTreeGroupView = { ...group('r2', null as unknown as string, null, null), reasons: ['not_valued'] };
     const data = view([group('r1', 'IRR', '900', '1'), notValued], ['IRR']);
-    data.totals.push({ unit: null, amount: null, lines: 1, groups: 1, status: 'unvalued', fxProvisional: false, reasons: ['not_valued'] });
+    data.totals.push({ unit: null, amount: null, lines: 1, groups: 1, status: 'unvalued', reasons: ['not_valued'] });
     render(<LostProductionBody data={data} filters={FILTERS} />, { wrapper });
     expect(screen.queryByTestId('lost-production-table-IRR')).toBeNull();
     const table = screen.getByTestId('lost-production-table-none');

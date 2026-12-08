@@ -13,7 +13,6 @@ export interface ViewValuation {
     currency: string;
     amount: string | null;
     reason: string | null;
-    fxRateIds: string[];
   }>;
 }
 
@@ -34,11 +33,9 @@ export interface ValuationTotalBody {
   view: string;
   currency: string;
   amount: string | null;
-  nativeAmount: string;
   status: string;
   reasons: string[];
   unvaluedQuantity: string;
-  fxRateIds: string[];
 }
 
 export interface AccountingWithValuation {

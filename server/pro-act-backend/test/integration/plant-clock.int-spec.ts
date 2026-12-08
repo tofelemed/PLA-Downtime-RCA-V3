@@ -58,20 +58,19 @@ describe('plant clock: loader, SQL function, GET /v2/plant-clock (Task 1.3)', ()
       [id, `SQL-${id.slice(0, 8)}`, world.world.organizationId, timezone],
     );
     const [site] = await manager.query<Array<{ id: string }>>(
-      `INSERT INTO sites (tenant_id, name, timezone, timezone_fallback, operational_day_start, is_default, row_version)
-       VALUES ($1, 'Site', $2, false, '06:00', true, 1) RETURNING id`,
-      [id, timezone],
+      `INSERT INTO sites (tenant_id, name, is_default, row_version)
+       VALUES ($1, 'Site', true, 1) RETURNING id`,
+      [id],
     );
     for (const v of versions) {
       await manager.query(
-        `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+        `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state,
            operational_day_start, shift_templates, effective_from, effective_to, published_at)
-         VALUES ($1, 1, $2, NULL, $3, 'published', $4, $5, $6::jsonb, $7, $8, now())`,
+         VALUES ($1, 1, $2, NULL, $3, 'published', $4, $5::jsonb, $6, $7, now())`,
         [
           id,
           site.id,
           v.version,
-          timezone,
           v.dayStart,
           JSON.stringify(HDPE_SHIFTS_06),
           v.from,
@@ -98,16 +97,13 @@ describe('plant clock: loader, SQL function, GET /v2/plant-clock (Task 1.3)', ()
         world.world.organizationId,
       ],
     );
-    const zone = { timezone: 'Asia/Tehran' };
     await world.publish({
-      ...zone,
       operationalDayStart: '06:00',
       shiftTemplates: HDPE_SHIFTS_06,
       effectiveFrom: '2026-10-01',
       effectiveTo: '2026-12-01',
     });
     await world.publish({
-      ...zone,
       operationalDayStart: '07:00',
       shiftTemplates: HDPE_SHIFTS_07,
       effectiveFrom: '2026-12-01',

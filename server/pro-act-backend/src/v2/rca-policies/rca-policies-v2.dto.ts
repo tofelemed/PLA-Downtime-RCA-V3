@@ -16,7 +16,11 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { COST_CURRENCIES, REPEAT_MATCHES } from '../../domain/rca/rca-policy';
+import { REPEAT_MATCHES } from '../../domain/rca/rca-policy';
+import {
+  REPORTING_CURRENCIES,
+  ReportingCurrency,
+} from '../../domain/valuation/reporting-currency';
 
 export const RCA_AUTO_CREATE = ['recommend', 'create'] as const;
 export const RCA_POLICY_LIMIT_DEFAULT = 20;
@@ -167,15 +171,15 @@ export class RcaPolicyCreateDto {
   costThreshold?: number | null;
 
   @ApiPropertyOptional({
-    enum: COST_CURRENCIES,
+    enum: REPORTING_CURRENCIES,
     nullable: true,
     description:
       'Currency of costThreshold (required with it; finance sets both, D17): USD only (422 VALIDATION_FAILED otherwise)',
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
-  @IsIn(COST_CURRENCIES)
-  costCurrency?: (typeof COST_CURRENCIES)[number] | null;
+  @IsIn(REPORTING_CURRENCIES)
+  costCurrency?: ReportingCurrency | null;
 
   @ApiPropertyOptional({
     nullable: true,

@@ -181,20 +181,15 @@ describe('D17 triggers on approved impact', () => {
     ).toEqual([]);
   });
 
-  it('SME V7: a value converted with a provisional FX rate never fires the money limit; the final one does', () => {
+  it('an approved USD value over the money limit fires it (no provisional FX value since USD only, 8.2a)', () => {
     const finance = {
       ...POLICY,
       costThreshold: 3000,
       costCurrency: 'USD' as const,
     };
-    const provisional = impact({
-      lost: [],
-      values: [{ currency: 'USD', amount: '4000', provisional: true }],
-    });
-    expect(approved(provisional, finance)).toEqual([]);
     const final = impact({
       lost: [],
-      values: [{ currency: 'USD', amount: '4000', provisional: false }],
+      values: [{ currency: 'USD', amount: '4000' }],
     });
     const [fired] = evaluateApprovedTriggers(final, {
       policy: finance,

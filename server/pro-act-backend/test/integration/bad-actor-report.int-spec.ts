@@ -282,14 +282,14 @@ describe('bad-actor report (CA8)', () => {
       [tenantId, `HDPE-${tenantId.slice(0, 8)}`, env.world.organizationId],
     );
     const [site] = await manager.query<Array<{ id: string }>>(
-      `INSERT INTO sites (tenant_id, name, timezone, timezone_fallback, operational_day_start, is_default, row_version)
-       VALUES ($1, 'HDPE', 'Asia/Tehran', false, '06:00', true, 1) RETURNING id`,
+      `INSERT INTO sites (tenant_id, name, is_default, row_version)
+       VALUES ($1, 'HDPE', true, 1) RETURNING id`,
       [tenantId],
     );
     await manager.query(
-      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state,
          operational_day_start, shift_templates, effective_from, published_at)
-       VALUES ($1, 1, $2, NULL, 1, 'published', 'Asia/Tehran', '06:00', $3::jsonb, '2026-01-01', now())`,
+       VALUES ($1, 1, $2, NULL, 1, 'published', '06:00', $3::jsonb, '2026-01-01', now())`,
       [tenantId, site.id, JSON.stringify(HDPE_SHIFTS_06)],
     );
     // 1 Azar 1405 = 2026-11-22; 90 days earlier = 2026-08-24

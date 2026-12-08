@@ -13,6 +13,8 @@ import { initialLossAccountingForm, lossAccountingBody } from '@/features/settin
 import { dispositionBody, emptyDisposition } from '@/features/plan-dashboard/model/disposition-form';
 import { rotationChangeBody, rotationEditValuesOf } from '@/features/plans-profiles-calendars/model/rotation-form';
 import { initialPolicyForm, policyCreateBody as plantRuleBody, policyRejectBody } from '@/features/plant-policies/model/policy-form';
+import { siteCreateOf } from '@/features/admin/plants/site-form-model';
+import { calendarCreateBody, calendarPatchBody, newCalendarDraft, type CalendarDraft } from '@/features/plans-profiles-calendars/model/calendar-draft';
 import { emptyPlanForm, planChangeBody, planCreateBody, planNewVersionBody, type PlanFormValues } from '@/features/plans-profiles-calendars/model/plan-form';
 import { buildActionBody, EMPTY_ACTION_FORM } from '@/features/rca/model/action-form';
 import { buildCauseBody } from '@/features/rca/model/cause-form';
@@ -35,6 +37,14 @@ const ID = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')
 const codeForm: CodeForm = { name: 'Mechanical', description: 'd', category: 'Equipment', oeeComponent: 'availability', scheduleClass: 'unplanned', impactCodeId: ID(5) };
 /** Every key of the cadence request body, the optional ones too. */
 const cadenceRequest: Required<CreateUnitCadenceBody> = { unitId: ID(1), fromDate: '2026-11-04', grain: 'day', reason: 'Weigher faulty', untilDate: '2026-11-05', reviewItemId: ID(2) };
+/** A calendar draft with every optional part filled (an exclusion, a reduced-hours holiday, an end date). */
+const calendarDraft: CalendarDraft = {
+  ...newCalendarDraft(TZ, '06:00'),
+  effectiveFrom: '2026-11-01',
+  effectiveTo: '2026-12-01',
+  holidays: [{ date: '2026-11-10', name: 'Holiday', treatment: 'reduced', workingIntervals: [{ startLocal: '06:00', endLocal: '14:00' }] }],
+  exclusions: [{ from: '2026-11-05T10:00', to: '2026-11-05T11:00', reason: 'screw change', kind: 'planned_shutdown' }],
+};
 const failure = Object.fromEntries(FAILURE_FIELDS.map((field) => [field, `${field} text`]));
 /** A declared loss accounting policy with its accounting product: every key the draft builder sends. */
 const lossPolicy = { lossBasis: 'declared', targetSource: 'declared', accountingProductId: ID(6), stopsCrossCheck: false, identityTolerance: 0.5 } as const;
@@ -126,6 +136,10 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   // 6.5 (decision 23): a cost code carries no cost per hour; the reason code its defaults
   { name: 'cost code change', route: '/api/v2/impact-codes/{id}', method: 'put', body: () => changeBodyOf(LIBRARIES['impact-codes'], codeForm) },
   { name: 'reason code change', route: '/api/v2/reason-codes/{id}', method: 'put', body: () => changeBodyOf(LIBRARIES['reason-codes'], codeForm) },
+  // P8 8.2c: the site dialog and the calendar draft send no time zone (the plant owns it)
+  { name: 'site create', route: '/api/v2/sites', method: 'post', body: () => siteCreateOf({ name: ' North yard ' }) },
+  { name: 'calendar version create', route: '/api/v2/calendar-versions', method: 'post', body: () => calendarCreateBody(calendarDraft, { siteId: ID(6), unitId: ID(1) }) },
+  { name: 'calendar version change', route: '/api/v2/calendar-versions/{id}', method: 'patch', body: () => calendarPatchBody(calendarDraft) },
   { name: 'unit create', route: '/api/v2/units', method: 'post', body: () => unitBodyOf({ code: 'EXT1', name: 'Extruder 1', siteId: ID(6), description: 'd', countsInPlantTotal: false }) },
   // page 49: the availability is chosen on Create (Ask 49.2); 6.4c: no unit of measure or cost (profiles and valuation rates own them); 5.3a: family and spec
   { name: 'product create', route: '/api/v2/products', method: 'post', body: () => productCreateOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', description: 'd', family: 'HDPE film', spec: 'MFI 0.3', availability: 'plant' }) },
@@ -226,6 +240,12 @@ describe('command payloads match the OpenAPI v2 request schemas', () => {
   it('a new plan version without its change reason breaks the contract (UI review 35.10, owner D25)', () => {
     const { changeReason: _dropped, ...withoutReason } = planNewVersionBody(plan, TZ);
     expect(contractProblems('/api/v2/production-plans/{id}/versions', 'post', withoutReason)).toEqual(['body.changeReason is required']);
+  });
+
+  it('a calendar version or a site naming a time zone breaks the contract (P8 8.2c: the plant owns it)', () => {
+    const undeclared = ['body.timezone is not declared (the server answers "property timezone should not exist")'];
+    expect(contractProblems('/api/v2/calendar-versions', 'post', { ...calendarCreateBody(calendarDraft, {}), timezone: TZ })).toEqual(undeclared);
+    expect(contractProblems('/api/v2/sites', 'post', { name: 'North yard', timezone: TZ })).toEqual(undeclared);
   });
 
   it('the check itself catches an undeclared property and a missing required one', () => {

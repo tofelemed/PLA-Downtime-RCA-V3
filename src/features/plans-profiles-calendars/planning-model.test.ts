@@ -111,9 +111,11 @@ describe('calendar draft (CAL01)', () => {
     // UI review 52.8: "production day", the page's word (ruling 22), never "operational date"
     expect(validateCalendarDraft({ ...draft, effectiveFrom: '' }).effectiveFrom).toBe('Enter the first production day');
     const withExclusion = { ...draft, templates: [{ ...draft.templates[0], days: '1, 2' }], exclusions: [{ from: '2026-10-12T10:00', to: '2026-10-12T11:00', reason: 'screw change', kind: 'planned_shutdown' as const }] };
-    expect(calendarCreateBody(withExclusion, { unitId: 'u1' })).toMatchObject({
+    const body = calendarCreateBody(withExclusion, { unitId: 'u1' });
+    // a version names no zone: the server uses the plant's (P8 8.2c)
+    expect(body).not.toHaveProperty('timezone');
+    expect(body).toMatchObject({
       unitId: 'u1',
-      timezone: TEHRAN,
       effectiveFrom: '2026-10-10',
       effectiveTo: null,
       shiftTemplates: [{ name: 'A', startLocal: '06:00', endLocal: '14:00', daysOfWeek: [1, 2] }],

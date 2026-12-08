@@ -52,10 +52,10 @@ const APPROVED = (key: string) => `${SHOWN}, al AS (
    WHERE s."lifecycle" = 'approved' AND e."asset_id" IS NOT NULL)`;
 
 const VALUES = `JOIN LATERAL (
-    SELECT lv."currency", lv."amount", lv."status"::text AS "status", lv."provisional" FROM "loss_line_valuations" lv
+    SELECT lv."currency", lv."amount", lv."status"::text AS "status" FROM "loss_line_valuations" lv
      WHERE al."origin" = 'run' AND lv."tenant_id" = $1 AND lv."loss_line_id" = al."line_id" AND lv."view" = $9::valuation_view
     UNION ALL
-    SELECT av."currency", av."amount", av."status", av."provisional" FROM "approved_loss_line_valuations" av
+    SELECT av."currency", av."amount", av."status" FROM "approved_loss_line_valuations" av
      WHERE al."origin" = 'approved' AND av."tenant_id" = $1 AND av."approved_line_id" = al."line_id"
        AND av."view" = $9::valuation_view
   ) v ON true`;
@@ -119,7 +119,6 @@ export interface ValueRow {
   valued: number;
   unvalued: number;
   fx_missing: number;
-  fx_provisional: number;
 }
 
 /** Approved value of one view ($9) in one currency ($10) per key, largest known amount first. */
@@ -130,8 +129,7 @@ export function values(
 ): Promise<ValueRow[]> {
   return manager.query<ValueRow[]>(
     `${APPROVED(KEY_SQL[input.group])}
-     SELECT c."group_key", c."currency", c."amount"::text AS "amount", c."valued", c."unvalued", c."fx_missing",
-            c."fx_provisional"
+     SELECT c."group_key", c."currency", c."amount"::text AS "amount", c."valued", c."unvalued", c."fx_missing"
        FROM (
          SELECT al."group_key", v."currency",
                 CASE WHEN count(*) FILTER (WHERE v."status" = 'valued') = 0
@@ -139,8 +137,7 @@ export function values(
                      ELSE sum(v."amount") FILTER (WHERE v."status" = 'valued') END AS "amount",
                 count(*) FILTER (WHERE v."status" = 'valued')::int AS "valued",
                 count(*) FILTER (WHERE v."status" IS DISTINCT FROM 'valued')::int AS "unvalued",
-                count(*) FILTER (WHERE v."status" = 'valued' AND v."amount" IS NULL)::int AS "fx_missing",
-                count(*) FILTER (WHERE v."status" = 'valued' AND v."amount" IS NOT NULL AND v."provisional")::int AS "fx_provisional"
+                count(*) FILTER (WHERE v."status" = 'valued' AND v."amount" IS NULL)::int AS "fx_missing"
            FROM al ${VALUES}
           WHERE ${FILTER} AND v."currency" = $10::text
           GROUP BY 1, 2) c

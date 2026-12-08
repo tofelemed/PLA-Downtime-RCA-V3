@@ -150,19 +150,11 @@ export class ScheduleExclusionDto {
   kind: (typeof EXCLUSION_KINDS)[number];
 }
 
-/** Definition shared by POST /calendar-versions, PATCH and an inline preview candidate. */
+/**
+ * Definition shared by POST /calendar-versions, PATCH and an inline preview candidate. No zone: a calendar version
+ * is always in the plant time zone (P8 8.2c).
+ */
 export class CalendarDefinitionDto {
-  @ApiPropertyOptional({
-    example: 'Asia/Tehran',
-    description:
-      'IANA zone. Optional: a calendar version is always in the plant time zone; any other zone is 422 ' +
-      'TIMEZONE_NOT_PLANT_ZONE',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
-  timezone?: string;
-
   @ApiPropertyOptional({
     example: '06:00',
     description:

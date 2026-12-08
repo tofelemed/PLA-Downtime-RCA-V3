@@ -208,7 +208,6 @@ describe('work and downtime reminders (item 6)', () => {
     // a stop no period holds is grouped by the plant's production day: tenant A needs a published calendar (Task 1.7)
     await publishSiteDayStart(harness.dataSource.manager, {
       tenantId: world.tenantA,
-      timezone: 'UTC',
       dayStart: '06:00',
     });
     await seedPeople();

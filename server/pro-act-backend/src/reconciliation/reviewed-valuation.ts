@@ -1,5 +1,4 @@
 import { Dec, formatDec } from '../domain/actuals/decimal';
-import { provisionalMark } from '../domain/valuation/currency-amounts';
 import {
   reconciledValuation,
   ReconciledCandidate,
@@ -11,7 +10,10 @@ import {
   manualLineHours,
   Span,
 } from '../domain/valuation/manual-line-hours';
-import { ValuationContext } from '../domain/valuation/valuation.types';
+import {
+  FX_FREE_REVIEW_FROM,
+  ValuationContext,
+} from '../domain/valuation/valuation.types';
 import { loadLineValuation } from '../domain/valuation/valuation-snapshot';
 import { ValuationTotal } from '../domain/valuation/valuation-totals';
 import { runValuationContext } from '../valuation/run-valuation-context';
@@ -24,9 +26,8 @@ export interface ReviewedAmount {
   currency: string;
   amount: string | null;
   reason: string | null;
-  fxRateIds: string[];
-  /** SME V7: provisional-rate conversion (only when true, so earlier content hashes are unchanged) */
-  provisional?: true;
+  /** runs valued before `FX_FREE_REVIEW_FROM` only (D-P8-6): always empty since USD only */
+  fxRateIds?: string[];
 }
 
 export interface ReviewedLineValuation {
@@ -50,16 +51,18 @@ export interface ReviewedValueTotal {
   view: string;
   currency: string;
   amount: string | null;
-  nativeAmount: string;
   status: string;
   reasons: string[];
   unvaluedQuantity: string;
   unvaluedSeconds: string;
   valuedLines: number;
   unvaluedLines: number;
+}
+
+/** The FX keys of a slice total in the reviewed content of runs valued before `FX_FREE_REVIEW_FROM` (D-P8-6). */
+interface LegacyFxTotal {
+  nativeAmount: string;
   fxMissingLines: number;
-  /** SME V7: only when some line used a provisional FX rate (earlier content hashes unchanged) */
-  fxProvisionalLines?: number;
   fxRateIds: string[];
 }
 
@@ -72,12 +75,44 @@ export interface ReviewedValuation {
   defaultView: string;
   currencies: string[];
   timeBasisRule: string;
-  fxPolicy: string;
+  /** runs valued before `FX_FREE_REVIEW_FROM` only (D-P8-6) */
+  fxPolicy?: string;
   lines: ReviewedLineValuation[];
-  slices: ReviewedValueTotal[];
+  slices: Array<ReviewedValueTotal & Partial<LegacyFxTotal>>;
 }
 
-function lineView(line: ReconciledLine): ReviewedLineValuation {
+const FX_FREE_PARTS = FX_FREE_REVIEW_FROM.split('.').map(Number);
+
+/**
+ * D-P8-6: whether a run valued under `engineVersion` keeps the FX keys in its reviewed content — true when the
+ * version is below `FX_FREE_REVIEW_FROM`, compared numerically part by part (2.9.0 < 2.10.0).
+ */
+export function keepsFxReviewShape(engineVersion: string): boolean {
+  const parts = engineVersion.split('.').map((p) => Number.parseInt(p, 10));
+  for (let i = 0; i < FX_FREE_PARTS.length; i++) {
+    const part = Number.isNaN(parts[i]) ? 0 : (parts[i] ?? 0);
+    if (part !== FX_FREE_PARTS[i]) return part < FX_FREE_PARTS[i];
+  }
+  return false;
+}
+
+/**
+ * The FX keys the code before 8.2a wrote for a run valued before `FX_FREE_REVIEW_FROM`, so its reviewed content and
+ * hash stay exactly as computed then (D-P8-6). Since USD only (2.9.0) nothing is converted: every `fxRateIds` is
+ * empty, no amount is provisional, and `fxMissingLines` counts the valued lines without a USD amount.
+ */
+function legacyFxTotal(total: ValuationTotal): LegacyFxTotal {
+  return {
+    nativeAmount: formatDec(total.nativeAmount),
+    fxMissingLines: total.missingLines,
+    fxRateIds: [],
+  };
+}
+
+function lineView(
+  line: ReconciledLine,
+  legacy: boolean,
+): ReviewedLineValuation {
   return {
     source: line.source,
     id: line.id,
@@ -93,8 +128,7 @@ function lineView(line: ReconciledLine): ReviewedLineValuation {
         currency: a.currency,
         amount: a.amount === null ? null : formatDec(a.amount),
         reason: a.reason,
-        fxRateIds: a.fxRateIds,
-        ...provisionalMark(a.provisional === true),
+        ...(legacy ? { fxRateIds: [] } : {}),
       })),
       // economic view only (policy v3), so older reviewed content keeps its exact shape and hash
       ...(v.notes ? { notes: v.notes } : {}),
@@ -102,24 +136,22 @@ function lineView(line: ReconciledLine): ReviewedLineValuation {
   };
 }
 
-function totalView(total: ValuationTotal): ReviewedValueTotal {
+function totalView(
+  total: ValuationTotal,
+  legacy: boolean,
+): ReviewedValueTotal & Partial<LegacyFxTotal> {
   return {
     sliceId: total.sliceId,
     view: total.view,
     currency: total.currency,
     amount: total.amount === null ? null : formatDec(total.amount),
-    nativeAmount: formatDec(total.nativeAmount),
     status: total.status,
     reasons: total.reasons,
     unvaluedQuantity: formatDec(total.unvaluedQuantity),
     unvaluedSeconds: formatDec(total.unvaluedSeconds),
     valuedLines: total.valuedLines,
     unvaluedLines: total.unvaluedLines,
-    fxMissingLines: total.fxMissingLines,
-    ...(total.fxProvisionalLines > 0
-      ? { fxProvisionalLines: total.fxProvisionalLines }
-      : {}),
-    fxRateIds: total.fxRateIds,
+    ...(legacy ? legacyFxTotal(total) : {}),
   };
 }
 
@@ -247,7 +279,8 @@ export function approvedValueTotals(state: RevisionState): ValuationTotal[] {
  * part of the content hash. null for runs calculated before plan 2.6 (no context): their content (and
  * hash) stays exactly as it was; such revisions are valued after a recompute. USD only (D-P2-6): the context
  * and the candidates' stored amounts are read in USD (`runValuationContext`, `loadLineValuation`), so content
- * submitted with IRR before valuation 2.9.0 no longer matches its submitted hash and must be resubmitted.
+ * submitted with IRR before valuation 2.9.0 no longer matches its submitted hash and must be resubmitted. Runs valued
+ * before `FX_FREE_REVIEW_FROM` keep the FX keys of their content (D-P8-6); later runs have none.
  */
 export function reviewedValuation(
   state: RevisionState,
@@ -256,6 +289,7 @@ export function reviewedValuation(
   if (!context) return null;
   const result = reconcile(state, context);
   const { policy } = context;
+  const legacy = keepsFxReviewShape(context.engineVersion);
   return {
     engineVersion: context.engineVersion,
     policyId: policy.id,
@@ -264,8 +298,8 @@ export function reviewedValuation(
     defaultView: policy.defaultBasis,
     currencies: policy.currencies,
     timeBasisRule: policy.timeBasisRule,
-    fxPolicy: policy.fxPolicy,
-    lines: result.lines.map(lineView),
-    slices: result.slices.map(totalView),
+    ...(legacy ? { fxPolicy: policy.fxPolicy } : {}),
+    lines: result.lines.map((l) => lineView(l, legacy)),
+    slices: result.slices.map((t) => totalView(t, legacy)),
   };
 }

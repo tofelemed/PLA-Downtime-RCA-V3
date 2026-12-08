@@ -100,13 +100,13 @@ describe('equipment setup guide page', () => {
 
   it('has no header description, unit hint, phase captions or footer note; the guide’s rules are in the steps card’s help', () => {
     show();
-    expect(screen.queryByText(/Set up a production unit, such as an HDPE extruder/)).toBeNull();
+    expect(screen.queryByText(/Set up a production unit in /)).toBeNull();
     expect(screen.queryByText(/Choose a unit to open it directly/)).toBeNull();
     expect(screen.queryByText(/Opening a page from this guide does not save/)).toBeNull();
     for (const phase of SETUP_PHASES) expect(screen.queryByText(phase.description)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: `About this card: ${SETUP_PHASES[0].title}` }));
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('in 6 phases and 21 steps');
+    expect(dialog).toHaveTextContent('Set up a production unit in 6 phases and 21 steps.');
     expect(dialog).toHaveTextContent(SETUP_PHASES[0].description);
   });
 });

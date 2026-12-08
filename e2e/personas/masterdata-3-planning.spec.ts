@@ -70,8 +70,8 @@ test.describe('Master data admin — calendars, crews, profiles and rates (/plan
     await openTab(page, 'calendars');
     await chooseCalendarOf(page, unit.unitName); // page 52: the band's unit search field (was the #calendarScope select)
     await page.getByTestId('calendar-new').click();
-    // P1: a calendar is in the plant zone and a unit calendar starts its day with the site calendar (06:00)
-    await page.fill('#calTimezone', 'Asia/Tehran');
+    // P1: a calendar is in the plant zone (shown read-only, P8 8.2c) and a unit calendar starts its day with the site calendar (06:00)
+    await expect(page.getByTestId('calendar-editor').getByRole('group', { name: 'Time zone' })).toBeVisible();
     await page.fill('#calDayStart', '06:00'); // a change enables "Save"; the effective date is still missing
     await page.getByTestId('calendar-save').click();
     await expect(page.getByTestId('calendar-editor').locator('[role="alert"]').first()).toBeVisible();

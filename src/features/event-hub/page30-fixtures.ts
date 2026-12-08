@@ -78,7 +78,7 @@ export const LOSSES: EventAttributedLossesView = {
     {
       ...PERIOD, unitId: 'u1', planId: 'plan-1', planVersionId: 'pv-1', revisionId: 'rev-3', revision: 3, lifecycle: 'approved', status: 'approved',
       quantities: [{ kind: 'availability', uom: 't', quantity: '28', lines: 1 }],
-      values: [{ currency: 'USD', amount: '4200', valuedLines: 1, unvaluedLines: 0, provisionalLines: 0, status: 'valued', fxProvisional: false, zeroReason: null }],
+      values: [{ currency: 'USD', amount: '4200', valuedLines: 1, unvaluedLines: 0, status: 'valued', zeroReason: null }],
     },
   ],
 };

@@ -85,12 +85,12 @@ function lossTree(url: URL, world: CausesWorld) {
   const unit = value ? 'USD' : 't';
   const amount = (tonnes: number) => (value ? (tonnes * 900).toFixed(2) : tonnes.toFixed(2));
   const groups = (empty(world) ? [] : LOSSES).map(([key, label, tonnes, share, cumulativeShare, lines, eventLines]) => ({
-    key, label, unit, amount: amount(tonnes), share, cumulativeShare, lines, eventLines, status: 'valued', fxProvisional: false, reasons: [],
+    key, label, unit, amount: amount(tonnes), share, cumulativeShare, lines, eventLines, status: 'valued', reasons: [],
   }));
   return {
     groupBy: 'reason', metric: value ? 'economic_impact' : 'qty', view: value ? 'economic_impact' : null, defaultView: value, valuationStatus: 'approved',
     approvedPeriods: 20, periods: 30, ledger: 'plan', basis: 'plan', groups, truncated: empty(world) ? 0 : world.truncated, calculationRunIds: RUNS,
-    totals: groups.length === 0 ? [] : [{ unit, amount: amount(167.1), lines: 16, groups: 4 + world.truncated, status: 'valued', fxProvisional: false, reasons: [] }],
+    totals: groups.length === 0 ? [] : [{ unit, amount: amount(167.1), lines: 16, groups: 4 + world.truncated, status: 'valued', reasons: [] }],
   };
 }
 
