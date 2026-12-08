@@ -14,6 +14,11 @@ export interface BaselineLookups {
   profileUnits: ReadonlyMap<string, string>;
   /** effective window of the rates an applied import wrote, null when it wrote none */
   importWindow: { from: Date; to: Date | null } | null;
+  /**
+   * F03 (7.7c), `plant_flow` only: the units downstream of the named unit over the message window and the window end
+   * extended through their buffers (`downstreamUnits`, `recalcEndThroughBuffers`; `OPEN_ENDED` when open)
+   */
+  flowClosure?: { unitIds: string[]; to: Date } | null;
 }
 
 /** Units (null = every unit of the tenant) and window whose periods a baseline change recalculates. */
@@ -52,15 +57,34 @@ function importScope(
 
 /**
  * Subjects whose message names their unit (a transition standard is per unit, LA-08; streams and stream
- * runs are per unit, SME E6; a flow route or buffer level names its downstream unit, SME E2).
+ * runs are per unit, SME E6).
  */
 const UNIT_SUBJECTS: ReadonlySet<string> = new Set([
   'profile',
   'transition_standard',
   'unit_stream',
   'stream_run',
-  'plant_flow',
 ]);
+
+/**
+ * F03 (7.7c): a flow route or buffer level names its downstream unit (SME E2); its change also moves the starvation
+ * of every unit further downstream, behind buffers up to their refill horizon, so the scope is the named unit plus
+ * the lookup's closure.
+ */
+function flowScope(
+  payload: BaselineChangedPayload,
+  window: { from: Date; to: Date },
+  lookups: BaselineLookups,
+): BaselineRecalcScope | null {
+  if (!payload.unitId) return null;
+  const closure = lookups.flowClosure;
+  const unitIds = [payload.unitId, ...(closure?.unitIds ?? [])];
+  return {
+    unitIds: [...new Set(unitIds)].sort(),
+    from: window.from,
+    to: closure?.to ?? window.to,
+  };
+}
 /**
  * Subjects of valuation inputs (SME V7): they apply to every unit of the tenant. USD only (owner decision 9):
  * FX rates are gone, so an `fx_rate` message queued before the deploy matches no subject and recalculates
@@ -111,6 +135,8 @@ export function baselineRecalcScope(
     return valuationScope(payload);
   const window = windowOf(payload);
   if (!window) return null;
+  if (payload.subject === 'plant_flow')
+    return flowScope(payload, window, lookups);
   if (UNIT_SUBJECTS.has(payload.subject ?? '') && payload.unitId) {
     return { unitIds: [payload.unitId], ...window };
   }

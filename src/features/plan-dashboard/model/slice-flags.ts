@@ -1,6 +1,6 @@
-import { labelOf, SLICE_FLAG_TONES } from '@/features/ux-kit/labels';
+import { SLICE_FLAG_TONES } from '@/features/ux-kit/labels';
 import { isDataFlag } from './candidate-derivation';
-import { FLAG_LABELS } from './display';
+import { flagLabel } from './display';
 import { RESIDUAL_STATE_FLAGS } from './residual-state';
 
 /** A slice's flags in words: the ones a reviewer must look at, and the information (page 10 ruling 14). */
@@ -16,7 +16,7 @@ export interface SliceFlagGroups {
 export function sliceFlagGroups(flags: readonly string[]): SliceFlagGroups {
   const shown = flags.filter((flag) => !isDataFlag(flag) && !RESIDUAL_STATE_FLAGS.has(flag));
   return {
-    review: shown.filter((flag) => SLICE_FLAG_TONES[flag]).map((flag) => labelOf(FLAG_LABELS, flag)),
-    info: shown.filter((flag) => !SLICE_FLAG_TONES[flag]).map((flag) => labelOf(FLAG_LABELS, flag)),
+    review: [...new Set(shown.filter((flag) => SLICE_FLAG_TONES[flag]).map(flagLabel))],
+    info: [...new Set(shown.filter((flag) => !SLICE_FLAG_TONES[flag]).map(flagLabel))],
   };
 }

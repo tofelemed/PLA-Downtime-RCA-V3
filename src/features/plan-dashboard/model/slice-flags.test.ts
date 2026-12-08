@@ -7,6 +7,13 @@ describe('slice flags on the checks line (page 10 ruling 14)', () => {
     expect(groups).toEqual({ review: [], info: [] });
   });
 
+  it('7.7c (F09): a parameterised stream flag is named by its prefix, once for several streams', () => {
+    const groups = sliceFlagGroups(['stream_capacity', 'stream_time_without_run:S2:21600', 'stream_time_without_run:S3:3600']);
+    expect(groups.info).toContain('A stream had no recorded run for part of the period; that capacity is not counted');
+    expect(groups.info.filter((label) => label.startsWith('A stream had no recorded run'))).toHaveLength(1);
+    expect(groups.review).toEqual([]);
+  });
+
   it('review flags apart from information flags, in words', () => {
     const groups = sliceFlagGroups(['declared_identity_mismatch', 'capacity_not_applicable', 'baseline_changed', 'transition_overrun', 'overproduction']);
     expect(groups.review).toEqual(['Planned − actual ≠ shortfall (review)', 'Changed since the decision']);

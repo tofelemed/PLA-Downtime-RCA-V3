@@ -29,7 +29,7 @@ import {
   totalOf,
 } from './ledger-common';
 import { classifiedQualityLines } from './quality-class-lines';
-import { hasStreams } from './streams';
+import { hasStreams, uncoveredStreamSeconds } from './streams';
 import { LineContext, timeLines } from './time-lines';
 
 interface Part {
@@ -142,18 +142,33 @@ function runningPart(
   };
 }
 
+/**
+ * Stream flags of a slice: null without streams; else F09 (7.7c) `stream_time_without_run:<streamId>:<seconds>` for
+ * each stream in force for part of the slice window without a run (that time carries no capacity).
+ */
+function streamFlagsOf(
+  input: PeriodAccountingInput,
+  slice: SliceInput,
+): string[] | null {
+  if (!hasStreams(input)) return null;
+  return uncoveredStreamSeconds(input, slice).map(
+    (u) => `stream_time_without_run:${u.streamId}:${u.seconds.toFixed(0)}`,
+  );
+}
+
 function capacityTotals(
   slice: SliceInput,
   time: TimeTotals,
   running: Running,
-  streamed: boolean,
+  streamFlags: readonly string[] | null,
 ): LedgerTotals {
   const production = productionOf(slice);
   const flags = [...production.flags];
   // SME E6: with streams, concurrent products share the unit's capacity by stream (no double count)
-  if (streamed) flags.push('stream_capacity');
-  if (streamed && time.capacity.isZero()) flags.push('no_stream_run');
-  if (!streamed && slice.concurrent) flags.push('concurrent_products');
+  if (streamFlags) flags.push('stream_capacity');
+  if (streamFlags && time.capacity.isZero()) flags.push('no_stream_run');
+  if (streamFlags) flags.push(...streamFlags);
+  if (!streamFlags && slice.concurrent) flags.push('concurrent_products');
   if (running.gain.gt(ZERO)) flags.push('above_reference');
   if (running.overClaim.gt(ZERO)) flags.push('claim_exceeds_component');
   const good = production.good;
@@ -229,7 +244,12 @@ export function capacityLedger(
     .minus(timeTotals.exclusion)
     .minus(timeTotals.availability);
   const running = runningPart(ctx, { capacity: effective, claims });
-  const totals = capacityTotals(slice, timeTotals, running, hasStreams(input));
+  const totals = capacityTotals(
+    slice,
+    timeTotals,
+    running,
+    streamFlagsOf(input, slice),
+  );
   const lines = withAppliedRates(
     [...time, ...running.lines],
     segments,

@@ -1,5 +1,5 @@
 import { EntityManager } from 'typeorm';
-import { StreamRun } from '../domain/accounting/accounting.types';
+import { StreamRun, StreamWindow } from '../domain/accounting/accounting.types';
 import { OutputStreamRun } from '../domain/actuals/period/output-attribution';
 import {
   OUTPUT_EVENT_COLUMNS,
@@ -22,6 +22,21 @@ const RUN_PIECES_SQL = `SELECT r."id", r."stream_code", r."product_id", r."lot_c
    AND x."span" && tstzrange($3, $4, '[)')
  ORDER BY 7, r."stream_code", r."id"`;
 
+/** F09 (7.7c): $1 tenant, $2 unit, $3 window start, $4 window end: approved stream versions in force over it. */
+const STREAM_VERSIONS_SQL = `SELECT "id", "code", "capacity_share"::text AS "share", "effective_from", "effective_to"
+  FROM "unit_streams"
+ WHERE "tenant_id" = $1 AND "unit_id" = $2 AND "state" = 'approved'
+   AND tstzrange("effective_from", "effective_to", '[)') && tstzrange($3, $4, '[)')
+ ORDER BY "code", "effective_from"`;
+
+interface VersionRow {
+  id: string;
+  code: string;
+  share: string;
+  effective_from: Date;
+  effective_to: Date | null;
+}
+
 interface PieceRow {
   id: string;
   stream_code: string;
@@ -35,7 +50,9 @@ interface PieceRow {
 
 export interface LoadedStreamRuns {
   runs: StreamRun[];
-  /** run and stream-version ids the pieces came from (run fingerprint) */
+  /** F09 (7.7c): approved stream versions in force over the window (their time without a run is flagged) */
+  streams: StreamWindow[];
+  /** run ids and the stream-version ids in force (run fingerprint) */
   ids: string[];
 }
 
@@ -51,12 +68,16 @@ export async function loadStreamRuns(
   manager: EntityManager,
   window: Window,
 ): Promise<LoadedStreamRuns> {
-  const rows: PieceRow[] = await manager.query(RUN_PIECES_SQL, [
-    window.tenantId,
-    window.unitId,
-    window.from,
-    window.to,
-  ]);
+  const params = [window.tenantId, window.unitId, window.from, window.to];
+  const rows: PieceRow[] = await manager.query(RUN_PIECES_SQL, params);
+  const versions: VersionRow[] = await manager.query(
+    STREAM_VERSIONS_SQL,
+    params,
+  );
+  const ids = [
+    ...rows.flatMap((r) => [r.id, r.stream_version_id]),
+    ...versions.map((v) => v.id),
+  ];
   return {
     runs: rows.map((row) => ({
       streamId: row.stream_code,
@@ -65,7 +86,13 @@ export async function loadStreamRuns(
       start: new Date(row.start_time),
       end: row.end_time ? new Date(row.end_time) : null,
     })),
-    ids: [...new Set(rows.flatMap((r) => [r.id, r.stream_version_id]))].sort(),
+    streams: versions.map((v) => ({
+      streamId: v.code,
+      share: v.share,
+      from: new Date(v.effective_from),
+      to: v.effective_to ? new Date(v.effective_to) : null,
+    })),
+    ids: [...new Set(ids)].sort(),
   };
 }
 

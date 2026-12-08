@@ -40,6 +40,7 @@ function inputs(
     asOf: end,
     transitionStandards: [],
     streamRuns: [],
+    streams: [],
     flow: null,
     flowMaterial: [],
     reasonComponents: {},
@@ -96,6 +97,19 @@ describe('run input hash: master data read through event ids', () => {
   it('standby runs change it (MTBF exposure of a standby asset, SME D9)', () => {
     const runs = [{ assetId: 'a2', runs: [{ start, end }] }];
     expect(hash(inputs(stop, runs))).not.toBe(before);
+  });
+
+  it('7.7c (F09): a stream version window closing under the same id changes it', () => {
+    const open = {
+      ...inputs(stop),
+      streams: [{ streamId: 'S2', share: '0.5', from: start, to: null }],
+    };
+    expect(hash(open)).not.toBe(before);
+    const closed = {
+      ...open,
+      streams: [{ streamId: 'S2', share: '0.5', from: start, to: end }],
+    };
+    expect(hash(closed)).not.toBe(hash(open));
   });
 
   it('5.5 (D02): a pair component and a non-plant code each change it', () => {

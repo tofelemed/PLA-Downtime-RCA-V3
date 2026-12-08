@@ -16,6 +16,18 @@ export interface StreamRun {
 }
 
 /**
+ * F09 (7.7c): an approved stream version of the unit in force over `[from, to)` (to null = open). Time a stream is in
+ * force without a run carries no capacity; the capacity ledger flags it per stream (`stream_time_without_run`).
+ */
+export interface StreamWindow {
+  streamId: string;
+  /** share of the unit's rate the stream provides, (0, 1] (decimal string) */
+  share: string;
+  from: Date;
+  to: Date | null;
+}
+
+/**
  * SME E2: an approved, effective-dated route of the plant's material-flow map: `fromUnitId` feeds
  * `toUnitId` through an optional buffer (silo) with usable inventory and the downstream draw rate.
  */

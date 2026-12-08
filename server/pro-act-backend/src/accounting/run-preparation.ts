@@ -156,6 +156,7 @@ export function engineInput(
     asOf: inputs.asOf,
     transitionStandards: inputs.transitionStandards,
     streamRuns: inputs.streamRuns,
+    streams: inputs.streams,
     flow: inputs.flow,
     occurrences: inputs.kpi.occurrences,
     reasonComponents: inputs.reasonComponents,

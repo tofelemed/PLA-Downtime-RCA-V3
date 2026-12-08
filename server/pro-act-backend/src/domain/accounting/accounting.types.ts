@@ -8,7 +8,7 @@ import {
 } from './declared.types';
 import type { LossEvent, TransitionStandard } from './loss-event.types';
 
-import type { FlowInput, StreamRun } from './flow.types';
+import type { FlowInput, StreamRun, StreamWindow } from './flow.types';
 
 export type {
   GradeChange,
@@ -21,6 +21,7 @@ export type {
   FlowInput,
   FlowRoute,
   StreamRun,
+  StreamWindow,
 } from './flow.types';
 
 /** The two loss ledgers of ACC01 (distinct baselines). */
@@ -161,6 +162,8 @@ export interface PeriodAccountingInput extends DeclaredAccountingInput {
    * (every slice uses its whole window, the 2.5 behaviour)
    */
   streamRuns?: readonly StreamRun[];
+  /** F09 (7.7c): the unit's approved stream versions in force over the period; absent = none read (no flag) */
+  streams?: readonly StreamWindow[];
   /** SME E2: the material-flow map upstream of the unit; absent = no routes into it (no propagation) */
   flow?: FlowInput | null;
   /**

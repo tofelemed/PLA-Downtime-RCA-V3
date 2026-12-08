@@ -1,9 +1,8 @@
 import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { LedgerKind, LedgerTotalsView, PeriodAccountingView } from '@/api/v2/types/period-overview';
-import { labelOf } from '@/features/ux-kit/labels';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { isDataFlag } from '../model/candidate-derivation';
-import { FLAG_LABELS } from '../model/display';
+import { flagLabel } from '../model/display';
 import { DECLARED_NOT_AVAILABLE } from '@/features/pla-analytics/model/declared-access';
 
 export interface LedgerComparisonProps {
@@ -30,7 +29,8 @@ const ROWS: Array<[keyof LedgerTotalsView, string]> = [
 
 /** Flags as words; value-carrying flags (`stops_cross_check:<qty>:<uom>`) are data, shown elsewhere. */
 function statusOf(flags: readonly string[] | undefined): string {
-  return flags?.filter((f) => !isDataFlag(f)).map((f) => labelOf(FLAG_LABELS, f)).join(', ') || '—';
+  const labels = flags?.filter((f) => !isDataFlag(f)).map(flagLabel) ?? [];
+  return [...new Set(labels)].join(', ') || '—';
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   FlowInput,
   SliceInput,
   StreamRun,
+  StreamWindow,
   TransitionStandard,
 } from '../domain/accounting/accounting.types';
 import {
@@ -53,6 +54,8 @@ export interface AccountingInputs {
   transitionStandards: TransitionStandard[];
   /** SME E6: the unit's stream runs over the period (empty = no streams) */
   streamRuns: StreamRun[];
+  /** F09 (7.7c): the unit's approved stream versions in force over the period */
+  streams: StreamWindow[];
   /** SME E2: the material-flow map upstream of the unit; null = no route into it */
   flow: FlowInput | null;
   /** SME E2: ids and versions of the routes, levels and upstream stops read (run hash) */
@@ -288,6 +291,7 @@ export class AccountingInputsLoader {
       asOf,
       transitionStandards: standards,
       streamRuns: streams.runs,
+      streams: streams.streams,
       flow: flow.flow,
       flowMaterial: flow.material,
       kpi: await loadKpiInputs(manager, period),

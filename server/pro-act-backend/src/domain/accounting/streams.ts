@@ -1,5 +1,5 @@
 import { Dec, secondsBetween, ZERO } from '../actuals/decimal';
-import { BoundedInterval, clip } from '../time/interval-algebra';
+import { BoundedInterval, clip, unionSeconds } from '../time/interval-algebra';
 import {
   LossEvent,
   PeriodAccountingInput,
@@ -58,6 +58,40 @@ export function slicePieces(
   return piecesIn(input, slice.window).filter(
     (p) => p.productId === slice.productId,
   );
+}
+
+/**
+ * F09 (7.7c): per stream, the seconds inside the slice window an approved version of it is in force without any
+ * recorded run (of any product). That time carries no capacity (`slicePieces`); the capacity ledger flags it so the
+ * missing run is visible. Streams without such time are left out; none without stream versions in the input.
+ */
+export function uncoveredStreamSeconds(
+  input: PeriodAccountingInput,
+  slice: SliceInput,
+): Array<{ streamId: string; seconds: Dec }> {
+  const ids = [...new Set((input.streams ?? []).map((s) => s.streamId))];
+  return ids
+    .sort()
+    .map((streamId) => ({
+      streamId,
+      seconds: uncoveredOf(input, streamId, slice.window),
+    }))
+    .filter((u) => u.seconds.gt(ZERO));
+}
+
+function uncoveredOf(
+  input: PeriodAccountingInput,
+  streamId: string,
+  window: BoundedInterval,
+): Dec {
+  const inForce = (input.streams ?? [])
+    .filter((s) => s.streamId === streamId)
+    .flatMap((s) => clip({ start: s.from, end: s.to }, window) ?? []);
+  const runs = (input.streamRuns ?? []).filter((r) => r.streamId === streamId);
+  const covered = inForce.flatMap((span) =>
+    runs.flatMap((r) => clip({ start: r.start, end: r.end }, span) ?? []),
+  );
+  return new Dec(unionSeconds(inForce)).minus(unionSeconds(covered));
 }
 
 /** Events that act on a stream: its own and the unit-wide ones (no stream named). */
