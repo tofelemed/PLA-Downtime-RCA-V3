@@ -1,9 +1,14 @@
+import { retireUnitFuture } from '../../src/periods/retired-units';
+import { serviceActor } from '../../src/reconciliation/workflow-recorder';
 import { GatewayWorld } from './support/gateway-world';
 import { publishHdpeCalendar } from './support/hdpe-calendar';
 
 interface VersionBody {
   id: string;
 }
+
+/** 15 Nov 2026 06:00 Tehran: Extruder1 is retired from here in the last case. */
+const RETIRED_AT = '2026-11-15T02:30:00Z';
 
 /** Extruder1's own calendar: one 24 h "Day" shift from the site's 06:00 day start (P1 1.5 lets it publish). */
 const OVERRIDE = {
@@ -76,5 +81,28 @@ describe('a unit calendar override can end (7.2a, T09)', () => {
     expect((response.body as { unitIds: string[] }).unitIds).not.toContain(
       env.extruder1,
     );
+  });
+
+  it('publishing a unit version for a retired unit writes no shift instances after its retirement (P7 review M2, F08)', async () => {
+    await env.harness.dataSource.transaction(async (manager) => {
+      await retireUnitFuture(manager, {
+        tenantId: env.world.tenantA,
+        unitId: env.extruder1,
+        at: new Date(RETIRED_AT),
+        actor: serviceActor('test'),
+      });
+      await manager.query(`UPDATE units SET retired_at = $2 WHERE id = $1`, [
+        env.extruder1,
+        RETIRED_AT,
+      ]);
+    });
+    const after = () =>
+      env.rows<{ id: string }>(
+        `SELECT id FROM shift_instances WHERE unit_id = $1 AND utc_start >= $2`,
+        [env.extruder1, RETIRED_AT],
+      );
+    expect(await after()).toEqual([]);
+    await draftAndPublish(OVERRIDE, '2026-11-15');
+    expect(await after()).toEqual([]);
   });
 });

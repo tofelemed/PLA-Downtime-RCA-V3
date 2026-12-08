@@ -21,7 +21,7 @@ const REBUILD = {
 };
 
 /** A repository whose claim answers the job once; every statement is recorded. */
-function harness(apply: () => Promise<unknown>) {
+function harness(apply: () => Promise<unknown>, job = JOB) {
   const statements: Array<{ sql: string; params: unknown[] }> = [];
   let claimed = false;
   const query = jest.fn((sql: string, params: unknown[]) => {
@@ -35,7 +35,7 @@ function harness(apply: () => Promise<unknown>) {
   });
   const jobs = {
     query,
-    findOneByOrFail: jest.fn().mockResolvedValue(JOB),
+    findOneByOrFail: jest.fn().mockResolvedValue(job),
   } as unknown as Repository<CadenceRebuildJob>;
   const applyQueued = jest.fn(apply);
   const requests = { applyQueued } as unknown as CadenceRequestsService;
@@ -47,6 +47,11 @@ function harness(apply: () => Promise<unknown>) {
 }
 const finishOf = (statements: Array<{ sql: string; params: unknown[] }>) =>
   statements.find((s) => s.sql.includes('"finished_at" = now()'))?.params;
+const renewalsOf = (statements: Array<{ sql: string; params: unknown[] }>) =>
+  statements.filter(
+    (s) =>
+      s.sql.includes('"lease_expiry" = now()') && !s.sql.includes('RETURNING'),
+  );
 
 describe('cadence rebuild jobs (P7 perf C)', () => {
   it('claims a queued job, applies the approval as its approver and records the rebuild', async () => {
@@ -94,5 +99,52 @@ describe('cadence rebuild jobs (P7 perf C)', () => {
       'INTERNAL_ERROR',
       'The rebuild failed',
     ]);
+  });
+
+  it('renews the lease while the rebuild runs, so a long rebuild is not claimed twice (P7 review M1)', async () => {
+    jest.useFakeTimers();
+    try {
+      let release: (value: unknown) => void = () => undefined;
+      const { service, statements } = harness(
+        () => new Promise((resolve) => (release = resolve)),
+      );
+      const run = service.runPending('worker-1');
+      await jest.advanceTimersByTimeAsync(450_000);
+      const renewals = renewalsOf(statements);
+      expect(renewals).toHaveLength(2);
+      expect(renewals[0].sql).toContain('"lease_owner" = $2');
+      expect(renewals[0].params).toEqual(['job-1', 'worker-1', 600]);
+      release(REBUILD);
+      await expect(run).resolves.toBe(1);
+      await jest.advanceTimersByTimeAsync(600_000);
+      expect(renewalsOf(statements)).toHaveLength(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('fails a job claimed more than 3 times with ATTEMPTS_EXHAUSTED and does not apply it again (P7 review M1)', async () => {
+    const { service, statements, applyQueued } = harness(
+      () => Promise.resolve(REBUILD),
+      { ...JOB, attempts: 4 },
+    );
+    await service.runPending('worker-1');
+    expect(applyQueued).not.toHaveBeenCalled();
+    expect(finishOf(statements)?.slice(2)).toEqual([
+      'failed',
+      null,
+      'ATTEMPTS_EXHAUSTED',
+      'the rebuild was attempted too often',
+    ]);
+  });
+
+  it('reclaims an abandoned job only after a back-off that doubles per attempt (P7 review M1)', async () => {
+    const { service, statements } = harness(() => Promise.resolve(REBUILD));
+    await service.runPending('worker-1');
+    const claim = statements[0];
+    expect(claim.sql).toContain(
+      '"lease_expiry" + make_interval(secs => $3 * power(2, greatest("attempts" - 1, 0))) < now()',
+    );
+    expect(claim.params).toEqual(['worker-1', 600, 60]);
   });
 });

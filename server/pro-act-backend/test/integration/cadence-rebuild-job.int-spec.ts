@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import * as config from '../../src/config/app-config';
 import { CadenceRebuildJobsService } from '../../src/cadence/cadence-rebuild-jobs.service';
 import { GATEWAY_DECLARED_FROM } from '../fixtures/cadence/hdpe-cadence';
@@ -137,5 +138,42 @@ describe('large cadence approvals run as a worker job (P7 perf C)', () => {
     await env
       .get(`unit-period-grains/rebuild-jobs/${job.id}`, env.adminB)
       .expect(404);
+  });
+
+  it('reclaims an abandoned job only after its back-off and fails one claimed more than 3 times (P7 review M1)', async () => {
+    const abandoned = (expiredSecondsAgo: number, attempts: number) =>
+      env.rows<{ id: string }>(
+        `INSERT INTO cadence_rebuild_jobs (tenant_id, row_version, request_id, unit_id, state, lease_owner,
+                lease_expiry, attempts)
+         VALUES ($1, 1, $2, $3, 'running', 'dead-worker', now() - make_interval(secs => $4), $5) RETURNING id`,
+        [
+          env.world.tenantA,
+          randomUUID(),
+          env.extruder1,
+          expiredSecondsAgo,
+          attempts,
+        ],
+      );
+    const [recent] = await abandoned(10, 1);
+    const [exhausted] = await abandoned(86_400, 3);
+    await expect(
+      env.app.get(CadenceRebuildJobsService).runPending('int-worker'),
+    ).resolves.toBe(1);
+    const rows = await env.rows<{
+      id: string;
+      state: string;
+      error_code: string | null;
+    }>(
+      `SELECT id, state, error_code FROM cadence_rebuild_jobs WHERE id = ANY($1::uuid[]) ORDER BY attempts`,
+      [[recent.id, exhausted.id]],
+    );
+    expect(rows).toEqual([
+      { id: recent.id, state: 'running', error_code: null },
+      { id: exhausted.id, state: 'failed', error_code: 'ATTEMPTS_EXHAUSTED' },
+    ]);
+    await env.rows(
+      `DELETE FROM cadence_rebuild_jobs WHERE id = ANY($1::uuid[])`,
+      [[recent.id, exhausted.id]],
+    );
   });
 });

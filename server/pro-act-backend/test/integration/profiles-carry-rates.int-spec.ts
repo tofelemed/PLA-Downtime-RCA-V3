@@ -6,16 +6,20 @@ interface ApprovedBody extends ProfileBody {
 
 interface RateRow {
   rate_kind: string;
-  rate: string;
+  rate: number;
   state: string;
   effective_from: Date;
   effective_to: Date | null;
   approved_by: string | null;
+  approved_at: Date | null;
+  created_by: string | null;
 }
 
 /** 31 Oct 2026 00:00 Tehran, and 10 Nov 06:00 Tehran (the Day shift start). */
 const V1_FROM = '2026-10-30T20:30:00Z';
 const V2_FROM = '2026-11-10T02:30:00Z';
+/** 1 Dec 2026 00:00 Tehran: an approved planning rate change on v1 */
+const DEC1 = '2026-11-30T20:30:00Z';
 
 /**
  * P7 7.3a (P07, D-P7-3): approving a superseding profile version carries the predecessor's approved rates and
@@ -28,13 +32,13 @@ describe('a superseding profile version keeps the rates (7.3a, P07)', () => {
 
   const ratesOfProfile = (profileId: string) =>
     env.rows<RateRow>(
-      `SELECT rate_kind, rate, state, effective_from, effective_to, approved_by
+      `SELECT rate_kind, rate::float8 AS rate, state, effective_from, effective_to, approved_by, approved_at, created_by
          FROM unit_product_rates WHERE profile_id = $1 ORDER BY rate_kind`,
       [profileId],
     );
   const marginsOf = (profileId: string) =>
-    env.rows<{ value: string; state: string; effective_from: Date }>(
-      `SELECT value, state, effective_from FROM valuation_rates WHERE profile_id = $1 AND basis = 'contribution_margin'`,
+    env.rows<{ value: number; state: string; effective_from: Date }>(
+      `SELECT value::float8 AS value, state, effective_from FROM valuation_rates WHERE profile_id = $1 AND basis = 'contribution_margin'`,
       [profileId],
     );
   const draftV2 = async (unitId = env.world.unitA1): Promise<ProfileBody> =>
@@ -118,6 +122,24 @@ describe('a superseding profile version keeps the rates (7.3a, P07)', () => {
     expect((await ratesOfProfile(v1.id)).length).toBe(2);
   });
 
+  it('a carried rate keeps the source creator, approver and approval time; creator is not the approver (P7 review M5)', async () => {
+    const [v2] = await env.rows<{ id: string }>(
+      `SELECT id FROM production_profiles WHERE unit_id = $1 AND state = 'approved' AND effective_from = $2`,
+      [env.world.unitA1, V2_FROM],
+    );
+    const planningOf = async (profileId: string) =>
+      (await ratesOfProfile(profileId)).find((r) => r.rate_kind === 'planning');
+    const source = await planningOf(v1.id);
+    const carried = await planningOf(v2.id);
+    expect(source?.approved_by).not.toBeNull();
+    expect(carried).toMatchObject({
+      created_by: source?.created_by,
+      approved_by: source?.approved_by,
+      approved_at: source?.approved_at,
+    });
+    expect(carried?.created_by).not.toBe(carried?.approved_by);
+  });
+
   it('a planning rate drafted on v2 (30 t/h) is kept; only sustained and margin are carried', async () => {
     await seedV1(env.world.unitA2);
     const v2 = await draftV2(env.world.unitA2);
@@ -136,6 +158,48 @@ describe('a superseding profile version keeps the rates (7.3a, P07)', () => {
     );
     expect(planning).toEqual([
       expect.objectContaining({ rate: 30, state: 'draft' }),
+    ]);
+  });
+
+  it('an approved planning change from 1 Dec on v1 is carried too: 28 t/h to 1 Dec, then 32 t/h (P7 review M6)', async () => {
+    const product = { unitId: env.world.unitA1, productId: env.products.p2 };
+    const old = await env.profile({ ...product, effectiveFrom: V1_FROM });
+    await env.rate(old.id, {
+      rateKind: 'planning',
+      rate: '28',
+      effectiveFrom: V1_FROM,
+      effectiveTo: DEC1,
+    });
+    await env.rate(old.id, {
+      rateKind: 'planning',
+      rate: '32',
+      effectiveFrom: DEC1,
+    });
+    const next = await env.profile(
+      { ...product, effectiveFrom: V2_FROM },
+      false,
+    );
+    const res = await approve(next, true);
+    expect(res.carriedRates.map((c) => c.kind)).toEqual([
+      'planning',
+      'planning',
+    ]);
+    const planning = await env.rows<{
+      rate: number;
+      effective_from: Date;
+      effective_to: Date | null;
+    }>(
+      `SELECT rate::float8 AS rate, effective_from, effective_to FROM unit_product_rates
+        WHERE profile_id = $1 AND rate_kind = 'planning' AND state = 'approved' ORDER BY effective_from`,
+      [next.id],
+    );
+    expect(planning).toEqual([
+      {
+        rate: 28,
+        effective_from: new Date(V2_FROM),
+        effective_to: new Date(DEC1),
+      },
+      { rate: 32, effective_from: new Date(DEC1), effective_to: null },
     ]);
   });
 

@@ -99,8 +99,9 @@ export class CalendarPublishService {
     assertCommand(current, command);
     assertPublishable(current);
     const site = await this.sites.resolve(current.tenantId, current.siteId);
+    // a retired unit gets no new shift instances, from its own calendar either (7.1 F08, P7 review M2)
     const unitIds = current.unitId
-      ? [current.unitId]
+      ? await this.sites.unretiredUnitIds(current.tenantId, [current.unitId])
       : await this.sites.unitIdsOf(site);
     const run = <T>(work: (m: EntityManager) => Promise<T>): Promise<T> =>
       manager ? work(manager) : this.versions.manager.transaction(work);
@@ -132,12 +133,13 @@ export class CalendarPublishService {
     const window = await asPlantClockUnprocessable(() =>
       this.window(clock, version, command),
     );
-    const materialization = window
-      ? await this.materializer.materialize(
-          { site, unitIds, ...window, actorId: context.userId },
-          tx,
-        )
-      : [];
+    const materialization =
+      window && unitIds.length > 0
+        ? await this.materializer.materialize(
+            { site, unitIds, ...window, actorId: context.userId },
+            tx,
+          )
+        : [];
     const recalc = calendarRecalcRequest({
       tenantId: version.tenantId,
       unitIds,

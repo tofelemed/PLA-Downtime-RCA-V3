@@ -263,7 +263,19 @@ describe('one stop and one failure definition (D-P7-4)', () => {
     expect(failures.map((f) => f.occurrence_id)).toEqual([ids.S1, ids.S6]);
   });
 
-  it('one failure rule in SQL and TS: failure_events_v rows equal the events isFunctionalFailure accepts', async () => {
+  it('one failure rule in SQL and TS: failure_events_v rows equal the events isFunctionalFailure accepts, standby and derated failures included (ISO 14224)', async () => {
+    await insertStop('STANDBY', {
+      start: '18:30:00',
+      end: '19:00:00',
+      impactMode: 'none',
+      failureSeverity: 'critical',
+    });
+    await insertStop('DERATE', {
+      start: '19:30:00',
+      end: '20:00:00',
+      impactMode: 'fractional',
+      failureSeverity: 'degraded',
+    });
     const accepted = (await loadEvents())
       .filter((row) =>
         isFunctionalFailure({
@@ -272,6 +284,7 @@ describe('one stop and one failure definition (D-P7-4)', () => {
           scheduleClass: row.schedule_class,
           failureMode: row.failure_mode,
           failureSeverity: row.failure_severity,
+          impactMode: row.impact_mode,
         }),
       )
       .map((row) => row.occurrence_id)
@@ -281,6 +294,10 @@ describe('one stop and one failure definition (D-P7-4)', () => {
       [plant.tenantId, plant.extruder1Id],
     );
     expect(view.map((f) => f.occurrence_id).sort()).toEqual(accepted);
+    expect(accepted).toEqual(expect.arrayContaining([ids.STANDBY, ids.DERATE]));
+    await sql(`DELETE FROM production_events WHERE id = ANY($1::uuid[])`, [
+      [ids.STANDBY, ids.DERATE],
+    ]);
   });
 
   it('one micro rule in SQL and TS: STOP_OCCURRENCE_SQL keeps exactly the occurrences isStopOccurrence keeps', async () => {

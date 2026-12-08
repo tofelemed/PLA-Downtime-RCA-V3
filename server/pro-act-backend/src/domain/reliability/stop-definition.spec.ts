@@ -111,6 +111,36 @@ describe('stop definition (D-P7-4)', () => {
     ).toBe(true);
   });
 
+  it('failure needs no stopping impact (ISO 14224): a standby or derated failure counts, as in failure_events_v', () => {
+    const failure = {
+      eventType: null,
+      physicalType: 'downtime',
+      scheduleClass: 'unplanned',
+      failureMode: null,
+    };
+    expect(
+      isFunctionalFailure({
+        ...failure,
+        impactMode: 'none',
+        failureSeverity: 'critical',
+      }),
+    ).toBe(true);
+    expect(
+      isFunctionalFailure({
+        ...failure,
+        impactMode: 'fractional',
+        failureSeverity: 'degraded',
+      }),
+    ).toBe(true);
+    expect(
+      isUnplannedStop({
+        physicalType: 'downtime',
+        scheduleClass: 'unplanned',
+        impactMode: 'none',
+      }),
+    ).toBe(false);
+  });
+
   it('the occurrence length decides: a split 40 s + 30 s occurrence is a stop at 60 s, a 40 s one is micro', () => {
     const short = event({ ...seconds('10:00:00', 40) });
     expect(isStopOccurrence([short], POLICY, at('12:00'))).toBe(false);

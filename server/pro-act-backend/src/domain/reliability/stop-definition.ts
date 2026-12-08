@@ -55,8 +55,10 @@ export function isUnplannedStop(e: {
 }
 
 /**
- * D13 functional failure, as `failure_events_v`: a `FailureWO` event, or an unplanned stop with a critical /
- * degraded severity, or with a failure mode and no severity yet (an incipient finding is not a failure).
+ * D13 functional failure, as `failure_events_v`: a `FailureWO` event, or an unplanned / not classified downtime
+ * event with a critical / degraded severity, or with a failure mode and no severity yet (an incipient finding is
+ * not a failure). ISO 14224: a failure need not stop the unit, so `impactMode` is not checked (a standby or
+ * derated failure counts); the stop rules above keep the impact check.
  */
 export function isFunctionalFailure(e: {
   eventType: string | null;
@@ -64,9 +66,11 @@ export function isFunctionalFailure(e: {
   scheduleClass: string;
   failureMode: string | null;
   failureSeverity?: string | null;
+  impactMode?: string;
 }): boolean {
   if (e.eventType === 'FailureWO') return true;
-  if (!isUnplannedStop(e)) return false;
+  if (e.physicalType !== 'downtime' || !isUnplannedClass(e.scheduleClass))
+    return false;
   const severity = e.failureSeverity ?? null;
   if (severity !== null) return FUNCTIONAL_SEVERITIES.has(severity);
   return Boolean(e.failureMode?.trim());

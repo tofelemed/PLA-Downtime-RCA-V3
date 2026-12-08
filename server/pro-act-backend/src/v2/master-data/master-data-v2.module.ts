@@ -65,5 +65,7 @@ import { MasterDataSummaryV2Service } from './master-data-summary.service';
     VerificationChecklistsV2Service,
     MasterDataSummaryV2Service,
   ],
+  // the go-live gate (V2Module, 7.8) reads the unit through the scoped unit reads
+  exports: [UnitsV2Service],
 })
 export class MasterDataV2Module {}

@@ -4815,7 +4815,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarVersionV2View"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4876,7 +4883,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarVersionV2View"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -4922,7 +4936,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarVersionV2View"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -5986,7 +6007,7 @@
     },
     "/api/v2/profiles/{id}/approve": {
       "post": {
-        "description": "SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase. With `supersede`, the predecessor’s rates and valuation rates approved and in force at the new effectiveFrom are carried over as approved rows (from the new effectiveFrom to the source row’s end) for every kind or basis the new version has in no state; `carriedRates` lists them (P07). Nothing is carried without supersede or when the quantity unit differs.",
+        "description": "SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase. With `supersede`, the predecessor’s approved rates and valuation rates within the new validity (in force at the new effectiveFrom, or approved changes that start later) are carried over as approved rows (from the later of the source row’s and the new effectiveFrom to the source row’s end, cut at the new effectiveTo), keeping their creator, approver and approval time, for every kind or basis the new version has in no state; `carriedRates` lists them (P07). Nothing is carried without supersede or when the quantity unit differs.",
         "operationId": "ProfilesV2Controller_approve_v2",
         "parameters": [
           {
@@ -6018,7 +6039,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileApprovedV2View"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -29987,6 +30015,153 @@
           "kind"
         ]
       },
+      "CalendarVersionV2View": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "siteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "set on a unit override; null on a site calendar"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          },
+          "timezone": {
+            "type": "string",
+            "example": "Asia/Tehran"
+          },
+          "operationalDayStart": {
+            "type": "string",
+            "example": "06:00"
+          },
+          "shiftTemplates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShiftTemplateDto"
+            }
+          },
+          "workingIntervals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingIntervalDto"
+            }
+          },
+          "holidays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HolidayDto"
+            }
+          },
+          "exclusions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleExclusionDto"
+            }
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-11-01"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "exclusive end; null = open-ended"
+          },
+          "publishedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "republishReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "who drafted the version; null for system or legacy rows"
+          },
+          "inForce": {
+            "type": "boolean",
+            "description": "the version that governs its calendar today: the highest published version whose production days contain the site's production day today; false for drafts and every other version"
+          },
+          "superseded": {
+            "type": "boolean",
+            "description": "a published version that resolution never picks again: a higher published version of its calendar governs all its days; false for drafts and every version still governing some day"
+          },
+          "publishedWithPolicyVersion": {
+            "type": "number",
+            "nullable": true,
+            "description": "the loss accounting policy version whose day-grain approval published this daily calendar; null for every version a person published"
+          },
+          "publishedAgainReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "the reason given when the version was published again; null when none was given. Unlike `republishReason` it never carries the daily calendar's stored marker"
+          },
+          "rowVersion": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "siteId",
+          "unitId",
+          "version",
+          "state",
+          "timezone",
+          "operationalDayStart",
+          "shiftTemplates",
+          "workingIntervals",
+          "holidays",
+          "exclusions",
+          "effectiveFrom",
+          "effectiveTo",
+          "publishedBy",
+          "publishedAt",
+          "republishReason",
+          "createdBy",
+          "inForce",
+          "superseded",
+          "publishedWithPolicyVersion",
+          "publishedAgainReason",
+          "rowVersion",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
       "CalendarVersionCreateDto": {
         "type": "object",
         "properties": {
@@ -30611,6 +30786,214 @@
             "description": "Close the one approved predecessor that starts before this version exactly at its effectiveFrom (any other overlap is still 409 VERSION_OVERLAP)"
           }
         }
+      },
+      "LegacyProfileValuesView": {
+        "type": "object",
+        "properties": {
+          "capacity": {
+            "type": "string",
+            "nullable": true
+          },
+          "capacityUom": {
+            "type": "string",
+            "nullable": true
+          },
+          "idealCycleTime": {
+            "type": "string",
+            "nullable": true
+          },
+          "standardRate": {
+            "type": "string",
+            "nullable": true
+          },
+          "standardRateStatus": {
+            "type": "string",
+            "enum": [
+              "unconfirmed_legacy_cost"
+            ]
+          }
+        },
+        "required": [
+          "capacity",
+          "capacityUom",
+          "idealCycleTime",
+          "standardRate",
+          "standardRateStatus"
+        ]
+      },
+      "CarriedRateV2View": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "the rate kind, or the valuation basis"
+          },
+          "rateId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "the carried copy (a rate or a valuation rate)"
+          }
+        },
+        "required": [
+          "kind",
+          "rateId"
+        ]
+      },
+      "ProfileApprovedV2View": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "example": "approved"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "exclusive end; null = open-ended"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "the draft's author: requires another approver unless SuperAdmin (403 SEPARATION_OF_DUTIES)"
+          },
+          "approvedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "selfDecided": {
+            "type": "boolean",
+            "description": "approved by its own author: a SuperAdmin self-approval"
+          },
+          "inForce": {
+            "type": "boolean",
+            "description": "the approved version whose validity contains now; at most one per family"
+          },
+          "rowVersion": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operatingMode": {
+            "type": "string"
+          },
+          "quantityUom": {
+            "type": "string",
+            "nullable": true
+          },
+          "rateTimebase": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "s",
+              "min",
+              "h",
+              "d"
+            ]
+          },
+          "capacityModel": {
+            "type": "string",
+            "enum": [
+              "single_stream",
+              "shared_capacity",
+              "independent_streams"
+            ]
+          },
+          "actualsPolicyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "oeePolicyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "valuationPolicyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "productMixConstraints": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          },
+          "legacy": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LegacyProfileValuesView"
+              }
+            ]
+          },
+          "carriedRates": {
+            "description": "the rates carried over on a supersede; empty without",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarriedRateV2View"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "state",
+          "effectiveFrom",
+          "effectiveTo",
+          "createdBy",
+          "approvedBy",
+          "approvedAt",
+          "selfDecided",
+          "inForce",
+          "rowVersion",
+          "createdAt",
+          "updatedAt",
+          "id",
+          "unitId",
+          "productId",
+          "operatingMode",
+          "quantityUom",
+          "rateTimebase",
+          "capacityModel",
+          "actualsPolicyId",
+          "oeePolicyId",
+          "valuationPolicyId",
+          "productMixConstraints",
+          "legacy",
+          "carriedRates"
+        ]
       },
       "RateCreateDto": {
         "type": "object",

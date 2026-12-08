@@ -87,4 +87,22 @@ export class SitesService {
     const rows = await qb.orderBy('u.id').getRawMany<{ id: string }>();
     return rows.map((row) => row.id);
   }
+
+  /** The units of `unitIds` not retired at `at`, by the rule of `unitIdsOf` (P7 review M2: a unit's own calendar). */
+  async unretiredUnitIds(
+    tenantId: string,
+    unitIds: string[],
+    at: Date = new Date(),
+  ): Promise<string[]> {
+    if (unitIds.length === 0) return [];
+    const rows = await this.units
+      .createQueryBuilder('u')
+      .select('u.id', 'id')
+      .where('u.tenantId = :tenantId', { tenantId })
+      .andWhere('u.id IN (:...unitIds)', { unitIds })
+      .andWhere('(u.retiredAt IS NULL OR u.retiredAt > :at)', { at })
+      .orderBy('u.id')
+      .getRawMany<{ id: string }>();
+    return rows.map((row) => row.id);
+  }
 }

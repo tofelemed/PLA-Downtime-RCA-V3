@@ -135,8 +135,8 @@ export class UnitsV2CommandsService {
     const { tenantId } = writerStamp(context);
     return this.manager.transaction(async (manager) => {
       const unit = await this.reads.find(context, id, manager);
-      if (unit.retiredAt) throw recordRetired('unit');
-      await lockUnit(manager, unit.id);
+      // P7 review M8: decided on the row as it is under the lock, so a concurrent retire is 409, not a second run
+      if (await lockedRetiredAt(manager, unit.id)) throw recordRetired('unit');
       const active = await activeAssetCount(manager, unit.id);
       if (active > 0) throw unitHasActiveAssets(active);
       const at = this.clock.now();
@@ -176,10 +176,16 @@ async function assertCodeFree(
   if (rows.length > 0) throw codeTaken('unit', code);
 }
 
-async function lockUnit(manager: EntityManager, unitId: string): Promise<void> {
-  await manager.query(`SELECT 1 FROM "units" WHERE "id" = $1 FOR UPDATE`, [
-    unitId,
-  ]);
+/** Locks the unit row and answers its `retired_at` as the lock sees it. */
+async function lockedRetiredAt(
+  manager: EntityManager,
+  unitId: string,
+): Promise<Date | null> {
+  const rows = await manager.query<Array<{ retired_at: Date | null }>>(
+    `SELECT "retired_at" FROM "units" WHERE "id" = $1 FOR UPDATE`,
+    [unitId],
+  );
+  return rows[0]?.retired_at ?? null;
 }
 
 async function activeAssetCount(
