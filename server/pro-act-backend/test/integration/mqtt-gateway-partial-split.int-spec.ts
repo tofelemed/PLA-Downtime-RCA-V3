@@ -1,4 +1,5 @@
 import { TOPIC } from '../fixtures/mqtt/gateway';
+import { MasterDataCodeResolverService } from '../../src/intake/events/master-data-code-resolver.service';
 import { A, B } from './support/actuals-world';
 import { AccountingWorld } from './support/accounting-world';
 import { insertCadenceRows } from './support/cadence-world';
@@ -9,7 +10,7 @@ const DAILY = 'pla:MRN-HDPE-EXT1-PLA-20261104-DAILY';
 
 interface EventView {
   id: string;
-  codingState: string;
+  states: { coding: string };
   reasonCodeId: string | null;
   reasonWeights: Array<{ reasonCodeId: string; weight: string }> | null;
   uncodedShare: string | null;
@@ -64,7 +65,7 @@ describe('MQTT gateway partial PLA reason split (5.14)', () => {
     await env.deliver(TOPIC.pla, env.fresh(2));
     const id = await daily();
     expect(await view(id)).toMatchObject({
-      codingState: 'uncoded',
+      states: expect.objectContaining({ coding: 'uncoded' }) as unknown,
       reasonCodeId: null,
       uncodedShare: '0.15000000',
       reasonWeights: [
@@ -107,7 +108,7 @@ describe('MQTT gateway partial PLA reason split (5.14)', () => {
       200,
     );
     expect(await view(id)).toMatchObject({
-      codingState: 'coded',
+      states: expect.objectContaining({ coding: 'coded' }) as unknown,
       reasonCodeId: env.reasons['FEED-STARVED'],
       uncodedShare: null,
     });
@@ -115,14 +116,19 @@ describe('MQTT gateway partial PLA reason split (5.14)', () => {
 
   it('review focus 3: PROC-SCREEN not in the plant tree — FEED-STARVED 0.5 prefilled, uncodedShare 0.5, unknown_code open (T14.2)', async () => {
     const eventId = 'MRN-HDPE-EXT1-PLA-20261104-DAILY-B';
-    await env.rows(`UPDATE "reason_codes" SET "code" = $2 WHERE "id" = $1`, [
-      env.reasons['PROC-SCREEN'],
-      'PROC-SCREEN-RETIRED',
-    ]);
+    await env.rows(
+      `UPDATE "reason_codes" SET "code" = $2, "name" = $2 WHERE "id" = $1`,
+      [env.reasons['PROC-SCREEN'], 'PROC-SCREEN-RETIRED'],
+    );
+    // the library matches a code or a name; it is cached per plant for 60 s and the earlier cases loaded PROC-SCREEN
+    const resolver: unknown = env.app.get(MasterDataCodeResolverService, {
+      strict: false,
+    });
+    (resolver as { cache: Map<string, unknown> }).cache.clear();
     await env.deliver(TOPIC.pla, env.fresh(2, { event_id: eventId }));
     const [row] = await env.events(`pla:${eventId}`);
     expect(await view(row.id)).toMatchObject({
-      codingState: 'uncoded',
+      states: expect.objectContaining({ coding: 'uncoded' }) as unknown,
       reasonCodeId: null,
       uncodedShare: '0.50000000',
       reasonWeights: [expect.objectContaining({ weight: '0.50000000' })],
@@ -218,7 +224,8 @@ describe('declared run of a partial reason split (5.14)', () => {
     await storePartial(['0.50000000', '0.35000000']);
     const body = await env.accounting(periodId);
     const lines = body.data.lines.filter((l) => l.kind !== 'residual');
-    expect(lines.map((l) => l.quantity)).toEqual(['27', '18.9']);
+    // line order is not part of the contract
+    expect(lines.map((l) => l.quantity).sort()).toEqual(['18.9', '27']);
     expect(env.totals(body, 'plan')).toMatchObject({
       gap: '54',
       attributed: '45.9',
