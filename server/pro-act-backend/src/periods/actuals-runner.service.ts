@@ -30,6 +30,7 @@ import {
   SliceSignalCandidate,
   sliceSignalCandidates,
 } from './slice-signal-candidates';
+import { quantifiedWindows } from './signal-windows';
 
 /** Bumped when the period engine's rules change (recorded on every run). */
 // 2.4.2: SME E3 — lot dispositions classify rejects; rework acceptance and recovery are not first-pass good
@@ -53,7 +54,8 @@ import {
 // 2.7.2: P7+P8 merge — both sides bumped from 2.6.1 (P7 2.6.2, P8-A 2.7.0–2.7.1); one patch past both
 // 2.8.0: I08 5.13a-b (ruling 8 Dec: coalesced provenance) — signal provenance is run-length: touching segments of one
 //        kind and basis, touching observed intervals and touching gap / bad-quality / out-of-range exceptions are one
-//        entry each (figures unchanged); signals are quantified page by page
+//        entry each (figures unchanged); signals are folded page by page over every slice and lag window; bounds:
+//        PERIOD_SAMPLE_MAX_TOTAL 10 000 000 samples, PROVENANCE_ENTRY_MAX 100 000 entries a window (`too_many_samples`)
 export const ACTUALS_ENGINE_VERSION = '2.8.0';
 
 /** Finding of a run that kept the current run: past the sample horizon, the unit's signals left no summary. */
@@ -197,13 +199,12 @@ export class ActualsRunnerService {
       { tenantId: period.tenantId, unitId: period.unitId },
       period.utcStart,
     );
-    const inputs = await this.loader.load(
-      manager,
-      period,
-      maxLagSeconds(policies),
-      now,
-    );
     const lags = hierarchyLags(policies.sourceAuthority);
+    const inputs = await this.loader.load(manager, period, {
+      lagSeconds: maxLagSeconds(policies),
+      now,
+      windows: quantifiedWindows(slices, lags),
+    });
     const candidates = sliceSignalCandidates(slices, inputs, lags);
     return { period, slices, policies, inputs, candidates };
   }

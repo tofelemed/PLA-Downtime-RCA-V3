@@ -5,9 +5,10 @@ import {
   QuantityResult,
   TimeWindow,
 } from './actuals.types';
-import { counterDelta, CounterOptions } from './counter-delta';
+import { counterDelta, CounterOptions, counterFold } from './counter-delta';
 import { OutputResult, outputEvents } from './output-events';
-import { integrateRate } from './rate-integration';
+import { QuantityFold } from './quantity-fold';
+import { integrateRate, rateFold } from './rate-integration';
 
 export type SignalQuantity =
   | { engine: 'counter_delta' | 'rate_integration'; result: QuantityResult }
@@ -55,6 +56,20 @@ export function quantifySignal(
       },
     ],
   };
+}
+
+/** A quantity fold (I08: paged quantification) for a counter or rate signal; null for other semantic types. */
+export function signalFold(
+  signal: EngineSignal,
+  window: TimeWindow,
+): { engine: 'counter_delta' | 'rate_integration'; fold: QuantityFold } | null {
+  if (signal.semanticType === 'counter') {
+    return { engine: 'counter_delta', fold: counterFold(signal, window) };
+  }
+  if (signal.semanticType === 'rate') {
+    return { engine: 'rate_integration', fold: rateFold(signal, window) };
+  }
+  return null;
 }
 
 function incrementsOf(

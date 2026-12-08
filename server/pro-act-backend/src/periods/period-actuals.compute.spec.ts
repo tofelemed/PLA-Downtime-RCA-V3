@@ -5,11 +5,13 @@ import {
   SourceAuthorityPolicy,
 } from '../domain/actuals/period/period-actuals.types';
 import { Signal } from '../signals/entities/signal.entity';
+import { engineSignalOf } from '../signals/signal-preview.service';
 import { ResolvedPolicies } from './accounting-policies.service';
 import { PeriodInputs, SignalInput } from './actuals-inputs.loader';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
 import { computePeriodActuals } from './period-actuals.compute';
 import { COVERAGE_GATE_DEFAULT } from './policy-bodies';
+import { quantifiedWindows, WindowQuantities } from './signal-windows';
 
 const T0 = Date.parse('2027-03-01T06:00:00Z');
 const at = (hours: number) => new Date(T0 + hours * 3_600_000);
@@ -51,6 +53,9 @@ function hourly(fromHour: number, toHour: number): EngineSample[] {
   }));
 }
 
+/** The slice window and its 2 h packing lag: the windows the loader quantifies for these policies (I08). */
+const WINDOWS = quantifiedWindows([slice], new Map([['mqtt', [7200]]]));
+
 const input = (
   source: SignalInput['source'],
   of: Signal,
@@ -58,7 +63,8 @@ const input = (
 ): SignalInput => ({
   signal: of,
   source,
-  samples,
+  sampleCount: samples.length,
+  quantities: WindowQuantities.of(samples, engineSignalOf(of), WINDOWS),
   versions: 1,
 });
 

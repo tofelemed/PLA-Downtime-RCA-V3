@@ -163,7 +163,7 @@ type SummaryRow = CandidateColumns & {
 };
 
 /**
- * The signal inputs of a period past the sample horizon: one per stored slice × signal (samples `[]`) with its
+ * The signal inputs of a period past the sample horizon: one per stored slice × signal (no quantities) with its
  * candidate per lag, and the signal version the summary was computed from. A pair without its slice-window
  * candidate (lag 0) is no input.
  */
@@ -193,7 +193,8 @@ function summaryInput(signal: Signal, row: SummaryRow): SignalInput {
   return {
     signal,
     source: row.source as ActualsSource,
-    samples: [],
+    sampleCount: 0,
+    quantities: new Map(),
     versions: 1,
     summary: { signalId: row.signal_id, sliceId: row.slice_id, candidates: {} },
   };

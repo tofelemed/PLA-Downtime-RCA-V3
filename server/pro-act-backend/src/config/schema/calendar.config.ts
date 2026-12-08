@@ -51,15 +51,17 @@ export class CalendarConfig {
   PERIOD_SAMPLE_PAGE_SIZE = 10_000;
 
   /**
-   * Security bound on the samples one signal may contribute to one period's actuals (all its versions together): a
-   * 2 Hz signal over a 24 h period with its read margin is about 173 000, so 2 000 000 leaves a tenfold safety factor.
-   * Past it the signal is not quantified (`too_many_samples`).
+   * Security bound on the samples one signal may contribute to one period's actuals (all its versions together). Since
+   * 5.13a-b (I08) samples are folded page by page and provenance is run-length, so the count bounds run time only: the
+   * stored rows are bounded by `PROVENANCE_ENTRY_MAX` (100 000 entries ≈ 30 MB of jsonb, well below the ~255 MB
+   * limit). 10 000 000 is a 10 Hz signal over 11 days, or 1 Hz over a 115-day period with its read margin. Past it
+   * the signal is not quantified (`too_many_samples`).
    */
   @EnvInt()
   @IsInt()
   @Min(100000)
   @Max(50000000)
-  PERIOD_SAMPLE_MAX_TOTAL = 2_000_000;
+  PERIOD_SAMPLE_MAX_TOTAL = 10_000_000;
 
   /** upstream/downstream levels followed in the plant flow map (engine and recalculation) */
   @EnvInt()

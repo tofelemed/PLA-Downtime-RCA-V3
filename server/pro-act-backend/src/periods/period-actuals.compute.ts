@@ -1,4 +1,3 @@
-import { quantifySignal } from '../domain/actuals/signal-quantity';
 import {
   CandidateSet,
   selectAuthority,
@@ -21,12 +20,12 @@ import {
 import { computeSliceActuals } from '../domain/actuals/period/slice-actuals';
 import { signalCandidate } from '../domain/actuals/period/signal-candidate';
 import { toDec, ZERO } from '../domain/actuals/decimal';
-import { engineSignalOf } from '../signals/signal-preview.service';
 import { ResolvedPolicies } from './accounting-policies.service';
 import { PeriodInputs, SignalInput } from './actuals-inputs.loader';
 import { ActualsAdjustment } from './entities/actuals-adjustment.entity';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
 import { otherProductFindings } from './other-product-evidence';
+import { windowKey } from './signal-windows';
 
 /**
  * Actuals of every active slice of a period from loaded inputs (plan 2.4 step 2): candidates per policy
@@ -215,7 +214,7 @@ function copyOf(stored: SourceCandidate | undefined): SourceCandidate | null {
 }
 
 /**
- * A signal's candidate over the window: the 1.7 engine over its samples, or — past the sample horizon —
+ * A signal's candidate over the window: the 1.7 engine result folded over its samples for that window (I08), or — past the sample horizon —
  * the summary stored for the slice by an earlier sample-based run (3.8b; the window is the slice's, lag 0).
  */
 export function signalCandidateOf(
@@ -234,11 +233,12 @@ export function signalCandidateOf(
       findings: [{ code: 'too_many_samples', severity: 'problem' }],
     };
   }
-  const quantity = quantifySignal(
-    input.samples,
-    engineSignalOf(input.signal),
-    window,
-  );
+  const quantity = input.quantities.get(windowKey(window));
+  if (!quantity) {
+    throw new Error(
+      `signal ${input.signal.id}: window ${window.from.toISOString()}–${window.to.toISOString()} was not quantified`,
+    );
+  }
   if (
     quantity.engine !== 'counter_delta' &&
     quantity.engine !== 'rate_integration'
