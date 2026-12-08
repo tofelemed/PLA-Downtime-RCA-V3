@@ -2,6 +2,7 @@ import { EntityManager } from 'typeorm';
 import { AdjustmentTotal, MATERIAL_KINDS } from '../domain/close/materiality';
 import { closeCoveredSql, declaredTargetMissingSql } from './plan-coverage-sql';
 import { periodPlanIdSql } from './period-plan-sql';
+import { plantTotalFlagSql } from '../plant-model/plant-total-flag-sql';
 
 /** How many open items a month close view lists (the counts are always complete). */
 export const PREREQUISITE_LIST_LIMIT = 50;
@@ -244,6 +245,20 @@ export async function monthPrerequisites(
   };
 }
 
+/** P5 review I7: each period reads the flags in force at its start, so a later change keeps a closed month's totals. */
+const UNIT_COUNTS = plantTotalFlagSql({
+  tenant: '$1',
+  unitId: 'u."id"',
+  at: 'p."utc_start"',
+  cached: 'u."counts_in_plant_total"',
+});
+const OTHER_COUNTS = plantTotalFlagSql({
+  tenant: '$1',
+  unitId: 'c."id"',
+  at: 'p."utc_start"',
+  cached: 'c."counts_in_plant_total"',
+});
+
 /**
  * Σ |quantity| per unit of measure of the adjustment lines (bridge, classified Unaccounted, tolerance
  * adjustment) in the published approved revision of each period of the month (SME R1 materiality). F01 (5.7b):
@@ -263,8 +278,8 @@ export async function adjustmentTotals(
          JOIN "approved_loss_lines" l ON l."tenant_id" = $1 AND l."revision_id" = pub."id"
          JOIN "units" u ON u."id" = p."unit_id" AND u."tenant_id" = $1
         WHERE p."tenant_id" = $1 AND p."local_date" >= $2 AND p."local_date" < $3
-          AND (u."counts_in_plant_total" OR NOT EXISTS (
-                SELECT 1 FROM "units" c WHERE c."tenant_id" = $1 AND c."counts_in_plant_total"))
+          AND (${UNIT_COUNTS} OR NOT EXISTS (
+                SELECT 1 FROM "units" c WHERE c."tenant_id" = $1 AND ${OTHER_COUNTS}))
           AND l."kind"::text = ANY($4::text[])
         GROUP BY l."uom" ORDER BY l."uom"`,
       [...paramsOf(month), [...MATERIAL_KINDS]],

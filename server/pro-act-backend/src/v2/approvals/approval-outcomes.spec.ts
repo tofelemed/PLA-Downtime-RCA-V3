@@ -51,8 +51,8 @@ const decisionWords = (sql: string) => [
 ];
 
 describe('decided-record outcomes (page 42 Ask 42.1, owner D22)', () => {
-  it('every one of the 34 inbox workflows says how its decision is recorded (seven plant rules, D-P6-1; PLA cadence, P4 4.2a; USD only: no fx-rate)', () => {
-    expect(DEFINITIONS).toHaveLength(34);
+  it('every one of the 35 inbox workflows says how its decision is recorded (seven plant rules, D-P6-1; PLA cadence, P4 4.2a; plant total setting, P5 I7; USD only: no fx-rate)', () => {
+    expect(DEFINITIONS).toHaveLength(35);
     expect(DEFINITIONS.map((definition) => definition.kind)).not.toContain(
       'fx-rate',
     );

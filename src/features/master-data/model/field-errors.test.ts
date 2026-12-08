@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { V2ApiError } from '@/api/v2/errors';
 import { changedFields } from './changed-fields';
 import { compactErrors, fieldErrorsOf, requiredText } from './field-errors';
-import { unitBodyOf, unitDraftOf, validateUnit } from '../units/unit-form-model';
+import { unitBodyOf, unitChangeOf, unitDraftOf, validateUnit } from '../units/unit-form-model';
 
 const refusal = (code: string, fields: string[]) =>
   new V2ApiError(code === 'MASTER_DATA_CODE_EXISTS' ? 409 : 422, {
@@ -42,14 +42,15 @@ describe('master-data form model', () => {
   it('sends only the changed fields of a unit, blanks as null', () => {
     const stored = { code: 'L1', name: 'Line 1', description: 'old', countsInPlantTotal: true };
     const draft = { ...unitDraftOf(null), code: 'L1', name: 'Line 1', description: '' };
-    expect(changedFields(unitBodyOf(draft), stored)).toEqual({ description: null });
+    expect(changedFields(unitChangeOf(draft), stored)).toEqual({ description: null });
   });
 
-  it('5.7b (F01): a new unit counts in the plant total; a unit flagged off keeps it off; a switch is a changed field', () => {
+  it('5.7b (F01): a new unit counts in the plant total; a unit flagged off keeps it off; a saved unit never PATCHes the flag (I7)', () => {
     expect(unitBodyOf(unitDraftOf(null)).countsInPlantTotal).toBe(true);
     const stored = { id: 'u1', code: 'POLY1', name: 'Reactor', siteId: null, description: null, retiredAt: null, rowVersion: 1, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z', countsInPlantTotal: false };
     const draft = unitDraftOf(stored);
     expect(draft.countsInPlantTotal).toBe(false);
-    expect(changedFields(unitBodyOf({ ...draft, countsInPlantTotal: true }), stored)).toEqual({ countsInPlantTotal: true });
+    expect(changedFields(unitChangeOf({ ...draft, countsInPlantTotal: true }), stored)).toEqual({});
+    expect(unitChangeOf(draft)).not.toHaveProperty('countsInPlantTotal');
   });
 });

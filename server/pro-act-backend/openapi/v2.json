@@ -9636,6 +9636,261 @@
         ]
       }
     },
+    "/api/v2/unit-plant-total-versions": {
+      "get": {
+        "operationId": "UnitPlantTotalV2Controller_list_v2",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as nextCursor by the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort field; prefix \"-\" for descending. Each resource allowlists its fields; id is always the tiebreak",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Window start, ISO 8601 (inclusive); intervals use overlap semantics",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Window end, ISO 8601 (exclusive)",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "focus",
+            "required": false,
+            "in": "query",
+            "description": "Id of a row to open: the first page starts at that row (keyset seek to its sort key); ignored with cursor or when the row is not in the filtered list",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "draft",
+                "approved",
+                "retired"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List plant-total setting versions of the caller’s units (keyset on effectiveFrom, id)",
+        "tags": [
+          "v2 · Units"
+        ]
+      },
+      "post": {
+        "description": "Requires `Idempotency-Key`. The unit in scope (422 INVALID_REFERENCE). 409 MONTH_CLOSED (details.earliestFrom) when it would start inside a month whose close is not open: a closed month keeps its totals.",
+        "operationId": "UnitPlantTotalV2Controller_create_v2",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitPlantTotalVersionCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft a change of a unit’s “counts in plant total”",
+        "tags": [
+          "v2 · Units"
+        ]
+      }
+    },
+    "/api/v2/unit-plant-total-versions/{id}": {
+      "get": {
+        "operationId": "UnitPlantTotalV2Controller_get_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get one plant-total setting version; foreign ids are 404",
+        "tags": [
+          "v2 · Units"
+        ]
+      }
+    },
+    "/api/v2/unit-plant-total-versions/{id}/approve": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. SuperAdmin may approve its own draft; other authors cannot (403 SEPARATION_OF_DUTIES). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same key, unless `supersede` closes the predecessor exactly at its effectiveFrom (half-open). 409 MONTH_CLOSED (details.earliestFrom) when it would start inside a month whose close is not open: a closed month keeps its totals.",
+        "operationId": "UnitPlantTotalV2Controller_approve_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve a draft plant-total setting version",
+        "tags": [
+          "v2 · Units"
+        ]
+      }
+    },
+    "/api/v2/unit-plant-total-versions/{id}/retire": {
+      "post": {
+        "description": "Requires `Idempotency-Key`. An approved version: 409 MONTH_CLOSED (details.earliestFrom) when it would start inside a month whose close is not open: a closed month keeps its totals.",
+        "operationId": "UnitPlantTotalV2Controller_retire_v2",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retire a plant-total setting version (draft or approved)",
+        "tags": [
+          "v2 · Units"
+        ]
+      }
+    },
     "/api/v2/buffer-levels": {
       "get": {
         "operationId": "BufferLevelsV2Controller_list_v2",
@@ -31267,6 +31522,41 @@
           "reason"
         ]
       },
+      "UnitPlantTotalVersionCreateDto": {
+        "type": "object",
+        "properties": {
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-01T02:30:00Z"
+          },
+          "effectiveTo": {
+            "type": "object",
+            "format": "date-time",
+            "example": "2027-01-01T02:30:00Z",
+            "nullable": true,
+            "description": "Exclusive end; absent or null = open-ended"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "countsInPlantTotal": {
+            "type": "boolean",
+            "description": "F01: the unit's losses count in plant totals from effectiveFrom; off for a unit whose losses a counted unit downstream already shows"
+          },
+          "reason": {
+            "type": "string",
+            "example": "The reactor feeds Extruder1, which measures its output again"
+          }
+        },
+        "required": [
+          "effectiveFrom",
+          "unitId",
+          "countsInPlantTotal",
+          "reason"
+        ]
+      },
       "BufferLevelCreateDto": {
         "type": "object",
         "properties": {
@@ -35724,7 +36014,7 @@
           },
           "countsInPlantTotal": {
             "type": "boolean",
-            "description": "F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows"
+            "description": "F01: the unit's losses count in plant totals (absent = true); off for a unit whose losses a counted unit downstream already shows. A later change is an effective-dated, approved change: POST /v2/unit-plant-total-versions"
           }
         },
         "required": [
@@ -35753,10 +36043,6 @@
             "type": "object",
             "maxLength": 2000,
             "nullable": true
-          },
-          "countsInPlantTotal": {
-            "type": "boolean",
-            "description": "F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows"
           }
         }
       },

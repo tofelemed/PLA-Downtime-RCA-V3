@@ -40,7 +40,7 @@ export function validateUnit(draft: UnitDraft): FieldErrors {
   };
 }
 
-/** The whole unit as a body (create, and the PATCH of a form that edits every field). */
+/** The whole unit as the create body. */
 export function unitBodyOf(draft: UnitDraft): UnitBody {
   return {
     code: draft.code.trim(),
@@ -51,3 +51,9 @@ export function unitBodyOf(draft: UnitDraft): UnitBody {
   };
 }
 
+
+/** The PATCH body of a saved unit: never "counts in plant total", which changes through an approved request (P5 review I7). */
+export function unitChangeOf(draft: UnitDraft): Omit<UnitBody, 'countsInPlantTotal'> {
+  const { countsInPlantTotal: _approvedOnly, ...change } = unitBodyOf(draft);
+  return change;
+}

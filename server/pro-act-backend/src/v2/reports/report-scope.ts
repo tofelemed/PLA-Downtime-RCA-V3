@@ -91,7 +91,7 @@ export async function resolveReportScope(
   return {
     tenantId,
     unitIds,
-    ...(await plantTotalScope(manager, tenantId, unitIds)),
+    ...(await plantTotalScope(manager, tenantId, unitIds, to)),
     restricted,
     from,
     to,

@@ -119,6 +119,30 @@ describe('UnitPlantTotalFlag migration: off for units that feed a profiled unit'
     });
   });
 
+  it('UnitPlantTotalVersions (P5 review I7): each unit gets one approved version from 1970 with its flag', async () => {
+    const rows = await query<{
+      code: LineUnit;
+      counts: boolean;
+      state: string;
+      version: number;
+      from: Date;
+      to: Date | null;
+    }>(
+      `SELECT u."code", v."counts_in_plant_total" AS "counts", v."state", v."version",
+              v."effective_from" AS "from", v."effective_to" AS "to"
+         FROM "unit_plant_total_versions" v JOIN "units" u ON u."id" = v."unit_id"
+        WHERE v."tenant_id" = $1 ORDER BY u."code"`,
+      [extruderOnly.tenantId],
+    );
+    const flagsNow = await flags(extruderOnly);
+    expect(rows).toHaveLength(LINE.length);
+    for (const row of rows) {
+      expect(row).toMatchObject({ state: 'approved', version: 1, to: null });
+      expect(row.from.toISOString()).toBe('1970-01-01T00:00:00.000Z');
+      expect(row.counts).toBe(flagsNow[row.code]);
+    }
+  });
+
   it('down drops the column; up adds it again', async () => {
     await revertThrough(harness, PLANT_TOTAL_FLAG);
     const before = await query(

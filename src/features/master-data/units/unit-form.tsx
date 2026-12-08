@@ -7,6 +7,7 @@ import { FormActions } from '../components/form-actions';
 import { TextField } from '../components/text-field';
 import type { FieldErrors } from '../model/field-errors';
 import type { UnitDraft } from './unit-form-model';
+import { PlantTotalChange } from './plant-total-change';
 import { SiteSelect } from './site-select';
 
 export interface UnitFormProps {
@@ -22,6 +23,8 @@ export interface UnitFormProps {
   readOnly: boolean;
   /** Cancel's target: the page the unit was opened from (default: the unit list) */
   cancelTo?: string;
+  /** the saved unit's id: its plant-total setting changes through an approved request (P5 review I7) */
+  unitId?: string;
 }
 
 const PLANT_HINT = 'The unit is created in this plant, the one selected in the header.';
@@ -30,13 +33,13 @@ const CODE_HINT = 'Unique in this plant, e.g. EXT-LINE-3.';
 const CODE_EDIT_HINT = `${CODE_HINT} Rate import files name the unit by this code.`;
 const PLANT_TOTAL_HINT = 'Turn off for units whose output another unit measures again, such as a reactor feeding an extruder.';
 
-type FieldsProps = Pick<UnitFormProps, 'draft' | 'errors' | 'onChange' | 'readOnly' | 'isNew'>;
+type FieldsProps = Pick<UnitFormProps, 'draft' | 'errors' | 'onChange' | 'readOnly' | 'isNew' | 'unitId'>;
 
 /**
  * Part "Unit" (ruling 5): Name · Code; Site; Description across both columns. The quantity unit, rates and ideal
  * times belong to the unit's production profiles (6.4c), so the unit has no such field.
  */
-function UnitPart({ draft, errors, onChange, readOnly, isNew }: FieldsProps) {
+function UnitPart({ draft, errors, onChange, readOnly, isNew, unitId }: FieldsProps) {
   return (
     <FormPart title="Unit">
       <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange({ name })} error={errors.name} required asText={readOnly} maxLength={255} />
@@ -45,12 +48,16 @@ function UnitPart({ draft, errors, onChange, readOnly, isNew }: FieldsProps) {
       <div className="sm:col-span-2">
         <TextField id="description" label="Description" value={draft.description} onChange={(description) => onChange({ description })} multiline asText={readOnly} />
       </div>
-      <PlantTotalSwitch checked={draft.countsInPlantTotal} onChange={(countsInPlantTotal) => onChange({ countsInPlantTotal })} readOnly={readOnly} />
+      {isNew || !unitId ? (
+        <PlantTotalSwitch checked={draft.countsInPlantTotal} onChange={(countsInPlantTotal) => onChange({ countsInPlantTotal })} readOnly={readOnly} />
+      ) : (
+        <PlantTotalChange unitId={unitId} counts={draft.countsInPlantTotal} readOnly={readOnly} />
+      )}
     </FormPart>
   );
 }
 
-/** F01 (5.7b): "Counts in plant total" — off for a unit whose losses a downstream unit already shows. */
+/** F01 (5.7b): "Counts in plant total" on a new unit — off for a unit whose losses a downstream unit already shows. */
 function PlantTotalSwitch({ checked, onChange, readOnly }: { checked: boolean; onChange: (next: boolean) => void; readOnly: boolean }) {
   return (
     <div className="space-y-1 sm:col-span-2">
@@ -71,7 +78,7 @@ function PlantTotalSwitch({ checked, onChange, readOnly }: { checked: boolean; o
  * "Create" / "Save changes" and Cancel at the card's foot. A unit never moves plant, so the edit form has no plant line.
  * The form spans the card, as the asset form does (owner D27, UI review 46.5).
  */
-export function UnitForm({ draft, errors, onChange, onSave, saving, dirty, isNew, readOnly, cancelTo = '/master-data/units' }: UnitFormProps) {
+export function UnitForm({ draft, errors, onChange, onSave, saving, dirty, isNew, readOnly, cancelTo = '/master-data/units', unitId }: UnitFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSave();
@@ -84,7 +91,7 @@ export function UnitForm({ draft, errors, onChange, onSave, saving, dirty, isNew
           <ActingPlantField editable={!readOnly} onSwitched={() => onChange({ siteId: '' })} hint={PLANT_HINT} />
         </FormPart>
       )}
-      <UnitPart draft={draft} errors={errors} onChange={onChange} readOnly={readOnly} isNew={isNew} />
+      <UnitPart draft={draft} errors={errors} onChange={onChange} readOnly={readOnly} isNew={isNew} unitId={unitId} />
       {!readOnly && <FormActions isNew={isNew} saving={saving} dirty={dirty} cancelTo={cancelTo} busyWords />}
     </form>
   );

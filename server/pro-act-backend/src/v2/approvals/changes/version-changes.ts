@@ -6,6 +6,7 @@ import { GradeTransitionStandard } from '../../../profiles/entities/transition-s
 import { UnitStream } from '../../../plant-model/entities/unit-stream.entity';
 import { PlantFlowRoute } from '../../../plant-model/entities/plant-flow-route.entity';
 import { UnitImpactRule } from '../../../plant-model/entities/unit-impact-rule.entity';
+import { UnitPlantTotalVersion } from '../../../plant-model/entities/unit-plant-total-version.entity';
 import { DemandStatus } from '../../../valuation/entities/demand-status.entity';
 import { ChangeRow, FieldSpec } from './change-types';
 import { FamilyKind } from './family-changes';
@@ -197,6 +198,18 @@ export const VERSION_CHANGE_KINDS: Readonly<Record<string, FamilyKind>> = {
         key: 'takeoverSeconds',
         label: 'Standby takeover time',
         format: 'duration',
+      },
+      { key: 'reason', label: 'Reason' },
+    ],
+  }),
+  'unit-plant-total': version({
+    entity: UnitPlantTotalVersion,
+    family: ['unitId'],
+    specs: [
+      {
+        key: 'countsInPlantTotal',
+        label: 'Counts in plant total',
+        format: 'boolean',
       },
       { key: 'reason', label: 'Reason' },
     ],

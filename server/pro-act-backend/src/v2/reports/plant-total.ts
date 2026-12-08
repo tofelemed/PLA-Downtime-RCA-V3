@@ -1,4 +1,5 @@
 import { EntityManager } from 'typeorm';
+import { plantTotalFlagSql } from '../../plant-model/plant-total-flag-sql';
 import type { ReportScope } from './report-scope';
 
 /** `flagged` = the units that count in the plant total; `all_selected` = one unit or none flagged: every unit. */
@@ -55,16 +56,27 @@ const FEEDS_SQL = `SELECT DISTINCT r."from_unit_id" AS "unit_id" FROM "plant_flo
     AND r."from_unit_id" = ANY($2::uuid[]) AND r."to_unit_id" = ANY($2::uuid[])
   ORDER BY 1`;
 
-/** The plant-total fields of a scope's units: their flags, then the feed routes between the counted ones. */
+const FLAG_SQL = plantTotalFlagSql({
+  tenant: '$1',
+  unitId: 'u."id"',
+  at: '$3',
+  cached: 'u."counts_in_plant_total"',
+});
+
+/**
+ * The plant-total fields of a scope's units: their flags in force at the window's last instant (P5 review I7: a
+ * window before a change keeps the totals it had), then the feed routes between the counted ones.
+ */
 export async function plantTotalScope(
   manager: EntityManager,
   tenantId: string,
   unitIds: readonly string[],
+  to: Date,
 ): Promise<PlantTotalScope> {
   const rows: Array<{ id: string; counts: boolean }> = await manager.query(
-    `SELECT "id", "counts_in_plant_total" AS "counts" FROM "units"
-      WHERE "tenant_id" = $1 AND "id" = ANY($2::uuid[]) ORDER BY "id"`,
-    [tenantId, [...unitIds]],
+    `SELECT u."id", ${FLAG_SQL} AS "counts" FROM "units" u
+      WHERE u."tenant_id" = $1 AND u."id" = ANY($2::uuid[]) ORDER BY u."id"`,
+    [tenantId, [...unitIds], new Date(to.getTime() - 1)],
   );
   const total = totalUnitsOf(
     rows.map((row) => ({ id: row.id, countsInPlantTotal: row.counts })),

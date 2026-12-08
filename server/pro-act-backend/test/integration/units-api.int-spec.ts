@@ -142,7 +142,7 @@ describe('v2 units (plan 3.2)', () => {
     await http().get('/api/v2/units').expect(401);
   });
 
-  it('5.7a (F01): a unit counts in the plant total unless created or changed with countsInPlantTotal false', async () => {
+  it('5.7a (F01): a unit counts in the plant total unless created with countsInPlantTotal false; a PATCH cannot change it (I7)', async () => {
     const post = (payload: object) =>
       http()
         .post('/api/v2/units')
@@ -164,16 +164,36 @@ describe('v2 units (plan 3.2)', () => {
     await post({ code: 'PLT-BAD', name: 'x', countsInPlantTotal: 'no' }).expect(
       (response) => expect([400, 422]).toContain(response.status),
     );
-    const changed = await http()
+    // P5 review I7: a later change is an effective-dated change through approval, never a PATCH field
+    await http()
       .patch(`/api/v2/units/${feeder.id}`)
       .set(bearer(adminA))
       .set('If-Match', `"${feeder.rowVersion}"`)
       .send({ countsInPlantTotal: true })
-      .expect(200);
-    expect(
-      (changed.body as { countsInPlantTotal: boolean }).countsInPlantTotal,
-    ).toBe(true);
+      .expect(422);
+    const versions = (
+      await http()
+        .get(`/api/v2/unit-plant-total-versions?unitId=${feeder.id}`)
+        .set(bearer(adminA))
+        .expect(200)
+    ).body as {
+      items: Array<{
+        countsInPlantTotal: boolean;
+        state: string;
+        inForce: boolean;
+      }>;
+    };
+    expect(versions.items).toEqual([
+      expect.objectContaining({
+        countsInPlantTotal: false,
+        state: 'approved',
+        inForce: true,
+      }),
+    ]);
     const listed = await units(adminA, '?q=PLT-');
-    expect(listed.items.every((unit) => unit.countsInPlantTotal)).toBe(true);
+    expect(listed.items.map((unit) => unit.countsInPlantTotal).sort()).toEqual([
+      false,
+      true,
+    ]);
   });
 });

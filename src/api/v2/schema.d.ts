@@ -2771,6 +2771,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/unit-plant-total-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List plant-total setting versions of the caller’s units (keyset on effectiveFrom, id) */
+        get: operations["UnitPlantTotalV2Controller_list_v2"];
+        put?: never;
+        /**
+         * Draft a change of a unit’s “counts in plant total”
+         * @description Requires `Idempotency-Key`. The unit in scope (422 INVALID_REFERENCE). 409 MONTH_CLOSED (details.earliestFrom) when it would start inside a month whose close is not open: a closed month keeps its totals.
+         */
+        post: operations["UnitPlantTotalV2Controller_create_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-plant-total-versions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one plant-total setting version; foreign ids are 404 */
+        get: operations["UnitPlantTotalV2Controller_get_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-plant-total-versions/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a draft plant-total setting version
+         * @description Requires `Idempotency-Key`. SuperAdmin may approve its own draft; other authors cannot (403 SEPARATION_OF_DUTIES). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same key, unless `supersede` closes the predecessor exactly at its effectiveFrom (half-open). 409 MONTH_CLOSED (details.earliestFrom) when it would start inside a month whose close is not open: a closed month keeps its totals.
+         */
+        post: operations["UnitPlantTotalV2Controller_approve_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-plant-total-versions/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire a plant-total setting version (draft or approved)
+         * @description Requires `Idempotency-Key`. An approved version: 409 MONTH_CLOSED (details.earliestFrom) when it would start inside a month whose close is not open: a closed month keeps its totals.
+         */
+        post: operations["UnitPlantTotalV2Controller_retire_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/buffer-levels": {
         parameters: {
             query?: never;
@@ -10075,6 +10153,25 @@ export interface components {
             /** @example Two parallel extruder feed trains; one train = 50 % of the rate */
             reason: string;
         };
+        UnitPlantTotalVersionCreateDto: {
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
+            effectiveFrom: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end; absent or null = open-ended
+             * @example 2027-01-01T02:30:00Z
+             */
+            effectiveTo?: Record<string, never> | null;
+            /** Format: uuid */
+            unitId: string;
+            /** @description F01: the unit's losses count in plant totals from effectiveFrom; off for a unit whose losses a counted unit downstream already shows */
+            countsInPlantTotal: boolean;
+            /** @example The reactor feeds Extruder1, which measures its output again */
+            reason: string;
+        };
         BufferLevelCreateDto: {
             /** Format: uuid */
             fromUnitId: string;
@@ -11600,7 +11697,7 @@ export interface components {
              */
             siteId?: Record<string, never> | null;
             description?: Record<string, never> | null;
-            /** @description F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows */
+            /** @description F01: the unit's losses count in plant totals (absent = true); off for a unit whose losses a counted unit downstream already shows. A later change is an effective-dated, approved change: POST /v2/unit-plant-total-versions */
             countsInPlantTotal?: boolean;
         };
         UnitV2ChangeDto: {
@@ -11612,8 +11709,6 @@ export interface components {
              */
             siteId?: Record<string, never> | null;
             description?: Record<string, never> | null;
-            /** @description F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows */
-            countsInPlantTotal?: boolean;
         };
         AssetV2CreateDto: {
             description?: Record<string, never> | null;
@@ -16384,6 +16479,125 @@ export interface operations {
         };
     };
     UnitImpactRulesV2Controller_retire_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPlantTotalV2Controller_list_v2: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor returned as nextCursor by the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
+                sort?: string;
+                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
+                from?: string;
+                /** @description Window end, ISO 8601 (exclusive) */
+                to?: string;
+                /** @description Id of a row to open: the first page starts at that row (keyset seek to its sort key); ignored with cursor or when the row is not in the filtered list */
+                focus?: string;
+                unitId?: string;
+                state?: "draft" | "approved" | "retired";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPlantTotalV2Controller_create_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitPlantTotalVersionCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPlantTotalV2Controller_get_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPlantTotalV2Controller_approve_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPlantTotalV2Controller_retire_v2: {
         parameters: {
             query?: never;
             header: {
