@@ -93,6 +93,8 @@ export interface LossTreeShown {
   defaultView: boolean;
   periods: number;
   approvedPeriods: number;
+  /** absent = no product filter */
+  productFilterBasis?: 'lines' | null;
 }
 
 export function lossTreeView(
@@ -129,6 +131,7 @@ export function lossTreeView(
     }),
     approvedPeriods: request.approvedPeriods,
     periods: request.periods,
+    productFilterBasis: request.productFilterBasis ?? null,
     ledger: request.ledger,
     basis: LOSS_TREE_BASIS,
     groups,

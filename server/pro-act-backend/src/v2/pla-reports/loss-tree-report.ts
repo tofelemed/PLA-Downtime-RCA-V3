@@ -56,8 +56,12 @@ export interface LossTreeView {
   defaultView: boolean;
   /** SME V8 / R12: `approved` only when every shown period is approved, else provisional figures */
   valuationStatus: 'approved' | 'provisional';
+  /** approved periods of the window; with `productIds` every period of the window, of every product (I2) */
   approvedPeriods: number;
+  /** periods of the window; with `productIds` every period of the window, of every product (I2) */
   periods: number;
+  /** P5 review I2: `lines` with a product filter (lines filtered, period counts not), else null */
+  productFilterBasis: 'lines' | null;
   ledger: Ledger;
   basis: string;
   groups: LossTreeGroupView[];

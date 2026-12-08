@@ -66,6 +66,8 @@ export interface BadActorReportView {
   valuationStatus: 'approved' | 'provisional';
   approvedPeriods: number;
   periods: number;
+  /** P5 review I2: `lines` with a product filter — `periods` / `approvedPeriods` count every period of the window (absent from older servers) */
+  productFilterBasis?: 'lines' | null;
   /** of the periods not approved, those no approved plan or declared run covers (the month close's rule, owner D31; not waiting for approval) */
   uncoveredPeriods: number;
   basis: string;

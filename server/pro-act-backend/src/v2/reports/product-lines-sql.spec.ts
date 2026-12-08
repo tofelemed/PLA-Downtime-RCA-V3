@@ -1,4 +1,5 @@
 import {
+  lineFilterBasisOf,
   lineProductScope,
   productFilterBasisOf,
   productLines,
@@ -65,5 +66,18 @@ describe('lineProductScope (5.8, T8.2)', () => {
       unitIds: ['u1'],
     };
     expect(lineProductScope(bare)).toBe(bare);
+  });
+
+  it('P5 review I2: a line report under a product filter says its period counts are the whole window', () => {
+    expect(
+      lineFilterBasisOf(
+        lineProductScope({
+          unitIds: ['u1'],
+          selection: { productIds: ['p1'] },
+        }),
+      ),
+    ).toBe('lines');
+    expect(lineFilterBasisOf({ selection: { crewIds: ['c1'] } })).toBeNull();
+    expect(lineFilterBasisOf({})).toBeNull();
   });
 });

@@ -53,6 +53,8 @@ export interface LossTreeView {
   valuationStatus: 'approved' | 'provisional';
   approvedPeriods: number;
   periods: number;
+  /** P5 review I2: `lines` with a product filter — `periods` / `approvedPeriods` count every period of the window (absent from older servers) */
+  productFilterBasis?: 'lines' | null;
   ledger: 'plan' | 'capacity';
   basis: string;
   groups: LossTreeGroupView[];

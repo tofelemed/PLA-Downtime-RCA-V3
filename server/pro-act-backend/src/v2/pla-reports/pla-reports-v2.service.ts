@@ -15,7 +15,10 @@ import {
 } from '../period-overview/waterfall.view';
 import { reportEnvelope } from '../reports/kpi-reports-v2.view';
 import { defaultLossValueMetric } from '../reports/loss-value-default';
-import { lineProductScope } from '../reports/product-lines-sql';
+import {
+  lineFilterBasisOf,
+  lineProductScope,
+} from '../reports/product-lines-sql';
 import { ReportScope, resolveReportScope } from '../reports/report-scope';
 import {
   totalScopeOf,
@@ -128,6 +131,7 @@ export class PlaReportsV2Service {
       defaultView: asked === 'value',
       periods: stats.periods,
       approvedPeriods: stats.approved,
+      productFilterBasis: lineFilterBasisOf(scope),
     });
     const unvalued = data.totals.some(
       (t) => t.status === 'unvalued' || t.status === 'mixed' || t.fxProvisional,

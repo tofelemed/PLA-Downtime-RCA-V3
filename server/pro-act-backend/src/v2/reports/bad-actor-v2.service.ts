@@ -38,7 +38,7 @@ import { BadActorReportQueryDto } from './bad-actor-v2.dto';
 import { reportEnvelope } from './kpi-reports-v2.view';
 import { valuationStatusOf } from './loss-value-default';
 import { periodStats } from './report-sql';
-import { lineProductScope } from './product-lines-sql';
+import { lineFilterBasisOf, lineProductScope } from './product-lines-sql';
 import { ReportScope, resolveReportScope } from './report-scope';
 import { PlantTotalV2View, plantTotalOf } from './plant-total';
 
@@ -78,8 +78,12 @@ export interface BadActorReportView {
   /** unit of measure the quantity ranking compares in (the one with the most approved loss) */
   uom: string | null;
   valuationStatus: 'approved' | 'provisional';
+  /** approved periods of the window; with `productIds` every period of the window, of every product (I2) */
   approvedPeriods: number;
+  /** periods of the window; with `productIds` every period of the window, of every product (I2) */
   periods: number;
+  /** P5 review I2: `lines` with a product filter (lines filtered, period counts not), else null */
+  productFilterBasis: 'lines' | null;
   /**
    * QA re-test N7: of the periods not approved, those no approved plan covers ("No approved plan covers
    * this period"); they are not waiting for approval (additive)
@@ -170,6 +174,7 @@ export class BadActorReportV2Service {
       valuationStatus: valuationStatusOf(stats),
       approvedPeriods: stats.approved,
       periods: stats.periods,
+      productFilterBasis: lineFilterBasisOf(scope),
       uncoveredPeriods,
       basis: BASIS,
       items,

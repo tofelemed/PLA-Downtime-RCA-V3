@@ -19,6 +19,12 @@ describe('bad-actor review (QA re-test 19 Oct)', () => {
     expect(excludedPeriodsNote({ valuationStatus: 'approved', periods: 3, approvedPeriods: 3, uncoveredPeriods: 0 })).toBe('');
   });
 
+  it('P5 review I2: under a product filter the counts are the window’s periods of every product, and the note says so', () => {
+    const base = { valuationStatus: 'provisional' as const, periods: 30, approvedPeriods: 18, uncoveredPeriods: 0, productFilterBasis: 'lines' as const };
+    expect(excludedPeriodsNote(base)).toBe('12 of 30 periods of the window (every product, not only the selected ones) not approved yet, so their loss is not included');
+    expect(excludedPeriodsNote({ ...base, productFilterBasis: null })).toBe('12 of 30 periods not approved yet, so their loss is not included');
+  });
+
   it('a row opens the asset’s unplanned stops of the review window in the Event Hub', () => {
     const href = badActorEventsHref({ assetId: 'a1' }, { from: '2026-08-02T20:30:00.000Z', to: '2026-10-31T20:30:00.000Z' });
     const url = new URL(href, 'http://x');

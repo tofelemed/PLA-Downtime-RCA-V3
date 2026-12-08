@@ -21,7 +21,7 @@ import {
 } from './loss-value-v2.dto';
 import { params, periodStats, plantMonthSql, SHOWN } from './report-sql';
 import { ReportScope } from './report-scope';
-import { productLines } from './product-lines-sql';
+import { lineFilterBasisOf, productLines } from './product-lines-sql';
 import { PlantTotalV2View, plantTotalOf, totalScopeOf } from './plant-total';
 
 export interface CurrencyValueView {
@@ -51,8 +51,12 @@ export interface LossValueReportView {
   defaultView: boolean;
   /** SME V8 / R12: `approved` only when every shown period is approved, else provisional figures */
   valuationStatus: 'approved' | 'provisional';
+  /** approved periods of the window; with `productIds` every period of the window, of every product (I2) */
   approvedPeriods: number;
+  /** periods of the window; with `productIds` every period of the window, of every product (I2) */
   periods: number;
+  /** P5 review I2: `lines` with a product filter (lines filtered, period counts not), else null */
+  productFilterBasis: 'lines' | null;
   ledger: 'plan' | 'capacity';
   groupBy: LossValueGroup;
   basis: string;
@@ -260,6 +264,7 @@ export async function lossValueReport(
     valuationStatus: valuationStatusOf(stats),
     approvedPeriods: stats.approved,
     periods: stats.periods,
+    productFilterBasis: lineFilterBasisOf(scope),
     basis: BASIS,
     groups: grouped(rows),
     total,

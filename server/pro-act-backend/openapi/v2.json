@@ -14091,7 +14091,7 @@
             "name": "productIds",
             "required": false,
             "in": "query",
-            "description": "Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). Omitted: every product.",
+            "description": "Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). The period counts (`periods`, `approvedPeriods`) still count every period of the window, of every product (`productFilterBasis: lines`). Omitted: every product.",
             "schema": {
               "type": "array",
               "items": {
@@ -14248,7 +14248,7 @@
             "name": "productIds",
             "required": false,
             "in": "query",
-            "description": "Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). Omitted: every product.",
+            "description": "Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). The period counts (`periods`, `approvedPeriods`) still count every period of the window, of every product (`productFilterBasis: lines`). Omitted: every product.",
             "schema": {
               "type": "array",
               "items": {
@@ -18892,7 +18892,7 @@
             "name": "productIds",
             "required": false,
             "in": "query",
-            "description": "Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). Omitted: every product.",
+            "description": "Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). The period counts (`periods`, `approvedPeriods`) still count every period of the window, of every product (`productFilterBasis: lines`). Omitted: every product.",
             "schema": {
               "type": "array",
               "items": {

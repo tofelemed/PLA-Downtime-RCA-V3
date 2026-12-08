@@ -81,9 +81,13 @@ describe('a product filter keeps only that product’s lines (5.8, F11)', () => 
     expect(linesOf(both)).toBe(linesOf(all));
   });
 
-  it('the loss value report keeps only the selected product’s valuation totals', async () => {
+  it('the loss value report keeps only the selected product’s totals: P1 + P2 = every product (I4)', async () => {
     type Value = {
-      data: { total: { unvalued: unknown[]; currencies: unknown[] } };
+      data: {
+        productFilterBasis: string | null;
+        periods: number;
+        total: { unvalued: Array<{ uom: string | null; quantity: string }> };
+      };
     };
     const value = async (extra = '') =>
       (
@@ -94,10 +98,49 @@ describe('a product filter keeps only that product’s lines (5.8, F11)', () => 
             )
             .expect(200)
         ).body as Value
-      ).data.total;
+      ).data;
+    const tonnes = (body: Value['data']) =>
+      body.total.unvalued
+        .filter((u) => u.uom === 't')
+        .reduce((sum, u) => sum.plus(u.quantity), new Dec(0));
     const all = await value();
     const p1 = await value(`&productIds=${env.products.p1}`);
-    expect(p1).not.toEqual(all);
+    const p2 = await value(`&productIds=${env.products.p2}`);
+    expect(tonnes(p1).gt(0)).toBe(true);
+    expect(tonnes(p2).gt(0)).toBe(true);
+    expect(tonnes(p1).plus(tonnes(p2)).toString()).toBe(tonnes(all).toString());
+    // P5 review I2: the period counts are the window's, whatever the product filter, and the view says so
+    expect(all.productFilterBasis).toBeNull();
+    expect(p1.productFilterBasis).toBe('lines');
+    expect(p1.periods).toBe(all.periods);
+  });
+
+  it('P5 review I2: the loss tree and bad actors say their period counts are the whole window under a product filter', async () => {
+    type Basis = {
+      data: { productFilterBasis: string | null; periods: number };
+    };
+    const filtered = (await tree(
+      `&productIds=${env.products.p1}`,
+    )) as unknown as Basis;
+    expect(filtered.data.productFilterBasis).toBe('lines');
+    expect(
+      ((await tree()) as unknown as Basis).data.productFilterBasis,
+    ).toBeNull();
+    const bad = async (extra = '') =>
+      (
+        (
+          await env
+            .get(
+              `reports/bad-actors?month=2027-03&unitIds=${env.world.unitA1}${extra}`,
+            )
+            .expect(200)
+        ).body as Basis
+      ).data;
+    const unfiltered = await bad();
+    const p2 = await bad(`&productIds=${env.products.p2}`);
+    expect(unfiltered.productFilterBasis).toBeNull();
+    expect(p2.productFilterBasis).toBe('lines');
+    expect(p2.periods).toBe(unfiltered.periods);
   });
 
   it('downtime counts whole periods and says so; without a product filter the basis is null', async () => {

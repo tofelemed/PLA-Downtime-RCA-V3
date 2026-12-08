@@ -31,6 +31,20 @@ export function lineProductScope<T extends { selection?: PeriodSelection }>(
   return { ...scope, selection: lineSelection };
 }
 
+/** P5 review I2: what a line report's period counts mean under a product filter. */
+export const LINE_PERIOD_COUNTS_DOC =
+  'With `productIds`: every period of the window (of every product), not only those that ran the selected products';
+
+/**
+ * P5 review I2 (5.8 ruling): a PLA line report filters lines, not periods, so with a product filter its `periods` and
+ * `approvedPeriods` count every period of the window (`lines`); null without one.
+ */
+export function lineFilterBasisOf(scope: {
+  selection?: PeriodSelection;
+}): 'lines' | null {
+  return scope.selection?.lineProductIds?.length ? 'lines' : null;
+}
+
 /**
  * Downtime is stored per period, not per product: with a product filter its durations count the whole periods
  * that ran the product (`period`); null without one.
