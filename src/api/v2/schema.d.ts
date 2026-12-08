@@ -10144,6 +10144,8 @@ export interface components {
             unitId?: string;
             /** @description Ranked sources; null = back to primary / fallback. The top rank becomes primarySource. */
             measurementHierarchy: components["schemas"]["MeasurementHierarchyDto"] | null;
+            /** @description I12: days after a period end within which late data still recomputes it (approved days get a proposal); absent = keep the value in force (45 when none) */
+            lateDataWindowDays?: number;
             notes?: string;
         };
         LossAccountingVersionDto: {

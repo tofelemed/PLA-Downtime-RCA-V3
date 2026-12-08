@@ -70,4 +70,15 @@ describe('source authority hierarchy form', () => {
     expect('unitId' in plant).toBe(false);
     expect('notes' in plant).toBe(false);
   });
+
+  it('5.13b (I12): the late data window starts from the version in force (45 when it has none) and is sent as whole days 1–400', () => {
+    expect(initialHierarchyForm(POLICY, 'unit').lateDataWindowDays).toBe('45');
+    const form = initialHierarchyForm({ ...POLICY, lateDataWindowDays: 7 }, 'unit');
+    expect(form.lateDataWindowDays).toBe('7');
+    expect(hierarchyDraftBody(form, 'unit-1').lateDataWindowDays).toBe(7);
+    for (const days of ['0', '401', '2.5', '']) {
+      expect(validateHierarchyForm({ ...form, lateDataWindowDays: days }).lateDataWindowDays).toBe('Enter a whole number of days from 1 to 400');
+    }
+    expect(validateHierarchyForm({ ...form, lateDataWindowDays: '400' }).lateDataWindowDays).toBeUndefined();
+  });
 });

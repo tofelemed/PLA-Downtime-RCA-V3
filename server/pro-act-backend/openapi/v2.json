@@ -31418,6 +31418,12 @@
               }
             ]
           },
+          "lateDataWindowDays": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 400,
+            "description": "I12: days after a period end within which late data still recomputes it (approved days get a proposal); absent = keep the value in force (45 when none)"
+          },
           "notes": {
             "type": "string",
             "maxLength": 2000

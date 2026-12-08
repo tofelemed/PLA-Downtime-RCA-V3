@@ -256,7 +256,7 @@ describe('page 58 — Source priority', () => {
     fireEvent.click(await screen.findByTestId('authority-new'));
     const sheet = await screen.findByRole('dialog');
     await within(sheet).findByTestId('authority-save');
-    expect(Array.from(sheet.querySelectorAll('fieldset > legend.float-left')).map((legend) => legend.textContent).filter((text) => !text?.startsWith('Rank'))).toEqual(['Applies to', 'Boundary and step-down', 'Sources, best first', 'Commissioning backdate', 'Notes']);
+    expect(Array.from(sheet.querySelectorAll('fieldset > legend.float-left')).map((legend) => legend.textContent).filter((text) => !text?.startsWith('Rank'))).toEqual(['Applies to', 'Boundary and step-down', 'Sources, best first', 'Late data', 'Commissioning backdate', 'Notes']);
     for (const select of within(sheet).getAllByRole('combobox')) if (select.tagName === 'SELECT') expect(select.className).toContain('h-10');
     const remove = within(sheet).getByRole('button', { name: 'Remove' });
     expect(remove).toBeDisabled();

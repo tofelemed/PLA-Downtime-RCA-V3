@@ -250,3 +250,43 @@ describe('source authority without cadenceSeconds (6.4d)', () => {
     expect(parsed.primarySource).toBe('mqtt');
   });
 });
+
+/** P5 Task 5.13b (I12): how many days after a period's end late data still recomputes it. */
+describe('source authority late data window (5.13b)', () => {
+  it('a stored source_authority body without lateDataWindowDays reads 45; 0 and 401 are refused', () => {
+    const stored: Record<string, unknown> = { ...SOURCE_AUTHORITY_DEFAULT };
+    delete stored.lateDataWindowDays;
+    expect(parseSourceAuthority(stored).lateDataWindowDays).toBe(45);
+    expect(
+      parseSourceAuthority({ ...stored, lateDataWindowDays: 7 })
+        .lateDataWindowDays,
+    ).toBe(7);
+    for (const days of [0, 401, 1.5, '7']) {
+      expect(() =>
+        parseSourceAuthority({ ...stored, lateDataWindowDays: days }),
+      ).toThrow(PolicyBodyError);
+    }
+  });
+
+  it('a version body takes an optional whole number of days, 1 to 400', async () => {
+    const pipe = createValidationPipe();
+    const body = (lateDataWindowDays: unknown) => ({
+      measurementHierarchy: null,
+      lateDataWindowDays,
+    });
+    await expect(
+      pipe.transform(body(7), {
+        type: 'body',
+        metatype: SourceAuthorityVersionDto,
+      }),
+    ).resolves.toMatchObject({ lateDataWindowDays: 7 });
+    for (const days of [0, 401, 2.5]) {
+      await expect(
+        pipe.transform(body(days), {
+          type: 'body',
+          metatype: SourceAuthorityVersionDto,
+        }),
+      ).rejects.toBeInstanceOf(ValidationFailedException);
+    }
+  });
+});

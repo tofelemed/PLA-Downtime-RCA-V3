@@ -18,6 +18,7 @@ const policy: SourceAuthorityPolicy = {
   },
   conflictTolerance: 0,
   overrideRole: 'integration_admin',
+  lateDataWindowDays: 45,
 };
 
 const candidate = (

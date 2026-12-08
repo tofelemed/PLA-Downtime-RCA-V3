@@ -31,11 +31,6 @@ export class CalendarConfig {
   @Min(1)
   ACTUALS_SETTLE_SECONDS = 900;
 
-  @EnvInt()
-  @IsInt()
-  @Min(1)
-  ACTUALS_RECHECK_DAYS = 7;
-
   /** signal samples read per keyset page when a period's actuals are computed (5.13a: no cap, every page is read) */
   @EnvInt()
   @IsInt()

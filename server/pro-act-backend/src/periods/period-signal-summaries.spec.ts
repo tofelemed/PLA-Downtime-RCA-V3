@@ -81,6 +81,7 @@ const sourceAuthority: SourceAuthorityPolicy = {
   fallback: null,
   conflictTolerance: 0,
   overrideRole: 'integration_admin',
+  lateDataWindowDays: 45,
 };
 
 const withLag: SourceAuthorityPolicy = {

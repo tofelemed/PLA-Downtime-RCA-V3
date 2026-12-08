@@ -80,6 +80,7 @@ function policies(packingAccounted: boolean): ResolvedPolicies {
     fallback: null,
     conflictTolerance: 0,
     overrideRole: 'integration_admin',
+    lateDataWindowDays: 45,
     measurementHierarchy: {
       boundary: 'reactor_outlet',
       conditions: ['primary_missing', 'primary_bad_quality'],

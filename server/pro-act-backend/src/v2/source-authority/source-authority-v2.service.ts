@@ -30,6 +30,8 @@ export const SOURCE_AUTHORITY_KIND = 'source_authority';
 export interface SourceAuthorityDraft extends BackdateRequest {
   unitId?: string;
   measurementHierarchy: MeasurementHierarchyDto | null;
+  /** absent = the window of the version in force */
+  lateDataWindowDays?: number;
   notes?: string;
 }
 
@@ -106,12 +108,7 @@ export class SourceAuthorityV2Service {
           change.unitId,
           SOURCE_AUTHORITY_WRITERS,
         );
-      const body = checked(
-        withHierarchy(
-          base?.body ?? SOURCE_AUTHORITY_DEFAULT,
-          change.measurementHierarchy,
-        ),
-      );
+      const body = checked(draftBody(base?.body, change));
       const scopeKey = change.unitId ?? 'tenant';
       const version = await lockedNextVersion(manager, tenantId, scopeKey);
       await effectiveFromOf(
@@ -161,6 +158,20 @@ export class SourceAuthorityV2Service {
     );
     if (rows.length === 0) throw invalidReference('unitId', 'unit');
   }
+}
+
+/** The draft's body: the one in force (else the default) with the new hierarchy and late data window. */
+function draftBody(
+  base: SourceAuthorityPolicy | undefined,
+  change: SourceAuthorityDraft,
+): Record<string, unknown> {
+  const body = withHierarchy(
+    base ?? SOURCE_AUTHORITY_DEFAULT,
+    change.measurementHierarchy,
+  );
+  return change.lateDataWindowDays === undefined
+    ? body
+    : { ...body, lateDataWindowDays: change.lateDataWindowDays };
 }
 
 /** The body in force with the new hierarchy (or none); the top rank is the primary source. */
