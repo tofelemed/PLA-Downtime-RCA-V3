@@ -27,6 +27,7 @@ import { seedMasterData } from './step-master-data';
 import { seedPeople } from './step-people';
 import { seedPlan } from './step-plan';
 import { seedPlantTotals } from './step-plant-total';
+import { seedPlantRules } from './step-plant-rules';
 import { seedPolicies } from './step-policies';
 import { seedProfiles } from './step-profiles';
 import { seedSourceAuthority } from './step-authority';
@@ -55,6 +56,7 @@ const STEPS: ReadonlyArray<[string, (ctx: TrainContext) => Promise<void>]> = [
   ['calendar', seedCalendar],
   ['profiles', seedProfiles],
   ['policies', seedPolicies],
+  ['plant-rules', seedPlantRules],
   ['cadence', seedCadence],
   ['integration', seedIntegration],
   ['source-authority', seedSourceAuthority],
