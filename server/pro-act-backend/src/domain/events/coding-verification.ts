@@ -70,6 +70,12 @@ export function uncodedVerificationReset(
 /** What a stop looks like to the verification rules. */
 export interface StopForVerification {
   isStop: boolean;
+  /**
+   * A live declared production loss event (declared basis): its coding is what the declared coding gate counts and
+   * what a declared recovery share waits on, so a supervisor verifies it like a stop. It has no failure detail to
+   * validate.
+   */
+  isLossEvent: boolean;
   reasonCodeId: string | null;
   investigationPending: boolean;
   verifiedAt: Date | null;
@@ -86,15 +92,16 @@ export type VerifyRefusal =
   | 'OWN_CODING';
 
 /**
- * Why a supervisor may not verify the stop (null = may): only stops with a reason or "investigation
- * pending", not yet verified, and never by the person who entered the current coding (maker–checker).
+ * Why a supervisor may not verify the stop (null = may): only stops (or declared production loss events) with a
+ * reason or "investigation pending", not yet verified, and never by the person who entered the current coding
+ * (maker–checker).
  */
 export function verifyRefusal(
   stop: StopForVerification,
   verifier: string,
   isSuperAdmin = false,
 ): VerifyRefusal | null {
-  if (!stop.isStop) return 'NOT_A_STOP';
+  if (!stop.isStop && !stop.isLossEvent) return 'NOT_A_STOP';
   if (!stop.reasonCodeId && !stop.investigationPending) return 'NOT_CODED';
   if (stop.verifiedAt) return 'ALREADY_VERIFIED';
   if (!isSuperAdmin && stop.codedBy === verifier) return 'OWN_CODING';

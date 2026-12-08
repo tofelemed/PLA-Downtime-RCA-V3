@@ -42,6 +42,7 @@ const view = (gate: CodingGateView | undefined) =>
 /** SME D12 / D13: the server's gate verdict and verification counts on the period page, bulk verify of the shift. */
 describe('coding gate panel (SME D12 / D13)', () => {
   let bodies: unknown[];
+  let outcome: unknown;
   const wrap = (node: ReactNode) =>
     render(
       <MemoryRouter>
@@ -51,11 +52,12 @@ describe('coding gate panel (SME D12 / D13)', () => {
 
   beforeEach(() => {
     bodies = [];
+    outcome = { done: ['e1', 'e2'], doneByKind: { stops: 2, lossEvents: 0 }, skipped: [{ eventId: 'e3', reason: 'NOT_CODED' }], at: '2026-10-15T06:00:00.000Z' };
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_url: string, init: RequestInit) => {
         bodies.push(init.body ? JSON.parse(String(init.body)) : null);
-        return json({ done: ['e1', 'e2'], skipped: [{ eventId: 'e3', reason: 'NOT_CODED' }], at: '2026-10-15T06:00:00.000Z' });
+        return json(outcome);
       }),
     );
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
@@ -146,5 +148,24 @@ describe('coding gate panel (SME D12 / D13)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Verify 3 stops' }));
     await waitFor(() => expect(screen.getByTestId('verify-outcome').textContent).toContain('2 verified, 1 skipped'));
     expect(bodies[0]).toEqual({ periodId: 'p1' });
+  });
+
+  it('declared: with the day’s loss event uncoded the button says to code the loss event first', () => {
+    actAs('production_engineer');
+    wrap(<CodingGatePanel view={view({ ...GATE, stops: 1, coded: 0, investigationPending: 0, uncoded: 1 })} declared />);
+    const button = screen.getByTestId('verify-shift');
+    expect(button).toBeDisabled();
+    const reason = document.getElementById(button.getAttribute('aria-describedby') ?? '');
+    expect(reason).toHaveTextContent('Code the loss event first');
+    expect(reason).not.toHaveTextContent('stop');
+  });
+
+  it('declared: the result names the loss event and the stops the server verified', async () => {
+    actAs('production_engineer');
+    outcome = { done: ['l1', 's1', 's2'], doneByKind: { stops: 2, lossEvents: 1 }, skipped: [], at: '2026-10-28T06:00:00.000Z' };
+    wrap(<CodingGatePanel view={view({ ...CODED, stops: 1, coded: 1, investigationPending: 0, verification: { ...CODED.verification, unverified: 1 } })} declared />);
+    fireEvent.click(screen.getByTestId('verify-shift'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Verify 1 loss event' }));
+    await waitFor(() => expect(screen.getByTestId('verify-outcome').textContent).toBe('1 loss event and 2 stops verified'));
   });
 });

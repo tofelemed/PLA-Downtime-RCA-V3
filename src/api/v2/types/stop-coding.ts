@@ -39,6 +39,8 @@ export interface CodingGateView {
 /** `POST /production-events/verification` and `…/{id}/validate-failure`: what was done, what was skipped and why. */
 export interface VerificationOutcomeView {
   done: string[];
+  /** `done` split by subject (server-counted): stops, and declared production loss events */
+  doneByKind: { stops: number; lossEvents: number };
   skipped: Array<{ eventId: string; reason: string }>;
   at: string;
 }
