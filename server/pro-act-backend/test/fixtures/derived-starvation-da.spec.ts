@@ -101,6 +101,34 @@ describe('derived starvation in the downtime analysis (7.7d, D-P7-9, ends O5)', 
     ).toEqual(['0.75000000', '0.90000000']);
   });
 
+  it('review part 2 I2: POLY1 08:00–12:00 starves Extruder1, an own screen change 09:00–10:00 inside it: first-out gives all 4 h to the starvation, so external 14 400 s and controllable 28 800 / 28 800 = 1.0', () => {
+    const drafts = kpis(
+      shift({
+        events: [stop('SCREEN', '09:00', '10:00')],
+        flow: poly1('08:00', '12:00'),
+      }),
+    );
+    expect(
+      values(drafts, [
+        'downtime_external',
+        'downtime_unplanned',
+        'controllable_availability',
+      ]),
+    ).toEqual(['14400.00000000', '0.00000000', '1.00000000']);
+  });
+
+  it('review part 2 I2, internal first: own stop 07:00–09:00 then POLY1 08:00–12:00: external 3 h either way, controllable 25 200 / 32 400 = 0.77777778', () => {
+    const drafts = kpis(
+      shift({
+        events: [stop('OWN', '07:00', '09:00')],
+        flow: poly1('08:00', '12:00'),
+      }),
+    );
+    expect(
+      values(drafts, ['downtime_external', 'controllable_availability']),
+    ).toEqual(['10800.00000000', '0.77777778']);
+  });
+
   it('a POLY1 slowdown at 0.4 for 2 h is never a stop: stop_count 0, downtime_total 0, downtime_equivalent 0.4 × 7 200 = 2 880 s (T7d.3)', () => {
     const slowdown = upstream(POLY1, 'D', '08:00', '10:00', {
       physicalType: 'slowdown',

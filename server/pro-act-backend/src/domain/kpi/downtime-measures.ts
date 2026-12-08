@@ -32,8 +32,11 @@ export interface DowntimeInput {
    * stop (`downtime_in_schedule`), only the availability terms are capped at S − U. Absent = `scheduled.stopped`.
    */
   stoppedInSchedule?: Dec;
-  /** S and D without stops classed external (SME D15 controllable view); absent = not reported */
-  controllable?: TimeTerms;
+  /**
+   * SME D15 / 01 §19: stop seconds inside the schedule charged to stops classed external by the first-out allocation
+   * that `downtime_external` uses (P7 review part 2 I2); absent = not reported
+   */
+  externalStopped?: Dec;
   /** how overlapping stops share time (SME Q11), as in the ledgers */
   overlapAllocation?: OverlapAllocation;
   /** D08: unknown state seconds of the period, taken off the onstream factor's calendar time; absent = 0 */
@@ -172,14 +175,14 @@ function countKpis(input: DowntimeInput): KpiDraft[] {
 
 /**
  * SME D15 controllable availability, 01 §19 (T7d.1): run time ÷ (scheduled time − external stop time). Stops classed
- * external (feed, utilities, blocking, derived starvation) leave the base, so they neither lower nor raise it. A
+ * external (feed, utilities, blocking, derived starvation) leave the base, so they neither lower nor raise it; where
+ * they overlap own stops, the external time is what the first-out allocation gives them (P7 review part 2 I2). A
  * supplemental view under its own name; the headline availability keeps external stops.
  */
 function controllableKpis(input: DowntimeInput): KpiDraft[] {
-  const terms = input.controllable;
-  if (!terms) return [];
+  const external = input.externalStopped;
+  if (!external) return [];
   const { scheduled } = input;
-  const external = scheduled.stopped.minus(terms.stopped);
   return [
     ratioKpi(
       { metric: 'controllable_availability', scope: PERIOD },

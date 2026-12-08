@@ -7,9 +7,10 @@ import {
   isStoppingDowntime,
   segmentSlice,
 } from '../accounting/segmentation';
+import { Dec } from '../actuals/decimal';
 import { BoundedInterval } from '../time/interval-algebra';
 import { DowntimeInput, OccurrenceSpan } from './downtime-measures';
-import { TimeTerms } from './ideal-time';
+import { externalStoppedSeconds } from './ideal-time';
 import { KnownTimeTerms, knownTimeTerms, Timeline } from './known-time';
 
 /** What the downtime analysis reads: the run's accounting input (derived stops included) and the KPI occurrences. */
@@ -33,12 +34,11 @@ export function periodSlice(window: BoundedInterval): SliceInput {
   };
 }
 
-/** S and D counting every stop inside the schedule (scheduled availability is not policy-dependent). */
-function scheduledTerms(
+/** The period's segments counting every stop inside the schedule (scheduled availability is not policy-dependent). */
+function scheduledSegments(
   input: PeriodAccountingInput,
   window: BoundedInterval,
-  timeline: Timeline,
-): TimeTerms {
+) {
   const everyStop = {
     ...input,
     policy: {
@@ -46,30 +46,30 @@ function scheduledTerms(
       plannedStopsInsideScheduleReduceAvailability: true,
     },
   };
-  return knownTimeTerms(
-    segmentSlice(everyStop, periodSlice(window)),
-    input.policy.derateComponent,
-    timeline,
-  ).time;
+  return segmentSlice(everyStop, periodSlice(window));
 }
 
 /**
- * SME D15: S and D counting every stop inside the schedule except stops classed external (feed, utilities,
- * blocking, derived starvation); the difference to `scheduledTerms` is the external stop time.
+ * S and D of the scheduled view (net of unknown time with a timeline, D08), the stop seconds inside the schedule
+ * before that netting (O3) and the external stop time inside the schedule (SME D15, 01 §19): the stopped time the
+ * segments' first-out allocation charges to stops classed external (feed, utilities, blocking, derived starvation),
+ * as `downtime_external` (P7 review part 2 I2), at most the stopped time.
  */
-function controllableTerms(
+function scheduledViews(
   input: PeriodAccountingInput,
   window: BoundedInterval,
   timeline: Timeline,
-): TimeTerms {
-  return scheduledTerms(
-    {
-      ...input,
-      events: input.events.filter((e) => e.scheduleClass !== 'external'),
-    },
-    window,
-    timeline,
-  );
+) {
+  const segments = scheduledSegments(input, window);
+  const derateComponent = input.policy.derateComponent;
+  const scheduled = knownTimeTerms(segments, derateComponent, timeline).time;
+  const external = externalStoppedSeconds(segments, derateComponent);
+  return {
+    scheduled,
+    stoppedInSchedule: knownTimeTerms(segments, derateComponent, null).time
+      .stopped,
+    externalStopped: Dec.min(scheduled.stopped, external),
+  };
 }
 
 /** Occurrences of stops only: those seen in the window only through no-impact or partial events drop out (SME Q5). */
@@ -126,9 +126,7 @@ export function downtimeInputOf(
       ...stoppingOccurrences(input),
       ...derivedStopOccurrences(accounting),
     ],
-    scheduled: scheduledTerms(accounting, window, timeline),
-    stoppedInSchedule: scheduledTerms(accounting, window, null).stopped,
-    controllable: controllableTerms(accounting, window, timeline),
+    ...scheduledViews(accounting, window, timeline),
     overlapAllocation: accounting.policy.overlapAllocation,
     unknownSeconds: period.unknown,
   };

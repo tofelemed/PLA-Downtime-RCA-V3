@@ -55,7 +55,9 @@ import { StandbyExposure } from './standby-mtbf';
 // 2.14.1: P7+P8 merge — both sides bumped from 2.10.1 (P5 exit 2.10.2, P7 2.11.0–2.14.0); one patch past both
 // 2.14.2: P7 review part 2 I1 — OEE availability and DA measures from starvation where a supplier's trip, not its
 //         earlier derate, takes the full-stop pieces
-export const KPI_ENGINE_VERSION = '2.14.2';
+// 2.14.3: P7 review part 2 I2 — controllable availability takes the external stop time from the first-out
+//         allocation that downtime_external uses (an own stop inside external time stays external)
+export const KPI_ENGINE_VERSION = '2.14.3';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */

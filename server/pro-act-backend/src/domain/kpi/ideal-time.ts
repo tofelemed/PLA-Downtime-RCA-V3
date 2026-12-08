@@ -1,5 +1,5 @@
 import { Dec, ZERO } from '../actuals/decimal';
-import { Segment, SliceInput } from '../accounting/accounting.types';
+import { LossEvent, Segment, SliceInput } from '../accounting/accounting.types';
 import { productionOf } from '../accounting/ledger-common';
 import { ratePerSecond } from '../profiles/rate-math';
 
@@ -14,13 +14,15 @@ export interface TimeTerms {
  * running segments where the ledger claims them (no stop, micro-stop or grade transition), so the KPI and the
  * ledger book a derate alike.
  */
-function derateSeconds(segment: Segment): Dec {
+function derateSeconds(
+  segment: Segment,
+  keep: (event: LossEvent) => boolean = () => true,
+): Dec {
   if (segment.microStops.length > 0 || segment.transitions.length > 0)
     return ZERO;
-  return segment.derates.reduce(
-    (sum, d) => sum.plus(segment.seconds.mul(d.fraction)),
-    ZERO,
-  );
+  return segment.derates
+    .filter((d) => keep(d.event))
+    .reduce((sum, d) => sum.plus(segment.seconds.mul(d.fraction)), ZERO);
 }
 
 export function timeTerms(
@@ -37,6 +39,31 @@ export function timeTerms(
       stopped = stopped.plus(derateSeconds(segment));
   }
   return { scheduled, stopped };
+}
+
+const isExternal = (event: LossEvent) => event.scheduleClass === 'external';
+
+/**
+ * 01 §17 / §19 (P7 review part 2 I2): the part of `timeTerms`' stopped time charged to stops classed external, by the
+ * segments' own cause shares (the ledgers' first-out or equal-share allocation), so a second where an external and an
+ * own stop overlap counts for the cause the allocation gives it, as `downtime_external` does.
+ */
+export function externalStoppedSeconds(
+  segments: readonly Segment[],
+  derateComponent: 'performance' | 'availability' = 'performance',
+): Dec {
+  let stopped = ZERO;
+  for (const segment of segments) {
+    if (segment.excluded) continue;
+    const share = segment.stops
+      .filter((c) => isExternal(c.event))
+      .reduce((sum, c) => sum.plus(c.share), ZERO);
+    if (segment.stops.length > 0)
+      stopped = stopped.plus(segment.seconds.mul(share));
+    else if (derateComponent === 'availability')
+      stopped = stopped.plus(derateSeconds(segment, isExternal));
+  }
+  return stopped;
 }
 
 export interface IdealTimes {
