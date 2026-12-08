@@ -47,7 +47,6 @@ export function DemandActions({ status }: { status: DemandStatusView }) {
           <ApproveButton
             access={access}
             size="sm"
-            onClick={() => void run('approve').catch(() => undefined)}
             disabled={transition.isPending}
             data-testid="demand-approve"
             reasonId={reasonId}

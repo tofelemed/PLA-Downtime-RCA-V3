@@ -135,7 +135,9 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
     reply = () => json(200, { ...DEMAND, state: 'approved' });
     wrap(<DemandActions status={DEMAND} />);
     fireEvent.click(screen.getByTestId('demand-approve'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve demand status' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Demand status approved' }));
+    expect(toast).toHaveBeenCalledTimes(1);
   });
 
   it('a demand status draft closes the add dialog and ends in the result dialog', async () => {
