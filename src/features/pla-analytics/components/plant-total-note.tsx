@@ -6,21 +6,41 @@ export interface PlantTotalNoteProps {
   units: ReadonlyArray<{ id: string; code: string }>;
 }
 
+const verb = (ids: readonly string[], one: string, many: string) => (ids.length === 1 ? one : many);
+
 /**
- * F01 (5.7b): which units a total adds and which it leaves out because a downstream unit already shows their loss,
- * once beside the total; a warning line per counted unit that feeds another counted unit (S-c), where a loss may
- * count twice. Nothing when no unit is left out and no counted unit feeds another.
+ * The left-out sentence (fix wave 8): "feeds" only for units upstream of a counted unit in the flow map (their loss
+ * shows downstream); a downstream or unconnected unit is only "not added".
+ */
+function leftOutText(plantTotal: PlantTotalV2View, names: (ids: readonly string[]) => string): string {
+  const upstream = new Set(plantTotal.upstreamUnitIds ?? []);
+  const feeding = plantTotal.leftOutUnitIds.filter((id) => upstream.has(id));
+  const others = plantTotal.leftOutUnitIds.filter((id) => !upstream.has(id));
+  const them = plantTotal.countedUnitIds.length === 1 ? 'it' : 'them';
+  return [
+    `Plant total counts ${names(plantTotal.countedUnitIds)}.`,
+    feeding.length > 0 && `${names(feeding)} ${verb(feeding, 'feeds', 'feed')} ${them} and ${verb(feeding, 'is', 'are')} not added.`,
+    others.length > 0 && `${names(others)} ${verb(others, 'is', 'are')} not added.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/**
+ * F01 (5.7b): which units a total adds and which it leaves out — those upstream because a downstream unit already
+ * shows their loss — once beside the total; a warning line per counted unit that feeds another counted unit (S-c),
+ * where a loss may count twice. Nothing when no unit is left out and no counted unit feeds another.
  */
 export function PlantTotalNote({ plantTotal, units }: PlantTotalNoteProps) {
   if (!plantTotal) return null;
-  const { countedUnitIds, leftOutUnitIds, countedFeedsCounted } = plantTotal;
+  const { leftOutUnitIds, countedFeedsCounted } = plantTotal;
   if (leftOutUnitIds.length === 0 && countedFeedsCounted.length === 0) return null;
   const codeOf = (id: string) => units.find((unit) => unit.id === id)?.code ?? id;
   const names = (ids: readonly string[]) => ids.map(codeOf).join(', ');
   const Warning = StatusIcon.warning;
   return (
     <div className="space-y-1 text-xs text-muted-foreground" data-testid="plant-total-note">
-      {leftOutUnitIds.length > 0 && <p>{`Plant total counts ${names(countedUnitIds)}. ${names(leftOutUnitIds)} feed them and are not added.`}</p>}
+      {leftOutUnitIds.length > 0 && <p>{leftOutText(plantTotal, names)}</p>}
       {countedFeedsCounted.map((id) => (
         <p key={id} className="flex items-center gap-1 text-warning">
           <Warning aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />

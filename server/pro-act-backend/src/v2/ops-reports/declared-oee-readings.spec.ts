@@ -36,6 +36,7 @@ const scope = {
   totalUnitIds: [UNIT],
   totalBasis: 'flagged',
   countedFeedsCounted: [],
+  upstreamUnitIds: [],
 } as unknown as ReportScope;
 
 /**

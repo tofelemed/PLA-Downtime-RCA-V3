@@ -102,6 +102,7 @@ const scope: ReportScope = {
   totalUnitIds: ['u-a', 'u-b'],
   totalBasis: 'all_selected' as const,
   countedFeedsCounted: [],
+  upstreamUnitIds: [],
   from: new Date('2026-09-01T00:00:00Z'),
   to: new Date('2026-11-01T00:00:00Z'),
   approvedOnly: false,

@@ -38,6 +38,7 @@ const SCOPE: ReportScope = {
   totalUnitIds: ['u1'],
   totalBasis: 'all_selected' as const,
   countedFeedsCounted: [],
+  upstreamUnitIds: [],
   from: new Date('2027-03-01T00:00:00Z'),
   to: new Date('2027-03-02T00:00:00Z'),
   approvedOnly: false,

@@ -27,18 +27,20 @@ describe('plant total units (5.7a, F01, decision 19)', () => {
     expect(totalUnitsOf([])).toEqual({ unitIds: [], basis: 'all_selected' });
   });
 
-  it('the plant total names the counted units, the units left out, the basis and counted feeds (S-c)', () => {
+  it('the plant total names the counted units, the units left out, the basis, counted feeds (S-c) and the left-out units upstream', () => {
     const scope = {
-      unitIds: ['ext1', 'poly1'],
+      unitIds: ['ext1', 'poly1', 'bag1'],
       totalUnitIds: ['ext1'],
       totalBasis: 'flagged',
       countedFeedsCounted: [],
+      upstreamUnitIds: ['poly1'],
     } as unknown as ReportScope;
     expect(plantTotalOf(scope)).toEqual({
       countedUnitIds: ['ext1'],
-      leftOutUnitIds: ['poly1'],
+      leftOutUnitIds: ['poly1', 'bag1'],
       basis: 'flagged',
       countedFeedsCounted: [],
+      upstreamUnitIds: ['poly1'],
     });
   });
 

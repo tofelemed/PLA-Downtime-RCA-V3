@@ -60,6 +60,7 @@ describe('downtime period selection (product, shift, crew filters)', () => {
       totalUnitIds: ['u'],
       totalBasis: 'all_selected' as const,
       countedFeedsCounted: [],
+      upstreamUnitIds: [],
       from: new Date(WINDOW.from),
       to: new Date(WINDOW.to),
       approvedOnly: true,

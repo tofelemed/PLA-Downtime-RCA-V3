@@ -6,6 +6,7 @@ interface PlantTotalBody {
   leftOutUnitIds: string[];
   basis: 'flagged' | 'all_selected';
   countedFeedsCounted: string[];
+  upstreamUnitIds: string[];
 }
 
 interface StatementReportBody {
@@ -84,6 +85,8 @@ describe('plant totals count each loss once (5.7a, F01)', () => {
       leftOutUnitIds: sorted([env.world.unitA1, env.world.unitA3]),
       basis: 'flagged',
       countedFeedsCounted: [],
+      // fix wave 8: A1 feeds the counted A2; A3 has no route, so it is only left out
+      upstreamUnitIds: [env.world.unitA1],
     });
   });
 
@@ -96,6 +99,7 @@ describe('plant totals count each loss once (5.7a, F01)', () => {
       leftOutUnitIds: [],
       basis: 'all_selected',
       countedFeedsCounted: [],
+      upstreamUnitIds: [],
     });
     const two = await statement(`&unitIds=${unitA1}&unitIds=${unitA3}`);
     expect(Number(two.total?.availability)).toBe(unitAvailability(two, unitA1));

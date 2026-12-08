@@ -24,6 +24,7 @@ const SCOPE: ReportScope = {
   totalUnitIds: ['00000000-0000-4000-8000-000000000003'],
   totalBasis: 'all_selected' as const,
   countedFeedsCounted: [],
+  upstreamUnitIds: [],
   from: new Date('2026-10-23T02:30:00Z'),
   to: new Date('2026-11-22T02:30:00Z'),
   approvedOnly: false,

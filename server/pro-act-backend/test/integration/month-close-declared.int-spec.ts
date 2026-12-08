@@ -255,6 +255,7 @@ describe('month close counts every declared-run period (owners D21, D31)', () =>
       totalUnitIds: [env.world.unitA1, env.world.unitA2, env.world.unitA3],
       totalBasis: 'all_selected' as const,
       countedFeedsCounted: [],
+      upstreamUnitIds: [],
       from: new Date('2027-02-28T00:00:00Z'),
       to: new Date('2027-03-03T00:00:00Z'),
       approvedOnly: false,

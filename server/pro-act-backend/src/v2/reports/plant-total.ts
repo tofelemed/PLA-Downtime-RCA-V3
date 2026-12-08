@@ -12,13 +12,19 @@ export interface PlantTotalV2View {
   basis: PlantTotalBasis;
   /** S-c: counted units that feed another counted unit (approved feed route in force): a loss may count twice */
   countedFeedsCounted: string[];
+  /**
+   * Fix wave 8: the left-out units upstream of a counted unit (approved feed routes in force, through any number of
+   * units) — their losses show downstream. A left-out unit not listed (downstream, or unconnected) is simply not added.
+   */
+  upstreamUnitIds: string[];
 }
 
-/** The scope's plant-total fields (`ReportScope.totalUnitIds` / `totalBasis` / `countedFeedsCounted`). */
+/** The scope's plant-total fields (`ReportScope.totalUnitIds` / `totalBasis` / `countedFeedsCounted` / `upstreamUnitIds`). */
 export interface PlantTotalScope {
   totalUnitIds: string[];
   totalBasis: PlantTotalBasis;
   countedFeedsCounted: string[];
+  upstreamUnitIds: string[];
 }
 
 /**
@@ -42,6 +48,7 @@ export function plantTotalOf(scope: ReportScope): PlantTotalV2View {
     leftOutUnitIds: scope.unitIds.filter((id) => !counted.has(id)),
     basis: scope.totalBasis,
     countedFeedsCounted: [...scope.countedFeedsCounted],
+    upstreamUnitIds: [...scope.upstreamUnitIds],
   };
 }
 
@@ -56,6 +63,18 @@ const FEEDS_SQL = `SELECT DISTINCT r."from_unit_id" AS "unit_id" FROM "plant_flo
     AND r."from_unit_id" = ANY($2::uuid[]) AND r."to_unit_id" = ANY($2::uuid[])
   ORDER BY 1`;
 
+/** `$3` units upstream of a `$2` unit along the approved feed routes in force (UNION stops at a cycle). */
+const UPSTREAM_SQL = `WITH RECURSIVE "live" AS (
+    SELECT r."from_unit_id", r."to_unit_id" FROM "plant_flow_routes" r
+     WHERE r."tenant_id" = $1 AND r."route_role" = 'feed' AND r."state" = 'approved'
+       AND r."effective_from" <= now() AND (r."effective_to" IS NULL OR r."effective_to" > now())
+  ), "up" AS (
+    SELECT l."from_unit_id" AS "unit_id" FROM "live" l WHERE l."to_unit_id" = ANY($2::uuid[])
+    UNION
+    SELECT l."from_unit_id" FROM "live" l JOIN "up" ON l."to_unit_id" = "up"."unit_id"
+  )
+  SELECT "unit_id" FROM "up" WHERE "unit_id" = ANY($3::uuid[]) ORDER BY 1`;
+
 const FLAG_SQL = plantTotalFlagSql({
   tenant: '$1',
   unitId: 'u."id"',
@@ -63,9 +82,30 @@ const FLAG_SQL = plantTotalFlagSql({
   cached: 'u."counts_in_plant_total"',
 });
 
+/** Feed-route reads of the counted units: the counted ones feeding each other, the left-out ones upstream. */
+async function routesOf(
+  manager: EntityManager,
+  tenantId: string,
+  counted: readonly string[],
+  leftOut: readonly string[],
+): Promise<Pick<PlantTotalScope, 'countedFeedsCounted' | 'upstreamUnitIds'>> {
+  const ids = (sql: string, params: unknown[]) =>
+    manager
+      .query<Array<{ unit_id: string }>>(sql, params)
+      .then((rows) => rows.map((row) => row.unit_id));
+  return {
+    countedFeedsCounted:
+      counted.length > 1 ? await ids(FEEDS_SQL, [tenantId, counted]) : [],
+    upstreamUnitIds: leftOut.length
+      ? await ids(UPSTREAM_SQL, [tenantId, counted, leftOut])
+      : [],
+  };
+}
+
 /**
  * The plant-total fields of a scope's units: their flags in force at the window's last instant (P5 review I7: a
- * window before a change keeps the totals it had), then the feed routes between the counted ones.
+ * window before a change keeps the totals it had), then the feed routes between the counted ones and the left-out
+ * units upstream of them.
  */
 export async function plantTotalScope(
   manager: EntityManager,
@@ -81,14 +121,12 @@ export async function plantTotalScope(
   const total = totalUnitsOf(
     rows.map((row) => ({ id: row.id, countsInPlantTotal: row.counts })),
   );
-  const feeds: Array<{ unit_id: string }> =
-    total.unitIds.length > 1
-      ? await manager.query(FEEDS_SQL, [tenantId, total.unitIds])
-      : [];
+  const counted = new Set(total.unitIds);
+  const leftOut = rows.map((row) => row.id).filter((id) => !counted.has(id));
   return {
     totalUnitIds: total.unitIds,
     totalBasis: total.basis,
-    countedFeedsCounted: feeds.map((row) => row.unit_id),
+    ...(await routesOf(manager, tenantId, total.unitIds, leftOut)),
   };
 }
 

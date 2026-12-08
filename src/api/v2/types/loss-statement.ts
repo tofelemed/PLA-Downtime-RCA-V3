@@ -57,6 +57,8 @@ export interface PlantTotalV2View {
   leftOutUnitIds: string[];
   basis: 'flagged' | 'all_selected';
   countedFeedsCounted: string[];
+  /** left-out units upstream of a counted unit in the flow map (their losses show downstream); absent on older servers */
+  upstreamUnitIds?: string[];
 }
 
 /** `GET /v2/reports/loss-statement` data. */
