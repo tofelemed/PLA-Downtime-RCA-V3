@@ -142,14 +142,14 @@ test('in-app notifications support opening one unread item and marking all read'
   const id = new URL(marked.url()).pathname.split('/').at(-2);
   const list = await call<{ items: NotificationView[] }>(candidate!.token, 'GET', '/v2/notifications?limit=20');
   expect(list.body.items.find((item) => item.id === id)?.read).toBe(true);
-  // Opening an item closes the list and may navigate; reopen until the header shows Mark all read.
+  // Opening an item closes the list and navigates, which can close a list reopened too early: reopen and press
+  // Mark all read until the press lands.
   const readAll = page.getByTestId('notification-read-all');
+  const all = page.waitForResponse((r) => r.url().endsWith('/notifications/read-all') && r.request().method() === 'POST');
   await expect(async () => {
     if (!(await readAll.isVisible())) await page.getByTestId('notification-bell').click();
-    await expect(readAll).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 20_000 });
-  const all = page.waitForResponse((r) => r.url().endsWith('/notifications/read-all') && r.request().method() === 'POST');
-  await readAll.click();
+    await readAll.click({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   expect((await all).ok()).toBe(true);
   await expect(page.getByTestId('notification-unread')).toHaveCount(0);
   const count = await call<{ unread: number }>(candidate!.token, 'GET', '/v2/notifications/unread-count');

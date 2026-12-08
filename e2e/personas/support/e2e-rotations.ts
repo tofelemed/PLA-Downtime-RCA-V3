@@ -10,6 +10,7 @@ interface CrewRow {
 
 interface RotationRow {
   id: string;
+  effectiveFrom: string;
   effectiveTo: string | null;
   started: boolean;
   rowVersion: number;
@@ -53,4 +54,20 @@ export async function clearEarlierE2eRotations(token: string): Promise<string> {
     for (const rotation of itemsOf<RotationRow>(rotations.body)) await clearRotation(token, rotation, next);
   }
   return next;
+}
+
+/**
+ * One crew's rotations may not overlap in dates (P7 7.2b): before a second rotation from `date`, the crew's rotation
+ * running past `date` is ended on it (a writer's token).
+ */
+export async function endCrewRotationOn(token: string, crewName: string, date: string): Promise<void> {
+  const crews = await call<unknown>(token, 'GET', '/v2/crews?limit=200');
+  const crew = itemsOf<CrewRow>(crews.body).find((entry) => entry.name === crewName);
+  if (!crew) throw new Error(`crew ${crewName} not found`);
+  const rotations = await call<unknown>(token, 'GET', `/v2/crew-rotations?crewId=${crew.id}&limit=50`);
+  const running = itemsOf<RotationRow>(rotations.body).filter((r) => r.effectiveFrom < date && (r.effectiveTo === null || r.effectiveTo > date));
+  for (const rotation of running) {
+    const ended = await call(token, 'PATCH', `/v2/crew-rotations/${rotation.id}`, { effectiveTo: date }, { 'If-Match': `"${rotation.rowVersion}"` });
+    if (ended.status !== 200) throw new Error(`end rotation: ${ended.status} ${JSON.stringify(ended.body)}`);
+  }
 }

@@ -6,7 +6,7 @@ import { addRateDraft, loadPlantZone, local, openCrews, openPlanOfUnit, openPlan
 import { asUser, MANAGERS, PREFIX, sessionOf, utcDate, type Session } from './support/manager-users';
 import { seedPlanningUnit, type PlanningUnit } from './support/manager-world';
 import { zonedInstant } from '../test-utils/plant-time';
-import { clearEarlierE2eRotations } from './support/e2e-rotations';
+import { clearEarlierE2eRotations, endCrewRotationOn } from './support/e2e-rotations';
 
 /**
  * Manager approver persona — journeys 1 and 2 on `/planning` (plan 3.4):
@@ -245,6 +245,8 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
     await openCrews(page); // page 52: crews belong to the site, so the Crews view has no calendar scope
     await page.selectOption('#crewSelect', { label: crewName });
     await expect(page.getByTestId('rotation-row')).toHaveCount(1, { timeout: 20_000 });
+    // P7 7.2b: one crew's rotations never overlap — the J2a rotation ends where this one starts
+    await endCrewRotationOn(jonas.token, crewName, utcDate(30));
     await page.getByTestId('rotation-add').click();
     const rotationDialog = page.getByRole('dialog', { name: 'Add rotation' });
     await rotationDialog.locator('#rotationCycle').fill('A,A,B,B,C,C,-,-');
