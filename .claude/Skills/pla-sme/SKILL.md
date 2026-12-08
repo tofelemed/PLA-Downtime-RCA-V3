@@ -52,7 +52,7 @@ Never added together (SME Q1/Q16, guide §5.3). RCA approved impact uses the pla
 ### 3.5 The loss accounting statement
 Server: `server/pro-act-backend/src/v2/loss-statement/` (`loss-statement.ts` figures, `statement-sum.ts` window / day totals). FE: `src/features/plan-dashboard/model/loss-accounting-statement.ts` (rows, labels, ⓘ, identity text), `src/features/plan-dashboard/components/loss-accounting-statement.tsx`, page `src/features/pla-analytics/statement/`, `model/statement-page.ts`.
 
-Sixteen server figures; the owner's **ten rows** always show, five only when non-zero (`OPTIONAL_ROWS`), and `transitionExcess` (within + over standard) is kept for the identity without a row:
+Fifteen server figures; the owner's **ten rows** always show and five only when non-zero (`OPTIONAL_ROWS`). Transition loss is the two optional rows, within and over standard; there is no combined transition figure (8.2d removed `transitionExcess` from the statement):
 
 | # | Row label | Key | Note |
 |---|---|---|---|

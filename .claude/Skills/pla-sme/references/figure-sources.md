@@ -62,7 +62,9 @@ Source: `src/features/plan-dashboard/model/loss-accounting-statement.ts`. The "P
 | availability | Equipment downtime loss | Lost while equipment was stopped |
 | performance | Reduced throughput loss | Lost while the unit ran slower than planned |
 | quality | Quality loss | Made off-specification, scrapped or downgraded |
-| transitionExcess | Transition loss | Grade or product changes beyond their standard (code also adds allowance lines) |
+| transitionWithinStandard | Transition loss — within standard | Grade-change time and off-grade within the approved standard |
+| transitionOverStandard | Transition loss — over standard | Grade-change time and off-grade beyond the approved standard |
+| idleNoDemand | Idle — no demand | Plan time idle for lack of demand (stop coded idle); not an equipment loss |
 | unaccountedClassified | Classified as unaccounted | A label, not a proven cause |
 | grossAttributed | Gross attributed loss | All loss given a cause, before recovery |
 | recovery | Verified recovery / Recovery (unverified) | Recovered production; offsets the losses |
