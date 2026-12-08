@@ -1,8 +1,8 @@
-import { useSearchParams } from 'react-router-dom';
 import { useBadActorReport } from '@/api/v2/queries/bad-actors';
 import { ScopePlantTotalNote } from '@/features/pla-analytics/components/scope-plant-total-note';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import { isPlantNotConfigured } from '@/features/ux-kit/plant-clock-refusal';
+import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import type { BadActorRankBy, BadActorReportView } from '@/api/v2/types/bad-actors';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
 import { ReportCard } from '@/features/pla-analytics/components/report-card';
@@ -39,14 +39,16 @@ function ExcludedNote({ report }: { report: BadActorReportView }) {
  * `latestMonth` is the server's current plant month (`clock.monthKey`, Task 1.8b), never the browser's.
  */
 function useBadActorScreen(latestMonth: string) {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const dates = usePlantDates();
   const preference = useCalendarPreference();
   const filters = filtersFromParams(params, latestMonth);
   const query = useBadActorReport(badActorQuery(filters));
   const report = query.data?.data;
   const windowText = report ? reviewWindowText(report, { timeZone: dates.timezone, ...preference }) : undefined;
-  const change = (patch: Partial<BadActorFilters>) => setParams(paramsFromFilters({ ...filters, ...patch }), { replace: true });
+  // only the keys this choice changes are laid onto the address written last (filter race: a transition may not show it yet)
+  const change = (patch: Partial<BadActorFilters>) =>
+    setParams((latest) => applyParamChange(latest, paramsFromFilters(filters), paramsFromFilters({ ...filters, ...patch })), { replace: true });
   return { filters, query, report, windowText, digits: preference.digits, change };
 }
 

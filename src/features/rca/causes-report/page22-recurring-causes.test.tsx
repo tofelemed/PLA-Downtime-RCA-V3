@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { RcaCauseReportView } from '@/api/v2/types/rca-cause-report';
@@ -81,6 +81,17 @@ describe('page 22: frame, band and rank toggle (rulings 22.1, 22.2, 22.9)', () =
     expect(screen.queryByTestId('cause-report-controls')).toBeNull();
     fireEvent.change(kind, { target: { value: 'contributing' } });
     await waitFor(() => expect(reportCalls().some((call) => call.url.searchParams.get('kind') === 'contributing')).toBe(true));
+  });
+
+  it('filter race: the cause kind and the rank chosen before the router shows the first (a transition) both reach the request', async () => {
+    await loaded();
+    const band = screen.getByRole('group', { name: 'Reliability scope' });
+    act(() => {
+      fireEvent.change(within(band).getByRole('combobox', { name: 'Cause kind' }), { target: { value: 'contributing' } });
+      fireEvent.click(within(within(card()).getByRole('group', { name: 'Rank by' })).getByRole('radio', { name: 'Approved loss' }));
+    });
+    const both = (call: V2Call) => call.url.searchParams.get('kind') === 'contributing' && call.url.searchParams.get('sort') === 'approvedLoss';
+    await waitFor(() => expect(reportCalls().some(both)).toBe(true));
   });
 
   it('rank toggle in the card head: Investigations (checked) · Approved loss → sort=approvedLoss', async () => {
