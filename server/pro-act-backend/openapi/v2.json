@@ -30044,7 +30044,8 @@
           },
           "timezone": {
             "type": "string",
-            "example": "Asia/Tehran"
+            "example": "Asia/Tehran",
+            "description": "the plant's IANA zone (Task 1.4): a version stores none (P8 8.2c)"
           },
           "operationalDayStart": {
             "type": "string",

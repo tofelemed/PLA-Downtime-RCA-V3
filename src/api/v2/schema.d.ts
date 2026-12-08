@@ -9281,7 +9281,10 @@ export interface components {
             version: number;
             /** @enum {string} */
             state: "draft" | "published";
-            /** @example Asia/Tehran */
+            /**
+             * @description the plant's IANA zone (Task 1.4): a version stores none (P8 8.2c)
+             * @example Asia/Tehran
+             */
             timezone: string;
             /** @example 06:00 */
             operationalDayStart: string;
