@@ -12,15 +12,40 @@ import {
 } from './train-catalog-setup';
 import { known, TrainContext } from './train-context';
 
+interface AuthorityPolicy {
+  primarySource?: string;
+  measurementHierarchy?: {
+    entries?: ReadonlyArray<{ source?: string; signalSourceKey?: string }>;
+  } | null;
+}
+
 interface AuthorityInForce {
   unitId: string | null;
-  policy: { primarySource?: string };
+  policy: AuthorityPolicy;
 }
 
 interface AuthorityVersion {
   id: string;
   state: string;
-  policy: { primarySource?: string };
+  policy: AuthorityPolicy;
+}
+
+const GATEWAY_COUNTER =
+  SOURCE_AUTHORITY.measurementHierarchy.entries[0].signalSourceKey;
+
+/**
+ * MQTT is the primary and every MQTT rank that names a signal names the gateway totaliser (4.11b): an older version
+ * naming the pre-gateway key `EXT1-Throughput` makes the actuals engine read that signal and measure nothing.
+ */
+export function namesGatewayCounter(policy: AuthorityPolicy): boolean {
+  if (policy.primarySource !== 'mqtt') return false;
+  const named = (policy.measurementHierarchy?.entries ?? []).filter(
+    (entry) => entry.source === 'mqtt' && entry.signalSourceKey,
+  );
+  return (
+    named.length > 0 &&
+    named.every((entry) => entry.signalSourceKey === GATEWAY_COUNTER)
+  );
 }
 
 async function mqttInForce(
@@ -30,7 +55,7 @@ async function mqttInForce(
   const current = await ctx
     .as('sara')
     .get<AuthorityInForce>(`/v2/source-authority?unitId=${unitId}`);
-  return current.unitId === unitId && current.policy.primarySource === 'mqtt';
+  return current.unitId === unitId && namesGatewayCounter(current.policy);
 }
 
 async function proposal(
@@ -43,7 +68,7 @@ async function proposal(
       unitId,
       state: 'proposed',
     });
-  const open = drafts.find((d) => d.policy.primarySource === 'mqtt');
+  const open = drafts.find((d) => namesGatewayCounter(d.policy));
   if (open) return open;
   const { measurementHierarchy, notes } = SOURCE_AUTHORITY;
   return ctx.as('mina').post<AuthorityVersion>(
