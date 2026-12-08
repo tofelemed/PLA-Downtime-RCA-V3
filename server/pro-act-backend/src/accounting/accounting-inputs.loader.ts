@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
+import { Clock } from '../common/clock/clock';
 import {
   LossEvent,
   RateVersion,
@@ -253,13 +254,16 @@ function toSliceInput(
  */
 @Injectable()
 export class AccountingInputsLoader {
+  constructor(private readonly clock: Clock) {}
+
   async load(
     manager: EntityManager,
     period: ProductionPeriod,
     slices: readonly PeriodProductSlice[],
     actualsRunId: string | null,
   ): Promise<AccountingInputs> {
-    const now = new Date(Math.floor(Date.now() / 1000) * 1000);
+    // DT-09: "now" from the injected clock, so a period's running state and asOf follow it (tests fix it)
+    const now = new Date(Math.floor(this.clock.now().getTime() / 1000) * 1000);
     const running = period.utcEnd > now;
     const asOf = running ? now : period.utcEnd;
     const params = windowParams(period);
