@@ -125,8 +125,3 @@ export function withStarvation(
     occurrences: [...kept, ...derived.occurrences],
   };
 }
-
-/** The derived starvation stops of the period's unit (`deriveStarvation(input).events`). */
-export function starvationStops(input: PeriodAccountingInput): LossEvent[] {
-  return deriveStarvation(input).events;
-}
