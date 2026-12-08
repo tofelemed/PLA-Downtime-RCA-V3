@@ -8,7 +8,7 @@ import { viewportMatcher } from '@/features/rca/pages/page18-test-render';
 import { renderAt, where } from '@/features/users/page60-test-world';
 import { actAs } from '@/test/acting-user';
 import type { V2Call } from '@/test/v2-fetch';
-import { ENDED, IN_FORCE, stubDelegations } from './page61-test-fixtures';
+import { ENDED, IN_FORCE, IN_FORCE_NOW, stubDelegations } from './page61-test-fixtures';
 import { DelegationsPage } from './delegations-page';
 import { delegationsDescription } from './delegations-description';
 
@@ -22,10 +22,13 @@ const rowOf = async (text: string) => (await screen.findByText(text)).closest('t
 const listCalls = () => calls.filter((call) => call.method === 'GET' && call.url.pathname.endsWith('/role-delegations'));
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(IN_FORCE_NOW));
   actAs('manager_approver', 'reza');
   calls = stubDelegations();
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   actAs('SuperAdmin', 'user-1');
 });

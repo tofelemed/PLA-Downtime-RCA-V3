@@ -81,7 +81,10 @@ describe('MonthCloseWeekendSnapshot migration: month closes keep their weekend',
   });
 
   it('down drops the column', async () => {
-    await harness.dataSource.undoLastMigration({ transaction: 'all' });
+    // later migrations sit on top of this one: undo down to it, not only the newest
+    while (await executed()) {
+      await harness.dataSource.undoLastMigration({ transaction: 'all' });
+    }
     const columns = await harness.dataSource.query<Array<{ n: number }>>(
       `SELECT count(*)::int AS n FROM information_schema.columns
         WHERE table_name = 'month_closes' AND column_name = 'weekend_days'`,

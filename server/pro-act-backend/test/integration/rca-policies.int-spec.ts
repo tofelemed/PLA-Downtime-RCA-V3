@@ -52,6 +52,7 @@ describe('RCA trigger policy API (plan 3.9)', () => {
 
   it('current answers 422 POLICY_NOT_APPROVED before any approval; a seeded draft approved by a second person is current', async () => {
     const tenantId = env.world.tenantA;
+    // rca_policy rows only: the world pins its own source_authority v1 for every tenant (pinSourceAuthority, P3 3.10)
     const count = async () =>
       (
         await env.rows<{ n: number }>(

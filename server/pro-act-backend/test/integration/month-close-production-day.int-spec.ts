@@ -3,6 +3,7 @@ import { loadMonthContext } from '../../src/close/month-context';
 import { monthCoverage } from '../../src/close/month-coverage';
 import { WorkflowPoliciesService } from '../../src/close/workflow-policies.service';
 import { seedHdpePlant } from './support/hdpe-plant';
+import { approvedPlantRules } from './support/plant-rules';
 import { ReconciliationWorld } from './support/reconciliation-world';
 
 /**
@@ -31,6 +32,11 @@ describe('the production day names the current month and ends the month (Task 1.
   beforeAll(async () => {
     await env.start();
     hdpe = await seedHdpePlant(manager(), env.world.organizationId);
+    // reads no longer seed a plant rule (6.3a): the HDPE plant starts with the approved templates in force
+    await approvedPlantRules(manager(), {
+      tenantId: hdpe.tenantId,
+      approvedBy: null,
+    });
   });
   afterAll(() => env.stop());
 

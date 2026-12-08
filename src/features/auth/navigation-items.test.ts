@@ -14,7 +14,8 @@ const ADMINS = ['SuperAdmin', 'OrgAdmin', 'TenantAdmin'];
 const PREVIOUS_MENU: Record<string, string[]> = {
   // Overview
   Dashboard: ALL,
-  Reports: NOT_OPERATOR,
+  // page 40 (3e729c3a): operators read the Shift handover report
+  Reports: ALL,
   // QA re-test 19 Oct (W-OP): roles that decide an inbox kind (operators decide duplicate-stop merges)
   'Pending approvals': ALL,
   // Production
@@ -29,6 +30,8 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   'Measurement uncertainty': NOT_OPERATOR,
   // PLA, then Downtime (owner 22 Oct 2026). Focused analysis pages use the same read capability as the original two pages.
   'Production loss analysis': ALL,
+  // e439748e (27 Oct 2026): the accounting statement is a PLA page of its own, read like the overview
+  'Accounting statement': ALL,
   'Loss breakdown': ALL,
   'PLA trends': ALL,
   OEE: ALL,
@@ -66,10 +69,12 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   // page 48 Ask 48.3: period writers (Analyst / Engineer = production_engineer) open Plant flow
   'Plant & equipment': [...ADMINS, 'Manager', 'Analyst', 'Engineer'],
   'Codes & failures': ALL,
-  'Production rules': [...ADMINS, 'Manager', 'Operator'],
+  // page 51 Ask 51.2 (owner D24): every analysis role reads Production rules, read-only
+  'Production rules': ALL,
   'Calendars & crews': NOT_OPERATOR,
   'Profiles & rates': NOT_OPERATOR,
-  'RCA library': ADMINS,
+  // page 54 Ask 54.1: master-data administrators and RCA writers (Manager writes RCA)
+  'RCA library': [...ADMINS, 'Manager'],
   Valuation: NOT_OPERATOR,
   // Integration: owner 18 Oct 2026, SuperAdmin only (approvers reach their two review pages from the inbox)
   Connectivity: ['SuperAdmin'],

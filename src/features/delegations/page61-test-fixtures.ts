@@ -27,6 +27,8 @@ const base: RoleDelegationView = {
 
 /** The demo plant's delegation in force (page 61 before shot), ending this year so the range reads short. */
 export const IN_FORCE: RoleDelegationView = { ...base, validUntil: `${THIS_YEAR}-11-26T02:30:00.000Z` };
+/** An instant inside IN_FORCE's window: the page offers Revoke only while `validUntil` is still ahead of its clock. */
+export const IN_FORCE_NOW = `${THIS_YEAR}-11-20T00:00:00.000Z`;
 export const PLANNED: RoleDelegationView = {
   ...base,
   id: 'd2',

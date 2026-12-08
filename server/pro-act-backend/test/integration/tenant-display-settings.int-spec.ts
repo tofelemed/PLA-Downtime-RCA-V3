@@ -159,7 +159,9 @@ describe('tenant display settings', () => {
       code: 'MONTH_CLOSE_OPEN',
       details: { months: ['2026-11'] },
     });
-    await patch(tokens.adminB, world.tenantB, { digits: 'persian' }).expect(200);
+    await patch(tokens.adminB, world.tenantB, { digits: 'persian' }).expect(
+      200,
+    );
     await harness.dataSource.query(
       `UPDATE month_closes SET state = 'locked', locked_at = now() WHERE id = $1`,
       [close.id],

@@ -65,8 +65,10 @@ describe('page names (QA M9)', () => {
   it.each(Object.entries(PAGE_FILES))('the h1 of %s is its menu name', (href, file) => {
     const text = source(file);
     const name = pageNameOf(href);
-    // a page shared by several menu entries (Plans / Profiles & rates / Calendars & crews) names each by pageNameOf
-    expect(text.includes(`title="${name}"`) || text.includes(`title: pageNameOf('${href}')`) || text.includes(`title={pageNameOf('${href}')}`)).toBe(true);
+    // a page shared by several menu entries (Plans / Profiles & rates / Calendars & crews) names each by pageNameOf;
+    // a page that names its gate and header alike keeps it in `const title = pageNameOf(…)` (Setup guide, page 43)
+    const titleConst = text.includes(`const title = pageNameOf('${href}')`) && text.includes('title={title}');
+    expect(text.includes(`title="${name}"`) || text.includes(`title: pageNameOf('${href}')`) || text.includes(`title={pageNameOf('${href}')}`) || titleConst).toBe(true);
   });
 
   it('a section and one of its pages never share a name (QA_SHELL: "Reliability" twice)', () => {
