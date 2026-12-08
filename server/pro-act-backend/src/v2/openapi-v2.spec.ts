@@ -746,4 +746,20 @@ describe('OpenAPI v2 snapshot', () => {
     const committed = readFileSync(SNAPSHOT, 'utf8');
     expect(committed).not.toMatch(/feature-flags|featureFlags|FeatureFlag/);
   });
+
+  it('describes the calendar version superseded mark and the profile approve carriedRates (P7 review M7)', () => {
+    const doc = JSON.parse(readFileSync(SNAPSHOT, 'utf8')) as {
+      components: {
+        schemas: Record<string, { properties?: Record<string, unknown> }>;
+      };
+    };
+    const { schemas } = doc.components;
+    expect(schemas.CalendarVersionV2View?.properties).toHaveProperty(
+      'superseded',
+    );
+    expect(schemas.ProfileApprovedV2View?.properties).toHaveProperty(
+      'carriedRates',
+    );
+    expect(schemas.CarriedRateV2View?.properties).toHaveProperty('rateId');
+  });
 });

@@ -15,6 +15,7 @@ import {
 import {
   ApiBearerAuth,
   ApiHeader,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -155,12 +156,15 @@ export class ProfilesV2Controller {
       'Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). ' +
       '409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version ' +
       'of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; ' +
-      '422 PROFILE_INCOMPLETE without quantityUom and rateTimebase. With `supersede`, the predecessor’s rates and ' +
-      'valuation rates approved and in force at the new effectiveFrom are carried over as approved rows (from the new ' +
-      'effectiveFrom to the source row’s end) for every kind or basis the new version has in no state; ' +
-      '`carriedRates` lists them (P07). Nothing is carried without supersede or when the quantity unit differs.',
+      '422 PROFILE_INCOMPLETE without quantityUom and rateTimebase. With `supersede`, the predecessor’s approved rates ' +
+      'and valuation rates within the new validity (in force at the new effectiveFrom, or approved changes that start ' +
+      'later) are carried over as approved rows (from the later of the source row’s and the new effectiveFrom to the ' +
+      'source row’s end, cut at the new effectiveTo), keeping their creator, approver and approval time, for every ' +
+      'kind or basis the new version has in no state; `carriedRates` lists them (P07). Nothing is carried without ' +
+      'supersede or when the quantity unit differs.',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiOkResponse({ type: ProfileApprovedV2View })
   async approve(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,

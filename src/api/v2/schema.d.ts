@@ -1655,7 +1655,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a draft profile version
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase. With `supersede`, the predecessor’s rates and valuation rates approved and in force at the new effectiveFrom are carried over as approved rows (from the new effectiveFrom to the source row’s end) for every kind or basis the new version has in no state; `carriedRates` lists them (P07). Nothing is carried without supersede or when the quantity unit differs.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase. With `supersede`, the predecessor’s approved rates and valuation rates within the new validity (in force at the new effectiveFrom, or approved changes that start later) are carried over as approved rows (from the later of the source row’s and the new effectiveFrom to the source row’s end, cut at the new effectiveTo), keeping their creator, approver and approval time, for every kind or basis the new version has in no state; `carriedRates` lists them (P07). Nothing is carried without supersede or when the quantity unit differs.
          */
         post: operations["ProfilesV2Controller_approve_v2"];
         delete?: never;
@@ -9268,6 +9268,61 @@ export interface components {
             /** @enum {string} */
             kind: "planned_shutdown" | "turnaround" | "no_demand";
         };
+        CalendarVersionV2View: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            siteId: string;
+            /**
+             * Format: uuid
+             * @description set on a unit override; null on a site calendar
+             */
+            unitId: string | null;
+            version: number;
+            /** @enum {string} */
+            state: "draft" | "published";
+            /** @example Asia/Tehran */
+            timezone: string;
+            /** @example 06:00 */
+            operationalDayStart: string;
+            shiftTemplates: components["schemas"]["ShiftTemplateDto"][];
+            workingIntervals: components["schemas"]["WorkingIntervalDto"][];
+            holidays: components["schemas"]["HolidayDto"][];
+            exclusions: components["schemas"]["ScheduleExclusionDto"][];
+            /**
+             * Format: date
+             * @example 2026-11-01
+             */
+            effectiveFrom: string;
+            /**
+             * Format: date
+             * @description exclusive end; null = open-ended
+             */
+            effectiveTo: string | null;
+            /** Format: uuid */
+            publishedBy: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            republishReason: string | null;
+            /**
+             * Format: uuid
+             * @description who drafted the version; null for system or legacy rows
+             */
+            createdBy: string | null;
+            /** @description the version that governs its calendar today: the highest published version whose production days contain the site's production day today; false for drafts and every other version */
+            inForce: boolean;
+            /** @description a published version that resolution never picks again: a higher published version of its calendar governs all its days; false for drafts and every version still governing some day */
+            superseded: boolean;
+            /** @description the loss accounting policy version whose day-grain approval published this daily calendar; null for every version a person published */
+            publishedWithPolicyVersion: number | null;
+            /** @description the reason given when the version was published again; null when none was given. Unlike `republishReason` it never carries the daily calendar's stored marker */
+            publishedAgainReason: string | null;
+            rowVersion: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         CalendarVersionCreateDto: {
             /**
              * @description IANA zone. Optional: a calendar version is always in the plant time zone; any other zone is 422 TIMEZONE_NOT_PLANT_ZONE
@@ -9625,6 +9680,77 @@ export interface components {
              * @default false
              */
             supersede: boolean;
+        };
+        LegacyProfileValuesView: {
+            capacity: string | null;
+            capacityUom: string | null;
+            idealCycleTime: string | null;
+            standardRate: string | null;
+            /** @enum {string} */
+            standardRateStatus: "unconfirmed_legacy_cost";
+        };
+        CarriedRateV2View: {
+            /** @description the rate kind, or the valuation basis */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description the carried copy (a rate or a valuation rate)
+             */
+            rateId: string;
+        };
+        ProfileApprovedV2View: {
+            version: number;
+            /** @example approved */
+            state: string;
+            /** Format: date-time */
+            effectiveFrom: string;
+            /**
+             * Format: date-time
+             * @description exclusive end; null = open-ended
+             */
+            effectiveTo: string | null;
+            /**
+             * Format: uuid
+             * @description the draft's author: requires another approver unless SuperAdmin (403 SEPARATION_OF_DUTIES)
+             */
+            createdBy: string | null;
+            /** Format: uuid */
+            approvedBy: string | null;
+            /** Format: date-time */
+            approvedAt: string | null;
+            /** @description approved by its own author: a SuperAdmin self-approval */
+            selfDecided: boolean;
+            /** @description the approved version whose validity contains now; at most one per family */
+            inForce: boolean;
+            rowVersion: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            unitId: string;
+            /** Format: uuid */
+            productId: string;
+            operatingMode: string;
+            quantityUom: string | null;
+            /** @enum {string|null} */
+            rateTimebase: "s" | "min" | "h" | "d" | null;
+            /** @enum {string} */
+            capacityModel: "single_stream" | "shared_capacity" | "independent_streams";
+            /** Format: uuid */
+            actualsPolicyId: string | null;
+            /** Format: uuid */
+            oeePolicyId: string | null;
+            /** Format: uuid */
+            valuationPolicyId: string | null;
+            productMixConstraints: {
+                [key: string]: unknown;
+            } | null;
+            legacy: components["schemas"]["LegacyProfileValuesView"] | null;
+            /** @description the rates carried over on a supersede; empty without */
+            carriedRates: components["schemas"]["CarriedRateV2View"][];
         };
         RateCreateDto: {
             /**
@@ -14411,7 +14537,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CalendarVersionV2View"];
+                };
             };
         };
     };
@@ -14450,7 +14578,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CalendarVersionV2View"];
+                };
             };
         };
     };
@@ -14475,7 +14605,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CalendarVersionV2View"];
+                };
             };
         };
     };
@@ -14981,7 +15113,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProfileApprovedV2View"];
+                };
             };
         };
     };

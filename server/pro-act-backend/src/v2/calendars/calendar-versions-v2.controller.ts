@@ -14,7 +14,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiHeader,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -94,6 +96,7 @@ export class CalendarVersionsV2Controller {
     summary:
       'Get one calendar version (ETag = rowVersion); foreign ids are 404',
   })
+  @ApiOkResponse({ type: CalendarVersionV2View })
   async get(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -123,6 +126,7 @@ export class CalendarVersionsV2Controller {
       'Two weeks are generated to validate it (422 OVERLAPPING_SHIFTS, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiCreatedResponse({ type: CalendarVersionV2View })
   async create(
     @Ctx() ctx: RequestContext,
     @Body() body: CalendarVersionCreateDto,
@@ -143,6 +147,7 @@ export class CalendarVersionsV2Controller {
       'DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, NO_PUBLISHED_CALENDAR).',
   })
   @ApiHeader({ name: 'If-Match', required: true })
+  @ApiOkResponse({ type: CalendarVersionV2View })
   async update(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
