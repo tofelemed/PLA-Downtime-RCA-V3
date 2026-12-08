@@ -51,7 +51,10 @@ import {
 // 2.7.0: P8 8.1a — PI signal sources removed: a signal of a stored PI connection is no candidate (pi_counter / pi_rate)
 // 2.7.1: P8 8.1b — external report candidate removed (I17 moot): report lines are no longer an input
 // 2.7.2: P7+P8 merge — both sides bumped from 2.6.1 (P7 2.6.2, P8-A 2.7.0–2.7.1); one patch past both
-export const ACTUALS_ENGINE_VERSION = '2.7.2';
+// 2.8.0: I08 5.13a-b (ruling 8 Dec: coalesced provenance) — signal provenance is run-length: touching segments of one
+//        kind and basis, touching observed intervals and touching gap / bad-quality / out-of-range exceptions are one
+//        entry each (figures unchanged); signals are quantified page by page
+export const ACTUALS_ENGINE_VERSION = '2.8.0';
 
 /** Finding of a run that kept the current run: past the sample horizon, the unit's signals left no summary. */
 export const SIGNAL_SUMMARIES_MISSING = 'signal_summaries_missing';

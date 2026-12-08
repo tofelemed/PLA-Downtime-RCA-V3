@@ -136,11 +136,16 @@ describe('integrateRate (plan 1.7, ACT04)', () => {
     );
 
     expect(result.quantity).toBeNull();
-    expect(result.exceptions.map((e) => e.code)).toEqual([
-      'out_of_range',
-      'out_of_range',
-      'gap',
-      'no_data',
+    // I08: the two touching out-of-range pieces are one run
+    expect(result.exceptions).toEqual([
+      {
+        code: 'out_of_range',
+        from: at(0).toISOString(),
+        to: at(10).toISOString(),
+        detail: { pieces: 2 },
+      },
+      { code: 'gap', from: at(10).toISOString(), to: at(40).toISOString() },
+      { code: 'no_data' },
     ]);
     expect(result.coverage.missingSeconds).toBe(1800);
   });

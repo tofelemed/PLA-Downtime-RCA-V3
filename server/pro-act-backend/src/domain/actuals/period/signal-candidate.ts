@@ -54,15 +54,27 @@ export function signalCandidate(
     uom: result.method.uom,
     // readings exist in the window (counted, excluded or unresolved); gaps alone mean no data
     available: result.segments.some((s) => s.kind !== 'gap'),
-    observed: observedSegments.map((segment) => ({
-      start: new Date(segment.from),
-      end: new Date(segment.to),
-    })),
+    observed: touchingMerged(observedSegments),
     segments: result.segments.map((segment) =>
       segmentOf(signalId, result.method.name, segment),
     ),
     findings: result.exceptions.map(findingOf),
   };
+}
+
+/** Observed time as intervals, touching ones merged (I08: same union, one interval per observed run). */
+function touchingMerged(
+  segments: readonly QuantitySegment[],
+): SourceCandidate['observed'] {
+  const out: SourceCandidate['observed'] = [];
+  for (const segment of segments) {
+    const start = new Date(segment.from);
+    const end = new Date(segment.to);
+    const last = out[out.length - 1];
+    if (last && last.end.getTime() === start.getTime()) last.end = end;
+    else out.push({ start, end });
+  }
+  return out;
 }
 
 function segmentOf(
