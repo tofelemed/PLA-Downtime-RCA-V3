@@ -17,10 +17,7 @@
 import { Logger } from '@nestjs/common';
 import { setTimeout as sleep } from 'timers/promises';
 import * as mqtt from 'mqtt';
-import {
-  parseCliArgs,
-  stringFlag,
-} from '../../src/common/cli/cli-args';
+import { parseCliArgs, stringFlag } from '../../src/common/cli/cli-args';
 import {
   assertGuideCheckpoints,
   COUNTER_SIGNAL,

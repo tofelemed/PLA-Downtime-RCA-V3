@@ -13,10 +13,7 @@
 import { QueryRunner } from 'typeorm';
 import { recordCaseRepair } from '../../src/database/case-repair-history';
 import { AppDataSource } from '../../src/database/data-source';
-import {
-  parseCliArgs,
-  stringFlag,
-} from '../../src/common/cli/cli-args';
+import { parseCliArgs, stringFlag } from '../../src/common/cli/cli-args';
 import { UUID_PATTERN } from '../../src/common/cli/cli-args';
 import { CellChange, LEFTOVER_WORDING, rowChanges } from './case-text-plan';
 
