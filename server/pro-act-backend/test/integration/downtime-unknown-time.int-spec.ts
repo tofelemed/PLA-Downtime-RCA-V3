@@ -170,6 +170,23 @@ describe('Downtime KPIs leave unknown state time out (owner decision 2026-10-19)
     unknownSeconds: number,
     terms: { numerator: number; denominator: number; marked: boolean },
   ) {
+    // test data only: KPI rows are immutable in production (a recalculation writes a new run)
+    await env.rows(
+      `ALTER TABLE kpi_results DISABLE TRIGGER trg_kpi_results_immutable`,
+    );
+    try {
+      await writeShiftA(unknownSeconds, terms);
+    } finally {
+      await env.rows(
+        `ALTER TABLE kpi_results ENABLE TRIGGER trg_kpi_results_immutable`,
+      );
+    }
+  }
+
+  async function writeShiftA(
+    unknownSeconds: number,
+    terms: { numerator: number; denominator: number; marked: boolean },
+  ) {
     await env.rows(
       `UPDATE kpi_results k SET cohort = jsonb_set(k.cohort, '{unknownSeconds}', to_jsonb($3::numeric))
          FROM production_periods p
