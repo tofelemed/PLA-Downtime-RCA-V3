@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { resolveView } from '@/features/pla-analytics/model/view-modes';
 import { CalendarComparison } from '../components/calendar-comparison';
 import { CrewComparison } from '../components/crew-comparison';
@@ -7,6 +6,7 @@ import { pageViews } from '../model/bundle-views';
 import type { DowntimeMetric } from '../model/downtime-filters';
 import { TRENDS_VIEWS } from '../model/page-modes';
 import type { DowntimePageProps } from './page-types';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * Trends & comparisons (page 16): the view the views row chose — Time trend (default), Crew comparison or Previous-period
@@ -14,7 +14,7 @@ import type { DowntimePageProps } from './page-types';
  * calculated does not show (its message says why); each comparison column states its own.
  */
 export function DowntimeTrendsPage({ filters, bundle, onChange, status }: DowntimePageProps) {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const mode = resolveView(TRENDS_VIEWS.options, params.get(TRENDS_VIEWS.param));
   const views = pageViews(filters);
   const shown = bundle.data?.coverage.ratio === 0 ? undefined : status;

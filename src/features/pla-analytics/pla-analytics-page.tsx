@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis-snapshot-context';
@@ -25,6 +25,7 @@ import { ScopeActions } from './components/scope-actions';
 import { PlaFootStrip } from './components/pla-foot-strip';
 import { ViewRow } from './components/view-row';
 import { pageViewsOf } from './model/page-views';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const PAGES = {
   overview: lazy(() => import('./tabs/waterfall-tab').then((module) => ({ default: module.WaterfallTab }))),
@@ -41,7 +42,7 @@ export function PlaAnalyticsPage() {
   const tenantId = useV2TenantId();
   const location = useLocation();
   const view = PLA_PAGES.find((page) => page.path === location.pathname)?.key ?? 'overview';
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const tab = params.get('tab');
   const anchor = location.hash.slice(1);
   const legacy = view === 'overview' ? legacyPlaPath(tab ?? ({ opportunities: 'losses', 'repeat-causes': 'losses', 'loss-events': 'losses', quality: 'reconciliation' } as Record<string, string>)[anchor] ?? null) : null;
@@ -112,7 +113,7 @@ interface PlaAnalyticsScreenProps {
 
 function PlaAnalyticsScreen({ view, scopeState, isDeclared }: PlaAnalyticsScreenProps) {
   const { scope: urlScope, change } = scopeState;
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const env = useEventHubEnv();
   const { canViewMoney } = useCapabilities();
   const page = PLA_PAGES.find((entry) => entry.key === view) ?? PLA_PAGES[0];

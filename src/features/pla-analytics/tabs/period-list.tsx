@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { usePeriodSummaryList } from '@/api/v2/queries/period-summaries';
 import type { PeriodSummaryView } from '@/api/v2/types/period-overview';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
@@ -13,6 +13,7 @@ import { periodListQuery, periodListTitle, periodRowHref, withPeriodList, type P
 import { noPlanForAll, oneUnitScope, rowsUnit, windowCrossesYear } from '../model/reconciliation-card';
 import { periodListHelp } from '../model/reconciliation-help';
 import { NoPlanLine, PeriodCell, UnitCell } from './period-cells';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * Unit only while the rows are on several units (ruling 11, UI review X6), on one line; the period cell is the link
@@ -50,7 +51,7 @@ function useColumns(filter: PeriodListFilter, scope: AnalyticsScope, quietNoPlan
  * ("Show more"). A drill of the status view: the views row and the foot strip close it (page 6 ruling 2).
  */
 export function PeriodList({ scope, filter }: { scope: AnalyticsScope; filter: PeriodListFilter }) {
-  const [search] = useSearchParams();
+  const [search] = useLatestSearchParams();
   const env = useEventHubEnv();
   const list = usePeriodSummaryList(periodListQuery(scope, filter), 'pla-period-list');
   const quietNoPlan = noPlanForAll(list.rows);

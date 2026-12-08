@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { useMicroStopPolicy } from '@/api/v2/queries/reliability-policies';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { PendingPolicyVersions } from '@/features/plant-policies/pending-policy-versions';
@@ -10,6 +9,7 @@ import { MicroStopSection } from './micro-stop-section';
 import { PolicyVersionStrip } from './policy-version-strip';
 import { StopEngineSection } from './stop-engine-section';
 import { TransitionAllowanceControl } from './transition-allowance-control';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * `/master-data/stop-policy`: the plant's or a unit's loss-accounting policy settings that are written as new policy
@@ -21,7 +21,7 @@ import { TransitionAllowanceControl } from './transition-allowance-control';
 export function StopPolicyPage() {
   const { canWriteOeePolicy, canViewAnalysis } = useCapabilities();
   const format = useReliabilityFormat();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const unitId = params.get('unitId') ?? '';
   const choose = (next: string) => setParams(next ? { unitId: next } : {}, { replace: true });
   // owner N4, each fact once: with no approved OEE rules the strip says "not configured" once and the cards stay away

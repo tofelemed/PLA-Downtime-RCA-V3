@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { reportSnapshot } from '@/api/v2/queries/reports';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import type { DowntimeView } from '@/features/analysis-navigation/analysis-pages';
@@ -12,6 +11,7 @@ import { downtimePageSettings } from '../model/page-settings';
 import { useCausesMode } from './use-causes-mode';
 import { useDowntimeBundle, type DowntimeBundleResult } from './use-downtime-bundle';
 import { useDowntimeFilters } from './use-downtime-filters';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 function withAnalysis(params: URLSearchParams, mode: string): URLSearchParams {
   const next = new URLSearchParams(params);
@@ -38,7 +38,7 @@ function statusOf(view: DowntimeView, settings: Settings, response: DowntimeBund
 export function useDowntimeScreen(view: DowntimeView) {
   const env = useEventHubEnv();
   const { filters, change } = useDowntimeFilters();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const [closing, setClosing] = useState<ProductionEventView | null>(null);
   const [coding, setCoding] = useState<ProductionEventView | null>(null);
   const causes = useCausesMode(filters.unitIds[0]);

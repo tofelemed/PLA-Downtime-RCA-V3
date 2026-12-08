@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import type { MasterAssetView } from '../api/master-data-types';
@@ -9,6 +9,7 @@ import { useMasterDataWriter } from '../hooks/use-master-data-writer';
 import { mayLeave } from '../hooks/may-leave';
 import type { RecordListLink } from '../hooks/record-save-result';
 import { useAssetLookup } from '../reliability/shared/use-asset-lookup';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** The band's way back, flat with ↗ (owner band pattern): "Assets", or the unit / hierarchy page the asset was opened from. */
 const EXIT_CLASS = 'text-sm font-medium text-primary hover:underline';
@@ -38,7 +39,7 @@ function fieldText(asset: MasterAssetView | null, failed: boolean): string {
 /** The plant's active assets as the band field's options; choosing one opens its page with the same `back`. */
 function AssetField({ asset, failed, dirty }: { asset: MasterAssetView | null; failed: boolean; dirty: boolean }) {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const { assets } = useAssetLookup();
   const options = assets.map((entry) => ({ value: entry.id, label: assetLabel(entry) }));
   const text = fieldText(asset, failed);

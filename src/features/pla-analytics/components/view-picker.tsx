@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import type { TrendGroup } from '@/api/v2/types/pla-analytics';
 import type { PlaView } from '@/features/analysis-navigation/analysis-pages';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -27,7 +26,7 @@ export function ViewPicker({ view, scope, onChange }: ViewPickerProps) {
 }
 
 function LossFields({ scope, onChange, canViewMoney }: Omit<ViewPickerProps, 'view'> & { canViewMoney: boolean }) {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const breakdown = resolveView(breakdownModesFor(BREAKDOWN_MODES, canViewMoney), params.get('breakdown'));
   return (
     // the views themselves are the row under the tabs (owner D8); the band keeps each view's own fields
@@ -40,7 +39,7 @@ function LossFields({ scope, onChange, canViewMoney }: Omit<ViewPickerProps, 'vi
  * policy on the three OEE views. The views are the row under the tabs.
  */
 function TrendFields({ scope, onChange }: Omit<ViewPickerProps, 'view'>) {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const view = resolveView(trendViewsFor(), params.get('series'));
   return (
     <>

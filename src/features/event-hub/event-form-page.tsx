@@ -1,4 +1,4 @@
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useProductionEvent } from '@/api/v2/queries/production-events';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -11,6 +11,7 @@ import { usePlantFormat } from './hooks/use-plant-format';
 import { useScrollToTop } from './hooks/use-scroll-to-top';
 import { editTitleOf } from './model/edit-title';
 import { useEventHubEnv } from './use-event-hub-env';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * `/events/new` (`?unitId=` prefills the unit) and `/events/:eventId/edit`: the event form as a page (page 31).
@@ -34,7 +35,7 @@ function useEditTitle(event: ProductionEventView | undefined): string {
 
 function EventFormScreen({ eventId }: { eventId: string | null }) {
   const detail = useProductionEvent(eventId);
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const listBack = useBackTarget();
   const editTitle = useEditTitle(detail.data);
   useScrollToTop(eventId ?? 'new');

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -9,6 +9,7 @@ import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab
 import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
 import { activeAdminTab, adminTabHref, nextAdminTab, visibleAdminTabs, type AdminTab, type AdminTabSpec } from './model/admin-tabs';
 import { PageGate } from './shared/page-gate';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const AttributeDefinitionsPanel = lazy(() => import('./attributes/attribute-definitions-panel').then((m) => ({ default: m.AttributeDefinitionsPanel })));
 const PlantSettings = lazy(() => import('@/features/settings/settings-page').then((m) => ({ default: m.SettingsPage })));
@@ -51,7 +52,7 @@ function AdminTabRow({ tabs, current, level }: { tabs: readonly AdminTabSpec[]; 
  */
 export function AdminPage() {
   const { canReachAdminPanel } = useCapabilities();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const moved = MOVED_TABS[params.get('tab') ?? ''];
   if (moved) return <Navigate replace to={moved} />;
   return (
@@ -63,7 +64,7 @@ export function AdminPage() {
 
 function AdminScreen() {
   const capabilities = useCapabilities();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const tabs = visibleAdminTabs(capabilities);
   const active = activeAdminTab(params.get('tab'), tabs);
   const next = active ? nextAdminTab(active.key, tabs) : undefined;

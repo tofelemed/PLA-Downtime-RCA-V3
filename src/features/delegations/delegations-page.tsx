@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useRoleDelegations } from '@/api/v2/queries/role-delegations';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { RoleDelegationView } from '@/api/v2/types/role-delegations';
@@ -19,10 +18,11 @@ import { delegationColumns, type DelegationCellContext } from './components/dele
 import { DelegationsBand, type DelegationsShow } from './components/delegations-band';
 import { DelegationForm } from './delegation-form';
 import { delegationsHelp } from './model/delegations-help';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** `?show=all` (In force = no key, page 61 ruling 3). */
 function useShow() {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const show: DelegationsShow = params.get('show') === 'all' ? 'all' : 'in_force';
   const setShow = (next: DelegationsShow) =>
     setParams(

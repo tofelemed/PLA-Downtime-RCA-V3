@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { DataState } from '@/features/ux-kit/data-state';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { Section } from '@/features/ux-kit/page-layout';
@@ -17,6 +17,7 @@ import { AssetBand } from './asset-band';
 import { AssetForm } from './asset-form';
 import { assetBodyOf, assetDraftOf, validateAsset, type AssetBody, type AssetDraft } from './asset-form-model';
 import { assetAttributesHelp, assetDetailsHelp } from './asset-help';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const LIST = { to: '/master-data/assets', label: 'Assets' };
 /** opened from a unit's asset list or the plant hierarchy: the band's way back and Cancel return there */
@@ -71,7 +72,7 @@ function AssetEditor({ asset, unitId, back, onDirtyChange }: AssetEditorProps) {
 
 /** `/master-data/assets/new` (optionally `?unitId=`): no band, nothing is chosen yet (ruling 18). */
 function NewAssetPage({ back }: { back: RecordListLink }) {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const canWrite = useMasterDataWriter();
   return (
     <MasterDataLayout title="Create asset" eyebrow={EYEBROW} alsoAllowed={canWrite}>

@@ -1,10 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useOrganizations } from '@/api/v2/queries/administration-config';
 import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import type { HierarchyFieldErrors } from './hierarchy-fields';
 import { anotherOf, initialValues, organizationBodyOf, plantBodyOf, validateHierarchy, type HierarchyFormValues } from './hierarchy-form-model';
 import { hierarchyFieldErrorsOf, useHierarchyCreate } from './use-hierarchy-create';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * State of the create forms (page 44 rulings 10, 13): the values against the form's starting point, the shared
@@ -12,7 +12,7 @@ import { hierarchyFieldErrorsOf, useHierarchyCreate } from './use-hierarchy-crea
  * create calls and "Add another".
  */
 export function useHierarchyForm(plant: boolean) {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const [baseline, setBaseline] = useState<HierarchyFormValues>(() => initialValues(params.get('organizationId')));
   const [values, setValues] = useState<HierarchyFormValues>(baseline);
   const [errors, setErrors] = useState<HierarchyFieldErrors>({});

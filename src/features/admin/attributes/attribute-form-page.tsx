@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useAttributeDefinition, useCreateAttribute, useDeleteAttribute, useUpdateAttribute } from '@/api/v2/queries/administration-config';
 import { ATTRIBUTE_ENTITY_TYPES, type AttributeDefinitionView, type AttributeEntityType } from '@/api/v2/types/administration';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,7 @@ import { AttributeFormParts } from './attribute-fields';
 import { AttributeReadOnly } from './attribute-read-only';
 import { attributeFormOf, attributesListOf, type AttributeFormValues, emptyAttributeForm, toAttributeInput, validateAttributeForm } from './attribute-form-model';
 import { attributeHelp } from './attributes-help';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const EYEBROW = 'Administration';
 
@@ -32,7 +33,7 @@ export function AttributeFormPage() {
 }
 
 function NewAttribute() {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const level = params.get('level');
   const entityType: AttributeEntityType = (ATTRIBUTE_ENTITY_TYPES as readonly string[]).includes(level ?? '') ? (level as AttributeEntityType) : 'Unit';
   const create = useCreateAttribute();

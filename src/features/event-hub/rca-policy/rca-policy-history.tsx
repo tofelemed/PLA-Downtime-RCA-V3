@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { effectiveFromText } from '@/features/ux-kit/format/built-in-default';
@@ -11,6 +10,7 @@ import { PolicyReadout } from './rca-policy-in-force';
 import { AUTO_LABELS, HISTORY_TRIGGER_KEYS, triggerRows, versionHeadText } from './rca-policy-text';
 import { VERSION_PARAM } from './rca-policy-views';
 import { usePolicyFormat, type PolicyDisplay } from './use-policy-format';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 interface HistoryContext {
   format: PolicyDisplay;
@@ -86,7 +86,7 @@ function OpenedVersion({ policy }: { policy: RcaPolicyVersion }) {
  * page; a row opens its version in full under the table (`&version=<n>`, kept with the scope in the URL).
  */
 export function HistoryView({ unitId }: { unitId: string | null }) {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const versions = useRcaPolicyVersions(unitId);
   const users = useUserNames(versions.rows.map((row) => row.approvedBy));
   const { canViewMoney } = useCapabilities();

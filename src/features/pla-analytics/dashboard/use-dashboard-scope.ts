@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { MINUTE_MS } from '@/api/v2/queries/time-window';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { useWindowClock } from '@/features/event-hub/hooks/use-window-clock';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { dashboardScope, presetKeyOf, type DashboardNode, type DashboardPresetKey } from '../model/dashboard-scope';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const DEFAULT_KEY: DashboardPresetKey = '30d';
 
@@ -22,7 +22,7 @@ export interface DashboardScopeState {
  * The rolling window is re-resolved every minute (its bounds are minute-stable), so an open page moves on.
  */
 export function useDashboardScope(): DashboardScopeState {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const [now, refreshWindow] = useWindowClock(true, MINUTE_MS);
   const { selection } = usePlantSelection();
   const key = presetKeyOf(params.get('window'));

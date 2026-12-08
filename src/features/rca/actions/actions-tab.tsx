@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useRcaActions } from '@/api/v2/queries/rca-cases';
 import { DataState } from '@/features/ux-kit/data-state';
 import { ActionIcon } from '@/lib/icons';
@@ -7,6 +6,7 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ActionForm } from './action-form';
 import { ActionRow } from './action-row';
 import { useCanWriteRca } from './use-can-write-rca';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** `?recommendation=<id>` (item 5: "Create action for this recommendation") opens the form with it chosen. */
 export const ACTION_FOR_RECOMMENDATION_PARAM = 'recommendation';
@@ -15,7 +15,7 @@ export const ACTION_FOR_RECOMMENDATION_PARAM = 'recommendation';
 export function ActionsTab({ rcaId }: { rcaId: string }) {
   const canWriteRca = useCanWriteRca();
   const actions = useRcaActions(rcaId);
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const preset = params.get(ACTION_FOR_RECOMMENDATION_PARAM) ?? '';
   const items = actions.data ?? [];
   useEffect(() => {

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { plural } from '@/features/ux-kit/format/plural';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { cn } from '@/lib/utils';
 import { withPeriodList } from '../model/period-list';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 export interface CountItem {
   key: string;
@@ -19,7 +20,7 @@ const CHIP = 'inline-flex items-center whitespace-nowrap rounded-md border bg-su
  */
 export function CountChip({ item, testId, linked }: { item: CountItem; testId: string; linked: boolean }) {
   const { number, text } = useNumberFormat();
-  const [search] = useSearchParams();
+  const [search] = useLatestSearchParams();
   const words = `${text(item.label)}: ${number(item.count)}`;
   const data = { 'data-key': item.key, 'data-count': item.count };
   if (!linked || item.count === 0) {

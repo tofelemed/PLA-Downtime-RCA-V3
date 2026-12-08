@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import type { MonthSelection } from '@/api/v2/queries/month-close';
@@ -55,7 +54,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
  */
 export function useHandoverDate(scope: Pick<AnalyticsScope, 'to'>, dayStart: string): string {
   const env = useEventHubEnv();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const value = params.get('date');
   if (value === '' || (value && ISO_DATE.test(value))) return value;
   return lastProductionDate(scope.to, dayStart, env.timezone) ?? '';
@@ -80,7 +79,7 @@ export function useHandoverChoice(scope: Pick<AnalyticsScope, 'to'>, dayStart: s
  * handover's date and the shift it names. The statement's month is named by the report itself.
  */
 export function useReportOwnSummary(view: string, scope: Pick<AnalyticsScope, 'to'>, dayStart: string): string | null {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const pref = useCalendarPreference();
   const localDate = useHandoverDate(scope, dayStart);
   if (view === 'chronic') return CHRONIC_GROUP_LABELS[params.get('groupBy') === 'asset' ? 'asset' : 'reason'];

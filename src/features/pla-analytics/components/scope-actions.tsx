@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useScopeWaterfall } from '@/api/v2/queries/pla-analytics';
 import type { PlaView } from '@/features/analysis-navigation/analysis-pages';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -8,6 +8,7 @@ import { downtimeLink } from '../model/links';
 import { StatementBandEnd } from '../statement/statement-band-end';
 import { ScopeExport } from './scope-export';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const LINK = 'text-sm font-medium text-primary hover:underline';
 
@@ -19,7 +20,7 @@ const LINK = 'text-sm font-medium text-primary hover:underline';
  */
 export function ScopeActions({ scope, view }: { scope: AnalyticsScope; view: PlaView }) {
   const { canViewMoney } = useCapabilities();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const breakdown = params.get('breakdown');
   if (view === 'overview') return canViewMoney ? <OverviewExport scope={scope} /> : null;
   return (

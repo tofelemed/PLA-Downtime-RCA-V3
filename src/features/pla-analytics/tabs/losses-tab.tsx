@@ -1,10 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { breakdownModesFor } from '../model/money-access';
 import { BREAKDOWN_MODES } from '../model/view-modes';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const PAGES = {
   tree: lazy(() => import('./loss-tree-tab').then((module) => ({ default: module.LossTreeTab }))),
@@ -15,7 +15,7 @@ const PAGES = {
 export interface LossesTabProps { scope: AnalyticsScope; onChange: (patch: Partial<AnalyticsScope>) => void; }
 
 export function LossesTab({ scope, onChange }: LossesTabProps) {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const modes = breakdownModesFor(BREAKDOWN_MODES, useCapabilities().canViewMoney);
   const asked = params.get('breakdown');
   const key = modes.some((mode) => mode.value === asked) ? asked : null;

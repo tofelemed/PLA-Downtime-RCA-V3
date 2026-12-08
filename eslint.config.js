@@ -69,6 +69,28 @@ export default tseslint.config(
     rules: { "@typescript-eslint/no-restricted-imports": "off" },
   },
   {
+    // filter race: react-router changes the location in a transition and its setter starts from the last rendered
+    // address, so a second write before the first shows drops it. Pages read and write the address through
+    // useLatestSearchParams (src/features/ux-kit/use-latest-search-params.ts), the only place that wraps the router's hook.
+    files: ["src/**/*.{ts,tsx}", "e2e/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: ["react-router", "react-router-dom"].map((name) => ({
+            name,
+            importNames: ["useSearchParams"],
+            message: "Use useLatestSearchParams from '@/features/ux-kit/use-latest-search-params' (filter race: the router's setter starts from the last rendered address).",
+          })),
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/features/ux-kit/**/*.{ts,tsx}"],
+    rules: { "no-restricted-imports": "off" },
+  },
+  {
     // Generated shadcn prop interfaces intentionally extend one React interface.
     // Keep generated files untouched and retain the stricter rule for owned code.
     files: ["src/components/ui/**/*.{ts,tsx}"],

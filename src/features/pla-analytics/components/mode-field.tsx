@@ -1,7 +1,7 @@
-import { useSearchParams } from 'react-router-dom';
 import { Label } from '@/components/ui/label';
 import type { ViewMode } from '../model/view-modes';
 import { FIELD_CLASS, SELECT_CLASS } from './filter-classes';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 export interface ModeFieldProps {
   param: string;
@@ -14,7 +14,7 @@ export interface ModeFieldProps {
  * shared links; the first option is the default and leaves the parameter out.
  */
 export function ModeField({ param, label, options }: ModeFieldProps) {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const value = options.find((option) => option.value === params.get(param))?.value ?? options[0].value;
   const choose = (next: string) =>
     setParams((current) => {

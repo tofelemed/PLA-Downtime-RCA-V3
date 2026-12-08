@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { METRIC_LABELS } from '../model/display';
@@ -7,13 +6,14 @@ import { economicComponentLink, unitMetricOf, valuationChoice, valuationViewLabe
 import { lossValueHelp } from '../model/valuation-help';
 import { EconomicBreakdownCard } from '../reports/economic-breakdown-card';
 import { LossValueCard } from '../reports/loss-value-card';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * Loss valuation (page 7): the band's view (`?valuation=`, Contribution margin by default) and Ledger name the card, so its
  * title is read by screen readers only, in the band's words; one help button holds what the card shows and its data basis.
  */
 export function LossValuationPage({ scope }: { scope: AnalyticsScope }) {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
   const choice = valuationChoice(params.get('valuation'));
   const basis = { ledger: scope.ledger, isDeclared, approvedOnly: scope.approvedOnly };

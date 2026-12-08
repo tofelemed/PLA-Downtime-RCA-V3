@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { PageGate } from '@/features/admin/shared/page-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { PageFootStrip } from '@/features/ux-kit/band';
@@ -9,6 +9,7 @@ import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab
 import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
 import { USER_MANAGEMENT_REFUSAL } from './model/user-help';
 import { UsersPage } from './users-page';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const Delegations = lazy(() => import('@/features/delegations/delegations-page').then((m) => ({ default: m.DelegationsPage })));
 
@@ -45,7 +46,7 @@ function permissionsRedirect(params: URLSearchParams): string {
 /** One workspace for membership and temporary approval-role access (page 60): Users · Delegations. */
 export function UserManagementPage() {
   const { canUseUserManagement, canDelegateApprovals } = useCapabilities();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   // QA re-test 2026-10-19: an approval-role holder who is not an administrator has only their delegations
   if (!canUseUserManagement && canDelegateApprovals) return <Navigate replace to="/delegations" />;
   if (canUseUserManagement && params.get('tab') === 'permissions') return <Navigate replace to={permissionsRedirect(params)} />;

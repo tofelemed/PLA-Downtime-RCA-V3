@@ -1,7 +1,7 @@
-import { useSearchParams } from 'react-router-dom';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { resolveView } from '@/features/pla-analytics/model/view-modes';
 import { causesViewsFor } from '../model/page-modes';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 export interface CausesMode {
   /** the view shown: the URL's `analysis` when the row offers it, else the plant's default (the row's first view) */
@@ -17,7 +17,7 @@ export interface CausesMode {
  * stops, so without a choice in the URL it opens on the downtime reasons; until the mode is known nothing is shown.
  */
 export function useCausesMode(unitId?: string): CausesMode {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const { isDeclared, isLoading } = useLossAccountingMode(unitId);
   return { mode: resolveView(causesViewsFor(isDeclared), params.get('analysis')), isDeclared, waiting: isLoading && !params.has('analysis') };
 }

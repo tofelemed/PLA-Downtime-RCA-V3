@@ -1,7 +1,7 @@
-import { useSearchParams } from 'react-router-dom';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { ownerStatusFromParams, type OwnerStatus } from '../model/action-queue-filters';
 import { MyRcaActionsBody } from './my-rca-actions-body';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * `/rca` for a member without analysis roles (an operator): the RCA actions they own, each linking its investigation
@@ -10,7 +10,7 @@ import { MyRcaActionsBody } from './my-rca-actions-body';
  * (page 18 ruling 21). The header is the eyebrow and the title; the body is shared with My work (page 36 ruling 15).
  */
 export function OwnerActionsScreen() {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const status = ownerStatusFromParams(params);
   const setStatus = (next: OwnerStatus) => setParams(next === 'open' ? {} : { status: next }, { replace: true });
   return (

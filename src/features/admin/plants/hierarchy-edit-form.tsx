@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useOrganization, usePlant, useUpdateOrganization, useUpdatePlant } from '@/api/v2/queries/administration-config';
 import type { OrganizationView, PlantDetailView } from '@/api/v2/types/administration';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -16,6 +16,7 @@ import { HierarchyFields } from './hierarchy-fields';
 import { PLANTS_PAGE } from './plants-page-path';
 import { useHierarchyEditSync, type SavedHierarchyRecord } from './use-hierarchy-edit-sync';
 import { useHierarchyEditor, type EditableRecord, type HierarchyEditorOptions } from './use-hierarchy-editor';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 type Kind = 'organization' | 'plant';
 
@@ -24,7 +25,7 @@ const EYEBROW = 'Configuration';
 
 /** Where Cancel and a save return: the plant hierarchy when the edit started there (`?from=hierarchy`), else Organizations & plants. */
 function useBackTarget() {
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   return params.get('from') === 'hierarchy'
     ? { to: '/master-data/hierarchy', label: 'Plant hierarchy' }
     : { to: PLANTS_PAGE, label: pageNameOf(PLANTS_PAGE) };

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useCreateRcaCase } from '@/api/v2/queries/rca-commands';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { Button } from '@/components/ui/button';
@@ -20,6 +19,7 @@ import { LossLineFollowUpError } from './loss-line-follow-up-error';
 import { useLeaveTarget } from './use-leave-target';
 import { useLossLineFollowUp } from './use-loss-line-follow-up';
 import { TITLE_REQUIRED_REASON } from './use-new-case-guard';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** C-1: the eyebrow of every RCA page, 18–28. */
 const EYEBROW = 'Asset reliability';
@@ -94,7 +94,7 @@ function NoAccess({ eventId }: { eventId: string | null }) {
 export function NewCasePage() {
   const tenantId = useV2TenantId();
   const { canWriteRca } = useCapabilities();
-  const [params] = useSearchParams();
+  const [params] = useLatestSearchParams();
   const start = readStartRca(params);
   const eventId = start.eventId ?? null;
   if (!tenantId) return <DataState state="no-permission" detail="Choose a plant to open an investigation." />;

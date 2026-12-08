@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { usePlantDirectory } from '@/features/plant-selector/use-plant-directory';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -14,6 +13,7 @@ import { hierarchyHelp } from './hierarchy-help';
 import { HierarchyNode } from './hierarchy-node';
 import { HierarchySearchResults } from './hierarchy-search';
 import { PlantNode } from './plant-node';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 function OrganizationNode({ organization, children }: { organization: Organization; children: ReactNode }) {
   const [expanded, setExpanded] = useState(true);
@@ -70,7 +70,7 @@ function Tree() {
  * matching units and assets of the selected plant instead of the tree. Manager approvers open it too (Ask 47.2).
  */
 export function HierarchyPage() {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const q = params.get('q') ?? '';
   const canWrite = useMasterDataWriter();
   const setQ = (next: string) => setParams(next ? { q: next } : {}, { replace: true });
