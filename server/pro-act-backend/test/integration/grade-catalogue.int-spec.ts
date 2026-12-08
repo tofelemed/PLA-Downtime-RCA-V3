@@ -25,8 +25,8 @@ describe('organisation grade catalogue and plant enablement (5.3a, F1)', () => {
   beforeAll(async () => {
     await env.start();
     await env.rows(
-      `INSERT INTO products (id, name, code, tenant_id, organization_id, uom, family)
-       SELECT $1, 'TRAIN-B', $3, NULL, t.organization_id::text, 't', 'HDPE film' FROM tenants t WHERE t.id = $2`,
+      `INSERT INTO products (id, name, code, tenant_id, organization_id, family)
+       SELECT $1, 'TRAIN-B', $3, NULL, t.organization_id::text, 'HDPE film' FROM tenants t WHERE t.id = $2`,
       [trainB, env.world.tenantA, `TRAIN-B-${trainB.slice(0, 6)}`],
     );
   });
