@@ -1,5 +1,6 @@
 import { PeriodAccountingInput } from '../../src/domain/accounting/accounting.types';
 import { starvedFraction } from '../../src/domain/accounting/flow-supply';
+import { deriveStarvation } from '../../src/domain/accounting/flow-propagation';
 import { computePeriodAccounting } from '../../src/domain/accounting/period-accounting';
 import { Dec } from '../../src/domain/actuals/decimal';
 import { flagsOf, hdpeShift, tehran } from './support/hdpe-engine';
@@ -69,6 +70,41 @@ describe('feed shares, upstream derates and buffers (7.7b, F04, F05)', () => {
       R1S: '42.00000000',
       R2S: '14.00000000',
     });
+  });
+
+  it('review part 2 M3: a derived occurrence spans its full-stop pieces only — R1 08–10, R2 09–10 at share 0.5: R1 09:00–10:00 (not 08:00), R2 09:00–10:00', () => {
+    const derived = deriveStarvation(
+      hdpeShift({
+        policy: FIRST_OUT,
+        flow: flowInput({
+          routes: parallelRoutes('0.5'),
+          stops: [
+            upstream(R1, 'R1S', '08:00', '10:00'),
+            upstream(R2, 'R2S', '09:00', '10:00'),
+          ],
+        }),
+      }),
+    );
+    expect(
+      derived.occurrences.map((o) => [o.occurrenceId, o.start, o.end]),
+    ).toEqual([
+      ['R1S', tehran('09:00'), tehran('10:00')],
+      ['R2S', tehran('09:00'), tehran('10:00')],
+    ]);
+  });
+
+  it('review part 2 M3: a cause with fractional pieces only is no stop, so it has no derived occurrence (it ranks by its pieces, like a derate)', () => {
+    const derived = deriveStarvation(
+      hdpeShift({
+        policy: FIRST_OUT,
+        flow: flowInput({
+          routes: parallelRoutes('0.5'),
+          stops: [upstream(R1, 'R1S', '08:00', '10:00')],
+        }),
+      }),
+    );
+    expect(derived.events.map((e) => e.impactMode)).toEqual(['fractional']);
+    expect(derived.occurrences).toEqual([]);
   });
 
   it("guard (holds after 7.7a already): required feeds (share null) keep today's rule, either stop starves fully", () => {

@@ -37,8 +37,11 @@ type DerivedOccurrence = PeriodAccountingInput['occurrences'] extends
 
 /**
  * OD4: one span per derived occurrence, from the starvation onset at the unit to its end there (open while the
- * cause is open). Without a buffer it is the cause's own span; a cause whose first part lies before the
- * look-back starts at its earliest upstream event inside it (the loader's stops).
+ * cause is open), over its full-stop pieces only: a fractional piece is partial supply, not a stop (T7d.3), so it
+ * neither starts the span nor counts in its duration or micro-stop test, and a cause with fractional pieces only has
+ * no occurrence (it ranks by its pieces, like a derate) (P7 review part 2 M3). Without a buffer it is the cause's own
+ * span; a cause whose first part lies before the look-back starts at its earliest upstream event inside it (the
+ * loader's stops).
  */
 function derivedOccurrences(
   starved: readonly SupplyOutage[],
@@ -47,7 +50,7 @@ function derivedOccurrences(
   const spans = new Map<string, DerivedOccurrence>();
   for (const o of starved) {
     const id = o.cause.occurrenceId;
-    if (!inWindow.has(id)) continue;
+    if (!inWindow.has(id) || !o.fraction.gte(1)) continue;
     const held = spans.get(id);
     const open = o.cause.end === null || held?.end === null;
     const start = Math.min(o.start, held?.start.getTime() ?? o.start);

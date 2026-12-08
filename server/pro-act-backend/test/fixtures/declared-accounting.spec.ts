@@ -232,8 +232,8 @@ function expectTotals(totals: LedgerTotals, expected: FixtureCase['expected']) {
 }
 
 describe('declared-mode accounting (D01–D09)', () => {
-  it('records the engine version of declared mode (2.16.1: P7 review part 2 I1; 2.16.0: P7 7.7d D-P7-9; declared components as of the event start since 2.11.2)', () => {
-    expect(ACCOUNTING_ENGINE_VERSION).toBe('2.16.1');
+  it('records the engine version of declared mode (2.16.2: P7 review part 2 M3; 2.16.1: I1; 2.16.0: P7 7.7d D-P7-9; declared components as of the event start since 2.11.2)', () => {
+    expect(ACCOUNTING_ENGINE_VERSION).toBe('2.16.2');
   });
 
   for (const id of FIXTURES) {

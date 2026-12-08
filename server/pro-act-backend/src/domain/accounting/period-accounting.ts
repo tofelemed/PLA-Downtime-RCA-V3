@@ -59,7 +59,9 @@ import { segmentSlice } from './segmentation';
 // 2.16.0: P7 7.7d (D-P7-9) — declared stops cross-check includes derived starvation (each second once)
 // 2.16.1: P7 review part 2 I1 — within one feed only causes fully out on their own take full-stop pieces (a
 //         supplier's trip, not its earlier derate); partial causes stay fractional
-export const ACCOUNTING_ENGINE_VERSION = '2.16.1';
+// 2.16.2: P7 review part 2 M3 — a derived occurrence spans its full-stop pieces only (first-out onset); fractional
+//         pieces are no stop and form no occurrence
+export const ACCOUNTING_ENGINE_VERSION = '2.16.2';
 
 function computeSlices(
   input: PeriodAccountingInput,
