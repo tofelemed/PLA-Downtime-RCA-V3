@@ -147,7 +147,7 @@ describe('VA-04 economic view by component (loss-value groupBy=component)', () =
     expect(group.currencies[0]).toMatchObject({
       amount: null,
       status: 'mixed',
-      reasons: ['fx_rate_missing'],
+      reasons: ['currency_not_usd'],
     });
   });
 });

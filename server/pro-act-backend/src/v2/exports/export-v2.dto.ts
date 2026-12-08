@@ -24,10 +24,10 @@ import {
   ExportSelector,
 } from '../../exports/entities/export-job.entity';
 import {
-  DEFAULT_PDF_CURRENCY,
-  PDF_CURRENCIES,
-  PdfCurrency,
-} from '../../exports/pdf/pdf-model';
+  REPORTING_CURRENCIES,
+  REPORTING_CURRENCY,
+  ReportingCurrency,
+} from '../../domain/valuation/reporting-currency';
 import { LIST_LIMIT_MAX, ListQueryDto } from '../common/list-query.dto';
 
 /** `POST /exports` (§15.2): report, format, revision selector and its filters. */
@@ -53,12 +53,12 @@ export class CreateExportDto {
   format: ExportFormat;
 
   @ApiPropertyOptional({
-    enum: PDF_CURRENCIES,
-    description: `PDF only: money is printed in USD only (owner decision 9), the only accepted value and the default (${DEFAULT_PDF_CURRENCY}). Ignored for CSV.`,
+    enum: REPORTING_CURRENCIES,
+    description: `PDF only: money is printed in USD only (owner decision 9), the only accepted value and the default (${REPORTING_CURRENCY}). Ignored for CSV.`,
   })
   @IsOptional()
-  @IsIn(PDF_CURRENCIES)
-  currency?: PdfCurrency;
+  @IsIn(REPORTING_CURRENCIES)
+  currency?: ReportingCurrency;
 
   @ApiProperty({
     enum: REQUESTABLE_SELECTORS,

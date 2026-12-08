@@ -11,7 +11,7 @@ import {
 } from './policy-values';
 import {
   isReportingCurrency,
-  REPORTING_CURRENCIES,
+  ReportingCurrency,
 } from '../valuation/reporting-currency';
 import {
   parseEffectiveness,
@@ -31,8 +31,6 @@ export const REPEAT_MATCHES = [
   'asset_mode_and_mechanism',
 ] as const;
 export type RepeatMatch = (typeof REPEAT_MATCHES)[number];
-/** The money limit's currency: USD only (owner decision 9, 29 Nov 2026). */
-export const COST_CURRENCIES = REPORTING_CURRENCIES;
 
 /** D17: production thresholds of critical assets are multiplied by `thresholdFactor` (0.5 = halved). */
 export interface CriticalAssetRule {
@@ -64,7 +62,8 @@ export interface RcaPolicy extends RcaRules {
   durationThresholdSeconds: number;
   /** approved valued impact (policy default view, SME V8) at or above this fires; null disables (finance sets it) */
   costThreshold: number | null;
-  costCurrency: (typeof COST_CURRENCIES)[number] | null;
+  /** the money limit's currency: USD only (owner decision 9, 29 Nov 2026) */
+  costCurrency: ReportingCurrency | null;
   /** approved lost quantity at or above this share of the unit's daily planned quantity fires; null off */
   lostQuantityShareOfDailyPlan: number | null;
   /** same-mode incidents within `repeatWindowDays` that fire the repeat trigger */

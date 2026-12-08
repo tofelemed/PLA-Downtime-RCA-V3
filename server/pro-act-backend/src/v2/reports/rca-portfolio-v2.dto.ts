@@ -18,11 +18,11 @@ import {
   RCA_CAUSE_KINDS,
   RcaCauseKind,
 } from '../../rca/entities/rca-cause.entity';
-import { REPORTING_CURRENCIES } from '../../domain/valuation/reporting-currency';
+import {
+  REPORTING_CURRENCIES,
+  ReportingCurrency,
+} from '../../domain/valuation/reporting-currency';
 
-/** USD only (owner decision 9). */
-export const RCA_PORTFOLIO_CURRENCIES = REPORTING_CURRENCIES;
-export type RcaPortfolioCurrency = (typeof RCA_PORTFOLIO_CURRENCIES)[number];
 export const RCA_PORTFOLIO_LIMIT_MAX = 50;
 
 /** `GET /reports/rca-portfolio`: loss → cause → action → outcome per coded cause (item 2.1). */
@@ -67,15 +67,15 @@ export class RcaPortfolioQueryDto {
   causeKind?: RcaCauseKind;
 
   @ApiPropertyOptional({
-    enum: RCA_PORTFOLIO_CURRENCIES,
+    enum: REPORTING_CURRENCIES,
     default: 'USD',
     description:
       'Approved loss and claims are reported in this currency only (nothing converted): USD only (422 ' +
       'VALIDATION_FAILED otherwise); omitted = USD',
   })
   @IsOptional()
-  @IsIn(RCA_PORTFOLIO_CURRENCIES)
-  currency?: RcaPortfolioCurrency;
+  @IsIn(REPORTING_CURRENCIES)
+  currency?: ReportingCurrency;
 
   @ApiPropertyOptional({
     minimum: 1,

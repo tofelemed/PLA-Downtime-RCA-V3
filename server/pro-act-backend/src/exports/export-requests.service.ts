@@ -30,7 +30,7 @@ import { pinnedLabelsOf } from './export-labels';
 import { presentationOf } from './export-presentation';
 import { ExportReadsService } from './export-reads.service';
 import { namedRevisionUnits, pinNamed, pinPublished } from './export-sources';
-import { PdfCurrency } from './pdf/pdf-model';
+import { ReportingCurrency } from '../domain/valuation/reporting-currency';
 import { RcaCaseExportContent } from './rca-case/rca-case-content';
 import { RcaCaseContentService } from './rca-case/rca-case-content.service';
 
@@ -47,7 +47,7 @@ export interface ExportRequest {
   /** `rca_case`: the case to export */
   rcaId?: string;
   /** PDF only: the reporting currency money is printed in (USD by default) */
-  currency?: PdfCurrency;
+  currency?: ReportingCurrency;
 }
 
 /** What a validated request pins and records. */

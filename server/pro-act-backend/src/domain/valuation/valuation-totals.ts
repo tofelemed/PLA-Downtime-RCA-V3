@@ -1,6 +1,6 @@
 import { Ledger, LossKind } from '../accounting/accounting.types';
 import { Dec } from '../actuals/decimal';
-import { CURRENCY_NOT_USD } from './fx';
+import { CURRENCY_NOT_USD } from './currency-amounts';
 import {
   INDEPENDENT_VIEW,
   LineValuation,
@@ -39,7 +39,7 @@ export interface ValuationTotal {
   nativeAmount: Dec;
   valuedLines: number;
   unvaluedLines: number;
-  /** valued lines without an amount in this currency (`currency_not_usd`; stored history: `fx_rate_missing`) */
+  /** valued lines without an amount in this currency (`currency_not_usd`) */
   missingLines: number;
   unvaluedQuantity: Dec;
   unvaluedSeconds: Dec;
@@ -172,7 +172,7 @@ function finish(total: ValuationTotal): ValuationTotal {
  * Views are never added to each other (VAL02) — the only sum across views is the `independent_components`
  * row for cost codes the policy marks independent; kinds are never netted (gains and residuals keep
  * their own rows). Missing prices keep their quantity (`unvaluedQuantity`, T38); a valued line without an
- * amount in the currency (`currency_not_usd`; stored lines: `fx_rate_missing`) makes the total null while
+ * amount in the currency (`currency_not_usd`) makes the total null while
  * `nativeAmount` keeps the per-currency sum (T45). Totals pair
  * `policy.currencies[i]` with each line's `amounts[i]`: stored history is read through `runValuationContext`
  * and `loadLineValuation`, which filter both lists to USD together (review focus 1).

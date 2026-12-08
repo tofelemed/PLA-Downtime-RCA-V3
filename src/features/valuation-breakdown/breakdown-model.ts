@@ -44,8 +44,8 @@ export function breakdownStatus(value: { status: string } | null): string | null
   return value?.status === 'mixed' ? 'partly valued' : null;
 }
 
-/** The Notes of a part: its status words, then the reasons a value is missing, each once (a stored provisional-rate reason is not shown). */
+/** The Notes of a part: its status words, then the reasons a value is missing, each once. */
 export function breakdownNotes(value: Pick<EconomicComponentValueView, 'status' | 'reasons'> | null): string {
-  const reasons = (value?.reasons ?? []).filter((reason) => reason !== 'fx_rate_provisional').map(valuationReasonLabel);
+  const reasons = (value?.reasons ?? []).map(valuationReasonLabel);
   return [breakdownStatus(value), ...reasons].filter(Boolean).join(' · ');
 }

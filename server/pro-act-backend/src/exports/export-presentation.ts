@@ -1,6 +1,9 @@
 import { EntityManager } from 'typeorm';
 import { exportBrandOf } from './export-brand';
-import { REPORTING_CURRENCY } from '../domain/valuation/reporting-currency';
+import {
+  REPORTING_CURRENCY,
+  ReportingCurrency,
+} from '../domain/valuation/reporting-currency';
 import {
   CALENDAR_SYSTEMS,
   CalendarSystem,
@@ -9,11 +12,7 @@ import {
   DIGIT_SYSTEMS,
   DigitSystem,
 } from '../tenant/tenant-display-settings';
-import {
-  DEFAULT_PDF_CURRENCY,
-  ExportPresentation,
-  PdfCurrency,
-} from './pdf/pdf-model';
+import { ExportPresentation } from './pdf/pdf-model';
 
 interface TenantDisplayRow {
   name: string;
@@ -40,7 +39,7 @@ const digitsOf = (value: string): DigitSystem =>
 export async function presentationOf(
   manager: EntityManager,
   tenantId: string,
-  currency: PdfCurrency | undefined,
+  currency: ReportingCurrency | undefined,
 ): Promise<ExportPresentation> {
   const rows: TenantDisplayRow[] = await manager.query(
     `SELECT "name", "timezone", "calendar_system", "digits" FROM "tenants" WHERE "id" = $1`,
@@ -52,7 +51,7 @@ export async function presentationOf(
     timezone: tenant?.timezone || null,
     calendar: calendarOf(tenant?.calendar_system ?? ''),
     digits: digitsOf(tenant?.digits ?? ''),
-    currency: currency ?? DEFAULT_PDF_CURRENCY,
+    currency: currency ?? REPORTING_CURRENCY,
     brand: await exportBrandOf(manager),
   };
 }

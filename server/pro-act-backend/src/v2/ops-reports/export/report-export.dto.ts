@@ -1,10 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional } from 'class-validator';
 import {
-  DEFAULT_PDF_CURRENCY,
-  PDF_CURRENCIES,
-  PdfCurrency,
-} from '../../../exports/pdf/pdf-model';
+  REPORTING_CURRENCIES,
+  REPORTING_CURRENCY,
+  ReportingCurrency,
+} from '../../../domain/valuation/reporting-currency';
 
 export const REPORT_EXPORT_FORMATS = ['pdf', 'xlsx'] as const;
 export type ReportExportFormat = (typeof REPORT_EXPORT_FORMATS)[number];
@@ -20,10 +20,10 @@ export class ReportExportBodyDto {
   format: ReportExportFormat = 'pdf';
 
   @ApiPropertyOptional({
-    enum: PDF_CURRENCIES,
-    description: `Money is printed in USD only (owner decision 9): the only accepted value and the default (${DEFAULT_PDF_CURRENCY})`,
+    enum: REPORTING_CURRENCIES,
+    description: `Money is printed in USD only (owner decision 9): the only accepted value and the default (${REPORTING_CURRENCY})`,
   })
   @IsOptional()
-  @IsIn(PDF_CURRENCIES)
-  currency?: PdfCurrency;
+  @IsIn(REPORTING_CURRENCIES)
+  currency?: ReportingCurrency;
 }

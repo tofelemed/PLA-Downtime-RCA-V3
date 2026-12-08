@@ -1,14 +1,9 @@
 import type { ExportBrand } from '../export-brand';
-import { REPORTING_CURRENCIES } from '../../domain/valuation/reporting-currency';
+import { ReportingCurrency } from '../../domain/valuation/reporting-currency';
 import {
   CalendarSystem,
   DigitSystem,
 } from '../../tenant/tenant-display-settings';
-
-/** The currency a PDF shows money in: USD only (owner decision 9, 29 Nov 2026). */
-export const PDF_CURRENCIES = REPORTING_CURRENCIES;
-export type PdfCurrency = (typeof PDF_CURRENCIES)[number];
-export const DEFAULT_PDF_CURRENCY: PdfCurrency = 'USD';
 
 /**
  * How a PDF export is presented, pinned on the job when it is requested (`export_jobs.presentation`), so
@@ -20,7 +15,7 @@ export interface ExportPresentation {
   timezone: string | null;
   calendar: CalendarSystem;
   digits: DigitSystem;
-  currency: PdfCurrency;
+  currency: ReportingCurrency;
   /** the configured branding at request time; absent on older jobs and while none is stored */
   brand?: ExportBrand | null;
 }

@@ -1,5 +1,4 @@
 import { Dec } from '../actuals/decimal';
-import { convert } from './fx';
 import {
   CurrencyAmount,
   LineViewValuation,
@@ -7,6 +6,9 @@ import {
   ValuationContext,
   ValuationView,
 } from './valuation.types';
+
+/** D-P2-8: why an amount priced in another currency than the reporting one has no value (never converted). */
+export const CURRENCY_NOT_USD = 'currency_not_usd';
 
 /**
  * The line in one reporting currency: Σ components priced in it. USD only (owner decision 9): nothing is converted, so
@@ -18,11 +20,10 @@ export function inCurrency(
 ): CurrencyAmount {
   let total = new Dec(0);
   for (const c of components) {
-    const converted = convert(c.amount, { from: c.currency, to: currency });
-    if (converted.amount === null) {
-      return { currency, amount: null, reason: converted.reason };
+    if (c.currency !== currency) {
+      return { currency, amount: null, reason: CURRENCY_NOT_USD };
     }
-    total = total.plus(converted.amount);
+    total = total.plus(c.amount);
   }
   return { currency, amount: total, reason: null };
 }

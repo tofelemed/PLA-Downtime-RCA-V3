@@ -1,6 +1,7 @@
 import { uomKey } from '../../domain/units/uom';
 import { EntityManager } from 'typeorm';
 import { Dec, formatDec, toDec } from '../../domain/actuals/decimal';
+import { CURRENCY_NOT_USD } from '../../domain/valuation/currency-amounts';
 import { params, SHOWN } from './report-sql';
 import { ReportScope } from './report-scope';
 import { productLines } from './product-lines-sql';
@@ -108,7 +109,7 @@ function currencyOf(
   const missing = rows.reduce((n, r) => n + r.fx_missing, 0);
   const unvalued = key === UNVALUED;
   const reasons = rows.flatMap((r) => r.reasons ?? []);
-  if (missing > 0) reasons.push('fx_rate_missing');
+  if (missing > 0) reasons.push(CURRENCY_NOT_USD);
   return {
     currency,
     amount:
