@@ -221,10 +221,11 @@ export class SliceResolverService {
     span: Span,
   ): Promise<ProfileRow[]> {
     const rows: Array<Record<string, unknown>> = await manager.query(
-      `SELECT "id", "unit_id", "product_id", "quantity_uom", "effective_from", "effective_to", "actuals_policy_id"
+      `SELECT "id", "unit_id", "product_id", "quantity_uom", "effective_from", "effective_to", "actuals_policy_id",
+              "operating_mode"
          FROM "production_profiles"
         WHERE "tenant_id" = $1 AND "unit_id" = ANY($2::uuid[]) AND "state" = 'approved'
-          AND "operating_mode" = 'normal' AND "effective_from" < $4
+          AND "effective_from" < $4
           AND ("effective_to" IS NULL OR "effective_to" > $3)`,
       [span.tenantId, span.unitIds, span.from, span.to],
     );
@@ -236,6 +237,7 @@ export class SliceResolverService {
       effectiveFrom: new Date(row.effective_from as string),
       effectiveTo: dateOrNull(row.effective_to),
       actualsPolicyId: (row.actuals_policy_id as string | null) ?? null,
+      operatingMode: row.operating_mode as string,
     }));
   }
 }

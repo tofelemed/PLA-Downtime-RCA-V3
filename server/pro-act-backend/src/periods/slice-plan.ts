@@ -2,6 +2,14 @@ import { PeriodWarning } from './entities/production-period.entity';
 import { SliceSource } from './entities/period-product-slice.entity';
 import type { ProductEvidence } from './product-evidence';
 import { applyEvidence } from './slice-plan-evidence';
+import {
+  defaultProfileOf,
+  inForce,
+  isProfile,
+  productProfileOf,
+} from './slice-profile';
+
+export { inForce } from './slice-profile';
 
 /** An accounting-baseline plan period of the period's unit (approved version, baseline scenario). */
 export interface BaselinePlanRow {
@@ -17,7 +25,7 @@ export interface BaselinePlanRow {
   campaignTo: Date | null;
 }
 
-/** An approved production profile (normal mode) of the period's unit. */
+/** An approved production profile of the period's unit, in any operating mode (P08). */
 export interface ProfileRow {
   id: string;
   unitId: string;
@@ -26,6 +34,8 @@ export interface ProfileRow {
   effectiveFrom: Date;
   effectiveTo: Date | null;
   actualsPolicyId: string | null;
+  /** `normal` wins when a product has profiles in several modes (D-P7-3) */
+  operatingMode: string;
 }
 
 export interface DesiredSlice {
@@ -51,8 +61,9 @@ export interface SlicePlan {
 /**
  * Product slices of one period (plan 2.4, §3.1): from the accounting-baseline plan periods overlapping it
  * (each clipped to the period; concurrent products → slices of the same window, campaigns → slices of
- * their part), else from the unit's single approved profile in force at the period start (its product is
- * the default). Several default candidates or none leave the period without slices and say why. 5.3b (P03):
+ * their part), else from the unit's approved profiles in force at the period start, in any operating mode: one
+ * product is the default, its `normal` profile preferred (`defaultProfileOf`, D-P7-3, P08). Several products, several
+ * non-normal modes of one product, or none leave the period without slices and say why. 5.3b (P03):
  * evidence of the running product (grade transitions) then cuts the slices (`applyEvidence`).
  */
 export function planSlices(
@@ -81,30 +92,19 @@ function basePlan(
       row.utcEnd > period.utcStart,
   );
   if (rows.length > 0) return fromPlan(period, rows, profiles);
-  const candidates = profiles.filter(
-    (p) => p.unitId === period.unitId && inForce(p, period.utcStart),
+  const choice = defaultProfileOf(
+    profiles.filter(
+      (p) => p.unitId === period.unitId && inForce(p, period.utcStart),
+    ),
   );
-  if (candidates.length === 1) {
+  if (isProfile(choice)) {
     return {
-      slices: [defaultSlice(period, candidates[0])],
+      slices: [defaultSlice(period, choice)],
       planVersionId: null,
       warnings: [],
     };
   }
-  const warning: PeriodWarning =
-    candidates.length === 0
-      ? {
-          code: 'no_profile',
-          message:
-            'no approved production profile for the unit at the period start',
-        }
-      : {
-          code: 'ambiguous_default_product',
-          message:
-            'several approved profiles and no accounting-baseline plan: approve a plan to choose the product',
-          detail: { productIds: candidates.map((p) => p.productId) },
-        };
-  return { slices: [], planVersionId: null, warnings: [warning] };
+  return { slices: [], planVersionId: null, warnings: [choice] };
 }
 
 function fromPlan(
@@ -152,12 +152,8 @@ function profileFor(
   at: Date,
 ): ProfileRow | undefined {
   if (row.profileId) return profiles.find((p) => p.id === row.profileId);
-  return profiles.find(
-    (p) =>
-      p.unitId === row.unitId &&
-      p.productId === row.productId &&
-      inForce(p, at),
-  );
+  const choice = productProfileOf(profiles, row, at);
+  return isProfile(choice) ? choice : undefined;
 }
 
 function defaultSlice(
@@ -176,13 +172,6 @@ function defaultSlice(
     quantityUom: profile.quantityUom,
     pinnedPolicyId: profile.actualsPolicyId,
   };
-}
-
-export function inForce(profile: ProfileRow, at: Date): boolean {
-  return (
-    profile.effectiveFrom <= at &&
-    (profile.effectiveTo === null || profile.effectiveTo > at)
-  );
 }
 
 /** Same product, window, plan period and profile: an unchanged slice is kept as it is. */

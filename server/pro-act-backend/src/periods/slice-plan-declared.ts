@@ -1,11 +1,11 @@
 import {
   BaselinePlanRow,
   DesiredSlice,
-  inForce,
   planSlices,
   ProfileRow,
   SlicePlan,
 } from './slice-plan';
+import { isProfile, productProfileOf } from './slice-profile';
 import { ProductEvidence } from './product-evidence';
 import { evidenceSlice } from './slice-plan-evidence';
 
@@ -59,18 +59,18 @@ function fromPlan(
   };
 }
 
-/** The policy's accounting product over the whole period, with its approved profile when it has one. */
+/** The policy's accounting product over the whole period, with its approved profile when it has one (`normal` first, P08). */
 function policySlice(
   period: PeriodWindow,
   profiles: readonly ProfileRow[],
   productId: string,
 ): DesiredSlice {
-  const profile = profiles.find(
-    (p) =>
-      p.unitId === period.unitId &&
-      p.productId === productId &&
-      inForce(p, period.utcStart),
+  const choice = productProfileOf(
+    profiles,
+    { unitId: period.unitId, productId },
+    period.utcStart,
   );
+  const profile = isProfile(choice) ? choice : undefined;
   return {
     productId,
     profileId: profile?.id ?? null,

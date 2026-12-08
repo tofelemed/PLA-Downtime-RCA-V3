@@ -47,6 +47,7 @@ export const FLAG_LABELS: Readonly<Record<string, string>> = {
   'exclusion:idle_stop': 'Idle — no demand',
   derate_capped: 'Overlapping slowdowns capped at 100 %',
   running_product_differs_from_plan: 'Running product differs from the plan',
+  ambiguous_operating_mode: 'Several operating modes and no plan: approve a plan to choose the mode',
   planned_overrun: 'Planned stop ran past its planned end — overrun is unplanned',
   declared_actual_missing: 'OT actual missing — measured good used',
   capacity_not_applicable: 'Capacity figures not available (declared basis)',

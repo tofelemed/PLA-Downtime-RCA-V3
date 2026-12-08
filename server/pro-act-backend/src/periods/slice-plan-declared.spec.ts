@@ -12,6 +12,7 @@ const profile = (overrides: Partial<ProfileRow> = {}): ProfileRow => ({
   effectiveFrom: new Date('2026-01-01T00:00:00Z'),
   effectiveTo: null,
   actualsPolicyId: null,
+  operatingMode: 'normal',
   ...overrides,
 });
 
@@ -116,5 +117,32 @@ describe('planDeclaredSlice (declared mode, D4)', () => {
     expect(plan.warnings.map((w) => w.code)).toEqual([
       'ambiguous_default_product',
     ]);
+  });
+
+  it('P08: a declared unit with only a campaign-mode profile takes its product (any approved mode)', () => {
+    const campaign = profile({ id: 'prof-c', operatingMode: 'campaign' });
+    const plan = planDeclaredSlice(period, [], [campaign], null);
+    expect(plan.slices[0]).toMatchObject({
+      productId: 'p1',
+      profileId: 'prof-c',
+    });
+  });
+
+  it('P08: the policy product with normal and campaign profiles takes the normal one', () => {
+    const campaign = profile({
+      id: 'prof-c',
+      productId: 'p2',
+      operatingMode: 'campaign',
+    });
+    const plan = planDeclaredSlice(
+      period,
+      [],
+      [campaign, ...twoProfiles],
+      'p2',
+    );
+    expect(plan.slices[0]).toMatchObject({
+      productId: 'p2',
+      profileId: 'prof-2',
+    });
   });
 });

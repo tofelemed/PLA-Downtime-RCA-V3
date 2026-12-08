@@ -5,6 +5,7 @@ import {
   runningProductSpans,
 } from './product-evidence';
 import type { DesiredSlice, ProfileRow, SlicePlan } from './slice-plan';
+import { isProfile, productProfileOf } from './slice-profile';
 
 /** Plan-period warning of a slice whose running product is not the planned one (5.3b, P03). */
 export const RUNNING_PRODUCT_DIFFERS = 'running_product_differs_from_plan';
@@ -22,9 +23,6 @@ interface EvidenceSpan {
   source: NonNullable<RunningProductSpan['source']>;
 }
 
-const inForceAt = (p: ProfileRow, at: Date) =>
-  p.effectiveFrom <= at && (p.effectiveTo === null || p.effectiveTo > at);
-
 /** The slice cut to the span; null when they do not overlap. */
 function clipped(
   slice: DesiredSlice,
@@ -37,7 +35,8 @@ function clipped(
 }
 
 /**
- * A slice of the evidence product over the span: its in-force profile (none → `no_profile` for the span), and the
+ * A slice of the evidence product over the span: its in-force profile by the default-profile rule (`normal` preferred,
+ * P08; none → `no_profile`, several other modes → `ambiguous_operating_mode` for the span), and the
  * plan period it displaces (warning `running_product_differs_from_plan`) when the plan names another product.
  */
 export function evidenceSlice(
@@ -46,18 +45,21 @@ export function evidenceSlice(
   displaced: DesiredSlice | null,
   context: { profiles: readonly ProfileRow[]; warnings: PeriodWarning[] },
 ): DesiredSlice {
-  const profile = context.profiles.find(
-    (p) =>
-      p.unitId === period.unitId &&
-      p.productId === span.productId &&
-      inForceAt(p, span.from),
+  const choice = productProfileOf(
+    context.profiles,
+    { unitId: period.unitId, productId: span.productId },
+    span.from,
   );
+  const profile = isProfile(choice) ? choice : undefined;
   const detail = { productId: span.productId, from: span.from.toISOString() };
-  if (!profile) {
+  if (!isProfile(choice)) {
+    const noProfile = choice.code === 'no_profile';
     context.warnings.push({
-      code: 'no_profile',
-      message: 'no approved production profile for the running product',
-      detail,
+      code: choice.code,
+      message: noProfile
+        ? 'no approved production profile for the running product'
+        : choice.message,
+      detail: { ...choice.detail, ...detail },
     });
   }
   if (displaced?.planPeriodId) {
