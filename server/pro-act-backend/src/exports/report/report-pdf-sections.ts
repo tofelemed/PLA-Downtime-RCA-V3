@@ -24,7 +24,7 @@ export interface DrawContext {
   bold: string;
   regular: string;
   format: PlantFormat;
-  /** report colours: the pinned branding's, else the original ones (`themeOf`) */
+  /** report colours: the pinned branding's, else the default branding's (`themeOf`) */
   theme: ReportTheme;
 }
 

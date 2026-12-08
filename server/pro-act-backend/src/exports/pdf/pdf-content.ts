@@ -83,7 +83,7 @@ const qty = (value: string | null, p: ExportPresentation) =>
 const productOf = (source: RenderSource, sliceId: string) =>
   source.sliceProducts[sliceId]?.productName ?? NO_VALUE;
 
-/** Plain words of a loss line's basis (Marun regression G3: the raw key was printed). */
+/** Plain words of a loss line's basis (pilot regression G3: the raw key was printed). */
 const LOSS_BASIS_WORDS: Readonly<Record<string, string>> = {
   sustained_rate: 'Sustained rate',
   planning_rate: 'Planning rate',
@@ -118,7 +118,7 @@ export function basisText(source: RenderSource, withPolicy = true): string {
 
 /**
  * The window on the plant clock, or — for an export of named revisions, which has no window — the
- * selection itself under its own label (Marun regression G3: the count was printed as the window).
+ * selection itself under its own label (pilot regression G3: the count was printed as the window).
  */
 function selectionFact(
   filters: ExportHeader['filters'],

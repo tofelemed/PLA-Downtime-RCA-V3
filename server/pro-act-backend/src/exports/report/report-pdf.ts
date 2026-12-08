@@ -139,7 +139,7 @@ function footers(
 }
 
 /**
- * Draws a report export (owner 2026-10-20): A4 landscape, the logo (branding's, else Marun's), title and plant on every page,
+ * Draws a report export (owner 2026-10-20): A4 landscape, the logo (branding's, else `REPORT_LOGO_PATH`'s, if any), title and plant on every page,
  * the provisional stamp when draft figures are in it, the window and units on the first page, then the
  * sections — KPI tiles, facts, text and tables whose header row repeats on each page — and a footer with
  * the page number. Returns the number of table rows printed.

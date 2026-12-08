@@ -29,6 +29,12 @@ const FROZEN: ReadonlyArray<[string, string, string, string]> = [
 ];
 
 describe('setup steps (page 43 ruling 13)', () => {
+  it('no setup step names a pilot plant, exchange rates or a PI default (P8 8.2e)', () => {
+    expect(SETUP_STEPS.filter((s) => /extruder|HDPE|exchange|\bFX\b|\bPI\b/i.test(`${s.title} ${s.action} ${s.verify}`)).map((s) => s.id)).toEqual([]);
+    expect(setupStep('authority').verify).toBe('The approved priority names the MQTT gateway output for this unit. A connected broker alone does not make it the source.');
+    expect(setupStep('finance').title).toBe('Valuation');
+  });
+
   it('steps 11, 15 and 18 use plain words instead of code and role names', () => {
     expect(setupStep('signals').action).toContain('Measurement source keys equal the signal named in the message');
     expect(setupStep('telemetry').verify).toContain('A broker connection and a valid pasted packet do not prove');

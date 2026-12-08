@@ -16,7 +16,7 @@ function slug(text: string): string {
 
 /**
  * The download name of an export: product, plant, report and the plant day the window starts on —
- * `traverse-forge-marun-hdpe-daily-2026-10-20.pdf` (settings audit, 21 Oct 2026: it was
+ * `traverse-forge-<plant>-daily-2026-10-20.pdf` (settings audit, 21 Oct 2026: it was
  * `proact-<kind>-<job id>`, so files of different plants and days could not be told apart).
  */
 export function exportFileName(job: ExportJob, kind: string): string {

@@ -3,7 +3,7 @@ import { SETUP_PHASES, SETUP_STEPS, type SetupPhase } from './setup-steps';
 
 /** The header ⓘ until page 43, with the band named as the unit's place; the counts in the plant's digits. */
 const howItWorks = (number: (value: number) => string) =>
-  `Set up a production unit, such as an HDPE extruder, in ${number(SETUP_PHASES.length)} phases and ${number(SETUP_STEPS.length)} steps. Each step links to the page where you do it. Choose a unit in the band to open it directly from the links and to run its readiness checks. Opening a page from this guide does not save, approve or certify anything: finish each step on its own page, then review its check.`;
+  `Set up a production unit in ${number(SETUP_PHASES.length)} phases and ${number(SETUP_STEPS.length)} steps. Each step links to the page where you do it. Choose a unit in the band to open it directly from the links and to run its readiness checks. Opening a page from this guide does not save, approve or certify anything: finish each step on its own page, then review its check.`;
 
 const CHECK_AND_BADGE: HelpSection = {
   heading: 'Check and badge',

@@ -52,7 +52,7 @@ export class ExportsConfig {
   @IsString()
   EXPORT_PDF_FONT_BOLD: string | null = null;
 
-  /** report logo image; null = assets/marun.png */
+  /** report logo image; null = no logo (the configured branding logo still comes first) */
   @IsOptional()
   @IsString()
   REPORT_LOGO_PATH: string | null = null;

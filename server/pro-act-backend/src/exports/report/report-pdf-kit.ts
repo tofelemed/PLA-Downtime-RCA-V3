@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'fs';
-import { join } from 'path';
 import { AppConfig, appConfig } from '../../config/app-config';
+import { BRANDING_DEFAULTS } from '../../v2/administration/branding/branding-stored';
 import { latinOnly, PdfFonts } from '../pdf/pdf-fonts';
 
 /** The part of pdfkit's `PDFDocument` the report renderer uses (pdfkit ships no types of its own). */
@@ -65,12 +65,13 @@ export async function loadReportPdfKit(): Promise<DocConstructor> {
 }
 
 /**
- * The original report colours (navy and red of the Marun logo) and the neutral greys of the tables; used while
- * no branding is stored. `themeOf` replaces navy and red with the configured primary and secondary colours.
+ * The report colours while no branding is stored: the default branding's primary (`navy`: title, band, table
+ * header) and secondary (`red`: rules) colours, and the neutral greys of the tables. `themeOf` replaces `navy`
+ * and `red` with the configured primary and secondary colours.
  */
 export const THEME = {
-  navy: '#1F3A8A',
-  red: '#D62828',
+  navy: BRANDING_DEFAULTS.primaryColor,
+  red: BRANDING_DEFAULTS.secondaryColor,
   ink: '#111827',
   muted: '#6B7280',
   rule: '#D1D5DB',
@@ -81,7 +82,7 @@ export const THEME = {
 
 export type ReportTheme = { readonly [K in keyof typeof THEME]: string };
 
-/** The report colours of an export: its pinned branding's, else the original ones (owner 21 Oct 2026). */
+/** The report colours of an export: its pinned branding's, else the default branding's (`THEME`). */
 export function themeOf(
   brand: { primaryColor: string; secondaryColor: string } | null | undefined,
 ): ReportTheme {
@@ -107,16 +108,15 @@ export const PAGE = {
 } as const;
 
 /**
- * The fallback report logo (owner 2026-10-20: `marun.png` at the top; since 21 Oct 2026 the configured
- * branding logo comes first, `brandLogoOf`): `REPORT_LOGO_PATH`, else `assets/marun.png` of the backend; none
- * when the file is missing (the header then shows the plant name alone).
+ * The fallback report logo, used when the configured branding has none (`brandLogoOf`): the image at
+ * `REPORT_LOGO_PATH`; none when it is unset or the file is missing (the header then shows the plant name alone).
+ * The product ships no logo of its own (P8 D-P8-8).
  */
 export function reportLogo(
   config: Pick<AppConfig, 'REPORT_LOGO_PATH'> = appConfig(),
 ): Buffer | null {
-  const path =
-    config.REPORT_LOGO_PATH || join(process.cwd(), 'assets', 'marun.png');
-  return existsSync(path) ? readFileSync(path) : null;
+  const path = config.REPORT_LOGO_PATH;
+  return path && existsSync(path) ? readFileSync(path) : null;
 }
 
 /** Text the chosen fonts can draw (built-in Helvetica: Latin only — a minus sign becomes a hyphen, anything else `?`). */
