@@ -40,7 +40,6 @@ import {
   CalendarPublishV2View,
   CalendarVersionV2View,
   OwnCalendarUnitsV2View,
-  toCalendarVersionView,
   toPublishView,
 } from './calendar-v2.view';
 import { CalendarInForceV2Service } from './calendar-in-force-v2.service';
@@ -109,7 +108,7 @@ export class CalendarVersionsV2Controller {
       'Create a draft calendar version (next version of the site calendar or unit override)',
     description:
       'Requires `Idempotency-Key`. siteId / unitId must be of the tenant (422 INVALID_REFERENCE). The time zone ' +
-      'is always the plant’s: another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 ' +
+      'is always the plant’s and is not sent (a `timezone` field is 422 VALIDATION_FAILED); a plant without a zone is 422 ' +
       'PLANT_TIMEZONE_MISSING. The calendar version in force owns the production day start (Task 1.5): it ' +
       'defaults to the plant clock’s on effectiveFrom, and the plant’s first calendar must name it (422 ' +
       'OPERATIONAL_DAY_START_REQUIRED). It must be a shift start on every working weekday (422 ' +
@@ -126,7 +125,7 @@ export class CalendarVersionsV2Controller {
     @Ctx() ctx: RequestContext,
     @Body() body: CalendarVersionCreateDto,
   ): Promise<CalendarVersionV2View> {
-    return toCalendarVersionView(await this.versions.create(ctx, body));
+    return this.inForce.view(ctx, await this.versions.create(ctx, body));
   }
 
   @Patch(':id')
@@ -136,8 +135,8 @@ export class CalendarVersionsV2Controller {
     summary: 'Edit a draft calendar version',
     description:
       'Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). A published version is immutable: ' +
-      '409 CALENDAR_VERSION_PUBLISHED (create a new version instead). The time zone stays the plant’s: ' +
-      'another `timezone` is 422 TIMEZONE_NOT_PLANT_ZONE. The day-start rules of create apply (422 ' +
+      '409 CALENDAR_VERSION_PUBLISHED (create a new version instead). The time zone stays the plant’s ' +
+      '(a `timezone` field is 422 VALIDATION_FAILED). The day-start rules of create apply (422 ' +
       'DAY_START_OFF_SHIFT_BOUNDARY, DAY_START_IN_DST_GAP, DAY_START_DIFFERS_FROM_SITE, ' +
       'DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, NO_PUBLISHED_CALENDAR).',
   })
@@ -148,7 +147,8 @@ export class CalendarVersionsV2Controller {
     @IfMatch() expectedRevision: number,
     @Body() body: CalendarVersionPatchDto,
   ): Promise<CalendarVersionV2View> {
-    return toCalendarVersionView(
+    return this.inForce.view(
+      ctx,
       await this.versions.update(ctx, { id, expectedRevision }, body),
     );
   }
@@ -164,7 +164,7 @@ export class CalendarVersionsV2Controller {
       'to today + 90 d: future dates are regenerated, past dates only filled. Re-publishing needs a reason ' +
       '(409 ALREADY_PUBLISHED without) and may regenerate past dates from regenerateFrom (audited). The drafter of a ' +
       'draft cannot publish it (403 SEPARATION_OF_DUTIES), except a SuperAdmin. "Today" is the plant clock’s; a ' +
-      'draft stored in another zone than the plant’s is 422 TIMEZONE_NOT_PLANT_ZONE, and a draft meets the ' +
+      'draft is always in the plant zone and meets the ' +
       'day-start rules of create again (Task 1.5; a unit override or another site’s draft before the plant has a ' +
       'published site calendar is 422 NO_PUBLISHED_CALENDAR). Re-publishing a stored version only has to generate.',
   })
@@ -175,9 +175,6 @@ export class CalendarVersionsV2Controller {
     @Body() body: CalendarPublishDto,
   ): Promise<CalendarPublishV2View> {
     const result = await this.publisher.publishByWriter(ctx, id, body);
-    return toPublishView(
-      result,
-      await this.inForce.isInForce(ctx, result.version),
-    );
+    return toPublishView(result, await this.inForce.view(ctx, result.version));
   }
 }

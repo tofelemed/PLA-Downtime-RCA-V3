@@ -3,7 +3,6 @@ import { randomUUID } from 'crypto';
 import * as request from 'supertest';
 import { CalendarMaterializerService } from '../../../src/calendar/calendar-materializer.service';
 import { loadPlantClock } from '../../../src/calendar/plant-clock.service';
-import { syncPlantZone } from '../../../src/calendar/plant-zone';
 import { addDays } from '../../../src/domain/calendar/wall-clock';
 import { DayStartVersion } from '../../../src/domain/time/day-start-resolution';
 import { PlantClock } from '../../../src/domain/time/plant-clock';
@@ -13,10 +12,9 @@ import { IntegrationHarness } from '../harness';
 import { EventWorld, seedEventWorld } from './seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './test-app';
 
-/** D03 shape (3 × 8 h from 06:00) in a given zone. */
-export function threeShiftCalendar(timezone: string): Record<string, unknown> {
+/** D03 shape (3 × 8 h from 06:00); a calendar version is always in the plant zone (P8 8.2c). */
+export function threeShiftCalendar(): Record<string, unknown> {
   return {
-    timezone,
     operationalDayStart: '06:00',
     shiftTemplates: [
       { name: 'A', startLocal: '06:00', endLocal: '14:00' },
@@ -128,17 +126,14 @@ export class CalendarWorld {
   }
 
   /**
-   * Sets a plant's time zone as `PATCH /v2/tenants/:id` does while nothing locks it (Task 1.4): the tenant,
-   * then its sites and draft calendar versions (`syncPlantZone`). Specs call it before writing calendars in
-   * that zone; a calendar in another zone is refused (422 TIMEZONE_NOT_PLANT_ZONE).
+   * Sets a plant's time zone as `PATCH /v2/tenants/:id` does while nothing locks it (Task 1.4). Sites and calendar
+   * versions store no zone (P8 8.2c): every calendar of the plant generates in it from then on.
    */
   async setPlantZone(tenantId: string, timezone: string): Promise<void> {
-    const manager = this.harness.dataSource.manager;
-    await manager.query(`UPDATE tenants SET timezone = $2 WHERE id = $1`, [
-      tenantId,
-      timezone,
-    ]);
-    await syncPlantZone(manager, tenantId, timezone);
+    await this.harness.dataSource.manager.query(
+      `UPDATE tenants SET timezone = $2 WHERE id = $1`,
+      [tenantId, timezone],
+    );
   }
 
   /** Drafts a calendar version as `token` and publishes it as another calendar writer; returns its id. */

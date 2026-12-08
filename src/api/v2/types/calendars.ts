@@ -39,8 +39,8 @@ export interface ScheduleExclusion {
   kind: ExclusionKind;
 }
 
+/** A calendar version's definition as written: no zone, a version is always in the plant zone (P8 8.2c). */
 export interface CalendarDefinition {
-  timezone?: string;
   operationalDayStart?: string;
   shiftTemplates: ShiftTemplate[];
   workingIntervals?: WorkingInterval[];

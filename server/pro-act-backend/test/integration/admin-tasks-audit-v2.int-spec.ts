@@ -362,10 +362,6 @@ describe('v2 administration: tasks and audit trail', () => {
     await ds.query(`UPDATE tenants SET timezone = 'Asia/Tokyo' WHERE id = $1`, [
       world.plantA,
     ]);
-    await ds.query(
-      `UPDATE sites SET timezone = 'Asia/Tokyo' WHERE tenant_id = $1`,
-      [world.plantA],
-    );
     // 20:00 UTC on 1 Jan and 02:00 UTC on 2 Jan are both 2 Jan in Tokyo (UTC+9)
     for (const at of ['2026-01-01T20:00:00Z', '2026-01-02T02:00:00Z']) {
       await audit(world.plantA, manager.id, 'UPDATE', 'User', new Date(at), '');

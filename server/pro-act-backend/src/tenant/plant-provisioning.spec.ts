@@ -58,14 +58,13 @@ describe('provisionPlant', () => {
         tenantId: PLANT,
         organizationId: ORG,
         name: 'Marun',
-        timezone: 'Asia/Tehran',
-        timezoneFallback: false,
         isDefault: true,
         createdBy: USER,
       }),
     ]);
-    // the plant's first calendar version names the day start (Task 1.5); the site stores none
+    // the plant's first calendar version names the day start (Task 1.5); the site stores none, nor a zone (P8 8.2c)
     expect(inserted[0]).not.toHaveProperty('operationalDayStart');
+    expect(inserted[0]).not.toHaveProperty('timezone');
   });
 
   it('drafts every plant rule and the valuation policy in one insert, unapproved, under the creator, from now (C04, N4, 6.3b)', async () => {
@@ -105,13 +104,10 @@ describe('provisionPlant', () => {
     expect(sql).toMatch(/\$2, NULL, \$3, \$4, \$4\)/);
   });
 
-  it('falls back to UTC for a plant without a valid time zone', async () => {
+  it('creates the default site of a plant without a valid time zone too (the plant clock refuses it later)', async () => {
     const { manager, inserted } = setup();
     await provisionPlant(manager, plant(null), USER);
-    expect(inserted[0]).toMatchObject({
-      timezone: 'UTC',
-      timezoneFallback: true,
-    });
+    expect(inserted[0]).toMatchObject({ name: 'Marun', isDefault: true });
   });
 
   it('records no creator for an identity without a user id, on the site and the drafts', async () => {

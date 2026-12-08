@@ -170,9 +170,9 @@ describe('the calendar version in force owns the day start (Task 1.5)', () => {
       [env.world.tenantB],
     );
     const [draft] = await env.rows<{ id: string }>(
-      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state,
          operational_day_start, shift_templates, effective_from)
-       VALUES ($1, 1, $2, $3, 1, 'draft', 'UTC', '06:00', $4::jsonb, '2026-11-01') RETURNING id`,
+       VALUES ($1, 1, $2, $3, 1, 'draft', '06:00', $4::jsonb, '2026-11-01') RETURNING id`,
       [
         env.world.tenantB,
         site.id,

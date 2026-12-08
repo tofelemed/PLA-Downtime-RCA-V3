@@ -3,21 +3,14 @@ import { grepSources, sourceFiles } from '../../test/support/source-scan';
 /**
  * Task 1.5 (T05, T13): the calendar version in force owns the day start and the plant owns the zone. Nothing
  * reads the site's day-start copy, the site's zone copy or a calendar version's zone copy any more, except the
- * paths named here. `grepSources` skips specs, so the pattern never matches this file (B-1.5 b).
+ * paths named here; P8 8.2c dropped the copies, so no writer is excepted either. `grepSources` skips specs, so the
+ * pattern never matches this file (B-1.5 b).
  */
 const COPY_READERS =
   /site\??\.operationalDayStart|sites"?\."?operational_day_start|\bs"?\."?operational_day_start\b|"?operational_day_start"?[^;`]{0,200}\bFROM "?sites"?(?!\w)|site\??\.timezone\b|version\??\.timezone\b|\b(?:cv|s)"?\."?timezone\b|loadPlantDay|DEFAULT_OPERATIONAL_DAY_START/;
 
 const EXCEPT = [
   'src/database/migrations/',
-  'src/calendar/entities/',
-  // a version's own zone and day start generate its shifts; every new version's zone is the plant's (1.4)
-  'src/domain/calendar/shift-generator.ts',
-  'src/calendar/calendar-resolution.ts',
-  // shows the version's own stored zone
-  'src/v2/calendars/calendar-v2.view.ts',
-  // dead code, deleted in P8.1
-  'src/periods/external-reports.service.ts',
   // owner P2 Task 2.4b: MONTH_SQL is the FX period-average month (T11), deleted with the average window
   'src/valuation/valuation-context.loader.ts',
 ];

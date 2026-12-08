@@ -164,13 +164,16 @@ describe('HierarchyEditV2Service', () => {
     ).rejects.toMatchObject({ status: 412 });
   });
 
-  it('changes an unused plant time zone and moves the default site with it', async () => {
+  it('changes an unused plant time zone on the plant only: sites and calendar versions store none (P8 8.2c)', async () => {
     const { service, updates, queries } = setup({});
     const view = await service.updatePlant(context(), PLANT, 5, {
       timezone: 'Asia/Tehran',
     });
     expect(updates).toEqual([{ timezone: 'Asia/Tehran' }]);
-    expect(queries.some((sql) => sql.includes('UPDATE "sites"'))).toBe(true);
+    expect(queries.some((sql) => sql.includes('UPDATE "sites"'))).toBe(false);
+    expect(
+      queries.some((sql) => sql.includes('UPDATE "calendar_versions"')),
+    ).toBe(false);
     expect(view).toMatchObject({
       timezoneEditable: true,
       timezoneLockedReason: null,

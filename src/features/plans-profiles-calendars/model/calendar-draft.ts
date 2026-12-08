@@ -27,6 +27,7 @@ export interface ExclusionRow {
 }
 
 export interface CalendarDraft {
+  /** the plant zone the exclusions are entered in; never sent (a version stores none, P8 8.2c) */
   timezone: string;
   operationalDayStart: string;
   effectiveFrom: string;
@@ -120,7 +121,6 @@ function listErrors(draft: CalendarDraft): FieldErrors {
 
 export function validateCalendarDraft(draft: CalendarDraft): FieldErrors {
   const errors: FieldErrors = { ...templateErrors(draft.templates), ...listErrors(draft) };
-  if (!draft.timezone.trim()) errors.timezone = 'Enter the time zone';
   if (!LOCAL_TIME.test(draft.operationalDayStart)) errors.operationalDayStart = 'Use a time like 06:00';
   if (!LOCAL_DATE.test(draft.effectiveFrom)) errors.effectiveFrom = 'Enter the first production day';
   if (draft.effectiveTo && !LOCAL_DATE.test(draft.effectiveTo)) errors.effectiveTo = 'Enter a valid date';
@@ -134,10 +134,9 @@ const template = (t: TemplateRow): ShiftTemplate => ({
   ...(t.days.trim() ? { daysOfWeek: t.days.split(',').map((d) => Number(d.trim())) } : {}),
 });
 
-/** The definition part (also the inline preview candidate). */
+/** The definition part (also the inline preview candidate); no zone, the server uses the plant's. */
 export function definitionOf(draft: CalendarDraft): CalendarDefinition {
   return {
-    timezone: draft.timezone.trim(),
     operationalDayStart: draft.operationalDayStart,
     shiftTemplates: draft.templates.map(template),
     holidays: draft.holidays.map((h) => ({ ...h, name: h.name.trim() })),

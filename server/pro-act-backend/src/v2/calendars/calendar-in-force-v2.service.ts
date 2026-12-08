@@ -11,6 +11,7 @@ import { Site } from '../../calendar/entities/site.entity';
 import {
   asPlantClockUnprocessable,
   loadPlantClock,
+  loadPlantZone,
 } from '../../calendar/plant-clock.service';
 import {
   RequestContext,
@@ -53,19 +54,26 @@ export class CalendarInForceV2Service {
     private readonly publishedWith: CalendarPublishedWithV2Service,
   ) {}
 
-  /** The views of stored versions, each with its in-force mark and, for a daily calendar, the policy that published it. */
+  /**
+   * The views of stored versions, each in the plant zone (a plant without one is 422 PLANT_TIMEZONE_MISSING), with its
+   * in-force mark and, for a daily calendar, the policy that published it.
+   */
   async views(
     context: RequestContext,
     rows: readonly CalendarVersion[],
   ): Promise<CalendarVersionV2View[]> {
+    if (rows.length === 0) return [];
+    const plantZone = await asPlantClockUnprocessable(() =>
+      loadPlantZone(this.versions.manager, requireTenantId(context)),
+    );
     const inForce = await this.inForceOf(context, rows);
     const policies = await this.publishedWith.policyVersions(context, rows);
     return rows.map((row) =>
-      toCalendarVersionView(
-        row,
-        inForce.has(row.id),
-        policies.get(row.id) ?? null,
-      ),
+      toCalendarVersionView(row, {
+        plantZone,
+        inForce: inForce.has(row.id),
+        publishedWithPolicyVersion: policies.get(row.id) ?? null,
+      }),
     );
   }
 
@@ -75,14 +83,6 @@ export class CalendarInForceV2Service {
   ): Promise<CalendarVersionV2View> {
     const [shown] = await this.views(context, [row]);
     return shown;
-  }
-
-  /** Whether one stored version is in force today (the publish response). */
-  async isInForce(
-    context: RequestContext,
-    row: CalendarVersion,
-  ): Promise<boolean> {
-    return (await this.inForceOf(context, [row])).has(row.id);
   }
 
   /**

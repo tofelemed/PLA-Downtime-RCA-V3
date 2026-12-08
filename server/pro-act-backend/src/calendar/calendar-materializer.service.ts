@@ -13,6 +13,10 @@ import {
   isExclusionViolation,
 } from './calendar-errors';
 import { definitionOf, versionRuns } from './calendar-resolution';
+import {
+  asPlantClockUnprocessable,
+  loadPlantZone,
+} from './plant-clock.service';
 import { CrewRotationsLoader } from './crew-rotations.loader';
 import { CalendarVersion } from './entities/calendar-version.entity';
 import { ShiftInstance } from './entities/shift-instance.entity';
@@ -81,10 +85,13 @@ export class CalendarMaterializerService {
       manager,
     );
     const rotations = await this.rotations.forSite(request.site, manager);
+    const plantZone = await asPlantClockUnprocessable(() =>
+      loadPlantZone(manager, request.site.tenantId),
+    );
     const results: UnitMaterialization[] = [];
     for (const unitId of request.unitIds) {
       const generated = asUnprocessable(() =>
-        this.generate(published, unitId, request),
+        this.generate(published, unitId, { ...request, plantZone }),
       );
       const rows = assignCrews(generated, rotations);
       results.push(await this.store(manager, request, unitId, rows));
@@ -92,14 +99,17 @@ export class CalendarMaterializerService {
     return results;
   }
 
-  /** Instances the published versions give a unit for `[from, to]`, without storing anything. */
+  /** Instances the published versions give a unit for `[from, to]` in the plant zone, without storing anything. */
   generate(
     published: CalendarVersion[],
     unitId: string,
-    range: { from: string; to: string },
+    range: { from: string; to: string; plantZone: string },
   ): InstanceRow[] {
     return versionRuns(published, unitId, range).flatMap((run) =>
-      generateShifts(definitionOf(run.version), run).instances.map((s) => ({
+      generateShifts(
+        definitionOf(run.version, range.plantZone),
+        run,
+      ).instances.map((s) => ({
         ...s,
         calendarVersionId: run.version.id,
       })),

@@ -33,10 +33,6 @@ describe('loss accounting policy (declared mode, D1-D12)', () => {
 
   beforeAll(async () => {
     await env.start();
-    await env.rows(
-      `UPDATE sites SET timezone = 'Asia/Tehran' WHERE tenant_id = $1`,
-      [env.world.tenantA],
-    );
     const { unitA3 } = env.world;
     integration = await env.unitUser(unitA3, 'integration_admin');
     accountant = await env.unitUser(unitA3, 'production_accountant');

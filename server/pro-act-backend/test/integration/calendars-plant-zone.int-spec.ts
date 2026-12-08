@@ -19,9 +19,9 @@ interface OwnCalendarUnitsBody {
 
 /**
  * Task 1.4 (T13) on the v2 calendar API: the plant owns the time zone. Tenant B runs on Asia/Tehran and has no
- * published calendar: a version in another zone is refused on create and on update (B-1.4), a version sent
- * without a zone is stored in the plant zone, and before the plant has a published site calendar no unit is on
- * its own calendar (200, `asOfDate` null). Test data only.
+ * published calendar: a version names no zone (P8 8.2c: a `timezone` field is 422 VALIDATION_FAILED on create and on
+ * update), its view shows the plant zone, and before the plant has a published site calendar no unit is on its own
+ * calendar (200, `asOfDate` null). Test data only.
  */
 describe('calendar versions: the plant owns the time zone (Task 1.4, T13)', () => {
   const env = new CalendarWorld();
@@ -49,20 +49,24 @@ describe('calendar versions: the plant owns the time zone (Task 1.4, T13)', () =
     });
   });
 
-  it('a calendar version in a zone other than the plant zone is 422 TIMEZONE_NOT_PLANT_ZONE', async () => {
+  it('a calendar version naming a zone is 422 VALIDATION_FAILED on `timezone` (P8 8.2c)', async () => {
     const res = await world
       .post('calendar-versions', {
-        ...threeShiftCalendar('Europe/Berlin'),
+        ...threeShiftCalendar(),
+        timezone: 'Europe/Berlin',
         effectiveFrom: '2026-11-01',
       })
       .expect(422);
-    expect((res.body as ApiError).code).toBe('TIMEZONE_NOT_PLANT_ZONE');
+    expect(res.body as ApiError).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fieldErrors: [expect.objectContaining({ field: 'timezone' })],
+    });
   });
 
-  it('updating a draft calendar version to another zone is 422 TIMEZONE_NOT_PLANT_ZONE (update path, B-1.4)', async () => {
+  it('updating a draft names no zone either (update path, B-1.4); its view stays in the plant zone', async () => {
     const draft = await world
       .post('calendar-versions', {
-        ...threeShiftCalendar('Asia/Tehran'),
+        ...threeShiftCalendar(),
         effectiveFrom: '2026-11-01',
       })
       .expect(201);
@@ -74,12 +78,12 @@ describe('calendar versions: the plant owns the time zone (Task 1.4, T13)', () =
         draft.headers.etag,
       )
       .expect(422);
-    expect((res.body as ApiError).code).toBe('TIMEZONE_NOT_PLANT_ZONE');
-    // the plant zone itself, or no zone at all, still saves (14:00: shift B starts then, Task 1.5 T06)
+    expect((res.body as ApiError).code).toBe('VALIDATION_FAILED');
+    // a change without a zone saves (14:00: shift B starts then, Task 1.5 T06)
     const same = await world
       .patch(
         `calendar-versions/${id}`,
-        { timezone: 'Asia/Tehran', operationalDayStart: '14:00' },
+        { operationalDayStart: '14:00' },
         draft.headers.etag,
       )
       .expect(200);
@@ -89,8 +93,8 @@ describe('calendar versions: the plant owns the time zone (Task 1.4, T13)', () =
     });
   });
 
-  it('a version sent without a zone is stored in the plant zone', async () => {
-    const { shiftTemplates } = threeShiftCalendar('Asia/Tehran') as {
+  it('a version sent without a zone shows the plant zone', async () => {
+    const { shiftTemplates } = threeShiftCalendar() as {
       shiftTemplates: object[];
     };
     const draft = await world

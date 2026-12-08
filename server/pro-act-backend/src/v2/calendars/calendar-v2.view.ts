@@ -22,6 +22,7 @@ export interface CalendarVersionV2View {
   unitId: string | null;
   version: number;
   state: string;
+  /** the plant's IANA zone (Task 1.4): a version stores none (P8 8.2c) */
   timezone: string;
   operationalDayStart: string;
   shiftTemplates: ShiftTemplate[];
@@ -109,18 +110,25 @@ export interface CalendarPreviewV2View {
   };
 }
 
+/** What a version view shows beside the stored row: the plant zone and the server's in-force and policy facts. */
+export interface CalendarVersionShown {
+  plantZone: string;
+  inForce: boolean;
+  publishedWithPolicyVersion: number | null;
+}
+
 export function toCalendarVersionView(
   version: CalendarVersion,
-  inForce = false,
-  publishedWithPolicyVersion: number | null = null,
+  shown: CalendarVersionShown,
 ): CalendarVersionV2View {
+  const { plantZone, inForce, publishedWithPolicyVersion } = shown;
   return {
     id: version.id,
     siteId: version.siteId,
     unitId: version.unitId,
     version: version.version,
     state: version.state,
-    timezone: version.timezone,
+    timezone: plantZone,
     operationalDayStart: normalizeTime(version.operationalDayStart),
     shiftTemplates: version.shiftTemplates,
     workingIntervals: version.workingIntervals,
@@ -178,12 +186,9 @@ export function toStoredInstanceView(
 
 export function toPublishView(
   result: PublishResult,
-  inForce = false,
+  version: CalendarVersionV2View,
 ): CalendarPublishV2View {
-  return {
-    version: toCalendarVersionView(result.version, inForce),
-    materialization: result.materialization,
-  };
+  return { version, materialization: result.materialization };
 }
 
 export function toPreviewView(preview: CalendarPreview): CalendarPreviewV2View {

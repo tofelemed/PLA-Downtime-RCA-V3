@@ -181,9 +181,9 @@ describe('Downtime KPIs on a calendar basis (plan 2.3)', () => {
     // instances materialized past the horizon (March 2027) would overlap a regenerated 07:00 Night shift
     const site = await env.app.get(SitesService).defaultSite(env.world.tenantA);
     await env.rows(
-      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state,
          operational_day_start, shift_templates, effective_from, published_at)
-       SELECT $1, 1, $2, NULL, max(v.version) + 1, 'published', 'Asia/Tehran', '07:00', $3::jsonb, '2026-11-01', now()
+       SELECT $1, 1, $2, NULL, max(v.version) + 1, 'published', '07:00', $3::jsonb, '2026-11-01', now()
          FROM calendar_versions v WHERE v.site_id = $2 AND v.unit_id IS NULL`,
       [env.world.tenantA, site.id, JSON.stringify(HDPE_SHIFTS_07)],
     );

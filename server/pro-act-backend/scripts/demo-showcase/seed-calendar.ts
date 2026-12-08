@@ -78,7 +78,6 @@ async function seedCalendarVersion(
       '/v2/calendar-versions',
       {
         ...(unitId ? { unitId } : {}),
-        timezone: 'Asia/Tehran',
         operationalDayStart: '06:00',
         shiftTemplates: SHIFTS.map((s) => ({ ...s })),
         holidays: [{ ...HOLIDAY, treatment: 'excluded' }],

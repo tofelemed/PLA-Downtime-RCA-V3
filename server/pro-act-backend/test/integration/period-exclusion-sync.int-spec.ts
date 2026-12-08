@@ -50,7 +50,6 @@ describe('period exclusion follows the calendar (5.9)', () => {
   ): Promise<RebuildResult> => {
     const created = await env
       .post('calendar-versions', {
-        timezone: 'Asia/Tehran',
         operationalDayStart: '06:00',
         shiftTemplates: [
           { name: 'Day', startLocal: '06:00', endLocal: '18:00' },

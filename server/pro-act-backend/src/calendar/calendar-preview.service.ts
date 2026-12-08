@@ -13,6 +13,7 @@ import {
 } from '../domain/calendar/calendar.types';
 import { assignCrews } from '../domain/calendar/crew-rotation';
 import { generateShifts } from '../domain/calendar/shift-generator';
+import { PlantClock } from '../domain/time/plant-clock';
 import { daysBetween, isLocalDate } from '../domain/calendar/wall-clock';
 import { asUnprocessable, invalid, invalidReference } from './calendar-errors';
 import { rowOf } from './calendar-materializer.service';
@@ -28,12 +29,18 @@ import {
   asPlantClockUnprocessable,
   loadPlantClock,
 } from './plant-clock.service';
-import { assertPlantZone } from './plant-zone';
 import { SitesService } from './sites.service';
 
 export const PREVIEW_MAX_DAYS = 62;
 
 type InlineCandidate = Omit<CalendarContent, 'effectiveFrom' | 'effectiveTo'>;
+
+/** The plant a preview runs for: its tenant, the unit's site and the plant clock (zone and day starts). */
+interface PreviewPlant {
+  tenantId: string;
+  site: Site;
+  clock: PlantClock;
+}
 
 export interface PreviewRequest {
   unitId: string;
@@ -77,19 +84,15 @@ export class CalendarPreviewService {
     assertRange(request);
     assertUnitInScope(context, tenantId, request.unitId);
     const { site } = await this.sites.unitWithSite(tenantId, request.unitId);
-    const candidate = await this.candidate(tenantId, site, request);
+    const clock = await asPlantClockUnprocessable(() =>
+      loadPlantClock(this.versions.manager, tenantId),
+    );
+    const candidate = await this.candidate({ tenantId, site, clock }, request);
     const range = { from: request.localFrom, to: request.localTo };
     const generated = asUnprocessable(() =>
       generateShifts(candidate.definition, range),
     );
     const warnings = [...generated.warnings];
-    if (site.timezoneFallback) {
-      warnings.unshift({
-        code: 'timezone_fallback',
-        localDate: range.from,
-        shiftName: null,
-      });
-    }
     const rows = assignCrews(
       generated.instances.map((s) => ({
         ...s,
@@ -118,10 +121,10 @@ export class CalendarPreviewService {
   }
 
   private async candidate(
-    tenantId: string,
-    site: Site,
+    plant: PreviewPlant,
     request: PreviewRequest,
   ): Promise<{ id: string | null; definition: CalendarDefinition }> {
+    const { tenantId, site, clock } = plant;
     if (
       Boolean(request.candidateVersionId) === Boolean(request.candidateVersion)
     ) {
@@ -130,9 +133,7 @@ export class CalendarPreviewService {
         'send exactly one of candidateVersionId and candidateVersion',
       );
     }
-    if (request.candidateVersion) {
-      return this.inline(tenantId, site, request);
-    }
+    if (request.candidateVersion) return inline(plant, request);
     const version = await this.versions.findOne({
       where: { id: request.candidateVersionId, tenantId },
     });
@@ -145,41 +146,38 @@ export class CalendarPreviewService {
         'calendar version of the unit',
       );
     }
-    return { id: version.id, definition: definitionOf(version) };
+    return {
+      id: version.id,
+      definition: definitionOf(version, clock.timeZone),
+    };
   }
+}
 
-  /**
-   * An inline candidate in the plant zone (another zone is 422 TIMEZONE_NOT_PLANT_ZONE, Task 1.4); without a
-   * day start it takes the plant clock's on the first previewed date (Task 1.5).
-   */
-  private async inline(
-    tenantId: string,
-    site: Site,
-    request: PreviewRequest,
-  ): Promise<{ id: null; definition: CalendarDefinition }> {
-    const inline = request.candidateVersion as InlineCandidate;
-    const clock = await asPlantClockUnprocessable(() =>
-      loadPlantClock(this.versions.manager, tenantId),
-    );
-    assertPlantZone(
-      clock.timeZone,
-      inline.timezone,
-      'candidateVersion.timezone',
-    );
-    const definition = definitionOf({
-      timezone: clock.timeZone,
-      operationalDayStart: dayStartOrDefault(inline.operationalDayStart, {
+/**
+ * An inline candidate, always in the plant zone (Task 1.4); without a day start it takes the plant clock's on the
+ * first previewed date (Task 1.5).
+ */
+function inline(
+  plant: PreviewPlant,
+  request: PreviewRequest,
+): { id: null; definition: CalendarDefinition } {
+  const candidate = request.candidateVersion as InlineCandidate;
+  const { clock, site } = plant;
+  const definition = definitionOf(
+    {
+      operationalDayStart: dayStartOrDefault(candidate.operationalDayStart, {
         clock,
         effectiveFrom: request.localFrom,
         siteId: site.id,
       }),
-      shiftTemplates: inline.shiftTemplates,
-      workingIntervals: inline.workingIntervals ?? [],
-      holidays: inline.holidays ?? [],
-      exclusions: inline.exclusions ?? [],
-    });
-    return { id: null, definition };
-  }
+      shiftTemplates: candidate.shiftTemplates,
+      workingIntervals: candidate.workingIntervals ?? [],
+      holidays: candidate.holidays ?? [],
+      exclusions: candidate.exclusions ?? [],
+    },
+    clock.timeZone,
+  );
+  return { id: null, definition };
 }
 
 function assertRange(request: PreviewRequest): void {

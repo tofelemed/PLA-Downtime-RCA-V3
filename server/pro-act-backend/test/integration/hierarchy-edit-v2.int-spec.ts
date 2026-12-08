@@ -206,35 +206,18 @@ describe('v2 hierarchy editing: organizations and plants', () => {
     expect(count).toBe(0);
   });
 
-  it('edits a plant of the organization: name, description, time zone while unused; every site and draft calendar follows', async () => {
+  it('edits a plant of the organization: name, description, time zone while unused; the default site keeps the plant name', async () => {
     const plantB = await getPlant(world.plantB, orgAdmin.token);
     expect(plantB).toMatchObject({
       canEdit: true,
       timezoneEditable: true,
       timezoneLockedReason: null,
     });
-    const [defaultSite] = await harness.dataSource.query<Array<{ id: string }>>(
-      `INSERT INTO sites (tenant_id, name, timezone, timezone_fallback, operational_day_start, is_default, row_version)
-       VALUES ($1, 'Plant B', 'UTC', true, '06:00', true, 1) RETURNING id`,
-      [world.plantB],
-    );
+    // sites and calendar versions store no zone (P8 8.2c): a zone change touches only the plant
     await harness.dataSource.query(
-      `INSERT INTO sites (tenant_id, name, timezone, timezone_fallback, operational_day_start, is_default, row_version)
-       VALUES ($1, 'Plant B north', 'UTC', false, '06:00', false, 1)`,
+      `INSERT INTO sites (tenant_id, name, is_default, row_version)
+       VALUES ($1, 'Plant B', true, 1), ($1, 'Plant B north', false, 1)`,
       [world.plantB],
-    );
-    // a draft calendar version follows the plant zone (Task 1.4, syncPlantZone)
-    const [draft] = await harness.dataSource.query<Array<{ id: string }>>(
-      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
-         operational_day_start, shift_templates, effective_from)
-       VALUES ($1, 1, $2, NULL, 1, 'draft', 'UTC', '06:00', $3::jsonb, '2026-11-01') RETURNING id`,
-      [
-        world.plantB,
-        defaultSite.id,
-        JSON.stringify([
-          { name: 'Day', startLocal: '06:00', endLocal: '06:00' },
-        ]),
-      ],
     );
     await http()
       .patch(`/api/v2/tenants/${world.plantB}`)
@@ -268,27 +251,11 @@ describe('v2 hierarchy editing: organizations and plants', () => {
       rowVersion: plantB.rowVersion + 1,
       timezoneEditable: true,
     });
-    const [site] = await harness.dataSource.query<
-      Array<{ name: string; timezone: string; timezone_fallback: boolean }>
-    >(
-      `SELECT name, timezone, timezone_fallback FROM sites WHERE tenant_id = $1 AND is_default`,
+    const sites = await harness.dataSource.query<Array<{ name: string }>>(
+      `SELECT name FROM sites WHERE tenant_id = $1 ORDER BY is_default DESC`,
       [world.plantB],
     );
-    expect(site).toEqual({
-      name: 'Plant Bravo',
-      timezone: 'Asia/Tehran',
-      timezone_fallback: false,
-    });
-    const zones = await harness.dataSource.query<Array<{ timezone: string }>>(
-      `SELECT timezone FROM sites WHERE tenant_id = $1
-       UNION ALL SELECT timezone FROM calendar_versions WHERE id = $2`,
-      [world.plantB, draft.id],
-    );
-    expect(zones.map((z) => z.timezone)).toEqual([
-      'Asia/Tehran',
-      'Asia/Tehran',
-      'Asia/Tehran',
-    ]);
+    expect(sites.map((s) => s.name)).toEqual(['Plant Bravo', 'Plant B north']);
   });
 
   it('locks the time zone once the plant has events, even for an organization administrator without a scope in it', async () => {
@@ -341,7 +308,6 @@ describe('v2 hierarchy editing: organizations and plants', () => {
       query: <T>(sql: string, params: unknown[]) =>
         harness.dataSource.query<T>(sql, params),
     };
-    let publishedVersionId = '';
     /** the plant's row version, read once the plant is set up (If-Match of the PATCH) */
     let rowVersion = 0;
     const admin = {
@@ -360,14 +326,14 @@ describe('v2 hierarchy editing: organizations and plants', () => {
         [plantId()],
       );
       const [site] = await manager.query<Array<{ id: string }>>(
-        `INSERT INTO sites (tenant_id, name, timezone, timezone_fallback, operational_day_start, is_default, row_version)
-         VALUES ($1, 'Plant A', 'Asia/Tehran', false, '06:00', true, 1) RETURNING id`,
+        `INSERT INTO sites (tenant_id, name, is_default, row_version)
+         VALUES ($1, 'Plant A', true, 1) RETURNING id`,
         [plantId()],
       );
-      const [version] = await manager.query<Array<{ id: string }>>(
-        `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+      await manager.query(
+        `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state,
            operational_day_start, shift_templates, effective_from, published_at)
-         VALUES ($1, 1, $2, NULL, 1, 'published', 'Asia/Tehran', '06:00', $3::jsonb, '2026-10-01', now()) RETURNING id`,
+         VALUES ($1, 1, $2, NULL, 1, 'published', '06:00', $3::jsonb, '2026-10-01', now()) RETURNING id`,
         [
           plantId(),
           site.id,
@@ -377,11 +343,10 @@ describe('v2 hierarchy editing: organizations and plants', () => {
           ]),
         ],
       );
-      publishedVersionId = version.id;
       rowVersion = (await getPlant(plantId(), superAdmin.token)).rowVersion;
     });
 
-    it('a plant with a published calendar version keeps its zone: 409 TIMEZONE_LOCKED, the version zone unchanged', async () => {
+    it('a plant with a published calendar version keeps its zone: 409 TIMEZONE_LOCKED, the plant zone unchanged', async () => {
       const res = await admin
         .patch(`tenants/${plantId()}`, { timezone: 'Asia/Dubai' })
         .expect(409);
@@ -389,11 +354,11 @@ describe('v2 hierarchy editing: organizations and plants', () => {
         code: 'TIMEZONE_LOCKED',
         details: expect.objectContaining({ publishedCalendars: 1 }) as unknown,
       });
-      const [version] = await manager.query<Array<{ timezone: string }>>(
-        `SELECT timezone FROM calendar_versions WHERE id = $1`,
-        [publishedVersionId],
+      const [plant] = await manager.query<Array<{ timezone: string }>>(
+        `SELECT timezone FROM tenants WHERE id = $1`,
+        [plantId()],
       );
-      expect(version.timezone).toBe('Asia/Tehran');
+      expect(plant.timezone).toBe('Asia/Tehran');
     });
   });
 });

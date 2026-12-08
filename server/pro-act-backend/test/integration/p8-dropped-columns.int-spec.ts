@@ -6,6 +6,7 @@ import { revertThrough } from './support/migration-steps';
 import { RcaWorld } from './support/rca-world';
 
 const FX_COLUMNS = 'DropFxColumns1795800300000';
+const TIME_COLUMNS = 'DropDuplicateTimeColumns1795800400000';
 
 /** The FX columns 8.2a drops, per table. */
 const FX_COLUMNS_OF: Readonly<Record<string, readonly string[]>> = {
@@ -26,9 +27,10 @@ const FX_COLUMNS_OF: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * Phase 8 lane B column drops (8.2a FX columns): on a database with USD rows in all four immutable valuation tables
+ * Phase 8 lane B column drops (8.2a FX columns, 8.2c duplicated time columns): on a database with USD rows in all four immutable valuation tables
  * (approved period A1 of the RCA world with an approved valuation), each migration's columns are gone, the API serves
- * no FX field, and `down` restores the columns with their P2-era values before `up` runs again.
+ * no FX field, and `down` restores the columns with their P2-era values before `up` runs again. The plant runs on
+ * Asia/Tehran: sites and calendar versions no longer store a zone or a day start, and their views show the plant's.
  */
 describe('P8 dropped columns', () => {
   const env = new RcaWorld();
@@ -43,6 +45,11 @@ describe('P8 dropped columns', () => {
         [table],
       )
     ).map((r) => r.column_name);
+  /** A v2 write naming a field its DTO no longer has: 422 VALIDATION_FAILED on that field. */
+  const zoneRefused = {
+    code: 'VALIDATION_FAILED',
+    fieldErrors: [expect.objectContaining({ field: 'timezone' })],
+  };
   const enabledValuationTriggers = async () =>
     (
       await q<{ n: number }>(
@@ -83,6 +90,79 @@ describe('P8 dropped columns', () => {
     expect(
       valuationTotals.some((t) => t.currency === 'USD' && t.amount !== null),
     ).toBe(true);
+  });
+
+  it('DropDuplicateTimeColumns: sites and calendar versions store no zone or day start; views still show the plant zone', async () => {
+    const siteColumns = await columnsOf('sites');
+    expect(siteColumns).toContain('name');
+    for (const gone of [
+      'timezone',
+      'timezone_fallback',
+      'operational_day_start',
+    ])
+      expect(siteColumns).not.toContain(gone);
+    const versionColumns = await columnsOf('calendar_versions');
+    expect(versionColumns).toContain('operational_day_start');
+    expect(versionColumns).not.toContain('timezone');
+    const refused = await env
+      .post('sites', { name: 'Marun second site', timezone: 'Asia/Tehran' })
+      .expect(422);
+    expect(refused.body).toMatchObject(zoneRefused);
+    const created = await env
+      .post('sites', { name: 'Marun second site' })
+      .expect(201);
+    expect(created.body).toMatchObject({
+      name: 'Marun second site',
+      timezone: 'Asia/Tehran',
+      timezoneFallback: false,
+    });
+    const versions = await env.get('calendar-versions?limit=5').expect(200);
+    const items = (versions.body as { items: Array<{ timezone: string }> })
+      .items;
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.every((v) => v.timezone === 'Asia/Tehran')).toBe(true);
+    const zoned = await env
+      .post('calendar-versions', {
+        timezone: 'Asia/Tehran',
+        shiftTemplates: [{ name: 'D', startLocal: '06:00', endLocal: '06:00' }],
+        effectiveFrom: '2027-06-01',
+      })
+      .expect(422);
+    expect(zoned.body).toMatchObject(zoneRefused);
+  });
+
+  it('DropDuplicateTimeColumns down restores the columns filled with the plant zone, the day start NULL; up drops them again', async () => {
+    await revertThrough(env.harness, TIME_COLUMNS);
+    expect(await columnsOf('sites')).toEqual(
+      expect.arrayContaining([
+        'timezone',
+        'timezone_fallback',
+        'operational_day_start',
+      ]),
+    );
+    expect(await columnsOf('calendar_versions')).toContain('timezone');
+    const [sites] = await q<{ n: number; zoned: number }>(
+      `SELECT count(*)::int AS n,
+              count(*) FILTER (WHERE s."timezone" = 'Asia/Tehran' AND NOT s."timezone_fallback"
+                AND s."operational_day_start" IS NULL)::int AS zoned
+         FROM "sites" s`,
+    );
+    expect(sites.n).toBeGreaterThan(1);
+    expect(sites.zoned).toBe(sites.n);
+    const [versions] = await q<{ n: number; zoned: number }>(
+      `SELECT count(*)::int AS n, count(*) FILTER (WHERE "timezone" = 'Asia/Tehran')::int AS zoned
+         FROM "calendar_versions"`,
+    );
+    expect(versions.n).toBeGreaterThan(0);
+    expect(versions.zoned).toBe(versions.n);
+    expect(
+      await q(
+        `SELECT tgenabled FROM pg_trigger WHERE tgname = 'trg_calendar_versions_published_immutable'`,
+      ),
+    ).toEqual([{ tgenabled: 'O' }]);
+    await env.harness.runMigrations();
+    expect(await columnsOf('sites')).not.toContain('timezone');
+    expect(await columnsOf('calendar_versions')).not.toContain('timezone');
   });
 
   it('DropFxColumns down restores the columns with USD-native values and keeps the triggers on; up drops them again', async () => {

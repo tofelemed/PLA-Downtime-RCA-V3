@@ -227,7 +227,7 @@ describe('v2 sites and plant provisioning', () => {
     });
   });
 
-  it('a new site always gets the plant zone; another zone is 422', async () => {
+  it('a new site always shows the plant zone; naming any zone is 422 VALIDATION_FAILED (P8 8.2c)', async () => {
     const siteBody = { name: 'North' };
     const post = (body: object) =>
       http()
@@ -239,18 +239,13 @@ describe('v2 sites and plant provisioning', () => {
       201,
     );
     expect(bodyOf<SiteItem>(created).timezone).toBe('Asia/Tehran');
-    const refused = await post({
-      ...siteBody,
-      name: 'Warehouse',
-      timezone: 'Asia/Dubai',
-    }).expect(422);
-    expect(bodyOf(refused).code).toBe('TIMEZONE_NOT_PLANT_ZONE');
-    // naming the plant zone itself is accepted
-    const same = await post({
-      ...siteBody,
-      name: 'Silo yard',
-      timezone: 'Asia/Tehran',
-    }).expect(201);
-    expect(bodyOf<SiteItem>(same).timezone).toBe('Asia/Tehran');
+    for (const timezone of ['Asia/Dubai', 'Asia/Tehran']) {
+      const refused = await post({
+        ...siteBody,
+        name: 'Warehouse',
+        timezone,
+      }).expect(422);
+      expect(bodyOf(refused).code).toBe('VALIDATION_FAILED');
+    }
   });
 });

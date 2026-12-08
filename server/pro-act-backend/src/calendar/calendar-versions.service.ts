@@ -20,7 +20,7 @@ import {
   WorkingInterval,
 } from '../domain/calendar/calendar.types';
 import { generateShifts } from '../domain/calendar/shift-generator';
-import { addDays } from '../domain/calendar/wall-clock';
+import { addDays, normalizeTime } from '../domain/calendar/wall-clock';
 import { PlantClock } from '../domain/time/plant-clock';
 import {
   asUnprocessable,
@@ -42,12 +42,10 @@ import {
   asPlantClockUnprocessable,
   loadPlantClock,
 } from './plant-clock.service';
-import { assertPlantZone } from './plant-zone';
 import { SitesService } from './sites.service';
 
-/** Editable content of a calendar version (POST body; PATCH sends any subset). */
+/** Editable content of a calendar version (POST body; PATCH sends any subset). No zone: it is the plant's. */
 export interface CalendarContent {
-  timezone?: string;
   operationalDayStart?: string;
   shiftTemplates: ShiftTemplate[];
   workingIntervals?: WorkingInterval[];
@@ -165,13 +163,11 @@ export class CalendarVersionsService {
         );
       }
       assertRevision(locked.rowVersion, target.expectedRevision);
-      // the zone checked is the one sent; a stored draft in another zone moves to the plant's
       const edited = { ...contentOf(locked), ...withoutUndefined(patch) };
-      const content = withPlantDefaults(
-        { ...edited, timezone: patch.timezone },
-        clock,
-        { site, unitId: locked.unitId },
-      );
+      const content = withPlantDefaults(edited, clock, {
+        site,
+        unitId: locked.unitId,
+      });
       assertValid(content);
       await assertDayStartConsistent(manager, dayStartInput(content, locked));
       Object.assign(locked, storedContent(content), {
@@ -245,19 +241,21 @@ export function dayStartInput(
 }
 
 function definitionOfContent(content: ResolvedContent): CalendarDefinition {
-  return definitionOf({
-    timezone: content.timezone,
-    operationalDayStart: content.operationalDayStart,
-    shiftTemplates: content.shiftTemplates,
-    workingIntervals: content.workingIntervals ?? [],
-    holidays: content.holidays ?? [],
-    exclusions: content.exclusions ?? [],
-  });
+  return definitionOf(
+    {
+      operationalDayStart: content.operationalDayStart,
+      shiftTemplates: content.shiftTemplates,
+      workingIntervals: content.workingIntervals ?? [],
+      holidays: content.holidays ?? [],
+      exclusions: content.exclusions ?? [],
+    },
+    content.timezone,
+  );
 }
 
 /**
- * The content a create or update stores (Task 1.4, T13; Task 1.5, T05). The zone is always the plant's:
- * another `input.timezone` is 422 TIMEZONE_NOT_PLANT_ZONE. A missing day start is the plant clock's on
+ * The content a create or update checks (Task 1.4, T13; Task 1.5, T05). The zone is always the plant's (never
+ * stored, P8 8.2c). A missing day start is the plant clock's on
  * `effectiveFrom` (the site calendar version in force then); before the plant has a published calendar
  * one must be named (422 OPERATIONAL_DAY_START_REQUIRED). The guards that need the database
  * (`assertDayStartConsistent`) run beside it in the write transaction; `scope` names where it applies.
@@ -267,7 +265,6 @@ export function withPlantDefaults(
   clock: PlantClock,
   scope: VersionScope,
 ): ResolvedContent {
-  assertPlantZone(clock.timeZone, input.timezone, 'timezone');
   const operationalDayStart = dayStartOrDefault(input.operationalDayStart, {
     clock,
     effectiveFrom: input.effectiveFrom,
@@ -278,7 +275,6 @@ export function withPlantDefaults(
 
 function storedContent(content: ResolvedContent): Partial<CalendarVersion> {
   return {
-    timezone: content.timezone,
     operationalDayStart: content.operationalDayStart,
     shiftTemplates: content.shiftTemplates,
     workingIntervals: content.workingIntervals ?? [],
@@ -289,9 +285,14 @@ function storedContent(content: ResolvedContent): Partial<CalendarVersion> {
   };
 }
 
-function contentOf(version: CalendarVersion): ResolvedContent {
+/** The stored content of a version (the zone is added by `withPlantDefaults`). */
+function contentOf(version: CalendarVersion): CalendarContent {
   return {
-    ...definitionOf(version),
+    operationalDayStart: normalizeTime(version.operationalDayStart),
+    shiftTemplates: version.shiftTemplates,
+    workingIntervals: version.workingIntervals ?? [],
+    holidays: version.holidays ?? [],
+    exclusions: version.exclusions ?? [],
     effectiveFrom: version.effectiveFrom,
     effectiveTo: version.effectiveTo,
   };

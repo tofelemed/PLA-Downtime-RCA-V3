@@ -78,7 +78,6 @@ describe('calendar version: how it was published', () => {
       unitId: 'u1',
       version: 2,
       state: 'published',
-      timezone: 'Asia/Tehran',
       operationalDayStart: '00:00:00',
       shiftTemplates: [],
       workingIntervals: [],
@@ -94,14 +93,23 @@ describe('calendar version: how it was published', () => {
       createdAt: at('2026-10-27T11:41:46Z'),
       updatedAt: at('2026-10-27T11:41:47Z'),
     });
-    const view = toCalendarVersionView(row, true, 2);
+    const view = toCalendarVersionView(row, {
+      plantZone: 'Asia/Tehran',
+      inForce: true,
+      publishedWithPolicyVersion: 2,
+    });
+    expect(view.timezone).toBe('Asia/Tehran');
     expect(view.publishedWithPolicyVersion).toBe(2);
     expect(view.publishedAgainReason).toBeNull();
     expect(view.republishReason).toBe(LEGACY_DAILY_CALENDAR_REASON);
-    const byHand = toCalendarVersionView({
-      ...row,
-      republishReason: 'Holiday added',
-    });
+    const byHand = toCalendarVersionView(
+      { ...row, republishReason: 'Holiday added' },
+      {
+        plantZone: 'Asia/Tehran',
+        inForce: false,
+        publishedWithPolicyVersion: null,
+      },
+    );
     expect(byHand.publishedWithPolicyVersion).toBeNull();
     expect(byHand.publishedAgainReason).toBe('Holiday added');
   });

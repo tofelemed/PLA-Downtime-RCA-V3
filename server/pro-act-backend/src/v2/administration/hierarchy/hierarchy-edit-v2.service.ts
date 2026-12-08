@@ -9,7 +9,6 @@ import {
   assertOrganizationWritable,
   isOrgAdminOf,
 } from '../../../auth/roles/org-access';
-import { syncPlantZone } from '../../../calendar/plant-zone';
 import { RequestContext } from '../../../common/context/request-context';
 import { outsideTenantBinding } from '../common/outside-tenant-binding';
 import {
@@ -169,8 +168,6 @@ export class HierarchyEditV2Service {
           if (isTimezoneLocked(usage)) throw timezoneLocked(usage);
         }
         await conditionalUpdate(manager, Tenant, id, expectedVersion, changes);
-        if (changes.timezone !== undefined)
-          await syncPlantZone(manager, id, changes.timezone);
         await syncDefaultSiteName(manager, plant, changes);
         // the plant's users see the new name / time zone without a reload
         if (Object.keys(changes).length)
@@ -237,8 +234,8 @@ async function conditionalUpdate(
 
 /**
  * The plant's default site keeps the plant's name (it is named after the plant at creation): a rename renames
- * the site while it still carries the old plant name. A new time zone moves every site and draft calendar
- * version with it (`syncPlantZone`, Task 1.4).
+ * the site while it still carries the old plant name. A new time zone needs nothing here: sites and calendar
+ * versions store no zone (P8 8.2c).
  */
 async function syncDefaultSiteName(
   manager: EntityManager,

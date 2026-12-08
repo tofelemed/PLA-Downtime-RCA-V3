@@ -151,7 +151,6 @@ describe('shared work-item notifications', () => {
     // the backlog day of a stop no period holds is the plant's production day: a published calendar (Task 1.7)
     await publishSiteDayStart(harness.dataSource.manager, {
       tenantId: world.tenantA,
-      timezone: 'UTC',
       dayStart: '06:00',
     });
     await seed();

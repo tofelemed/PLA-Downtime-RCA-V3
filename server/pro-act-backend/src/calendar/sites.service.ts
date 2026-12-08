@@ -11,8 +11,7 @@ import { Site } from './entities/site.entity';
 
 /**
  * Sites (spec §3.1, plan 2.1 step 1). Every tenant has one default site; tenants created after the
- * `Calendars` migration get theirs on first use, from `tenants.timezone` (or `UTC` flagged as a
- * fallback). A unit without `site_id` belongs to its tenant's default site.
+ * `Calendars` migration get theirs on first use. A unit without `site_id` belongs to its tenant's default site.
  */
 @Injectable()
 export class SitesService {
@@ -39,7 +38,7 @@ export class SitesService {
     return site;
   }
 
-  /** The tenant's default site, created from the tenant timezone when missing. */
+  /** The tenant's default site, created (named after the tenant) when missing. */
   async defaultSite(tenantId: string): Promise<Site> {
     const existing = await this.sites.findOne({
       where: { tenantId, isDefault: true },
@@ -50,7 +49,6 @@ export class SitesService {
       id: tenantId,
       name: tenant?.name,
       organizationId: tenant?.organizationId,
-      timezone: tenant?.timezone,
     });
   }
 

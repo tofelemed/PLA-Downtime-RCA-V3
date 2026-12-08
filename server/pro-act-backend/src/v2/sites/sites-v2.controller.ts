@@ -41,8 +41,8 @@ export class SitesV2Controller {
     summary: 'Create a site in the acting plant',
     description:
       'Requires `Idempotency-Key`. Super administrators, plant administrators, or the administrator of the ' +
-      'plant’s organization (403 ORGANIZATION_NOT_ALLOWED). The time zone is always the plant’s: another ' +
-      '`timezone` is 422 TIMEZONE_NOT_PLANT_ZONE, a plant without a zone 422 PLANT_TIMEZONE_MISSING. ' +
+      'plant’s organization (403 ORGANIZATION_NOT_ALLOWED). The time zone is always the plant’s and is not ' +
+      'sent (a `timezone` field is 422 VALIDATION_FAILED); a plant without a zone is 422 PLANT_TIMEZONE_MISSING. ' +
       'No day start: every site has the plant’s production day, whose start the calendar version in force owns ' +
       '(the view’s `operationalDayStart` is today’s, null before the plant has a published calendar). ' +
       '409 SITE_NAME_EXISTS (case-insensitive).',

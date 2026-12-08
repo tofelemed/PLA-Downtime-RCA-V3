@@ -25,6 +25,7 @@ jest.mock('./day-start-guards', () => ({
 jest.mock('./plant-clock.service', () => ({
   asPlantClockUnprocessable: <T>(work: () => T): T => work(),
   loadPlantClock: () => Promise.resolve({ timeZone: 'Asia/Tehran' }),
+  loadPlantZone: () => Promise.resolve('Asia/Tehran'),
 }));
 
 jest.mock('./calendar-versions.service', () => ({
@@ -41,7 +42,6 @@ const draft = (effectiveTo: string | null): CalendarVersion =>
     unitId: null,
     version: 2,
     state: 'draft',
-    timezone: 'Asia/Tehran',
     operationalDayStart: '06:00',
     shiftTemplates: [],
     workingIntervals: [],

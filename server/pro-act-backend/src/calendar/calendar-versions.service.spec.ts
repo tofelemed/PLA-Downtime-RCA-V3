@@ -89,20 +89,8 @@ describe('withPlantDefaults (Task 1.4, T13: the plant owns the time zone)', () =
     effectiveFrom: '2026-12-01',
   };
 
-  it('stores the plant zone whether the zone is left out or repeated', () => {
+  it('generates in the plant zone: a version names none (P8 8.2c)', () => {
     expect(withPlantDefaults(body, clock, scope).timezone).toBe('Asia/Tehran');
-    expect(
-      withPlantDefaults({ ...body, timezone: 'Asia/Tehran' }, clock, scope)
-        .timezone,
-    ).toBe('Asia/Tehran');
-  });
-
-  it('refuses another zone with 422 TIMEZONE_NOT_PLANT_ZONE', () => {
-    expect(
-      codeOf(() =>
-        withPlantDefaults({ ...body, timezone: 'Europe/Berlin' }, clock, scope),
-      ),
-    ).toBe('TIMEZONE_NOT_PLANT_ZONE');
   });
 
   it('keeps a given day start and fills a missing one from the plant clock on effectiveFrom (Task 1.5)', () => {

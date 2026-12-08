@@ -91,8 +91,8 @@ export class CalendarScheduleV2Controller {
       'Preview a candidate calendar for one unit without storing anything',
     description:
       'Exactly one of candidateVersionId (a version of the unit or its site) and candidateVersion (inline). ' +
-      'An inline candidate is in the plant time zone (another `candidateVersion.timezone`: 422 ' +
-      'TIMEZONE_NOT_PLANT_ZONE; a plant without a zone: 422 PLANT_TIMEZONE_MISSING). ' +
+      'Both are in the plant time zone (an inline candidate sends none: `candidateVersion.timezone` is 422 VALIDATION_FAILED; a ' +
+      'plant without a zone: 422 PLANT_TIMEZONE_MISSING). ' +
       'Returns the instances, DST / crew warnings and the diff against the stored instances; at most 62 days.',
   })
   async preview(

@@ -29,15 +29,15 @@ export async function seedHdpePlant(
     [tenantId, code, organizationId],
   );
   const [site] = await manager.query<Array<{ id: string }>>(
-    `INSERT INTO sites (tenant_id, name, timezone, timezone_fallback, operational_day_start, is_default, row_version)
-     VALUES ($1, 'HDPE', 'Asia/Tehran', false, '06:00', true, 1) RETURNING id`,
+    `INSERT INTO sites (tenant_id, name, is_default, row_version)
+     VALUES ($1, 'HDPE', true, 1) RETURNING id`,
     [tenantId],
   );
   if (options.publishCalendar !== false) {
     await manager.query(
-      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+      `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state,
          operational_day_start, shift_templates, effective_from, published_at)
-       VALUES ($1, 1, $2, NULL, 1, 'published', 'Asia/Tehran', '06:00', $3::jsonb, '2026-01-01', now())`,
+       VALUES ($1, 1, $2, NULL, 1, 'published', '06:00', $3::jsonb, '2026-01-01', now())`,
       [tenantId, site.id, JSON.stringify(HDPE_SHIFTS_06)],
     );
   }
@@ -49,32 +49,26 @@ export async function seedHdpePlant(
 }
 
 /**
- * Gives an existing plant a default site with a published site calendar from `dayStart` in its own zone, so
+ * Gives an existing plant a default site with a published site calendar from `dayStart` (in the plant's zone), so
  * the plant clock (and SQL `plant_operational_date`) can name its production days (Task 1.7).
  */
 export async function publishSiteDayStart(
   manager: EntityManager,
-  input: { tenantId: string; timezone: string; dayStart: string },
+  input: { tenantId: string; dayStart: string },
 ): Promise<void> {
   const [site] = await manager.query<Array<{ id: string }>>(
-    `INSERT INTO sites (tenant_id, name, timezone, timezone_fallback, operational_day_start, is_default, row_version)
-     VALUES ($1, 'Site', $2, false, $3, true, 1) RETURNING id`,
-    [input.tenantId, input.timezone, input.dayStart],
+    `INSERT INTO sites (tenant_id, name, is_default, row_version)
+     VALUES ($1, 'Site', true, 1) RETURNING id`,
+    [input.tenantId],
   );
   const shifts = [
     { name: 'Day', startLocal: input.dayStart, endLocal: input.dayStart },
   ];
   await manager.query(
-    `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state, timezone,
+    `INSERT INTO calendar_versions (tenant_id, row_version, site_id, unit_id, version, state,
        operational_day_start, shift_templates, effective_from, published_at)
-     VALUES ($1, 1, $2, NULL, 1, 'published', $3, $4, $5::jsonb, '2026-01-01', now())`,
-    [
-      input.tenantId,
-      site.id,
-      input.timezone,
-      input.dayStart,
-      JSON.stringify(shifts),
-    ],
+     VALUES ($1, 1, $2, NULL, 1, 'published', $3, $4::jsonb, '2026-01-01', now())`,
+    [input.tenantId, site.id, input.dayStart, JSON.stringify(shifts)],
   );
 }
 
