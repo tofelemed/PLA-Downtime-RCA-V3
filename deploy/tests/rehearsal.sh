@@ -55,7 +55,7 @@ case "${1:-}" in
   *) forge_die "usage: rehearsal.sh [--keep] | --teardown <FORGE_HOME>" ;;
 esac
 [[ -n "${REHEARSAL_PASSWORD:-}" ]] || forge_die "REHEARSAL_PASSWORD is not set (dev password of the seeded accounts)"
-for name in forge-rehearsal-pg traverse-forge-backend traverse-forge-worker traverse-forge-frontend; do
+for name in forge-rehearsal-pg traverse-forge-backend traverse-forge-backend-2 traverse-forge-worker traverse-forge-frontend; do
   ! docker inspect "$name" >/dev/null 2>&1 || forge_die "container $name exists: tear the previous rehearsal down first"
 done
 

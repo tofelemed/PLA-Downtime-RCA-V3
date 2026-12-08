@@ -6,7 +6,8 @@
 #   docker compose --profile tools up -d kafka-ui                      # optional Kafka UI
 #
 # Frontend: http://localhost:${FRONTEND_PORT:-8070}  (API and Socket.IO are proxied under the same origin; uploads download through /api with a token)
-# Backend:  http://localhost:${BACKEND_PORT:-4004}/api/health, Swagger at /api
+# Backend:  http://localhost:${BACKEND_PORT:-4004}/api/health, Swagger at /api (the first API process only;
+#           the frontend's nginx spreads /api over both API processes, `backend` and `backend-2`)
 # Kafka:    localhost:${KAFKA_PORT:-9092} from the host, kafka:29092 from other containers
 # MQTT:     mqtt://localhost:${MQTT_PORT:-1884} from the host, mqtt://mqtt:1883 from other containers
 #           password listener mqtt://localhost:${MQTT_AUTH_PORT:-1885}, TLS mqtts://localhost:${MQTT_TLS_PORT:-8885} (docker/mosquitto/)
@@ -138,6 +139,26 @@ x-backend-env: &backend-env
   FLOW_MAX_DEPTH: ${FLOW_MAX_DEPTH:-}
   PLAN_MAX_DAYS: ${PLAN_MAX_DAYS:-}
 
+# Shared by the two API processes (multi-process API, owner decision 8 Dec 2026: the API is CPU-bound on
+# one core under concurrent sessions, P7 profiling). Each API service adds its own DB_MIGRATIONS_RUN.
+x-api-env: &api-env
+  <<: *backend-env
+  # api = HTTP controllers only; cron jobs (PI scheduler etc.) run in the worker service
+  PROCESS_ROLE: api
+  PORT: "4004"
+  # Only affects clients calling the backend port directly; the frontend reaches it same-origin via nginx
+  CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8070}
+  # Swagger UI at /api is off by default under NODE_ENV=production; this local stack keeps it on
+  FORGE_SWAGGER: ${FORGE_SWAGGER:-true}
+  # Row-level security per request (plan 3.11; on by default, owner decision 2026-10-10)
+  DB_RLS_TENANT_BINDING: ${DB_RLS_TENANT_BINDING:-true}
+
+# Every API process answers to this network alias; nginx balances over all its addresses (docker/nginx).
+x-api-networks: &api-networks
+  default:
+    aliases:
+      - backend-api
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -202,23 +223,38 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      <<: *backend-env
-      # api = HTTP controllers only; cron jobs (PI scheduler etc.) run in the worker service
-      PROCESS_ROLE: api
-      PORT: "4004"
-      # Pending TypeORM migrations (server/pro-act-backend/src/database/migrations) are applied on boot
+      <<: *api-env
+      # Pending TypeORM migrations (server/pro-act-backend/src/database/migrations) are applied on boot,
+      # under a Postgres advisory lock (src/database/migration-lock.ts)
       DB_MIGRATIONS_RUN: ${DB_MIGRATIONS_RUN:-true}
-      # Only affects clients calling the backend port directly; the frontend reaches it same-origin via nginx
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8070}
-      # Swagger UI at /api is off by default under NODE_ENV=production; this local stack keeps it on
-      FORGE_SWAGGER: ${FORGE_SWAGGER:-true}
-      # Row-level security per request (plan 3.11; on by default, owner decision 2026-10-10)
-      DB_RLS_TENANT_BINDING: ${DB_RLS_TENANT_BINDING:-true}
+    networks: *api-networks
     volumes:
       - uploads:/app/uploads
       - exports:/app/storage/exports
     ports:
       - "${BACKEND_PORT:-4004}:4004"
+
+  backend-2:
+    # Second API process, same image and configuration (multi-process API, docs/DOCKER.md "Scaling the
+    # API"). The frontend's nginx reaches it over the network alias; the host port is bound to loopback
+    # only, for diagnostics (scripts/realtime-two-process-check.mjs). It starts once `backend` is healthy,
+    # so the schema is migrated, and never applies migrations itself.
+    image: proact-backend
+    build: *backend-build
+    restart: unless-stopped
+    init: true
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      <<: *api-env
+      DB_MIGRATIONS_RUN: "false"
+    networks: *api-networks
+    volumes:
+      - uploads:/app/uploads
+      - exports:/app/storage/exports
+    ports:
+      - "127.0.0.1:${BACKEND_2_PORT:-4024}:4004"
 
   worker:
     # Background process: schedulers, connectors and calculations. No HTTP API apart from the probes
@@ -251,8 +287,10 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+      - backend-2
     environment:
-      BACKEND_URL: http://backend:4004
+      # host:port of the API processes (the network alias of `backend` and `backend-2`)
+      BACKEND_UPSTREAM: backend-api:4004
     ports:
       - "${FRONTEND_PORT:-8070}:8080"
 

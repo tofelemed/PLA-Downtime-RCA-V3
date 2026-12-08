@@ -69,7 +69,7 @@ port="$(free_port 18095)"
 check "image labels name both images" "$(is "$(label "traverse-forge-frontend:$version")/$(label \
   "traverse-forge-backend:$version")" 'traverse-forge-frontend/traverse-forge-backend')"
 
-docker run -d --name "$frontend" -e BACKEND_URL=http://127.0.0.1:9 -p "127.0.0.1:$port:8080" \
+docker run -d --name "$frontend" -e BACKEND_UPSTREAM=127.0.0.1:9 -p "127.0.0.1:$port:8080" \
   "traverse-forge-frontend:$version" >/dev/null
 wait_http "http://127.0.0.1:$port/"
 uid="$(MSYS_NO_PATHCONV=1 docker exec "$frontend" id -u 2>/dev/null || true)"

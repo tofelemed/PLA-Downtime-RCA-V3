@@ -1,4 +1,4 @@
-# Override: run the backend and worker containers against the local development database
+# Override: run the API (backend, backend-2) and worker containers against the local development database
 # (container `proact-postgres` published on the host's 5432, database "proact" with the demo
 # personas and showcase data) instead of the bundled postgres service.
 #
@@ -28,6 +28,11 @@ services:
 
   backend:
     depends_on: !reset []
+    environment: *devdb-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  backend-2:
     environment: *devdb-env
     extra_hosts:
       - "host.docker.internal:host-gateway"
