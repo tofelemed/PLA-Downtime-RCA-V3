@@ -14,7 +14,7 @@ export interface LedgerRow extends StatementRow {
 }
 
 const TILE_KEYS: readonly Key[] = ['planned', 'actual', 'shortfall', 'unaccounted'];
-const KIND_KEYS: readonly Key[] = ['availability', 'performance', 'quality', 'transitionExcess', 'unaccountedClassified'];
+const KIND_KEYS: readonly Key[] = ['availability', 'performance', 'quality', 'transitionWithinStandard', 'transitionOverStandard', 'idleNoDemand', 'unaccountedClassified'];
 const LEDGER_OPS: ReadonlyArray<readonly [Key, LedgerRow['op']]> = [
   ['grossAttributed', ''],
   ['recovery', '−'],

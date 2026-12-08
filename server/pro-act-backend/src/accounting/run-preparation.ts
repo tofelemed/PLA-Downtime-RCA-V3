@@ -159,6 +159,7 @@ export function engineInput(
     flow: inputs.flow,
     occurrences: inputs.kpi.occurrences,
     reasonComponents: inputs.reasonComponents,
+    notPlantCodes: inputs.notPlantCodes,
     policy: {
       ...declaredPolicyOf(engine.lossAccounting, prepared.lossBasis),
       microStopSeconds: engine.oee.microStopSeconds,

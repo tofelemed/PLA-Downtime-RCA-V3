@@ -33,6 +33,8 @@ const pagesRow = () => screen.getByRole('navigation', { name: 'Pages of this set
 describe('asset and unit pages return to where they were opened', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
+    // the unit form's "Counts in plant total" switch measures itself (Radix, 5.7b); jsdom has no ResizeObserver
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     stubV2Fetch((call) => {
       if (call.url.pathname === '/api/v2/assets/a1') return jsonResponse(200, ASSET);
       if (call.url.pathname === '/api/v2/assets') return jsonResponse(200, listPage([ASSET]));

@@ -90,4 +90,11 @@ describe('Controllable availability view (SME D15)', () => {
     expect(screen.getByTestId('kpi-controllable_availability')).toHaveAttribute('data-value', '1');
     expect(screen.getByTestId('kpi-scheduled_availability')).toBeInTheDocument();
   });
+
+  it('5.8 (F11): with a product filter the summary says durations count whole periods', () => {
+    const filters = parseFilters(new URLSearchParams(`${BASE}&products=p1`), 0);
+    const filtered = { ...bundle, data: { ...response, data: { ...response.data, productFilterBasis: 'period' } } } as typeof bundle;
+    render(<MemoryRouter><EventHubEnvContext.Provider value={env}><KpiSummary bundle={filtered} filters={filters} /></EventHubEnvContext.Provider></MemoryRouter>);
+    expect(screen.getByTestId('product-basis-note')).toHaveTextContent('Durations count whole periods that ran the selected product.');
+  });
 });

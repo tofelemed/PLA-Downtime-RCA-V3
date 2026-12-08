@@ -17,6 +17,8 @@ const UNIT = {
 const LIST = '/master-data/units?status=all&q=line';
 
 beforeEach(() => {
+  // the Radix switch "Counts in plant total" (5.7b) measures its hidden input
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   actAs('SuperAdmin');
   stubV2Fetch((call) => (call.url.pathname === '/api/v2/units/u1' ? jsonResponse(200, UNIT) : jsonResponse(200, listPage([]))));
 });

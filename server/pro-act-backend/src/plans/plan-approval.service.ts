@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
 import { RequestContext } from '../common/context/request-context';
-import { ApprovalState } from '../domain/plans/plan.types';
+import { ApprovalState, SliceStream } from '../domain/plans/plan.types';
 import { ProductionPlan } from '../production-plan/production-plan.entity';
 import { PlanProductSlice } from './entities/plan-product-slice.entity';
 import { PlanScenario } from './entities/plan-scenario.entity';
@@ -18,6 +18,7 @@ import {
 } from './plan-errors';
 import { approvalColumns } from './plan-approval-columns';
 import { recordPlanApproved } from './plan-events';
+import { slicesConflict } from './plan-overlap';
 import { PlanVersionsService } from './plan-versions.service';
 
 export interface ApproveCommand {
@@ -35,8 +36,9 @@ const LEGACY_LABEL: Record<ApprovalState, string> = {
 
 /**
  * `PlanVersionService.approve` of plan 2.3 (PLAN04): approves the plan's open version once its periods
- * are generated, unless an approved version of another plan in the same scenario plans the same unit and
- * product in an overlapping interval (409 `PLAN_OVERLAP`, backed by the exclusion constraint), and never by
+ * are generated, unless an approved version of another plan in the same scenario plans the same unit in an
+ * overlapping interval with a sequential slice or the same product (409 `PLAN_OVERLAP`, P02, backed by the
+ * exclusion constraints), and never by
  * the version's author (`createdBy`, 403 `SEPARATION_OF_DUTIES`, also through the v1 bridge). The plan's
  * previous approved version becomes `superseded` (its periods stay frozen) and an outbox message carries
  * the restatement hint for 2.4/2.8. The approver's reason is stored apart from the author's change reason
@@ -185,7 +187,10 @@ async function lock(manager: EntityManager, id: string): Promise<PlanVersion> {
   return found;
 }
 
-/** Approved slices of other plans in the scenario, same unit and product, overlapping in time. */
+/**
+ * Approved slices of other plans in the scenario and unit that a candidate slice conflicts with (P02: one
+ * product at a time on a single-stream unit, PLAN04: never the same product twice; `slicesConflict`).
+ */
 async function overlapping(
   manager: EntityManager,
   version: PlanVersion,
@@ -195,7 +200,7 @@ async function overlapping(
   const rows = await manager
     .createQueryBuilder(PlanProductSlice, 's')
     .innerJoin(PlanVersion, 'v', 'v.id = s.planVersionId')
-    .select(['s.productId', 's.activeFrom', 's.activeTo'])
+    .select(['s.productId', 's.stream', 's.activeFrom', 's.activeTo'])
     .addSelect(['v.planId', 'v.version'])
     .where(
       's.isApproved AND s.scenarioId = :scenarioId AND s.unitId = :unitId',
@@ -205,26 +210,17 @@ async function overlapping(
       },
     )
     .andWhere('v.planId <> :planId', { planId: version.planId })
-    .andWhere('s.productId IN (:...products)', {
-      products: slices.map((slice) => slice.productId),
-    })
     .getRawMany<Record<string, unknown>>();
   return rows
     .map((row) => ({
       planId: String(row.v_plan_id),
       version: Number(row.v_version),
       productId: String(row.s_product_id),
+      stream: row.s_stream as SliceStream,
       activeFrom: toDate(row.s_active_from),
       activeTo: toDate(row.s_active_to),
     }))
-    .filter((row) =>
-      slices.some(
-        (slice) =>
-          slice.productId === row.productId &&
-          slice.activeFrom.getTime() < row.activeTo.getTime() &&
-          row.activeFrom.getTime() < slice.activeTo.getTime(),
-      ),
-    );
+    .filter((row) => slices.some((slice) => slicesConflict(slice, row)));
 }
 
 function toDate(value: unknown): Date {

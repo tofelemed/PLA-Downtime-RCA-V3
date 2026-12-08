@@ -100,7 +100,9 @@ import { BufferLevelsService } from '../plant-model/buffer-levels.service';
 import { BufferLevelRecord } from '../plant-model/entities/buffer-level.entity';
 import { PlantFlowRoute } from '../plant-model/entities/plant-flow-route.entity';
 import { UnitImpactRule } from '../plant-model/entities/unit-impact-rule.entity';
+import { UnitPlantTotalVersion } from '../plant-model/entities/unit-plant-total-version.entity';
 import { UnitImpactRulesService } from '../plant-model/unit-impact-rules.service';
+import { UnitPlantTotalVersionsService } from '../plant-model/unit-plant-total-versions.service';
 import { PlantFlowRoutesService } from '../plant-model/plant-flow-routes.service';
 import { StreamRunRecord } from '../plant-model/entities/stream-run.entity';
 import { UnitStream } from '../plant-model/entities/unit-stream.entity';
@@ -401,11 +403,13 @@ const PLANT_MODEL_PROVIDERS = [
   PlantFlowRoutesService,
   BufferLevelsService,
   UnitImpactRulesService,
+  UnitPlantTotalVersionsService,
   getRepositoryToken(UnitStream),
   getRepositoryToken(StreamRunRecord),
   getRepositoryToken(PlantFlowRoute),
   getRepositoryToken(BufferLevelRecord),
   getRepositoryToken(UnitImpactRule),
+  getRepositoryToken(UnitPlantTotalVersion),
 ];
 @Module({
   providers: PLANT_MODEL_PROVIDERS.map((provide) => ({

@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '../components/analytics-card';
 import { LossTable } from '../components/loss-table';
+import { ScopePlantTotalNote } from '../components/scope-plant-total-note';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { scopeForMoneyAccess } from '../model/money-access';
@@ -75,6 +76,7 @@ function LossTreeBody({ data, scope }: { data: LossTreeView; scope: AnalyticsSco
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <LossTreemap groups={groups} unit={unit} linkOf={(group) => lossGroupLink(scope, data.groupBy, group)} />
       </Suspense>
+      <ScopePlantTotalNote plantTotal={data.plantTotal} />
       <LossTable groups={groups} total={data.totals.find((t) => t.unit === unit)} metric={data.metric} groupTitle={LOSS_GROUP_LABELS[data.groupBy]} testId="loss-table" rowLink={(group) => lossGroupLink(scope, data.groupBy, group)} noLinkReason={(group) => noLinkReason(data.groupBy, group)} />
     </div>
   );

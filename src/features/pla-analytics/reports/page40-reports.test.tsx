@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe('page 40 Reports: capacity figures on a declared plant (owner D22, Ask 1, ruling 21)', () => {
-  it('OEE by day and the daily OEE card show page 5 line and ask for no OEE', () => {
+  it('OEE by day and the daily OEE card ask for OEE on a declared plant too: OEE from meter readings (owner 2026-12-08)', () => {
     world.declared = true;
     wrap(
       <>
@@ -47,8 +47,8 @@ describe('page 40 Reports: capacity figures on a declared plant (owner D22, Ask 
         <DailyOeeCard scope={SCOPE} />
       </>,
     );
-    expect(screen.getAllByText(DECLARED_NOT_AVAILABLE)).toHaveLength(2);
-    expect(world.oeeQueries.every((query) => query === null)).toBe(true);
+    expect(screen.queryByText(DECLARED_NOT_AVAILABLE)).toBeNull();
+    expect(world.oeeQueries.filter((query) => query !== null).length).toBeGreaterThanOrEqual(2);
   });
 
   it('a computed plant asks for the OEE as before', () => {

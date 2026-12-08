@@ -46,6 +46,13 @@ export class Unit {
   @Column({ name: 'retired_at', type: 'timestamptz', nullable: true })
   retiredAt?: Date | null;
 
+  /**
+   * F01 (5.7a, decision 19): the unit's losses count in plant totals; false for a unit whose losses reach a counted
+   * unit downstream (it feeds it), so the plant statement counts each loss once.
+   */
+  @Column({ name: 'counts_in_plant_total', type: 'boolean', default: true })
+  countsInPlantTotal: boolean;
+
   /** Optimistic concurrency version (If-Match on v2 master-data changes) */
   @VersionColumn({ name: 'row_version', default: 1 })
   rowVersion: number;

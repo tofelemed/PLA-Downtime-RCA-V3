@@ -18,11 +18,15 @@ import {
   DowntimeSelectionQueryDto,
   ReportWindowQueryDto,
 } from './kpi-reports-v2.dto';
+import { PlantTotalScope, plantTotalScope } from './plant-total';
 
 const DAY_MS = 86_400_000;
 
-/** A validated report request: tenant, the units it may read, the window and the run selection. */
-export interface ReportScope {
+/**
+ * A validated report request: tenant, the units it may read, the window and the run selection; totals and folds
+ * read `totalUnitIds` (F01, 5.7a), per-unit groups `unitIds`.
+ */
+export interface ReportScope extends PlantTotalScope {
   tenantId: string;
   unitIds: string[];
   /** the caller's unit restriction (null = tenant-wide grant) */
@@ -38,6 +42,8 @@ export interface ReportScope {
 
 export interface PeriodSelection {
   productIds?: string[];
+  /** F11 (5.8): PLA line reports — only the lines of these products (`lineProductScope`); periods unfiltered */
+  lineProductIds?: string[];
   shiftNames?: string[];
   crewIds?: string[];
 }
@@ -79,11 +85,13 @@ export async function resolveReportScope(
   }
   const restricted = periodScopeUnits(context);
   const named = await namedReportUnits(manager, context, query.unitIds);
-  const unitIds =
-    named ?? restricted ?? (await tenantUnits(manager, tenantId, null));
+  const unitIds = [
+    ...(named ?? restricted ?? (await tenantUnits(manager, tenantId, null))),
+  ].sort();
   return {
     tenantId,
-    unitIds: [...unitIds].sort(),
+    unitIds,
+    ...(await plantTotalScope(manager, tenantId, unitIds, to)),
     restricted,
     from,
     to,

@@ -274,7 +274,9 @@ describe('late corrections and change proposals (plan 2.8)', () => {
     await env
       .patch(
         `production-events/${stop.id}`,
-        { oeeComponent: 'performance' },
+        // 5.6 (D03): a quality-coded stop keeps its availability line (flagged); a performance-coded one becomes a
+        // micro-stop, so its availability line would go away instead of being re-coded
+        { oeeComponent: 'quality' },
         `"${rowVersion}"`,
       )
       .expect(200);
@@ -293,7 +295,7 @@ describe('late corrections and change proposals (plan 2.8)', () => {
               field: 'oeeComponent',
               // a stop entered without an OEE component (the type default)
               before: 'none',
-              after: 'performance',
+              after: 'quality',
             },
           ],
         }),

@@ -13,6 +13,7 @@ const rows: SiteLossRow[] = [
     quantity: '210',
     lines: 1,
     upstream: true,
+    countsInPlantTotal: false,
   },
   {
     unitId: 'X',
@@ -21,6 +22,7 @@ const rows: SiteLossRow[] = [
     quantity: '40',
     lines: 1,
     upstream: false,
+    countsInPlantTotal: true,
   },
   {
     unitId: 'X',
@@ -29,6 +31,7 @@ const rows: SiteLossRow[] = [
     quantity: '15',
     lines: 2,
     upstream: false,
+    countsInPlantTotal: true,
   },
 ];
 
@@ -55,5 +58,40 @@ describe('site-boundary consolidation (SME E2 / Q13)', () => {
     const view = consolidateSiteLoss([rows[0]]);
     expect(view.siteTotals).toEqual([]);
     expect(view.unitImpact).toHaveLength(1);
+  });
+});
+
+/** P5 Task 5.7b (F02): the site boundary is the "Counts in plant total" flag, one rule with the plant totals (5.7a). */
+describe('site boundary = counts in plant total (5.7b, F02)', () => {
+  const row = (
+    unitId: string,
+    flags: { upstream: boolean; counts: boolean },
+  ): SiteLossRow => ({
+    unitId,
+    originUnitId: unitId,
+    uom: 't',
+    quantity: '10',
+    lines: 1,
+    upstream: flags.upstream,
+    countsInPlantTotal: flags.counts,
+  });
+
+  it('a unit with only an alternate route stays in the site total; a unit flagged off is left out (F02)', () => {
+    const view = consolidateSiteLoss([
+      row('ext1', { upstream: false, counts: true }),
+      row('poly1', { upstream: false, counts: false }),
+    ]);
+    expect(view.boundaryUnitIds).toEqual(['ext1']);
+    expect(view.siteTotals).toEqual([{ uom: 't', quantity: '10' }]);
+  });
+
+  it('a counted unit with an outgoing feed route still adds to the site; upstreamUnitIds only informs', () => {
+    const view = consolidateSiteLoss([
+      row('dry1', { upstream: true, counts: true }),
+      row('ext1', { upstream: false, counts: true }),
+    ]);
+    expect(view.boundaryUnitIds).toEqual(['dry1', 'ext1']);
+    expect(view.upstreamUnitIds).toEqual(['dry1']);
+    expect(view.siteTotals).toEqual([{ uom: 't', quantity: '20' }]);
   });
 });

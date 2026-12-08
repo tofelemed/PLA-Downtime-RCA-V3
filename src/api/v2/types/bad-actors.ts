@@ -1,3 +1,5 @@
+import type { PlantTotalV2View } from './loss-statement';
+
 /**
  * CA8 bad-actor review (backend `src/v2/reports/bad-actor-v2.service.ts`, SME 14 Oct 2026). Hand-written:
  * the OpenAPI snapshot describes the query, not the body. Numbers are decimal strings or server counts.
@@ -64,8 +66,12 @@ export interface BadActorReportView {
   valuationStatus: 'approved' | 'provisional';
   approvedPeriods: number;
   periods: number;
+  /** P5 review I2: `lines` with a product filter — `periods` / `approvedPeriods` count every period of the window (absent from older servers) */
+  productFilterBasis?: 'lines' | null;
   /** of the periods not approved, those no approved plan or declared run covers (the month close's rule, owner D31; not waiting for approval) */
   uncoveredPeriods: number;
   basis: string;
   items: BadActorItemView[];
+  /** F01 (5.7b): lost quantity and value read these units' lines (absent from older servers) */
+  plantTotal?: PlantTotalV2View;
 }

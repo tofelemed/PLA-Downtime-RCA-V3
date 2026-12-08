@@ -4,12 +4,15 @@ import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { useBandSummary } from '../hooks/use-band-summary';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { LedgerApprovedToggles } from './ledger-approved-toggles';
+import { ProductFilter } from './product-filter';
 import { SiteFilter } from './site-filter';
 import { WindowRangeControl } from './window-range-control';
 
 export interface AnalyticsFiltersProps {
   showLedger?: boolean;
   showApproved?: boolean;
+  /** opt-in (5.8, F11): the product field beside Units, on the pages whose reports keep only the chosen products' lines */
+  showProducts?: boolean;
   scope: AnalyticsScope;
   onChange: (patch: Partial<AnalyticsScope>) => void;
   /** what the page shows (its mode, grouping or basis selects), placed between Units and the window */
@@ -37,7 +40,7 @@ export interface AnalyticsFiltersProps {
  * On a phone the band folds into one button that reads what it is set to (UI review X2). The PLA pages use none of the
  * opt-ins; Reports adds its label, second line and window rule (page 40).
  */
-export function AnalyticsFilters({ scope, onChange, showLedger = true, showApproved = true, picker, end, label = 'Analytics scope', second, hideWindow = false, testIds }: AnalyticsFiltersProps) {
+export function AnalyticsFilters({ scope, onChange, showLedger = true, showApproved = true, showProducts, picker, end, label = 'Analytics scope', second, hideWindow = false, testIds }: AnalyticsFiltersProps) {
   const env = useEventHubEnv();
   const scopeSummary = useBandSummary(scope, { showLedger, showApproved, showWindow: !hideWindow });
   const summary = second ? `${scopeSummary} · ${second.summary}` : scopeSummary;
@@ -53,6 +56,7 @@ export function AnalyticsFilters({ scope, onChange, showLedger = true, showAppro
         selected={scope.unitIds}
         onChange={(unitIds) => onChange({ unitIds: [...unitIds].sort() })}
       />
+      <ProductFilter shown={showProducts} selected={scope.productIds} onChange={(productIds) => onChange({ productIds })} />
       {picker}
       {!hideWindow && <WindowRangeControl scope={scope} timeZone={env.timezone} onChange={onChange} />}
       <LedgerApprovedToggles ledger={scope.ledger} approvedOnly={scope.approvedOnly} showLedger={showLedger} showApproved={showApproved} onChange={onChange} revisionTestId={testIds?.revision} />

@@ -47,7 +47,7 @@
           "type": "string",
           "enum": ["planned", "loss"],
           "default": "loss",
-          "description": "LA-08 (ISO 22400 / GE PLA common practice, 2026-10-14): whether the plan target already allows for grade transitions within their approved standard. planned = the campaign plan deducts the standard transition time, so the planned rate is target / (eligible time - standard transition time) and the plan ledger has no transition_allowance line (only transition_excess explains the gap; the allowance is reported on the plan totals as planned transition time). loss = the plan does not deduct it, so the allowance is a plan-ledger loss line. The capacity ledger shows allowance and excess either way. Absent = loss (versions written before the option); new versions default to planned."
+          "description": "LA-08 (ISO 22400 / GE PLA common practice, 2026-10-14): whether the plan target already allows for grade transitions within their approved standard. planned = the campaign plan deducts the standard transition time, so the planned rate is target / (eligible time - standard transition time) and the plan ledger has no transition_allowance line (only transition_excess explains the gap; the allowance is reported on the plan totals as planned transition time). loss = the plan does not deduct it, so the allowance is a plan-ledger loss line. The capacity ledger shows allowance and excess either way. Absent = loss (versions written before the option); new versions accept only loss; planned stays on stored versions."
         },
         "microStopSeconds": {
           "$ref": "policy-envelope.schema.json#/$defs/nonNegativeSeconds",

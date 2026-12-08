@@ -116,7 +116,7 @@ export function storedColumnsOf(candidate: SourceCandidate): CandidateColumns {
 }
 
 /**
- * The label a row stored before labels were kept: `signal:<id>` for a quantified or capped signal, the source name
+ * The label a row stored before labels were kept: `signal:<id>` for a quantified or (before 5.13a) capped signal, the source name
  * for one the engine could not quantify (as `signalCandidateOf` labels them).
  */
 function labelOf(signalId: string, row: CandidateColumns): string {
@@ -195,7 +195,6 @@ function summaryInput(signal: Signal, row: SummaryRow): SignalInput {
     source: row.source as ActualsSource,
     samples: [],
     versions: 1,
-    truncated: false,
     summary: { signalId: row.signal_id, sliceId: row.slice_id, candidates: {} },
   };
 }

@@ -9,16 +9,22 @@ import {
 } from './accounting.types';
 import { allocateCauses } from './cause-allocator';
 import { occurrenceThresholds } from './micro-stop-threshold';
+import { cappedDerates } from './derate-cap';
+import { occurrenceStarts } from './occurrence-starts';
 import { splitByReasons } from './reason-split';
+import { IDLE_STOP_EXCLUSION, stopTreatment } from './stop-treatment';
 import { eventsOfStream, slicePieces, StreamPiece } from './streams';
 
-/** Downtime events split by the micro-stop rule (D04 / KPI02) and planned-stop policy. */
+/** Downtime events split by their OEE component (D03), the micro-stop rule (D04 / KPI02) and planned-stop policy. */
 export interface ClassifiedEvents {
   /** availability stops: occurrence duration ≥ the micro-stop threshold */
   stops: LossEvent[];
   /** micro-stops: shorter occurrences stay in running time and reduce performance */
   microStops: LossEvent[];
-  /** planned stops moved out of scheduled time (policy false only; D04 default keeps them in A) */
+  /**
+   * stops moved out of scheduled time: planned stops (policy false only; D04 default keeps them in A) and
+   * stops coded `idle` (D03, exclusion `idle_stop`)
+   */
   excludedStops: LossEvent[];
   /** fractional derates (`slowdown`, impact fraction set) */
   derates: LossEvent[];
@@ -88,18 +94,32 @@ export function classifyEvents(input: PeriodAccountingInput): ClassifiedEvents {
   const isMicro = (e: LossEvent) =>
     (occurrenceSeconds.get(e.occurrenceId) ?? 0) <
     (thresholds.get(e.occurrenceId) ?? input.policy.microStopSeconds);
-  const excludePlanned = (e: LossEvent) =>
-    !input.policy.plannedStopsInsideScheduleReduceAvailability &&
-    e.scheduleClass === 'planned';
+  const excluded = (e: LossEvent) =>
+    stopTreatment(e, false) === 'idle' ||
+    (!input.policy.plannedStopsInsideScheduleReduceAvailability &&
+      e.scheduleClass === 'planned');
+  const treated = (treatment: 'stop' | 'micro') => (e: LossEvent) =>
+    !excluded(e) && stopTreatment(e, isMicro(e)) === treatment;
   return {
-    stops: downtime.filter((e) => !isMicro(e) && !excludePlanned(e)),
-    microStops: downtime.filter((e) => isMicro(e) && !excludePlanned(e)),
-    excludedStops: downtime.filter(excludePlanned),
+    stops: downtime.filter(treated('stop')),
+    microStops: downtime.filter(treated('micro')),
+    excludedStops: downtime.filter(excluded),
     derates: input.events.filter(isPartialImpact),
     transitions: input.events.filter(
       (e) => e.physicalType === 'grade_transition',
     ),
   };
+}
+
+/** D04: the approved end of a planned stop's window, when it has one (as `downtime-allocation.ts`). */
+export function plannedEndOf(event: LossEvent): Date | null {
+  return event.scheduleClass === 'planned' ? (event.plannedEnd ?? null) : null;
+}
+
+/** D04: the part lies after the planned stop's approved end: the stop's unplanned overrun. */
+export function inOverrun(event: LossEvent, part: BoundedInterval): boolean {
+  const plannedEnd = plannedEndOf(event);
+  return plannedEnd !== null && part.start >= plannedEnd;
 }
 
 function rateAt(
@@ -143,6 +163,7 @@ function boundaries(
     const bounded = boundedEvent(event, input.asOf);
     add(bounded?.start ?? null);
     add(bounded?.end ?? null);
+    add(plannedEndOf(event));
   }
   for (const rate of [
     ...(slice.sustainedRates ?? []),
@@ -154,19 +175,73 @@ function boundaries(
   return [...times].sort((a, b) => a - b);
 }
 
+interface Exclusion {
+  kind: string | null;
+  /** the idle stop whose time this is (the plan ledger's cause); null for every other exclusion */
+  by: LossEvent | null;
+}
+
+/**
+ * Why a part is out of the schedule, else false: an excluded schedule span (T04: the calendar's spans only, never
+ * the stored period flag); an active idle stop names `idle_stop` (T6.2).
+ */
 function isExcluded(
   input: PeriodAccountingInput,
   part: BoundedInterval,
   excludedStops: readonly LossEvent[],
-): string | null | false {
-  if (input.periodExcluded) return input.periodExclusionKind;
+): Exclusion | false {
   const span = input.schedule.find(
     (s) => s.excluded && s.start <= part.start && s.end >= part.end,
   );
-  if (span) return span.exclusionKind;
-  return activeIn(excludedStops, part, input.asOf).length > 0
-    ? 'planned_stop'
-    : false;
+  if (span) return { kind: span.exclusionKind, by: null };
+  // D04: only the planned part of a planned stop is excluded; its overrun is a stop
+  const active = activeIn(excludedStops, part, input.asOf).filter(
+    (e) => !inOverrun(e, part),
+  );
+  const idle = active.find((e) => stopTreatment(e, false) === 'idle');
+  if (idle) return { kind: IDLE_STOP_EXCLUSION, by: idle };
+  return active.length > 0 ? { kind: 'planned_stop', by: null } : false;
+}
+
+interface WindowContext {
+  input: PeriodAccountingInput;
+  slice: SliceInput;
+  piece: StreamPiece | null;
+  classified: ClassifiedEvents;
+  /** D01: each occurrence's start, the first-out rank of stops and derates */
+  starts: ReadonlyMap<string, Date>;
+}
+
+/** One atomic segment: its exclusion, rates, causes and (capped, D07) derates. */
+function segmentOf(ctx: WindowContext, part: BoundedInterval): Segment {
+  const { input, classified, piece } = ctx;
+  const rule = input.policy.overlapAllocation ?? 'equal_share';
+  const exclusion = isExcluded(input, part, classified.excludedStops);
+  const running = exclusion === false;
+  const active = (events: readonly LossEvent[]) =>
+    running ? activeIn(events, part, input.asOf) : [];
+  const causes = (events: readonly LossEvent[]) =>
+    allocateCauses(active(events), input.policy.overlapAllocation, ctx.starts);
+  // D04: an excluded planned stop past its approved end stops the unit (unplanned overrun)
+  const overrun = classified.excludedStops.filter(
+    (e) => stopTreatment(e, false) !== 'idle' && inOverrun(e, part),
+  );
+  return {
+    ...part,
+    seconds: secondsBetween(part.start.getTime(), part.end.getTime()),
+    excluded: !running,
+    exclusionKind: running ? null : exclusion.kind,
+    excludedBy: running ? null : exclusion.by,
+    sustained: rateAt(ctx.slice.sustainedRates, part.start),
+    planning: rateAt(ctx.slice.planningRates, part.start),
+    // D-T5: a weighted stop's share is split across its reasons inside the share it received
+    stops: splitByReasons(causes([...classified.stops, ...overrun])),
+    microStops: splitByReasons(causes(classified.microStops)),
+    // D07 / T11.1: the ledger and the KPI read these capped fractions alike
+    derates: cappedDerates(active(classified.derates), rule, ctx.starts),
+    transitions: causes(classified.transitions),
+    ...(piece ? { capacityShare: piece.share, streamId: piece.streamId } : {}),
+  };
 }
 
 /** Atomic segments of one window of a slice (no streams: the slice window, share 1). */
@@ -176,6 +251,13 @@ function segmentWindow(
   piece: StreamPiece | null,
 ): Segment[] {
   const classified = classifyEvents(input);
+  const ctx = {
+    input,
+    slice,
+    piece,
+    classified,
+    starts: occurrenceStarts(input),
+  };
   const cutters = [
     ...classified.stops,
     ...classified.microStops,
@@ -184,34 +266,11 @@ function segmentWindow(
     ...classified.transitions,
   ];
   const points = boundaries(input, slice, cutters);
-  return points.slice(0, -1).map((from, i) => {
-    const part = { start: new Date(from), end: new Date(points[i + 1]) };
-    const exclusion = isExcluded(input, part, classified.excludedStops);
-    const running = exclusion === false;
-    const causes = (events: readonly LossEvent[]) =>
-      running
-        ? allocateCauses(
-            activeIn(events, part, input.asOf),
-            input.policy.overlapAllocation,
-          )
-        : [];
-    return {
-      ...part,
-      seconds: secondsBetween(from, points[i + 1]),
-      excluded: !running,
-      exclusionKind: running ? null : exclusion || null,
-      sustained: rateAt(slice.sustainedRates, part.start),
-      planning: rateAt(slice.planningRates, part.start),
-      // D-T5: a weighted stop's share is split across its reasons inside the share it received
-      stops: splitByReasons(causes(classified.stops)),
-      microStops: splitByReasons(causes(classified.microStops)),
-      derates: running ? activeIn(classified.derates, part, input.asOf) : [],
-      transitions: causes(classified.transitions),
-      ...(piece
-        ? { capacityShare: piece.share, streamId: piece.streamId }
-        : {}),
-    };
-  });
+  return points
+    .slice(0, -1)
+    .map((from, i) =>
+      segmentOf(ctx, { start: new Date(from), end: new Date(points[i + 1]) }),
+    );
 }
 
 /**

@@ -42,7 +42,8 @@ const DAY_OUTCOMES: ReadonlySet<string> = new Set([
  * Normaliser of `pla_declared` (06 §3.1): one declared production loss event per unit and window (`pla:<event_id>`
  * of its connection) whose quantity is the shortfall (0 for overproduction, P3-7) and whose `declaredFigures` keep
  * the plant's figures, status and PI provenance. Codes go through the connection's aliases (06 §4.2): a complete
- * reason split codes the loss (an incomplete one leaves it uncoded, P3-6; an invalid one is `reason_split_invalid`),
+ * reason split codes the loss (an incomplete one prefills its resolved weights with no reason code and leaves it
+ * uncoded, decision 15; an invalid one is `reason_split_invalid`),
  * an unknown product is `unknown_product`, figures in another unit than the unit's production profile are
  * `uom_mismatch` (stored unconverted). A higher revision replaces the figures as a source revision and re-codes only
  * coding the source itself set (owner decision N1); `CANCELLED` retracts the event. Date, canonical shift name,

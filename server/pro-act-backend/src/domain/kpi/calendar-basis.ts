@@ -1,3 +1,4 @@
+import { occurrenceStarts } from '../accounting/occurrence-starts';
 import { Dec, secondsBetween, ZERO } from '../actuals/decimal';
 import { LossEvent, OverlapAllocation } from '../accounting/accounting.types';
 import {
@@ -97,12 +98,10 @@ function daySeconds(
   day: BoundedInterval,
   micro: ReadonlySet<string>,
 ): { total: Dec; unplanned: Dec } {
-  const allocated = allocateDowntime(
-    input.events,
-    day,
-    input.asOf,
-    input.policy.overlapAllocation ?? 'equal_share',
-  );
+  const allocated = allocateDowntime(input.events, day, input.asOf, {
+    rule: input.policy.overlapAllocation ?? 'equal_share',
+    starts: occurrenceStarts(input),
+  });
   let total = ZERO;
   let unplanned = ZERO;
   for (const part of allocated) {

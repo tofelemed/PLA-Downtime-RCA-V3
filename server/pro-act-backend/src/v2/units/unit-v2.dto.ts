@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import {
+  IsBoolean,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -43,9 +45,19 @@ export class UnitV2CreateDto {
   @IsString()
   @MaxLength(2000)
   description?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "F01: the unit's losses count in plant totals (absent = true); off for a unit whose losses a counted unit downstream already shows. A later change is an effective-dated, approved change: POST /v2/unit-plant-total-versions",
+  })
+  @IsOptional()
+  // the raw value: implicit conversion would turn any string ('no') into true
+  @Transform(toBooleanParam)
+  @IsBoolean()
+  countsInPlantTotal?: boolean;
 }
 
-/** PATCH body: every field optional; `null` clears an optional field. */
+/** PATCH body: every field optional; `null` clears an optional field. "Counts in plant total" changes through POST /v2/unit-plant-total-versions (P5 review I7). */
 export class UnitV2ChangeDto {
   @ApiPropertyOptional({ maxLength: 50 })
   @IsOptional()

@@ -28,6 +28,7 @@ import { ReportScope } from './report-scope';
 import { dataCoverage } from './data-coverage';
 import { calendarBasisOf } from './calendar-basis-report';
 import { dayAccountedFor } from './day-accounted';
+import { productFilterBasisOf } from './product-lines-sql';
 
 /** Period-level downtime KPIs of the whole scope (KPI05 / KPI06), summed in SQL (AN03). */
 const SUMMARY_METRICS: readonly KpiMetric[] = [
@@ -256,6 +257,7 @@ export async function downtimeReport(
     calculationRunIds: stats.runIds,
     calendarBasis: calendar,
     dayAccounted: days,
+    productFilterBasis: productFilterBasisOf(scope),
   };
   return reportEnvelope(data, {
     scope,

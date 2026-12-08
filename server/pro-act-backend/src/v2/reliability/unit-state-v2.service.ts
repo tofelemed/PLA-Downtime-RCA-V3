@@ -167,7 +167,7 @@ export class UnitStateV2Service {
       from: window.start.toISOString(),
       to: window.end.toISOString(),
       coverage: timeline
-        ? stateCoverage(timeline, scheduledIntervals(covered, excluded, false))
+        ? stateCoverage(timeline, scheduledIntervals(covered, excluded))
         : null,
       coverageStartsAt:
         timeline && covered.start > window.start

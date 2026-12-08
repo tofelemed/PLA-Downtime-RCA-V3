@@ -1,6 +1,12 @@
 import { randomUUID } from 'crypto';
 import { PlanVersion } from '../../src/plans/entities/plan-version.entity';
-import { ApiError, PlanBody, PlanWorld } from './support/plan-world';
+import {
+  ApiError,
+  DAY2,
+  DAY3,
+  PlanBody,
+  PlanWorld,
+} from './support/plan-world';
 import { bearer, signToken } from './support/test-app';
 
 /**
@@ -59,6 +65,9 @@ describe('plan writes and the unit scope (plan 2.3)', () => {
       .expect(200);
     const authored = await env.createPlan({
       name: 'A1 P2 plan',
+      // the next day: a single-stream unit makes one product at a time (P02)
+      validFrom: DAY2,
+      validTo: DAY3,
       slices: [{ productId: env.products.p2 }],
     });
     await env.generate(authored.id, 1);

@@ -1,3 +1,4 @@
+import { uomEquals } from '../units/uom';
 import { Decimal } from 'decimal.js';
 import { Dec, ZERO } from '../actuals/decimal';
 import { Ledger, SliceInput } from './accounting.types';
@@ -45,7 +46,7 @@ export function productRuns(slices: readonly SliceInput[]): SliceInput[][] {
     const continues =
       last !== undefined &&
       last.productId === slice.productId &&
-      last.uom === slice.uom &&
+      uomEquals(last.uom, slice.uom) &&
       last.window.end.getTime() === slice.window.start.getTime();
     if (!continues) {
       if (current.length > 1) runs.push(current);

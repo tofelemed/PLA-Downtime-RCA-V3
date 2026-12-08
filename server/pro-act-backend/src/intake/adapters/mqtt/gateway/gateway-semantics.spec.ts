@@ -147,3 +147,19 @@ describe('production_date rule: Phase 1 isOperationalDate (swapped in at the P3 
     expect(isOperationalDate(value)).toBe(expected);
   });
 });
+
+describe('one unit per PLA balance, compared one way (5.4)', () => {
+  it('a unit that differs only in case or spaces is the same unit', () => {
+    expect(
+      checkGatewaySemantics(
+        'pla_declared',
+        {
+          ...contractSample(1),
+          actual_good: { value: 321.4, uom: 'T' },
+          shortfall: { value: 14.6, uom: ' t ' },
+        },
+        'Asia/Tehran',
+      ),
+    ).toBeNull();
+  });
+});

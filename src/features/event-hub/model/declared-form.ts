@@ -10,6 +10,9 @@ export type DeclaredValues = Record<DeclaredField, string>;
 
 export const EMPTY_DECLARED: DeclaredValues = { declaredPlanned: '', declaredActual: '', declaredShortfall: '', declaredStatus: '' };
 
+/** 5.4 (P05): the form asks for tonnes, so its figures are sent in t (the API requires a unit). */
+export const DECLARED_FORM_UOM = 't';
+
 /** OT status values the form offers; blank = not stated. */
 export const DECLARED_STATUSES = ['DETECTED', 'CONFIRMED'] as const;
 
@@ -59,15 +62,16 @@ function figuresOf(values: DeclaredValues): Pick<DeclaredFigures, 'planned' | 'a
 /** Body fields of a new production loss: `declaredFigures` and `quantity` = the shortfall (the server derives it). */
 export function declaredCreateFields(values: DeclaredValues & { physicalType: string }): Pick<CreateEventBody, 'declaredFigures' | 'quantity'> {
   if (values.physicalType !== PRODUCTION_LOSS) return {};
-  const figures = figuresOf(values);
+  const figures = { ...figuresOf(values), uom: DECLARED_FORM_UOM };
   return { declaredFigures: figures, quantity: String(figures.shortfall) };
 }
 
 type PatchBody = PatchEventInput['changes'];
 
-/** A PATCH replaces `declaredFigures`, so the unchanged parts (uom, quality, plan, PI source) are carried over. */
+/** A PATCH replaces `declaredFigures`, so the unchanged parts (uom, quality, plan, PI source) are carried over; a missing unit becomes the form's. */
 export function declaredPatchFields(initial: DeclaredValues, values: DeclaredValues & { physicalType: string }, event: Pick<ProductionEventView, 'declaredFigures'> | null): Pick<PatchBody, 'declaredFigures'> {
   if (values.physicalType !== PRODUCTION_LOSS || DECLARED_FIELDS.every((field) => values[field] === initial[field])) return {};
-  const merged: DeclaredFigures = { uom: 't', measurementQuality: null, plan: null, piSource: null, ...event?.declaredFigures, ...figuresOf(values) };
+  const stored = event?.declaredFigures;
+  const merged = { measurementQuality: null, plan: null, piSource: null, ...stored, ...figuresOf(values), uom: stored?.uom || DECLARED_FORM_UOM };
   return { declaredFigures: merged };
 }

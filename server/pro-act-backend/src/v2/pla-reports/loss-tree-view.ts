@@ -85,7 +85,8 @@ function paretoOf(
 /**
  * The loss tree of plan 3.6 from its SQL cells: per unit of measure (or currency) the groups largest first
  * with share and cumulative share (Pareto), and the unit's total over every group; values follow VAL02 /
- * T45 (null when nothing is valued or an FX rate is missing, never 0). `limit` keeps the largest groups.
+ * T45 (null when nothing is valued or an FX rate is missing, never 0). `limit` keeps the largest groups. Grouped by
+ * unit, the groups list every unit and the totals sum the counted units (M5, as loss value), so shares are of the plant total.
  */
 export interface LossTreeShown {
   limit?: number;
@@ -93,22 +94,34 @@ export interface LossTreeShown {
   defaultView: boolean;
   periods: number;
   approvedPeriods: number;
+  /** absent = no product filter */
+  productFilterBasis?: 'lines' | null;
 }
 
 export function lossTreeView(
-  cells: { rows: LossTreeCell[]; labels: Map<string, string> },
+  cells: {
+    rows: LossTreeCell[];
+    labels: Map<string, string>;
+    /** M5: the cells the totals sum (the counted units) when the groups list every unit; default `rows` */
+    totalRows?: LossTreeCell[];
+  },
   request: LossTreeRequest & LossTreeShown,
 ): LossTreeView {
   const quantity = request.metric === 'qty';
   const units = [...new Set(cells.rows.map((r) => r.unit))].sort((a, b) =>
     (a ?? '').localeCompare(b ?? ''),
   );
+  const totalRows = cells.totalRows ?? cells.rows;
   const groups: LossTreeGroupView[] = [];
   const totals: LossTreeTotalView[] = [];
   let truncated = 0;
   for (const unit of units) {
     const rows = cells.rows.filter((r) => r.unit === unit);
-    const total = totalOf(unit, rows, quantity);
+    const total = totalOf(
+      unit,
+      totalRows.filter((r) => r.unit === unit),
+      quantity,
+    );
     totals.push(total.view);
     const pareto = paretoOf(rows, total.amount, {
       labels: cells.labels,
@@ -129,6 +142,7 @@ export function lossTreeView(
     }),
     approvedPeriods: request.approvedPeriods,
     periods: request.periods,
+    productFilterBasis: request.productFilterBasis ?? null,
     ledger: request.ledger,
     basis: LOSS_TREE_BASIS,
     groups,

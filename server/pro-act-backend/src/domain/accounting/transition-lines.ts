@@ -52,7 +52,7 @@ export function transitionLines(
   const excess = line.quantity.minus(allowed);
   const common = [
     ...(split.standardId ? [standardFlag(split.standardId)] : []),
-    ...(component === 'quality' ? [TRANSITION_OFF_GRADE] : []),
+    ...(component === 'quality' ? [TRANSITION_OFF_GRADE, ...split.flags] : []),
   ];
   const lines: LossLineDraft[] = [];
   if (allowed.gt(ZERO))

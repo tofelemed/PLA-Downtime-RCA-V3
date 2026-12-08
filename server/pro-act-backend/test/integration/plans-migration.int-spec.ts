@@ -177,5 +177,11 @@ describe('PlanVersions migration: scenarios and draft version 1 per legacy plan'
     await harness.runMigrations();
     expect(await executed(PLAN_VERSIONS)).toBe(true);
     expect(await harness.pendingSchemaChanges()).toEqual([]);
+    // 5.2 (P02): the sequential per-unit exclusion is dropped by `down` and added back by `up`
+    expect(
+      await q(
+        `SELECT conname FROM pg_constraint WHERE conname = 'EX_plan_product_slices_sequential_unit_no_overlap'`,
+      ),
+    ).toHaveLength(1);
   });
 });

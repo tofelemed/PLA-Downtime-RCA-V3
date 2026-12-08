@@ -1,6 +1,6 @@
 import { aliasMapOf } from '../codes/alias-map';
 import { PlaDeclaredMessage } from '../message-types/pla-declared';
-import { plaCodingOf, profileUomsOf } from './pla-coding';
+import { plaCodingOf, profileUomsOf, uomCheckOf } from './pla-coding';
 
 const TARGET = { tenantId: 't1', unitId: 'u-ext1', productId: 'p-1' };
 const AT = new Date('2026-11-03T02:30:00Z');
@@ -62,5 +62,38 @@ describe('plaCodingOf', () => {
     expect(coding.quarantines.map((entry) => entry.errorCode)).toEqual([
       'reason_split_invalid',
     ]);
+  });
+});
+
+describe('PLA units compared one way (5.4)', () => {
+  it('a profile unit that differs only in case or spaces matches the message', () => {
+    expect(uomCheckOf(['T'], ' t ')).toBeNull();
+    expect(uomCheckOf(['kg'], 't')).not.toBeNull();
+  });
+
+  it('a reason quantity in T against a shortfall in t is read, not refused', async () => {
+    const codes = {
+      reason: jest.fn().mockResolvedValue({
+        status: 'resolved',
+        id: 'r-vib',
+        code: 'VIB',
+      }),
+    };
+    const message = {
+      periodStart: '2026-11-03T02:30:00Z',
+      shortfall: { value: 14.6, uom: 't' },
+      reasons: [
+        { reasonCode: 'VIB', quantity: { value: 14.6, uom: 'T' }, share: null },
+      ],
+    } as unknown as PlaDeclaredMessage;
+    const scope = {
+      tenantId: 't1',
+      connectionId: 'c1',
+      aliases: aliasMapOf([]),
+    };
+    const coding = await plaCodingOf(codes, scope, message);
+    expect(coding.quarantines.map((entry) => entry.errorCode)).not.toContain(
+      'reason_split_invalid',
+    );
   });
 });

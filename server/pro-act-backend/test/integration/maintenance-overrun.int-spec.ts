@@ -63,4 +63,31 @@ describe('maintenance overrun (SME D4)', () => {
     expect(await metric('downtime_maintenance_overrun')).toBe(3600);
     expect(await metric('stop_count')).toBe(1);
   });
+
+  it('5.12 (D04): the ledger splits it alike — plan availability planned up to the approved end, the overrun unplanned and flagged', async () => {
+    const lines = await env.rows<{
+      schedule_class: string;
+      flags: string[];
+      segment_start: Date;
+      segment_end: Date;
+    }>(
+      `SELECT l."schedule_class"::text AS "schedule_class", l."flags", l."segment_start", l."segment_end"
+         FROM "loss_lines" l
+         JOIN "accounting_revisions" ar ON ar."current_run_id" = l."run_id"
+        WHERE ar."period_id" = $1 AND l."ledger" = 'plan' AND l."kind" = 'availability'
+        ORDER BY l."segment_start"`,
+      [periodA1],
+    );
+    expect(
+      lines.map((l) => [
+        l.schedule_class,
+        new Date(l.segment_start).toISOString(),
+        new Date(l.segment_end).toISOString(),
+        l.flags.includes('planned_overrun'),
+      ]),
+    ).toEqual([
+      ['planned', plus(A, HOUR), plus(A, 3 * HOUR), false],
+      ['unplanned', plus(A, 3 * HOUR), plus(A, 4 * HOUR), true],
+    ]);
+  });
 });

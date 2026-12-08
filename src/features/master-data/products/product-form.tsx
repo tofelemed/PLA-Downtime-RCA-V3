@@ -43,10 +43,14 @@ export function ProductForm({ draft, errors, onChange, onSave, saving, dirty, is
         {isNew && <ActingPlantField editable={!readOnly} />}
         <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange({ name })} error={errors.name} required asText={readOnly} />
         <TextField id="code" label="Code" value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint="Unique across the organization's products." required asText={readOnly} />
+        <TextField id="family" label="Family" value={draft.family} onChange={(family) => onChange({ family })} placeholder="e.g. HDPE film" asText={readOnly} />
       </FormPart>
       <FormPart>
         <div className="sm:col-span-2">
           <TextField id="description" label="Description" value={draft.description} onChange={(description) => onChange({ description })} multiline asText={readOnly} />
+        </div>
+        <div className="sm:col-span-2">
+          <TextField id="spec" label="Spec" value={draft.spec} onChange={(spec) => onChange({ spec })} multiline asText={readOnly} />
         </div>
       </FormPart>
       {isNew && <AvailabilityPart value={draft.availability} onChange={(availability) => onChange({ availability })} error={errors.availability} />}

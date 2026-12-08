@@ -15,7 +15,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 const { ProductDetailPage } = await import('./product-detail-page');
 
 const HD5502 = { id: 'p1', code: 'HD5502', name: 'HDPE grade A', description: null, availability: 'plant', isActive: true, rowVersion: 2 };
-const PLE1 = { ...HD5502, id: 'ple1', code: 'PLE1', name: 'Pipe grade', availability: 'organization' };
+const PLE1 = { ...HD5502, id: 'ple1', code: 'PLE1', name: 'Pipe grade', availability: 'organization', family: 'HDPE pipe', spec: null, enabledAtPlant: false };
 const RETIRED_SHARED = { ...PLE1, id: 'ple2', code: 'PLE2', name: 'Old pipe grade', isActive: false };
 
 const state = vi.hoisted(() => ({ hold: false, fail: false }));
@@ -23,6 +23,7 @@ const state = vi.hoisted(() => ({ hold: false, fail: false }));
 function reply(call: V2Call) {
   const path = call.url.pathname;
   if (path === '/api/v2/products') return jsonResponse(200, listPage([HD5502, PLE1]));
+  if (path === '/api/v2/products/ple1/plant-enablement' && call.method === 'PUT') return jsonResponse(200, { ...PLE1, enabledAtPlant: true });
   const detail = /^\/api\/v2\/products\/([\w-]+)$/.exec(path);
   if (!detail) return undefined;
   if (call.method === 'PATCH') return jsonResponse(200, { ...HD5502, ...(call.body as object), rowVersion: 3 });
@@ -112,6 +113,21 @@ describe('page 49 · Product page', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true));
     expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ name: 'HDPE grade A1' });
+  });
+
+  it('5.3a: an organization grade shows Family and, for writers, "Enabled at this plant"; switching it on PUTs the enablement', async () => {
+    const { unmount } = show('ple1');
+    const card = await details();
+    await waitFor(() => expect(within(card).getByLabelText(/^Family/)).toHaveValue('HDPE pipe'));
+    expect(within(card).getByLabelText(/^Spec/)).toHaveValue('');
+    const toggle = within(card).getByRole('switch', { name: 'Enabled at this plant' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(toggle);
+    await waitFor(() => expect(calls.some((call) => call.method === 'PUT' && call.url.pathname === '/api/v2/products/ple1/plant-enablement')).toBe(true));
+    unmount();
+    show('p1');
+    const plant = await details();
+    expect(within(plant).queryByRole('switch', { name: 'Enabled at this plant' })).toBeNull();
   });
 
   it('loading keeps the band ("Loading product…"); a failed read shows Retry under it', async () => {

@@ -27,6 +27,8 @@ export interface SourceAuthorityPolicyView {
   primarySource: string;
   fallback: { conditions: string[]; source: string } | null;
   measurementHierarchy?: { boundary: string; conditions: string[]; entries: SourceHierarchyEntry[] };
+  /** I12 (5.13b): days after a period's end within which late data still recomputes it; absent from older servers */
+  lateDataWindowDays?: number;
 }
 
 /** `GET /source-authority?unitId=`: the version in force for a unit (its own, else tenant-wide). */
@@ -83,6 +85,8 @@ export interface SourceAuthorityDraftBody {
       boundaryAdjustment: BoundaryAdjustmentView | null;
     }>;
   } | null;
+  /** I12 (5.13b): whole days 1–400; absent = keep the value in force */
+  lateDataWindowDays?: number;
   notes?: string;
   /** commissioning only: a past instant the version takes effect from once approved (with backdateReason) */
   effectiveFrom?: string;

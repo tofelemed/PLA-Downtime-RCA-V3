@@ -5,7 +5,7 @@ import { ProductionPeriod } from '../periods/entities/production-period.entity';
 
 /** $1 tenant, $2 unit, $3 earliest instant a standard must cover, $4 period end. */
 const STANDARDS_SQL = `SELECT "id", "from_product_id", "to_product_id", "reference_seconds"::text AS "reference_seconds",
-       "reference_offgrade_qty"::text AS "reference_offgrade_qty", "catalyst_family", "operating_mode",
+       "reference_offgrade_qty"::text AS "reference_offgrade_qty", "offgrade_uom", "catalyst_family", "operating_mode",
        "effective_from", "effective_to"
   FROM "transition_standards"
  WHERE "tenant_id" = $1 AND "unit_id" = $2 AND "state" = 'approved'
@@ -18,6 +18,7 @@ interface StandardRow {
   to_product_id: string;
   reference_seconds: string;
   reference_offgrade_qty: string | null;
+  offgrade_uom: string | null;
   catalyst_family: string | null;
   operating_mode: string | null;
   effective_from: Date;
@@ -31,6 +32,7 @@ function toStandard(row: StandardRow): TransitionStandard {
     toProductId: row.to_product_id,
     referenceSeconds: row.reference_seconds,
     referenceOffgradeQuantity: row.reference_offgrade_qty,
+    offgradeUom: row.offgrade_uom,
     catalystFamily: row.catalyst_family,
     operatingMode: row.operating_mode,
     from: new Date(row.effective_from),

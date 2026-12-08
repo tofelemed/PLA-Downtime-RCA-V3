@@ -105,6 +105,7 @@ export class SourceMappingV2WriteDto {
 
   @ApiPropertyOptional({ default: true })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   isActive?: boolean;
 

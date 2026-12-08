@@ -26,6 +26,8 @@ export interface DowntimeBundleData {
   calendarBasis?: CalendarBasisView;
   /** days accounted per day, filled when a view groups by shift or crew (absent from older servers) */
   dayAccounted?: DayAccountedV2View[];
+  /** F11 (5.8): `period` with a product filter — durations count whole periods that ran the product (absent from older servers) */
+  productFilterBasis?: 'period' | null;
 }
 
 /** `<groupBy>[:<metric>][:<scheduleClass>]`; the class is left out for "all classes". */

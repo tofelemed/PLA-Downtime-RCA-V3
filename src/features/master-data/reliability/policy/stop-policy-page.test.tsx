@@ -153,25 +153,26 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     expect(screen.queryByTestId('policy-waiting')).toBeNull();
   });
 
-  it('explains both grade-change choices and shows what the server refuses', async () => {
-    stubV2Fetch(reply);
+  it('5.1: a stored planned version shows as the old setting, the form posts loss only and shows what the server refuses', async () => {
+    const calls = stubV2Fetch(reply);
     actAs('manager_approver');
     renderPage();
     const summary = await screen.findByTestId('transition-allowance');
-    expect(summary).toHaveTextContent('Plans already allow for standard grade changes');
+    expect(summary).toHaveTextContent('Deducted in the plan (old setting)');
     expect(summary).not.toHaveTextContent('Count the allowance against the plan');
     openEditor('Grade-change allowance');
     const form = await screen.findByTestId('transition-allowance-form');
-    expect(within(form).getByText('Plans already allow for standard grade changes')).toBeInTheDocument();
+    expect(within(form).queryByText('Plans already allow for standard grade changes')).toBeNull();
     expect(within(form).getByText('Count the allowance against the plan')).toBeInTheDocument();
     // what saving does is in the card help (page 51 ruling 17): no title ⓘ on the panel
     expect(within(form).queryByText(/Periods already calculated keep the version/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'About new versions' })).toBeNull();
     const record = screen.getByRole('button', { name: 'Send for approval' });
-    expect(record).toBeDisabled();
-    fireEvent.click(screen.getByLabelText(/Count the allowance against the plan/));
+    expect(record).toBeEnabled();
     fireEvent.click(record);
     expect(await screen.findByText('A plant-wide policy needs an approver for the whole plant')).toBeInTheDocument();
+    const posts = calls.filter((c) => c.method === 'POST' && c.url.pathname.endsWith('/transition-allowance-policies'));
+    expect(posts.map((c) => c.body)).toEqual([{ transitionAllowanceInPlan: 'loss' }]);
     expect(within(screen.getByTestId('transition-allowance-form')).getByTestId('save-failure-alert')).toBeInTheDocument();
     expect(screen.queryByTestId('save-result-dialog')).toBeNull();
     expect(screen.getByLabelText(/Count the allowance against the plan/)).toBeChecked();
@@ -183,7 +184,21 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     openEditor('Grade-change allowance');
     expect(await screen.findByTestId('transition-allowance-form')).toBeInTheDocument();
     expect(screen.queryByTestId('save-failure-alert')).toBeNull();
-    expect(screen.getByLabelText(/Plans already allow for standard grade changes/)).toBeChecked();
+    expect(screen.getByLabelText(/Count the allowance against the plan/)).toBeChecked();
+  });
+
+  it('5.1: when loss is already in force, Send says why it is disabled', async () => {
+    stubV2Fetch((call) =>
+      call.url.pathname.endsWith('/transition-allowance-policies/current') ? jsonResponse(200, { ...ALLOWANCE, transitionAllowanceInPlan: 'loss' }) : reply(call),
+    );
+    actAs('manager_approver');
+    renderPage();
+    const summary = await screen.findByTestId('transition-allowance');
+    expect(summary).toHaveTextContent('Count the allowance against the plan');
+    openEditor('Grade-change allowance');
+    await screen.findByTestId('transition-allowance-form');
+    expect(screen.getByRole('button', { name: 'Send for approval' })).toBeDisabled();
+    expect(screen.getByText('Grade changes already count against the plan.')).toBeInTheDocument();
   });
 
   it('validates whole seconds, sends only the declared stop-engine fields for approval and keeps the version in force (C02)', async () => {
@@ -292,8 +307,8 @@ describe('Stop and plan policy cleanup', () => {
     stubV2Fetch(reply);
     renderPage();
     const summary = await screen.findByTestId('transition-allowance');
-    expect(summary).toHaveTextContent('Plans already allow for standard grade changes');
-    expect(summary).not.toHaveTextContent('The plan target already leaves time');
+    expect(summary).toHaveTextContent('Deducted in the plan (old setting)');
+    expect(summary).not.toHaveTextContent('A version recorded before');
     expect(within(summary).queryByRole('button')).toBeNull();
   });
 

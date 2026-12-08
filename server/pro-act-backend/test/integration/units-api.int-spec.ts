@@ -12,6 +12,7 @@ interface UnitsBody {
     code: string;
     name: string;
     siteId: string | null;
+    countsInPlantTotal: boolean;
   }>;
   nextCursor: string | null;
   scope: { tenantId: string; unitIds?: string[] };
@@ -29,6 +30,7 @@ describe('v2 units (plan 3.2)', () => {
   let analystA = '';
   let adminB = '';
   let unitOperator = '';
+  let adminA = '';
 
   const http = () => request(app.getHttpServer());
   const units = async (token: string, query = '') =>
@@ -43,6 +45,11 @@ describe('v2 units (plan 3.2)', () => {
       userId: randomUUID(),
       tenantId: world.tenantA,
       role: 'Analyst',
+    });
+    adminA = signToken(app, {
+      userId: randomUUID(),
+      tenantId: world.tenantA,
+      role: 'TenantAdmin',
     });
     adminB = signToken(app, {
       userId: randomUUID(),
@@ -133,5 +140,60 @@ describe('v2 units (plan 3.2)', () => {
       .set(bearer(analystA))
       .expect(400);
     await http().get('/api/v2/units').expect(401);
+  });
+
+  it('5.7a (F01): a unit counts in the plant total unless created with countsInPlantTotal false; a PATCH cannot change it (I7)', async () => {
+    const post = (payload: object) =>
+      http()
+        .post('/api/v2/units')
+        .set(bearer(adminA))
+        .set('Idempotency-Key', randomUUID())
+        .send(payload);
+    const counted = (
+      await post({ code: 'PLT-ON', name: 'Counted' }).expect(201)
+    ).body as { countsInPlantTotal: boolean };
+    expect(counted.countsInPlantTotal).toBe(true);
+    const feeder = (
+      await post({
+        code: 'PLT-OFF',
+        name: 'Feeds the extruder',
+        countsInPlantTotal: false,
+      }).expect(201)
+    ).body as { id: string; countsInPlantTotal: boolean; rowVersion: number };
+    expect(feeder.countsInPlantTotal).toBe(false);
+    await post({ code: 'PLT-BAD', name: 'x', countsInPlantTotal: 'no' }).expect(
+      (response) => expect([400, 422]).toContain(response.status),
+    );
+    // P5 review I7: a later change is an effective-dated change through approval, never a PATCH field
+    await http()
+      .patch(`/api/v2/units/${feeder.id}`)
+      .set(bearer(adminA))
+      .set('If-Match', `"${feeder.rowVersion}"`)
+      .send({ countsInPlantTotal: true })
+      .expect(422);
+    const versions = (
+      await http()
+        .get(`/api/v2/unit-plant-total-versions?unitId=${feeder.id}`)
+        .set(bearer(adminA))
+        .expect(200)
+    ).body as {
+      items: Array<{
+        countsInPlantTotal: boolean;
+        state: string;
+        inForce: boolean;
+      }>;
+    };
+    expect(versions.items).toEqual([
+      expect.objectContaining({
+        countsInPlantTotal: false,
+        state: 'approved',
+        inForce: true,
+      }),
+    ]);
+    const listed = await units(adminA, '?q=PLT-');
+    expect(listed.items.map((unit) => unit.countsInPlantTotal).sort()).toEqual([
+      false,
+      true,
+    ]);
   });
 });

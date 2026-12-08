@@ -1,4 +1,5 @@
 import type { KpiAggregateView, ReliabilityRowView } from './reports';
+import type { PlantTotalV2View } from './loss-statement';
 
 /** Operating report views R1–R12 (backend `src/v2/ops-reports/`); every quantity is a decimal string. */
 export interface ProductionRowView {
@@ -336,4 +337,6 @@ export interface MonthlyScorecardView {
   months: ScorecardMonthView[];
   valueMetric: string;
   calculationRunIds: string[];
+  /** F01 (5.7b): the months sum these units (absent from older servers) */
+  plantTotal?: PlantTotalV2View;
 }

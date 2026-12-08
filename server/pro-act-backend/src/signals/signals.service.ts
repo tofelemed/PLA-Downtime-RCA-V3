@@ -13,6 +13,7 @@ import { scopedQuery } from '../common/query/scoped-query';
 import { toDec } from '../domain/actuals/decimal';
 import { IntegrationConnectionService } from '../intake/connections/integration-connection.service';
 import { Product } from '../product/product.entity';
+import { assertPlantProduct } from '../product/plant-products';
 import { Unit } from '../unit/unit.entity';
 import { Signal } from './entities/signal.entity';
 import { assertPointUnit, resolvePointIssues } from './gateway-point-binding';
@@ -135,19 +136,13 @@ export class SignalsService {
     throw invalid('INVALID_REFERENCE', 'unitId is not a unit of the tenant');
   }
 
+  /** The plant's own product or an organisation grade it enabled (5.3a c5); 422 otherwise. */
   private async assertProduct(
     tenantId: string,
     productId: string | null | undefined,
   ): Promise<void> {
     if (!productId) return;
-    const found = await this.products.exists({
-      where: { id: productId, tenantId },
-    });
-    if (found) return;
-    throw invalid(
-      'INVALID_REFERENCE',
-      'productId is not a product of the tenant',
-    );
+    await assertPlantProduct(this.products.manager, tenantId, productId);
   }
 }
 

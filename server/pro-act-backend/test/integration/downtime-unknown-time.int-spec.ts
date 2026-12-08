@@ -164,4 +164,65 @@ describe('Downtime KPIs leave unknown state time out (owner decision 2026-10-19)
     );
     expect(body.data.dataCoverage.periodsWithStateData).toBe(3);
   });
+
+  /** Sets shift A's state coverage unknown seconds and its scheduled availability row (terms, 5.12 marker). */
+  async function shiftA(
+    unknownSeconds: number,
+    terms: { numerator: number; denominator: number; marked: boolean },
+  ) {
+    // test data only: KPI rows are immutable in production (a recalculation writes a new run)
+    await env.rows(
+      `ALTER TABLE kpi_results DISABLE TRIGGER trg_kpi_results_immutable`,
+    );
+    try {
+      await writeShiftA(unknownSeconds, terms);
+    } finally {
+      await env.rows(
+        `ALTER TABLE kpi_results ENABLE TRIGGER trg_kpi_results_immutable`,
+      );
+    }
+  }
+
+  async function writeShiftA(
+    unknownSeconds: number,
+    terms: { numerator: number; denominator: number; marked: boolean },
+  ) {
+    await env.rows(
+      `UPDATE kpi_results k SET cohort = jsonb_set(k.cohort, '{unknownSeconds}', to_jsonb($3::numeric))
+         FROM production_periods p
+        WHERE p.id = k.period_id AND p.unit_id = $1 AND p.utc_start = $2 AND k.metric = 'state_coverage'`,
+      [env.world.unitA3, A, unknownSeconds],
+    );
+    await env.rows(
+      `UPDATE kpi_results k SET numerator = $3, denominator = $4,
+              cohort = CASE WHEN $5 THEN COALESCE(k.cohort, '{}'::jsonb) || '{"unknownTimeExcluded": true}'::jsonb
+                            ELSE k.cohort - 'unknownTimeExcluded' END
+         FROM production_periods p
+        WHERE p.id = k.period_id AND p.unit_id = $1 AND p.utc_start = $2 AND k.metric = 'scheduled_availability'
+          AND k.scope->>'level' = 'period'`,
+      [env.world.unitA3, A, terms.numerator, terms.denominator, terms.marked],
+    );
+  }
+
+  it('5.12 (D08): a run calculated after P5 is not adjusted twice; R8: engine-netted and SQL-netted rows agree', async () => {
+    const [n, d, u] = [
+      Number(stored.numerator),
+      Number(stored.denominator),
+      1800,
+    ];
+    try {
+      // a P5 run: the engine took U off and marked the row; report SQL must not take it off again
+      await shiftA(u, { numerator: n - u, denominator: d - u, marked: true });
+      const marked = metric(await bundle(A, B), 'scheduled_availability');
+      expect(Number(marked?.numerator)).toBe(n - u);
+      expect(Number(marked?.denominator)).toBe(d - u);
+      // the same period as an older run (stored terms, no marker): report SQL takes U off once
+      await shiftA(u, { numerator: n, denominator: d, marked: false });
+      const old = metric(await bundle(A, B), 'scheduled_availability');
+      expect(old?.value).toBe(marked?.value);
+      expect(Number(old?.denominator)).toBe(d - u);
+    } finally {
+      await shiftA(0, { numerator: n, denominator: d, marked: false });
+    }
+  });
 });

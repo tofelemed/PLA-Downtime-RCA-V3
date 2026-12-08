@@ -34,6 +34,7 @@ function lossValue(url: URL): object {
     total: { key: 'total', currencies: [usd(byComponent ? '12700' : '3500')], unvalued: [] },
     components: byComponent ? [part('lost_contribution', '12400'), part('rework_cost', '300')] : null,
     calculationRunIds: ['run-1'],
+    plantTotal: { countedUnitIds: ['u1'], leftOutUnitIds: ['u2'], basis: 'flagged', countedFeedsCounted: [] },
   };
 }
 const envelope = (data: unknown) => ({ data, asOf: TO, calculationRunId: null, policyVersion: 'valuation_basis@3', scope: { tenantId: 'tenant-a' }, coverage: { from: FROM, to: TO, ratio: 0.98 }, dataQuality: { missingCount: 1, provisionalCount: 1 }, isProvisional: true });
@@ -111,6 +112,12 @@ describe('Page 7 — Loss valuation (D12, rulings 1–20)', () => {
     expect(link.getAttribute('href')).toContain('units=u1');
     expect(link.getAttribute('href')).toContain('breakdown=loss-events');
     expect(within(card).getByTestId('report-value-total')).toHaveTextContent('Total (2 units)3,500.00');
+  });
+
+  it('says which units the total counts when a unit is left out (P5 review M4)', async () => {
+    open(`/pla-analytics/valuation?${WINDOW}`);
+    const card = await screen.findByTestId('report-loss-value');
+    expect(await within(card).findByTestId('plant-total-note')).toHaveTextContent('Plant total counts u1. u2 feed them and are not added.');
   });
 
   it('foot strip and the declared plant', async () => {

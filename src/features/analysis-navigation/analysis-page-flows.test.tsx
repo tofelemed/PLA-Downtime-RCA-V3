@@ -169,25 +169,21 @@ describe('focused analysis pages and their server reads', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Ledger' })).not.toBeInTheDocument();
   });
 
-  it('declared plant: the OEE page shows the declared note and sends no OEE request (page 5 ruling 13)', async () => {
+  it('declared plant (owner 2026-12-08, page 5 ruling 13 superseded): the OEE page shows its cards and asks for OEE', async () => {
     accounting.declared = true;
     open(`/pla-analytics/oee?${WINDOW}`);
-    expect(await screen.findByTestId('declared-unavailable')).toHaveTextContent('Not available: this plant declares its losses, so capacity figures are not computed');
-    expect(screen.queryByTestId('pla-oee-operational')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('analytics-filters')).not.toBeInTheDocument();
-    expect(reads().some((url) => url.pathname.endsWith('/oee'))).toBe(false);
+    expect(await screen.findByTestId('pla-oee-operational')).toBeInTheDocument();
+    expect(screen.queryByTestId('declared-unavailable')).not.toBeInTheDocument();
+    await waitFor(() => expect(reads().filter((url) => url.pathname.endsWith('/oee'))).toHaveLength(2));
   });
 
-  it('while the accounting mode loads, the OEE page shows the skeleton and sends no OEE request (page 5 ruling 14)', async () => {
+  it('the OEE page no longer waits for the accounting mode (owner 2026-12-08); Capacity gap still does', async () => {
     let release = () => undefined as void;
     accounting.hold = new Promise<void>((resolve) => { release = resolve; });
     open(`/pla-analytics/oee?${WINDOW}`);
-    expect(await screen.findByTestId('pla-mode-loading')).toBeInTheDocument();
-    expect(screen.queryByTestId('pla-oee-operational')).not.toBeInTheDocument();
-    expect(reads().some((url) => url.pathname.endsWith('/oee'))).toBe(false);
-    release();
     expect(await screen.findByTestId('pla-oee-operational')).toBeInTheDocument();
-    await waitFor(() => expect(reads().filter((url) => url.pathname.endsWith('/oee'))).toHaveLength(2));
+    expect(screen.queryByTestId('pla-mode-loading')).not.toBeInTheDocument();
+    release();
   });
 
   it('the Capacity gap page waits the same way', async () => {

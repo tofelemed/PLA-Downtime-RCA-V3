@@ -272,6 +272,7 @@ const VERSION_KINDS = [
   'unit-stream',
   'flow-route',
   'unit-impact-rule',
+  'unit-plant-total',
   'demand-status',
 ];
 

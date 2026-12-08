@@ -7,9 +7,11 @@ import { PlantFlowRoute } from './entities/plant-flow-route.entity';
 import { StreamRunRecord } from './entities/stream-run.entity';
 import { PlantFlowRoutesService } from './plant-flow-routes.service';
 import { UnitImpactRule } from './entities/unit-impact-rule.entity';
+import { UnitPlantTotalVersion } from './entities/unit-plant-total-version.entity';
 import { UnitStream } from './entities/unit-stream.entity';
 import { StreamRunsService } from './stream-runs.service';
 import { UnitImpactRulesService } from './unit-impact-rules.service';
+import { UnitPlantTotalVersionsService } from './unit-plant-total-versions.service';
 import { UnitStreamsService } from './unit-streams.service';
 
 /** SME E6 / E2 plant model: unit streams and the products they run (and, with E2, the material-flow map; plan 1.10 unit impact rules). */
@@ -21,6 +23,7 @@ import { UnitStreamsService } from './unit-streams.service';
       PlantFlowRoute,
       BufferLevelRecord,
       UnitImpactRule,
+      UnitPlantTotalVersion,
     ]),
     ProfilesModule,
   ],
@@ -30,6 +33,7 @@ import { UnitStreamsService } from './unit-streams.service';
     PlantFlowRoutesService,
     BufferLevelsService,
     UnitImpactRulesService,
+    UnitPlantTotalVersionsService,
   ],
   exports: [
     UnitStreamsService,
@@ -37,6 +41,7 @@ import { UnitStreamsService } from './unit-streams.service';
     PlantFlowRoutesService,
     BufferLevelsService,
     UnitImpactRulesService,
+    UnitPlantTotalVersionsService,
     TypeOrmModule,
   ],
 })

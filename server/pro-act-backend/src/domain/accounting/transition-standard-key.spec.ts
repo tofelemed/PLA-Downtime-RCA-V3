@@ -47,6 +47,7 @@ const standard = (
   toProductId: 'B',
   referenceSeconds: String(hours * 3600),
   referenceOffgradeQuantity: null,
+  offgradeUom: null,
   from: at(-100),
   to: null,
   ...extra,

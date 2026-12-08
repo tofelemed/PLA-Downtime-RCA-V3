@@ -19,6 +19,7 @@ import { isOpenEvent } from '../../domain/events/open-event';
 import {
   ReasonWeight,
   storedReasonWeights,
+  uncodedShareOf,
 } from '../../domain/events/reason-weights';
 import { durationSeconds } from '../../domain/time/interval-algebra';
 import { formatDec, toDec } from '../../domain/actuals/decimal';
@@ -89,6 +90,11 @@ export interface ProductionEventV2View {
    * weights adding up to 1; null = `reasonCodeId` alone
    */
   reasonWeights: ReasonWeightV2View[] | null;
+  /**
+   * Decision 15: the share of a PLA message's partial split nobody has coded yet (1 − Σ weights, 8 places);
+   * it stays Unaccounted until a person completes the split. Null for a complete split or none.
+   */
+  uncodedShare: string | null;
   /** SME D12: explicitly under investigation (no specific reason yet) */
   investigationPending: boolean;
   /** SME D13: supervisor verification of the coding and maintenance validation of the failure detail */
@@ -218,6 +224,7 @@ export function toProductionEventV2View(
     planId: event.planId ?? null,
     reasonCodeId: event.reasonCodeId ?? null,
     reasonWeights: reasonWeightsView(event),
+    uncodedShare: uncodedShareOf(storedReasonWeights(event.reasonWeights)),
     investigationPending: event.investigationPending ?? false,
     verification: {
       verifiedBy: event.verifiedBy ?? null,

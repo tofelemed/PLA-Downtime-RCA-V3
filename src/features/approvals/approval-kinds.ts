@@ -7,6 +7,7 @@ export const APPROVAL_KINDS: ReadonlyArray<readonly [string, string]> = [
   ['unit-stream', 'Unit streams'],
   ['flow-route', 'Plant flow routes'],
   ['unit-impact-rule', 'Unit impact rules'],
+  ['unit-plant-total', 'Plant total settings'],
   ['plan', 'Production plans'],
   ['valuation-policy', 'Valuation policies'],
   ['demand-status', 'Demand statuses'],

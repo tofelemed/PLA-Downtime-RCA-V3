@@ -233,7 +233,18 @@ describe('T41 no-data OEE (KPI03)', () => {
     const all = kpis(
       periodInput(
         {},
-        { periodExcluded: true, periodExclusionKind: 'no_demand' },
+        {
+          periodExcluded: true,
+          periodExclusionKind: 'no_demand',
+          schedule: [
+            {
+              start: at(0),
+              end: at(480),
+              excluded: true,
+              exclusionKind: 'no_demand',
+            },
+          ],
+        },
       ),
     );
     for (const metric of ['availability', 'performance', 'oee']) {

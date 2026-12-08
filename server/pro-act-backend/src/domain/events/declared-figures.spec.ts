@@ -26,6 +26,7 @@ describe('parseDeclaredFigures', () => {
         planned: 120,
         actual: '112.5',
         shortfall: 7.5,
+        uom: 't',
         sourceStatus: 'CONFIRMED',
         plan: { source: 'OT', planId: 'p-1', revision: 3, approved: true },
         piSource: { actualTag: 'tag', eventFrameId: 'ef-1' },
@@ -48,6 +49,16 @@ describe('parseDeclaredFigures', () => {
       shortfall: 2,
       uom: 'kg',
     });
+  });
+
+  it('5.4 (P05): a missing uom stays null — no t default', () => {
+    expect(
+      parseDeclaredFigures({
+        planned: '336',
+        actual: '321.4',
+        shortfall: '14.6',
+      })?.uom,
+    ).toBeNull();
   });
 
   it('reads the weigher fault and the quality note of a gateway declaration (P3 3.3b), tolerantly', () => {

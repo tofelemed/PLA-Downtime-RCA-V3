@@ -111,6 +111,30 @@ export class AccountingWorld extends ActualsWorld {
     return (response.body as { items: RunBody[] }).items;
   }
 
+  /**
+   * D02: closes the reason code's open version and appends the next one, its `defaults.oeeComponent` as given,
+   * effective from `effectiveFrom` (the engine reads the version in force at each event start, not the live
+   * column). Test data only.
+   */
+  async newCodeVersion(
+    reasonCodeId: string,
+    defaults: { oeeComponent: string | null },
+    effectiveFrom: string,
+  ): Promise<void> {
+    await this.rows(
+      `WITH closed AS (
+         UPDATE code_versions SET effective_to = $3
+          WHERE library = 'reason' AND code_id = $1 AND effective_to IS NULL RETURNING id)
+       INSERT INTO code_versions (tenant_id, row_version, library, code_id, version, code, name, parent_id, snapshot,
+              effective_from, effective_to)
+       SELECT rc.tenant_id, 1, 'reason', rc.id,
+              COALESCE((SELECT max(version) FROM code_versions WHERE library = 'reason' AND code_id = $1), 0) + 1,
+              rc.code, rc.name, NULL, jsonb_build_object('defaults.oeeComponent', $2::text), $3, NULL
+         FROM reason_codes rc WHERE rc.id = $1`,
+      [reasonCodeId, defaults.oeeComponent, effectiveFrom],
+    );
+  }
+
   totals(body: AccountingBody, ledger: 'capacity' | 'plan'): TotalsBody {
     const found = body.data.totals.find((t) => t.ledger === ledger);
     if (!found) throw new Error(`no ${ledger} totals`);

@@ -11,6 +11,7 @@ import {
   requireTenantId,
 } from '../../common/context/request-context';
 import { scopedQuery } from '../../common/query/scoped-query';
+import { plantProductIds } from '../../product/plant-products';
 import { Product } from '../../product/product.entity';
 import { listResponse, ListResponse } from '../common/response';
 import { recordNotFound } from '../master-data/common/master-data-errors';
@@ -25,10 +26,11 @@ import { ProductV2View, toProductView } from './product-v2.view';
 
 /**
  * Products the caller may use. Products are master data, not unit-scoped. By default only the acting
- * plant's products (what profiles and plans accept, plan 3.4); with `includeOrganization` also the
- * products of the plant's organisation that name no plant (the v1 model of the Master Data screen) —
- * the one v2 read that is not a plain `scopedQuery`, because those rows have no tenant (DECISIONS
- * 2026-10-12 "Master data on v2").
+ * plant's products; with `includeOrganization` also the products of the plant's organisation that name no
+ * plant (the v1 model of the Master Data screen); with `enabledOnly` the plant's products plus the
+ * organisation grades it enabled, what profiles, plans and transition standards accept (5.3a). Each item
+ * says `enabledAtPlant`. Organisation rows have no tenant, so this is the one v2 read that is not a plain
+ * `scopedQuery` (DECISIONS 2026-10-12 "Master data on v2").
  */
 @Injectable()
 export class ProductsV2Service {
@@ -41,9 +43,17 @@ export class ProductsV2Service {
     query: ProductV2ListQueryDto,
   ): Promise<ListResponse<ProductV2View>> {
     const tenantId = requireTenantId(context);
-    const qb = query.includeOrganization
-      ? await this.visibleQuery(context, this.products.manager)
+    const manager = this.products.manager;
+    const withOrganization = query.includeOrganization || query.enabledOnly;
+    const qb = withOrganization
+      ? await this.visibleQuery(context, manager)
       : scopedQuery(this.products, 'p', { context });
+    if (query.enabledOnly) {
+      qb.andWhere(
+        '(p.tenantId IS NOT NULL OR p.id IN (SELECT pp.product_id FROM plant_products pp WHERE pp.tenant_id = :enabledTenantId))',
+        { enabledTenantId: tenantId },
+      );
+    }
     const status = statusIncludes(query.status);
     if (!status.retired) qb.andWhere('p.isActive = true');
     if (!status.active) qb.andWhere('p.isActive = false');
@@ -54,8 +64,9 @@ export class ProductsV2Service {
       cursor: query.cursor,
       limit: query.limit,
     });
+    const enabled = await plantProductIds(manager, tenantId);
     return listResponse(
-      page.items.map((row) => toProductView(row)),
+      page.items.map((row) => toProductView(row, enabled)),
       page.nextCursor,
       {
         tenantId,
@@ -64,7 +75,18 @@ export class ProductsV2Service {
   }
 
   async get(context: RequestContext, id: string): Promise<ProductV2View> {
-    return toProductView(await this.find(context, id));
+    return this.view(context, id);
+  }
+
+  /** The single-read view of a product, as the writes answer it. */
+  async view(
+    context: RequestContext,
+    id: string,
+    manager: EntityManager = this.products.manager,
+  ): Promise<ProductV2View> {
+    const product = await this.find(context, id, manager);
+    const enabled = await plantProductIds(manager, requireTenantId(context));
+    return toProductView(product, enabled);
   }
 
   /** A product of the plant or of its organisation (404 otherwise). */

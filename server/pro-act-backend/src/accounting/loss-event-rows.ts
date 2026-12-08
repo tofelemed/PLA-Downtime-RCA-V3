@@ -18,6 +18,7 @@ export interface EventRow {
   impact_mode: string;
   impact_fraction: string | null;
   quantity: string | null;
+  quantity_uom: string | null;
   reason_code_id: string | null;
   /** D-T5 weighted reasons (jsonb) */
   reason_weights: unknown;
@@ -43,18 +44,21 @@ export interface EventRow {
   production_date: string | null;
   shift_name: string | null;
   row_version: number;
+  /** O4 (5.6): `classification_basis` has an `oeeComponent` entry; absent on rows read before 5.6 */
+  component_coded?: boolean;
   revision_id: string | null;
   revision: number | null;
 }
 
 /** Columns of a loss event with its asset type, reason code and latest revision. */
 const EVENT_SELECT = `SELECT e."id", e."unit_id", e."occurrence_id", e."physical_type", e."start_time", e."end_time", e."schedule_class",
-       e."oee_component", e."impact_mode", e."impact_fraction"::text AS "impact_fraction", e."quantity"::text AS "quantity",
+       e."oee_component", e."impact_mode", e."impact_fraction"::text AS "impact_fraction", e."quantity"::text AS "quantity", e."quantity_uom",
        e."reason_code_id", e."reason_weights", e."impact_code_id", e."failure_mode", e."asset_id", e."planned_end_time", e."row_version",
        e."from_product_id", e."to_product_id", e."catalyst_family", e."operating_mode", e."stream_code", e."recovery_of_event_id",
        e."failure_severity", e."disposition_class", a."asset_type", rc."code" AS "reason_code",
        e."declared_figures", e."investigation_pending", e."created_at",
        to_char(e."production_date", 'YYYY-MM-DD') AS "production_date", e."shift_name",
+       COALESCE(e."classification_basis" ? 'oeeComponent', false) AS "component_coded",
        r."id" AS "revision_id", r."revision"
   FROM "production_events" e
   LEFT JOIN "assets" a ON a."id" = e."asset_id"
@@ -133,6 +137,7 @@ export function toEvent(
     impactMode: row.impact_mode,
     impactFraction: row.impact_fraction,
     quantity: row.quantity,
+    quantityUom: row.quantity_uom,
     reasonCodeId: row.reason_code_id,
     reasonWeights: storedReasonWeights(row.reason_weights),
     impactCodeId: row.impact_code_id,
@@ -146,6 +151,7 @@ export function toEvent(
     failureSeverity: row.failure_severity,
     dispositionClass: row.disposition_class,
     streamId: row.stream_code,
+    ...(row.component_coded ? { componentCoded: true } : {}),
     ...(row.declared_figures
       ? {
           declaredFigures: parseDeclaredFigures(row.declared_figures),

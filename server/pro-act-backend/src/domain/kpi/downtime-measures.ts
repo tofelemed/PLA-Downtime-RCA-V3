@@ -1,3 +1,4 @@
+import { occurrenceStarts } from '../accounting/occurrence-starts';
 import { Dec, secondsBetween, ZERO } from '../actuals/decimal';
 import { LossEvent, OverlapAllocation } from '../accounting/accounting.types';
 import { BoundedInterval } from '../time/interval-algebra';
@@ -30,6 +31,8 @@ export interface DowntimeInput {
   controllable?: TimeTerms;
   /** how overlapping stops share time (SME Q11), as in the ledgers */
   overlapAllocation?: OverlapAllocation;
+  /** D08: unknown state seconds of the period, taken off the onstream factor's calendar time; absent = 0 */
+  unknownSeconds?: Dec;
 }
 
 const PERIOD: KpiScope = { level: 'period' };
@@ -185,7 +188,12 @@ function controllableKpis(input: DowntimeInput): KpiDraft[] {
 /** Scheduled availability (own denominator: scheduled time) and onstream factor (calendar time). */
 function availabilityKpis(input: DowntimeInput, total: Dec): KpiDraft[] {
   const { scheduled, window } = input;
-  const calendar = secondsBetween(window.start.getTime(), window.end.getTime());
+  // D08: unknown time is never available time — it leaves the calendar time of the onstream factor
+  const unknown = input.unknownSeconds ?? ZERO;
+  const calendar = Dec.max(
+    ZERO,
+    secondsBetween(window.start.getTime(), window.end.getTime()).minus(unknown),
+  );
   return [
     ratioKpi(
       { metric: 'scheduled_availability', scope: PERIOD },
@@ -235,12 +243,10 @@ export function downtimeMeasures(input: DowntimeInput): {
   kpis: KpiDraft[];
   allocated: CauseSeconds[];
 } {
-  const allocated = allocateDowntime(
-    input.events,
-    input.window,
-    input.asOf,
-    input.overlapAllocation,
-  );
+  const allocated = allocateDowntime(input.events, input.window, input.asOf, {
+    rule: input.overlapAllocation,
+    starts: occurrenceStarts(input),
+  });
   const total = allocated.reduce((s, a) => s.plus(a.seconds), ZERO);
   return {
     kpis: [

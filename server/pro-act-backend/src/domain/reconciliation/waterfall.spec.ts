@@ -59,6 +59,24 @@ describe('ledger waterfall (plan 3.5)', () => {
     ]);
   });
 
+  it('P5 review C1: transition and idle plan lines are steps of their own and the bars close to actual', () => {
+    const w = plan(slice(1000, 850, 150), [
+      ['availability', 40],
+      ['transition_allowance', 60],
+      ['transition_excess', 20],
+      ['schedule_exclusion', 30],
+    ]);
+    expect(w.closes).toBe(true);
+    expect(shape(w)).toEqual([
+      ['target', '1000'],
+      ['availability', '-40'],
+      ['transition_allowance', '-60'],
+      ['transition_excess', '-20'],
+      ['schedule_exclusion', '-30'],
+      ['actual', '850'],
+    ]);
+  });
+
   it('SME Q2: a recovery gain is its own upward bar; losses stay gross (T28)', () => {
     const w = plan(slice(630, 550, 80), [
       ['availability', 90],

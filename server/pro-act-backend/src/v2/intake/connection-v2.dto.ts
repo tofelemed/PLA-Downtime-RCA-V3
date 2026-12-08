@@ -50,6 +50,7 @@ export class CreateConnectionV2Dto {
 
   @ApiPropertyOptional({ default: true })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   isActive?: boolean;
 }

@@ -36,14 +36,38 @@ describe('reasonWeightsOf', () => {
     });
   });
 
-  it('sample 2: shares 0.5 + 0.35 leave 0.15 uncoded → partial (P3-6)', () => {
+  it('sample 2: shares 0.5 + 0.35 → partial with weights and 0.15 uncoded (decision 15)', () => {
     expect(
       reasonWeightsOf(
         [s('FEED-STARVED', 0.5), s('PROC-SCREEN', 0.35)],
         54,
         known,
       ),
-    ).toEqual({ kind: 'partial' });
+    ).toEqual({
+      kind: 'partial',
+      weights: [
+        { reasonCodeId: 'r-feed', weight: '0.50000000' },
+        { reasonCodeId: 'r-screen', weight: '0.35000000' },
+      ],
+      uncodedShare: '0.15000000',
+    });
+  });
+
+  it('an unknown code joins the uncoded share (review focus 3)', () => {
+    const onlyFeedKnown: ReadonlyMap<string, string | null> = new Map([
+      ['FEED-STARVED', 'r-feed'],
+    ]);
+    expect(
+      reasonWeightsOf(
+        [s('FEED-STARVED', 0.5), s('PROC-SCREEN', 0.35)],
+        54,
+        onlyFeedKnown,
+      ),
+    ).toEqual({
+      kind: 'partial',
+      weights: [{ reasonCodeId: 'r-feed', weight: '0.50000000' }],
+      uncodedShare: '0.50000000',
+    });
   });
 
   it('mixed kinds or a sum above the shortfall is invalid', () => {
@@ -86,16 +110,22 @@ describe('reasonWeightsOf', () => {
     ).toBe('weights');
   });
 
-  it('an unresolved code leaves a complete split partial (the event stays uncoded)', () => {
+  it('an unresolved code leaves a complete split partial: resolved weights only, the rest uncoded', () => {
     expect(
       reasonWeightsOf(
         [q('MECH-VIBRATION', 11.7), q('PROC-KILL', 2.9)],
         14.6,
         known,
       ),
-    ).toEqual({ kind: 'partial' });
+    ).toEqual({
+      kind: 'partial',
+      weights: [{ reasonCodeId: 'r-mech', weight: '0.80136986' }],
+      uncodedShare: '0.19863014',
+    });
     expect(reasonWeightsOf([s('NOT-LISTED', 1)], 14.6, known)).toEqual({
       kind: 'partial',
+      weights: [],
+      uncodedShare: '1.00000000',
     });
   });
 
@@ -163,6 +193,10 @@ describe('reasonWeightsOf', () => {
   });
 
   it('an empty split codes nothing', () => {
-    expect(reasonWeightsOf([], 14.6, known)).toEqual({ kind: 'partial' });
+    expect(reasonWeightsOf([], 14.6, known)).toEqual({
+      kind: 'partial',
+      weights: [],
+      uncodedShare: '1.00000000',
+    });
   });
 });

@@ -16,7 +16,8 @@ import {
  * Periods of the report (start in [from, to), tenant and units) with the run each one shows: the latest
  * approved revision's run, else (unless approvedOnly) the open revision's run. $1 tenant, $2 units,
  * $3 from, $4 to, $5 the selection (jsonb: `approvedOnly`, and when given `shiftNames`, `crewIds`,
- * `productIds` — the downtime page filters; a product keeps the periods with a slice of it).
+ * `productIds` — the downtime page filters; a product keeps the periods with a current slice of it; the PLA
+ * line reports move it to `lineProductIds`, which filters lines and not periods, `lineProductScope`).
  */
 export const SHOWN = `WITH shown AS (
   SELECT p."id" AS "period_id", p."unit_id", p."local_date", p."shift_name", p."grain", si."crew_id",
@@ -35,7 +36,7 @@ export const SHOWN = `WITH shown AS (
           OR si."crew_id"::text IN (SELECT jsonb_array_elements_text($5::jsonb->'crewIds')))
      AND (NOT ($5::jsonb ? 'productIds') OR EXISTS (
           SELECT 1 FROM "period_product_slices" ps
-           WHERE ps."period_id" = p."id" AND ps."tenant_id" = p."tenant_id"
+           WHERE ps."period_id" = p."id" AND ps."tenant_id" = p."tenant_id" AND ps."superseded_at" IS NULL
              AND ps."product_id"::text IN (SELECT jsonb_array_elements_text($5::jsonb->'productIds')))))`;
 
 /**

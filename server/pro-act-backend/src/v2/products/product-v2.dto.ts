@@ -25,6 +25,17 @@ export class ProductV2ListQueryDto extends MasterDataListQueryDto {
   @Transform(toBooleanParam)
   @IsBoolean()
   includeOrganization?: boolean;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'Only the products the acting plant may use: its own plus the organisation grades it enabled (5.3a). ' +
+      'Pickers of profiles, plans and transition standards set it.',
+  })
+  @IsOptional()
+  @Transform(toBooleanParam)
+  @IsBoolean()
+  enabledOnly?: boolean;
 }
 
 class ProductV2DetailsDto {
@@ -33,6 +44,27 @@ class ProductV2DetailsDto {
   @IsString()
   @MaxLength(2000)
   description?: string | null;
+
+  @ApiPropertyOptional({
+    maxLength: 64,
+    nullable: true,
+    example: 'HDPE film',
+    description: 'Grade family of the organisation catalogue',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  family?: string | null;
+
+  @ApiPropertyOptional({
+    maxLength: 4000,
+    nullable: true,
+    description: 'Grade specification text',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  spec?: string | null;
 }
 
 export class ProductV2CreateDto extends ProductV2DetailsDto {

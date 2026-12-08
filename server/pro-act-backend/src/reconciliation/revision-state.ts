@@ -8,6 +8,7 @@ import { reconcile } from '../domain/reconciliation/reconcile';
 import {
   Candidate,
   DecisionLine,
+  PLAN_CANDIDATE_KINDS,
   Reconciliation,
   SliceBasis,
   ToleranceRule,
@@ -27,9 +28,6 @@ import { ReversedLineValue } from '../domain/valuation/reversal-valuation';
 import { reversedLineValues } from './reversed-line-values';
 import { declaredShortfallsOf, lossBasisOfRun } from './declared-state';
 import { LossBasis } from '../periods/loss-accounting-policy';
-
-/** Plan-ledger kinds of automatic candidates (residual lines are recomputed, never decided on). */
-const CANDIDATE_KINDS = ['availability', 'performance', 'quality'] as const;
 
 export interface TolerancePolicy {
   policyId: string | null;
@@ -272,7 +270,7 @@ async function runContent(
         runId: run.id,
         ledger: 'plan',
         source: 'auto',
-        kind: In([...CANDIDATE_KINDS]),
+        kind: In([...PLAN_CANDIDATE_KINDS]),
       },
       order: { sliceId: 'ASC', segmentStart: 'ASC', autoKey: 'ASC' },
     }),

@@ -1,4 +1,5 @@
 import { Dec, secondsBetween, toDec, ZERO } from '../actuals/decimal';
+import { sameUom, TRANSITION_UOM_MISMATCH } from '../units/uom';
 import { LossEvent, TransitionStandard } from './accounting.types';
 
 /** Line flags of grade-transition loss (LA-08). */
@@ -18,6 +19,8 @@ export interface TransitionSplit {
   standardId: string | null;
   rate: Dec;
   offGrade: Dec;
+  /** 5.4: `transition_uom_mismatch` when the off-grade units differ (the time share was used) */
+  flags: string[];
 }
 
 const ONE = new Dec(1);
@@ -64,16 +67,24 @@ export function standardFor(
   );
 }
 
-/** Share of the off-grade within the reference quantity; without one, the time share applies. */
+/**
+ * Share of the off-grade within the reference quantity; without one, the time share applies. 5.4 (P04): a
+ * reference in another unit than the event's off-grade (a missing side counts as different) is never
+ * divided — the time share applies with `transition_uom_mismatch`.
+ */
 function offGradeShare(
   event: LossEvent,
   standard: TransitionStandard,
   timeShare: Dec,
-): Dec {
+): { share: Dec; flags: string[] } {
   const reference = toDec(standard.referenceOffgradeQuantity);
   const made = toDec(event.quantity);
-  if (reference === null || made === null) return timeShare;
-  return made.lte(ZERO) ? ONE : atMostOne(reference.div(made));
+  if (reference === null || made === null)
+    return { share: timeShare, flags: [] };
+  if (made.lte(ZERO)) return { share: ONE, flags: [] };
+  if (!sameUom(event.quantityUom, standard.offgradeUom))
+    return { share: timeShare, flags: [TRANSITION_UOM_MISMATCH] };
+  return { share: atMostOne(reference.div(made)), flags: [] };
 }
 
 /**
@@ -102,11 +113,14 @@ export function transitionSplit(
   asOf: Date,
 ): TransitionSplit {
   const standard = standardFor(event, standards);
-  if (!standard) return { standardId: null, rate: ZERO, offGrade: ZERO };
+  if (!standard)
+    return { standardId: null, rate: ZERO, offGrade: ZERO, flags: [] };
   const time = atMostOne(standardTimeRatio(event, standard, asOf));
+  const offGrade = offGradeShare(event, standard, time);
   return {
     standardId: standard.id,
     rate: time,
-    offGrade: offGradeShare(event, standard, time),
+    offGrade: offGrade.share,
+    flags: offGrade.flags,
   };
 }

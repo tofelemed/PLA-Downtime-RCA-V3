@@ -29,7 +29,8 @@ describe('demo oee_policy: Demo Plant keeps the transition allowance as a plan l
 
   /**
    * A plant whose other plant rules are approved, so `optionAt` (`resolveEngine`) resolves (reads never seed, Task
-   * 6.3a); `withOee` also approves the template `oee_policy` (planned) from 2000.
+   * 6.3a); `withOee` also approves the template `oee_policy` from 2000 (loss since 5.1; a spec that needs a stored
+   * `planned` version rewrites the body).
    */
   async function plant(withOee = false): Promise<PlantRow> {
     const id = randomUUID();
@@ -105,7 +106,12 @@ describe('demo oee_policy: Demo Plant keeps the transition allowance as a plan l
   it('every scope whose latest version is planned gets a loss copy over the same window, nothing else changes', async () => {
     const row = await plant(true);
     const unitId = randomUUID();
-    // the plant's approved template (planned) from 2000; a unit override says planned from 2027-01-01
+    // a plant version stored before 5.1 (planned) from 2000; a unit override says planned from 2027-01-01
+    await q(
+      `UPDATE accounting_policies SET body = body || '{"transitionAllowanceInPlan": "planned"}'::jsonb
+        WHERE tenant_id = $1 AND policy_kind = 'oee_policy' AND unit_id IS NULL`,
+      [row.id],
+    );
     expect(await optionAt(row.id, unitId, '2026-06-01T00:00:00Z')).toBe(
       'planned',
     );

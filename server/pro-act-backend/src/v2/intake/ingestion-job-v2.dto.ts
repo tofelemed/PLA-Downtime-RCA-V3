@@ -1,5 +1,6 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -64,6 +65,7 @@ export class CreateIngestionJobV2Dto {
     default: false,
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   start?: boolean;
 }
@@ -128,6 +130,7 @@ export class CreateReplayV2Dto {
     default: false,
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   dryRun?: boolean;
 }

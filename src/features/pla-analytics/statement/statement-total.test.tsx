@@ -7,7 +7,7 @@ import { StatementTotal } from './statement-total';
 const statement = (patch: Partial<LossStatementView> = {}): LossStatementView =>
   ({
     uom: 't', planned: '1392', actual: '1252', shortfall: '140', availability: '121', performance: '4', quality: '15',
-    transitionExcess: '0', unaccountedClassified: '0', grossAttributed: '140', recovery: '8', recoveryVerified: true,
+    transitionWithinStandard: '0', transitionOverStandard: '0', transitionExcess: '0', idleNoDemand: '0', unaccountedClassified: '0', grossAttributed: '140', recovery: '8', recoveryVerified: true,
     netAccounted: '132', toleranceAdjustment: '0', unaccounted: '8', revisionState: 'provisional', ...patch,
   }) as LossStatementView;
 

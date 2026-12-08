@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
@@ -93,6 +95,7 @@ export class CreateSourceHierarchyMappingDto {
     default: false,
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   isPattern?: boolean;
 
@@ -121,6 +124,7 @@ export class CreateSourceHierarchyMappingDto {
     default: true,
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   isActive?: boolean;
 

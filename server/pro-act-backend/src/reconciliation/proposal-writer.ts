@@ -8,7 +8,10 @@ import {
 import { ZERO } from '../domain/actuals/decimal';
 import { sumOf } from '../domain/accounting/claims';
 import { reconcile } from '../domain/reconciliation/reconcile';
-import { SliceBasis } from '../domain/reconciliation/reconciliation.types';
+import {
+  PLAN_CANDIDATE_KINDS,
+  SliceBasis,
+} from '../domain/reconciliation/reconciliation.types';
 import { ProductionPeriod } from '../periods/entities/production-period.entity';
 import {
   AffectedReport,
@@ -25,7 +28,8 @@ import {
   WORKFLOW_EVENTS,
 } from './workflow-recorder';
 
-const CANDIDATE_KINDS = new Set(['availability', 'performance', 'quality']);
+/** C1: the preview reconciles the same candidate kinds as the approved revision, so equal inputs give equal figures. */
+const CANDIDATE_KINDS: ReadonlySet<string> = new Set(PLAN_CANDIDATE_KINDS);
 
 /**
  * Reasons of a valuation input change (`baseline-recalc.consumer.ts` `recalcTriggerOf`). USD only: an old

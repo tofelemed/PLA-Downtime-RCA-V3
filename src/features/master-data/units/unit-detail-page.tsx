@@ -15,7 +15,7 @@ import { changedFields } from '../model/changed-fields';
 import { UnitAssetsSection } from './unit-assets-section';
 import { UnitBand } from './unit-band';
 import { UnitForm } from './unit-form';
-import { unitBodyOf, unitDraftOf, validateUnit, type UnitBody, type UnitDraft } from './unit-form-model';
+import { unitBodyOf, unitChangeOf, unitDraftOf, validateUnit, type UnitBody, type UnitDraft } from './unit-form-model';
 import { UNIT_PAGE_NAME, unitDetailsHelp } from './unit-help';
 
 const LIST = { to: '/master-data/units', label: 'Production units' };
@@ -31,7 +31,7 @@ function UnitEditor({ unit, back }: { unit: MasterUnitView | null; back: RecordL
     initial: unitDraftOf(unit),
     validate: validateUnit,
     toCreate: unitBodyOf,
-    toChange: (draft, stored) => changedFields(unitBodyOf(draft), stored),
+    toChange: (draft, stored) => changedFields(unitChangeOf(draft), stored),
     kind: 'Unit',
     detailPath: (id) => `/master-data/units/${id}`,
     list: back,
@@ -50,6 +50,7 @@ function UnitEditor({ unit, back }: { unit: MasterUnitView | null; back: RecordL
         isNew={unit === null}
         readOnly={!canWrite || retired}
         cancelTo={back.to}
+        unitId={unit?.id}
       />
       {editor.dialog}
     </div>

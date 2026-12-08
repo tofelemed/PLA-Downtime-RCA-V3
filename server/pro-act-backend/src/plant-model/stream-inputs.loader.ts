@@ -1,6 +1,10 @@
 import { EntityManager } from 'typeorm';
 import { StreamRun } from '../domain/accounting/accounting.types';
 import { OutputStreamRun } from '../domain/actuals/period/output-attribution';
+import {
+  OUTPUT_EVENT_COLUMNS,
+  OUTPUT_EVENT_CONNECTION_JOIN,
+} from '../periods/output-event-rows';
 
 /**
  * $1 tenant, $2 unit, $3 window start, $4 window end: stream runs of the unit cut at the approved stream
@@ -111,10 +115,9 @@ export async function loadOutputStreamRuns(
  * $1 tenant, $2 unit, $3 window start, $4 window end: output events measured outside the window whose lot
  * was made inside it (they belong to the period the lot was produced in).
  */
-export const LOT_OUTPUT_EVENTS_SQL = `SELECT e."id", e."canonical_id", e."current_source_revision", e."row_version", e."start_time",
-       e."end_time", e."quantity"::text AS "quantity", e."defective_quantity"::text AS "rejects", e."quantity_uom",
-       e."stream_code", e."lot_code", e."source_kind"::text AS "source_kind"
+export const LOT_OUTPUT_EVENTS_SQL = `SELECT ${OUTPUT_EVENT_COLUMNS}
   FROM "production_events" e
+  ${OUTPUT_EVENT_CONNECTION_JOIN}
   JOIN "stream_runs" r ON r."tenant_id" = e."tenant_id" AND r."unit_id" = e."unit_id" AND r."lot_code" = e."lot_code"
  WHERE e."tenant_id" = $1 AND e."unit_id" = $2 AND e."physical_type" = 'production_output'
    AND e."physical_state" IN ('open', 'closed')

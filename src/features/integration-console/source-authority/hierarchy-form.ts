@@ -24,6 +24,10 @@ export const FALLBACK_CONDITIONS = [
 /** The server's boundary pattern (`source-authority-v2.dto.ts`). */
 const BOUNDARY = /^[A-Za-z0-9_.-]{1,64}$/;
 
+/** I12 (5.13b): the server's late data window default and bounds (`policy-bodies.ts`). */
+export const LATE_DATA_WINDOW_DEFAULT_DAYS = 45;
+const LATE_DATA_WINDOW_MAX_DAYS = 400;
+
 export interface EntryValues {
   sourceClass: string;
   source: string;
@@ -42,10 +46,12 @@ export interface HierarchyFormValues {
   boundary: string;
   conditions: string[];
   entries: EntryValues[];
+  /** days after a period's end within which late data still recomputes it, as typed */
+  lateDataWindowDays: string;
   notes: string;
 }
 
-export type HierarchyFieldErrors = Partial<Record<'boundary' | 'conditions' | 'entries', string>> & { entry?: Record<number, string> };
+export type HierarchyFieldErrors = Partial<Record<'boundary' | 'conditions' | 'entries' | 'lateDataWindowDays', string>> & { entry?: Record<number, string> };
 
 export function emptyEntry(boundary: string): EntryValues {
   return { sourceClass: 'calibrated_primary', source: 'pi_counter', signalSourceKey: '', boundary, crossBoundary: false, inventoryChangeAccounted: false, lagSeconds: '0', evidenceRef: '' };
@@ -54,9 +60,10 @@ export function emptyEntry(boundary: string): EntryValues {
 /** The form starts from the version in force: its hierarchy, or its primary source as rank 1. */
 export function initialHierarchyForm(policy: SourceAuthorityPolicyView | null, scope: 'unit' | 'plant'): HierarchyFormValues {
   const hierarchy = policy?.measurementHierarchy;
+  const lateDataWindowDays = String(policy?.lateDataWindowDays ?? LATE_DATA_WINDOW_DEFAULT_DAYS);
   if (!hierarchy) {
     const first = { ...emptyEntry(''), source: policy?.primarySource ?? 'pi_counter' };
-    return { scope, boundary: '', conditions: ['primary_missing'], entries: [first], notes: '' };
+    return { scope, boundary: '', conditions: ['primary_missing'], entries: [first], lateDataWindowDays, notes: '' };
   }
   const entries = [...hierarchy.entries]
     .sort((a, b) => a.rank - b.rank)
@@ -70,7 +77,7 @@ export function initialHierarchyForm(policy: SourceAuthorityPolicyView | null, s
       lagSeconds: String(entry.boundaryAdjustment?.lagSeconds ?? 0),
       evidenceRef: entry.boundaryAdjustment?.evidenceRef ?? '',
     }));
-  return { scope, boundary: hierarchy.boundary, conditions: [...hierarchy.conditions], entries, notes: '' };
+  return { scope, boundary: hierarchy.boundary, conditions: [...hierarchy.conditions], entries, lateDataWindowDays, notes: '' };
 }
 
 function entryError(entry: EntryValues): string | null {
@@ -80,12 +87,19 @@ function entryError(entry: EntryValues): string | null {
   return entry.evidenceRef.trim() ? null : 'Enter the evidence for the boundary adjustment';
 }
 
+function windowDaysFit(value: string): boolean {
+  if (!/^\d+$/.test(value)) return false;
+  const days = Number(value);
+  return days >= 1 && days <= LATE_DATA_WINDOW_MAX_DAYS;
+}
+
 /** Only what the request needs to be well-formed; ranks, classes and boundaries are the server's rules. */
 export function validateHierarchyForm(values: HierarchyFormValues): HierarchyFieldErrors {
   const errors: HierarchyFieldErrors = {};
   if (!BOUNDARY.test(values.boundary)) errors.boundary = 'Enter the measurement boundary (letters, digits, _ . -)';
   if (values.entries.length === 0) errors.entries = 'Add at least one source';
   if (values.entries.length > 10) errors.entries = 'At most 10 sources';
+  if (!windowDaysFit(values.lateDataWindowDays)) errors.lateDataWindowDays = `Enter a whole number of days from 1 to ${LATE_DATA_WINDOW_MAX_DAYS}`;
   const entry: Record<number, string> = {};
   values.entries.forEach((e, index) => {
     const message = entryError(e);
@@ -114,6 +128,7 @@ export function hierarchyDraftBody(values: HierarchyFormValues, unitId: string |
           : null,
       })),
     },
+    lateDataWindowDays: Number(values.lateDataWindowDays),
     ...(notes ? { notes } : {}),
   };
 }

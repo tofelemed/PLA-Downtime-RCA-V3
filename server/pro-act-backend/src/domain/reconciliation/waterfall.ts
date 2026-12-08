@@ -40,6 +40,8 @@ export const PLAN_STEP_KEYS = [
   'quality',
   'transition_allowance',
   'transition_excess',
+  // P5 review C1: an idle stop's plan line ("Idle — no demand") is a candidate, so a step of its own
+  'schedule_exclusion',
   'bridge',
   'unaccounted_classified',
   'gain',

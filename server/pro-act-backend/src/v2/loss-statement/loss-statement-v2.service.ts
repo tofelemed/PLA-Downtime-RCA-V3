@@ -14,6 +14,11 @@ import { foldScopeStates, shownSelector } from '../pla-reports/scope-periods';
 import { planIdsOfVersions } from '../periods/period-plan-ids';
 import { reportEnvelope } from '../reports/kpi-reports-v2.view';
 import { ReportScope, resolveReportScope } from '../reports/report-scope';
+import {
+  totalScopeOf,
+  WithPlantTotal,
+  withPlantTotal,
+} from '../reports/plant-total';
 import { periodStats, policyVersions } from '../reports/report-sql';
 import { LossStatementView } from './loss-statement';
 import { LossStatementQueryDto } from './loss-statement.dto';
@@ -37,9 +42,10 @@ import { windowGrain, WindowGrain } from './window-grain';
 export interface LossStatementReportView {
   /**
    * the statement of every complete period of the window; null when none is complete, units differ, or on
-   * a later page (`cursor` given: the total is computed on page one only)
+   * a later page (`cursor` given: the total is computed on page one only). F01 (5.7a): it sums the units that
+   * count in the plant total (`plantTotal`); the rows list every unit
    */
-  total: LossStatementView | null;
+  total: WithPlantTotal<LossStatementView> | null;
   /**
    * periods left out of `total` (no approved revision when approved only, no run, target or actuals);
    * null on a later page
@@ -93,8 +99,9 @@ export class LossStatementV2Service {
     });
     const page = await this.rows(context, scope, query);
     const total = query.cursor ? null : await this.total(context, scope);
+    const statement = total ? sumView(total.sum) : null;
     const data = {
-      total: total ? sumView(total.sum) : null,
+      total: statement ? withPlantTotal(statement, scope) : null,
       incomplete: total ? total.sum.incomplete : null,
       grain: await windowGrain(manager, scope),
       ...page,
@@ -164,7 +171,7 @@ export class LossStatementV2Service {
   ): Promise<boolean> {
     const input = {
       context,
-      scope,
+      scope: totalScopeOf(scope),
       selector: shownSelector(scope),
       policies: this.policies,
       actuals: false,

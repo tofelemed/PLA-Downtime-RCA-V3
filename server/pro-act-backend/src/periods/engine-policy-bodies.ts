@@ -22,9 +22,10 @@ export interface OeePolicy {
   overlapAllocation: 'equal_share' | 'first_out';
   /**
    * LA-08 (ISO 22400 / GE PLA common practice): whether the plan target already allows for grade
-   * transitions within their approved standard. New versions default to `planned` (14 Oct 2026): the
-   * allowance is planned time, not a plan-ledger loss; a version written before the option has no field
-   * and keeps `loss`.
+   * transitions within their approved standard. Owner decision 20 (29 Nov 2026): grade changes follow
+   * market demand and are not in the plan, so new versions accept only `loss` (transition time is a
+   * plan-ledger loss, split within / over standard). `planned` stays readable on stored versions; a version
+   * written before the option has no field and keeps `loss`.
    */
   transitionAllowanceInPlan: 'planned' | 'loss';
   /**
@@ -70,7 +71,7 @@ export const OEE_POLICY_DEFAULT: OeePolicy = {
   microStopSeconds: 60,
   defaultLedgerView: 'plan',
   overlapAllocation: 'first_out',
-  transitionAllowanceInPlan: 'planned',
+  transitionAllowanceInPlan: 'loss',
 };
 
 export const RECONCILIATION_TOLERANCE_DEFAULT: ReconciliationTolerance = {

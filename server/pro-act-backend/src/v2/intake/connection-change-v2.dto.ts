@@ -1,5 +1,6 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsIn,
@@ -63,6 +64,7 @@ export class UpdateConnectionV2Dto {
     description: 'false deactivates the connection (its jobs stay as they are)',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   isActive?: boolean;
 }

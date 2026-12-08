@@ -78,12 +78,12 @@ export async function unitLossPolicy(
   await ensureShiftCadence(env, policy.unit);
 }
 
-/** The FEED reason code, read as an availability loss. */
+/** D02: the reason's version with the availability default is in force before the worlds' periods (1 Mar 2027). */
+const CODE_FROM = '2027-01-01T00:00:00Z';
+
+/** The FEED reason code, read as an availability loss (a code version, D02). */
 export async function feedReason(env: ReconciliationWorld): Promise<string> {
   const reason = await env.reasonCode('FEED');
-  await env.rows(
-    `UPDATE reason_codes SET default_oee_component = 'availability' WHERE id = $1`,
-    [reason],
-  );
+  await env.newCodeVersion(reason, { oeeComponent: 'availability' }, CODE_FROM);
   return reason;
 }

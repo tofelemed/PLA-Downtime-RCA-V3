@@ -121,6 +121,7 @@ describe('a declared period opens under its unit’s plan (UI review 36.1 / 37.2
           planned: 120,
           actual: 112.5,
           shortfall: 7.5,
+          uom: 't',
           sourceStatus: 'CONFIRMED',
         },
       })

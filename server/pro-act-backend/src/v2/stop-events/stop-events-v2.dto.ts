@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
@@ -107,6 +109,7 @@ export class StopEventPolicyCreateDto extends CommissioningBackdateDto {
     description: 'Derive stop events from the unit state signal',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   deriveFromState?: boolean;
 
@@ -144,6 +147,7 @@ export class StopEventPolicyCreateDto extends CommissioningBackdateDto {
       'Merge unique cross-source duplicates automatically (false = suggest only)',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   autoMergeDuplicates?: boolean;
 

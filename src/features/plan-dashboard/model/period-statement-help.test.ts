@@ -5,7 +5,7 @@ import { periodStatementHelp, type PeriodStatementFacts } from './period-stateme
 import { statementHelp } from './statement-help';
 
 const STATEMENT = {
-  uom: 't', planned: '240', actual: '208', shortfall: '32', availability: '32', performance: '0', quality: '0', transitionExcess: '0', unaccountedClassified: '0',
+  uom: 't', planned: '240', actual: '208', shortfall: '32', availability: '32', performance: '0', quality: '0', transitionWithinStandard: '0', transitionOverStandard: '0', transitionExcess: '0', idleNoDemand: '0', unaccountedClassified: '0',
   grossAttributed: '32', recovery: '0', recoveryVerified: true, netAccounted: '32', toleranceAdjustment: '0', unaccounted: '0', revisionState: 'approved',
 } as LossStatementView;
 

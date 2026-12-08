@@ -29,6 +29,7 @@ import {
 } from './ledger-common';
 import { PlanTotals, planTotals } from './plan-totals';
 import { classifiedQualityLines } from './quality-class-lines';
+import { IDLE_STOP_EXCLUSION } from './stop-treatment';
 import { LineContext, timeLines } from './time-lines';
 import { standardTransitionCapacity } from './transition-claims';
 import { componentTotal } from './transition-lines';
@@ -140,9 +141,10 @@ function candidates(ctx: SliceContext): Candidates {
     ...timeLines(segments, ctx.line),
     ...derateAvailability(ctx, claims.availability),
   ];
-  const capacity = (capacityOver(segments, 'planning') ?? ZERO).minus(
-    totalOf(stops, 'availability'),
-  );
+  // running capacity: an idle stop's time (O2, a schedule_exclusion line here) is not running time
+  const capacity = (capacityOver(segments, 'planning') ?? ZERO)
+    .minus(totalOf(stops, 'availability'))
+    .minus(totalOf(stops, 'schedule_exclusion'));
   const performance = performanceCandidates(ctx, { capacity, claims });
   const quality = qualityCandidates(ctx);
   return {
@@ -213,7 +215,11 @@ function planCandidates(
   ctx: SliceContext,
   target: Dec,
 ): Candidates & { planned: Dec | null } {
-  const eligible = ctx.segments.filter((s) => !s.excluded);
+  // O2: an idle stop's time stays plan time (the plan did not foresee the lack of demand) and is booked
+  // as a schedule_exclusion line ("Idle — no demand"); every other exclusion is not plan time
+  const eligible = ctx.segments.filter(
+    (s) => !s.excluded || s.exclusionKind === IDLE_STOP_EXCLUSION,
+  );
   const allowanceInPlan = ctx.input.policy.transitionAllowanceInPlan ?? 'loss';
   if (!eligible.every((s) => s.planning !== null))
     return { lines: [], flags: ['plan_allocation_required'], planned: null };

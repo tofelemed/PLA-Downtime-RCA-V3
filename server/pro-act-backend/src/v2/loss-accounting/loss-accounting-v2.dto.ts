@@ -72,6 +72,7 @@ export class LossAccountingVersionDto extends CommissioningBackdateDto {
     description: 'Cross-check declared losses against the recorded stops',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   stopsCrossCheck?: boolean;
 

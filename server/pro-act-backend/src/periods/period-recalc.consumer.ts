@@ -16,6 +16,7 @@ import {
 import { serviceActor } from '../reconciliation/workflow-recorder';
 import { PeriodRebuildService } from './period-rebuild.service';
 import { PeriodRestatementPort } from './period-restatement.port';
+import { runningProductPeriods } from './running-product-periods';
 import { SliceResolverService } from './slice-resolver.service';
 
 const CONSUMER = 'period-actuals';
@@ -27,10 +28,12 @@ const RECALCULATING_TYPES = new Set([
   'slowdown',
   'quality_loss',
   'production_loss',
+  'grade_transition',
 ]);
 
 /**
  * Recalculation triggers of plan 2.4 step 5, consumed once each through the inbox (`runOnce`):
+ * - a grade transition first re-resolves the slices of the open periods its product carries into (5.3b, P03);
  * - `EventChanged` / `EventRetracted` of a production output event → `PeriodRecalculateRequested` for its
  *   unit and affected interval; of a downtime / slowdown / quality event (loss explanation) → the same
  *   request, so the 2.5 calculation run re-derives the ledgers while the actuals run is reused (its input
@@ -104,6 +107,9 @@ export class PeriodRecalcConsumer implements OnModuleInit {
     if (!payload.affectedFrom) return;
     const from = new Date(payload.affectedFrom);
     const to = payload.affectedTo ? new Date(payload.affectedTo) : null;
+    if (event.physical_type === 'grade_transition') {
+      await this.resolveRunningProduct(manager, message, event.unit_id, from);
+    }
     // SME E2: a stop can starve the units downstream of it in the flow map
     const downstream =
       event.physical_type === 'downtime'
@@ -125,6 +131,28 @@ export class PeriodRecalcConsumer implements OnModuleInit {
       scopeUnitIds: null,
       requestedBy: null,
     });
+  }
+
+  /** 5.3b (P03): a grade transition re-resolves the slices of the periods it can give a running product. */
+  private async resolveRunningProduct(
+    manager: EntityManager,
+    message: PublishedMessage,
+    unitId: string,
+    from: Date,
+  ): Promise<void> {
+    const periods = await runningProductPeriods(manager, {
+      tenantId: message.tenantId,
+      unitId,
+      from,
+    });
+    const changed = await this.slices.resolve(manager, periods);
+    if (changed.length === 0) return;
+    await this.jobs.enqueueIds(
+      manager,
+      message.tenantId,
+      changed,
+      'running_product_changed',
+    );
   }
 
   private async onPlanApproved(

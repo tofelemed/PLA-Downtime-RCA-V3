@@ -8,6 +8,7 @@ import {
 } from '../common/context/request-context';
 import { scopedQuery } from '../common/query/scoped-query';
 import { toDec } from '../domain/actuals/decimal';
+import { sameUom } from '../domain/units/uom';
 import {
   PRODUCT_VALUE_BASES,
   RATIO_BASES,
@@ -255,10 +256,4 @@ function assertBasisOwner(input: NewValuationRate): void {
       'give profileId (contribution_margin, standard_cost and the SME V2 product values) or impactCodeId (cost_per_hour, standard_cost)',
     );
   }
-}
-
-/** Units are compared case- and space-insensitively, never converted (1.7 default). */
-function sameUom(a: string, b: string): boolean {
-  const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
-  return norm(a) === norm(b);
 }

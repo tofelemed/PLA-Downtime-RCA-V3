@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -229,5 +229,22 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(heading).toHaveClass('sr-only');
     expect(within(card).getByRole('button', { name: /^About this card: Loss value · Contribution margin/ })).toBeInTheDocument();
     expect(card).not.toHaveTextContent(/Valued from each period/);
+  });
+
+  it('5.8 (F11): the product field sits beside Units on the loss tree, which sends the chosen products; other pages take none', async () => {
+    open(`/pla-analytics/losses?${WINDOW}&products=p1`);
+    await screen.findByTestId('pla-loss-tree');
+    const bar = screen.getByTestId('analytics-filters');
+    expect(before(within(bar).getByTestId('filter-units'), within(bar).getByTestId('filter-products'))).toBe(true);
+    const urls = () => vi.mocked(fetch).mock.calls.map(([input]) => new URL(String(input)));
+    await waitFor(() => expect(urls().some((url) => url.pathname.endsWith('/loss-tree') && url.searchParams.getAll('productIds').includes('p1'))).toBe(true));
+  });
+
+  it('5.8 (F11): a page without the product field never sends a product the URL still carries', async () => {
+    open(`/pla-analytics?${WINDOW}&products=p1`);
+    await screen.findByTestId('waterfall');
+    expect(within(screen.getByTestId('analytics-filters')).queryByTestId('filter-products')).toBeNull();
+    const sent = vi.mocked(fetch).mock.calls.map(([input]) => new URL(String(input)));
+    expect(sent.some((url) => url.searchParams.has('productIds'))).toBe(false);
   });
 });

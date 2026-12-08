@@ -38,7 +38,16 @@ import {
 // 2.4.5: 3.9 (I06, I07) — manual output events are the `manual` candidate; the stale step-down rule is gone
 // 2.4.6: P3 fix wave — signals hash as their per-slice candidates; summaries keep every signal and lag; horizon by
 //        the read margin; a period past the horizon without summaries keeps its run
-export const ACTUALS_ENGINE_VERSION = '2.4.6';
+// 2.4.7: P5 5.10 (I04) — output events grouped by origin (pi / mqtt / manual), each candidate reads its own only;
+//        MQTT output events are the mqtt candidate when the unit has no MQTT signal
+// 2.4.8: P5 5.13a (I08) — no sample cap: every signal sample is read in keyset pages; `too_many_samples` is gone
+// 2.4.9: P5 5.13a security review — past PERIOD_SAMPLE_MAX_TOTAL a signal is not quantified (`too_many_samples`)
+// 2.5.0: P5 5.4 — output-event units compared by the shared normaliser (whitespace removed, case ignored)
+// 2.5.1: P5 5.3b (P03) — evidence of a product no slice carries is reported (`other_product_evidence`), never dropped
+// 2.6.0: P5 phase merge — minor bump over fix/foundation's 2.4.6 for the P5 actuals changes (2.4.7–2.5.1)
+// 2.6.1: P5 review M8 — a grade transition carries in for at most CARRY_IN_HORIZON_DAYS (31); a product code shared by
+//        a plant product and an enabled organisation grade resolves to the plant's own product
+export const ACTUALS_ENGINE_VERSION = '2.6.1';
 
 /** Finding of a run that kept the current run: past the sample horizon, the unit's signals left no summary. */
 export const SIGNAL_SUMMARIES_MISSING = 'signal_summaries_missing';

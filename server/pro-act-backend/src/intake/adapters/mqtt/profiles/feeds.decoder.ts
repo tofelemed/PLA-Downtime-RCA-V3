@@ -108,7 +108,8 @@ function plaAttributes(
   reader: FeedReader,
   figures: { actual: number | null; shortfall: number | null },
 ): EnvelopeAttribute[] {
-  const uom = reader.string('uom') ?? 't';
+  // 5.4 (P05, legacy intake only): no unit stays null, never t
+  const uom = reader.string('uom');
   const attributes: EnvelopeAttribute[] = [];
   const tonnes = (name: string, value: number | null) => {
     if (value !== null)

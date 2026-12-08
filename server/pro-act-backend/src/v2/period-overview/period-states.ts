@@ -10,6 +10,7 @@ import { reconcile } from '../../domain/reconciliation/reconcile';
 import {
   Candidate,
   DecisionLine,
+  PLAN_CANDIDATE_KINDS,
   Reconciliation,
   ToleranceRule,
 } from '../../domain/reconciliation/reconciliation.types';
@@ -50,8 +51,6 @@ export interface PeriodState {
   /** loss basis of the run's policy snapshot (for its unit); null without a run */
   lossBasis: LossBasis | null;
 }
-
-const PLAN_CANDIDATE_KINDS = ['availability', 'performance', 'quality'];
 
 function pickRevision(
   revisions: readonly AccountingRevision[],
@@ -136,7 +135,7 @@ async function runContent(
         runId: In(runIds),
         ledger: 'plan',
         source: 'auto',
-        kind: In(PLAN_CANDIDATE_KINDS),
+        kind: In([...PLAN_CANDIDATE_KINDS]),
       },
       order: { sliceId: 'ASC', segmentStart: 'ASC', autoKey: 'ASC' },
     }),

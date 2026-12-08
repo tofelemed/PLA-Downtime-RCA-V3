@@ -9,6 +9,8 @@ import { VerificationStatusCode } from '../../verification-status-code/verificat
 import { AssetsV2CommandsService } from '../assets/assets-v2-commands.service';
 import { AssetsV2Controller } from '../assets/assets-v2.controller';
 import { AssetsV2Service } from '../assets/assets-v2.service';
+import { ProductEnablementV2Controller } from '../products/product-enablement-v2.controller';
+import { ProductEnablementService } from '../products/product-enablement.service';
 import { ProductsV2CommandsService } from '../products/products-v2-commands.service';
 import { ProductsV2Controller } from '../products/products-v2.controller';
 import { ProductsV2Service } from '../products/products-v2.service';
@@ -44,6 +46,7 @@ import { MasterDataSummaryV2Service } from './master-data-summary.service';
     UnitsV2Controller,
     AssetsV2Controller,
     ProductsV2Controller,
+    ProductEnablementV2Controller,
     RcaTemplatesV2Controller,
     RcaCausesV2Controller,
     VerificationChecklistsV2Controller,
@@ -56,6 +59,7 @@ import { MasterDataSummaryV2Service } from './master-data-summary.service';
     AssetsV2CommandsService,
     ProductsV2Service,
     ProductsV2CommandsService,
+    ProductEnablementService,
     RcaTemplatesV2Service,
     RcaCausesV2Service,
     VerificationChecklistsV2Service,

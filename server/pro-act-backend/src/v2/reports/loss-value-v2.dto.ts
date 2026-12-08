@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional } from 'class-validator';
-import { ReportWindowQueryDto } from './kpi-reports-v2.dto';
+import { ProductFilterQueryDto } from './product-filter.dto';
 
 /** `metric` → stored valuation view (VAL02: never summed with each other). */
 export const LOSS_VALUE_METRICS = {
@@ -21,7 +21,7 @@ export const LOSS_VALUE_GROUPS = [
 ] as const;
 export type LossValueGroup = (typeof LOSS_VALUE_GROUPS)[number];
 
-export class LossValueReportQueryDto extends ReportWindowQueryDto {
+export class LossValueReportQueryDto extends ProductFilterQueryDto {
   @ApiPropertyOptional({
     enum: Object.keys(LOSS_VALUE_METRICS),
     description:

@@ -38,7 +38,9 @@ import { BadActorReportQueryDto } from './bad-actor-v2.dto';
 import { reportEnvelope } from './kpi-reports-v2.view';
 import { valuationStatusOf } from './loss-value-default';
 import { periodStats } from './report-sql';
+import { lineFilterBasisOf, lineProductScope } from './product-lines-sql';
 import { ReportScope, resolveReportScope } from './report-scope';
+import { PlantTotalV2View, plantTotalOf } from './plant-total';
 
 const DEFAULT_WINDOW_DAYS = 90;
 
@@ -76,8 +78,12 @@ export interface BadActorReportView {
   /** unit of measure the quantity ranking compares in (the one with the most approved loss) */
   uom: string | null;
   valuationStatus: 'approved' | 'provisional';
+  /** approved periods of the window; with `productIds` every period of the window, of every product (I2) */
   approvedPeriods: number;
+  /** periods of the window; with `productIds` every period of the window, of every product (I2) */
   periods: number;
+  /** P5 review I2: `lines` with a product filter (lines filtered, period counts not), else null */
+  productFilterBasis: 'lines' | null;
   /**
    * QA re-test N7: of the periods not approved, those no approved plan covers ("No approved plan covers
    * this period"); they are not waiting for approval (additive)
@@ -85,6 +91,8 @@ export interface BadActorReportView {
   uncoveredPeriods: number;
   basis: string;
   items: BadActorItemView[];
+  /** F01 (5.7b): lost quantity and value read the lines of these units' periods; stops read every unit */
+  plantTotal: PlantTotalV2View;
 }
 
 /** How the review is built, in words shown under the table (QA re-test: sentence case, no rule codes). */
@@ -129,11 +137,15 @@ export class BadActorReportV2Service {
       month: query.month,
       days: windowDays,
     });
-    const scope = await resolveReportScope(manager, context, {
-      from: window.from.toISOString(),
-      to: window.to.toISOString(),
-      unitIds: query.unitIds,
-    });
+    // F11 (5.8): a product filter keeps only that product's lines
+    const scope = lineProductScope(
+      await resolveReportScope(manager, context, {
+        from: window.from.toISOString(),
+        to: window.to.toISOString(),
+        unitIds: query.unitIds,
+        productIds: query.productIds,
+      }),
+    );
     const frozen = singleView(await frozenViewsOfScope(manager, scope));
     const request = {
       group: query.groupBy ?? 'asset',
@@ -162,9 +174,11 @@ export class BadActorReportV2Service {
       valuationStatus: valuationStatusOf(stats),
       approvedPeriods: stats.approved,
       periods: stats.periods,
+      productFilterBasis: lineFilterBasisOf(scope),
       uncoveredPeriods,
       basis: BASIS,
       items,
+      plantTotal: plantTotalOf(scope),
     };
     return reportEnvelope(data, {
       scope,

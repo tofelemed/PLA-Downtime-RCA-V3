@@ -19,6 +19,7 @@ import {
   BadActorRank,
 } from '../../domain/rca/bad-actor';
 import { REPORTING_CURRENCIES } from '../../domain/valuation/reporting-currency';
+import { PRODUCT_FILTER_DESCRIPTION } from './product-filter.dto';
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** USD only (owner decision 9). */
@@ -83,4 +84,15 @@ export class BadActorReportQueryDto {
   @ArrayMaxSize(100)
   @IsUUID('all', { each: true })
   unitIds?: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: PRODUCT_FILTER_DESCRIPTION,
+  })
+  @IsOptional()
+  @Transform(toArrayParam)
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsUUID('all', { each: true })
+  productIds?: string[];
 }

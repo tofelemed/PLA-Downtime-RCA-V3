@@ -12,6 +12,13 @@ export interface LossStatementView {
   availability: string;
   performance: string;
   quality: string;
+  /** 5.1: grade-change time and off-grade within the approved standard */
+  transitionWithinStandard: string;
+  /** 5.1: grade-change time and off-grade beyond the approved standard */
+  transitionOverStandard: string;
+  /** 5.6 (O2): plan time idle for lack of demand (stops coded idle); not an equipment loss */
+  idleNoDemand: string;
+  /** transitionWithinStandard + transitionOverStandard (kept for the identity; not a statement row) */
   transitionExcess: string;
   unaccountedClassified: string;
   grossAttributed: string;
@@ -40,10 +47,22 @@ export interface LossStatementRowView {
   statement: LossStatementView | null;
 }
 
+/**
+ * F01 (5.7a, decision 19): the units a report's totals sum (`flagged` = those that count in the plant total;
+ * `all_selected` = one unit or none flagged: every selected unit) and the units left out (their losses are counted
+ * downstream). `countedFeedsCounted` (S-c): counted units that feed another counted unit, so a loss may count twice.
+ */
+export interface PlantTotalV2View {
+  countedUnitIds: string[];
+  leftOutUnitIds: string[];
+  basis: 'flagged' | 'all_selected';
+  countedFeedsCounted: string[];
+}
+
 /** `GET /v2/reports/loss-statement` data. */
 export interface LossStatementReportView {
-  /** page one only (null when a cursor was sent, or no complete period / mixed units) */
-  total: LossStatementView | null;
+  /** page one only (null when a cursor was sent, or no complete period / mixed units); sums the plant-total units */
+  total: (LossStatementView & { plantTotal?: PlantTotalV2View }) | null;
   /** page one only (null on later pages) */
   incomplete: number | null;
   /** P4 4.8: the grain of the window's periods; `mixed` across a cadence switch; null without any; every page */

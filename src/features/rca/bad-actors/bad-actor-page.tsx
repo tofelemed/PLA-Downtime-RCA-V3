@@ -1,5 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { useBadActorReport } from '@/api/v2/queries/bad-actors';
+import { ScopePlantTotalNote } from '@/features/pla-analytics/components/scope-plant-total-note';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import { isPlantNotConfigured } from '@/features/ux-kit/plant-clock-refusal';
 import type { BadActorRankBy, BadActorReportView } from '@/api/v2/types/bad-actors';
@@ -83,6 +84,7 @@ function BadActorScreen({ latestMonth }: { latestMonth: string }) {
       <ReportLookContext.Provider value={RELIABILITY_LOOK}>
         <ReportCard title="Top bad actors" titleHidden help={help} actions={<RankToggle value={filters.rankBy} options={RANK_OPTIONS} onChange={(rankBy) => change({ rankBy })} />}>
           {report && <ExcludedNote report={report} />}
+          <ScopePlantTotalNote plantTotal={report?.plantTotal} />
           <DataState
             state={dataStateOf(query, { isEmpty: report !== undefined && report.items.length === 0 })}
             detail={report?.items.length === 0 ? EMPTY_TEXT : undefined}

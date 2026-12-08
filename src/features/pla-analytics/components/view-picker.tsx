@@ -1,7 +1,6 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import type { TrendGroup } from '@/api/v2/types/pla-analytics';
 import type { PlaView } from '@/features/analysis-navigation/analysis-pages';
-import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { OEE_POLICIES, TREND_GROUPS, type AnalyticsScope, type OeePolicy } from '../model/analytics-scope';
 import { TREND_BAND_LABELS } from '../model/display';
@@ -37,12 +36,11 @@ function LossFields({ scope, onChange, canViewMoney }: Omit<ViewPickerProps, 'vi
 
 /**
  * The Trends band fields (page 4 rulings 1–3), named by their options: Trend by on the two "over time" views, the OEE
- * policy on the three OEE views. The views are the row under the tabs; a declared plant has the unaccounted view only.
+ * policy on the three OEE views. The views are the row under the tabs.
  */
 function TrendFields({ scope, onChange }: Omit<ViewPickerProps, 'view'>) {
   const [params] = useSearchParams();
-  const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
-  const view = resolveView(trendViewsFor(isDeclared), params.get('series'));
+  const view = resolveView(trendViewsFor(), params.get('series'));
   return (
     <>
       {(view === 'oee' || view === 'residual') && (

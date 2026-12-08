@@ -1,3 +1,4 @@
+import { Dec } from '../domain/actuals/decimal';
 import { EngineSample } from '../domain/actuals/actuals.types';
 import {
   HierarchyEntry,
@@ -59,7 +60,6 @@ const input = (
   source,
   samples,
   versions: 1,
-  truncated: false,
 });
 
 const entry = (overrides: Partial<HierarchyEntry>): HierarchyEntry => ({
@@ -80,6 +80,7 @@ function policies(packingAccounted: boolean): ResolvedPolicies {
     fallback: null,
     conflictTolerance: 0,
     overrideRole: 'integration_admin',
+    lateDataWindowDays: 45,
     measurementHierarchy: {
       boundary: 'reactor_outlet',
       conditions: ['primary_missing', 'primary_bad_quality'],
@@ -189,6 +190,18 @@ describe('computePeriodActuals with an SME E7 measurement hierarchy', () => {
   });
 });
 
+describe('computePeriodActuals past the sample security bound (5.13a)', () => {
+  it('a signal with more than PERIOD_SAMPLE_MAX_TOTAL samples is not quantified and says too_many_samples', () => {
+    const result = computePeriodActuals(
+      [slice],
+      inputs([{ ...input('pi_counter', primary, []), truncated: true }]),
+      policies(true),
+    ).get('slice-1');
+    expect(result?.gross).toBeNull();
+    expect(result?.findings.map((f) => f.code)).toContain('too_many_samples');
+  });
+});
+
 describe('computePeriodActuals with a manual primary (3.9, I06)', () => {
   const event = (
     identity: string,
@@ -229,5 +242,105 @@ describe('computePeriodActuals with a manual primary (3.9, I06)', () => {
       gross: '321.4',
       method: 'output_events',
     });
+  });
+});
+
+describe('computePeriodActuals: outputs count once per source authority (5.10, I04)', () => {
+  const output = (
+    identity: string,
+    quantity: string,
+    origin: 'pi' | 'mqtt' | 'manual',
+  ) => ({
+    identity,
+    revision: 1,
+    start: at(3),
+    end: at(4),
+    quantity,
+    rejects: null,
+    uom: 't',
+    sourceKind: origin === 'manual' ? ('manual' as const) : ('source' as const),
+    origin,
+  });
+  const primaryOf = (
+    primarySource: SourceAuthorityPolicy['primarySource'],
+  ): ResolvedPolicies => ({
+    ...policies(true),
+    sourceAuthority: {
+      ...policies(true).sourceAuthority,
+      primarySource,
+      measurementHierarchy: undefined,
+    },
+  });
+  const gross = (
+    events: ReturnType<typeof output>[],
+    primarySource: SourceAuthorityPolicy['primarySource'],
+  ) =>
+    computePeriodActuals(
+      [slice],
+      { ...inputs([]), events },
+      primaryOf(primarySource),
+    ).get('slice-1')?.gross;
+
+  it('a PI and a manual output event for the same hour count once (I04)', () => {
+    expect(
+      gross(
+        [output('pi1', '28', 'pi'), output('m1', '28', 'manual')],
+        'pi_output_ef',
+      ),
+    ).toBe('28');
+  });
+
+  it('a PI and an MQTT output event for the same hour count once (04 row 5.10, T10.1)', () => {
+    expect(
+      gross(
+        [output('pi1', '28', 'pi'), output('q1', '28', 'mqtt')],
+        'pi_output_ef',
+      ),
+    ).toBe('28');
+  });
+
+  it('guard: with manual as primary the same input gives 28 t from the manual event', () => {
+    expect(
+      gross(
+        [output('pi1', '28', 'pi'), output('m1', '28', 'manual')],
+        'manual',
+      ),
+    ).toBe('28');
+  });
+
+  it('MQTT output events form the mqtt candidate when the unit has no MQTT signal', () => {
+    expect(
+      gross([output('pi1', '20', 'pi'), output('q1', '28', 'mqtt')], 'mqtt'),
+    ).toBe('28');
+  });
+});
+
+describe('computePeriodActuals: other-product evidence (5.3b, P03)', () => {
+  it('a TRAIN-B lot in a period whose only slice is HD5502 raises other_product_evidence, not silence', () => {
+    const lot = {
+      id: 'L1',
+      start: at(1),
+      end: at(3),
+      dispositionClass: 'wide_spec' as const,
+      quantity: new Dec('3'),
+      uom: 't',
+      remeasured: false,
+      productId: 'product-train-b',
+    };
+    const result = computePeriodActuals(
+      [slice],
+      { ...inputs([]), dispositions: [lot] },
+      policies(true),
+    );
+    expect(result.get('slice-1')?.findings).toContainEqual(
+      expect.objectContaining({
+        code: 'other_product_evidence',
+        detail: expect.objectContaining({
+          kind: 'disposition',
+          productId: 'product-train-b',
+          count: 1,
+        }) as unknown,
+      }),
+    );
   });
 });

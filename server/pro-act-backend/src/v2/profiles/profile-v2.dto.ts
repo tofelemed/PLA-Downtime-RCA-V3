@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   IsBoolean,
@@ -120,6 +122,7 @@ export class ApproveDto {
       '(any other overlap is still 409 VERSION_OVERLAP)',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   supersede?: boolean;
 }

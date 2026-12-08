@@ -28,6 +28,14 @@ export class Product {
   @Column({ type: 'text', nullable: true })
   description?: string;
 
+  /** grade family of the organisation catalogue, e.g. "HDPE film" (5.3a) */
+  @Column({ name: 'family', type: 'varchar', length: 64, nullable: true })
+  family?: string | null;
+
+  /** grade specification text of the organisation catalogue (5.3a) */
+  @Column({ name: 'spec', type: 'text', nullable: true })
+  spec?: string | null;
+
   @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
   tenantId?: string;
 

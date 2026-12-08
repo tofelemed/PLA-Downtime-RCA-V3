@@ -44,19 +44,20 @@ describe('PLA analytics scope (plan 3.6, T24)', () => {
     expect(scopeToParams(parsed).has('metric')).toBe(false);
   });
 
-  it('falls back to the last 7 days ending at the instant given, never a moving window', () => {
+  it('falls back to the last 30 days ending at the instant given, never a moving window', () => {
     const fallback = parseScope(new URLSearchParams('from=bad'), Date.parse('2026-10-10T00:00:00Z'));
-    expect(fallback).toMatchObject({ from: '2026-10-03T00:00:00.000Z', to: '2026-10-10T00:00:00.000Z', windowLabel: 'Last 7 days' });
+    expect(fallback).toMatchObject({ from: '2026-09-10T00:00:00.000Z', to: '2026-10-10T00:00:00.000Z', windowLabel: 'Last 30 days' });
   });
 
-  it('U2c: a rolling window key of a Downtime / Event Hub link (window=24h) keeps its length instead of the 7-day default', () => {
+  it('U2c: a rolling window key of a Downtime / Event Hub link (window=24h) keeps its length instead of the 30-day default', () => {
     const now = Date.parse('2026-10-10T00:00:00Z');
     expect(parseScope(new URLSearchParams('window=24h&units=u1'), now)).toMatchObject({ from: '2026-10-09T00:00:00.000Z', to: '2026-10-10T00:00:00.000Z', windowLabel: 'Last 24 h', unitIds: ['u1'] });
     expect(parseScope(new URLSearchParams('window=30d'), now)).toMatchObject({ from: '2026-09-10T00:00:00.000Z', windowLabel: 'Last 30 days' });
     expect(parseScope(new URLSearchParams('window=Last 8 h'), now)).toMatchObject({ from: '2026-10-09T16:00:00.000Z', windowLabel: 'Last 8 h' });
-    expect(parseScope(new URLSearchParams('window=nonsense'), now).windowLabel).toBe('Last 7 days');
+    expect(parseScope(new URLSearchParams('window=nonsense'), now).windowLabel).toBe('Last 30 days');
+    // 1.8b: a URL instant reads back in the canonical .000Z form
     const bounded = parseScope(new URLSearchParams('from=2026-10-01T00:00:00Z&to=2026-10-02T00:00:00Z&window=24h'), now);
-    expect(bounded).toMatchObject({ from: '2026-10-01T00:00:00Z', to: '2026-10-02T00:00:00Z', windowLabel: 'Last 24 h' });
+    expect(bounded).toMatchObject({ from: '2026-10-01T00:00:00.000Z', to: '2026-10-02T00:00:00.000Z', windowLabel: 'Last 24 h' });
   });
 
   it('T24: every widget sends the same window, units and run selection; the same scope gives the same report key', () => {
@@ -135,7 +136,7 @@ describe('PLA analytics views and dashboard window (UI guidelines §2, §8)', ()
     expect(a.to).toBe('2026-10-12T10:01:00.000Z');
     expect(later.to > a.to).toBe(true);
     expect(dashboardScope('24h', {}, 0).windowLabel).toBe('24 h');
-    expect(presetKeyOf('90d')).toBe('7d');
+    expect(presetKeyOf('90d')).toBe('30d');
   });
 
   it('loss events are the loss types of the scope, never superseded or retracted rows', () => {

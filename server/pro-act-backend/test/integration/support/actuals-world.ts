@@ -300,8 +300,26 @@ export class ActualsWorld extends PlanWorld {
     }
   }
 
-  /** A production output event through the v2 API (writes its EventChanged outbox message). */
+  /**
+   * A PI-delivered production output event (5.10, I04: `pi_output_ef` reads only PI-origin output): written through
+   * the v2 API (its EventChanged outbox message), then marked as feed output (`source_kind = 'source'`, no connection).
+   */
   async outputEvent(
+    unitId: string,
+    start: string,
+    end: string | null,
+    quantity: string,
+  ): Promise<string> {
+    const id = await this.manualOutputEvent(unitId, start, end, quantity);
+    await this.rows(
+      `UPDATE production_events SET source_kind = 'source' WHERE id = $1`,
+      [id],
+    );
+    return id;
+  }
+
+  /** A people-entered production output event through the v2 API (the `manual` candidate, 3.9 I06). */
+  async manualOutputEvent(
     unitId: string,
     start: string,
     end: string | null,

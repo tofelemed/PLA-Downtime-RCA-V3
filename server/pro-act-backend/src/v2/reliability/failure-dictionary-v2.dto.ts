@@ -98,6 +98,7 @@ class DictionaryContentDto {
     description: 'The "unknown / investigation pending" choice of its list',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   isPending?: boolean;
 
@@ -198,6 +199,7 @@ export class FailureDictionaryRowDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   isPending?: boolean;
 }
@@ -237,6 +239,7 @@ export class FailureDictionaryImportDto {
     description: 'true = check and count only, store nothing',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   dryRun?: boolean;
 }

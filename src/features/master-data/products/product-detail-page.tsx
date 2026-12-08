@@ -13,6 +13,7 @@ import { useRecordBack } from '../hooks/use-record-back';
 import { useRecordEditor } from '../hooks/use-record-editor';
 import type { RecordListLink } from '../hooks/record-save-result';
 import { changedFields } from '../model/changed-fields';
+import { PlantEnablementSwitch } from './plant-enablement-switch';
 import { ProductBand } from './product-band';
 import { ProductForm } from './product-form';
 import { productChangeOf, productCreateOf, productDraftOf, validateProduct, type ProductChangeBody, type ProductCreateBody, type ProductDraft } from './product-form-model';
@@ -77,7 +78,10 @@ function ProductDetails({ product, back, onDirtyChange }: { product: MasterProdu
   ) : undefined;
   return (
     <Section framed title="Details" actions={lifecycle} help={productDetailsHelp({ shared, isNew: false })}>
-      <ProductEditor product={product} back={back} onDirtyChange={onDirtyChange} />
+      <div className="space-y-4">
+        {canWrite && shared && <PlantEnablementSwitch product={product} />}
+        <ProductEditor product={product} back={back} onDirtyChange={onDirtyChange} />
+      </div>
     </Section>
   );
 }

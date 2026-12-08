@@ -40,25 +40,37 @@ export async function assetByCode(
   return pickCode(rows, code);
 }
 
-/** The product of `code` (`products.code`, case-insensitive, the exact spelling first); null when unknown. */
+/** The products a plant names by code: its own plus the organisation grades it enabled (`plant_products`, 5.3a). */
+const PLANT_PRODUCT_SCOPE =
+  `("tenant_id" = $1 OR ("tenant_id" IS NULL AND "id" IN ` +
+  `(SELECT "product_id" FROM "plant_products" WHERE "tenant_id" = $1)))`;
+
+/**
+ * The product of `code` (`products.code`, case-insensitive, the exact spelling first) among the plant's own products
+ * and the organisation grades it enabled (`plant_products`, 5.3a); null when unknown or not enabled.
+ */
 export async function productByCode(
   db: Queryable,
   tenantId: string,
   code: string,
 ): Promise<CodeRow | null> {
   const rows = await db.query<CodeRow[]>(
-    `SELECT "id", "code" FROM "products" WHERE "tenant_id" = $1 AND lower("code") = lower($2) ORDER BY ("code" = $2) DESC LIMIT 2`,
+    `SELECT "id", "code" FROM "products" WHERE ${PLANT_PRODUCT_SCOPE} AND lower("code") = lower($2) ` +
+      `ORDER BY ("code" = $2) DESC LIMIT 2`,
     [tenantId, code],
   );
   return pickCode(rows, code);
 }
 
-/** The table an alias target of each checked field must exist in (a shift is checked against the calendar in 4.7). */
-const TARGET_TABLES: Readonly<Record<Exclude<CodeField, 'shift'>, string>> = {
-  unit: 'units',
-  equipment: 'assets',
-  reason: 'reason_codes',
-  product: 'products',
+/**
+ * Where an alias target of each checked field must exist (a shift is checked against the calendar in 4.7); a product
+ * may be an enabled organisation grade (5.3a c5).
+ */
+const TARGET_SOURCES: Readonly<Record<Exclude<CodeField, 'shift'>, string>> = {
+  unit: '"units" WHERE "tenant_id" = $1',
+  equipment: '"assets" WHERE "tenant_id" = $1',
+  reason: '"reason_codes" WHERE "tenant_id" = $1',
+  product: `"products" WHERE ${PLANT_PRODUCT_SCOPE}`,
 };
 
 /** True when the plant has a code `code` (case-insensitive) of `field`; a shift name is always accepted. */
@@ -69,7 +81,7 @@ export async function targetCodeExists(
 ): Promise<boolean> {
   if (target.field === 'shift') return true;
   const rows = await db.query<unknown[]>(
-    `SELECT 1 AS "found" FROM "${TARGET_TABLES[target.field]}" WHERE "tenant_id" = $1 AND lower("code") = lower($2) LIMIT 1`,
+    `SELECT 1 AS "found" FROM ${TARGET_SOURCES[target.field]} AND lower("code") = lower($2) LIMIT 1`,
     [tenantId, target.code],
   );
   return rows.length > 0;

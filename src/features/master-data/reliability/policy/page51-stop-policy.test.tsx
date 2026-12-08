@@ -206,16 +206,15 @@ describe('page 51 · Stop and plan policy', () => {
     expect(screen.getByLabelText('Notes')).toBeInTheDocument();
   });
 
-  it('grade change: the chosen title alone; Send says "Choose the other option first." until the other is chosen', async () => {
+  it('grade change (5.1): a stored planned version reads as the old setting; the form offers only the loss choice and can send it', async () => {
     renderPage();
     const value = await screen.findByTestId('transition-allowance');
-    expect(value).toHaveTextContent('Plans already allow for standard grade changes');
+    expect(value).toHaveTextContent('Deducted in the plan (old setting)');
     expect(within(value).queryByRole('button')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Propose new version of Grade-change allowance' }));
     const record = await screen.findByRole('button', { name: 'Send for approval' });
-    expect(record).toBeDisabled();
-    expect(screen.getByText('Choose the other option first.')).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText(/Count the allowance against the plan/));
+    expect(screen.getByLabelText(/Count the allowance against the plan/)).toBeChecked();
+    expect(screen.queryByLabelText(/Plans already allow/)).toBeNull();
     expect(record).toBeEnabled();
   });
 

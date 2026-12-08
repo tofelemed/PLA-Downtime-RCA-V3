@@ -14,7 +14,7 @@ export interface ReasonSplitItem {
 
 export type ReasonSplitResult =
   | { kind: 'weights'; weights: ReasonWeight[] }
-  | { kind: 'partial' }
+  | { kind: 'partial'; weights: ReasonWeight[]; uncodedShare: string }
   | { kind: 'invalid'; reason: string };
 
 /** How far a sum may sit from the whole and still be the whole (numeric scale 8). */
@@ -77,6 +77,35 @@ function wholeOf(basis: Basis, shortfall: number): Dec | null {
   return whole.isPositive() && !whole.isZero() ? whole : null;
 }
 
+const shareOf = (item: ReasonSplitItem, whole: Dec): Dec =>
+  valueOf(item)
+    .dividedBy(whole)
+    .toDecimalPlaces(WEIGHT_SCALE, Dec.ROUND_HALF_UP);
+
+/**
+ * Decision 15: the weights of the resolved codes only, each at 8 places with no remainder, and the uncoded share
+ * 1 − Σ (the unresolved codes and the part the split leaves out).
+ */
+function partialOf(
+  split: readonly ReasonSplitItem[],
+  whole: Dec,
+  resolved: ReadonlyMap<string, string | null>,
+): Extract<ReasonSplitResult, { kind: 'partial' }> {
+  const weights = split.flatMap((item): ReasonWeight[] => {
+    const id = resolved.get(item.reasonCode);
+    if (!id) return [];
+    return [
+      { reasonCodeId: id, weight: shareOf(item, whole).toFixed(WEIGHT_SCALE) },
+    ];
+  });
+  const coded = weights.reduce((sum, w) => sum.plus(w.weight), new Dec(0));
+  return {
+    kind: 'partial',
+    weights,
+    uncodedShare: new Dec(1).minus(coded).toFixed(WEIGHT_SCALE),
+  };
+}
+
 /** Weights at 8 places in the split's order; the last takes the remainder, so they sum to exactly 1. */
 function weightsOf(
   split: readonly ReasonSplitItem[],
@@ -88,9 +117,7 @@ function weightsOf(
     const weight =
       index === split.length - 1
         ? new Dec(1).minus(taken)
-        : valueOf(item)
-            .dividedBy(whole)
-            .toDecimalPlaces(WEIGHT_SCALE, Dec.ROUND_HALF_UP);
+        : shareOf(item, whole);
     taken = taken.plus(weight);
     return {
       reasonCodeId: resolved.get(item.reasonCode) as string,
@@ -104,15 +131,15 @@ function weightsOf(
  * 11.7 + 1.1 = 12.799999999999999). Mixed quantity / share items, a non-positive or repeated item (also two codes
  * that resolve to one reason), more than
  * `MAX_REASON_WEIGHTS` reasons, or a sum above the whole by more than 1e-8 → invalid; any code unresolved, or a sum
- * below the whole by more than 1e-8 → partial (the event stays uncoded, the split kept as a source fact); else the
- * weights.
+ * below the whole by more than 1e-8 → partial (decision 15: the resolved weights prefill the coding, the event stays
+ * uncoded and the uncoded share stays Unaccounted); else the weights.
  */
 export function reasonWeightsOf(
   split: readonly ReasonSplitItem[],
   shortfall: number,
   resolved: ReadonlyMap<string, string | null>,
 ): ReasonSplitResult {
-  if (split.length === 0) return { kind: 'partial' };
+  if (split.length === 0) return partialOf(split, new Dec(1), resolved);
   const error = structureError(split) ?? sameReasonError(split, resolved);
   if (error) return { kind: 'invalid', reason: error };
   const basis = basisOf(split[0]) as Basis;
@@ -135,7 +162,7 @@ export function reasonWeightsOf(
   }
   const unresolved = split.some((item) => !resolved.get(item.reasonCode));
   if (unresolved || whole.minus(sum).greaterThan(TOLERANCE)) {
-    return { kind: 'partial' };
+    return partialOf(split, whole, resolved);
   }
   return { kind: 'weights', weights: weightsOf(split, whole, resolved) };
 }

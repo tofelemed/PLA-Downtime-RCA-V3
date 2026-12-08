@@ -1,6 +1,7 @@
 import { Dec, formatDec } from '../actuals/decimal';
 import {
   LossEvent,
+  LossLineDraft,
   PeriodAccountingInput,
   SliceInput,
 } from './accounting.types';
@@ -15,6 +16,7 @@ import {
   stopsCrossCheckFlag,
 } from './declared-lines';
 import { computePeriodAccounting } from './period-accounting';
+import { normaliseReasonWeights } from '../events/reason-weights';
 import {
   DAY3_KEY,
   DAY_3NOV,
@@ -31,7 +33,7 @@ const END = new Date('2027-03-04T02:30:00Z');
 
 function productionLoss(
   id: string,
-  figures: { shortfall: number; uom?: string },
+  figures: { shortfall: number; uom?: string | null },
 ): LossEvent {
   return {
     eventId: id,
@@ -55,7 +57,7 @@ function productionLoss(
       planned: 1000,
       actual: 1000 - figures.shortfall,
       shortfall: figures.shortfall,
-      uom: figures.uom ?? 't',
+      uom: figures.uom === undefined ? 't' : figures.uom,
       measurementQuality: null,
       weigherFault: null,
       qualityNote: null,
@@ -97,7 +99,7 @@ function input(
       grain: 'day',
       dateWindows: [{ start: START, end: END }],
     },
-    reasonComponents: { R1: 'availability' },
+    reasonComponents: { 'a:R1': 'availability', 'b:R1': 'availability' },
     policy: {
       microStopSeconds: 60,
       derateComponent: 'performance',
@@ -112,6 +114,28 @@ function input(
   };
 }
 
+const COMPONENTS = { 'a:R1': 'availability', 'a:R2': 'performance' } as const;
+
+/** A 54 t declared loss carrying a gateway partial split (decision 15): weights only, no reason code. */
+function partialLoss(weights: readonly string[]): LossEvent {
+  return {
+    ...productionLoss('a', { shortfall: 54 }),
+    reasonCodeId: null,
+    reasonWeights: weights.map((weight, i) => ({
+      reasonCodeId: `R${i + 1}`,
+      weight,
+    })),
+  };
+}
+
+const shareLines = (result: { lines: LossLineDraft[] }): string[] =>
+  result.lines
+    .filter((l) => l.kind !== 'residual')
+    .map((l) => formatDec(l.quantity));
+
+const residual = (result: { lines: LossLineDraft[] }): Dec =>
+  result.lines.find((l) => l.kind === 'residual')?.quantity ?? new Dec(NaN);
+
 describe('shareQuantities', () => {
   it('adds up to the shortfall exactly, the last share taking the remainder', () => {
     const parts = shareQuantities(new Dec('10'), [
@@ -125,6 +149,33 @@ describe('shareQuantities', () => {
       '3.3333334',
     ]);
     expect(formatDec(parts.reduce((a, b) => a.plus(b)))).toBe('10');
+  });
+
+  it('a person-saved split stores signed weights adding up to exactly 1, so the remainder is always absorbed (P5 review M9)', () => {
+    const result = normaliseReasonWeights(
+      [
+        { reasonCodeId: 'a', quantity: '13' },
+        { reasonCodeId: 'b', quantity: '11' },
+        { reasonCodeId: 'c', quantity: '7' },
+        { reasonCodeId: 'r', quantity: '2', recovery: true },
+      ],
+      { durationSeconds: null, quantity: 29 },
+    );
+    const stored = result.ok ? (result.weights ?? []) : [];
+    const signed = stored.map((w) =>
+      w.recovery ? new Dec(w.weight).neg() : new Dec(w.weight),
+    );
+    expect(formatDec(signed.reduce((a, b) => a.plus(b)))).toBe('1');
+    const parts = shareQuantities(new Dec('29.3'), signed);
+    expect(formatDec(parts.reduce((a, b) => a.plus(b)))).toBe('29.3');
+  });
+
+  it('a partial split (Σ w < 1) gives each share shortfall × w, no remainder (5.14)', () => {
+    const parts = shareQuantities(new Dec('54'), [
+      new Dec('0.5'),
+      new Dec('0.35'),
+    ]);
+    expect(parts.map(formatDec)).toEqual(['27', '18.9']);
   });
 
   it('gives no parts without weights', () => {
@@ -208,6 +259,70 @@ describe('computeDeclaredAccounting', () => {
     expect(result.lines).toEqual([]);
     expect(result.totals[0].flags).toContain('uom_mismatch');
     expect(result.totals[0].residual).toBeNull();
+  });
+
+  it('5.4 (P05): T on the figures and t on the slice still books the lines', () => {
+    const result = computeDeclaredAccounting(
+      input([productionLoss('a', { shortfall: 32, uom: 'T' })]),
+    );
+    expect(result.lines.filter((l) => l.kind !== 'residual')).not.toEqual([]);
+    expect(result.totals[0].flags).not.toContain('uom_mismatch');
+  });
+
+  it('5.4 (P05): a missing uom books no line and flags uom_missing', () => {
+    const result = computeDeclaredAccounting(
+      input([productionLoss('a', { shortfall: 32, uom: null })]),
+    );
+    expect(result.lines).toEqual([]);
+    expect(result.totals[0].flags).toContain('uom_missing');
+  });
+
+  it('5.4: a slice without a unit books no declared line and flags uom_missing', () => {
+    const result = computeDeclaredAccounting(
+      input([productionLoss('a', { shortfall: 32 })], {
+        slices: [{ ...slice('S1'), uom: null }],
+      }),
+    );
+    expect(result.lines).toEqual([]);
+    expect(result.totals[0].flags).toContain('uom_missing');
+  });
+
+  it('5.5 (D02): the component is read per event and reason', () => {
+    const result = computeDeclaredAccounting(
+      input([productionLoss('a', { shortfall: 32 })], {
+        reasonComponents: { 'a:R1': 'quality', 'z:R1': 'availability' },
+      }),
+    );
+    expect(result.lines.filter((l) => l.kind === 'quality')).toHaveLength(1);
+  });
+
+  it('5.5 (D02): a code that is not the plant’s books unaccounted_classified, flagged reason_not_plant_code', () => {
+    const result = computeDeclaredAccounting(
+      input([productionLoss('a', { shortfall: 32 })], {
+        notPlantCodes: ['a:R1'],
+      }),
+    );
+    const share = result.lines.find((l) => l.kind !== 'residual');
+    expect(share?.kind).toBe('unaccounted_classified');
+    expect(share?.oeeComponent).toBeNull();
+    expect(share?.flags).toContain('reason_not_plant_code');
+    expect(result.totals[0].flags).toContain('reason_not_plant_code');
+  });
+
+  it('5.14: 0.5 + 0.35 of a 54 t shortfall books 27 t + 18.9 t and leaves 8.1 t unaccounted', () => {
+    const result = computeDeclaredAccounting(
+      input([partialLoss(['0.5', '0.35'])], { reasonComponents: COMPONENTS }),
+    );
+    expect(shareLines(result)).toEqual(['27', '18.9']);
+    expect(formatDec(residual(result))).toBe('8.1');
+  });
+
+  it('5.14 (T14.1): one stored 0.5 weight and no reasonCodeId books 27 t and leaves 27 t — never 54 t', () => {
+    const result = computeDeclaredAccounting(
+      input([partialLoss(['0.5'])], { reasonComponents: COMPONENTS }),
+    );
+    expect(shareLines(result)).toEqual(['27']);
+    expect(formatDec(residual(result))).toBe('27');
   });
 
   it('has no result without a slice', () => {

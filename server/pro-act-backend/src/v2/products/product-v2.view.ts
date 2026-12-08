@@ -1,3 +1,4 @@
+import { isPlantProduct } from '../../product/plant-products';
 import { Product } from '../../product/product.entity';
 
 /** Who can use a product: every plant of the organisation, or one plant only. */
@@ -16,12 +17,22 @@ export interface ProductV2View {
   description: string | null;
   /** organisation = shared by every plant of the organisation (no plant); plant = the acting plant only */
   availability: ProductAvailability;
+  /** grade family of the organisation catalogue (5.3a) */
+  family: string | null;
+  /** grade specification text (5.3a) */
+  spec: string | null;
+  /** the acting plant may use it in profiles, plans and transition standards: its own product or an enabled grade */
+  enabledAtPlant: boolean;
   rowVersion: number;
   createdAt: string;
   updatedAt: string;
 }
 
-export function toProductView(product: Product): ProductV2View {
+/** `enabled`: the acting plant's usable product ids (`plantProductIds`). */
+export function toProductView(
+  product: Product,
+  enabled: ReadonlySet<string>,
+): ProductV2View {
   return {
     id: product.id,
     code: product.code,
@@ -29,6 +40,13 @@ export function toProductView(product: Product): ProductV2View {
     isActive: product.isActive,
     description: product.description ?? null,
     availability: product.tenantId ? 'plant' : 'organization',
+    family: product.family ?? null,
+    spec: product.spec ?? null,
+    enabledAtPlant: isPlantProduct(
+      { tenantId: product.tenantId ?? null },
+      enabled,
+      product.id,
+    ),
     rowVersion: product.rowVersion,
     createdAt: product.createdAt.toISOString(),
     updatedAt: product.updatedAt.toISOString(),

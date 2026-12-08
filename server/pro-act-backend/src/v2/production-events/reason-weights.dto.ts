@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
@@ -51,6 +53,7 @@ export class ReasonWeightInputDto {
       'Declared mode: this share of a production_loss is a recovery (booked as a verified-recovery gain). Σ loss shares − Σ recovery shares = the event quantity (percent: = 100). 422 REASON_WEIGHTS_RECOVERY on a stop or without a loss share',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   recovery?: boolean;
 }

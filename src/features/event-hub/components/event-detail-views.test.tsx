@@ -20,7 +20,7 @@ const event = (physicalType: string): ProductionEventView => ({
   startTime: '2026-10-15T10:00:00Z', endTime: '2026-10-15T11:00:00Z', isOpen: false,
   durationSeconds: 3600, elapsedSeconds: 3600, asOf: '2026-10-15T12:00:00Z',
   classification: { physicalType, scheduleClass: 'unplanned', oeeComponent: 'quality', impactMode: 'none', impactFraction: null },
-  classificationBasis: null, impactCodeId: null, states: { physical: 'closed', coding: 'coded', rca: 'none' },
+  classificationBasis: null, impactCodeId: null, uncodedShare: null, states: { physical: 'closed', coding: 'coded', rca: 'none' },
   quantity: '2.7', quantityUom: 't', cost: null, value: null, occurrenceId: 'occurrence-1', supersededByEventId: null, rowVersion: 1,
 });
 

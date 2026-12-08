@@ -77,6 +77,7 @@ describe('declared basis per unit from the PLA cadence (4.2b)', () => {
           planned: 120,
           actual: 112.5,
           shortfall: 7.5,
+          uom: 't',
           sourceStatus: 'CONFIRMED',
         },
       })

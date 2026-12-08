@@ -20,8 +20,9 @@ import { PlanVersion } from './plan-version.entity';
  * optional profile pin (its operating mode is used; default `normal`), the campaign `[from, to)` inside the
  * version window (null = whole window), a weight (explicit_weights), an own target (per-slice quantity
  * plans, required when quantity units differ) and the stream kind (D14). `scenario_id`, `unit_id`,
- * `active_from/to` and `is_approved` are copies kept for the PLAN04 exclusion constraint: approved slices
- * of one scenario, unit and product never overlap in time.
+ * `active_from/to` and `is_approved` are copies kept for the exclusion constraints: approved slices of one
+ * scenario, unit and product never overlap in time (PLAN04), nor do approved sequential slices of one scenario
+ * and unit, whatever the product (P02).
  */
 @Entity('plan_product_slices')
 @Unique('UQ_plan_product_slices_version_position', [
@@ -32,6 +33,11 @@ import { PlanVersion } from './plan-version.entity';
   'EX_plan_product_slices_approved_no_overlap',
   `USING gist ("scenario_id" WITH =, "unit_id" WITH =, "product_id" WITH =, ` +
     `tstzrange("active_from", "active_to", '[)') WITH &&) WHERE ("is_approved")`,
+)
+@Exclusion(
+  'EX_plan_product_slices_sequential_unit_no_overlap',
+  `USING gist ("scenario_id" WITH =, "unit_id" WITH =, ` +
+    `tstzrange("active_from", "active_to", '[)') WITH &&) WHERE ("is_approved" AND "stream" = 'sequential')`,
 )
 @Index('IDX_plan_product_slices_product', ['productId'])
 @Index('IDX_plan_product_slices_profile', ['profileId'])

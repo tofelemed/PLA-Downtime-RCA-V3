@@ -1,3 +1,4 @@
+import { uomEquals } from '../../domain/units/uom';
 import { EntityManager } from 'typeorm';
 import { Dec, formatDec, toDec } from '../../domain/actuals/decimal';
 import {
@@ -120,7 +121,8 @@ export async function badActorFigures(
     const stopRow = stop.find((r) => r.group_key === key) ?? null;
     return {
       key,
-      quantity: quantityRows.find((r) => r.uom === uom)?.quantity ?? null,
+      quantity:
+        quantityRows.find((r) => uomEquals(r.uom, uom))?.quantity ?? null,
       amount: own?.amount ?? null,
       stops: stopRow?.stops ?? 0,
       quantityRows,

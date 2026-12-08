@@ -81,7 +81,7 @@ async function checkGradeAndImpact(
   );
   const allowance = grade.transitionAllowanceInPlan;
   return [
-    check('grade-change allowance', allowance === 'planned', allowance),
+    check('grade-change allowance', allowance === 'loss', allowance),
     check(
       'unit impact rule',
       Boolean(rule),

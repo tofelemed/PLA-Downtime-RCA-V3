@@ -1,5 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { clipLeafTarget } from '../../src/accounting/plan-target-clip';
+import { windowTarget } from '../../src/domain/accounting/slice-target';
 import { Dec } from '../../src/domain/actuals/decimal';
 import { generatePeriods } from '../../src/domain/plans/period-generator';
 import { CapacityModel } from '../../src/domain/profiles/profile.types';
@@ -9,6 +11,7 @@ import {
   PlanLeaf,
   SliceInput,
 } from '../../src/domain/plans/plan.types';
+import { tehran } from './support/hdpe-engine';
 
 /**
  * Plan 2.3 acceptance: T43 (concurrent products on a shared-capacity recipe) and the plan-ledger input of
@@ -165,5 +168,35 @@ describe('T43 concurrent products on a shared-capacity recipe', () => {
       ['pe', '450'],
       ['pp', '100'],
     ]);
+  });
+});
+
+/** 5.3b (B29, T3b.2): a plan leaf's target is clipped to each slice window cut by the running product. */
+describe('clipLeafTarget (5.3b)', () => {
+  const DAY = { start: tehran('06:00'), end: tehran('18:00') };
+  const BEFORE = { start: DAY.start, end: tehran('10:00') };
+  const AFTER = { start: tehran('10:00'), end: DAY.end };
+
+  it('clipLeafTarget: a 336 t leaf over 12 h gives 112 t to 4 h and 224 t to 8 h', () => {
+    expect(
+      [
+        clipLeafTarget(new Dec('336'), DAY, BEFORE),
+        clipLeafTarget(new Dec('336'), DAY, AFTER),
+      ].map(String),
+    ).toEqual(['112', '224']); // 336 × 4/12, 336 × 8/12
+  });
+
+  it('no overlap carries 0', () => {
+    const night = { start: DAY.end, end: new Date(DAY.end.getTime() + 12 * H) };
+    expect(String(clipLeafTarget(new Dec('336'), DAY, night))).toBe('0');
+  });
+
+  it('targets are clipped to the slice window: 112 t for the HD5502 slice, 224 t (displaced, flagged) for TRAIN-B', () => {
+    const leaf = { ...DAY, target: '336' };
+    expect(
+      [BEFORE, AFTER].map((slice) =>
+        new Dec(windowTarget([leaf], slice) ?? 'NaN').toFixed(8),
+      ),
+    ).toEqual(['112.00000000', '224.00000000']);
   });
 });

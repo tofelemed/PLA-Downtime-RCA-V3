@@ -1,5 +1,6 @@
 import { Dec, toDec, ZERO } from '../actuals/decimal';
 import { declaredIdentityGap } from '../events/declared-figures';
+import { sameUom, UOM_MISSING } from '../units/uom';
 import {
   LedgerTotals,
   LossEvent,
@@ -18,6 +19,7 @@ import {
 } from './declared-lines';
 import { emptyTotals, productionOf, sliceLine } from './ledger-common';
 import { planTotals } from './plan-totals';
+import { REASON_NOT_PLANT_CODE } from './reason-component-key';
 import { componentTotal } from './transition-lines';
 
 /** Flags of declared-mode plan totals (Global Constraint 12, D4). */
@@ -161,10 +163,15 @@ function actualEstimated(figures: NonNullable<LossEvent['declaredFigures']>) {
   return figures.weigherFault === true || (!!quality && quality !== 'GOOD');
 }
 
-/** The declared figures are in another unit than the slice: never converted, so they are not used. */
-function uomMismatch(slice: SliceInput, event: LossEvent | null): boolean {
-  const uom = event?.declaredFigures?.uom;
-  return !!uom && !!slice.uom && uom !== slice.uom;
+/**
+ * 5.4 (D-P5-5): the declared figures are used only in the slice's own unit (never converted). Either unit
+ * missing → `uom_missing`, different → `uom_mismatch`; null when they match (or no event was chosen).
+ */
+function uomProblem(slice: SliceInput, event: LossEvent | null): string | null {
+  if (!event?.declaredFigures) return null;
+  const uom = event.declaredFigures.uom;
+  if (sameUom(uom, slice.uom)) return null;
+  return uom && slice.uom ? 'uom_mismatch' : UOM_MISSING;
 }
 
 interface SliceResult {
@@ -217,17 +224,19 @@ function declaredSlice(
 ): SliceResult {
   const flags = eventFlags(input, chosen, input.slices.length);
   const epsilon = new Dec(input.policy.epsilon);
-  if (uomMismatch(slice, chosen.event)) {
+  const uomFlag = uomProblem(slice, chosen.event);
+  if (uomFlag) {
     return {
       lines: [],
-      totals: emptyTotals(slice, 'plan', [...flags, 'uom_mismatch']),
+      totals: emptyTotals(slice, 'plan', [...flags, uomFlag]),
     };
   }
   const lines = chosen.event ? declaredLines(input, slice, chosen.event) : [];
+  const notPlant = lines.some((l) => l.flags.includes(REASON_NOT_PLANT_CODE));
   const totals = declaredTotals(slice, lines, {
     target: targetOf(input, slice, chosen.event),
     actual: actualOf(slice, chosen.event),
-    flags,
+    flags: notPlant ? [...flags, REASON_NOT_PLANT_CODE] : flags,
     epsilon,
   });
   if (totals.residual === null) return { lines, totals };
