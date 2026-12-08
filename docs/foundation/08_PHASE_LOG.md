@@ -2442,3 +2442,31 @@ On `077d346a` (branch `fix/foundation-p6-config`, template-database harness `c05
   - `planned` appears only in the parser type;
   - the oee_policy default JSON has no `planned`.
 - **Not run:** INT sweep, e2e (Step 7), Step 9 merge check (P6 merged before P5).
+
+## Phase 5 exit — seed state samples (5.15 follow-up, 2026-12-08)
+
+- **Why:** after KPI 2.10.2 Extruder1 OEE was null on every day of 1–14 Nov (`no_known_time`): the unit has a state mapping and the Marun replay sent no state samples. Controller ruling: keep the unknown-time rule (D08 / O3) and fix the seed. Owner, same day: in HDPE-TRAIN only BAG1 counts in the plant total. Report: `.superpowers/sdd/2026-11-29-p5-accounting/p5-seed-report.md`.
+- **Commits:**
+  - `2af93e61` seeder: one RUNSTOP heartbeat sample per minute on `MRN.HDPE.EXT1.YS1001.ST` (STOP from each Extruder1 stop's start to its end, RUN otherwise), own `MRN-HDPE-EXT1-STATE-*` batch ids, published before the stops; only BAG1 counts in the plant total (new units created with it; an existing plant gets an effective-dated version from commissioning, bahram drafts, reza approves, supersede). Specs `state-samples.spec.ts` (the real `stateTimeline` over the window has no unknown second) and `step-plant-total.spec.ts`.
+  - `b306e9ac` the seeder's "stop policy before first shift" check follows the approved `oee_policy` chain: P5's Extruder1 loss version from 8 Dec made a re-run report 26/27.
+- **Dev DB (target as 4.11b):** backup `D:/HMI_Project_Usama/backups/proact-pre-p5-seed-2026-12-08.dump` (16.8 MB, 1,960 entries). admin@hdpe-train.mpc (SuperAdmin) drafted and self-approved "not counted" from 17 Oct 02:00Z for Extruder1 and EXT-Line2 (supersede) and retired the pending EXT-Line2 draft of the P5 exit role check. HDPE-TRAIN operational rows cleared (29,850 rows, orphan check clean, configuration kept), then `seed-marun-train` 27/27 (plant total settings kept 4) and `seed-test-weeks --dev-db`: 202 gateway messages (159 + 43 state batches); 20,161 state samples stored, 797 STOP minutes = Extruder1's 47,820 s of stops; 0 derived stop events (the state engine only re-derives samples within its 7-day late horizon). Same workflow tally as 4.11b (26 recomputed, 17 submitted, 11 approved, 4 certified, 2 lots, 4 investigations).
+- **Recalculation** (06:39:29Z, window 1 Nov 02:30Z → 15 Nov 02:30Z): 26 jobs completed; actuals `reused=true` 26; calculation `revision_locked` 17, `validated` 7, `unchanged` 2; new runs `2.12.1+kpi.2.10.2+val.2.9.0` × 7. Open restatement proposals on HDPE: 0.
+- **Compare** (`test/baseline/hdpe-2026-11.json` vs `D:/HMI_Project_Usama/backups/baseline-runs/hdpe-2026-11-p5-seed-20261208T064003Z.json`, 6,035 figures): **409 differences**, down from 640 at the P5 exit:
+
+  | Class | Count | Cause |
+  |---|---|---|
+  | `plantTotal.basis` (new key) | 126 | 5.7a; per-unit reads are `all_selected`, so the owner's BAG1-only setting does not show here |
+  | `transitionWithinStandard` / `transitionOverStandard` / `idleNoDemand` = 0 | 117 | 5.1 / O2 (O1: none booked on 1–14 Nov) |
+  | `productFilterBasis` (new key) | 116 | 5.8 / I2 |
+  | 6 open proposals gone | 24 | P7 ruling: equal-figure proposals are no longer raised |
+  | `readingsLabel` (new key) | 8 | owner OEE decision |
+  | Extruder1 downtime summary: data coverage 0 → 1; scheduled availability and onstream 0.9605, controllable availability 0.9745 (were `no_known_time`) | 18 | the state samples: the 4.11b baseline had no state data either, so these rows were unavailable there |
+
+  - **Extruder1 OEE equals the 4.11b baseline on every day** (0.9226 on 9 Nov to 0.9768 on 13 Nov): the 249 null-OEE differences of the P5 exit are gone. Against the P5 exit export: 267 differences, all of them these OEE rows (196 day, 53 week) and the 18 downtime summary rows.
+  - Unchanged: statement totals (planned 9,408, actual 8,942.866, shortfall 465.134 t), loss tree amounts, downtime durations (47,820 s).
+- **Plant total (owner):** the plant-wide loss tree now counts BAG1 only (`basis: flagged`, `countedFeedsCounted` empty), so the "Extruder1 feeds another counted unit" warning is gone. BAG1 has no accounting periods, so plant-wide totals over 1–14 Nov are empty (= BAG1's); Extruder1's figures are unchanged per unit.
+- **Role check on screen** (admin, reza, omid, sara, leila, farid; one headless browser tab per run, signed out and in between roles, closed at the end; screenshots and `roles.tsv` in the session scratchpad `p5-seed/shots`):
+  - OEE page, Extruder1 selected, 1–14 Nov: "OEE from meter readings for HDPE Extruder 1 (declares its losses; the losses stay declared)"; OEE 95.1 %, availability 96.0 %, performance 99.0 %, quality 100.0 % for every role. All units: the label, and "Not available: no calculated periods" (the plant total is BAG1 only).
+  - Dashboard OEE card, Extruder1 node, 3 months: the label and OEE 95.1 % (availability 96.2 %, performance 98.9 %) for every role. Whole plant: OEE "No calculated periods"; downtime shows BAG1's 12 stops.
+  - Statement, loss breakdown, loss valuation and bad actors (whole plant): no "feeds another counted unit" warning for any role; the valuation and bad-actor note reads "Plant total counts BAG1. DRY1, POLY1, EXT-Line2, Extruder1 feed them and are not added"; statement total "No complete period to state in this selection", loss tree "No loss lines in this window". omid: loss valuation and bad actors "No access", as before.
+- **Successor baseline:** not written (plan: only 4.11b writes `hdpe-2026-11.json`).

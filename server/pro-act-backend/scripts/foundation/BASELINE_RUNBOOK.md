@@ -227,7 +227,7 @@ BASELINE_API=http://127.0.0.1:4014/api BASELINE_EMAIL=admin@hdpe-train.mpc BASEL
 Checks before the export is copied to `test/baseline/hdpe-2026-11.json` (Step 4):
 
 - every Extruder1 day of 1–14 Nov has Day and Night periods, except 4 and 11 Nov, accounted per day after reza approved sara's requests;
-- Extruder1 OEE is not null on any day (the measured totaliser; the as-is baseline had `actuals_missing` everywhere); only `state_coverage` reads 0 (the replay sends no state samples, a known limit in DECISIONS 2026-12-08);
+- Extruder1 OEE is not null on any day (the measured totaliser; the as-is baseline had `actuals_missing` everywhere) and `state_coverage` reads 1 (the replay sends Extruder1's RUN / STOP state every minute since the P5 exit, DECISIONS 2026-12-08; before it, every second was unknown and OEE was null with `no_known_time`);
 - 10 Nov Night keeps its identity review item; 1–6 Nov approved, 7–9 in review, 1–4 certified; investigation A Closed, B Monitoring, C Analysis, D Draft — the seeder's tally names any move a gate refused.
 
 Afterwards stop the 4014 server and the broker (`docker stop proact-seedweeks-mqtt`), and drop `proact_seedweeks_test`.
