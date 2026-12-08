@@ -50,6 +50,17 @@ describe('P8 dropped columns', () => {
     code: 'VALIDATION_FAILED',
     fieldErrors: [expect.objectContaining({ field: 'timezone' })],
   };
+  /** The calendar-version immutability trigger: a published version refuses a definition change, nothing else. */
+  const publishedVersionGuard = async (definitionChange: string) => {
+    await q(
+      `UPDATE "calendar_versions" SET "row_version" = "row_version" WHERE "state" = 'published'`,
+    );
+    await expect(
+      q(
+        `UPDATE "calendar_versions" SET ${definitionChange} WHERE "state" = 'published'`,
+      ),
+    ).rejects.toThrow(/published calendar versions are immutable/);
+  };
   const enabledValuationTriggers = async () =>
     (
       await q<{ n: number }>(
@@ -84,9 +95,13 @@ describe('P8 dropped columns', () => {
     expect(body).not.toMatch(
       /fxRateIds|fxMissingLines|fxProvisional|nativeAmount|"native"/,
     );
-    const { valuationTotals } = res.body as {
-      valuationTotals: Array<{ currency: string; amount: string | null }>;
-    };
+    const { valuationTotals } = (
+      res.body as {
+        data: {
+          valuationTotals: Array<{ currency: string; amount: string | null }>;
+        };
+      }
+    ).data;
     expect(
       valuationTotals.some((t) => t.currency === 'USD' && t.amount !== null),
     ).toBe(true);
@@ -104,6 +119,9 @@ describe('P8 dropped columns', () => {
     const versionColumns = await columnsOf('calendar_versions');
     expect(versionColumns).toContain('operational_day_start');
     expect(versionColumns).not.toContain('timezone');
+    await publishedVersionGuard(
+      `"operational_day_start" = "operational_day_start" + interval '1 minute'`,
+    );
     const refused = await env
       .post('sites', { name: 'Marun second site', timezone: 'Asia/Tehran' })
       .expect(422);
@@ -160,9 +178,13 @@ describe('P8 dropped columns', () => {
         `SELECT tgenabled FROM pg_trigger WHERE tgname = 'trg_calendar_versions_published_immutable'`,
       ),
     ).toEqual([{ tgenabled: 'O' }]);
+    await publishedVersionGuard(`"timezone" = 'UTC'`);
     await env.harness.runMigrations();
     expect(await columnsOf('sites')).not.toContain('timezone');
     expect(await columnsOf('calendar_versions')).not.toContain('timezone');
+    await publishedVersionGuard(
+      `"operational_day_start" = "operational_day_start" + interval '1 minute'`,
+    );
   });
 
   it('DropFxColumns down restores the columns with USD-native values and keeps the triggers on; up drops them again', async () => {
