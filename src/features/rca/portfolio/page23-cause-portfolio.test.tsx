@@ -107,7 +107,8 @@ describe('page 23: frame and band (rulings 23.1, 23.12)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Cause portfolio' })).toBeInTheDocument();
     expect(within(screen.getByRole('navigation', { name: 'Reliability analysis pages' })).getByRole('link', { name: 'Cause portfolio' })).toHaveAttribute('aria-current', 'page');
     const strip = screen.getByTestId('reliability-foot-strip');
-    expect(strip).toHaveTextContent('Investigations opened 15 Aug – 13 Nov 2026');
+    // [15 Aug 06:31, 13 Nov 06:31): both bounds at the same plant time, so the last day is 12 Nov (P7 window end)
+    expect(strip).toHaveTextContent('Investigations opened 15 Aug – 12 Nov 2026');
     expect(strip).not.toHaveTextContent('Next');
   });
 
