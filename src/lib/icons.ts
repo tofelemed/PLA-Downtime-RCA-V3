@@ -85,6 +85,7 @@ import {
   Printer,
   Radio,
   RadioTower,
+  ReceiptText,
   RefreshCw,
   RotateCcw,
   Save,
@@ -197,6 +198,8 @@ export const EntityIcon = {
   planning: CalendarRange,
   /** UX audit B-5: the period grid of a plan (period accounting) */
   periodAccounting: Table2,
+  /** The PLA accounting statement: planned, actual and the shortfall explained (its own menu entry) */
+  accountingStatement: ReceiptText,
   calendar: CalendarCog,
   rcaCase: Microscope,
   knowledge: BookOpen,
