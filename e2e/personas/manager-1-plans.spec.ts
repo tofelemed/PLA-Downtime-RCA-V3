@@ -6,6 +6,7 @@ import { addRateDraft, loadPlantZone, local, openCrews, openPlanOfUnit, openPlan
 import { asUser, MANAGERS, PREFIX, sessionOf, utcDate, type Session } from './support/manager-users';
 import { seedPlanningUnit, type PlanningUnit } from './support/manager-world';
 import { zonedInstant } from '../test-utils/plant-time';
+import { clearEarlierE2eRotations } from './support/e2e-rotations';
 
 /**
  * Manager approver persona — journeys 1 and 2 on `/planning` (plan 3.4):
@@ -164,11 +165,13 @@ test.describe('Manager persona — plans, calendars and rates (/planning)', () =
     await crewDialog.getByRole('button', { name: 'Add crew' }).click();
     await expect(crewDialog).toHaveCount(0, { timeout: 15_000 });
     await expect(page.locator('#crewSelect')).toHaveValue(/.+/, { timeout: 15_000 });
+    // P7 7.2b: no two crews of the site on one shift — earlier runs' crews are cleared and this one starts on the next free date
+    const firstDate = await clearEarlierE2eRotations(jonas.token);
     await page.getByTestId('rotation-add').click();
     const rotationDialog = page.getByRole('dialog', { name: 'Add rotation' });
     await rotationDialog.locator('#rotationCycle').fill('A,A,B,B,C,C');
-    await rotationDialog.locator('#rotationAnchor').fill(utcDate(0));
-    await rotationDialog.locator('#rotationFrom').fill(utcDate(0));
+    await rotationDialog.locator('#rotationAnchor').fill(firstDate);
+    await rotationDialog.locator('#rotationFrom').fill(firstDate);
     await rotationDialog.getByRole('button', { name: 'Add rotation' }).click();
     await expect(rotationDialog).toHaveCount(0, { timeout: 60_000 });
     await expect(page.getByTestId('rotation-row')).toHaveCount(1, { timeout: 60_000 }); // the server re-assigns future shift instances
