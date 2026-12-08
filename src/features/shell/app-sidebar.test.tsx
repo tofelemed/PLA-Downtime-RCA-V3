@@ -242,7 +242,7 @@ describe('AppSidebar', () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     try {
-      for (const [path, name] of [['/connectivity/source-status', 'Source status rules'], ['/connectivity/source-authority', 'Source priority']] as const) {
+      for (const [path, name] of [['/connectivity/source-authority', 'Source priority']] as const) {
         const view = renderAt(path);
         const nav = screen.getByRole('navigation', { name: 'Main menu' });
         const current = nav.querySelectorAll('a[aria-current="page"]');

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Navigate } from 'react-router-dom';
 import { IntegrationPageGate } from '@/features/integration-console/integration-page-gate';
 import { lazyNamedWithPreload } from '@/lib/lazy-with-preload';
 import { withGateEyebrow } from './route-gates';
@@ -10,17 +11,15 @@ const ConnectionEditorPage = lazyNamedWithPreload(() => import('@/features/integ
 const SignalEditorPage = lazyNamedWithPreload(() => import('@/features/integration-console/pages/signal-editor-page'), 'SignalEditorPage');
 const ExceptionPage = lazyNamedWithPreload(() => import('@/features/integration-console/pages/exception-page'), 'ExceptionPage');
 const SourceMappingEditorPage = lazyNamedWithPreload(() => import('@/features/integration-console/pages/source-mapping-editor-page'), 'SourceMappingEditorPage');
-const StatusMappingsPage = lazyNamedWithPreload(() => import('@/features/integration-console/status-mappings/status-mappings-page'), 'StatusMappingsPage');
 const SourceAuthorityPage = lazyNamedWithPreload(() => import('@/features/integration-console/source-authority/source-authority-page'), 'SourceAuthorityPage');
 const HistorianPage = lazyNamedWithPreload(() => import('@/features/integration-console/historian/historian-page'), 'HistorianPage');
 
 interface Gate {
   title: string;
-  requires: 'canReachIntegration' | 'canReviewSourcePriority' | 'canReviewSourceStatusRules';
+  requires: 'canReachIntegration' | 'canReviewSourcePriority';
 }
 
 const CONSOLE: Gate = { title: 'Connectivity', requires: 'canReachIntegration' };
-const STATUS_RULES: Gate = { title: 'Source status rules', requires: 'canReviewSourceStatusRules' };
 const SOURCE_PRIORITY: Gate = { title: 'Source priority', requires: 'canReviewSourcePriority' };
 const HISTORIAN: Gate = { title: 'Enhanced historian', requires: 'canReachIntegration' };
 
@@ -37,9 +36,10 @@ function gated(path: string, page: ReactNode, preload: () => Promise<unknown>, g
 
 /**
  * Integration area: Connectivity (the integration console and its sub-pages) and the historian (track T4).
- * Owner 18 Oct 2026: SuperAdmin only. The Source Priority and Source Status Rules pages also open for
- * their maker-checker approvers, who reach them from the approvals inbox (the menu stays hidden). A refusal
- * carries the section's eyebrow "Integration" (pages 43–63 C-1).
+ * Owner 18 Oct 2026: SuperAdmin only. The Source Priority page also opens for its maker-checker approvers, who
+ * reach it from the approvals inbox (the menu stays hidden). A refusal carries the section's eyebrow "Integration"
+ * (pages 43–63 C-1). Source Status Rules were deleted with external reports (P8 8.1b): an old link lands on the
+ * console.
  */
 const integrationRoutes: readonly AppRoute[] = [
   gated('/connectivity', <ConsolePage />, ConsolePage.preload),
@@ -50,7 +50,7 @@ const integrationRoutes: readonly AppRoute[] = [
   gated('/connectivity/quarantine/:exceptionId', <ExceptionPage />, ExceptionPage.preload),
   gated('/connectivity/mappings/new', <SourceMappingEditorPage />, SourceMappingEditorPage.preload),
   gated('/connectivity/mappings/:mappingId', <SourceMappingEditorPage />, SourceMappingEditorPage.preload),
-  gated('/connectivity/source-status', <StatusMappingsPage />, StatusMappingsPage.preload, STATUS_RULES),
+  { path: '/connectivity/source-status', element: <Navigate to="/connectivity" replace /> },
   gated('/connectivity/source-authority', <SourceAuthorityPage />, SourceAuthorityPage.preload, SOURCE_PRIORITY),
   gated('/enhanced-historian', <HistorianPage />, HistorianPage.preload, HISTORIAN),
 ];

@@ -115,7 +115,7 @@ function policies(packingAccounted: boolean): ResolvedPolicies {
 }
 
 function inputs(signals: SignalInput[]): PeriodInputs {
-  return { events: [], stops: [], signals, adjustments: [], reportLines: [] };
+  return { events: [], stops: [], signals, adjustments: [] };
 }
 
 const primary = signal('FT-101.TOT', true);
@@ -312,6 +312,10 @@ describe('computePeriodActuals: outputs count once per source authority (5.10, I
     expect(
       gross([output('pi1', '20', 'pi'), output('q1', '28', 'mqtt')], 'mqtt'),
     ).toBe('28');
+  });
+
+  it('a slice gets no external_report candidate: report lines are no longer an input (8.1b, I17 moot)', () => {
+    expect(gross([output('q1', '28', 'mqtt')], 'external_report')).toBeNull();
   });
 });
 

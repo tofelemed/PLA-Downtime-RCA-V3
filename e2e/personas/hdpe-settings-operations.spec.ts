@@ -3,7 +3,7 @@ import type { NotificationView } from '../../src/api/v2/types/notifications';
 import { apiLogin, call, PLANTS, signIn } from './support/admin-helpers';
 
 const MANAGER = 'jonas.weber@demo.acme.com';
-/** owner 18 Oct 2026: Integration is SuperAdmin-only; Source Status Rules stays open to its source owner (production_accountant) */
+/** owner 18 Oct 2026: Integration is SuperAdmin-only; Source Priority stays open to its approver (production_accountant) */
 const SOURCE_OWNER = 'sara.nouri@demo.acme.com';
 const PLANT_PATH = `/v2/tenants/${PLANTS.demo.id}`;
 /** The demo showcase seeds a rolling window (30 days back from the seed day): read fifteen whole days inside it. */
@@ -49,12 +49,13 @@ const SHORT_MONTHS = {
 } as const;
 
 /**
- * Page 57: a version's dates are short plant forms in text ("Drafted by … · 15 Nov 08:42" / "· ۲۴ Aban ۰۸:۴۲"), with
+ * Page 58: a version's dates are short plant forms in text ("Drafted by … · 15 Nov 08:42" / "· ۲۴ Aban ۰۸:۴۲"), with
  * no `<time>` element and the year only outside the plant year; the month name says the calendar, the digits the digits.
+ * (Page 57, Source Status Rules, was deleted in P8 8.1b.)
  */
 async function assertPlantDate(page: Page, settings: DisplaySettings): Promise<void> {
-  await page.goto('/connectivity/source-status');
-  const line = page.getByTestId('mapping-decision').first();
+  await page.goto('/connectivity/source-authority');
+  const line = page.getByTestId('authority-decision').first();
   await expect(line).toBeVisible();
   const month = (calendar: DisplaySettings['calendarSystem']) => new RegExp(`\\b(?:${SHORT_MONTHS[calendar].join('|')})\\b`);
   await expect(line).toContainText(month(settings.calendarSystem)); // redesign: verify on run

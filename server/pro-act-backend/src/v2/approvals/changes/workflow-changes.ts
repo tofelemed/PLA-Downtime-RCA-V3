@@ -4,7 +4,6 @@ import {
   StoredManualTarget,
 } from '../../../plans/entities/plan-version.entity';
 import { AccountingPolicy } from '../../../periods/entities/accounting-policy.entity';
-import { SourceStatusMapping } from '../../../periods/entities/source-status-mapping.entity';
 import { ActualsAdjustment } from '../../../periods/entities/actuals-adjustment.entity';
 import { LotDisposition } from '../../../quality-dispositions/entities/lot-disposition.entity';
 import { UncertaintyBudget } from '../../../uncertainty/entities/uncertainty-budget.entity';
@@ -136,37 +135,6 @@ const priorityHeadline = (
     .filter((key) => key.startsWith(`${BODY}.`))
     .sort((a, b) => orderRank(a) - orderRank(b));
 
-const SOURCE_STATUS: FamilyKind = {
-  entity: SourceStatusMapping,
-  family: ['sourceSystem'],
-  approved: "v.state = 'approved'",
-  approvedAsOf: APPROVED_BEFORE,
-  beforeLabel: 'Approved rules',
-  project: (row: ObjectLiteral) => ({
-    ...row,
-    ...Object.fromEntries(
-      (
-        (row.statuses as Array<{ status: string; released: boolean }> | null) ??
-        []
-      ).map((s) => [
-        `status:${s.status}`,
-        s.released ? 'released' : 'not released',
-      ]),
-    ),
-  }),
-  specs: (after, before) => [
-    ...jsonSpecs(statusesOf(after), before ? statusesOf(before) : null).map(
-      (spec) => ({ ...spec, label: `Status ${spec.key.slice(7)}` }),
-    ),
-    ...VALIDITY,
-    { key: 'notes', label: 'Notes' },
-  ],
-};
-const statusesOf = (row: ChangeRow): ChangeRow =>
-  Object.fromEntries(
-    Object.entries(row).filter(([key]) => key.startsWith('status:')),
-  );
-
 const DISPOSITION_SPECS: FieldSpec[] = [
   { key: 'dispositionClass', label: 'Class' },
   { key: 'quantity', label: 'Quantity', format: 'quantity', unit: uomOf },
@@ -250,7 +218,6 @@ export const WORKFLOW_CHANGE_KINDS: Readonly<Record<string, FamilyKind>> = {
     units: LOSS_ACCOUNTING_UNITS,
   }),
   ...policyChangeKinds(policyKind),
-  'source-status': SOURCE_STATUS,
   disposition: DISPOSITION,
   adjustment: ADJUSTMENT,
   'uncertainty-budget': BUDGET,

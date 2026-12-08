@@ -44,7 +44,6 @@ export type V2Resource =
   | 'master-data'
   | 'reliability'
   | 'close'
-  | 'status-mappings'
   | 'uncertainty-budgets'
   | 'source-authority'
   | 'loss-accounting'

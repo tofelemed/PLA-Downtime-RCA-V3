@@ -3338,67 +3338,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/external-production-reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Imported records, newest local production date first (keyset on localProductionDate, id)
-         * @description Filters: connectionId (records delivered by that integration connection, e.g. an MQTT PLA feed), state (current | superseded), from/to (overlap of the UTC window). Unit-limited callers see records with a line of their units only. `sourceFigures` is what the source itself reported (e.g. OT planned, actual, shortfall), for comparison only; accounting never uses it.
-         */
-        get: operations["ExternalReportsV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Import one external daily-production record (JSON)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED: a site document). Lines must name units and products of the tenant (422 INVALID_REFERENCE). Same id + revision with the same content → `outcome: duplicate`; with other content → 409 REPORT_REVISION_CONFLICT. A higher revision supersedes the current one (never summed) and is a correction candidate; a lower one is stored superseded (`stale`). Certified eligibility follows the approved status mapping of the record’s source system in force at import (SME R13, GET /v2/source-status-mappings; `sourceSystem` default `import`); the mapping version is kept on the record.
-         */
-        post: operations["ExternalReportsV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/external-production-reports/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Import a CSV file of external records (202 + job)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant. Rows of one report id + revision form one record; each record is stored or reported in the job result (`problems`), never all-or-nothing across records.
-         */
-        post: operations["ExternalReportsV2Controller_importCsv_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/external-production-reports/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** One imported record with its state (current | superseded); foreign ids are 404 */
-        get: operations["ExternalReportsV2Controller_get_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/actuals-jobs/{id}": {
         parameters: {
             query?: never;
@@ -3407,8 +3346,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Status of an actuals job (recompute | report_import)
-         * @description state queued → running → completed | failed; a recompute result has `runId` and `reused`, an import `imported`, `duplicates`, `stale` and `problems`; `errorCode` e.g. UNIT_SCOPE. Foreign ids are 404.
+         * Status of an actuals job (recompute; report_import is history only)
+         * @description state queued → running → completed | failed; a recompute result has `runId` and `reused`; `errorCode` e.g. UNIT_SCOPE, or REPORT_IMPORT_REMOVED for a stored report import (P8). Foreign ids are 404.
          */
         get: operations["ActualsJobsV2Controller_get_v2"];
         put?: never;
@@ -7833,70 +7772,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/source-status-mappings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Status mapping versions per source system, newest first, with the version in force now
-         * @description Each version carries who drafted it and when (`createdBy`, `createdByName`, `createdAt`), who approved it and when, whether it is in force, and who retired it, when and why.
-         */
-        get: operations["SourceStatusMappingsV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Draft a new mapping version of a source system (which statuses are released)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant. It applies once the source owner approves it.
-         */
-        post: operations["SourceStatusMappingsV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/source-status-mappings/{id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * The source owner approves a draft mapping version (except SuperAdmin self-approval)
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 SEPARATION_OF_DUTIES for the author; 422 VERSION_OVERLAP when an approved version starts at or after it; the open approved version ends where this one starts.
-         */
-        post: operations["SourceStatusMappingsV2Controller_approve_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/source-status-mappings/{id}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retire a draft mapping version with a reason (its author or a source owner)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant. Only a draft: 409 NOT_DRAFT otherwise. 403 ROLE for a drafter who is neither its author nor a source owner (SuperAdmin allowed). The version reads `retired` with `retiredBy`, `retiredAt` and `retirementReason`, never applies, and leaves the approvals inbox.
-         */
-        post: operations["SourceStatusMappingsV2Controller_retire_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/production-days": {
         parameters: {
             query?: never;
@@ -10192,7 +10067,7 @@ export interface components {
             /** @enum {string} */
             sourceClass: "calibrated_primary" | "redundant_measurement" | "reconciled_record" | "approved_estimate";
             /**
-             * @description mqtt or manual (P8: PI and external-report sources are no longer written)
+             * @description mqtt or manual (P8: PI and external report sources are no longer written)
              * @enum {string}
              */
             source: "mqtt" | "manual";
@@ -10486,69 +10361,6 @@ export interface components {
             unitId?: string;
             /** @description Why this version (shown in the version history) */
             notes?: string;
-        };
-        ExternalReportLineDto: {
-            /** Format: uuid */
-            unitId: string;
-            /** Format: uuid */
-            productId: string;
-            /** @example 1200 */
-            gross?: Record<string, never> | null;
-            good?: Record<string, never> | null;
-            reject?: Record<string, never> | null;
-            /** @example t */
-            uom?: Record<string, never> | null;
-        };
-        ExternalReportCreateDto: {
-            /** @example MX-DP-2027-03-01 */
-            externalReportId: string;
-            /**
-             * @description A higher (numeric) revision supersedes the current one
-             * @example 1
-             */
-            externalRevision: string;
-            /**
-             * Format: uuid
-             * @description Default: the tenant’s default site
-             */
-            siteId?: string;
-            /**
-             * Format: date
-             * @example 2027-03-01
-             */
-            localProductionDate: string;
-            /**
-             * @description Default: the site timezone
-             * @example Asia/Tehran
-             */
-            timezone?: string;
-            /**
-             * Format: date-time
-             * @description UTC start of the production day (inclusive)
-             */
-            utcStart: string;
-            /**
-             * Format: date-time
-             * @description UTC end of the production day (exclusive)
-             */
-            utcEnd: string;
-            /** @enum {string} */
-            basis: "gross" | "good";
-            /** @example COMPLETED */
-            sourceStatus: string;
-            /**
-             * @description SME R13: the source system whose status mapping decides release (default `import`)
-             * @example mes
-             */
-            sourceSystem?: string;
-            /** Format: date-time */
-            approvedAtSource?: string;
-            evidenceRef?: string;
-            lines: components["schemas"]["ExternalReportLineDto"][];
-        };
-        ExternalReportCsvDto: {
-            /** @description CSV document (≤ 1 MB): externalReportId, externalRevision, localProductionDate, utcStart, utcEnd, basis, sourceStatus, unitId, productId and optionally siteId, timezone, approvedAtSource, evidenceRef, sourceSystem, gross, good, reject, uom */
-            csv: string;
         };
         RecalculatePeriodsDto: {
             /** @description Omit for every unit (tenant-wide grant required) */
@@ -12186,31 +11998,6 @@ export interface components {
             /** @enum {string} */
             treatment: "correction" | "estimate_change" | "other_adjustment" | "no_posting";
             note?: string;
-        };
-        SourceStatusEntryDto: {
-            /** @example AUTHORIZED */
-            status: string;
-            /** @description The status is the source’s authorised final (released) record */
-            released: boolean;
-        };
-        SourceStatusMappingCreateDto: {
-            /**
-             * @description `import` = API / file imports of external reports
-             * @example lims
-             */
-            sourceSystem: string;
-            /**
-             * Format: date-time
-             * @description UTC instant the version applies from
-             */
-            effectiveFrom: string;
-            statuses: components["schemas"]["SourceStatusEntryDto"][];
-            /** @description The source workflow documentation it follows */
-            notes?: string;
-        };
-        SourceStatusMappingRetireDto: {
-            /** @description Why the draft never applies */
-            reason: string;
         };
         CertifyDayDto: {
             comment?: string;
@@ -17307,101 +17094,6 @@ export interface operations {
         };
         responses: {
             201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ExternalReportsV2Controller_list_v2: {
-        parameters: {
-            query?: {
-                /** @description Opaque cursor returned as nextCursor by the previous page */
-                cursor?: string;
-                limit?: number;
-                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
-                sort?: "-localProductionDate";
-                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
-                from?: string;
-                /** @description Window end, ISO 8601 (exclusive) */
-                to?: string;
-                /** @description Records delivered by this integration connection */
-                connectionId?: string;
-                state?: "current" | "superseded";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ExternalReportsV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExternalReportCreateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ExternalReportsV2Controller_importCsv_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExternalReportCsvDto"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ExternalReportsV2Controller_get_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24199,94 +23891,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PostingDecisionDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceStatusMappingsV2Controller_list_v2: {
-        parameters: {
-            query?: {
-                sourceSystem?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceStatusMappingsV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SourceStatusMappingCreateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceStatusMappingsV2Controller_approve_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceStatusMappingsV2Controller_retire_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SourceStatusMappingRetireDto"];
             };
         };
         responses: {

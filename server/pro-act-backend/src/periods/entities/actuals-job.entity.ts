@@ -2,6 +2,7 @@ import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { TenantScopedEntity } from '../../common/entities/tenant-scoped.entity';
 import { ProductionPeriod } from './production-period.entity';
 
+/** `report_import`: history only (P8): never created; a stored one is failed (REPORT_IMPORT_REMOVED). */
 export const ACTUALS_JOB_KINDS = ['recompute', 'report_import'] as const;
 export type ActualsJobKind = (typeof ACTUALS_JOB_KINDS)[number];
 export const ACTUALS_JOB_STATES = [
@@ -16,13 +17,11 @@ export type ActualsJobState = (typeof ACTUALS_JOB_STATES)[number];
 export interface ActualsJobRequest {
   trigger: string;
   scopeUnitIds: string[] | null;
-  /** report_import: the CSV document */
-  csv?: string;
 }
 
 /**
- * Leased background work of plan 2.4 (API04: 202 + job): `recompute` runs the actuals of one period,
- * `report_import` applies an external-report CSV. Claimed with `FOR UPDATE SKIP LOCKED` under a lease
+ * Leased background work of plan 2.4 (API04: 202 + job): `recompute` runs the actuals of one period
+ * (`report_import` is history only, P8 8.1b). Claimed with `FOR UPDATE SKIP LOCKED` under a lease
  * (plan 1.5 pattern); at most one queued recompute per period (partial unique index) so repeated
  * triggers collapse into one run.
  */

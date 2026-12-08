@@ -12,7 +12,7 @@ import { ActualsJobsService } from '../../periods/actuals-jobs.service';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import { ActualsJobV2View, toActualsJobView } from './period-v2.view';
 
-/** Status of actuals recomputes and report imports (API04). */
+/** Status of actuals recomputes (API04). */
 @ApiTags('v2 · Production periods')
 @ApiBearerAuth()
 @UseGuards(TenantQueryParamGuard)
@@ -22,10 +22,11 @@ export class ActualsJobsV2Controller {
 
   @Get(':id')
   @ApiOperation({
-    summary: 'Status of an actuals job (recompute | report_import)',
+    summary:
+      'Status of an actuals job (recompute; report_import is history only)',
     description:
-      'state queued → running → completed | failed; a recompute result has `runId` and `reused`, an import ' +
-      '`imported`, `duplicates`, `stale` and `problems`; `errorCode` e.g. UNIT_SCOPE. Foreign ids are 404.',
+      'state queued → running → completed | failed; a recompute result has `runId` and `reused`; `errorCode` ' +
+      'e.g. UNIT_SCOPE, or REPORT_IMPORT_REMOVED for a stored report import (P8). Foreign ids are 404.',
   })
   async get(
     @Ctx() ctx: RequestContext,

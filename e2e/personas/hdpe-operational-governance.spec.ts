@@ -1,10 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import type { UnitImpactRuleView } from '../../src/api/v2/types/unit-impact';
-import type { SourceStatusMappingView } from '../../src/api/v2/types/status-mappings';
 import type { RoleDelegationView } from '../../src/api/v2/types/role-delegations';
 import { apiLogin, call, command, signIn, signOut } from './support/admin-helpers';
-import { expectSodDisabled, SOD_HINT } from './support/hidden-controls';
 
 const JONAS = 'jonas.weber@demo.acme.com';
 const FATIMA = 'fatima.haddad@demo.acme.com';
@@ -114,44 +112,6 @@ test('unit impact rule is drafted in the UI and approved by a different manager'
   expect(saved.body.state).toBe('approved');
   expect(saved.body.createdBy).toBe(author.user.id);
   expect(saved.body.approvedBy).not.toBe(author.user.id);
-});
-
-test('source owner creates status rules and a separate accountant approves the version', async ({ page }) => {
-  const author = await apiLogin(SARA);
-  const source = `demo-ui-${randomUUID().slice(0, 8)}`;
-  await signIn(page, SARA);
-  await page.goto('/connectivity/source-status');
-  await page.getByTestId('mapping-new-source').click();
-  await page.getByTestId('mapping-source').fill(source);
-  await fillDate(page, 'Effective from', relativeDate(-1));
-  await page.getByLabel('Source status 1', { exact: true }).fill('Released');
-  await page.getByTestId('mapping-released').check();
-  await page.getByTestId('mapping-add-status').click();
-  await page.getByLabel('Source status 2', { exact: true }).fill('In Review');
-  await page.locator('#mapping-notes').fill('Demo: HDPE laboratory certificate release workflow UI');
-  const creating = page.waitForResponse((r) => r.url().endsWith('/v2/source-status-mappings') && r.request().method() === 'POST');
-  await page.getByTestId('mapping-save').click();
-  const created = await creating;
-  expect(created.status()).toBe(201);
-  const draft = await created.json() as SourceStatusMappingView;
-  const group = page.locator(`[data-testid="mapping-source-group"][data-source="${source}"]`);
-  // page 57: the author's draft shows Approve disabled with the separation-of-duties reason beside it
-  await expect(group).toContainText(SOD_HINT);
-  await expectSodDisabled(group.getByTestId('mapping-approve'));
-  const own = await command<{ code: string }>(author.token, `/v2/source-status-mappings/${draft.id}/approve`, {});
-  expect(own.status).toBe(403);
-  expect(own.body.code).toBe('SEPARATION_OF_DUTIES');
-  await signOut(page);
-  await signIn(page, DAVID);
-  await page.goto('/connectivity/source-status');
-  await group.getByTestId('mapping-approve').click();
-  await expect(group.getByTestId('mapping-version')).toHaveAttribute('data-state', 'approved');
-  await expect(group.getByTestId('mapping-version')).toHaveAttribute('data-in-force', 'true');
-  // page 57: "Released: RELEASED" and "Not released: IN REVIEW" (was "RELEASED → released")
-  await expect(group.getByTestId('mapping-rules').locator('dd')).toHaveText(['RELEASED', 'IN REVIEW']); // redesign: verify on run
-  const versions = await call<{ items: SourceStatusMappingView[] }>(author.token, 'GET', '/v2/source-status-mappings');
-  expect(versions.status).toBe(200);
-  expect(versions.body.items.find((item) => item.id === draft.id)).toMatchObject({ state: 'approved', inForce: true, createdBy: author.user.id });
 });
 
 test('metrology delegation grants approval, preserves maker-checker, and loses access after UI revocation', async ({ page }) => {

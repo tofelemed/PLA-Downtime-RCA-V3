@@ -62,15 +62,13 @@ describe('legacy intake switched off (LEGACY_INTAKE_ENABLED default, P3 3.2)', (
     await harness.stop();
   });
 
-  it('external reports are 404 LEGACY_INTAKE_OFF', async () => {
-    const reports = await env.get('external-production-reports').expect(404);
-    expect((reports.body as Refusal).code).toBe('LEGACY_INTAKE_OFF');
+  it('the intake capabilities say legacy intake is off', async () => {
     expect(
       (await env.get('intake/capabilities').expect(200)).body,
     ).toMatchObject({ legacyIntakeEnabled: false });
   });
 
-  it('attribute mappings, the field catalog and the external-report import are 404 LEGACY_INTAKE_OFF', async () => {
+  it('attribute mappings and the field catalog are 404 LEGACY_INTAKE_OFF', async () => {
     for (const path of ['attribute-mappings', 'field-catalog']) {
       const response = await env.get(path).expect(404);
       expect(response.body).toMatchObject({
@@ -78,10 +76,6 @@ describe('legacy intake switched off (LEGACY_INTAKE_ENABLED default, P3 3.2)', (
         message: 'This intake path is switched off (LEGACY_INTAKE_ENABLED)',
       });
     }
-    const imported = await env
-      .post('external-production-reports/import', {})
-      .expect(404);
-    expect((imported.body as Refusal).code).toBe('LEGACY_INTAKE_OFF');
   });
 
   it('an MQTT connection with a legacy profile kind is 422 with the PROFILE_KIND_SWITCHED_OFF problem', async () => {

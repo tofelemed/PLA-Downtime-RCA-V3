@@ -96,9 +96,6 @@ export const MONTH_REOPENERS = ['manager_approver', 'finance_approver'] as const
 export const POSTING_DECIDERS = ['finance_approver'] as const;
 /** owner decision 14 Oct 2026 (SME R2): plant management certifies a production day */
 export const DAY_CERTIFIERS = ['manager_approver'] as const;
-/** SME R13: source status mappings are drafted by maintainers and approved by the source owner */
-export const STATUS_MAPPING_AUTHORS = ['integration_admin', 'production_accountant'] as const;
-export const SOURCE_OWNERS = ['production_accountant'] as const;
 
 /** v2/rca-policies/rca-policies-v2.controller.ts (`@Roles` on the write) */
 export const RCA_POLICY_WRITERS = ['manager_approver'] as const;
@@ -149,7 +146,6 @@ export const APPROVAL_DECIDERS: readonly string[] = [
     ...DISPOSITION_APPROVERS,
     ...BUDGET_APPROVERS,
     ...SOURCE_AUTHORITY_APPROVERS,
-    ...SOURCE_OWNERS,
     ...PLANT_RULE_APPROVERS,
     ...OEE_RCA_RULE_ROLES,
     ...WORK_REMINDER_APPROVERS,

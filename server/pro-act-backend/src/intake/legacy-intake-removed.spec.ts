@@ -22,6 +22,16 @@ describe('legacy intake removed (P8)', () => {
     ).toEqual([]);
   });
 
+  it('no external-report, CSV import or source-status-rule code is left (8.1b; I17 moot)', () => {
+    expect(
+      grepSources(
+        /ExternalReport|external-report|externalLineCandidate|importCsv|reportsFromCsv|SourceStatusMapping|source_status_mappings|IMPORT_SOURCE/,
+        // applied migrations keep the tables they created and dropped
+        { except: ['src/database/migrations/'] },
+      ),
+    ).toEqual([]);
+  });
+
   it('a new connection is MQTT only: pi_web_api is refused at the boundary (8.1a)', async () => {
     const body = { displayName: 'Marun PI', endpointConfig: {} };
     expect(

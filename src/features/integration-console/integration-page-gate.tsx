@@ -6,7 +6,7 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 export interface IntegrationPageGateProps {
   title: string;
   /** the capability the page needs; the Integration section is SuperAdmin-only by default */
-  requires?: Extract<CapabilityKey, 'canReachIntegration' | 'canReviewSourcePriority' | 'canReviewSourceStatusRules'>;
+  requires?: Extract<CapabilityKey, 'canReachIntegration' | 'canReviewSourcePriority'>;
   children: ReactNode;
 }
 

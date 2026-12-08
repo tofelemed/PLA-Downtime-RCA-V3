@@ -107,17 +107,11 @@ async function sourceAuthority(
           {
             rank: 1,
             sourceClass: 'reconciled_record',
-            source: 'pi_output_ef',
+            source: 'mqtt',
             boundary: 'pellet_outlet',
           },
           {
             rank: 2,
-            sourceClass: 'reconciled_record',
-            source: 'external_report',
-            boundary: 'pellet_outlet',
-          },
-          {
-            rank: 3,
             sourceClass: 'approved_estimate',
             source: 'manual',
             boundary: 'pellet_outlet',
@@ -131,42 +125,11 @@ async function sourceAuthority(
     `/v2/source-authority/versions/${version.id}/approve`,
     {
       reason:
-        'Demo: shift output records are primary; released external records and approved estimates are fallbacks',
+        'Demo: gateway output records are primary; approved estimates are the fallback',
     },
     `approve authority ${version.id}`,
   );
   ctx.tally.created('HDPE source authority');
-}
-
-async function sourceStatus(ctx: ShowcaseContext): Promise<void> {
-  const author = ctx.as('accountants', 0);
-  const { items } = await author.get<{ items: Version[] }>(
-    '/v2/source-status-mappings?sourceSystem=demo-lims',
-  );
-  if (items.length || ctx.dryRun) return;
-  const draft = await author.post<Version>(
-    '/v2/source-status-mappings',
-    {
-      sourceSystem: 'demo-lims',
-      effectiveFrom: iso(ctx.window.from),
-      statuses: [
-        { status: 'RELEASED', released: true },
-        { status: 'IN_REVIEW', released: false },
-        { status: 'REJECTED', released: false },
-      ],
-      notes:
-        'Demo: lab release workflow; only RELEASED records may be authoritative',
-    },
-    'HDPE LIMS status mapping',
-  );
-  await ctx
-    .as('accountants', 1)
-    .post(
-      `/v2/source-status-mappings/${draft.id}/approve`,
-      {},
-      `approve status ${draft.id}`,
-    );
-  ctx.tally.created('HDPE source status');
 }
 
 async function delegation(ctx: ShowcaseContext): Promise<void> {
@@ -198,6 +161,5 @@ export async function seedHdpeGovernance(ctx: ShowcaseContext): Promise<void> {
     await uncertainty(ctx, unitId);
     await sourceAuthority(ctx, unitId);
   }
-  await sourceStatus(ctx);
   await delegation(ctx);
 }

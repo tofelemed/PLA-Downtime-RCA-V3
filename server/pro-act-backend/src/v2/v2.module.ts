@@ -163,7 +163,6 @@ import { SourceAuthorityV2Controller } from './source-authority/source-authority
 import { SourceAuthorityDecisionsService } from './source-authority/source-authority-decisions.service';
 import { SourceAuthorityV2Service } from './source-authority/source-authority-v2.service';
 import { ActualsJobsV2Controller } from './periods/actuals-jobs-v2.controller';
-import { ExternalReportsV2Controller } from './periods/external-reports-v2.controller';
 import { PeriodsV2Service } from './periods/periods-v2.service';
 import { ProductionPeriodsV2Controller } from './periods/production-periods-v2.controller';
 import { ExportsModule } from '../exports/exports.module';
@@ -343,7 +342,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     WorkflowPoliciesV2Controller,
     WorkReminderPoliciesV2Controller,
     EnginePoliciesV2Controller,
-    ExternalReportsV2Controller,
     ActualsJobsV2Controller,
     PeriodAccountingV2Controller,
     EventAttributedLossesV2Controller,

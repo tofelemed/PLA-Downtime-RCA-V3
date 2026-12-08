@@ -176,11 +176,6 @@ const WORKFLOW_OUTCOMES: Readonly<Record<string, ApprovalOutcomeSql>> = {
   'loss-accounting': POLICY,
   ...policyOutcomes(POLICY),
   'unit-cadence': UNIT_CADENCE_OUTCOME,
-  // page 57 Ask 57.1 (a): a retired draft keeps its reason (UI review 42.5)
-  'source-status': {
-    ...VERSION,
-    reason: 'CASE WHEN r.approvedAt IS NULL THEN r.retirementReason END',
-  },
   adjustment: PROPOSAL,
   disposition: PROPOSAL,
   'uncertainty-budget': PROPOSAL,

@@ -190,5 +190,14 @@ describe('selectAuthority (SRC01, D05, T12)', () => {
           .selected,
       ).toBeNull();
     });
+
+    it('a stored primary external_report without a fallback selects nothing (8.1b)', () => {
+      const stored = parseSourceAuthority({
+        ...policy,
+        primarySource: 'external_report',
+        fallback: null,
+      });
+      expect(selectAuthority(stored, mqttOnly(), window).selected).toBeNull();
+    });
   });
 });

@@ -71,9 +71,8 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   'Profiles & rates': NOT_OPERATOR,
   'RCA library': ADMINS,
   Valuation: NOT_OPERATOR,
-  // Integration: owner 18 Oct 2026, SuperAdmin only (approvers reach their two review pages from the inbox)
+  // Integration: owner 18 Oct 2026, SuperAdmin only (approvers reach their review page from the inbox)
   Connectivity: ['SuperAdmin'],
-  'Source status rules': ['SuperAdmin'],
   'Source priority': ['SuperAdmin'],
   'Enhanced historian': ['SuperAdmin'],
   // QA re-test 19 Oct: administrators; approval-role holders (Manager = manager_approver) record their own
@@ -141,9 +140,9 @@ describe('navigation items by capability', () => {
       expect([roles.join(), integration(roles)]).toEqual([roles.join(), false]);
     }
     const accountant = capabilitiesOf(['production_accountant']);
-    expect([accountant.canReachIntegration, accountant.canReviewSourcePriority, accountant.canReviewSourceStatusRules]).toEqual([false, true, true]);
+    expect([accountant.canReachIntegration, accountant.canReviewSourcePriority]).toEqual([false, true]);
     const admin = capabilitiesOf(['integration_admin']);
-    expect([admin.canReachIntegration, admin.canReviewSourcePriority, admin.canReviewSourceStatusRules]).toEqual([false, false, false]);
+    expect([admin.canReachIntegration, admin.canReviewSourcePriority]).toEqual([false, false]);
   });
 
   it('each setup page group is listed for whoever may open one of its pages (21 Oct 2026)', () => {
@@ -287,7 +286,6 @@ describe('navigation sections', () => {
   });
 
   it.each([
-    ['/connectivity/source-status', '/connectivity/source-status'],
     ['/connectivity/source-authority', '/connectivity/source-authority'],
     ['/connectivity/source-authority/v2', '/connectivity/source-authority'],
     ['/connectivity', '/connectivity'],

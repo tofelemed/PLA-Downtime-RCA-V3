@@ -5,7 +5,7 @@ import { PeriodInputs } from './actuals-inputs.loader';
 /** Period finding (5.3b): evidence of a product none of the period's slices carries — never dropped in silence. */
 export const OTHER_PRODUCT_EVIDENCE = 'other_product_evidence';
 
-export type EvidenceKind = 'disposition' | 'signal' | 'report_line' | 'output';
+export type EvidenceKind = 'disposition' | 'signal' | 'output';
 
 /** Count per product of the ids not in `slices`. */
 function countOthers(
@@ -21,7 +21,7 @@ function countOthers(
 }
 
 /**
- * 5.3b (P03): the lots, product signals, report lines and attributed outputs of the period's inputs whose product is
+ * 5.3b (P03): the lots, product signals and attributed outputs of the period's inputs whose product is
  * none of the period's slices — one `other_product_evidence` finding per kind and product (`detail: { kind,
  * productId, count }`), so the running product can be corrected instead of the evidence vanishing.
  */
@@ -33,7 +33,6 @@ export function otherProductFindings(
   const byKind: Array<[EvidenceKind, Array<string | null>]> = [
     ['disposition', (inputs.dispositions ?? []).map((lot) => lot.productId)],
     ['signal', inputs.signals.map((input) => input.signal.productId)],
-    ['report_line', inputs.reportLines.map((line) => line.productId)],
     [
       'output',
       attributeOutputs(inputs.events, inputs.streamRuns ?? []).map(

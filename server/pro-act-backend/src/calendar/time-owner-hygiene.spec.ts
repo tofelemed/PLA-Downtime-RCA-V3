@@ -16,8 +16,6 @@ const EXCEPT = [
   'src/calendar/calendar-resolution.ts',
   // shows the version's own stored zone
   'src/v2/calendars/calendar-v2.view.ts',
-  // dead code, deleted in P8.1
-  'src/periods/external-reports.service.ts',
   // owner P2 Task 2.4b: MONTH_SQL is the FX period-average month (T11), deleted with the average window
   'src/valuation/valuation-context.loader.ts',
 ];

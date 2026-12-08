@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { FALLBACK_CONDITIONS, hierarchyDraftBody, initialHierarchyForm, validateHierarchyForm } from './hierarchy-form';
+import { FALLBACK_CONDITIONS, SOURCE_OPTIONS, hierarchyDraftBody, initialHierarchyForm, validateHierarchyForm } from './hierarchy-form';
 
 const POLICY = {
   measurement: 'output',
-  primarySource: 'pi_counter',
+  primarySource: 'mqtt',
   fallback: null,
   measurementHierarchy: {
     boundary: 'reactor_outlet',
@@ -11,18 +11,31 @@ const POLICY = {
     entries: [
       {
         rank: 2,
-        sourceClass: 'reconciled_record',
-        source: 'external_report',
+        sourceClass: 'redundant_measurement',
+        source: 'mqtt',
         signalSourceKey: null,
         boundary: 'packing',
         boundaryAdjustment: { inventoryChangeAccounted: true, lagSeconds: 0, evidenceRef: 'silo S-1 PA-2027-03' },
       },
-      { rank: 1, sourceClass: 'calibrated_primary', source: 'pi_counter', signalSourceKey: 'FT-101.TOT', boundary: 'reactor_outlet' },
+      { rank: 1, sourceClass: 'calibrated_primary', source: 'mqtt', signalSourceKey: 'FT-101.TOT', boundary: 'reactor_outlet' },
     ],
   },
 };
 
 describe('source authority hierarchy form', () => {
+  it('8.1a/8.1b: a new version names only the MQTT gateway or the manual estimate (no PI, Kafka or external report)', () => {
+    expect(SOURCE_OPTIONS.map((option) => option.value)).toEqual(['mqtt', 'manual']);
+  });
+
+  it('8.1b: a new form starts on MQTT; a stored retired source must be replaced before the version is sent', () => {
+    expect(initialHierarchyForm(null, 'unit').entries[0].source).toBe('mqtt');
+    const stored = initialHierarchyForm({ ...POLICY, primarySource: 'pi_output_ef', measurementHierarchy: undefined }, 'unit');
+    expect(stored.entries[0].source).toBe('pi_output_ef');
+    expect(validateHierarchyForm({ ...stored, boundary: 'reactor_outlet', entries: [{ ...stored.entries[0], boundary: 'reactor_outlet' }] }).entry?.[0]).toBe(
+      'This source is no longer read: choose MQTT or Manual',
+    );
+  });
+
   it('3.9 (I07): the step-down conditions are No data, Bad quality and Conflict; there is no Stale', () => {
     expect(FALLBACK_CONDITIONS.map((c) => [c.value, c.label])).toEqual([
       ['primary_missing', 'No data'],
@@ -63,8 +76,8 @@ describe('source authority hierarchy form', () => {
     expect(body.unitId).toBe('unit-1');
     expect(body.notes).toBe('recalibrated');
     expect(body.measurementHierarchy?.entries.map((e) => [e.rank, e.source, e.boundaryAdjustment?.evidenceRef ?? null])).toEqual([
-      [1, 'external_report', 'silo S-1 PA-2027-03'],
-      [2, 'pi_counter', null],
+      [1, 'mqtt', 'silo S-1 PA-2027-03'],
+      [2, 'mqtt', null],
     ]);
     const plant = hierarchyDraftBody({ ...form, scope: 'plant' }, 'unit-1');
     expect('unitId' in plant).toBe(false);

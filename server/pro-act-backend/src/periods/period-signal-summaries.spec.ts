@@ -118,7 +118,6 @@ const inputs = (signals: SignalInput[]): PeriodInputs => ({
   stops: [],
   signals,
   adjustments: [],
-  reportLines: [],
 });
 
 const candidatesOf = (signals: SignalInput[], policy = sourceAuthority) =>

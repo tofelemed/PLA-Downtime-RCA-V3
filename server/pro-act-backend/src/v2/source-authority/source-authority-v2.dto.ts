@@ -82,7 +82,7 @@ export class HierarchyEntryDto {
   @ApiProperty({
     enum: WRITABLE_ACTUALS_SOURCES,
     description:
-      'mqtt or manual (P8: PI and external-report sources are no longer written)',
+      'mqtt or manual (P8: PI and external report sources are no longer written)',
   })
   @IsIn(WRITABLE_ACTUALS_SOURCES)
   source: ActualsSource;

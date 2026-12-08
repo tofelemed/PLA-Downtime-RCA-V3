@@ -1,12 +1,8 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, IsNull, Repository } from 'typeorm';
-import { requireTenantRole } from '../auth/roles/require-tenant-role';
 import { requireUnitRole } from '../auth/roles/require-unit-role';
-import {
-  RequestContext,
-  requireTenantId,
-} from '../common/context/request-context';
+import { RequestContext } from '../common/context/request-context';
 import { appConfig } from '../config/app-config';
 import { scopedQuery } from '../common/query/scoped-query';
 import { runnerIdentity } from '../common/scheduling/runner-identity';
@@ -15,16 +11,14 @@ import { ActualsRunnerService } from './actuals-runner.service';
 import { ActualsJob } from './entities/actuals-job.entity';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
 import { ProductionPeriod } from './entities/production-period.entity';
-import { ExternalReportsService } from './external-reports.service';
 import { PeriodRecomputePort } from './period-recompute.port';
 import {
   assertPeriodUnitInScope,
-  assertTenantWide,
   periodScopeUnits,
   scopeCovers,
 } from './period-scope';
 import { SliceResolverService } from './slice-resolver.service';
-import { PERIOD_WRITERS, REPORT_IMPORTERS } from '../v2/periods/period-roles';
+import { PERIOD_WRITERS } from '../v2/periods/period-roles';
 
 type Outcome =
   | { state: 'completed'; result: Record<string, unknown> }
@@ -42,8 +36,8 @@ export interface RecomputeWindow {
 }
 
 /**
- * Leased actuals jobs (plan 2.4, API04): `recompute` (one period, collapsed while queued) and
- * `report_import` (CSV). Requests record the requester's unit scope; the worker claims jobs with
+ * Leased actuals jobs (plan 2.4, API04): `recompute` (one period, collapsed while queued); a stored
+ * `report_import` job is history (P8 8.1b) and fails if it is ever claimed. Requests record the requester's unit scope; the worker claims jobs with
  * `FOR UPDATE SKIP LOCKED` under a lease and re-checks that scope before writing (a unit-limited requester
  * never makes a job compute another unit's period).
  */
@@ -54,7 +48,6 @@ export class ActualsJobsService {
   constructor(
     @InjectRepository(ActualsJob) private readonly jobs: Repository<ActualsJob>,
     private readonly runner: ActualsRunnerService,
-    private readonly reports: ExternalReportsService,
     private readonly recompute: PeriodRecomputePort,
     private readonly slices: SliceResolverService,
   ) {}
@@ -91,29 +84,6 @@ export class ActualsJobsService {
       where: { periodId, kind: 'recompute' },
       order: { createdAt: 'DESC' },
     });
-  }
-
-  async requestReportImport(
-    context: RequestContext,
-    csv: string,
-  ): Promise<ActualsJob> {
-    const tenantId = requireTenantId(context);
-    assertTenantWide(context, 'An external production report');
-    requireTenantRole(context, REPORT_IMPORTERS);
-    return this.jobs.save(
-      this.jobs.create({
-        tenantId,
-        kind: 'report_import',
-        state: 'queued',
-        request: {
-          trigger: 'report_import',
-          scopeUnitIds: periodScopeUnits(context),
-          csv,
-        },
-        requestedBy: context.userId,
-        createdBy: context.userId,
-      }),
-    );
   }
 
   /** Queues one recompute per period overlapping the window (existing queued jobs absorb repeats). */
@@ -235,11 +205,11 @@ export class ActualsJobsService {
 
   private async execute(job: ActualsJob): Promise<Outcome> {
     if (job.kind === 'report_import') {
-      const result = await this.reports.importCsv(
-        { tenantId: job.tenantId, userId: job.requestedBy },
-        job.request.csv ?? '',
-      );
-      return { state: 'completed', result: { ...result } };
+      return {
+        state: 'failed',
+        code: 'REPORT_IMPORT_REMOVED',
+        message: 'External report import was removed (Phase 8)',
+      };
     }
     const period = job.periodId
       ? await this.jobs.manager.findOneBy(ProductionPeriod, {

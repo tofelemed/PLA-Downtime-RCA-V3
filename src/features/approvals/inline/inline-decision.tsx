@@ -8,7 +8,6 @@ import { MonthCloseDecision } from './month-close-decision';
 import { PeriodReviewDecision } from './period-review-decision';
 import { RcaClosureDecision } from './rca-closure-decision';
 import { RestatementPostingDecision } from './restatement-posting-decision';
-import { SourceStatusDecision } from './source-status-decision';
 import { StopMergeDecision } from './stop-merge-decision';
 import type { OnDecided } from './use-decided-when';
 
@@ -22,7 +21,6 @@ const FORMS: Readonly<Record<string, ComponentType<InlineFormProps>>> = {
   'month-finance': MonthCloseDecision,
   'month-lock': MonthCloseDecision,
   'stop-merge': StopMergeDecision,
-  'source-status': SourceStatusDecision,
 };
 
 /**

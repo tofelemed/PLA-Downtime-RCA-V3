@@ -22,14 +22,14 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 
 const POLICY = {
   measurement: 'output',
-  primarySource: 'pi_counter',
+  primarySource: 'mqtt',
   fallback: null,
   measurementHierarchy: {
     boundary: 'reactor_outlet',
     conditions: ['primary_missing'],
     entries: [
-      { rank: 2, sourceClass: 'redundant_measurement', source: 'pi_counter', signalSourceKey: 'FT-102.TOT', boundary: 'reactor_outlet' },
-      { rank: 1, sourceClass: 'calibrated_primary', source: 'pi_counter', signalSourceKey: 'FT-101.TOT', boundary: 'reactor_outlet' },
+      { rank: 2, sourceClass: 'redundant_measurement', source: 'mqtt', signalSourceKey: 'FT-102.TOT', boundary: 'reactor_outlet' },
+      { rank: 1, sourceClass: 'calibrated_primary', source: 'mqtt', signalSourceKey: 'FT-101.TOT', boundary: 'reactor_outlet' },
     ],
   },
 };
@@ -155,7 +155,7 @@ describe('source priority screen (maker-checker source authority)', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.body).toMatchObject({
-      measurementHierarchy: { boundary: 'reactor_outlet', conditions: ['primary_missing'], entries: [{ rank: 1, source: 'pi_counter', boundary: 'reactor_outlet' }] },
+      measurementHierarchy: { boundary: 'reactor_outlet', conditions: ['primary_missing'], entries: [{ rank: 1, source: 'mqtt', boundary: 'reactor_outlet' }] },
     });
     expect(post?.body && 'unitId' in post.body).toBe(false);
   });

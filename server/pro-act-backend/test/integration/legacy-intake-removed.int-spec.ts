@@ -162,6 +162,17 @@ describe('legacy intake removed (P8)', () => {
     });
   });
 
+  describe('8.1b: external reports, their import and source status rules', () => {
+    it('external reports, their import and source status rules are gone', async () => {
+      await get('external-production-reports').expect(404);
+      await post('external-production-reports/import', {
+        csv: 'externalReportId,externalRevision\n',
+      }).expect(404);
+      await get('source-status-mappings').expect(404);
+      await get('approval-inbox?kind=source-status').expect(400);
+    });
+  });
+
   describe('drop migrations (run last)', () => {
     it('DropPiTables: the tables are gone; down recreates them empty with their columns', async () => {
       expect(await probe.tableExists('pi_sync_jobs')).toBe(false);
@@ -182,6 +193,31 @@ describe('legacy intake removed (P8)', () => {
       expect(n).toBe(0);
       await harness.runMigrations();
       expect(await probe.tableExists('pi_connections')).toBe(false);
+    });
+
+    it('DropExternalReports fails a queued report import; down recreates both tables empty', async () => {
+      await revertThrough(harness, 'DropExternalReports1795800100000');
+      expect(await probe.tableExists('external_production_reports')).toBe(true);
+      expect(await probe.tableExists('source_status_mappings')).toBe(true);
+      const [job] = await probe.query<{ id: string }>(
+        `INSERT INTO actuals_jobs (tenant_id, row_version, kind, state, request)
+         VALUES ($1, 1, 'report_import', 'queued', '{"trigger":"report_import","scopeUnitIds":null}'::jsonb)
+         RETURNING id`,
+        [world.tenantA],
+      );
+      await harness.runMigrations();
+      const [row] = await probe.query<{ state: string; error_code: string }>(
+        `SELECT state, error_code FROM actuals_jobs WHERE id = $1`,
+        [job.id],
+      );
+      expect(row).toEqual({
+        state: 'failed',
+        error_code: 'REPORT_IMPORT_REMOVED',
+      });
+      expect([
+        await probe.tableExists('external_production_reports'),
+        await probe.tableExists('source_status_mappings'),
+      ]).toEqual([false, false]);
     });
   });
 });

@@ -10,7 +10,7 @@ const TABLES = [
   'actuals_runs',
   'actuals_results',
   'actuals_adjustments',
-  'external_production_reports',
+  // external_production_reports is created here too and dropped again by DropExternalReports (P8 8.1b)
   'actuals_jobs',
 ];
 

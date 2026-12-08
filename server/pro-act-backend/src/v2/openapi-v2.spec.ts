@@ -138,7 +138,6 @@ import { ReconciliationModule } from '../reconciliation/reconciliation.module';
 import { RevisionLifecycleService } from '../reconciliation/revision-lifecycle.service';
 import { SubmissionService } from '../reconciliation/submission.service';
 import { ActualsJobsService } from '../periods/actuals-jobs.service';
-import { ExternalReportsService } from '../periods/external-reports.service';
 import { PeriodMaterializerService } from '../periods/period-materializer.service';
 import { PeriodsModule } from '../periods/periods.module';
 import { CadenceModule } from '../cadence/cadence.module';
@@ -174,7 +173,6 @@ import { StopEventDecisionsService } from '../stop-events/stop-event-decisions.s
 import { StopEventSettingsService } from '../stop-events/stop-event-settings.service';
 import { STOP_EVENTS_V2_SERVICES } from './stop-events/stop-events-v2.module';
 import { withCloseStubs } from './close/close-v2.stubs';
-import { SourceStatusMappingsService } from '../periods/source-status-mappings.service';
 import { RestatementService } from '../reconciliation/restatement.service';
 import { withAdministrationStubs } from './administration/administration-v2.stubs';
 import { ActivitySummaryV2Service } from './activity-summary/activity-summary-v2.service';
@@ -345,18 +343,14 @@ class PlansModuleStub {}
     { provide: PeriodsService, useValue: {} },
     { provide: ActualsJobsService, useValue: {} },
     { provide: ActualsAdjustmentsService, useValue: {} },
-    { provide: ExternalReportsService, useValue: {} },
     { provide: AccountingPoliciesService, useValue: {} },
-    { provide: SourceStatusMappingsService, useValue: {} },
     { provide: PeriodMaterializerService, useValue: {} },
   ],
   exports: [
     PeriodsService,
     ActualsJobsService,
     ActualsAdjustmentsService,
-    ExternalReportsService,
     AccountingPoliciesService,
-    SourceStatusMappingsService,
     PeriodMaterializerService,
   ],
 })

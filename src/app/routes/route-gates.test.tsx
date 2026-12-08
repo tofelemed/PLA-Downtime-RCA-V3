@@ -18,11 +18,11 @@ const route = (path: string) => ({ path, element: null });
 
 describe('withMenuGates', () => {
   it('a route needs the capability of the menu item its path belongs to (longest match)', () => {
-    const gated = withMenuGates([route('/finance/policies/:policyId'), route('/plans/:planId/periods/:periodId/*'), route('/connectivity/source-status'), route('/month-close'), route('/period-accounting')]);
+    const gated = withMenuGates([route('/finance/policies/:policyId'), route('/plans/:planId/periods/:periodId/*'), route('/connectivity/mappings/new'), route('/month-close'), route('/period-accounting')]);
     expect(gated.map((r) => [r.requires, r.gateTitle])).toEqual([
       ['canViewAnalysis', 'Valuation'],
       ['canViewAnalysis', 'Period accounting'],
-      ['canReachIntegration', 'Source status rules'],
+      ['canReachIntegration', 'Connectivity'],
       ['canViewAnalysis', 'Month close'],
       ['canViewAnalysis', 'Period accounting'],
     ]);
@@ -105,13 +105,12 @@ describe('Admin panel routes (page 62, owner D24)', () => {
 });
 
 describe('Integration routes (owner 18 Oct 2026: SuperAdmin only)', () => {
-  it('every page is SuperAdmin-only except the two maker-checker review pages', () => {
+  it('every page is SuperAdmin-only except the maker-checker review page', () => {
     const gates = Object.fromEntries(withMenuGates(INTEGRATION_ROUTES).map((r) => [r.path, r.requires]));
     expect(gates['/connectivity']).toBe('canReachIntegration');
     expect(gates['/connectivity/connections/:connectionId']).toBe('canReachIntegration');
     expect(gates['/enhanced-historian']).toBe('canReachIntegration');
     expect(gates['/connectivity/source-authority']).toBe('canReviewSourcePriority');
-    expect(gates['/connectivity/source-status']).toBe('canReviewSourceStatusRules');
   });
 
   it('an integration administrator gets the denied page; SuperAdmin and the production accountant (review page) get through', () => {
@@ -153,20 +152,17 @@ describe('Integration routes (owner 18 Oct 2026: SuperAdmin only)', () => {
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
   });
 
-  it('page 57: reza at /connectivity/source-status gets the gate with the eyebrow "Integration", one heading "Source status rules", no breadcrumb', () => {
-    capabilities = capabilitiesOf(['manager_approver']);
-    const entry = withMenuGates(INTEGRATION_ROUTES).find((r) => r.path === '/connectivity/source-status');
+  it('8.1b: an old link to /connectivity/source-status lands on the console (source status rules were deleted)', () => {
+    const entry = INTEGRATION_ROUTES.find((r) => r.path === '/connectivity/source-status');
     render(
       <MemoryRouter initialEntries={['/connectivity/source-status']}>
         <Routes>
-          <Route path="/connectivity/source-status" element={<RouteCapabilityGate requires={entry?.requires} title={entry?.gateTitle} back={entry?.gateBack} eyebrow={entry?.gateEyebrow}><p>Rules</p></RouteCapabilityGate>} />
+          <Route path="/connectivity/source-status" element={entry?.element} />
+          <Route path="/connectivity" element={<p>Console</p>} />
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.queryByText('Rules')).toBeNull();
-    expect(screen.getByText('Integration')).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { name: 'Source status rules' })).toHaveLength(1);
-    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    expect(screen.getByText('Console')).toBeInTheDocument();
   });
 
   it('page 58: leila at /connectivity/source-authority gets the gate with the eyebrow "Integration", one heading "Source priority", no breadcrumb', () => {

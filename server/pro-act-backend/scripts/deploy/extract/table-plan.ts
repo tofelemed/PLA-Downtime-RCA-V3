@@ -67,7 +67,6 @@ export const TABLE_GROUPS: ReadonlyArray<TableGroup> = [
       'custom_attribute_definitions',
       'attribute_mapping_versions',
       'code_mapping_rules',
-      'source_status_mappings',
       'source_hierarchy_mappings',
       'source_mappings',
       'app_settings',

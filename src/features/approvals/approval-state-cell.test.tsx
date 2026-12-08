@@ -30,7 +30,7 @@ describe('ApprovalStateBadge (page 41 ruling 7)', () => {
   });
 
   it('"Proposed" is one look on every kind: info with its glyph, for dispositions and the policy kinds alike (UI review 41.9)', () => {
-    const looks = ['disposition', 'source-authority', 'loss-accounting', 'source-status', 'valuation-policy'].map((kind) => {
+    const looks = ['disposition', 'source-authority', 'loss-accounting', 'valuation-policy'].map((kind) => {
       const view = render(<ApprovalStateBadge kind={kind} state="proposed" />);
       const badge = view.container.querySelector('[data-tone]') as HTMLElement;
       const look = { text: badge.textContent, tone: badge.getAttribute('data-tone'), glyph: badge.querySelector('svg') !== null };

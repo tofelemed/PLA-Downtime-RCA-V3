@@ -64,7 +64,6 @@ export function actualsInputHash(
     ]),
     stops: inputs.stops.map((s) => [s.start, s.end]),
     adjustments: inputs.adjustments.map((a) => a.id),
-    reports: inputs.reportLines.map((l) => [l.reportId, l.productId]),
     // approved rows are immutable; a correction is a new id that supersedes the old one
     dispositions: (inputs.dispositions ?? []).map((d) => d.id),
   };

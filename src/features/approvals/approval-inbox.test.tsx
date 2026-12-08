@@ -120,6 +120,13 @@ describe('pending approvals UI', () => {
     expect(within(select).queryByRole('option', { name: 'Exchange rates' })).toBeNull();
     expect(calls.filter((call) => call.url.pathname.endsWith('/approval-inbox')).every((call) => !call.url.searchParams.has('kind'))).toBe(true);
   });
+  it('an old ?kind=source-status link opens the inbox with no workflow filter and sends no kind (source status rules deleted, 8.1b)', async () => {
+    mount('/approvals?kind=source-status'); await screen.findByText('Extruder HDPE');
+    const select = screen.getByRole('combobox', { name: 'Workflow' }) as HTMLSelectElement;
+    expect(select.value).toBe('');
+    expect(within(select).queryByRole('option', { name: 'Source status rules' })).toBeNull();
+    expect(calls.filter((call) => call.url.pathname.endsWith('/approval-inbox')).every((call) => !call.url.searchParams.has('kind'))).toBe(true);
+  });
   it('filters workflows on the server', async () => { mount(); await screen.findByText('Extruder HDPE'); fireEvent.change(screen.getByRole('combobox', { name: 'Workflow' }), { target: { value: 'demand-status' } }); await waitFor(() => expect(calls.some((call) => call.url.searchParams.get('kind') === 'demand-status')).toBe(true)); });
 });
 describe('loss accounting drafts in the inbox', () => {
