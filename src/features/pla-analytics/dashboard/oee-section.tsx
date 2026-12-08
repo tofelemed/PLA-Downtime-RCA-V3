@@ -3,7 +3,7 @@ import { useOeeReport } from '@/api/v2/queries/reports';
 import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { OeeReportView } from '@/api/v2/types/reports';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
+import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { Section } from '@/features/ux-kit/page-layout';
@@ -43,18 +43,19 @@ function OeeBody({ scope, response }: { scope: AnalyticsScope; response: Analyti
  */
 export function OeeSection({ scope, node }: { scope: AnalyticsScope; node: DashboardNode }) {
   const { canViewAnalysis } = useCapabilities();
-  const mode = useLossAccountingMode(node.unitId);
+  // F10: a unit's own mode, else whether any unit of the plant is declared (4.10b)
+  const mode = useScopeDeclared(node.unitId ? [node.unitId] : []);
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
-  const asked = !mode.isLoading && !mode.isDeclared;
+  const asked = !mode.isLoading && !mode.declared;
   const lead = useOeeReport(asked ? oeeQuery(scope, 'unit', 'operational') : null, env.timezone);
   const labels = { operational: lead.data?.data.label ?? OPERATIONAL_LABEL, reconciled: RECONCILED_LABEL };
   const basis = lead.data ? dashboardBasis(scope, lead.data.asOf, { timeZone: env.timezone, ...pref }) : null;
   const link = canViewAnalysis ? <CardLink to={reportsHref(scope, 'production')} label="OEE and downtime report" testId="dashboard-oee-report-link" /> : undefined;
   return (
-    <Section framed title="OEE" actions={link} help={oeeHelp({ labels, basis, declared: mode.isDeclared })} className="overflow-x-clip">
+    <Section framed title="OEE" actions={link} help={oeeHelp({ labels, basis, declared: mode.declared })} className="overflow-x-clip">
       <div className="space-y-4" data-testid="dashboard-oee">
-        {mode.isLoading ? <Skeleton className="h-24 w-full" /> : mode.isDeclared ? <DeclaredUnavailable /> : <OeeBody scope={scope} response={lead.data} />}
+        {mode.isLoading ? <Skeleton className="h-24 w-full" /> : mode.declared ? <DeclaredUnavailable /> : <OeeBody scope={scope} response={lead.data} />}
       </div>
     </Section>
   );

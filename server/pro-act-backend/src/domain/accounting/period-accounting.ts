@@ -47,7 +47,8 @@ import { segmentSlice } from './segmentation';
 // 2.11.7: P5 5.9 (T04) — exclusion from the calendar's schedule spans only; a stale period flag no longer excludes
 // 2.11.8: P5 5.3b (P03, B29) — slices cut at the running product (grade transition start, PLA payload product);
 //         plan-leaf targets clipped to each slice window, a displaced leaf's product filters its targets
-export const ACCOUNTING_ENGINE_VERSION = '2.11.8';
+// 2.12.0: P5 phase merge — minor bump over fix/foundation's 2.10.2 for the P5 engine changes (2.11.0–2.11.8)
+export const ACCOUNTING_ENGINE_VERSION = '2.12.0';
 
 function computeSlices(
   input: PeriodAccountingInput,

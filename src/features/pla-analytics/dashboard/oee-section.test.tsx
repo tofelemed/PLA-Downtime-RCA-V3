@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({ canViewAnalysis: true, declared: false, oeeQue
 
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewAnalysis: state.canViewAnalysis }) }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC' }) }));
-vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: state.declared, isLoading: false }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: state.declared, anyDeclared: state.declared, isLoading: false }) }));
 vi.mock('../charts/series-chart', () => ({
   SeriesChart: (props: SeriesChartProps) => {
     state.chartProps.push(props);

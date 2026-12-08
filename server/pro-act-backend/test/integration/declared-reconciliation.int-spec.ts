@@ -5,22 +5,17 @@ import {
   ReconciliationWorld,
 } from './support/reconciliation-world';
 import { EventRevisionService } from '../../src/production-event/revisions/event-revision.service';
-import { ensureShiftCadence } from './support/cadence-world';
+import {
+  CodingGateBody,
+  DECLARED_FIGURES,
+  DECLARED_POLICY,
+  declareLoss,
+  feedReason,
+  unitLossPolicy,
+} from './support/declared-reconciliation-kit';
 
-const POLICY = {
-  grain: 'shift',
-  dayStart: '06:00',
-  lossBasis: 'declared',
-  targetSource: 'declared',
-  accountingUnitId: null,
-  stopsCrossCheck: true,
-  identityTolerance: 0,
-};
-
-/** D02: the reason's version with the availability default is in force before the worlds' periods (1 Mar 2027). */
-const CODE_FROM = '2027-01-01T00:00:00Z';
-
-const FIGURES = { planned: 1000, actual: 850, shortfall: 150, uom: 't' };
+const POLICY = DECLARED_POLICY;
+const FIGURES = DECLARED_FIGURES;
 
 const tolerance = (gate: 'warn' | 'block', over: object = {}) => ({
   mode: 'zero',
@@ -32,40 +27,20 @@ const tolerance = (gate: 'warn' | 'block', over: object = {}) => ({
   ...over,
 });
 
-interface CodingGateBody {
-  mode: string;
-  passes: boolean;
-  issues: Array<{ code: string }>;
-}
-
 /**
  * Declared mode through the reconciliation workflow on real Postgres (spec §4.4, D8): with a unit
  * `loss_accounting` policy `lossBasis = declared`, the coding gate counts the production loss events
  * (warn or block per the tolerance policy), an uncoded event keeps its shortfall unaccounted, approval
  * waits for OT's CONFIRMED status (409 DECLARED_NOT_CONFIRMED), and an identity mismatch blocks the
- * submission until the difference is booked as a tolerance line. Test data only.
+ * submission until the difference is booked as a tolerance line. The slice-less period and review-item cases live in
+ * declared-reconciliation-slices.int-spec.ts (split at 400 lines, P4 review #12). Test data only.
  */
 describe('declared-mode reconciliation workflow (spec §4.4, D8)', () => {
   const env = new ReconciliationWorld();
   let reason = '';
 
-  const declare = async (
-    from: string,
-    to: string,
-    extra: Record<string, unknown>,
-  ): Promise<string> => {
-    const created = await env
-      .post('production-events', {
-        unitId: env.world.unitA1,
-        startTime: from,
-        endTime: to,
-        physicalType: 'production_loss',
-        ...extra,
-      })
-      .expect(201);
-    await env.settle();
-    return (created.body as { id: string }).id;
-  };
+  const declare = (from: string, to: string, extra: Record<string, unknown>) =>
+    declareLoss(env, from, to, extra);
 
   const manual150 = (view: ReconciliationBody) => ({
     action: 'manual',
@@ -95,34 +70,16 @@ describe('declared-mode reconciliation workflow (spec §4.4, D8)', () => {
         { actorKind: 'connector' },
       );
 
-  /**
-   * A unit `loss_accounting` version (idempotent per version), in force from 2026 or over `window`, and the unit's
-   * shift cadence row (P4 4.2b: declared needs one).
-   */
-  const lossPolicy = async (
+  const lossPolicy = (
     unit: string,
     version: number,
     body: object,
-    window: [string, string | null] = ['2026-01-01T00:00:00Z', null],
-  ) => {
-    await env.rows(
-      `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body,
-              effective_from, effective_to, approved_at)
-       VALUES ($1, 1, 'loss_accounting', $2::uuid, $2, $3, $4::jsonb, $5, $6, now())
-       ON CONFLICT ON CONSTRAINT "UQ_accounting_policies_kind_scope_version" DO NOTHING`,
-      [env.world.tenantA, unit, version, JSON.stringify(body), ...window],
-    );
-    await ensureShiftCadence(env, unit);
-  };
+    window?: [string, string | null],
+  ) => unitLossPolicy(env, { unit, version, body, window });
 
   beforeAll(async () => {
     await env.start();
-    reason = await env.reasonCode('FEED');
-    await env.newCodeVersion(
-      reason,
-      { oeeComponent: 'availability' },
-      CODE_FROM,
-    );
+    reason = await feedReason(env);
     await lossPolicy(env.world.unitA1, 1, POLICY);
     await env.tolerancePolicy(env.world.unitA1, tolerance('warn'));
     await env.recompute(env.periodA1);
@@ -294,131 +251,5 @@ describe('declared-mode reconciliation workflow (spec §4.4, D8)', () => {
       uncoded: 0,
       codedRatio: '1',
     });
-  });
-
-  it('an empty computed period (no slice, computed policy) is not submittable or certifiable', async () => {
-    const unit = env.world.unitA2;
-    // computed mode for this day only, above any declared version the other tests give the unit
-    await lossPolicy(unit, 100, { ...POLICY, lossBasis: 'computed' }, [
-      NEXT_DAY,
-      '2027-03-03T02:30:00.000Z',
-    ]);
-    const starts = [
-      NEXT_DAY,
-      '2027-03-02T10:30:00.000Z',
-      '2027-03-02T18:30:00.000Z',
-    ];
-    await env.materialize([unit], NEXT_DAY, '2027-03-03T02:30:00.000Z');
-    const ids = await Promise.all(starts.map((at) => env.periodId(unit, at)));
-    for (const id of ids) await env.recompute(id);
-    const empty = await env.view(ids[0]);
-    expect(empty.slices).toEqual([]);
-    const refused = await env.submit(empty, env.admin, ids[0]).expect(422);
-    expect(refused.body).toMatchObject({
-      code: 'NO_COMPUTABLE_SLICE',
-      message:
-        'The calculation produced no computable slice; fix the period setup (see its warnings) and recompute before submitting.',
-    });
-
-    // approved before the gate existed: the day still cannot be certified
-    await env.rows(
-      `UPDATE accounting_revisions SET lifecycle = 'approved' WHERE period_id = ANY($1::uuid[])`,
-      [ids],
-    );
-    const certify = await env
-      .post(`production-days/${unit}/2027-03-02/certify`, {}, env.approver)
-      .expect(422);
-    expect(certify.body).toMatchObject({
-      code: 'DAY_NOT_READY',
-      message:
-        'A period of this day has no computable figures; revise and recompute it before certifying.',
-    });
-    expect(JSON.stringify(certify.body)).toContain('NO_COMPUTABLE_SLICE');
-  });
-
-  it('an empty declared period (no slice) is not submittable, approvable or certifiable', async () => {
-    const unit = env.world.unitA2;
-    await lossPolicy(unit, 1, POLICY);
-    await env.materialize([unit], A, NEXT_DAY);
-    const periods = [A, B, C];
-    const ids = await Promise.all(periods.map((at) => env.periodId(unit, at)));
-    for (const id of ids) await env.recompute(id);
-    const empty = await env.view(ids[0]);
-    expect(empty.slices).toEqual([]);
-    const refused = await env.submit(empty, env.admin, ids[0]).expect(422);
-    expect(refused.body).toMatchObject({ code: 'NO_COMPUTABLE_SLICE' });
-
-    // approved before the gate existed: the day still cannot be certified
-    await env.rows(
-      `UPDATE accounting_revisions SET lifecycle = 'approved' WHERE period_id = ANY($1::uuid[])`,
-      [ids],
-    );
-    const day = await env
-      .post(`production-days/${unit}/2027-03-01/certify`, {}, env.approver)
-      .expect(422);
-    expect(day.body).toMatchObject({ code: 'DAY_NOT_READY' });
-    expect(JSON.stringify(day.body)).toContain('NO_COMPUTABLE_SLICE');
-  });
-
-  it('a recompute re-resolves the slices of a slice-less period', async () => {
-    const unit = env.world.unitA2;
-    const start = '2027-03-03T02:30:00.000Z';
-    // declared policy without accounting product, two approved profiles, no plan: no slice
-    await lossPolicy(unit, 1, POLICY);
-    await env.materialize([unit], start, '2027-03-03T10:30:00.000Z');
-    const id = await env.periodId(unit, start);
-    const bare = await env.recompute(id);
-    expect(bare.data.slices).toEqual([]);
-    expect(bare.data.warnings.map((w) => w.code)).toContain(
-      'ambiguous_default_product',
-    );
-
-    await lossPolicy(unit, 2, {
-      ...POLICY,
-      accountingProductId: env.products.p1,
-    });
-    const resolved = await env.recompute(id);
-    expect(resolved.data.slices).toEqual([
-      expect.objectContaining({
-        productId: env.products.p1,
-        source: 'profile_default',
-      }),
-    ]);
-    expect(resolved.data.warnings.map((w) => w.code)).not.toContain(
-      'ambiguous_default_product',
-    );
-    expect((await env.view(id)).slices).toHaveLength(1);
-  });
-
-  it('an open source_reason_changed item does not block the submission; an open override conflict does', async () => {
-    // unit A3: one approved profile (default-product slice), declared mode from 2026
-    const unit = env.world.unitA3;
-    await lossPolicy(unit, 1, POLICY);
-    await env.materialize([unit], A, NEXT_DAY);
-    const shifts = [A, B, C];
-    const review = async (i: number, kind: string): Promise<string> => {
-      const id = await declare(shifts[i], shifts[i + 1], {
-        unitId: unit,
-        reasonCodeId: reason,
-        declaredFigures: { ...FIGURES, sourceStatus: 'CONFIRMED' },
-      });
-      await env.rows(
-        `INSERT INTO event_review_items (tenant_id, row_version, event_id, kind, field, state)
-         VALUES ($1, 1, $2, $3, 'reason', 'open')`,
-        [env.world.tenantA, id, kind],
-      );
-      const periodId = await env.periodId(unit, shifts[i]);
-      await env.recompute(periodId);
-      return periodId;
-    };
-
-    const advisory = await review(0, 'source_reason_changed');
-    await env.submit(await env.view(advisory), env.admin, advisory).expect(200);
-
-    const conflict = await review(1, 'source_vs_override_conflict');
-    const refused = await env
-      .submit(await env.view(conflict), env.admin, conflict)
-      .expect(422);
-    expect((refused.body as ApiError).code).toBe('OPEN_REVIEW_ITEMS');
   });
 });

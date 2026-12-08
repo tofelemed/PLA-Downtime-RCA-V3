@@ -5,11 +5,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { PlanBar } from '../charts/plan-trend-bars';
 
-const state = vi.hoisted(() => ({ canViewOperations: true, totals: [] as unknown[], buckets: [] as unknown[], lossGroups: [] as unknown[], bars: [] as unknown[], lossQueries: [] as unknown[], fail: false, refetch: vi.fn() }));
+const state = vi.hoisted(() => ({ canViewOperations: true, totals: [] as unknown[], buckets: [] as unknown[], lossGroups: [] as unknown[], bars: [] as unknown[], lossQueries: [] as unknown[], fail: false, refetch: vi.fn(), anyDeclared: false }));
 
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewOperations: state.canViewOperations }) }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC' }) }));
-vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: false, isLoading: false }) }));
+vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: false, anyDeclared: state.anyDeclared, isLoading: false }) }));
 vi.mock('../charts/oee-loss-chart', () => ({ OeeLossChart: () => <div data-testid="oee-loss" /> }));
 vi.mock('../charts/plan-trend-bars', () => ({
   PlanTrendBars: (props: { rows: PlanBar[]; uom: string }) => {
@@ -85,6 +85,15 @@ describe('ProductionPlanSection', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Explained by causes + Not explained by a cause = Below plan')).toBeInTheDocument();
     expect(dialog).toHaveTextContent(/60\.00\st \+ 40\.00\st = 100\.00\st/);
+  });
+
+  it('at plant level the help follows the scope rule (anyDeclared), never a plant-wide mode read (4.10b, P4 exit concern 3)', async () => {
+    state.totals = [row('total', 't')];
+    state.anyDeclared = true;
+    renderSection();
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: Production vs plan' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('On a plant that declares its losses');
+    state.anyDeclared = false;
   });
 
   it('flags "Above target" as the danger badge when the server says so (page 39 ruling 12)', () => {

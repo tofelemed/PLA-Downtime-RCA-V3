@@ -2243,6 +2243,64 @@ On `077d346a` (branch `fix/foundation-p6-config`, template-database harness `c05
 - **Loss statement:** `data.grain` = `shift` | `day` | `mixed` | null (`window-grain.ts`, every page); the statement page's Per day card shows "Per shift", "Per day" or "Mixed: some periods per shift, some per day".
 - **Kept:** `LEGACY_DAILY_CALENDAR_REASON` in `calendar-published-with.ts` reads stored calendar versions that carry the old marker.
 
+## Phase 4 — Task 4.11b (corrected Marun seed and corrected baseline, dev stack)
+
+- **Date:** 2026-12-08. **Base:** `fix/foundation` `d933fdd5` (P4 merged). **Target (ruling 34, owner's 7 Dec standing go):** the dev stack — API :4004, database `proact`, broker `proact-mqtt-1`. No throwaway database or broker was created, so plan Steps 1, 5 (throwaway rerun) and 6 (second go) are answered by the ruling.
+- **Backup first:** `D:/HMI_Project_Usama/backups/proact-pre-p4-2026-12-08.dump` (38 MB, `pg_restore -l` lists 1,938 entries).
+- **Rebuild:** images built with `docker-compose.devdb.yml` (backend, worker, frontend). The first build failed silently: `scripts/marun-train/test-weeks/schedule.ts` imported `test/fixtures`, which the image does not contain (fixed `6aa71c31`). The 7 P4 migrations, `1795100000000` to `1795450100000`, applied on boot. Health and admin sign-in return 200.
+- **Old test data cleared, configuration kept (no tenant reset, ruling review #2):**
+  - HDPE-TRAIN's operational rows were deleted from 59 tables in one transaction, with an orphan-FK check: events, periods, revisions, runs, KPI results, inbox and outbox, samples, reconciliations, RCA cases, lots and idempotency keys. That is 446,335 rows on the first pass.
+  - Configuration rows (users, master data, codes, calendars, policies, signals, connections) were kept.
+  - The 1–14 Nov data from 15 Nov sat on the 00:00 clock. Its approved day periods would have blocked the rebuild.
+  - The pass was repeated three times as seeder fixes landed, each before a full re-seed.
+- **Supersede gaps fixed (TDD, `scripts/marun-train/**`):**
+
+  | Commit | Fix |
+  |---|---|
+  | `844012fd` | Product. `requestRows` refused a unit's first shift row (`CADENCE_SAME_GRAIN`: "no row = shift"). A unit with no row is accounted computed, so it could never become declared per shift. |
+  | `8dffd336` | An older active connection on `proact/marun/hdpe/*` ("Marun OT feeds (UI e2e)") would double the intake, so it is now switched off. The new state mapping starts after the one in force. |
+  | `70af9d51` | The approved plan of the old clock (3 × 224 t) is superseded by a 2 × 336 t version. |
+  | `72e0dc9c` | The driver now finds gateway events by their stored id, which carries a `pla:` / `downtime:` prefix. Before, it waited 20 min for nothing. |
+  | `56ef25fd` | The 6 Nov 8 t transition off-grade is coded `QUALITY-DOWNGRADE`, a quality loss (DECISIONS 2026-10-14). It was `GRADE-CHANGE`, which has no OEE component, so it went to `unaccounted_classified` and submit was refused with `RESIDUAL_UNEXPLAINED` 8 t. |
+  | `b36e1006` | The finished action is owned by leila, so farid can mark it done (`SEPARATION_OF_DUTIES`). |
+  | `6ca072f4` | The old authoritative `EXT1-Throughput` signal gets a non-authoritative next version. |
+  | `52da7a7d`, `517c5090`, `8c9eeda9` | The source authority in force named the old key `EXT1-Throughput`, so actuals read a signal with no samples: OEE null, `actuals_missing`. It is now superseded from 17 Oct 02:01 with the gateway key `MRN.HDPE.EXT1.FQ1001.TOT`. Also: no retired `primary_stale` condition, and the new version starts after the version in force. |
+
+- **Dev-data actions (owner's standing go):**
+  - A stray "Migrated (P4)" day row from 7 Dec was superseded: sara requested shift and reza approved. The old backend had built that day's 00:00 periods before the migration ran.
+  - Half-built case A from a failed run and its 4 idempotency replays were deleted before the clean re-seed.
+  - The test-weeks publisher must publish as `proact-sim`: the `proact-test` account is read-only and is refused "Not authorized". The runbook is corrected.
+- **Final run (clean slate):**
+  - `seed-marun-train`: 27/27 checks.
+  - `seed-test-weeks --dev-db`: 159 gateway messages; 33 gateway stops and 26 PLA events stored; 12 BAG1 stops; 2 weigher-fault days per day; 20 declared losses coded; 27 stops verified; 26 periods recomputed; 17 submitted; 11 approved; 4 days certified; 2 lots; 4 investigations. No refused move. Actuals queue drained: 116 completed.
+- **Step 4 checks (all pass):**
+  - **Periods:** every Extruder1 day of 1–14 Nov has Day 02:30Z–14:30Z and Night 14:30Z–02:30Z. 4 and 11 Nov are one `day` period each, 02:30Z → 02:30Z.
+  - **Plant day 06:00 everywhere:**
+    - the site calendar v2 runs 2 × 12 h from 06:00, effective 17 Oct;
+    - the Extruder1 override v3 runs from 06:00, effective 17 Oct;
+    - the older override v2 (00:00, from 28 Oct) is still listed as published, but `versionOn` takes the highest version, so v3 governs every date;
+    - all 28 Extruder1 instances start at 02:30Z or 14:30Z and last 12 h.
+  - **Crews A–D:** each crew works 2 days, then 2 nights, then 4 days off. 1–2 Nov: Day A, Night D. 3–4 Nov: B / A. 5–6 Nov: C / B. 7–8 Nov: D / C. The cycle repeats. No crew is missing.
+  - **Planned and declared figures:** planned is 672 t on every day. Declared actual per day, 1–14 Nov: 645.2, 633.533, 638.2, 638.667, 643.334, 637.2, 629.8, 626.066, 619.999, 638.866, 629.334, 654.067, 656.4, 652.2 t (range 620.0–656.4 t).
+  - **Revisions:** 10 Nov Night's shortfall is 4 t short of planned − actual, and its identity review item is open. 1–13 Nov are CONFIRMED rev 2; 14 Nov is DETECTED.
+  - **Coding:** leila coded every PLA of 1–11 Nov (2–4 reason shares each). 12–14 Nov are uncoded. The `declared_grain_mismatch` items of 4 and 11 Nov are `accepted_source`.
+  - **Workflow:** 1–6 Nov approved, 7–9 Nov in review, 10–14 Nov draft. 1–4 Nov certified.
+  - **Lots:** T1, transition off-grade 8 t, approved. D1, downgrade 5 t, proposed.
+  - **Investigations:** A Closed (1 action done and verified), B Monitoring (2 open actions), C Analysis, D Draft.
+  - **Extruder1 OEE is non-null on all 14 days:** 0.9226 (9 Nov) to 0.9768 (13 Nov). Quality is 1 on every day.
+- **Known effects (recorded, not fixed):**
+  - **6 open restatement proposals** on approved periods: 1, 2 and 3 Nov Day, 4 Nov, 5 Nov Night, 6 Nov Day. Trigger: `loss_event_changed`, from linking the investigations to stops after approval. The figures are equal before and after; only the input hash and run id differ. Category: "fingerprint, figures equal". Not applied (decision 3).
+  - **Quality reads 1 on 6 Nov** despite the approved 8 t transition lot. The totaliser rises by the declared actual (4.11a decision), so the off-grade lands in performance (0.979 that day).
+  - **`state_coverage` 0** (no state samples): a known limit (DECISIONS 2026-12-08).
+- **Baseline:**
+  - Exported to `server/pro-act-backend/test/baseline/hdpe-2026-11.json`: 5,692 figures, window 1 Nov 02:30Z → 15 Nov 02:30Z, `dumpFile 'seeded'`.
+  - A second export of the same data compares to it with **0 differences**.
+  - The seeder-determinism rerun on a throwaway pair (Step 5) was **not run**: no extra database or broker (controller ruling).
+  - Diff against `hdpe-2026-11-asis.json`: 2,218 differences (215 keys removed, 605 added, 1,398 changed). The causes are the corrected clock (day windows move from 20:30Z to 02:30Z, so the as-is 31 Oct calendar-basis rows drop out), shift periods replacing day periods (the statement items double), and regenerated test data.
+  - Extruder1 statement totals, as-is → corrected: planned 9,408 → 9,408 t; actual 8,909.6 → 8,942.866 t; shortfall 498.4 → 465.134 t; availability 347.7 → 336.0 t; performance 44.6 → 63.8 t; quality 13.0 → 8.0 t; unaccounted 65.1 → 57.333 t.
+  - Downtime: Extruder1 total 54,300 → 47,820 s.
+  - OEE: null everywhere (`actuals_missing`) → 0.92–0.98.
+
 ## Phase 5 — start (5.0)
 
 - **Date:** 2026-12-08. **Branch:** `fix/foundation-p5-accounting` (worktree `D:/HMI_Project_Usama/wt/proact-p2`), after merging `fix/foundation-p4-cadence` (P4 through 4.11a, `6651b015`) and `fix/foundation` (P6 exit 6.8 + P1–P6 e2e) at `35a939d6`. One conflict: `scripts/demo-mqtt/demo-mqtt-plan.ts` (took `fix/foundation`'s gateway-profile version over P6's OEE-code removal).

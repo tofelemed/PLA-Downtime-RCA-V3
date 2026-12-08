@@ -35,6 +35,8 @@ export interface WeekEvent {
   rowVersion: number;
   classification: { physicalType: string };
   verification: { verifiedAt: string | null };
+  /** the PLA's declared figures; `sourceStatus` is DETECTED (revision 1) or CONFIRMED (revision 2) */
+  declaredFigures?: { sourceStatus: string | null } | null;
 }
 
 export interface Week {
@@ -96,10 +98,18 @@ export function windowEvents(
   });
 }
 
+/** The intake stores a gateway `event_id` behind its feed prefix (`pla:` / `downtime:`, gateway-ids.ts). */
+export function isSourceId(stored: string | null, eventId: string): boolean {
+  if (stored === null) return false;
+  return (
+    stored === eventId || stored.slice(stored.indexOf(':') + 1) === eventId
+  );
+}
+
 /** The event with the gateway's `event_id`, or undefined when it has not arrived. */
 export function bySourceId(
   events: readonly WeekEvent[],
   eventId: string,
 ): WeekEvent | undefined {
-  return events.find((event) => event.eventId === eventId);
+  return events.find((event) => isSourceId(event.eventId, eventId));
 }

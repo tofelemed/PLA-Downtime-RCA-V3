@@ -23,8 +23,8 @@ const TO = new Date('2026-11-06T02:30:00Z');
  * P4 4.5 (T07, A18, A19, A21, B01): a site calendar republish that regenerates instances from a date rebuilds
  * Extruder1's unapproved days on the new shift times, keeps the blocked ones and dates the events again. HDPE-TRAIN
  * (Asia/Tehran) under a plant-wide declared version with a shift cadence from 1 Nov; periods of 1–5 Nov materialised.
- * Each republish publishes a version bounded to 6 Nov with `regenerateFrom` and relays the recalculation message the
- * publish sends. Test data only.
+ * Each republish publishes an open-ended version with `regenerateFrom` over the stored instances of every date (no
+ * artificial bound, P4 review #3) and relays the recalculation message the publish sends. Test data only.
  */
 describe('a calendar republish rebuilds periods (4.5)', () => {
   const env = new GatewayWorld();
@@ -40,7 +40,7 @@ describe('a calendar republish rebuilds periods (4.5)', () => {
     ).map((row) => new Date(row.start).toISOString());
 
   /**
-   * Publishes a site calendar version effective `[effectiveFrom, 6 Nov)` with Day from `dayStart` and Night from
+   * Publishes an open-ended site calendar version from `effectiveFrom` with Day from `dayStart` and Night from
    * `night`, regenerating instances from `regenerateFrom`; relays the publish's recalculation message and returns
    * Extruder1's rebuild.
    */
@@ -65,7 +65,6 @@ describe('a calendar republish rebuilds periods (4.5)', () => {
           },
         ],
         effectiveFrom: dates.effectiveFrom,
-        effectiveTo: '2026-11-06',
       })
       .expect(201);
     await env
@@ -93,11 +92,6 @@ describe('a calendar republish rebuilds periods (4.5)', () => {
     await approvedCadence(env, env.extruder1, [
       { fromDate: '2026-11-01', grain: 'shift' },
     ]);
-    // only 1–5 Nov keep instances, so a moved day start meets no instance of another version
-    await env.rows(
-      `DELETE FROM shift_instances WHERE tenant_id = $1 AND (local_date < '2026-11-01' OR local_date > '2026-11-05')`,
-      [env.world.tenantA],
-    );
     await env.materialize(
       [env.extruder1],
       FROM.toISOString(),
@@ -154,6 +148,41 @@ describe('a calendar republish rebuilds periods (4.5)', () => {
       '2026-11-05T03:30:00.000Z',
     ]);
     expect(await stopDate()).toBe('2026-11-03');
+  });
+
+  const lastEnd = async (table: string, date: string) =>
+    (
+      await env.rows<{ end: Date }>(
+        `SELECT max(utc_end) AS end FROM ${table} WHERE unit_id = $1 AND local_date = $2::date`,
+        [env.extruder1, date],
+      )
+    ).map((row) => new Date(row.end).toISOString())[0];
+
+  it('a day start moved earlier shortens the stored day before and rebuilds from it, never INSTANCE_OVERLAP (P4 review #3)', async () => {
+    expect(await lastEnd('shift_instances', '2026-11-03')).toBe(
+      '2026-11-04T03:30:00.000Z',
+    );
+    const result = await republish(
+      { effectiveFrom: '2026-11-04', regenerateFrom: '2026-11-04' },
+      { dayStart: '05:00', night: '17:00' },
+    );
+    expect(await lastEnd('shift_instances', '2026-11-03')).toBe(
+      '2026-11-04T01:30:00.000Z',
+    );
+    expect(result).toMatchObject({
+      fromDate: '2026-11-03',
+      keptDates: [],
+      rebuiltDates: ['2026-11-03', '2026-11-04', '2026-11-05'],
+      boundaryChanges: [],
+    });
+    expect(await lastEnd('current_production_periods', '2026-11-03')).toBe(
+      '2026-11-04T01:30:00.000Z',
+    );
+    expect(await firstStarts(['2026-11-04', '2026-11-05'])).toEqual([
+      '2026-11-04T01:30:00.000Z',
+      '2026-11-05T01:30:00.000Z',
+    ]);
+    expect(await stopDate()).toBe('2026-11-04');
   });
 
   it('a day start moved earlier clips the rebuilt neighbour of the kept day instead of aborting (A19)', async () => {

@@ -2,6 +2,8 @@ import {
   HDPE_PLANNED_PER_DAY_T,
   HDPE_PLANNED_PER_SHIFT_T,
 } from '../../../test/fixtures/time/hdpe-clock';
+import { REASONS } from '../train-catalog-codes';
+import { LINE_REASONS } from '../train-catalog-line';
 import {
   plaFigures,
   shiftsOf,
@@ -25,6 +27,20 @@ describe('test-weeks schedule (P4 4.11a)', () => {
           6,
         );
       }
+  });
+
+  it('every reason leila codes has an OEE component, so no declared share is unaccounted_classified (4.11b; transition off-grade = quality, DECISIONS 2026-10-14)', () => {
+    const components = new Map(
+      [...REASONS, ...LINE_REASONS].map((r) => [r.code, r.oee ?? null]),
+    );
+    const without = TEST_DAYS.flatMap((date) =>
+      shiftsOf(date).flatMap((shift) =>
+        plaFigures(date, shift)
+          .reasons.filter((r) => !components.get(r.reasonCode))
+          .map((r) => `${date} ${shift ?? 'day'} ${r.reasonCode}`),
+      ),
+    );
+    expect(without).toEqual([]);
   });
 
   it('every stop lies inside the window and each upstream stop has its Extruder1 "No powder feed" twin', () => {

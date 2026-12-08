@@ -1,14 +1,30 @@
 /**
  * P4 4.11a: the lots and investigations of the test weeks. Leila records both lots, neda approves the transition lot;
  * farid opens and leads investigations A–D, links their stops, records the root cause and the actions, and moves each
- * case towards its target. A move the case's gates refuse (422) is reported in the tally, never forced.
+ * case towards its target. The 5-Why, FMEA and the finished, verified action let A reach Closed and B Monitoring
+ * (P4 review #8); a move the case's gates refuse is reported in the tally, never forced.
  */
 import { ApiError } from '../../demo-showcase/showcase-client';
 import { UNIT } from '../train-catalog';
 import { INVESTIGATIONS, ScheduledInvestigation } from './investigations';
 import { stopEventId } from './messages';
+import {
+  actionBody,
+  actionOwner,
+  caseBody,
+  fiveWhyBody,
+  fmeaBody,
+  isGateRefusal,
+} from './week-rca-gates';
 import { LOTS, ScheduledLot, STOPS } from './schedule';
-import { assetId, unitId, Week, WeekEvent, windowEvents } from './week-context';
+import {
+  assetId,
+  isSourceId,
+  unitId,
+  Week,
+  WeekEvent,
+  windowEvents,
+} from './week-context';
 
 interface Row {
   id: string;
@@ -77,7 +93,7 @@ function caseEvents(
   return STOPS.filter((s) => spec.stopKeys.includes(s.key)).flatMap((s) => {
     const found = events.find((e) =>
       s.via === 'gateway'
-        ? e.eventId === stopEventId(s)
+        ? isSourceId(e.eventId, stopEventId(s))
         : Date.parse(e.startTime) === Date.parse(s.start) && e.eventId === null,
     );
     return found ? [found] : [];
@@ -88,17 +104,11 @@ async function openCase(
   week: Week,
   spec: ScheduledInvestigation,
 ): Promise<string> {
-  const farid = week.ctx.ids.users.get('farid') ?? null;
-  const body = {
-    title: spec.title,
-    description: spec.description,
-    status: spec.target === 'Draft' ? 'Draft' : 'In Progress',
-    priority: spec.priority,
+  const body = caseBody(spec, {
     unitId: unitId(week, spec.unitCode),
     assetId: assetId(week, spec.equipmentCode),
-    teamLeadId: farid,
-    targetCloseDate: spec.targetCloseDate,
-  };
+    leadId: week.ctx.ids.users.get('farid') ?? null,
+  });
   return (
     await week.ctx
       .as('farid')
@@ -106,15 +116,14 @@ async function openCase(
   ).id;
 }
 
-async function fillCase(
+async function linkStops(
   week: Week,
   id: string,
   spec: ScheduledInvestigation,
   events: readonly WeekEvent[],
 ): Promise<void> {
-  const farid = week.ctx.as('farid');
   for (const event of caseEvents(spec, events))
-    await farid.post(
+    await week.ctx.as('farid').post(
       `/v2/rcas/${id}/links`,
       {
         linkType: 'event',
@@ -123,6 +132,15 @@ async function fillCase(
       },
       `link ${id} ${event.id}`,
     );
+}
+
+/** The coded root cause, the 5-Why and the FMEA (P4 review #8). */
+async function writeAnalysis(
+  week: Week,
+  id: string,
+  spec: ScheduledInvestigation,
+): Promise<void> {
+  const farid = week.ctx.as('farid');
   if (spec.rootCause) {
     const causes = await farid.listAll<Row>('/v2/rca-causes');
     const causeCodeId =
@@ -133,33 +151,79 @@ async function fillCase(
       `cause ${id}`,
     );
   }
-  const ownerId = week.ctx.ids.users.get('farid') ?? null;
-  for (const action of spec.actions)
-    await farid.post(
-      `/v2/rcas/${id}/actions`,
-      { title: action.title, ownerId, dueDate: action.dueDate, status: 'open' },
-      `action ${id} ${action.title}`,
+  const fiveWhy = fiveWhyBody(spec);
+  if (fiveWhy)
+    await farid.call('PUT', `/v2/rcas/${id}/analyses/five-why`, fiveWhy, {
+      command: `five-why ${id}`,
+    });
+  if (spec.fmea)
+    await farid.call(
+      'PUT',
+      `/v2/rcas/${id}/analyses/fmea`,
+      fmeaBody(spec.fmea),
+      {
+        command: `fmea ${id}`,
+      },
     );
 }
 
-/** Moves the case along its path; maryam takes the independent closure step. Stops at the first refused move. */
+/** The actions; a finished one whose window has ended is verified now (CA2), as the hourly worker would. */
+async function writeActions(
+  week: Week,
+  id: string,
+  spec: ScheduledInvestigation,
+): Promise<void> {
+  const farid = week.ctx.as('farid');
+  for (const action of spec.actions) {
+    const ownerId = week.ctx.ids.users.get(actionOwner(action)) ?? null;
+    const row = await farid.post<{ id: string; rowVersion: number }>(
+      `/v2/rcas/${id}/actions`,
+      actionBody(action, ownerId),
+      `action ${id} ${action.title}`,
+    );
+    if (action.done)
+      await farid.post(
+        `/v2/rca-actions/${row.id}/verify`,
+        {},
+        `verify ${row.id}`,
+        {
+          ifMatch: row.rowVersion,
+        },
+      );
+  }
+}
+
+/** The body of a move: the closure request carries the residual risk; Closed is maryam's independent approval. */
+function moveBody(spec: ScheduledInvestigation, to: string) {
+  const note = `Investigation ${spec.key}: ${to}`;
+  if (to === 'Closure Review')
+    return { to, note, residualRisk: spec.residualRisk ?? undefined };
+  return { to, note };
+}
+
+/**
+ * Moves the case along its path (each move with the case's current `If-Match`). A refusal by the case's gates stops
+ * the case and is reported, never forced; any other refusal (INVALID_TRANSITION included) is a seeder bug and throws.
+ */
 async function advanceCase(
   week: Week,
   id: string,
   spec: ScheduledInvestigation,
 ): Promise<void> {
   for (const to of PATH[spec.target]) {
-    const who = to === 'Closed' ? 'maryam' : 'farid';
+    const who = week.ctx.as(to === 'Closed' ? 'maryam' : 'farid');
+    const current = await who.get<{ rowVersion: number }>(`/v2/rcas/${id}`);
     try {
-      await week.ctx
-        .as(who)
-        .post(
-          `/v2/rcas/${id}/transitions`,
-          { to, note: `Investigation ${spec.key}: ${to}` },
-          `move ${id} ${to}`,
-        );
+      await who.call('POST', `/v2/rcas/${id}/transitions`, moveBody(spec, to), {
+        command: `move ${id} ${to}`,
+        ifMatch: current.rowVersion,
+      });
     } catch (error) {
-      if (!(error instanceof ApiError) || error.status !== 422) throw error;
+      if (
+        !(error instanceof ApiError) ||
+        !isGateRefusal(error.status, error.code)
+      )
+        throw error;
       week.ctx.tally.add(
         'investigation moves',
         0,
@@ -183,7 +247,9 @@ export async function recordInvestigations(week: Week): Promise<void> {
       continue;
     }
     const id = await openCase(week, spec);
-    await fillCase(week, id, spec, events);
+    await linkStops(week, id, spec, events);
+    await writeAnalysis(week, id, spec);
+    await writeActions(week, id, spec);
     await advanceCase(week, id, spec);
     week.ctx.tally.created('investigations');
   }

@@ -13,7 +13,7 @@ describe('event accounting state (owner finding 2)', () => {
     expect(eventAccountingStateOf(['approved', 'draft'])).toBe('draft');
   });
 
-  it('decorates a page with one state query and one period query; events without periods get "none" and null', async () => {
+  it('decorates a page with one state query, one period query and one declared query; events without periods get "none" and null', async () => {
     const query = jest
       .fn()
       .mockResolvedValueOnce([
@@ -29,7 +29,8 @@ describe('event accounting state (owner finding 2)', () => {
           localDate: '2026-10-29',
           shiftName: null,
         },
-      ]);
+      ])
+      .mockResolvedValueOnce([]);
     const manager = { query } as unknown as EntityManager;
     const views = await withAccountingStates(manager, 't1', [
       { id: 'e1' },
@@ -49,15 +50,56 @@ describe('event accounting state (owner finding 2)', () => {
       },
       { id: 'e2', accountingState: 'none', accountingPeriod: null },
     ]);
-    expect(query).toHaveBeenCalledTimes(2);
-    expect(query).toHaveBeenNthCalledWith(1, expect.any(String), [
+    expect(query).toHaveBeenCalledTimes(3);
+    for (const call of [1, 2, 3]) {
+      expect(query).toHaveBeenNthCalledWith(call, expect.any(String), [
+        't1',
+        ['e1', 'e2'],
+      ]);
+    }
+  });
+
+  it('links a declared production loss to its matched period of the production date (I10), not the overlapped one', async () => {
+    const dayPeriod = {
+      eventId: 'e1',
+      productionDate: '2026-10-29',
+      eventShift: null,
+      eventStart: new Date('2026-10-30T01:00:00Z'),
+      eventEnd: new Date('2026-10-30T03:00:00Z'),
+      periodId: 'p-day',
+      utcStart: new Date('2026-10-29T02:30:00Z'),
+      utcEnd: new Date('2026-10-30T02:30:00Z'),
+      localDate: '2026-10-29',
+      shiftName: null,
+      grain: 'day',
+      isExcluded: false,
+    };
+    const query = jest
+      .fn()
+      .mockResolvedValueOnce([{ event_id: 'e1', state: 'draft' }])
+      .mockResolvedValueOnce([
+        {
+          eventId: 'e1',
+          periodId: 'p-next',
+          utcStart: new Date('2026-10-30T02:30:00Z'),
+          utcEnd: new Date('2026-10-31T02:30:00Z'),
+          localDate: '2026-10-30',
+          shiftName: null,
+        },
+      ])
+      .mockResolvedValueOnce([dayPeriod]);
+    const [view] = await withAccountingStates(
+      { query } as unknown as EntityManager,
       't1',
-      ['e1', 'e2'],
-    ]);
-    expect(query).toHaveBeenNthCalledWith(2, expect.any(String), [
-      't1',
-      ['e1', 'e2'],
-    ]);
+      [{ id: 'e1' }],
+    );
+    expect(view.accountingPeriod).toEqual({
+      periodId: 'p-day',
+      utcStart: '2026-10-29T02:30:00.000Z',
+      utcEnd: '2026-10-30T02:30:00.000Z',
+      localDate: '2026-10-29',
+      shiftName: null,
+    });
   });
 
   it('runs no query for an empty page', async () => {
