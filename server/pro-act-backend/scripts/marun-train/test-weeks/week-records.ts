@@ -16,7 +16,14 @@ import {
   isGateRefusal,
 } from './week-rca-gates';
 import { LOTS, ScheduledLot, STOPS } from './schedule';
-import { assetId, unitId, Week, WeekEvent, windowEvents } from './week-context';
+import {
+  assetId,
+  isSourceId,
+  unitId,
+  Week,
+  WeekEvent,
+  windowEvents,
+} from './week-context';
 
 interface Row {
   id: string;
@@ -85,7 +92,7 @@ function caseEvents(
   return STOPS.filter((s) => spec.stopKeys.includes(s.key)).flatMap((s) => {
     const found = events.find((e) =>
       s.via === 'gateway'
-        ? e.eventId === stopEventId(s)
+        ? isSourceId(e.eventId, stopEventId(s))
         : Date.parse(e.startTime) === Date.parse(s.start) && e.eventId === null,
     );
     return found ? [found] : [];
