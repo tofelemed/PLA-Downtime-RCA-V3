@@ -18,7 +18,7 @@ import {
   triggerEventOf,
 } from './trigger-inputs';
 import { recordCandidates, TriggerResult } from './trigger-recorder';
-import { withdrawStale } from './trigger-withdrawer';
+import { withdrawRetracted, withdrawStale } from './trigger-withdrawer';
 
 export { RCA_RECOMMENDED } from './trigger-recorder';
 export type { TriggerResult } from './trigger-recorder';
@@ -30,7 +30,8 @@ export type { TriggerResult } from './trigger-recorder';
  * when the policy says `create`, or a link to the open case of the same problem (CA8). Open events fire
  * provisionally on elapsed time; their closure confirms the same evaluation, and a revision after which a
  * provisional firing no longer meets the policy withdraws it (`withdrawStale`); replays are suppressed
- * duplicates. It never codes, closes or attributes loss to an event (T42: advisory events only recommend).
+ * duplicates; a retraction withdraws the event's open recommendations (`withdrawRetractedIn`). It never
+ * codes, closes or attributes loss to an event (T42: advisory events only recommend).
  * Cost and lost-quantity triggers fire on approval (`RcaApprovedTriggerService`).
  */
 @Injectable()
@@ -49,6 +50,14 @@ export class RcaTriggerService {
     return this.dataSource.transaction((manager) =>
       this.evaluateIn(manager, { tenantId, eventId, now }),
     );
+  }
+
+  /** A retracted event's open recommendations are withdrawn (system mark `event-retraction`). */
+  withdrawRetractedIn(
+    manager: EntityManager,
+    input: { tenantId: string; eventId: string; now: Date },
+  ): Promise<string[]> {
+    return withdrawRetracted(manager, input);
   }
 
   async evaluateIn(

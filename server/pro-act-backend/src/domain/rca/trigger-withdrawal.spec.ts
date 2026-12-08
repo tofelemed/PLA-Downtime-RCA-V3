@@ -8,6 +8,7 @@ import {
 } from './rca-triggers';
 import {
   isWithdrawn,
+  retractedOpen,
   staleProvisional,
   WITHDRAWN_BY,
   withdrawnDetail,
@@ -125,5 +126,27 @@ describe('RCA trigger re-evaluation withdraws stale provisional firings', () => 
         detail: { dismissReason: 'known cause' },
       }),
     ).toEqual({ action: 'confirm', outcome: 'suppressed_duplicate' });
+  });
+
+  it('a retraction withdraws every open recommendation of the event, provisional or confirmed', () => {
+    expect(
+      retractedOpen([
+        stored({ id: 'p' }),
+        stored({ id: 'c', provisional: false, firedOn: 'closed' }),
+        stored({ id: 'a', state: 'accepted', outcome: 'case_created' }),
+        stored({ id: 'l', state: 'accepted', outcome: 'linked_to_case' }),
+        stored({ id: 'd', state: 'dismissed' }),
+      ]),
+    ).toEqual(['p', 'c']);
+  });
+
+  it('a retraction withdrawal carries its own mark and reason', () => {
+    const detail = withdrawnDetail({ seconds: 1 }, 'retraction');
+    expect(detail).toMatchObject({
+      seconds: 1,
+      dismissedBy: 'event-retraction',
+      dismissReason: 'withdrawn: the event was retracted',
+    });
+    expect(isWithdrawn({ state: 'dismissed', detail })).toBe(true);
   });
 });

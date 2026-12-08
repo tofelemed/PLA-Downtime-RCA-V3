@@ -105,6 +105,32 @@ describe('RCA triggers (plan 3.9, RCA01, T42)', () => {
     expect(await env.recommendations(stopId)).toHaveLength(0);
   });
 
+  it('concern 1 ruling: retracting a stop withdraws its open recommendation (event-retraction)', async () => {
+    const stopId = await env.stopEvent(env.world.unitA2, 400, null);
+    await env.relay();
+    const [open] = await env.recommendations(stopId);
+    expect(open).toMatchObject({ trigger: 'duration', state: 'open' });
+
+    const event = (await env.get(`production-events/${stopId}`).expect(200))
+      .body as { rowVersion: number };
+    await env
+      .http()
+      .post(`/api/v2/production-events/${stopId}/retract`)
+      .set('Authorization', `Bearer ${env.admin}`)
+      .set('Idempotency-Key', `retract-${stopId}`)
+      .set('If-Match', `"${event.rowVersion}"`)
+      .send({ reason: 'entered twice' })
+      .expect(200);
+    await env.relay();
+    expect(await env.recommendations(stopId)).toHaveLength(0);
+    const [withdrawn] = await env.recommendations(stopId, 'dismissed');
+    expect(withdrawn).toMatchObject({ id: open.id });
+    expect(withdrawn.detail).toMatchObject({
+      dismissedBy: 'event-retraction',
+      dismissReason: 'withdrawn: the event was retracted',
+    });
+  });
+
   it('below the threshold and planned stops never fire', async () => {
     const short = await env.stopEvent(env.world.unitA2, 300, 250);
     const planned = await env.stopEvent(env.world.unitA2, 240, 100, {
