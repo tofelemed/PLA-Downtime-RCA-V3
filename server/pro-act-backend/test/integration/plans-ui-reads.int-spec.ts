@@ -51,15 +51,19 @@ describe('v2 reads for the plans / profiles UI (plan 3.4)', () => {
       [env.products.p1, env.products.p2].sort(),
     );
     const [item] = mine.items;
+    // P5 5.3a: the organisation grade catalogue adds family, spec and whether this plant makes the grade
     expect(Object.keys(item).sort()).toEqual([
       'availability',
       'code',
       'createdAt',
       'description',
+      'enabledAtPlant',
+      'family',
       'id',
       'isActive',
       'name',
       'rowVersion',
+      'spec',
       'updatedAt',
     ]);
     expect(item).not.toHaveProperty('legacyStandardCost');
