@@ -7,6 +7,12 @@ import {
   threeShiftCalendar,
 } from './support/calendar-world';
 
+/** A v2 list page (`items`, `nextCursor`). */
+interface ListBody<T = unknown> {
+  items: T[];
+  nextCursor: string | null;
+}
+
 interface VersionBody {
   id: string;
   siteId: string;
@@ -130,7 +136,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
     expect(created.headers.etag).toBe(`"${body.rowVersion}"`);
     draftId = body.id;
     const sites = await env.get('sites').expect(200);
-    expect(sites.body.items).toEqual([
+    expect((sites.body as ListBody).items).toEqual([
       expect.objectContaining({
         id: body.siteId,
         timezone: 'UTC',
@@ -169,7 +175,10 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       .expect(404);
     await env.post(`${path}/publish`, {}, env.adminB).expect(404);
     expect(
-      (await env.get('calendar-versions', env.adminB).expect(200)).body.items,
+      (
+        (await env.get('calendar-versions', env.adminB).expect(200))
+          .body as ListBody
+      ).items,
     ).toEqual([]);
   });
 
@@ -271,7 +280,7 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       to: `${day}T22:00:00Z`,
     };
     const page = await env.get('shift-instances').query(query).expect(200);
-    const items = page.body.items as InstanceBody[];
+    const items = (page.body as ListBody<InstanceBody>).items;
     expect(
       items.map((i) => [i.shiftName, i.utcStart, i.durationSeconds]),
     ).toEqual([
@@ -279,14 +288,16 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       ['B', `${day}T14:00:00.000Z`, 28_800],
     ]);
     expect(
-      (await env.get('shift-instances', env.adminB).query(query).expect(200))
-        .body.items,
+      (
+        (await env.get('shift-instances', env.adminB).query(query).expect(200))
+          .body as ListBody
+      ).items,
     ).toEqual([]);
     const paged = await env
       .get('shift-instances')
       .query({ unitId: env.world.unitA1, limit: 2 })
       .expect(200);
-    expect(paged.body.nextCursor).toEqual(expect.any(String));
+    expect((paged.body as ListBody).nextCursor).toEqual(expect.any(String));
     const range = await env
       .get('shift-instances')
       .query({ from: query.to, to: query.from })
@@ -463,7 +474,10 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
       ),
     ).toEqual(secondsBefore);
     expect(
-      (await env.get('crew-rotations', env.adminB).expect(200)).body.items,
+      (
+        (await env.get('crew-rotations', env.adminB).expect(200))
+          .body as ListBody
+      ).items,
     ).toEqual([]);
     // a cycle with days off (null slots) is a valid pattern (DTO per-element rule); it leaves shift A to Red, whose
     // rotation covers it every day (D-P7-2: two crews of a site never share a shift, 409 CREW_ROTATION_OVERLAP)
