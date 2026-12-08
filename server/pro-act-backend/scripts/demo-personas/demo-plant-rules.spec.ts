@@ -33,4 +33,21 @@ describe('ensureDemoPlantRules (demo seeders, 6.3a c6)', () => {
       expect(call.sql).toContain('now()');
     }
   });
+
+  it('gives the demo source priority manual output: the demo output events are people-entered (5.10 I04, 8.1a)', async () => {
+    const bodies = new Map<unknown, unknown>();
+    const client = {
+      query: (_sql: string, params: unknown[]) => {
+        bodies.set(params[1], JSON.parse(String(params[2])));
+        return Promise.resolve({ rowCount: 1 });
+      },
+    } as unknown as Pick<Client, 'query'>;
+
+    await ensureDemoPlantRules(client, 'plant-1');
+
+    expect(bodies.get('source_authority')).toMatchObject({
+      primarySource: 'manual',
+      fallback: null,
+    });
+  });
 });

@@ -10,13 +10,14 @@ import type { Client } from 'pg';
 import { plantPolicyTemplates } from '../../src/policies/plant-policy-seeds';
 
 /**
- * The demo plants book their output from people's production reports (showcase v1 shift reports), not from an
- * MQTT feed: the template's `primarySource: 'mqtt'` would leave every demo period `actuals_missing`, so the demo
- * source priority reads output events (`pi_output_ef` reads every output event, 3.9 / I04).
+ * The demo plants book their output from people's production reports (showcase v1 shift reports and the e2e
+ * worlds' output events, all `source_kind = 'manual'`), not from an MQTT feed: the template's
+ * `primarySource: 'mqtt'` would leave every demo period `actuals_missing`. `pi_output_ef` reads PI-delivered
+ * output only (5.10, I04) and PI is gone (8.1a), so the demo source priority is the explicit manual override (3.9, I06).
  */
 function demoBodyOf(kind: string, body: object): object {
   return kind === 'source_authority'
-    ? { ...body, primarySource: 'pi_output_ef' }
+    ? { ...body, primarySource: 'manual' }
     : body;
 }
 
