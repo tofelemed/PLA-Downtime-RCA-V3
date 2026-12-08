@@ -77,3 +77,14 @@ export function isWithdrawn(row: {
     row.state === 'dismissed' && WITHDRAWN_MARKS.has(row.detail?.dismissedBy)
   );
 }
+
+/** True for a re-evaluation withdrawal only: it is reopened if the firing holds again (a retraction is final). */
+export function isReopenable(row: {
+  state?: string;
+  detail?: Record<string, unknown> | null;
+}): boolean {
+  return (
+    row.state === 'dismissed' &&
+    row.detail?.dismissedBy === WITHDRAWALS.reevaluation.by
+  );
+}

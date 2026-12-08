@@ -131,6 +131,45 @@ describe('RCA triggers (plan 3.9, RCA01, T42)', () => {
     });
   });
 
+  it('final review I1: an evaluation racing the closing revision reads the closed event and never reopens the withdrawn firing', async () => {
+    const stopId = await env.stopEvent(env.world.unitA2, 300, null);
+    await env.relay();
+    const [open] = await env.recommendations(stopId);
+    expect(open).toMatchObject({ trigger: 'duration', provisional: true });
+
+    // the closing revision and its withdrawal, in flight: the event row is held for update
+    const revision = env.harness.dataSource.createQueryRunner();
+    await revision.connect();
+    await revision.startTransaction();
+    try {
+      await revision.query(
+        `SELECT id FROM production_events WHERE id = $1 FOR UPDATE`,
+        [stopId],
+      );
+      await revision.query(
+        `UPDATE production_events SET end_time = start_time + interval '35 minutes',
+            physical_state = 'closed' WHERE id = $1`,
+        [stopId],
+      );
+      await revision.query(
+        `UPDATE rca_trigger_evaluations SET state = 'dismissed', resolved_at = now(),
+            detail = detail || '{"dismissedBy":"trigger-reevaluation"}'::jsonb WHERE id = $1`,
+        [open.id],
+      );
+      // a sweep that saw the open stop starts now; it must wait for the revision
+      const sweep = env.triggers().evaluate(env.world.tenantA, stopId);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await revision.commitTransaction();
+      expect(await sweep).toEqual([]);
+    } finally {
+      if (revision.isTransactionActive) await revision.rollbackTransaction();
+      await revision.release();
+    }
+    expect(await env.recommendations(stopId)).toHaveLength(0);
+    const [withdrawn] = await env.recommendations(stopId, 'dismissed');
+    expect(withdrawn).toMatchObject({ id: open.id });
+  });
+
   it('below the threshold and planned stops never fire', async () => {
     const short = await env.stopEvent(env.world.unitA2, 300, 250);
     const planned = await env.stopEvent(env.world.unitA2, 240, 100, {

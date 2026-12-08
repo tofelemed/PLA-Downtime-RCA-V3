@@ -21,6 +21,23 @@ const DAY_MS = 86_400_000;
 export const INCIDENT = `e."physical_state" IN ('open', 'closed') AND (e."event_type" = 'FailureWO'
   OR (${UNPLANNED_STOP_SQL('e')}))`;
 
+/**
+ * Final review I1: the event under `FOR SHARE` (tenant-scoped). An evaluation or withdrawal waits for a
+ * revision in flight (which holds the row for update) and reads its committed result, so a stale copy
+ * can never re-fire or reopen what the revision's own evaluation withdrew. Needs a transaction.
+ */
+export function lockEventShared(
+  manager: EntityManager,
+  input: { tenantId: string; eventId: string },
+): Promise<ProductionEvent | null> {
+  return manager
+    .getRepository(ProductionEvent)
+    .createQueryBuilder('event')
+    .setLock('pessimistic_read')
+    .where('event.id = :eventId AND event.tenantId = :tenantId', input)
+    .getOne();
+}
+
 /** The trigger's view of a stored event (confirmed values only). */
 export function triggerEventOf(event: ProductionEvent): TriggerEvent {
   return {
