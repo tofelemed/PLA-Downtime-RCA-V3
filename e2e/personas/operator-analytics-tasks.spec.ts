@@ -56,12 +56,17 @@ test.describe('Operator — analytics, tasks and plant selection', () => {
     await expect(page.getByTestId('filter-units')).not.toHaveAttribute('aria-label', /: All$/);
     await expect(page.getByTestId('kpi-summary')).toBeVisible();
     await expect(page.getByTestId('kpi-summary').getByTestId('kpi-downtime_total')).toBeVisible();
-    await expect(page.getByTestId('reason-pareto')).toBeVisible();
-    await expect(page.getByTestId('state-timeline')).toBeVisible();
     await expect.poll(() => reportCalls.some((url) => url.searchParams.getAll('unitIds').includes(world.line1.id))).toBe(true);
+    // pages 13–16: the Pareto is on Causes & Pareto (reasons view), the state timeline on Stops & timeline (timeline view)
+    await page.goto(`/downtime/causes?units=${world.line1.id}&analysis=reasons`);
+    await expect(page.getByTestId('reason-pareto')).toBeVisible({ timeout: 60_000 });
+    await page.goto(`/downtime/stops?units=${world.line1.id}&presentation=timeline`);
+    await expect(page.getByTestId('state-timeline')).toBeVisible({ timeout: 60_000 });
     expect(reportCalls.every((url) => !url.searchParams.has('tenantId'))).toBe(true);
 
-    // filters: trend grouping and schedule class reach the URL and the next report calls
+    // filters (the trend grouping is offered on Trends & comparisons only): trend grouping and schedule class reach the URL
+    await page.goto(`/downtime/trends?units=${world.line1.id}`);
+    await expect(page.getByTestId('downtime-analysis')).toBeVisible({ timeout: 60_000 });
     await page.locator('#downtime-trend').selectOption('shift');
     await expect.poll(() => new URL(page.url()).searchParams.get('trend')).toBe('shift');
     await page.locator('#downtime-class').selectOption('unplanned');
@@ -103,6 +108,8 @@ test.describe('Operator — analytics, tasks and plant selection', () => {
     await expect(taskRow).toContainText('Open');
 
     await taskRow.getByRole('button', { name: /^Mark .* complete$/ }).click();
+    // completing a task asks first (confirm dialog)
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Mark complete' }).click();
     await expect(taskRow).toContainText('Completed');
     await expect(taskRow.getByRole('button', { name: /^Mark .* complete$/ })).toHaveCount(0);
 
