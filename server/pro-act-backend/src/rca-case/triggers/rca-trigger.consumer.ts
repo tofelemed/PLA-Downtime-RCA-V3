@@ -12,7 +12,8 @@ const APPROVAL_TYPES = ['PeriodApproved', 'PeriodRestated'] as const;
  * Re-evaluates the RCA triggers of an event on every `EventChanged` (create, edit, close; plan 3.9 step
  * 2), and the approved-impact triggers (D17 money limit, share of the daily plan) on every period
  * approval or restatement, once per delivery through the inbox. Re-deliveries and replays hit the
- * evaluation idempotency keys and change nothing. Retractions are not evaluated.
+ * evaluation idempotency keys and change nothing. A retraction (`EventRetracted`) is not evaluated: it
+ * withdraws the event's open recommendations.
  */
 @Injectable()
 export class RcaTriggerConsumer implements OnModuleInit {
@@ -25,6 +26,9 @@ export class RcaTriggerConsumer implements OnModuleInit {
 
   onModuleInit(): void {
     this.bus.subscribe('EventChanged', (message) => this.onChanged(message));
+    this.bus.subscribe('EventRetracted', (message) =>
+      this.onRetracted(message),
+    );
     for (const type of APPROVAL_TYPES) {
       this.bus.subscribe(type, (message) => this.onApproved(message));
     }
@@ -33,6 +37,16 @@ export class RcaTriggerConsumer implements OnModuleInit {
   async onChanged(message: PublishedMessage): Promise<void> {
     await this.inbox.runOnce(this.key(message), (manager) =>
       this.triggers.evaluateIn(manager, {
+        tenantId: message.tenantId,
+        eventId: message.aggregateId,
+        now: new Date(),
+      }),
+    );
+  }
+
+  async onRetracted(message: PublishedMessage): Promise<void> {
+    await this.inbox.runOnce(this.key(message), (manager) =>
+      this.triggers.withdrawRetractedIn(manager, {
         tenantId: message.tenantId,
         eventId: message.aggregateId,
         now: new Date(),

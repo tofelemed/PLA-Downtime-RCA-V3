@@ -274,6 +274,7 @@ Engine uses **only sustained** (capacity ledger, OEE ideal) and **planning** (pl
 | D12 | S3 | Verification checklist `code` unique across **all tenants** | Second plant cannot reuse code | `verification-status-code/verification-status-code.entity.ts:17` |
 | D13 ✔ | S1 | Unmapped PI/MQTT template → `ProductionLoss` → full-stop availability loss | New OT template creates false losses | `integration/pi-event-mapper.ts:58`; `domain/events/event-classification.ts:86-92` |
 | D14 | S4 | "Stop" differs: coding gate (all incl. micro), reminders (unplanned + unknown), failures (unplanned) | Counts disagree across screens | `domain/reconciliation/coding-gate.loader.ts:22-31`; `notifications/downtime-alerts.ts:19-33` |
+| D15 | S2 | RCA re-evaluation only acts on firings that still fire: a provisional recommendation that no longer meets the policy stays open, and a retraction is not consumed at all | Back-dated stop delivered open fires "40 d 22 h (limit 2 h)"; the revision that closes it at 35 min leaves the recommendation open (demo days, 8 Dec) | `rca-case/triggers/trigger-recorder.ts` (`recordCandidates`); `rca-case/triggers/rca-trigger.consumer.ts` |
 
 ---
 
@@ -462,6 +463,7 @@ Status words: **fixed** (the code no longer has the fault and a test pins it) ·
 | D12 | fixed | P7 7.6 | `4b074c6c` | `test/integration/verification-checklists.int-spec.ts` |
 | D13 | fixed | P3 3.6 | `2e7e1ab4` | `src/intake/adapters/mqtt/gateway/gateway.decoder.spec.ts` (`TOPIC_NOT_ALLOWED`); the PI-frame pin went with P8 8.1d (`71b85348`) |
 | D14 | fixed | P7 7.5 | `e9ca8c33`, `7836b855` | `src/domain/reliability/stop-definition.spec.ts`; `src/domain/reliability/stop-definition-hygiene.spec.ts` |
+| D15 | fixed (withdrawn rows are system dismissals: `detail.dismissedBy` `trigger-reevaluation` / `event-retraction`) | demo days concern 1 | `48e19c9d`, `4ff6bf49` | `src/domain/rca/trigger-withdrawal.spec.ts`; `src/rca-case/triggers/rca-trigger.consumer.spec.ts`; `test/integration/rca-triggers.int-spec.ts` |
 | C01 | fixed | P6 6.1a, 6.1b, 6.1c | `0daa82f7`, `af4f2c9d`, `6d327b60` | `src/v2/plant-policies/workflow-policies-v2.dto.spec.ts`; `test/integration/plant-policies-engine.int-spec.ts` |
 | C02 | fixed (SuperAdmin may approve alone, recorded; N3 revised) | P6 6.2 | `c6b4c432` | `src/v2/approvals/approval-decision-rules.spec.ts`; `test/integration/super-admin-approval.int-spec.ts` |
 | C03 | fixed | P6 6.3a, 6.3b | `bb37e993`, `60c28869` | `src/v2/equipment-setup/readiness-signoff.spec.ts`; `test/integration/equipment-readiness.int-spec.ts` |
@@ -473,7 +475,7 @@ Status words: **fixed** (the code no longer has the fault and a test pins it) ·
 
 | Status | Count | IDs |
 |---|---|---|
-| fixed | 68 | F01–F03, F05–F12 · T01–T10, T12–T14 · P01–P08 · I01–I04, I06–I13, I15, I16, I18 · D01–D14 · C01–C05, C07, C08 |
+| fixed | 69 | F01–F03, F05–F12 · T01–T10, T12–T14 · P01–P08 · I01–I04, I06–I13, I15, I16, I18 · D01–D15 · C01–C05, C07, C08 |
 | moot | 6 | T11, P09, P10 · I05, I14, I17 (I05 dropped at the P5 exit; its catalogue, the PI runner and external reports deleted in 8.1d, 8.1a, 8.1b) |
 | partly fixed | 1 | F04 (blocked downstream deferred, OD1) |
 | deferred by decision 28 | 1 | C06 |
