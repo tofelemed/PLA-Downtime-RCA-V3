@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { isApprovalKind } from './approval-kinds';
 
 export interface InboxParams {
@@ -15,7 +15,7 @@ export interface InboxParams {
  * it: `?kind=` as before, and `?decidable=0` when the switch is off. A change replaces the history entry.
  */
 export function useInboxParams(): InboxParams {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const raw = params.get('kind') ?? '';
   const write = (key: string, value: string | null) =>
     setParams((current) => {
