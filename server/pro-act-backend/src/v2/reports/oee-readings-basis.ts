@@ -10,7 +10,7 @@ export const READINGS_LABEL = 'from meter readings';
  */
 const DECLARED_UNITS_SQL = `SELECT DISTINCT p."unit_id"::text AS "unitId"
   FROM "calculation_runs" r
-  JOIN "production_periods" p ON p."tenant_id" = r."tenant_id" AND p."id" = r."period_id"
+  JOIN "current_production_periods" p ON p."tenant_id" = r."tenant_id" AND p."id" = r."period_id"
  WHERE r."tenant_id" = $1 AND r."id" = ANY($2::uuid[]) AND r."loss_basis" = 'declared'
  ORDER BY 1`;
 
