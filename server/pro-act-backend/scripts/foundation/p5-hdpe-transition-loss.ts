@@ -1,7 +1,7 @@
 /**
  * P5 Task 5.1 (decision 20, N5, O1): moves HDPE-TRAIN's grade-change allowance to `loss` through the API — reza
- * (manager_approver) drafts a new `oee_policy` version per scope still on `planned` (Extruder1's own override and
- * the plant-wide version), maryam (a second manager_approver) approves it. The version takes effect from the
+ * (manager_approver) drafts a new `oee_policy` version per scope still on `planned` (the plant-wide version and every
+ * unit's own override, P5 review M10), maryam (a second manager_approver) approves it. The version takes effect from the
  * approval instant (O1: the route has no `effectiveFrom`, and approval sets it), so approved days never restate.
  * Run only by Task 5.15 Step 6, on a throwaway stack or after the owner's go on the dev stack.
  *
@@ -13,7 +13,7 @@
  */
 import { Logger } from '@nestjs/common';
 import { parseCliArgs, stringFlag } from '../../src/common/cli/cli-args';
-import { PLANT, UNIT } from '../marun-train/train-catalog';
+import { PLANT } from '../marun-train/train-catalog';
 import { TrainContext } from '../marun-train/train-context';
 
 type Allowance = 'planned' | 'loss';
@@ -71,7 +71,7 @@ interface Row {
   code: string;
 }
 
-interface AllowanceView {
+export interface AllowanceView {
   id: string;
   unitId: string | null;
   transitionAllowanceInPlan: Allowance;
@@ -96,7 +96,7 @@ function sharedPassword(): string {
   return password;
 }
 
-async function openPlant(ctx: TrainContext): Promise<string> {
+async function openPlant(ctx: TrainContext): Promise<string[]> {
   const home = ctx.homeAdmin();
   await home.login();
   const plants = await home.listAll<Row>('/v2/tenants');
@@ -105,25 +105,38 @@ async function openPlant(ctx: TrainContext): Promise<string> {
   await ctx.openAdmin(plant.id);
   await ctx.loginPeople();
   const units = await ctx.admin().listAll<Row>('/v2/units');
-  const unit = units.find((u) => u.code === UNIT.code);
-  if (!unit) throw new Error(`unit ${UNIT.code} is missing`);
-  return unit.id;
+  return units.map((u) => u.id);
 }
 
-/** The plant-wide version, plus Extruder1's own override when it has one. */
+/**
+ * The plant-wide version plus every unit's own override (`current?unitId=` answers the unit's own version, else the
+ * plant one it inherits). P5 review M10: not only Extruder1.
+ */
+export function scopesOf(
+  plant: AllowanceView,
+  unitIds: readonly string[],
+  views: readonly AllowanceView[],
+): ScopeValue[] {
+  const own = unitIds.flatMap((unitId) => {
+    const view = views.find((v) => v.unitId === unitId);
+    return view ? [{ unitId, value: view.transitionAllowanceInPlan }] : [];
+  });
+  return [{ unitId: null, value: plant.transitionAllowanceInPlan }, ...own];
+}
+
 async function currentScopes(
   ctx: TrainContext,
-  unitId: string,
+  unitIds: readonly string[],
 ): Promise<ScopeValue[]> {
   const path = '/v2/transition-allowance-policies/current';
   const plant = await ctx.admin().get<AllowanceView>(path);
-  const unit = await ctx.admin().get<AllowanceView>(`${path}?unitId=${unitId}`);
-  const scopes: ScopeValue[] = [
-    { unitId: null, value: plant.transitionAllowanceInPlan },
-  ];
-  if (unit.unitId === unitId)
-    scopes.push({ unitId, value: unit.transitionAllowanceInPlan });
-  return scopes;
+  const views: AllowanceView[] = [];
+  for (const unitId of unitIds) {
+    views.push(
+      await ctx.admin().get<AllowanceView>(`${path}?unitId=${unitId}`),
+    );
+  }
+  return scopesOf(plant, unitIds, views);
 }
 
 async function applyStep(ctx: TrainContext, step: PlannedStep): Promise<void> {
@@ -152,8 +165,8 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const baseUrl = assertTarget(process.env.PROACT_API_URL, args.devDb);
   const ctx = new TrainContext(baseUrl, sharedPassword(), args.dryRun);
-  const unitId = await openPlant(ctx);
-  const steps = planSteps(await currentScopes(ctx, unitId));
+  const unitIds = await openPlant(ctx);
+  const steps = planSteps(await currentScopes(ctx, unitIds));
   for (const step of steps) {
     ctx.logger.log(
       `scope ${step.unitId ?? 'plant'}: ${step.author} drafts loss, ${step.approver} approves`,
