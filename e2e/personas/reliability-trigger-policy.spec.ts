@@ -85,7 +85,10 @@ test.describe('Reliability engineer — RCA trigger policy (journey 8)', () => {
     await expect(detail).toBeVisible();
     await expect(detail.getByTestId('event-rca-panel')).toBeVisible();
     await expect(detail.getByTestId('rca-recommendations')).toHaveCount(0);
-    await expect(detail.getByLabel('RCA state: No RCA')).toBeVisible();
+    // the panel says no investigation is linked and offers to start one; the event reads "No investigation"
+    await expect(detail.getByTestId('event-rca-panel')).toContainText('No investigation linked.');
+    await expect(detail.getByRole('row', { name: 'Investigation state No investigation' })).toBeVisible();
+    await expect(detail.getByRole('row', { name: 'Investigation pending No' })).toBeVisible();
   });
 
   test('T3 (amara): a 130 min planned stop is not an RCA trigger', async ({ page }) => {
