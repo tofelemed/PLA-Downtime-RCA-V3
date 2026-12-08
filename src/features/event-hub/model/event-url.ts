@@ -121,20 +121,3 @@ export function toEventSearchParams(state: EventFilterState): URLSearchParams {
   if (state.sort !== 'newest') params.set('sort', state.sort);
   return params;
 }
-
-/**
- * Final wave 5: one filter change laid onto the address the hub wrote last. The router shows a new address in a
- * transition, so a control used before it lands still holds the filters from before (a window chosen right after a unit
- * would drop the unit): only what that control changed — the keys `before` and `after` differ in — is taken; every other
- * key keeps the pending address's value.
- */
-export function applyFilterChange(pending: URLSearchParams, before: URLSearchParams, after: URLSearchParams): URLSearchParams {
-  const next = new URLSearchParams(pending);
-  for (const key of new Set([...before.keys(), ...after.keys()])) {
-    const value = after.get(key);
-    if (before.get(key) === value) continue;
-    if (value === null) next.delete(key);
-    else next.set(key, value);
-  }
-  return next;
-}

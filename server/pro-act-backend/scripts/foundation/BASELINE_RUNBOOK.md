@@ -183,6 +183,15 @@ Since P7 (7.7e) the seeder publishes no Extruder1 "No powder feed" (`FEED-STARVE
 
 From the P8 exit on, the reference of a compare is **`test/baseline/hdpe-2026-11-corrected-p7.json`**; `hdpe-2026-11.json` stays as the 4.11b record and is never an output again. The successor is export B of the P8 exit (8.4c, 8 Dec 2026), copied byte for byte from `D:/HMI_Project_Usama/backups/baseline-runs/hdpe-2026-11-p8-exit-b-reseed-20261208T113658Z.json`: the dev stack after clearing and reseeding the test weeks with 7.7e (no twin stops), 17 revision-locked, 2 unchanged and 7 validated periods, 0 open proposals. Against `hdpe-2026-11.json` it has 531 differences, all in the classes of the P8 exit dev-stack report (plant-total basis, P5 statement figures and product filter basis, FX-provisional keys removed, 6 gateway stops fewer, the starvation origin key, BAG1 calendar-basis unplanned time, Extruder1 state samples, controllable availability, coded downtime ratio, the 6 Nov quality lot); the statement totals (9,408 / 8,942.866 / 465.134 t, unaccounted 57.333 t), downtime 47,820 s and the 27 stops are unchanged. Engine changes after the export (final wave: KPI 2.14.6 twin stop count, 2.14.7 equivalent downtime origin cells) change no figure of the seed, which has no twin stops and no upstream slowdowns.
 
+**After a deploy that bumps the engine (final review M3).** A KPI or accounting engine bump changes no stored run until its periods are recalculated: `RUN_ENGINE_VERSION` is part of a run's input hash, so the recalculation below makes a new run for every period, and an unchanged input set makes none. Until then, HDPE-TRAIN runs from before KPI 2.14.7 lack the per-origin `downtime_equivalent` rows, so a multi-unit scope still counts a slowdown twice (once at the origin, once as the derived starvation downstream). After the deploy, queue every HDPE-TRAIN period with one call per window of at most 92 days. Run it as a period writer with a tenant-wide grant (the plant's SuperAdmin `admin@hdpe-train.mpc`). Leaving out `unitIds` covers every unit:
+
+```bash
+TENANT_ID=433c1a69-7a32-4b32-ab20-c4139423abd2   # HDPE-TRAIN
+curl -sS -X POST "$BASELINE_API/v2/production-periods/recalculate" -H "Authorization: Bearer $TOKEN" -H "X-Tenant-Id: $TENANT_ID" -H "Idempotency-Key: $(node -p 'crypto.randomUUID()')" -H "Content-Type: application/json" -d '{"from":"2026-10-01T00:00:00Z","to":"2026-12-31T00:00:00Z"}'   # 202 {"queued":N}
+```
+
+The worker runs the queued jobs. Before comparing, wait until each period's latest run (`GET /v2/production-periods/{id}/runs`) records the new engine (`kpi.2.14.7`). On an approved or revision-locked period, a changed figure becomes a change proposal to review and never an overwrite. A later window needs another call with a new Idempotency-Key.
+
 Target (ledger ruling 34, the owner's 7 Dec standing go): the **dev stack** — the dev API on 4004, the dev database `proact` and the dev broker `proact-mqtt-1` (Compose service `mqtt`). The throwaway pair below stays for the determinism rerun (plan 4.11b Step 5).
 
 Rules for every line below (A35):

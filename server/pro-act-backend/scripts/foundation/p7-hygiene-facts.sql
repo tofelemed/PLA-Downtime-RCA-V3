@@ -225,7 +225,9 @@ SELECT t.code AS tenant_code, u.code AS unit_code, (e.start_time AT TIME ZONE 'U
 SELECT t.code AS tenant_code, u.code AS unit_code, u.retired_at, count(*) AS instances,
        min(si.local_date) AS first_date, max(si.local_date) AS last_date,
        count(*) FILTER (WHERE EXISTS (SELECT 1 FROM production_periods p WHERE p.shift_instance_id = si.id))
-         AS with_periods
+         AS with_periods,
+       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM plan_periods pp WHERE pp.shift_instance_id = si.id))
+         AS with_plan_periods
   FROM shift_instances si
   JOIN units u ON u.id = si.unit_id AND u.retired_at IS NOT NULL
   JOIN tenants t ON t.id = si.tenant_id
@@ -238,7 +240,11 @@ SELECT t.code AS tenant_code, u.code AS unit_code, u.retired_at, count(*) AS ins
 SELECT t.code AS tenant_code, u.code AS unit_code, si.shift_name, c.name AS crew,
        count(*) FILTER (WHERE r.id IS NULL) AS no_rotation_in_force,
        count(*) FILTER (WHERE r.id IS NOT NULL) AS rotation_names_another_shift,
-       min(si.local_date) AS first_date, max(si.local_date) AS last_date
+       min(si.local_date) AS first_date, max(si.local_date) AS last_date,
+       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM production_periods p WHERE p.shift_instance_id = si.id))
+         AS with_periods,
+       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM plan_periods pp WHERE pp.shift_instance_id = si.id))
+         AS with_plan_periods
   FROM shift_instances si
   JOIN units u ON u.id = si.unit_id
   JOIN tenants t ON t.id = si.tenant_id
