@@ -9,8 +9,6 @@ export const REVIEW_ITEM_KINDS = [
   'pending_source_confirmation',
   /** declared mode: planned - actual - shortfall of the declared figures is beyond the tolerance */
   'declared_identity_mismatch',
-  /** legacy (before P4 4.7): no (non-excluded) period of the unit is exactly the event's window; resolved on re-review */
-  'declared_window_mismatch',
   /** declared mode: another production loss event of the unit overlaps this window */
   'duplicate_declared_loss',
   /** the source now reports a different reason code than the event's (the code stays; a person may dismiss) */
@@ -29,7 +27,6 @@ export type ReviewItemKind = (typeof REVIEW_ITEM_KINDS)[number];
 /** The declared-figures kinds: a person may dismiss them; a re-sync that fixes the identity resolves that one. */
 export const DECLARED_REVIEW_KINDS: readonly ReviewItemKind[] = [
   'declared_identity_mismatch',
-  'declared_window_mismatch',
   'duplicate_declared_loss',
   'declared_grain_mismatch',
   'declared_unknown_shift',

@@ -1,7 +1,9 @@
 import { IntegrationHarness } from './harness';
 
 const KPI = 'KpiResults1792793600000';
-const RELATIONS = ['kpi_results', 'failure_events_v', 'oee_summaries_v'];
+const RELATIONS = ['kpi_results', 'failure_events_v'];
+/** Created by `KpiResults` and dropped again by `DropLegacyReportViews` (P8 8.2d). */
+const LEGACY_VIEW = 'oee_summaries_v';
 
 /**
  * Migration `KpiResults` (plan 2.7 step 1): `kpi_results` with its enums, indexes and immutability
@@ -41,9 +43,10 @@ describe('KpiResults migration', () => {
   });
   afterAll(() => harness.stop());
 
-  it('up: table, views, index and trigger; the schema matches the entities', async () => {
+  it('up: table, view, index and trigger; the schema matches the entities', async () => {
     expect(await executed()).toBe(true);
     for (const name of RELATIONS) expect(await present(name)).toBe(true);
+    expect(await present(LEGACY_VIEW)).toBe(false);
     expect(await present('"IDX_kpi_results_tenant_run_metric"')).toBe(true);
     expect(await trigger()).toBe(true);
     expect(await harness.pendingSchemaChanges()).toEqual([]);
@@ -53,7 +56,8 @@ describe('KpiResults migration', () => {
     while (await executed()) {
       await harness.dataSource.undoLastMigration({ transaction: 'all' });
     }
-    for (const name of RELATIONS) expect(await present(name)).toBe(false);
+    for (const name of [...RELATIONS, LEGACY_VIEW])
+      expect(await present(name)).toBe(false);
     expect(await trigger()).toBe(false);
     expect(await accountingFunction()).toBe(true);
     await harness.runMigrations();

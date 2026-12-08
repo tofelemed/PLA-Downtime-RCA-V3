@@ -26,7 +26,6 @@ interface StatementBody {
   quality: string;
   transitionWithinStandard: string;
   transitionOverStandard: string;
-  transitionExcess: string;
   idleNoDemand: string;
   unaccountedClassified: string;
   grossAttributed: string;
@@ -71,7 +70,6 @@ const OWNER_STATEMENT = {
   quality: '6',
   transitionWithinStandard: '0',
   transitionOverStandard: '0',
-  transitionExcess: '0',
   idleNoDemand: '0',
   unaccountedClassified: '0',
   grossAttributed: '40',

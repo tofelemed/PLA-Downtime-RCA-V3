@@ -212,7 +212,6 @@ export type ReviewItemKind =
   | 'retraction'
   | 'pending_source_confirmation'
   | 'declared_identity_mismatch'
-  | 'declared_window_mismatch'
   | 'duplicate_declared_loss'
   | 'source_reason_changed'
   | 'declared_grain_mismatch'
