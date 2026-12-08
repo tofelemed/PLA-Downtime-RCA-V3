@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Browser, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { PLANTS, PREFIX, USERS, apiLogin, call, expectToast, note, selectPlant, signIn, signOut, type ApiErrorBody } from './support/admin-helpers';
 
@@ -33,15 +33,33 @@ const PROBE_SUFFIX = '(P-ADM check)';
 const brandingTab = (page: Page) => page.getByRole('navigation', { name: 'Admin panel' }).getByRole('link', { name: 'Branding', exact: true });
 const PROBE_SUBTITLE = `Production loss accounting ${PROBE_SUFFIX}`;
 
+/** The subtitle shows on the sign-in page only (upper case); the app shell header names the plant and the user. */
+async function expectSignInSubtitle(browser: Browser, subtitle: string): Promise<void> {
+  const guest = await browser.newPage({ baseURL: test.info().project.use.baseURL });
+  try {
+    await guest.goto('/dashboard'); // signed out, every address shows the sign-in page
+    await expect(guest.getByText(subtitle.toUpperCase(), { exact: true })).toBeVisible({ timeout: 60_000 });
+  } finally {
+    await guest.close();
+  }
+}
+
+/** The branding as `PUT /v2/branding` takes it: the view without its stored-state fields (the DTO refuses extra fields). */
+function brandingBody(view: Branding & Record<string, unknown>, appSubtitle: string): Record<string, unknown> {
+  const { isStored: _isStored, updatedAt: _updatedAt, ...body } = view;
+  return { ...body, appSubtitle };
+}
+
 /** Puts the application-wide subtitle back even when an assertion failed half-way (shared live setting). */
 async function restoreSubtitle(token: string, subtitle: string): Promise<void> {
-  const current = await call<Branding & Record<string, unknown>>(token, 'GET', '/app-settings/branding/value');
+  const current = await call<Branding & Record<string, unknown>>(token, 'GET', '/v2/branding');
   if (current.status !== 200 || current.body.appSubtitle === subtitle) return;
-  await call(token, 'POST', '/app-settings/branding/value', { value: { ...current.body, appSubtitle: subtitle } });
+  const saved = await call(token, 'PUT', '/v2/branding', brandingBody(current.body, subtitle));
+  expect(saved.status, 'the subtitle is restored').toBe(200);
 }
 
 test.describe('ADM-05 admin panel and application-wide settings', () => {
-  test('ADM-05a SuperAdmin changes the branding subtitle and sets it back', async ({ page }) => {
+  test('ADM-05a SuperAdmin changes the branding subtitle and sets it back', async ({ page, browser }) => {
     test.setTimeout(180_000);
     const helena = await apiLogin(USERS.helena);
     await signIn(page, USERS.helena);
@@ -53,49 +71,49 @@ test.describe('ADM-05 admin panel and application-wide settings', () => {
     await expect(subtitle).toBeVisible();
     // retry-safe: a previous attempt may have left the probe value behind
     const original = (await subtitle.inputValue()).replace(` ${PROBE_SUFFIX}`, '');
-    // the app shell header is the page's banner; pages carry their own <header> too
-    const shellHeader = page.getByRole('banner');
-
     try {
       await subtitle.fill(PROBE_SUBTITLE);
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expectToast(page, 'Branding saved');
-      const saved = await call<Branding>(helena.token, 'GET', '/app-settings/branding/value');
-      expect(saved.status).toBe(200);
-      expect(saved.body.appSubtitle).toBe(PROBE_SUBTITLE);
-      await page.reload();
-      await expect(shellHeader).toContainText(PROBE_SUBTITLE);
+      await expect.poll(async () => (await call<Branding>(helena.token, 'GET', '/v2/branding')).body.appSubtitle, { timeout: 30_000 }).toBe(PROBE_SUBTITLE);
+      await expectSignInSubtitle(browser, PROBE_SUBTITLE);
       await page.screenshot({ path: test.info().outputPath('adm-05a-branding-changed.png') });
 
       await brandingTab(page).click();
       await page.getByLabel('Subtitle').fill(original);
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expectToast(page, 'Branding saved');
-      const restored = await call<Branding>(helena.token, 'GET', '/app-settings/branding/value');
-      expect(restored.body.appSubtitle).toBe(original);
-      await page.reload();
-      await expect(shellHeader).toContainText(original);
+      // the first save's toast may still show: wait for the stored value instead
+      await expect.poll(async () => (await call<Branding>(helena.token, 'GET', '/v2/branding')).body.appSubtitle, { timeout: 30_000 }).toBe(original);
+      if (original) await expectSignInSubtitle(browser, original);
     } finally {
       await restoreSubtitle(helena.token, original);
     }
   });
 
-  test('ADM-05b OrgAdmin is refused on the admin panel and on application-wide settings', async ({ page }) => {
+  test('ADM-05b OrgAdmin reaches the plant tabs of the admin panel but not the application-wide ones, and the API refuses', async ({ page }) => {
     await signIn(page, USERS.isabel);
     await page.goto('/admin');
-    // redesign (fix round 6): the refusal reads the current words; verify on run whether this role is still refused
-    await expect(page.getByText('Your roles in this plant do not include Admin panel.')).toBeVisible({ timeout: 60_000 });
+    // page 62 (owner D24): an OrgAdmin reaches the Admin panel for its plant; Branding (application-wide) is not a tab for it
+    await expect(page.getByRole('heading', { name: 'Admin panel', level: 1 })).toBeVisible({ timeout: 60_000 });
+    const tabs = page.getByRole('navigation', { name: 'Admin panel' });
+    await expect(tabs.getByRole('link', { name: 'Plant settings', exact: true })).toBeVisible();
+    await expect(brandingTab(page)).toHaveCount(0);
     const isabel = await apiLogin(USERS.isabel);
-    const current = await call<Branding>(isabel.token, 'GET', '/app-settings/branding/value');
+    const current = await call<Branding & Record<string, unknown>>(isabel.token, 'GET', '/v2/branding');
     expect(current.status).toBe(200); // readable by every signed-in user
-    const tampered = { ...current.body, appSubtitle: 'P-ADM must not apply' };
+    const tampered = brandingBody(current.body, 'P-ADM must not apply');
+    // the branding is written only by PUT /v2/branding, for super administrators
+    const viaV2 = await call<ApiErrorBody>(isabel.token, 'PUT', '/v2/branding', tampered);
+    expect(viaV2.status).toBe(403);
+    // the generic settings routes never write the branding, whoever asks (settings audit, 21 Oct 2026)
     const viaPut = await call<ApiErrorBody>(isabel.token, 'PUT', '/app-settings/branding', { value: tampered });
-    expect(viaPut.status).toBe(403);
-    expect(viaPut.body.code).toBe('SETTING_NOT_WRITABLE');
+    expect(viaPut.status).toBe(422);
+    expect(viaPut.body.code).toBe('SETTING_V2_ONLY');
     const viaSet = await call<ApiErrorBody>(isabel.token, 'POST', '/app-settings/branding/value', { value: tampered });
-    expect(viaSet.status).toBe(403);
-    expect(viaSet.body.code).toBe('SETTING_NOT_WRITABLE');
-    const unchanged = await call<Branding>(isabel.token, 'GET', '/app-settings/branding/value');
+    expect(viaSet.status).toBe(422);
+    expect(viaSet.body.code).toBe('SETTING_V2_ONLY');
+    const unchanged = await call<Branding>(isabel.token, 'GET', '/v2/branding');
     expect(unchanged.body.appSubtitle).toBe(current.body.appSubtitle);
     note(
       test.info(),
