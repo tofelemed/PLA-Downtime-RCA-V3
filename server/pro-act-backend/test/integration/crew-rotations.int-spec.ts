@@ -232,4 +232,94 @@ describe('crew rotations: change, delete, overlap (7.2b, T10)', () => {
       .expect(412);
     expect((res.body as ApiError).code).toBe('STALE_REVISION');
   });
+
+  it('a482c0d6: a rotation stored before 7.2b that clashes (crew F on the pattern of crew B, written by SQL) can still be ended earlier: 200, not 409', async () => {
+    crews.F = await addCrew('Crew F');
+    const [stored] = await env.rows<{ id: string }>(
+      `INSERT INTO crew_rotations (tenant_id, crew_id, pattern, effective_from, row_version)
+       VALUES ($1, $2, $3::jsonb, '2026-11-03', 1) RETURNING id`,
+      [env.world.tenantA, crews.F, JSON.stringify(pattern('2026-11-03'))],
+    );
+    const res = await env
+      .patch(
+        `crew-rotations/${stored.id}`,
+        { effectiveTo: '2026-11-12' },
+        '"1"',
+      )
+      .expect(200);
+    expect((res.body as { rotation: RotationBody }).rotation).toMatchObject({
+      effectiveTo: '2026-11-12',
+      started: true,
+    });
+  });
+
+  it('b1a485f5: a change or delete of a rotation another request deletes while it waits for the plant calendar lock is 404 NOT_FOUND, not 500', async () => {
+    crews.G = await addCrew('Crew G');
+    // crew A's slots are free from 7 Nov (A ends 6 Nov) until E takes its pattern on 10 Nov
+    const future = () =>
+      env
+        .post('crew-rotations', {
+          crewId: crews.G,
+          pattern: pattern('2026-11-01'),
+          effectiveFrom: '2026-11-07',
+          effectiveTo: '2026-11-10',
+        })
+        .expect(201)
+        .then((r) => (r.body as { rotation: RotationBody }).rotation);
+    const racedByDelete = async (
+      rotation: RotationBody,
+      send: () => Promise<{ status: number; body: unknown }>,
+    ) => {
+      const holder = env.harness.dataSource.createQueryRunner();
+      await holder.connect();
+      await holder.startTransaction();
+      await holder.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+        `calendar_day_start:${env.world.tenantA}`,
+      ]);
+      const sent = send();
+      await waitForLockWaiter();
+      await holder.query('DELETE FROM crew_rotations WHERE id = $1', [
+        rotation.id,
+      ]);
+      await holder.commitTransaction();
+      await holder.release();
+      return sent;
+    };
+    const waitForLockWaiter = async () => {
+      for (let tries = 0; tries < 200; tries += 1) {
+        const [row] = await env.rows<{ waiting: number }>(
+          `SELECT count(*)::int AS waiting FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`,
+        );
+        if (row.waiting > 0) return;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      throw new Error('the request never waited for the plant calendar lock');
+    };
+    const changed = await future();
+    const patch = await racedByDelete(changed, () =>
+      env
+        .patch(
+          `crew-rotations/${changed.id}`,
+          { effectiveTo: '2026-11-09' },
+          `"${changed.rowVersion}"`,
+        )
+        .then((r) => r),
+    );
+    expect([patch.status, (patch.body as ApiError).code]).toEqual([
+      404,
+      'NOT_FOUND',
+    ]);
+    const deleted = await future();
+    const remove = await racedByDelete(deleted, () =>
+      env
+        .http()
+        .delete(`/api/v2/crew-rotations/${deleted.id}`)
+        .set('Authorization', `Bearer ${env.admin}`)
+        .then((r) => r),
+    );
+    expect([remove.status, (remove.body as ApiError).code]).toEqual([
+      404,
+      'NOT_FOUND',
+    ]);
+  });
 });
