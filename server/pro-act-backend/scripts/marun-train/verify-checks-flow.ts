@@ -51,13 +51,48 @@ async function checkMicroStop(refs: Refs, unitId: string): Promise<Check> {
   return check('micro-stop policy', ok, detail, [micro.id]);
 }
 
+export interface PolicyValidity {
+  state: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+}
+
+/**
+ * An approved version covers `firstShift` and approved successors follow it without a gap up to the open-ended one:
+ * a later version (P5's HDPE loss policy from 8 Dec) does not make the unit's policy start after the first shift.
+ */
+export function inForceSinceFirstShift(
+  versions: readonly PolicyValidity[],
+  firstShift: string,
+): boolean {
+  const approved = versions.filter((v) => v.state === 'approved');
+  const at = Date.parse(firstShift);
+  let current = approved.find(
+    (v) =>
+      Date.parse(v.effectiveFrom) <= at &&
+      (v.effectiveTo === null || at < Date.parse(v.effectiveTo)),
+  );
+  for (let hops = 0; current && hops <= approved.length; hops += 1) {
+    const end = current.effectiveTo;
+    if (end === null) return true;
+    current = approved.find(
+      (v) => Date.parse(v.effectiveFrom) === Date.parse(end),
+    );
+  }
+  return false;
+}
+
 async function checkStopEngine(refs: Refs, unitId: string): Promise<Check[]> {
   const engine = await refs.reader.get<StopEngineView>(
     `/v2/stop-event-policies/current?unitId=${unitId}`,
   );
+  const versions = await refs.reader.listAll<PolicyValidity>(
+    '/v2/policy-versions',
+    { kind: 'oee_policy', unitId },
+  );
   const { notes, ...wanted } = STOP_ENGINE;
   const ok = Object.entries(wanted).every(([k, v]) => engine[k] === v);
-  const early = Date.parse(engine.effectiveFrom) <= Date.parse(TIMES.dayStart);
+  const early = inForceSinceFirstShift(versions, TIMES.dayStart);
   const from = `from ${engine.effectiveFrom}`;
   return [
     check('stop-engine settings', ok, `${from} (${notes})`, [engine.id]),
