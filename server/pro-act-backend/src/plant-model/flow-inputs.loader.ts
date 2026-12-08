@@ -188,7 +188,8 @@ export async function downstreamUnits(
 
 /** $1 tenant, $2 unit ids, $3 change end: approved buffered routes into the units still in force after it. */
 const BUFFERED_INTO_SQL = `SELECT "usable_inventory"::text AS "usable_inventory", "min_operating_level"::text AS "min_level",
-       "max_operating_level"::text AS "max_level", "refill_rate_per_hour"::text AS "refill_rate"
+       "max_operating_level"::text AS "max_level", "refill_rate_per_hour"::text AS "refill_rate",
+       "draw_rate_per_hour"::text AS "draw_rate"
   FROM "plant_flow_routes"
  WHERE "tenant_id" = $1 AND "to_unit_id" = ANY($2::uuid[]) AND "state" = 'approved'
    AND "draw_rate_per_hour" IS NOT NULL
@@ -199,43 +200,56 @@ const MS_PER_HOUR = 3_600_000;
 /** The last instant a JS Date holds (ECMA-262 time value range). */
 const LAST_INSTANT_MS = 8.64e15;
 
-/**
- * Refill time of one buffered route in ms, clamped to `FLOW_LOOKBACK_MS`: a period reads upstream stops only that far
- * back, so a longer horizon recalculates nothing more, and a tiny refill rate cannot stretch the recalculation by
- * years (security review of 7.7b). No refill rate, or a non-finite result, takes the lookback.
- */
-function refillMs(usable: Dec | null, refill: Dec | null): number {
-  if (!refill || refill.lte(0)) return FLOW_LOOKBACK_MS;
-  const ms = (usable ?? new Dec(0)).div(refill).mul(MS_PER_HOUR);
+/** usable ÷ rate in ms, clamped to `FLOW_LOOKBACK_MS`; no rate, or a non-finite result, takes the lookback. */
+function hoursMs(usable: Dec | null, rate: Dec | null): number {
+  if (!rate || rate.lte(0)) return FLOW_LOOKBACK_MS;
+  const ms = (usable ?? new Dec(0)).div(rate).mul(MS_PER_HOUR);
   if (!ms.isFinite() || ms.gte(FLOW_LOOKBACK_MS)) return FLOW_LOOKBACK_MS;
   return ms.toDecimalPlaces(0, Dec.ROUND_CEIL).toNumber();
 }
 
+interface BufferedRow {
+  usable_inventory: string | null;
+  min_level: string | null;
+  max_level: string | null;
+  refill_rate: string | null;
+  draw_rate: string | null;
+}
+
+/**
+ * How far past a change one buffered route can move starvation, in ms, at most `FLOW_LOOKBACK_MS` (a period reads
+ * upstream stops only that far back, so a longer horizon recalculates nothing more, and a tiny rate cannot stretch the
+ * recalculation by years: security review of 7.7b). With a refill rate its refill time, usable ÷ refill (D-P7-8);
+ * without one (stored routes, full cover per continuous outage) its cover, usable ÷ draw, since a change can move the
+ * start of the continuous outage it belongs to no later than its own end (P7 review part 2 M2).
+ */
+function horizonMs(row: BufferedRow): number {
+  const usable = toDec(usableOf(row));
+  const refill = toDec(row.refill_rate);
+  if (refill && refill.gt(0)) return hoursMs(usable, refill);
+  return hoursMs(usable, toDec(row.draw_rate));
+}
+
 /**
  * D-P7-8 buffer horizon: with refill, one stop changes the starvation of later stops, also in later periods. The
- * recalc end extends by the largest usable inventory ÷ refill rate over the approved buffered routes into `unitIds`
- * (at most `FLOW_LOOKBACK_MS`, `refillMs`); `to` itself when none is buffered or the end would leave the Date range;
- * an open end stays open.
+ * recalc end extends by the sum of `horizonMs` over the approved buffered routes into `unitIds`, so buffers chained
+ * along a path add up (P7 review part 2 M2; parallel buffers over-extend, which only recalculates more draft periods),
+ * at most `FLOW_LOOKBACK_MS`; `to` itself when none is buffered or the end would leave the Date range; an open end
+ * stays open. A level difference that outlasts the refill time under later drains is the ruled limit of D-P7-8.
  */
 export async function recalcEndThroughBuffers(
   manager: EntityManager,
   input: { tenantId: string; unitIds: readonly string[]; to: Date | null },
 ): Promise<Date | null> {
   if (input.to === null || input.unitIds.length === 0) return input.to;
-  const rows: Array<{
-    usable_inventory: string | null;
-    min_level: string | null;
-    max_level: string | null;
-    refill_rate: string | null;
-  }> = await manager.query(BUFFERED_INTO_SQL, [
+  const rows: BufferedRow[] = await manager.query(BUFFERED_INTO_SQL, [
     input.tenantId,
     input.unitIds,
     input.to,
   ]);
-  const extra = rows.reduce(
-    (max, row) =>
-      Math.max(max, refillMs(toDec(usableOf(row)), toDec(row.refill_rate))),
-    0,
+  const extra = Math.min(
+    FLOW_LOOKBACK_MS,
+    rows.reduce((sum, row) => sum + horizonMs(row), 0),
   );
   const end = input.to.getTime() + extra;
   return Number.isFinite(end) && end <= LAST_INSTANT_MS
