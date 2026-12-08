@@ -9,6 +9,7 @@ import { noPeriodText } from '../model/empty-text';
 import { barAction, paretoQuery, reasonBarLabel, type DrillSelection } from '../model/reason-drill';
 import { reasonCardTitle, reasonHelp } from '../model/reason-help';
 import { MetricToggle } from './metric-toggle';
+import { ProductBasisNote } from './product-basis-note';
 import { ReasonLevelPath } from './reason-level-path';
 import { ReasonTable } from './reason-table';
 import { ReportCard } from './report-card';
@@ -62,6 +63,7 @@ export function ReasonPareto(props: ReasonParetoProps) {
       emptyText={noPeriodText(query.data, 'No coded or uncoded downtime in the calculated periods.')}
       actions={<MetricToggle metric={filters.metric} onChange={(metric) => onChange({ metric })} />}
     >
+      <ProductBasisNote basis={query.data?.data.productFilterBasis} />
       <Suspense fallback={<Skeleton className="h-72 w-full" />}>
         <ParetoChart groups={groups} unit={unit} labelOf={labelOf} onBar={choose} />
       </Suspense>

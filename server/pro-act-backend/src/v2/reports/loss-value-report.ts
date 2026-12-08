@@ -21,6 +21,7 @@ import {
 } from './loss-value-v2.dto';
 import { params, periodStats, plantMonthSql, SHOWN } from './report-sql';
 import { ReportScope } from './report-scope';
+import { productLines } from './product-lines-sql';
 import { PlantTotalV2View, plantTotalOf, totalScopeOf } from './plant-total';
 
 export interface CurrencyValueView {
@@ -97,12 +98,13 @@ const VALUATION_SOURCE = `JOIN LATERAL (
                 a."unvalued_lines", a."fx_missing_lines", a."fx_provisional_lines", a."unvalued_quantity", a."unvalued_seconds", a."reasons"
            FROM "approved_valuation_totals" a
           WHERE $7::text = 'plan' AND s."lifecycle" = 'approved' AND a."revision_id" = s."revision_id"
-            AND a."tenant_id" = $1
+            AND a."tenant_id" = $1 AND ${productLines('a')}
          UNION ALL
          SELECT r."kind", r."view", r."currency", r."uom", r."amount", r."native_amount", r."valued_lines",
                 r."unvalued_lines", r."fx_missing_lines", r."fx_provisional_lines", r."unvalued_quantity", r."unvalued_seconds", r."reasons"
            FROM "period_valuation_totals" r
           WHERE r."run_id" = s."run_id" AND r."tenant_id" = $1 AND r."ledger" = $7::loss_ledger
+            AND ${productLines('r')}
             AND NOT ($7::text = 'plan' AND s."lifecycle" = 'approved' AND EXISTS (
                   SELECT 1 FROM "approved_valuation_totals" x
                    WHERE x."revision_id" = s."revision_id" AND x."tenant_id" = $1))

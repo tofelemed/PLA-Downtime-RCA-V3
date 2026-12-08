@@ -14088,6 +14088,18 @@
             }
           },
           {
+            "name": "productIds",
+            "required": false,
+            "in": "query",
+            "description": "Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). Omitted: every product.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
             "name": "metric",
             "required": false,
             "in": "query",
@@ -14225,6 +14237,18 @@
             "required": false,
             "in": "query",
             "description": "Repeat for several units; units of the tenant and of the caller’s scope (422 INVALID_REFERENCE). Omitted: every unit the caller may read.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "productIds",
+            "required": false,
+            "in": "query",
+            "description": "Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). Omitted: every product.",
             "schema": {
               "type": "array",
               "items": {
@@ -18862,6 +18886,18 @@
             "schema": {
               "default": false,
               "type": "boolean"
+            }
+          },
+          {
+            "name": "productIds",
+            "required": false,
+            "in": "query",
+            "description": "Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). Omitted: every product.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {

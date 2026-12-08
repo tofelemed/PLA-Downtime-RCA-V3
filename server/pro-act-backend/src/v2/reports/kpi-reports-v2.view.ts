@@ -132,6 +132,11 @@ export interface DowntimeReportView {
    * when grouping by shift or crew, else empty
    */
   dayAccounted: DayAccountedV2View[];
+  /**
+   * F11 (5.8): `period` when a product filter is applied: downtime is stored per period, so durations count the
+   * whole periods that ran the selected product; null without a product filter
+   */
+  productFilterBasis: 'period' | null;
 }
 
 /** One breakdown of a downtime bundle (same groups and total as `/reports/downtime` would answer). */
@@ -175,6 +180,11 @@ export interface DowntimeBundleView {
    * when a requested view groups by shift or crew, else empty
    */
   dayAccounted: DayAccountedV2View[];
+  /**
+   * F11 (5.8): `period` when a product filter is applied: downtime is stored per period, so durations count the
+   * whole periods that ran the selected product; null without a product filter
+   */
+  productFilterBasis: 'period' | null;
 }
 
 export interface ReliabilityRowView {

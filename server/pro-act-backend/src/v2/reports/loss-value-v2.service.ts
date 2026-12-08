@@ -6,6 +6,7 @@ import { ProductionPeriod } from '../../periods/entities/production-period.entit
 import { AnalyticsResponse } from '../common/response';
 import { lossValueReport, LossValueReportView } from './loss-value-report';
 import { LossValueReportQueryDto } from './loss-value-v2.dto';
+import { lineProductScope } from './product-lines-sql';
 import { resolveReportScope } from './report-scope';
 
 /** Loss value read model of plan 2.6 (VAL02, API03): stored valuation totals only, nothing computed or written. */
@@ -23,7 +24,7 @@ export class LossValueReportV2Service {
     const manager = this.periods.manager;
     return lossValueReport(
       manager,
-      await resolveReportScope(manager, context, query),
+      lineProductScope(await resolveReportScope(manager, context, query)),
       query,
     );
   }

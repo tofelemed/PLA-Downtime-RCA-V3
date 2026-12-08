@@ -42,6 +42,8 @@ export interface ReportScope extends PlantTotalScope {
 
 export interface PeriodSelection {
   productIds?: string[];
+  /** F11 (5.8): PLA line reports — only the lines of these products (`lineProductScope`); periods unfiltered */
+  lineProductIds?: string[];
   shiftNames?: string[];
   crewIds?: string[];
 }

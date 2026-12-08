@@ -169,6 +169,8 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     client.clear();
     vi.stubGlobal('fetch', vi.fn(async (input: string) => {
       const url = new URL(input);
+      // the band's product field (5.8) lists the products: an empty list
+      if (!url.pathname.includes('/reports/')) return json({ items: [], nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
       if (!url.pathname.endsWith('/loss-tree')) return json(envelope(reportData(url)));
       const data = reportData(url) as { groups: unknown[]; totals: Array<Record<string, unknown>> };
       // no USD amount (a legacy rial total and lines without a value, as the server sends them: no currency, reason not_valued)
@@ -191,6 +193,8 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     const answer = (totals: unknown[], groups: unknown[]) =>
       vi.stubGlobal('fetch', vi.fn(async (input: string) => {
         const url = new URL(input);
+        // the band's product field (5.8) lists the products: an empty list
+        if (!url.pathname.includes('/reports/')) return json({ items: [], nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
         const data = reportData(url) as { groups: unknown[]; totals: unknown[] };
         if (!url.pathname.endsWith('/loss-tree') || url.searchParams.get('metric') === 'qty') return json(envelope(data));
         return json(envelope({ ...data, totals, groups }));

@@ -12,6 +12,7 @@ import { LOSS_VALUE_KINDS } from '../../domain/valuation/reconciled-valuation';
 import { INCIDENT } from '../../rca-case/triggers/trigger-inputs';
 import { reviewMonthDates } from './bad-actor-month';
 import { ReportScope } from './report-scope';
+import { productLines } from './product-lines-sql';
 import { params, SHOWN } from './report-sql';
 
 /** Group key over `production_events e`: the asset, or asset and failure mode (CA8 identity). */
@@ -37,12 +38,13 @@ const APPROVED = (key: string) => `${SHOWN}, al AS (
       SELECT a."id" AS "line_id", 'approved' AS "origin", a."uom", a."quantity", a."cause_event_id"
         FROM "approved_loss_lines" a
        WHERE a."revision_id" = s."revision_id" AND a."tenant_id" = $1 AND a."kind"::text = ANY($6::text[])
+         AND ${productLines('a')}
       UNION ALL
       SELECT r."id", 'run', r."uom", r."quantity", r."cause_event_id"
         FROM "loss_lines" r
        WHERE r."run_id" = s."run_id" AND r."tenant_id" = $1 AND r."period_id" = s."period_id"
          AND r."ledger" = 'plan' AND r."state" = 'active' AND r."source" <> 'candidate_superseded'
-         AND r."kind"::text = ANY($6::text[])
+         AND r."kind"::text = ANY($6::text[]) AND ${productLines('r')}
          AND NOT EXISTS (SELECT 1 FROM "approved_loss_lines" z WHERE z."revision_id" = s."revision_id" AND z."tenant_id" = $1)
     ) x ON x."cause_event_id" IS NOT NULL
     JOIN "production_events" e ON e."id" = x."cause_event_id" AND e."tenant_id" = $1::uuid

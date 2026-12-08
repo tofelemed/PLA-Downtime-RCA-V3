@@ -18404,6 +18404,8 @@ export interface operations {
                 unitIds?: string[];
                 /** @description Only approved (published) revisions; default: approved when one exists, else the open draft (provisional) */
                 approvedOnly?: boolean;
+                /** @description Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). Omitted: every product. */
+                productIds?: string[];
                 /** @description margin = commercial opportunity (contribution margin), standard_cost = standard cost view, operational_cost = cost per hour of downtime, independent_components = margin + time cost of the cost codes the policy marks independent, economic_impact = lost contribution on unrecovered sales + incremental costs (SME V2 / V3). Views are never added to each other. Absent: the default view of the tenant's newest approved valuation policy (SME V8), margin when none is approved. */
                 metric?: "margin" | "standard_cost" | "operational_cost" | "independent_components" | "economic_impact";
                 ledger?: "plan" | "capacity";
@@ -18444,6 +18446,8 @@ export interface operations {
                 currency?: "USD";
                 /** @description Repeat for several units; units of the tenant and of the caller’s scope (422 INVALID_REFERENCE). Omitted: every unit the caller may read. */
                 unitIds?: string[];
+                /** @description Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). Omitted: every product. */
+                productIds?: string[];
             };
             header?: never;
             path?: never;
@@ -20592,6 +20596,8 @@ export interface operations {
                 unitIds?: string[];
                 /** @description Only approved (published) revisions; default: approved when one exists, else the open draft (provisional) */
                 approvedOnly?: boolean;
+                /** @description Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). Omitted: every product. */
+                productIds?: string[];
                 groupBy?: "reason" | "impact" | "oee" | "kind" | "unit" | "event" | "qualityClass";
                 /** @description qty = lost quantity per unit of measure; margin / standard_cost / operational_cost / economic_impact = that stored valuation view per reporting currency (never added to each other; unvalued lines never count as zero); value = the default view of the approved valuation policy (SME V8, economic impact from policy version 3; contribution margin while none is approved) */
                 metric?: "qty" | "margin" | "standard_cost" | "operational_cost" | "economic_impact" | "value";

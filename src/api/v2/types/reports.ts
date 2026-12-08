@@ -120,6 +120,8 @@ export interface DowntimeReportView {
   calendarBasis?: CalendarBasisView;
   /** days accounted per day, filled when grouping by shift or crew (absent from older servers) */
   dayAccounted?: DayAccountedV2View[];
+  /** F11 (5.8): `period` with a product filter — durations count whole periods that ran the product (absent from older servers) */
+  productFilterBasis?: 'period' | null;
 }
 
 export interface ReliabilityRowView {

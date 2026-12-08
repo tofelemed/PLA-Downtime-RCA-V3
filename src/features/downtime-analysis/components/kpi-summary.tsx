@@ -10,6 +10,7 @@ import { summaryHelp } from '../model/summary-help';
 import { CalendarBasisSection } from './calendar-basis-section';
 import { ControllableSwitch } from './controllable-switch';
 import { FigureRow } from './figure-row';
+import { ProductBasisNote } from './product-basis-note';
 import { CardEmpty, ReportCard } from './report-card';
 import { SummaryNote } from './summary-note';
 
@@ -37,6 +38,7 @@ function SummaryRows({ bundle, filters, controllable }: KpiSummaryProps & { cont
   return (
     <>
       <SummaryNote response={bundle.data} summary={data?.summary} coverage={data?.dataCoverage} calendar={data?.calendarBasis} approvedOnly={filters.approvedOnly} />
+      <ProductBasisNote basis={data?.productFilterBasis} />
       <FigureRow tiles={headline} views={data?.summary} drillOf={drillOf} testId="figures-headline" />
       <FigureRow heading="Stop time split" tiles={tilesOf(SPLIT_METRICS)} views={data?.summary} drillOf={drillOf} testId="figures-split" />
       <FigureRow heading="Other figures" tiles={tilesOf(OTHER_METRICS)} views={data?.summary} drillOf={drillOf} testId="figures-other" />

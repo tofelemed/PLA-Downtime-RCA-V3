@@ -1,6 +1,7 @@
 import { EntityManager } from 'typeorm';
 import { Dec, toDec, ZERO } from '../../domain/actuals/decimal';
 import { ReportScope } from '../reports/report-scope';
+import { productLines } from '../reports/product-lines-sql';
 import { params, SHOWN } from '../reports/report-sql';
 import {
   LOSS_TREE_KINDS,
@@ -142,14 +143,14 @@ const lines = (withClass: boolean) => `FROM shown s
            ${withClass ? APPROVED_CLASS : 'NULL::text'} AS "quality_class"
       FROM "approved_loss_lines" a
      WHERE $6::text = 'plan' AND s."lifecycle" = 'approved' AND a."revision_id" = s."revision_id"
-       AND a."tenant_id" = $1 AND a."kind"::text = ANY($7::text[])
+       AND a."tenant_id" = $1 AND a."kind"::text = ANY($7::text[]) AND ${productLines('a')}
     UNION ALL
     SELECT r."id", 'run', r."reason_code_id", r."impact_code_id", r."oee_component", r."kind", r."uom", r."quantity",
            r."cause_event_id", ${withClass ? classOf('r."flags"') : 'NULL::text'}
       FROM "loss_lines" r
      WHERE r."run_id" = s."run_id" AND r."tenant_id" = $1 AND r."period_id" = s."period_id"
        AND r."ledger" = $6::loss_ledger AND r."state" = 'active' AND r."source" <> 'candidate_superseded'
-       AND r."kind"::text = ANY($7::text[])
+       AND r."kind"::text = ANY($7::text[]) AND ${productLines('r')}
        AND NOT ($6::text = 'plan' AND s."lifecycle" = 'approved' AND EXISTS (
              SELECT 1 FROM "approved_loss_lines" x WHERE x."revision_id" = s."revision_id" AND x."tenant_id" = $1))
   ) l ON true`;

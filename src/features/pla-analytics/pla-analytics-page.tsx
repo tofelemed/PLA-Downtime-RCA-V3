@@ -58,6 +58,12 @@ export function PlaAnalyticsPage() {
   return <EventHubEnvProvider tenantId={tenantId}><AccountingModeGate view={view} /></EventHubEnvProvider>;
 }
 
+/** F11 (5.8): the loss tree and loss value keep only the chosen products' lines; other pages take no product. */
+function takesProducts(view: PlaView, quantifiedLosses: boolean, unavailable: boolean): boolean {
+  if (unavailable) return false;
+  return quantifiedLosses || view === 'valuation';
+}
+
 /**
  * Which band a PLA page gets: the shared one, except on the capacity gap, which draws its own (units, products, as of
  * and the exit; page 8 ruling 2), and on an unavailable page, which gets none; the ledger where the figures are
@@ -71,6 +77,7 @@ function bandOf(view: PlaView, breakdown: string | null, isDeclared: boolean) {
     banded: view !== 'capacity' && !unavailable,
     showLedger: !isDeclared && (view === 'overview' || quantifiedLosses || view === 'valuation'),
     showApproved: !(view === 'losses' && breakdown === 'loss-events'),
+    showProducts: takesProducts(view, quantifiedLosses, unavailable),
   };
 }
 
@@ -97,14 +104,16 @@ function AccountingModeGate({ view }: { view: PlaView }) {
  * one "Provisional" badge where drafts can show), and the foot strip with the window and the next tab.
  */
 function PlaAnalyticsScreen({ view }: { view: PlaView }) {
-  const { scope, change } = useAnalyticsScope(useHeaderUnitStart());
+  const { scope: urlScope, change } = useAnalyticsScope(useHeaderUnitStart());
   const [params] = useSearchParams();
   const env = useEventHubEnv();
   const { canViewMoney } = useCapabilities();
   const page = PLA_PAGES.find((entry) => entry.key === view) ?? PLA_PAGES[0];
   const Content = PAGES[view];
-  const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
-  const { unavailable, banded, showLedger, showApproved } = bandOf(view, params.get('breakdown'), isDeclared);
+  const { declared: isDeclared } = useScopeDeclared(urlScope.unitIds);
+  const { unavailable, banded, showLedger, showApproved, showProducts } = bandOf(view, params.get('breakdown'), isDeclared);
+  // a page without the product field never filters by a product the URL still carries (no hidden filter)
+  const scope = showProducts ? urlScope : { ...urlScope, productIds: [] };
   const tabs = declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared, view);
   // a declared OEE page keeps the frame: its tab selected and "Next: …" while a tab follows (owner D16)
   const footed = banded || (unavailable && tabs.findIndex((entry) => entry.key === view) < tabs.length - 1);
@@ -116,7 +125,7 @@ function PlaAnalyticsScreen({ view }: { view: PlaView }) {
         <AnalysisPageNav label="Production loss analysis pages" pages={tabs} />
         {views && <ViewRow param={views.param} options={views.options} reset={views.reset} label={`${page.label} views`} />}
         {/* the capacity gap draws its own band (units, products, as of and the exit): no window or ledger */}
-        {banded && <AnalyticsFilters scope={scope} onChange={change} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} end={<ScopeActions scope={scope} view={view} />} />}
+        {banded && <AnalyticsFilters scope={scope} onChange={change} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} showProducts={showProducts} end={<ScopeActions scope={scope} view={view} />} />}
         <AnalysisSnapshotContext.Provider value={view === 'overview' ? null : { scopeLabel: `${unitsLabel(scope.unitIds, env.unitName)} · ${scope.windowLabel}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }}>
           <ReportChrome approvedOnly={scope.approvedOnly} ownEmpty>
             {/* an unavailable page has no band: its exit sits at the end of the note's row (UI review X11) */}

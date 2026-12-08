@@ -21,6 +21,7 @@ import { dataCoverage } from './data-coverage';
 import { calendarBasisOf } from './calendar-basis-report';
 import { calculatedBasis } from './downtime-report';
 import { dayAccountedFor } from './day-accounted';
+import { productFilterBasisOf } from './product-lines-sql';
 
 type Metric = (typeof DOWNTIME_METRICS)[number];
 type ScheduleClass = (typeof SCHEDULE_CLASSES)[number];
@@ -120,6 +121,7 @@ export async function downtimeBundleReport(
       scope,
       specs.map((spec) => spec.groupBy),
     ),
+    productFilterBasis: productFilterBasisOf(scope),
   };
   return reportEnvelope(data, {
     scope,

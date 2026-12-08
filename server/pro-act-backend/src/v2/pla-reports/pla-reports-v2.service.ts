@@ -15,6 +15,7 @@ import {
 } from '../period-overview/waterfall.view';
 import { reportEnvelope } from '../reports/kpi-reports-v2.view';
 import { defaultLossValueMetric } from '../reports/loss-value-default';
+import { lineProductScope } from '../reports/product-lines-sql';
 import { ReportScope, resolveReportScope } from '../reports/report-scope';
 import {
   totalScopeOf,
@@ -101,7 +102,10 @@ export class PlaReportsV2Service {
     query: LossTreeQueryDto,
   ): Promise<AnalyticsResponse<WithPlantTotal<LossTreeView>>> {
     const manager = this.periods.manager;
-    const scope = await resolveReportScope(manager, context, query);
+    // F11 (5.8): a product filter keeps only that product's lines
+    const scope = lineProductScope(
+      await resolveReportScope(manager, context, query),
+    );
     const asked = query.metric ?? 'qty';
     const request = {
       groupBy: query.groupBy ?? 'reason',

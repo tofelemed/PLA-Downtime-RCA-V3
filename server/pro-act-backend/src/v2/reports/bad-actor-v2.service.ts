@@ -38,6 +38,7 @@ import { BadActorReportQueryDto } from './bad-actor-v2.dto';
 import { reportEnvelope } from './kpi-reports-v2.view';
 import { valuationStatusOf } from './loss-value-default';
 import { periodStats } from './report-sql';
+import { lineProductScope } from './product-lines-sql';
 import { ReportScope, resolveReportScope } from './report-scope';
 import { PlantTotalV2View, plantTotalOf } from './plant-total';
 
@@ -132,11 +133,15 @@ export class BadActorReportV2Service {
       month: query.month,
       days: windowDays,
     });
-    const scope = await resolveReportScope(manager, context, {
-      from: window.from.toISOString(),
-      to: window.to.toISOString(),
-      unitIds: query.unitIds,
-    });
+    // F11 (5.8): a product filter keeps only that product's lines
+    const scope = lineProductScope(
+      await resolveReportScope(manager, context, {
+        from: window.from.toISOString(),
+        to: window.to.toISOString(),
+        unitIds: query.unitIds,
+        productIds: query.productIds,
+      }),
+    );
     const frozen = singleView(await frozenViewsOfScope(manager, scope));
     const request = {
       group: query.groupBy ?? 'asset',

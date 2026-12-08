@@ -53,6 +53,8 @@ export const OEE_POLICIES: readonly OeePolicy[] = ['operational', 'reconciled'];
  */
 export interface AnalyticsScope {
   unitIds: string[];
+  /** F11 (5.8): only these products' lines on the loss tree and loss value (empty = every product; `productFilterOf`) */
+  productIds?: string[];
   from: string;
   to: string;
   windowLabel: string;
@@ -149,10 +151,14 @@ function unitsOf(params: URLSearchParams, defaults: ScopeDefaults): string[] {
   return fresh && defaults.startUnitIds ? [...defaults.startUnitIds].sort() : [];
 }
 
+/** The products of the URL (`products=p1,p2`), sorted; none = every product. */
+const productsOf = (params: URLSearchParams): string[] => (params.get('products') ?? '').split(',').filter(Boolean).sort();
+
 /** Scope from the URL; a missing or broken window falls back to the last 7 days ending `now`. */
 export function parseScope(params: URLSearchParams, now: number, defaults: ScopeDefaults = {}): AnalyticsScope {
   return {
     unitIds: unitsOf(params, defaults),
+    productIds: productsOf(params),
     ...windowOf(params, now, defaults),
     approvedOnly: approvedOf(params, defaults),
     ledger: oneOf(['plan', 'capacity'] as const, params.get('ledger'), 'plan'),
@@ -191,12 +197,13 @@ const PARAM: Partial<Record<keyof AnalyticsScope, string>> = {
 };
 
 /** Every URL parameter the scope owns; other parameters of the page (e.g. the Reports view) are kept. */
-export const SCOPE_PARAMS: ReadonlySet<string> = new Set(['from', 'to', 'window', 'units', 'approved', ...Object.values(PARAM).filter((name): name is string => name !== undefined)]);
+export const SCOPE_PARAMS: ReadonlySet<string> = new Set(['from', 'to', 'window', 'units', 'products', 'approved', ...Object.values(PARAM).filter((name): name is string => name !== undefined)]);
 
 /** URL form of the scope (defaults left out, so equal scopes give equal URLs). */
 export function scopeToParams(scope: AnalyticsScope, defaults: ScopeDefaults = {}): URLSearchParams {
   const params = new URLSearchParams({ from: scope.from, to: scope.to, window: windowParamOf(scope.windowLabel) });
   if (scope.unitIds.length > 0) params.set('units', [...scope.unitIds].sort().join(','));
+  if (scope.productIds?.length) params.set('products', [...scope.productIds].sort().join(','));
   if (scope.approvedOnly !== (defaults.approvedByDefault ?? false)) params.set('approved', scope.approvedOnly ? '1' : '0');
   for (const [key, name] of Object.entries(PARAM) as Array<[keyof AnalyticsScope, string]>) {
     const value = String(scope[key]);
@@ -213,11 +220,20 @@ export function scopeBase(scope: AnalyticsScope): ReportQueryBase {
   return base;
 }
 
+/**
+ * The product filter of the line reports (loss tree, loss value; F11): only the chosen products' lines. Sent only when
+ * some are chosen, like units; the other reports of the band take no product (their figures are not split by product).
+ */
+export function productFilterOf(scope: AnalyticsScope): { productIds?: string[] } {
+  return scope.productIds?.length ? { productIds: [...scope.productIds].sort() } : {};
+}
+
 export const waterfallQuery = (scope: AnalyticsScope, ledger = scope.ledger): ScopeWaterfallQuery => ({ ...scopeBase(scope), ledger });
 
 export function lossTreeQuery(scope: AnalyticsScope, options: { metric?: LossTreeMetricParam; groupBy?: LossTreeGroupBy; limit?: number } = {}): LossTreeQuery {
   const query: LossTreeQuery = {
     ...scopeBase(scope),
+    ...productFilterOf(scope),
     groupBy: options.groupBy ?? scope.lossGroupBy,
     metric: options.metric ?? scope.lossMetric,
     ledger: scope.ledger,
@@ -227,7 +243,7 @@ export function lossTreeQuery(scope: AnalyticsScope, options: { metric?: LossTre
 }
 
 /** The attributed loss of each event of the scope: the same loss lines as the tree, grouped by cause event (QA PLA M2). */
-export const eventLossQuery = (scope: AnalyticsScope): EventLossQuery => ({ ...scopeBase(scope), groupBy: 'event', metric: 'qty', ledger: 'plan' });
+export const eventLossQuery = (scope: AnalyticsScope): EventLossQuery => ({ ...scopeBase(scope), ...productFilterOf(scope), groupBy: 'event', metric: 'qty', ledger: 'plan' });
 
 export const trendQuery = (scope: AnalyticsScope): ReconciliationTrendQuery => ({ ...scopeBase(scope), groupBy: scope.trendBy });
 export const statusQuery = (scope: AnalyticsScope): ReconciliationStatusQuery => scopeBase(scope);
@@ -239,12 +255,12 @@ export function oeeQuery(scope: AnalyticsScope, groupBy: NonNullable<OeeReportQu
 
 /** Loss value per unit, contribution margin of the scope's ledger (2.6 report). */
 export function lossValueQuery(scope: AnalyticsScope): QueryOf<'/api/v2/reports/loss-value', 'get'> & ReportQueryBase {
-  return { ...scopeBase(scope), groupBy: 'unit', metric: 'margin', ledger: scope.ledger };
+  return { ...scopeBase(scope), ...productFilterOf(scope), groupBy: 'unit', metric: 'margin', ledger: scope.ledger };
 }
 
 /** VA-04: the economic view of the scope by component (server breakdown; nothing summed in the browser). */
 export function lossValueComponentsQuery(scope: AnalyticsScope): QueryOf<'/api/v2/reports/loss-value', 'get'> & ReportQueryBase {
-  return { ...scopeBase(scope), groupBy: 'component', metric: 'economic_impact', ledger: scope.ledger };
+  return { ...scopeBase(scope), ...productFilterOf(scope), groupBy: 'component', metric: 'economic_impact', ledger: scope.ledger };
 }
 
 /** Repeat causes: stop occurrences per reason or asset, with the number of periods each recurs in. */
