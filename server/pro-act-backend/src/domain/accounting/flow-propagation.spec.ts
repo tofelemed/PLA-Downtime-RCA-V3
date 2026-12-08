@@ -70,6 +70,8 @@ function input(
       microStopSeconds: 60,
       derateComponent: 'performance',
       plannedStopsInsideScheduleReduceAvailability: true,
+      // the shipped default since S1; own stops compete with derived starvation by it (D-P7-6)
+      overlapAllocation: 'first_out',
       epsilon: '0.000001',
     },
     slices: [
@@ -149,7 +151,7 @@ describe('plant flow and buffers (SME E2)', () => {
     expect(sum(lines)).toBe('100');
   });
 
-  it("keeps the extruder's own recorded stop as the fact: derived time only outside it", () => {
+  it('an own stop starting at the starvation onset wins the tie (D-P7-6)', () => {
     const result = computePeriodAccounting(
       input({ upstreamStops: [{ unitId: 'R', event: stop('R-7H', 4, 11) }] }, [
         stop('X-OWN', 9, 10),
@@ -160,6 +162,19 @@ describe('plant flow and buffers (SME E2)', () => {
       (l) => l.ledger === 'capacity' && l.cause?.eventId === 'X-OWN',
     );
     expect(sum(own)).toBe('20');
+  });
+
+  it('an own stop after the starvation onset is ranked behind it: derived 40 t (09:00–11:00), own 0', () => {
+    const result = computePeriodAccounting(
+      input({ upstreamStops: [{ unitId: 'R', event: stop('R-7H', 4, 11) }] }, [
+        stop('X-OWN', 9.5, 10.5),
+      ]),
+    );
+    expect(sum(starvation(result.lines))).toBe('40');
+    const own = result.lines.filter(
+      (l) => l.ledger === 'capacity' && l.cause?.eventId === 'X-OWN',
+    );
+    expect(sum(own)).toBe('0');
   });
 
   it('propagates through a chain to the originating stop (feed Q → R direct, R → X 5 h buffer)', () => {

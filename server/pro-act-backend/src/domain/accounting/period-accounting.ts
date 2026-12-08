@@ -9,7 +9,7 @@ import {
 } from './claim-pooling';
 import { checkConservation, checkShares } from './conservation';
 import { computeDeclaredAccounting } from './declared-ledger';
-import { starvationStops } from './flow-propagation';
+import { deriveStarvation } from './flow-propagation';
 import { planLedger } from './plan-ledger';
 import { segmentSlice } from './segmentation';
 
@@ -51,7 +51,9 @@ import { segmentSlice } from './segmentation';
 // 2.12.1: P5 review C1 — grade-change plan lines (transition allowance and overrun) and idle plan lines
 //         (schedule_exclusion) are reconciliation candidates: attributed as in the statement, decided like any
 //         candidate and written to the approved ledger
-export const ACCOUNTING_ENGINE_VERSION = '2.12.1';
+// 2.13.0: P7 7.7a (F06) — starvation per upstream cause, first-out by onset at the unit across causes; own stops
+//         compete, ties to recorded stops
+export const ACCOUNTING_ENGINE_VERSION = '2.13.0';
 
 function computeSlices(
   input: PeriodAccountingInput,
@@ -82,15 +84,23 @@ function computeSlices(
 /**
  * SME E2 / D09: the input with the derived starvation stops added — upstream stops that outlast the buffer starve
  * this unit (external availability causes). Deterministic, so the ledgers and the KPIs (OEE availability) see the
- * same derived stops; the input itself when there are none.
+ * same derived stops; the input itself when there are none. F06 (7.7a): their occurrence spans (onset at the unit
+ * to the end there, OD4) join `occurrences`, so first-out and the micro-stop rule read the derived occurrence.
  */
 export function withStarvation(
   given: PeriodAccountingInput,
 ): PeriodAccountingInput {
-  const derived = starvationStops(given);
-  return derived.length
-    ? { ...given, events: [...given.events, ...derived] }
-    : given;
+  const derived = deriveStarvation(given);
+  if (derived.events.length === 0) return given;
+  const ids = new Set(derived.occurrences.map((o) => o.occurrenceId));
+  const kept = (given.occurrences ?? []).filter(
+    (o) => !ids.has(o.occurrenceId),
+  );
+  return {
+    ...given,
+    events: [...given.events, ...derived.events],
+    occurrences: [...kept, ...derived.occurrences],
+  };
 }
 
 /**

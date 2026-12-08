@@ -54,7 +54,8 @@ import { StandbyExposure } from './standby-mtbf';
 // 2.10.1: P5 review M1 — net of unknown time, stopped time is capped at S − U (run time never below 0)
 // 2.11.0: P7 7.5 (D10, D14) — one stop and failure definition (unknown class is unplanned); coded ratio without
 //         micro-stops; one MTBF exposure (scheduled − stop seconds; micro-stops and derates are operating time)
-export const KPI_ENGINE_VERSION = '2.11.0';
+// 2.12.0: P7 7.7a (F06) — OEE availability from per-cause starvation (derived occurrence spans, first-out)
+export const KPI_ENGINE_VERSION = '2.12.0';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */

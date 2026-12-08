@@ -162,4 +162,31 @@ describe('plant flow and buffers (SME E2)', () => {
     expect(flaggedOff.boundaryUnitIds).not.toContain(env.world.unitA1);
     expect(flaggedOff.siteTotals).toEqual([]);
   });
+
+  it('7.7a (F06): an ongoing A2 stop is charged on its own: 100 t (cover to the period end), the closed stop keeps 200 t', async () => {
+    const response = await env
+      .post('production-events', {
+        unitId: env.world.unitA2,
+        startTime: plus(A, 6 * HOUR),
+        physicalType: 'downtime',
+        description: 'test ongoing reactor stop',
+      })
+      .expect(201);
+    const openId = (response.body as { id: string }).id;
+    await env.relay();
+    await env.recompute(periodA1);
+    const lines = (
+      (await env.accounting(periodA1)).data.lines as Line[]
+    ).filter(
+      (l) => l.ledger === 'capacity' && l.flags.includes('upstream_starvation'),
+    );
+    const sumOf = (id: string) =>
+      lines
+        .filter((l) => l.causeEventId === id)
+        .reduce((s, l) => s.plus(l.quantity), new Dec(0))
+        .toString();
+    // a period that is not running is measured to its end (asOf = period end): starved A+7h → A+8h at 100 t/h
+    expect(sumOf(stopId)).toBe('200');
+    expect(sumOf(openId)).toBe('100');
+  });
 });
