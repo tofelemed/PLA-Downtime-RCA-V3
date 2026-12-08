@@ -347,6 +347,8 @@ describe('declarative admin rules (plan 3.8, T22)', () => {
           code: 'RULES-PREVIEW',
           name: 'Preview',
           defaultScheduleClass: 'planned',
+          // in force before the coded event 5 h ago (D-P7-5: the code must be effective at the stop start)
+          effectiveFrom: hoursAgo(24),
         })
         .expect(201),
     );

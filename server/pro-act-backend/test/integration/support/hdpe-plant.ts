@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { EntityManager } from 'typeorm';
+import { PolicyKind } from '../../../src/periods/entities/accounting-policy.entity';
 import { HDPE_SHIFTS_06 } from '../../fixtures/time/hdpe-clock';
 import { approvedPlantRules } from './plant-rules';
 
@@ -16,12 +17,16 @@ export interface HdpePlant {
  * the production day at 06:00 from 1 Jan 2026, and the unit `HDPE Extruder 1`. No shift instances or periods.
  * `publishCalendar: false` leaves the site without a published calendar (no production day can be named).
  * The plant rules are the approved template versions (`approvedPlantRules`): reads and reminders need a rule in force
- * since Task 6.3a (owner N4), and the SQL tenant gets no drafts at creation.
+ * since Task 6.3a (owner N4), and the SQL tenant gets no drafts at creation. `exceptRules` leaves those kinds without
+ * an approved version (a spec that approves its own, or needs none).
  */
 export async function seedHdpePlant(
   manager: EntityManager,
   organizationId: string,
-  options: { publishCalendar?: boolean } = {},
+  options: {
+    publishCalendar?: boolean;
+    exceptRules?: readonly PolicyKind[];
+  } = {},
 ): Promise<HdpePlant> {
   const tenantId = randomUUID();
   const extruder1Id = randomUUID();
@@ -48,7 +53,11 @@ export async function seedHdpePlant(
     `INSERT INTO units (id, code, name, tenant_id, organization_id) VALUES ($1, $2, 'HDPE Extruder 1', $3, $4)`,
     [extruder1Id, `EXT1-${extruder1Id.slice(0, 8)}`, tenantId, organizationId],
   );
-  await approvedPlantRules(manager, { tenantId, approvedBy: null });
+  await approvedPlantRules(manager, {
+    tenantId,
+    approvedBy: null,
+    except: options.exceptRules,
+  });
   return { tenantId, siteId: site.id, extruder1Id };
 }
 

@@ -64,19 +64,12 @@ describe('AccountingEngine migration', () => {
     expect(await viewColumns('production_losses_v')).not.toContain('losses');
   });
 
-  it('up: tables, views, immutability and the D04 / D06 policy defaults per tenant', async () => {
+  it('up: tables, immutability and the D04 / D06 policy defaults per tenant; the v1 views are gone at the head', async () => {
     await harness.runMigrations();
-    for (const table of [...TABLES, 'loss_categories_v'])
-      expect(await present(table)).toBe(true);
-    expect(await viewColumns('production_losses_v')).toEqual(
-      expect.arrayContaining([
-        'actual',
-        'short_range_plan',
-        'losses',
-        'unaccounted_loss',
-        'calculation_run_id',
-      ]),
-    );
+    for (const table of TABLES) expect(await present(table)).toBe(true);
+    // the views this migration extends and adds are dropped again by DropLegacyReportViews (P8 8.2d)
+    for (const view of ['production_losses_v', 'loss_categories_v'])
+      expect(await present(view)).toBe(false);
     const policies = await q<{
       policy_kind: string;
       version: number;

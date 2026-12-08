@@ -97,10 +97,12 @@ describe('code libraries (plan 1.3)', () => {
 
     beforeAll(async () => {
       root = await create({ code: 'MECH', name: 'Mechanical' });
+      // in force from 1 Jan 2026: the coded event of 2 Mar 2026 below needs the code effective at its start (D-P7-5)
       child = await create({
         code: 'MECH.BRG',
         name: 'Bearing',
         parentId: root.id,
+        effectiveFrom: '2026-01-01T00:00:00.000Z',
       });
       leaf = await create({
         code: 'MECH.BRG.OVH',

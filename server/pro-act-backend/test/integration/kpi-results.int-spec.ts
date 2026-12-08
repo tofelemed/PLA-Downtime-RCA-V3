@@ -25,10 +25,9 @@ interface Aggregate {
 
 /**
  * Plan 2.7 on real Postgres: a calculation run writes its KPI results (operational and reconciled OEE,
- * downtime, reliability) with explicit terms; results are immutable; the v1 `oee_summaries_v` reads them;
- * the failure view follows D13. Unit A3 (one profile → default-product slices, sustained 100 t/h): shift A
- * of 1 Mar (S 8 h, 1 h coded unplanned stop, 300 t) and shift A of 3 Mar after its 1 h planned shutdown
- * (S 7 h, 630 t). Test data only.
+ * downtime, reliability) with explicit terms; results are immutable; the failure view follows D13. Unit A3
+ * (one profile → default-product slices, sustained 100 t/h): shift A of 1 Mar (S 8 h, 1 h coded unplanned
+ * stop, 300 t) and shift A of 3 Mar after its 1 h planned shutdown (S 7 h, 630 t). Test data only.
  */
 describe('KPI results of calculation runs (plan 2.7)', () => {
   const env = new AccountingWorld();
@@ -151,20 +150,6 @@ describe('KPI results of calculation runs (plan 2.7)', () => {
     await expect(
       env.rows(`DELETE FROM kpi_results WHERE period_id = $1`, [periodA]),
     ).rejects.toThrow(/immutable/);
-  });
-
-  it('v1 oee_summaries_v shows the period KPIs as legacy percentages and minutes', async () => {
-    const [row] = await env.rows<Record<string, string | null>>(
-      `SELECT availability::text, oee::text, planned_production_time::text, downtime::text
-         FROM oee_summaries_v WHERE period_id = $1`,
-      [periodA],
-    );
-    expect(row).toEqual({
-      availability: '87.50',
-      oee: '37.50',
-      planned_production_time: '480.00',
-      downtime: '60.00',
-    });
   });
 
   describe('GET /v2/reports/oee (AN03, T31)', () => {

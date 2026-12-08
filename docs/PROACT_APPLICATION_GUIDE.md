@@ -33,7 +33,7 @@ Users have a legacy role on their account and may hold **scope roles** on a plan
 |---|---|
 | SuperAdmin, OrgAdmin | Everything; hold every scope role |
 | TenantAdmin / `manager_approver` | Plant management: approve periods, certify days, close months (quantities), approve RCA closure |
-| `production_accountant` | Prepare reconciliations, bridge lines, change proposals <!-- pending P8 --> |
+| `production_accountant` | Prepare reconciliations, bridge lines, change proposals |
 | `production_engineer` | Plans, profiles, loss review, RCA investigation |
 | `reliability_engineer` | Reliability data, RCA |
 | `quality_approver` | Decide product dispositions (off-grade, scrap, rework) |
@@ -90,7 +90,7 @@ The production day starts at the day start of the calendar version in force (§3
 
 **PLA cadence (per unit).** Each unit that receives declared figures has a dated cadence: **shift** (one period per shift instance) or **day** (one period per production day: the union of that day's shifts, gaps between shifts unscheduled). A request names the unit, the start date, an optional end date and a reason; a second person approves it (`unit_period_grains`, decision 16). Approving it retires the unit's unapproved periods from that date and builds the new ones in the same transaction; a day already approved refuses it (`CADENCE_DAY_APPROVED`). The switch works both ways, and calendars are never rewritten. Day cadence applies only on the declared basis (decision 18). Mode labels are per unit, never plant-wide; shift and crew views on a day accounted per day show "This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals."
 
-A large backdated cadence approval runs as a worker job and answers 202. <!-- pending P7 -->
+A large backdated cadence approval runs as a worker job and answers 202.
 
 A change applies on every screen at once. Server buckets, API values, CSV exports and identifiers stay ISO, Gregorian, UTC and Latin. Which hours are worked, holidays and exclusions belong to the shift calendar.
 
@@ -114,7 +114,7 @@ Codes are versioned and tenant-wide (`/codes-admin`). A retired code keeps its n
 
 A calendar version defines the production-day start, shifts (including across midnight), holidays, working intervals and exclusions, always in the plant's zone. **The version in force owns the day start** (decision 5): it must equal a shift start, a start inside a spring-forward gap is refused (`DAY_START_IN_DST_GAP`), and a unit override or another site's calendar must keep the day start of the plant's published site calendar (422 `NO_PUBLISHED_CALENDAR` before one exists). A preview shows DST warnings. Publishing makes the version immutable and materialises shift instances (90 days ahead). A republish with new shift times rebuilds the unapproved periods it changes; a day start moved earlier shortens the day before it. Crews are attached to shifts.
 
-A unit calendar override can be ended; the site calendar then applies again. Crew rotations can be edited before they start, ended and deleted; overlapping rotations are refused. <!-- pending P7 -->
+A unit calendar override can be ended; the site calendar then applies again. Crew rotations can be edited before they start, ended and deleted; overlapping rotations are refused.
 
 ### 3.2 Production profiles and rates
 
@@ -123,7 +123,7 @@ A profile holds effective-dated rates per unit and product:
 - **planning rate:** used by the plan ledger.
 - **valuation rates:** price per unit, in USD.
 
-Every quantity carries its unit of measure; units are compared case-insensitively and a mismatch is flagged, never converted or defaulted to `t`. Rates are approved, superseded at a boundary and retired. A superseding profile version keeps the rates in force <!-- pending P7 -->. Approved versions cannot overlap. Budget, forecast and MPC imports arrive as corrections. A back-dated rate or calendar change recomputes open periods and raises a change proposal for approved ones.
+Every quantity carries its unit of measure; units are compared case-insensitively and a mismatch is flagged, never converted or defaulted to `t`. Rates are approved, superseded at a boundary and retired. A superseding profile version keeps the rates in force, also the predecessor's approved rate changes that start later within its validity. Approved versions cannot overlap. Budget, forecast and MPC imports arrive as corrections. A back-dated rate or calendar change recomputes open periods and raises a change proposal for approved ones.
 
 ### 3.3 Plans, versions and periods
 
@@ -132,7 +132,7 @@ Every quantity carries its unit of measure; units are compared case-insensitivel
 - Plans of a single-stream unit may not overlap: two approved baseline plans for one unit in the same window are refused, whatever their products (P02).
 - Period generation splits the target exactly over shift instances × approved rates. The remainder lands on the last eligible period. A plan with no eligible time is refused (422 `NO_ELIGIBLE_TIME`).
 - Approval is server-gated. Superseded periods are frozen.
-- There is no default rate anywhere; a missing profile is reported as `no_profile`. The default product comes from any approved profile mode of the unit <!-- pending P7 -->.
+- There is no default rate anywhere; a missing profile is reported as `no_profile`. The default product comes from any approved profile mode of the unit.
 
 The planning screens are at `/planning` (plans, profiles, calendars).
 
@@ -180,7 +180,7 @@ The effective value is the source overlaid by the current coding. A higher gatew
 
 **Code mapping.** Gateway codes resolve by exact match: unit code → unit, equipment → asset code, reason → leaf reason code, shift → calendar shift name, product or grade → product code. Where the gateway's code differs, the connection's alias table maps it (Connectivity → Code aliases). An unknown reason leaves the event uncoded with a review item; an unknown unit quarantines the message until the unit is bound and the message replayed.
 
-PI event frames, external reports, CSV import and the contract-v1 MQTT profiles were switched off in Phase 3 (`LEGACY_INTAKE_ENABLED`, default off) and are deleted in Phase 8. <!-- pending P8 -->
+PI event frames, external reports, CSV import and the contract-v1 MQTT profiles were switched off in Phase 3 and deleted in Phase 8, together with the `LEGACY_INTAKE_ENABLED` flag.
 
 ### 4.4 Event Hub (`/events`)
 
@@ -198,9 +198,9 @@ Actuals are computed per period from the unit's source (`source_authority`): one
 
 **Running product** (decision 21): the message's product or grade, else grade-transition events, else the plan, else the unit's default product. A grade transition splits the period's product slices at its start, also when it is entered after the periods exist; evidence of another product is flagged, never dropped.
 
-Retired units get no new shifts or periods. <!-- pending P7 -->
+Retired units get no new shifts or periods.
 
-Stored source-authority versions may still name a PI or external-report source; those sources receive no new input, and new versions cannot choose them. <!-- pending P8 -->
+Stored source-authority versions may still name a PI or external-report source; those sources receive no new input, and new versions cannot choose them.
 
 **Product dispositions** keep first-pass good, wide-spec, downgrade, transition off-grade, scrap and rework apart. Accepted rework is not good output. Dispositions are decided by `quality_approver`.
 
@@ -229,7 +229,7 @@ The two ledgers are two views of one event and are never added together. Each is
 - Plant totals add only the units flagged **counts in plant total** (an effective-dated setting a second person approves); site loss ignores `alternate` routes (F01, F02).
 - A claim larger than the measurements support is flagged `claim_exceeds_component`. The run still completes, but approval is blocked until it is fixed.
 
-**Starved by upstream (derived).** A stop of an upstream unit on the flow map starves the unit it feeds once the route's buffer cover is used up (no buffer: from the first second). The starvation is charged to the upstream stop as its cause, first-out across upstream stops, and counted once in plant totals (decision 30, F6). The DRY1 → Extruder1 route has no buffer until the silo level tag and capacity arrive. Blocked downstream is not built (OD1). <!-- pending P7 -->
+**Starved by upstream (derived).** A stop of an upstream unit on the flow map starves the unit it feeds once the route's buffer cover is used up (no buffer: from the first second). The cover is drawn down over back-to-back stops and refills at the route's refill rate; a recorded buffer level resets it (F05). Parallel feeders starve the unit by their feed share, and an upstream slowdown starves it by the same fraction (F04). The starvation is charged to the upstream stop as its cause, first-out across upstream stops, and counted once in plant totals (decision 30, F6). A route or buffer change recalculates every unit downstream (F03); stream time without a recorded run is flagged `stream_time_without_run`, capacity unchanged (F09). The DRY1 → Extruder1 route has no buffer until the silo level tag and capacity arrive. Blocked downstream is not built (OD1).
 
 ### 5.4 Loss lines
 
@@ -243,7 +243,7 @@ Valuation runs inside the calculation run from a frozen, hashed context:
 
 Every valued loss is in **USD**; there are no exchange rates (decision 9, Phase 2). A missing price gives an unvalued quantity, never zero ("Not valued (<reason>)"). Nothing is valued before finance approves the policy. Demand-constrained lost sales are supported; idle time with no demand carries no value. Approved history is read in USD only. Finance screens are at `/finance`.
 
-Responses still carry frozen FX fields (`fxRateIds` = [], `fxMissingLines` = 0, `native`) until Phase 8 drops them (D-P2-2). <!-- pending P8 -->
+Phase 8 dropped the frozen FX fields (`fxRateIds`, `fxMissingLines`, `native`, `fxProvisional`) from the responses (D-P2-2); the reviewed content stored with older approvals keeps its FX keys, so its hash never moves (D-P8-6).
 
 ### 5.6 Loss accounting statement
 
@@ -334,7 +334,7 @@ One close per plant and financial month: **open → quantities closed → financ
 
 Late data, a back-dated rate or a correction to an approved period creates a **change proposal**. It can also be raised by hand for a closing or locked month by production accounting or plant management, with reason and evidence; the proposer never decides it. An accepted proposal produces a new revision. The restatement view shows old vs new totals. The operational date stays the period date; finance sets the financial posting date and treatment.
 
-Per-source status mappings were part of the external-report path and are deleted with it; OT's status on a production loss event decides release (`CONFIRMED` and `CORRECTED` confirm). <!-- pending P8 -->
+Per-source status mappings were part of the external-report path and were deleted with it in Phase 8; OT's status on a production loss event decides release (`CONFIRMED` and `CORRECTED` confirm).
 
 ## 7. KPIs
 
@@ -366,7 +366,7 @@ Quality is first-pass conforming output.
 
 Unknown state time leaves both terms of availability and is never counted as run time; with no known time there is no value (`no_known_time`), never 0 %. Ledgers and KPIs apply the same rule to unknown time, planned-stop overrun and starvation (D04, D08, D09).
 
-**One stop and one failure definition.** A stop is a downtime event that stops the unit (not standby, not a derate) and lasts at least the micro-stop threshold of the approved OEE policy; an unplanned stop is classed unplanned or not yet classified (the MQTT default); a failure is a confirmed functional failure (ISO 14224: severity critical or degraded, or a failure mode with no severity yet). The coding gate, the coded ratio, reminders, MTBF and the RCA triggers use these definitions, and MTBF has one exposure: scheduled time minus allocated stop time, net of unknown time. Derived starvation (§5.3) shows in downtime analysis as starved by upstream. <!-- pending P7 -->
+**One stop and one failure definition.** A stop is a downtime event that stops the unit (not standby, not a derate) and lasts at least the micro-stop threshold of the approved OEE policy; an unplanned stop is classed unplanned or not yet classified (the MQTT default); a failure is a confirmed functional failure (ISO 14224: severity critical or degraded, or a failure mode with no severity yet). The coding gate, the coded ratio, reminders, MTBF and the RCA triggers use these definitions, and MTBF has one exposure: scheduled time minus allocated stop time, net of unknown time. Derived starvation (§5.3) shows in downtime analysis as "Starved by upstream (derived)" with its origin unit: its full stops count as stops, its fractional pieces only as equivalent downtime, and the coded ratio leaves it out.
 
 ### 7.3 Reliability
 
@@ -404,7 +404,7 @@ Each action has an owner, due date, evidence and a **verification window**. The 
 
 The `rca_policy` uses any-of triggers. Pilot values: stop ≥ 2 h, OR ≥ 1 % of daily planned tonnes, OR 3 same-mode incidents in 30 days, OR a bad-actor or cost limit (USD; off until finance sets it). Limits are halved for critical assets, and safety markers override. A repeat does not fire again while a case is open on that asset and mode. By default a trigger **recommends** a case; the policy can switch to create. A policy change is a draft that a second person approves (§6.1). Triggers are configured at `/events/rca-triggers`.
 
-The duration trigger measures the whole stop occurrence (the parts of a split stop together), and stops not yet classified (the MQTT default) are evaluated (D05). <!-- pending P7 -->
+The duration trigger measures the whole stop occurrence (the parts of a split stop together), and stops not yet classified (the MQTT default) are evaluated (D05).
 
 ### 8.6 Knowledge base (`/rca-knowledge-base`)
 
@@ -438,7 +438,7 @@ flowchart LR
 
 The integration console is at `/connectivity`: connections, message types (topic and schema version, read-only), code aliases and health. The profile wizard, field-path overrides and pilot templates were removed in Phase 3.
 
-**Removed:** the PI Web API connector and its jobs, external reports with their CSV import and source status rules, the contract-v1 MQTT profile kinds, and attribute, source and hierarchy mappings. They were switched off in Phase 3 (`LEGACY_INTAKE_ENABLED`, default off) and are deleted in Phase 8 together with the flag. <!-- pending P8 -->
+**Removed:** the PI Web API connector and its jobs, external reports with their CSV import and source status rules, the contract-v1 MQTT profile kinds, and attribute, source and hierarchy mappings. They were switched off in Phase 3 and deleted in Phase 8, together with the `LEGACY_INTAKE_ENABLED` flag. A stored PI connection still lists and reads but cannot be activated again; a stored contract-v1 connection is parked (`profile_kind_removed`).
 
 ## 10. Screens
 
@@ -531,7 +531,7 @@ flowchart TB
 - One validated configuration (`src/config/`), read once at start-up from the environment; the process refuses to start and names every invalid key. Node and the Postgres pool run in UTC.
 - Layering: controller → service → repository. Pure domain modules in `src/domain/` (accounting, actuals, cadence, KPI, valuation, reconciliation, RCA, events, time).
 - Intake: `src/intake/` (connections, the MQTT subscriber host, raw partitions, quarantine, the event ingest path in `intake/events/`; the gateway decoder, message types, handlers, code aliases and monitoring in `intake/adapters/mqtt/gateway/`).
-- Deleted in Phase 8: `src/integration/` and the `pi-*` modules (PI connector), external reports, `src/attribute-mapping/`, `src/source-mapping/`, `src/hierarchy-mapping/`, the contract-v1 MQTT profiles and `LEGACY_INTAKE_ENABLED`. <!-- pending P8 -->
+- Deleted in Phase 8: `src/integration/` and the `pi-*` modules (PI connector), external reports, `src/attribute-mapping/`, `src/source-mapping/`, `src/hierarchy-mapping/`, the contract-v1 MQTT profiles and `LEGACY_INTAKE_ENABLED`.
 - v2 API under `src/v2/`. The UI calls v2 only; `/api/auth/*` stays unversioned. Unused v1 endpoints are being retired.
 - The global `ValidationPipe` uses `whitelist + forbidNonWhitelisted`: an undeclared field returns 400.
 - Slow work runs as a job and returns 202. Domain events go through an outbox (`PeriodSubmitted`, `PeriodApproved`, `PeriodRestated`).

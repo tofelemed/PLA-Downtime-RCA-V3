@@ -45,7 +45,7 @@ async function dayContext(manager: EntityManager, day: UnitDate) {
   return { periods, shiftNames: names.map((row) => row.shift_name) };
 }
 
-/** Opens the event's day findings and resolves the ones gone (and a legacy `declared_window_mismatch`). */
+/** Opens the event's day findings and resolves the ones gone. */
 async function applyFindings(
   manager: EntityManager,
   event: ReviewedEvent,
@@ -59,7 +59,6 @@ async function applyFindings(
       await resolveOpen(manager, event.id, kind);
     }
   }
-  await resolveOpen(manager, event.id, 'declared_window_mismatch');
 }
 
 /**

@@ -31,7 +31,6 @@ export const STATEMENT_FIGURES = [
   'quality',
   'transitionWithinStandard',
   'transitionOverStandard',
-  'transitionExcess',
   'idleNoDemand',
   'unaccountedClassified',
   'grossAttributed',
@@ -47,8 +46,9 @@ export type StatementFigures = Record<StatementFigure, Dec | null>;
 /**
  * The loss accounting statement of a period, a day or a window (owner requirement, 27 Oct 2026), decimal
  * strings: `shortfall = netAccounted + toleranceAdjustment + unaccounted`, `netAccounted = grossAttributed
- * − recovery`, `grossAttributed = availability + performance + quality + transitionExcess + idleNoDemand +
- * unaccountedClassified`. Every figure is computed here (server); the browser only renders it.
+ * − recovery`, `grossAttributed = availability + performance + quality + transitionWithinStandard +
+ * transitionOverStandard + idleNoDemand + unaccountedClassified`. Every figure is computed here (server); the
+ * browser only renders it.
  */
 export interface LossStatementView {
   /** planned production (plan-ledger target) */
@@ -66,8 +66,6 @@ export interface LossStatementView {
   transitionWithinStandard: string;
   /** 5.1: grade-change time and off-grade beyond the approved standard (`transition_excess` lines) */
   transitionOverStandard: string;
-  /** transition loss = transitionWithinStandard + transitionOverStandard (kept for the identity) */
-  transitionExcess: string;
   /**
    * 5.6 (O2): plan time the unit stood idle for lack of demand (stops coded `idle`; the plan ledger's
    * `schedule_exclusion` lines, which only idle stops book there); not an equipment loss
@@ -149,12 +147,12 @@ export function periodStatement(source: StatementSource): PeriodStatement {
   const kind = (name: string) => kinds.get(name) ?? ZERO;
   const within = kind('transition_allowance');
   const over = kind('transition_excess');
-  const transition = within.plus(over);
   const losses = ['availability', 'performance', 'quality'].map(kind);
   const idle = kind('schedule_exclusion');
   const gross = sumOf([
     ...losses,
-    transition,
+    within,
+    over,
     idle,
     kind('unaccounted_classified'),
   ]);
@@ -174,7 +172,6 @@ export function periodStatement(source: StatementSource): PeriodStatement {
       quality: losses[2],
       transitionWithinStandard: within,
       transitionOverStandard: over,
-      transitionExcess: transition,
       idleNoDemand: idle,
       unaccountedClassified: kind('unaccounted_classified'),
       grossAttributed: gross,
@@ -204,7 +201,6 @@ export function statementView(statement: PeriodStatement): LossStatementView {
     quality: fmtZero(f.quality),
     transitionWithinStandard: fmtZero(f.transitionWithinStandard),
     transitionOverStandard: fmtZero(f.transitionOverStandard),
-    transitionExcess: fmtZero(f.transitionExcess),
     idleNoDemand: fmtZero(f.idleNoDemand),
     unaccountedClassified: fmtZero(f.unaccountedClassified),
     grossAttributed: fmtZero(f.grossAttributed),

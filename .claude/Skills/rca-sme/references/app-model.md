@@ -107,7 +107,7 @@ by a second person (P6 6.2, 02 C02 fixed); a SuperAdmin may approve alone and it
 
 | Kind (screen words, `model/trigger-detail.ts`) | Default |
 |---|---|
-| duration "Long unplanned stop" | unplanned or not-classified downtime ≥ 7,200 s, measured per occurrence (P7 7.4, 02 D05) <!-- pending P7 -->; open events fire as provisional, confirmed on close |
+| duration "Long unplanned stop" | unplanned or not-classified downtime ≥ 7,200 s, measured per occurrence (P7 7.4, 02 D05); open events fire as provisional, confirmed on close |
 | quantity "Large lost quantity" | ≥ 1 % of the unit's daily planned quantity |
 | repeat "Same failure repeating" | 3 incidents in 30 days, match `asset_and_mode` |
 | cumulative "Bad-actor trigger" | 28,800 s in 90 days (same asset and mode) |

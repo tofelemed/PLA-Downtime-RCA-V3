@@ -9,7 +9,7 @@ import { DAY3, DAY3_A_END } from './support/plan-world';
  * the period's draft revision; lines carry evidence (event revision, share), rate versions and
  * deterministic keys; identical inputs create no run; a changed input writes a new run, supersedes the
  * old one and switches the pointer atomically (a concurrent reader sees old or new); a failed
- * validation keeps the previous run; lines are immutable; v1 compatibility views read the plan ledger.
+ * validation keeps the previous run; lines are immutable.
  */
 describe('loss accounting calculation runs (plan 2.5)', () => {
   const env = new AccountingWorld();
@@ -195,30 +195,6 @@ describe('loss accounting calculation runs (plan 2.5)', () => {
         firstRun,
       ]),
     ).rejects.toThrow(/immutable/);
-  });
-
-  it('v1 compatibility views read the plan ledger of the shown run', async () => {
-    const body = await env.accounting(periodA1);
-    const plan = env.totals(body, 'plan');
-    const [row] = await env.rows<{
-      losses: string;
-      unaccounted_loss: string;
-      calculation_run_id: string;
-    }>(
-      `SELECT losses::text, unaccounted_loss::text, calculation_run_id FROM production_losses_v WHERE period_id = $1`,
-      [periodA1],
-    );
-    expect(row.calculation_run_id).toBe(body.data.run!.id);
-    expect(new Dec(row.losses).eq(plan.attributed!)).toBe(true);
-    expect(new Dec(row.unaccounted_loss).eq(plan.residual!)).toBe(true);
-    const categories = await env.rows(
-      `SELECT 1 FROM loss_categories_v WHERE period_id = $1`,
-      [periodA1],
-    );
-    const planLines = body.data.lines.filter(
-      (l) => l.ledger === 'plan' && l.kind !== 'residual',
-    );
-    expect(categories).toHaveLength(planLines.length);
   });
 
   it('a claim beyond its component completes the run, flagged for reconciliation (LA-02)', async () => {

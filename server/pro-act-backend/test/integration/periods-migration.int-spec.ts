@@ -60,10 +60,11 @@ describe('PeriodsActuals migration', () => {
       expect(await present(table)).toBe(false);
   });
 
-  it('up: creates the tables and view and seeds the D05 defaults per tenant', async () => {
+  it('up: creates the tables and seeds the D05 defaults per tenant', async () => {
     await harness.runMigrations();
-    for (const table of [...TABLES, 'production_losses_v'])
-      expect(await present(table)).toBe(true);
+    for (const table of TABLES) expect(await present(table)).toBe(true);
+    // the view it creates is dropped again by DropLegacyReportViews (P8 8.2d)
+    expect(await present('production_losses_v')).toBe(false);
     const policies = await q<{
       tenant_id: string;
       policy_kind: string;

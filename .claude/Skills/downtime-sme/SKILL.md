@@ -21,7 +21,7 @@ Works with `traverse-design-system` (visual rules), `pla-sme` (lost tonnes, stat
 These are pilot settings, not rules: another site has its own zone, day start, week start, loss basis and feeds. §3–§7 apply to any site.
 
 - Plant HDPE-TRAIN, Asia/Tehran (UTC+03:30), operational day starts 06:00, week starts Saturday. Unit Extruder1 runs the **declared** basis (day cadence row, P4): its stops create no loss lines, only the "Stops cross-check" (`docs/DOWNTIME_MQTT_E2E_REPORT.md`).
-- Stops arrive as gateway `downtime_stop` messages; the data engineering team owns the gateway, Forge only subscribes (`docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md`). Also the state engine and manual entry. PI frames and the contract-v1 MQTT kinds are removed in P8 <!-- pending P8 -->.
+- Stops arrive as gateway `downtime_stop` messages; the data engineering team owns the gateway, Forge only subscribes (`docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md`). Also the state engine and manual entry. PI frames and the contract-v1 MQTT kinds were deleted in P8 (8.1a, 8.1c).
 
 ## 3. The domain model as this app implements it
 
@@ -53,7 +53,7 @@ Paths: `FE:` = `src/`, `BE:` = `server/pro-act-backend/src/`. Full detail and mo
 | MTBF | Unit run time ÷ confirmed functional failures starting in the window (unplanned, severity critical / degraded or failure mode; incipient excluded; ≥ micro threshold). Zero failures → reason + exposure, never ∞ | `BE:domain/kpi/reliability.ts`; `failure_events_v` (migration `1793921000000-FailureDetail`) |
 | MTTR / restore | "Mean active repair time (MTTR)" from work-order evidence, else the reason; "Mean time to restore production" = full outage. Side by side, never substituted | `kpi-display.ts` `REPAIR_COLUMNS`; DECISIONS 2026-10-18 |
 | Calendar basis | Units / days without a calculated period: calendar availability, downtime, stops, MTBF in their own badged section, never added to run-based totals | `FE:features/downtime-analysis/components/calendar-basis-section.tsx`; DECISIONS "2.3" |
-| RCA links | `rca_policy` any-of triggers (≥ 2 h, ≥ 1 % daily plan, 3 same-mode in 30 d; halved for critical assets) recommend an investigation; the policy is a two-person plant rule (P6 6.2); the duration trigger is judged per occurrence and not-classified stops are evaluated (D05, P7 7.4) <!-- pending P7 -->; "Start investigation" on reasons and assets for RCA writers, not on "Not coded" | guide §8.5; DECISIONS 2026-10-18 item 4 |
+| RCA links | `rca_policy` any-of triggers (≥ 2 h, ≥ 1 % daily plan, 3 same-mode in 30 d; halved for critical assets) recommend an investigation; the policy is a two-person plant rule (P6 6.2); the duration trigger is judged per occurrence and not-classified stops are evaluated (D05, P7 7.4); "Start investigation" on reasons and assets for RCA writers, not on "Not coded" | guide §8.5; DECISIONS 2026-10-18 item 4 |
 | Reminders | Closed unplanned or not-classified stop still uncoded 4 h after its end (24 h level 2); open unplanned stop running 2 h (8 h level 2). These are the defaults of the per-plant `work_reminders` plant rule (decision 26, P6 6.6), signed off by a second person | `BE:domain/notifications/work-reminder-policy.ts`; `BE:v2/plant-policies/work-reminder-policies-v2.controller.ts`; DECISIONS 2026-10-18 item 6 |
 
 **Personas** (`server/pro-act-backend/scripts/marun-train/train-catalog.ts`):
@@ -201,7 +201,7 @@ Every downtime page proposal contains this table, with **every check ID below** 
 - R5 Separation of duties proven with a non-admin persona (admin bypasses it).
 
 **K — Known faults** (`docs/foundation/02_CURRENT_STATE.md`; re-verify in code, the branch moves)
-- K1 No figure on the page is affected by an open wrong-number (S1) fault. Downtime-relevant and still open (02 §12): F04–F06 flow propagation (parallel feeders, buffers, first-out across units) and F09 stream time without capacity, all P7 7.7 <!-- pending P7 -->. D01, D03, D04, D06–D09, D13 and I01–I03 are fixed (P3, P5). If an open one touches the page, raise it as an ask; never certify the figure.
+- K1 No figure on the page is affected by an open wrong-number (S1) fault. Downtime-relevant and still open (02 §12): only blocked downstream (the F04 part deferred by OD1). F03–F06 and F09 flow propagation (route recalculation, feed shares and upstream slowdowns, buffers, first-out across units, stream time without a run) and D05, D10–D12, D14 are fixed in P7; D01, D03, D04, D06–D09, D13 and I01–I03 are fixed (P3, P5). If an open one touches the page, raise it as an ask; never certify the figure.
 - K2 A threshold the page calls configurable really has a write path. Since P6 the coding gates (`reconciliation_tolerance`), reminders (`work_reminders`), OEE core and RCA policy are two-person plant rules with a write API; check the overlap rule, planned-stop flag and derate component against 02 §12 before calling them configurable.
 
 After the table: owner decisions (one per ask, each with a recommendation), and the doc-code gaps the page touches.

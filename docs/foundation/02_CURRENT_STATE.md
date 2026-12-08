@@ -345,14 +345,14 @@ flowchart LR
 | Saturday week start if `Asia/Tehran` / persian | `domain/calendar/week-start.ts:32`; `src/features/admin/plants/form-help.ts:5` | Wrong default outside Iran | P1 1.6 (`39921da7`): week start is a plant setting chosen at plant creation |
 | Thu–Fri weekend + persian months if Tehran | `domain/close/month-close-policy.ts:56-71` | Gulf / EU close deadlines wrong, **not fixable** (C01) | P1 1.6 (`39921da7`): weekend days and month calendar are plant settings; P6 6.1a (`0daa82f7`): month close writable |
 | tzdata check only `Asia/Tehran` | `domain/calendar/tzdata-check.ts:6-13` | Other zones unchecked | P1 1.6 (`39921da7`): every zone in use is checked |
-| Day start `06:00`; A/B/C 06–14–22 draft | `calendar/default-site.ts:6`; `periods/loss-accounting-policy.ts:24`; `src/features/plans-profiles-calendars/model/calendar-draft.ts:44-58` | Site day start not editable | P1 1.5 (`33531f8f`): the calendar version owns the day start; the site copy is dropped in P8 8.2c <!-- pending P8 --> |
-| IRR + USD seeded; IRR/USD lists | `valuation/valuation-policy.store.ts:30`; `domain/rca/rca-policy.ts:30`; `exports/pdf/pdf-model.ts:8`; `src/features/display-currency/display-currency-store.ts:7` ✔ | EUR / SAR / INR plants refused | P2 2.2–2.8: USD only; the per-module lists become one in P8 8.2b <!-- pending P8 --> |
+| Day start `06:00`; A/B/C 06–14–22 draft | `calendar/default-site.ts:6`; `periods/loss-accounting-policy.ts:24`; `src/features/plans-profiles-calendars/model/calendar-draft.ts:44-58` | Site day start not editable | P1 1.5 (`33531f8f`): the calendar version owns the day start; the site copy is dropped in P8 8.2c (`a1dc6377`) |
+| IRR + USD seeded; IRR/USD lists | `valuation/valuation-policy.store.ts:30`; `domain/rca/rca-policy.ts:30`; `exports/pdf/pdf-model.ts:8`; `src/features/display-currency/display-currency-store.ts:7` ✔ | EUR / SAR / INR plants refused | P2 2.2–2.8: USD only; one reporting-currency list since P8 8.2b (`be1af469`) |
 | Currency decimals IRR 0 / USD 2 / else 2 | `domain/valuation/currency-minor-units.ts:6-11` | JPY, KWD wrong | P2: moot (USD only) |
 | UoM `'t'` default; "Tonnes" labels | `domain/events/declared-figures.ts:26,79`; `feeds.decoder.ts:111`; `src/features/event-hub/components/reason-split-section.tsx:13` | kg / bbl / m³ plants mislabelled | P5 5.4 (`ae95093d`): a unit is required on every quantity and checked |
-| PI as default primary source | `periods/policy-bodies.ts:24-35` | Non-PI plant starts misconfigured | P3 3.9 (`959e7b20`): MQTT for new plants; PI deleted in P8 8.1a <!-- pending P8 --> |
+| PI as default primary source | `periods/policy-bodies.ts:24-35` | Non-PI plant starts misconfigured | P3 3.9 (`959e7b20`): MQTT for new plants; PI deleted in P8 8.1a (`be2dcd09`) |
 | Disposition classes polymer-style (6) | `domain/actuals/period/quality-classes.ts:13-29` | Food / cement classes impossible | open: not in the fix plan |
 | Transition context column `catalyst_family` | `profiles/entities/transition-standard.entity.ts:97-103` | Polymer wording | open: not in the fix plan |
-| `marun/hdpe/...` MQTT templates; "extruder", "HDPE" in setup UI; `marun.png` PDF fallback | `src/features/integration-console/mqtt/model/feed-templates.ts:70-73`; `src/features/equipment-setup/setup-steps.ts:32-33`; `exports/pdf/report-pdf-kit.ts:117` | Pilot branding | P3 3.10 (`3868f1c9`): templates removed; setup wording and `marun.png` in P8 8.2e <!-- pending P8 --> |
+| `marun/hdpe/...` MQTT templates; "extruder", "HDPE" in setup UI; `marun.png` PDF fallback | `src/features/integration-console/mqtt/model/feed-templates.ts:70-73`; `src/features/equipment-setup/setup-steps.ts:32-33`; `exports/pdf/report-pdf-kit.ts:117` | Pilot branding | P3 3.10 (`3868f1c9`): templates removed; setup wording and the `marun.png` fallback in P8 8.2e (`75ec8915`) |
 | Fixed formats, English only | `src/lib/dates/intl-cache.ts:9-28`; `src/features/ux-kit/format/decimal.ts:44-46`; `index.html:3` | Non-English, 12 h, `1.234,5` locales | deferred by decision 28 (multi-language) |
 
 ---
@@ -361,10 +361,10 @@ flowchart LR
 
 | Doc says | Code does | Status |
 |---|---|---|
-| CLAUDE.md, guide §86: users can switch to IRR | Switch disabled ✔ (`display-currency-store.ts:17`) | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending P8 --> |
-| CLAUDE.md: week start defaults to Saturday | Monday unless Tehran / persian | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending P8 --> |
-| CLAUDE.md: plant date/time format setting | Does not exist | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending P8 --> |
-| CLAUDE.md: `DOWNTIME_AND_LOSS_ACCOUNTING_GAP_ANALYSIS.md` = verified gaps | Superseded v1; server now has classes, MTBF, KPIs | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending P8 --> |
+| CLAUDE.md, guide §86: users can switch to IRR | Switch disabled ✔ (`display-currency-store.ts:17`) | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending 8.3b --> |
+| CLAUDE.md: week start defaults to Saturday | Monday unless Tehran / persian | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending 8.3b --> |
+| CLAUDE.md: plant date/time format setting | Does not exist | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending 8.3b --> |
+| CLAUDE.md: `DOWNTIME_AND_LOSS_ACCOUNTING_GAP_ANALYSIS.md` = verified gaps | Superseded v1; server now has classes, MTBF, KPIs | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending 8.3b --> |
 | Guide §5.5: contribution margin is default view | New plants seeded `economic_impact` | corrected in 8.3 |
 | Guide: only transition overrun is a loss | Capacity ledger always books allowance; plan ledger drops it only under `planned` | corrected in 8.3 |
 | Guide: impact / OEE codes set loss kind and component | Impact code = cost/h; OEE code not linked to engine | corrected in 8.3 |
@@ -388,24 +388,24 @@ flowchart LR
 
 ## 12. Status after the foundation fix
 
-Status on `fix/foundation` (P0–P6 merged; P7 and P8 in their lanes). Sources: [07_BUILD_CHECKLIST.md](07_BUILD_CHECKLIST.md), [08_PHASE_LOG.md](08_PHASE_LOG.md), `plans/DECISIONS.md`, `git log`. Test paths: backend relative to `server/pro-act-backend/`, frontend start with `src/features/`. A row marked `pending P7` or `pending P8` names the lane commit or the plan task; it is checked again when that lane merges.
+Status on `fix/foundation`: P0–P7 merged (P7 `d78ce39c`), P8 merged except 8.2d (lane `fix/foundation-p8-2d`) <!-- pending P8 -->. Sources: [07_BUILD_CHECKLIST.md](07_BUILD_CHECKLIST.md), [08_PHASE_LOG.md](08_PHASE_LOG.md), `plans/DECISIONS.md`, `git log`. Test paths: backend relative to `server/pro-act-backend/`, frontend start with `src/features/`. Commits are the task commits on `fix/foundation`, review fixes included.
 
-Status words: **fixed** (the code no longer has the fault and a test pins it) · **moot** (the feature that had the fault is gone) · **partly fixed** (part of the fault stays, by decision) · **deferred by decision 28** (out of scope for now) · **pending** (fixed in a lane that has not merged yet).
+Status words: **fixed** (the code no longer has the fault and a test pins it) · **moot** (the feature that had the fault is gone) · **partly fixed** (part of the fault stays, by decision) · **deferred by decision 28** (out of scope for now).
 
 | ID | Status | Phase task | Commit(s) | Test that pins it |
 |---|---|---|---|---|
 | F01 | fixed | P5 5.7a, 5.7b | `35f18ea8`, `45f92c69`, `a0f7be15`, `a12b7843` | `src/v2/reports/plant-total.spec.ts`; `test/integration/plant-total.int-spec.ts` |
 | F02 | fixed | P5 5.7b | `a0f7be15` | `src/domain/accounting/site-consolidation.spec.ts`; `test/integration/plant-flow.int-spec.ts` |
-| F03 | pending P7 <!-- pending P7 --> | P7 7.7c | — | 7.7c specs (route change recalculates the whole downstream) |
-| F04 | partly fixed: starvation by feed share; blocked downstream deferred (OD1, owner 30 Nov) <!-- pending P7 --> | P7 7.7b | — | 7.7b specs (parallel feeders) |
-| F05 | pending P7 <!-- pending P7 --> | P7 7.7b | — | 7.7b specs (buffer draw-down) |
-| F06 | pending P7 <!-- pending P7 --> | P7 7.7a | `ba0ed1ec` (lane) | `test/fixtures/flow-first-out.spec.ts`; `src/domain/accounting/flow-propagation.spec.ts` |
+| F03 | fixed | P7 7.7c | `f392822f` | `src/periods/baseline-recalc-scope.spec.ts`; `test/integration/flow-recalc.int-spec.ts` |
+| F04 | partly fixed: starvation by feed share and by upstream slowdowns; blocked downstream deferred (OD1, owner 30 Nov) | P7 7.7b | `d52871f7`, `4d746574` | `test/fixtures/flow-shares-buffers.spec.ts`; `test/integration/plant-flow.int-spec.ts` |
+| F05 | fixed | P7 7.7b | `d52871f7`, `860fd4e7`, `3c4f8367` | `test/fixtures/flow-shares-buffers.spec.ts`; `test/fixtures/flow-buffer-continuous.spec.ts` |
+| F06 | fixed | P7 7.7a | `ba0ed1ec`, `4d746574` | `test/fixtures/flow-first-out.spec.ts`; `src/domain/accounting/flow-propagation.spec.ts` |
 | F07 | fixed | P4 4.2a, 4.2b | `98c7f5ae`, `15f0e9ae` | `src/domain/cadence/unit-cadence.spec.ts`; `test/integration/declared-accounting-cadence.int-spec.ts` |
-| F08 | pending P7 <!-- pending P7 --> | P7 7.1 | `6324508b` (lane) | `src/periods/retired-units.spec.ts`; `test/integration/unit-retirement.int-spec.ts` |
-| F09 | pending P7 <!-- pending P7 --> | P7 7.7c | — | 7.7c specs (stream time without capacity is flagged) |
+| F08 | fixed | P7 7.1 | `6324508b`, `84976181`, `f0236fb8` | `src/periods/retired-units.spec.ts`; `test/integration/unit-retirement.int-spec.ts` |
+| F09 | fixed (flagged `stream_time_without_run`, capacity unchanged) | P7 7.7c | `f392822f` | `test/fixtures/streams-uncovered.spec.ts` |
 | F10 | fixed | P4 4.10b | `bd319542`, `56cdb258` | `src/features/accounting-mode/use-loss-accounting-mode.test.tsx`; `src/features/settings/cadence/cadence-card.test.tsx` |
 | F11 | fixed | P5 5.8 | `5fb4d715`, `9c78939a` | `src/v2/reports/product-lines-sql.spec.ts`; `test/integration/product-filter.int-spec.ts` |
-| F12 | pending P7 <!-- pending P7 --> | P7 7.1 | `6324508b` (lane) | `src/asset/asset-unit-uuid-hygiene.spec.ts`; `test/integration/asset-unit-fk.int-spec.ts` |
+| F12 | fixed | P7 7.1 | `6324508b` | `src/asset/asset-unit-uuid-hygiene.spec.ts`; `test/integration/asset-unit-fk.int-spec.ts` |
 | T01 | fixed | P4 4.4 | `51f796e9` | `src/domain/periods/period-builder.spec.ts`; `test/integration/period-builder.int-spec.ts` |
 | T02 | fixed | P4 4.4, 4.10a | `51f796e9`, `c12c859e` | `src/domain/periods/period-builder.spec.ts`; `test/integration/day-accounted.int-spec.ts` |
 | T03 | fixed | P4 4.4 | `51f796e9` | `src/domain/periods/period-builder.spec.ts` |
@@ -414,11 +414,11 @@ Status words: **fixed** (the code no longer has the fault and a test pins it) ·
 | T06 | fixed | P1 1.5 | `33531f8f` | `src/domain/calendar/calendar-write-rules.spec.ts` |
 | T07 | fixed | P4 4.5 | `705b877b` | `src/domain/periods/rebuild-plan.spec.ts`; `test/integration/calendar-rebuild.int-spec.ts` |
 | T08 | fixed | P4 4.5 | `705b877b` | `test/integration/cadence-switch.int-spec.ts` |
-| T09 | pending P7 <!-- pending P7 --> | P7 7.2a | `85813d95` (lane) | `src/domain/calendar/override-in-force.spec.ts`; `src/calendar/calendar-resolution.spec.ts` |
-| T10 | pending P7 <!-- pending P7 --> | P7 7.2b | `a2c0ad3d` (lane) | `src/domain/calendar/rotation-conflicts.spec.ts`; `test/integration/crew-rotations.int-spec.ts` |
+| T09 | fixed | P7 7.2a | `85813d95` | `src/domain/calendar/override-in-force.spec.ts`; `src/calendar/calendar-resolution.spec.ts` |
+| T10 | fixed | P7 7.2b | `a2c0ad3d`, `a482c0d6`, `b1a485f5` | `src/domain/calendar/rotation-conflicts.spec.ts`; `test/integration/crew-rotations.int-spec.ts` |
 | T11 | moot (USD only, no FX) | P2 2.4a, 2.4b | `48fb1ae9`, `5a3a5a9e` | `src/valuation/run-valuation-context.spec.ts` |
 | T12 | fixed | P1 1.6 | `39921da7` | `src/close/month-context.spec.ts` |
-| T13 | fixed | P1 1.4 | `4d824264`, `fb7b953a` | `src/calendar/plant-zone.spec.ts`; `test/integration/calendars-plant-zone.int-spec.ts` |
+| T13 | fixed (calendar versions carry no zone since P8 8.2c) | P1 1.4, P8 8.2c | `4d824264`, `fb7b953a`, `a1dc6377` | `src/v2/calendars/calendar-version-v2.dto.spec.ts`; `test/integration/calendars-plant-zone.int-spec.ts` |
 | T14 | fixed | P1 1.7 | `9b6a150a` | `src/close/month-context.spec.ts`; `test/integration/work-reminder-notifications.int-spec.ts` |
 | P01 | fixed (decision 20: transition time is a loss against plan) | P5 5.1 | `fc896992`, `cb0e60db` | `test/fixtures/transition-loss.spec.ts`; `test/integration/grade-transitions.int-spec.ts` |
 | P02 | fixed | P5 5.2 | `b21c7992`, `08bc61c1` | `src/plans/plan-overlap.spec.ts`; `test/integration/plan-overlap-unit.int-spec.ts` |
@@ -426,15 +426,15 @@ Status words: **fixed** (the code no longer has the fault and a test pins it) ·
 | P04 | fixed | P5 5.4 | `ae95093d` | `src/domain/accounting/grade-transition.spec.ts`; `src/domain/units/uom.spec.ts` |
 | P05 | fixed | P5 5.4 | `ae95093d` | `src/domain/events/declared-figures.spec.ts`; `src/domain/accounting/declared-ledger.spec.ts` |
 | P06 | fixed | P4 4.9 | `b425cc24` | `test/fixtures/declared-accounting.spec.ts`; `test/integration/declared-accounting.int-spec.ts` |
-| P07 | pending P7 <!-- pending P7 --> | P7 7.3a | `2d44f33a` (lane) | `src/profiles/carry-rates.spec.ts`; `test/integration/profiles-carry-rates.int-spec.ts` |
-| P08 | pending P7 <!-- pending P7 --> | P7 7.3b | `964cdd19` (lane) | `src/periods/slice-plan.spec.ts` |
+| P07 | fixed | P7 7.3a | `2d44f33a`, `35a2f33f`, `e08dbea1` | `src/profiles/carry-rates.spec.ts`; `test/integration/profiles-carry-rates.int-spec.ts` |
+| P08 | fixed | P7 7.3b | `964cdd19` | `src/periods/slice-plan.spec.ts` |
 | P09 | moot (USD only) | P2 2.2 | `62b32bdf` | `src/domain/valuation/reporting-currency.spec.ts` |
 | P10 | moot (no FX) | P2 2.4a, 2.4b | `48fb1ae9`, `5a3a5a9e` | `src/v2/openapi-v2.spec.ts` (no `/v2/fx-rates` route); `src/valuation/run-valuation-context.spec.ts` |
 | I01 | fixed | P3 3.5 | `f138dc6f` | `src/intake/adapters/mqtt/gateway/handlers/gateway-message.spec.ts` (same revision, other content → `order_conflict`) |
 | I02 | fixed | P3 3.5 | `f138dc6f` | `src/intake/source-object-ordering.spec.ts`; `test/integration/mqtt-gateway-ordering.int-spec.ts` |
 | I03 | fixed | P3 3.3b, 3.5 | `f7eccfd7`, `f138dc6f` | `src/intake/events/event-ingest.service.spec.ts` (lookup by tenant, connection and id) |
 | I04 | fixed | P5 5.10 | `3286b66e` | `src/domain/actuals/period/output-origin.spec.ts`; `test/integration/periods-actuals.int-spec.ts` |
-| I05 | moot: dropped at the P5 exit (D-P5-10, the field catalogue is legacy intake only); the catalogue goes with P8 8.1d <!-- pending P8 --> | P8 8.1d | — | 8.1d hygiene spec (attribute mappings gone) |
+| I05 | moot: dropped at the P5 exit (D-P5-10, the field catalogue is legacy intake only); the catalogue went with P8 8.1d | P8 8.1d | `71b85348` | `src/intake/legacy-intake-removed.spec.ts` (no mapping module left); `test/integration/legacy-intake-removed.int-spec.ts` |
 | I06 | fixed | P3 3.9 | `959e7b20` | `src/domain/actuals/period/manual-candidate.spec.ts` |
 | I07 | fixed (the stale rule is removed) | P3 3.9 | `959e7b20` | `src/domain/actuals/period/authority.spec.ts` |
 | I08 | fixed (paged quantification 5.13a-b deferred to P8) | P5 5.13a | `dccb8a77`, `0f045e50` | `src/periods/signal-inputs.loader.spec.ts`; `test/integration/actuals-sample-paging.int-spec.ts` |
@@ -443,25 +443,25 @@ Status words: **fixed** (the code no longer has the fault and a test pins it) ·
 | I11 | fixed | P3 3.5 | `f138dc6f` | `src/intake/normalization/transient-error.spec.ts`; `src/intake/normalization/normalization.service.spec.ts` |
 | I12 | fixed | P5 5.13b | `752de61a`, `65f39441` | `src/periods/late-windows.spec.ts` |
 | I13 | fixed | P3 3.8b | `cbfbacf1` | `src/periods/period-signal-summaries.spec.ts`; `test/integration/actuals-sample-horizon.int-spec.ts` |
-| I14 | moot once the PI pull runner is deleted; until then PI jobs are not claimed while `LEGACY_INTAKE_ENABLED` is off (P3 3.2, `87192446`) <!-- pending P8 --> | P8 8.1a | — | 8.1a hygiene spec (no PI module left) |
+| I14 | moot: the PI pull runner and its jobs are deleted (P3 3.2 stopped claiming them, `87192446`) | P8 8.1a | `be2dcd09` | `src/intake/legacy-intake-removed.spec.ts` (no PI connector code left); `test/integration/legacy-intake-removed.int-spec.ts` |
 | I15 | fixed | P3 3.7 | `dd15043d`, `dcc5254f` | `src/intake/adapters/mqtt/gateway/monitoring/feed-conditions.spec.ts`; `test/integration/mqtt-feed-monitor.int-spec.ts` |
 | I16 | fixed | P3 3.8a | `2afb4cea` | `src/intake/partitions/raw-partitions.service.spec.ts`; `test/integration/raw-retention.int-spec.ts` |
-| I17 | moot once external reports are deleted <!-- pending P8 --> | P8 8.1b | — | 8.1b hygiene spec (no external-report module left) |
+| I17 | moot: external reports are deleted | P8 8.1b | `a6185dcd` | `src/intake/legacy-intake-removed.spec.ts` (no external-report code left); `test/integration/legacy-intake-removed.int-spec.ts` |
 | I18 | fixed | P3 3.3b | `f7eccfd7` | `src/domain/reconciliation/declared-confirmation.spec.ts` (`CORRECTED` confirms) |
 | D01 | fixed | P5 5.11 | `b5af175d` | `test/fixtures/first-out-occurrence.spec.ts` |
 | D02 | fixed | P5 5.5 | `b2a1ab5d` | `src/accounting/reason-components-as-of.spec.ts`; `test/integration/declared-components.int-spec.ts` |
 | D03 | fixed | P5 5.6 | `716b43d4` | `test/fixtures/oee-component-stops.spec.ts` |
 | D04 | fixed | P5 5.12 | `cff6e83e` | `test/fixtures/ledger-kpi-parity.spec.ts`; `test/integration/maintenance-overrun.int-spec.ts` |
-| D05 | pending P7 <!-- pending P7 --> | P7 7.4 | `d07196f2` (lane) | `src/domain/rca/rca-triggers.spec.ts`; `test/integration/rca-trigger-occurrence.int-spec.ts` |
+| D05 | fixed | P7 7.4 | `d07196f2` | `src/domain/rca/rca-triggers.spec.ts`; `test/integration/rca-trigger-occurrence.int-spec.ts` |
 | D06 | fixed | P5 5.11 | `b5af175d` | `test/fixtures/derates.spec.ts` |
 | D07 | fixed | P5 5.11 | `b5af175d` | `src/domain/accounting/derate-cap.spec.ts` |
 | D08 | fixed | P5 5.12, 5.15 | `cff6e83e`, `bde945a7`, `822604a1`, `4db48bc5` | `src/domain/kpi/unknown-time.spec.ts`; `test/integration/downtime-unknown-time.int-spec.ts` |
 | D09 | fixed | P5 5.12 | `cff6e83e` | `test/fixtures/ledger-kpi-parity.spec.ts` |
-| D10 | pending P7 <!-- pending P7 --> | P7 7.5 | `e9ca8c33` (lane) | `src/domain/kpi/calendar-basis.spec.ts`; `test/fixtures/stop-definition.spec.ts` |
-| D11 | pending P7 <!-- pending P7 --> | P7 7.6 | `4b074c6c` (lane) | `src/domain/codes/reason-code-usable.spec.ts`; `test/integration/reason-code-usable.int-spec.ts` |
-| D12 | pending P7 <!-- pending P7 --> | P7 7.6 | `4b074c6c` (lane) | `test/integration/verification-checklists.int-spec.ts` |
-| D13 | fixed | P3 3.6 | `2e7e1ab4` | `src/intake/adapters/mqtt/gateway/gateway.decoder.spec.ts` (`TOPIC_NOT_ALLOWED`); the PI-frame pin `src/intake/events/unknown-template.spec.ts` goes with P8 8.1d |
-| D14 | pending P7 <!-- pending P7 --> | P7 7.5 | `e9ca8c33` (lane) | `src/domain/reliability/stop-definition.spec.ts`; `src/domain/reliability/stop-definition-hygiene.spec.ts` |
+| D10 | fixed | P7 7.5 | `e9ca8c33` | `src/domain/kpi/calendar-basis.spec.ts`; `test/fixtures/stop-definition.spec.ts` |
+| D11 | fixed | P7 7.6 | `4b074c6c` | `src/domain/codes/reason-code-usable.spec.ts`; `test/integration/reason-code-usable.int-spec.ts` |
+| D12 | fixed | P7 7.6 | `4b074c6c` | `test/integration/verification-checklists.int-spec.ts` |
+| D13 | fixed | P3 3.6 | `2e7e1ab4` | `src/intake/adapters/mqtt/gateway/gateway.decoder.spec.ts` (`TOPIC_NOT_ALLOWED`); the PI-frame pin went with P8 8.1d (`71b85348`) |
+| D14 | fixed | P7 7.5 | `e9ca8c33`, `7836b855` | `src/domain/reliability/stop-definition.spec.ts`; `src/domain/reliability/stop-definition-hygiene.spec.ts` |
 | C01 | fixed | P6 6.1a, 6.1b, 6.1c | `0daa82f7`, `af4f2c9d`, `6d327b60` | `src/v2/plant-policies/workflow-policies-v2.dto.spec.ts`; `test/integration/plant-policies-engine.int-spec.ts` |
 | C02 | fixed (SuperAdmin may approve alone, recorded; N3 revised) | P6 6.2 | `c6b4c432` | `src/v2/approvals/approval-decision-rules.spec.ts`; `test/integration/super-admin-approval.int-spec.ts` |
 | C03 | fixed | P6 6.3a, 6.3b | `bb37e993`, `60c28869` | `src/v2/equipment-setup/readiness-signoff.spec.ts`; `test/integration/equipment-readiness.int-spec.ts` |
@@ -473,9 +473,9 @@ Status words: **fixed** (the code no longer has the fault and a test pins it) ·
 
 | Status | Count | IDs |
 |---|---|---|
-| fixed | 53 | F01, F02, F07, F10, F11 · T01–T08, T12–T14 · P01–P06 · I01–I04, I06–I13, I15, I16, I18 · D01–D04, D06–D09, D13 · C01–C05, C07, C08 |
-| moot | 3 (+3 pending P8) | T11, P09, P10 · I05, I14, I17 pending P8 (I05 dropped at the P5 exit; its catalogue, the PI runner and external reports are deleted in 8.1d, 8.1a, 8.1b) |
-| pending P7 | 16 | F03–F06, F08, F09, F12 · T09, T10 · P07, P08 · D05, D10–D12, D14 (F04 partly: blocked downstream deferred, OD1) |
+| fixed | 68 | F01–F03, F05–F12 · T01–T10, T12–T14 · P01–P08 · I01–I04, I06–I13, I15, I16, I18 · D01–D14 · C01–C05, C07, C08 |
+| moot | 6 | T11, P09, P10 · I05, I14, I17 (I05 dropped at the P5 exit; its catalogue, the PI runner and external reports deleted in 8.1d, 8.1a, 8.1b) |
+| partly fixed | 1 | F04 (blocked downstream deferred, OD1) |
 | deferred by decision 28 | 1 | C06 |
 
 §9 rows carry their phase in its last column; §10 rows are corrected in 8.3 (CLAUDE.md lines in 8.3b, after the owner's approval).
