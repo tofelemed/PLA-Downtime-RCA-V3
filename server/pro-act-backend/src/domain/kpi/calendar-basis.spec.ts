@@ -88,6 +88,10 @@ describe('calendarBasisTerms and calendarBasisKpis (plan 2.3)', () => {
     expect(text(kpi(kpis, 'stop_count').value)).toBe('2');
     const availability = kpi(kpis, 'calendar_availability');
     expect(availability.cohort.label).toBe('calendar availability');
+    // review part 2 M4: the calendar basis reads recorded stops only (no flow propagation), and says so
+    expect(kpis.map((k) => k.cohort.stops)).toEqual(
+      kpis.map(() => 'recorded_only'),
+    );
     expect(text(availability.denominator)).toBe(String(DAY));
     expect(text(availability.value)).toBe(
       new Dec(DAY - 7200).div(DAY).toDecimalPlaces(10).toFixed(),

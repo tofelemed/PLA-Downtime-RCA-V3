@@ -87,7 +87,7 @@ function calendarBasis(): HelpSection {
   const definitions = CALENDAR_TILES.map((tile) => `${tile.title}: ${tile.note}`).join(' · ');
   return {
     heading: 'Calendar basis',
-    text: `Units and days without a calculated period (no plan or calendar) are computed from their stops over 24 h of calendar time per production day and shown under their own badge, never added to the figures above (its Total downtime is a sum of its own). ${definitions}. Left out with “Approved only”, with products, shifts or crews, or with a schedule class; the line in its place says which.`,
+    text: `Units and days without a calculated period (no plan or calendar) are computed from their recorded stops only (no flow propagation, so time starved by an upstream stop is not counted, unlike the figures above) over 24 h of calendar time per production day and shown under their own badge, never added to the figures above (its Total downtime is a sum of its own). ${definitions}. Left out with “Approved only”, with products, shifts or crews, or with a schedule class; the line in its place says which.`,
   };
 }
 

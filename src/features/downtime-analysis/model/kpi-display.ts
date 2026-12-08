@@ -89,7 +89,7 @@ export const CALENDAR_BASIS_BADGE = 'Calendar basis — no plan or calendar for 
  */
 export const CALENDAR_TILES: readonly TileSpec[] = [
   { metric: 'calendar_availability', title: 'Calendar availability', kind: 'ratio', note: '1 − unplanned and not-classified downtime ÷ calendar time (not ISO 22400 availability)' },
-  { metric: 'downtime_total', title: 'Total downtime', kind: 'duration', note: 'Stop time over calendar time' },
+  { metric: 'downtime_total', title: 'Total downtime', kind: 'duration', note: 'Recorded stop time over calendar time (no time starved by an upstream stop: no flow propagation without a calculation run)' },
   { metric: 'downtime_unplanned', title: 'Unplanned', kind: 'duration', note: 'Stops classed unplanned or not classified' },
   { metric: 'stop_count', title: 'Stops', kind: 'count', note: 'Stop occurrences starting in these days' },
   { metric: 'mtbf', title: 'MTBF', kind: 'duration', note: MTBF_NOTE },

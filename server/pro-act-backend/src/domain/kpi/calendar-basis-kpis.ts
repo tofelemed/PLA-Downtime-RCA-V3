@@ -73,9 +73,18 @@ function ratio(
 /**
  * Calendar-basis KPIs from summed terms (plan 2.3). Labelled `calendar availability` — 1 − unplanned
  * downtime ÷ calendar time — never ISO 22400 operational availability (no plan, no schedule). MTBF is the
- * calendar run time over D13 failures; without failures it is null (`no_failures`) and keeps its exposure.
+ * calendar run time over D13 failures; without failures it is null (`no_failures`) and keeps its exposure. Every row
+ * reads the units' recorded stops only (`stops: recorded_only`): there is no run, so no flow propagation, and time
+ * starved by an upstream stop is not in it, unlike the run-based figures (P7 review part 2 M4).
  */
 export function calendarBasisKpis(terms: CalendarBasisTerms): CalendarKpi[] {
+  return calendarRows(terms).map((kpi) => ({
+    ...kpi,
+    cohort: { ...kpi.cohort, stops: 'recorded_only' },
+  }));
+}
+
+function calendarRows(terms: CalendarBasisTerms): CalendarKpi[] {
   const calendar = { denominator: 'calendar_time' };
   return [
     ratio(

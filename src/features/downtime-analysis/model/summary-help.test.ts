@@ -55,6 +55,10 @@ describe('summaryHelp', () => {
     expect(text).toContain('no list of failures yet');
   });
 
+  it('calendar basis: recorded stops only, so starvation by an upstream stop is not in it (review part 2 M4)', () => {
+    expect(text).toContain('recorded stops only (no flow propagation, so time starved by an upstream stop is not counted');
+  });
+
   it('no engineering words; the data basis is left out when unknown', () => {
     expect(text).not.toMatch(/server|bucket|slice|payload|engine/i);
     expect(summaryHelp({ figures: FIGURES, basis: null }).sections.map((section) => section.heading)).not.toContain('Data basis');
