@@ -16,6 +16,7 @@ import {
   stopsCrossCheckFlag,
 } from './declared-lines';
 import { computePeriodAccounting } from './period-accounting';
+import { normaliseReasonWeights } from '../events/reason-weights';
 import {
   DAY3_KEY,
   DAY_3NOV,
@@ -148,6 +149,25 @@ describe('shareQuantities', () => {
       '3.3333334',
     ]);
     expect(formatDec(parts.reduce((a, b) => a.plus(b)))).toBe('10');
+  });
+
+  it('a person-saved split stores signed weights adding up to exactly 1, so the remainder is always absorbed (P5 review M9)', () => {
+    const result = normaliseReasonWeights(
+      [
+        { reasonCodeId: 'a', quantity: '13' },
+        { reasonCodeId: 'b', quantity: '11' },
+        { reasonCodeId: 'c', quantity: '7' },
+        { reasonCodeId: 'r', quantity: '2', recovery: true },
+      ],
+      { durationSeconds: null, quantity: 29 },
+    );
+    const stored = result.ok ? (result.weights ?? []) : [];
+    const signed = stored.map((w) =>
+      w.recovery ? new Dec(w.weight).neg() : new Dec(w.weight),
+    );
+    expect(formatDec(signed.reduce((a, b) => a.plus(b)))).toBe('1');
+    const parts = shareQuantities(new Dec('29.3'), signed);
+    expect(formatDec(parts.reduce((a, b) => a.plus(b)))).toBe('29.3');
   });
 
   it('a partial split (Σ w < 1) gives each share shortfall × w, no remainder (5.14)', () => {
