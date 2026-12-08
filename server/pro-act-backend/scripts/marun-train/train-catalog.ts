@@ -163,6 +163,8 @@ export const UNIT = {
   name: 'HDPE Extruder 1',
   description:
     'Extruder production function; owns the production account (pellet output at the extruder outlet)',
+  /** owner 2026-12-08: only BAG1 (saleable product) counts in the plant total; Extruder1 feeds it */
+  countsInPlantTotal: false,
 } as const;
 
 export const ASSET = {

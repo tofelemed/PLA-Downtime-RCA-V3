@@ -1,7 +1,7 @@
 /**
  * P4 4.11a: the test weeks through the MQTT intake. Periods are materialised first, so each PLA meets its periods
  * and a daily total on a shift-cadence day gets its `declared_grain_mismatch` item when stored (A25). Then the gateway
- * publishes Extruder1's totaliser, the stops and the shift / day PLA (revision 1 DETECTED, revision 2 CONFIRMED up to
+ * publishes Extruder1's totaliser and run state (P5 5.15), the stops and the shift / day PLA (revision 1 DETECTED, revision 2 CONFIRMED up to
  * 13 Nov), and the driver waits until every expected event has arrived and the stops are closed.
  */
 import { setTimeout as sleep } from 'timers/promises';
@@ -15,6 +15,7 @@ import {
   TOPICS,
 } from './publisher';
 import { shiftsOf, STOPS, TEST_DAYS, WINDOW, WORKFLOW } from './schedule';
+import { stateMessages, stateSamples } from './state-samples';
 import {
   bySourceId,
   unitId,
@@ -62,14 +63,15 @@ function plaMessages(at: Date): GatewayMessage[] {
   }));
 }
 
-/** Totaliser, then stops, then PLA: each PLA finds its stops and its measured actuals stored before it. */
+/** Totaliser and run state, then stops, then PLA: each PLA finds its stops and its measured actuals stored before it. */
 export function weekMessages(at: Date): GatewayMessage[] {
-  const measurements = measurementMessages(counterSamples(WINDOW), at).map(
-    (payload) => ({
-      topic: TOPICS.measurement(UNIT.code),
-      payload,
-    }),
-  );
+  const measurements = [
+    ...measurementMessages(counterSamples(WINDOW), at),
+    ...stateMessages(stateSamples(WINDOW), at),
+  ].map((payload) => ({
+    topic: TOPICS.measurement(UNIT.code),
+    payload,
+  }));
   const stops = GATEWAY_STOPS.flatMap((s) => stopMessages(s, at)).map(
     (payload) => ({ topic: TOPICS.downtime, payload }),
   );
@@ -86,7 +88,7 @@ export async function publishWeeks(
     'gateway messages',
     sent,
     0,
-    'measurement, downtime_stop and pla_declared',
+    'measurement (totaliser and run state), downtime_stop and pla_declared',
   );
 }
 

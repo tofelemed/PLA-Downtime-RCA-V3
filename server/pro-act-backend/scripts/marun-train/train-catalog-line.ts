@@ -10,6 +10,8 @@ export interface LineUnitSpec {
   code: string;
   name: string;
   description: string;
+  /** owner 2026-12-08: only BAG1 (saleable product) counts in the plant total */
+  countsInPlantTotal: boolean;
 }
 
 export interface LineAssetSpec {
@@ -26,16 +28,19 @@ export const LINE_UNITS: readonly LineUnitSpec[] = [
     code: 'POLY1',
     name: 'Polymerization reactor train',
     description: 'Slurry reactors R1 and R2 making HDPE powder',
+    countsInPlantTotal: false,
   },
   {
     code: 'DRY1',
     name: 'Powder dryer',
     description: 'Centrifuge and fluid-bed dryer feeding the extruder',
+    countsInPlantTotal: false,
   },
   {
     code: 'BAG1',
     name: 'Bagging',
     description: 'Pellet silo and bagging line after the extruder',
+    countsInPlantTotal: true,
   },
 ];
 
