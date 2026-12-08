@@ -94,6 +94,19 @@ describe('page 22: frame, band and rank toggle (rulings 22.1, 22.2, 22.9)', () =
     await waitFor(() => expect(reportCalls().some(both)).toBe(true));
   });
 
+  it('filter race review: a cause kind, the rank, then every cause kind again in one transition asks for every kind', async () => {
+    await loaded();
+    const band = screen.getByRole('group', { name: 'Reliability scope' });
+    const kind = within(band).getByRole('combobox', { name: 'Cause kind' });
+    act(() => {
+      fireEvent.change(kind, { target: { value: 'contributing' } });
+      fireEvent.click(within(within(card()).getByRole('group', { name: 'Rank by' })).getByRole('radio', { name: 'Approved loss' }));
+      fireEvent.change(kind, { target: { value: 'all' } });
+    });
+    const back = (call: V2Call) => !call.url.searchParams.has('kind') && call.url.searchParams.get('sort') === 'approvedLoss';
+    await waitFor(() => expect(reportCalls().some(back)).toBe(true));
+  });
+
   it('rank toggle in the card head: Investigations (checked) · Approved loss → sort=approvedLoss', async () => {
     await loaded();
     const toggle = within(card()).getByRole('group', { name: 'Rank by' });

@@ -100,6 +100,18 @@ describe('page 18: the Investigations band (ruling 3)', () => {
     expect(params.get('priority')).toBe('High');
   });
 
+  it('filter race review: a status, a priority, then every status again in one transition keeps only the priority', () => {
+    stubList();
+    renderList('/rca');
+    const status = within(band()).getByRole('combobox', { name: 'Status' });
+    act(() => {
+      fireEvent.change(status, { target: { value: 'Analysis' } });
+      fireEvent.change(within(band()).getByRole('combobox', { name: 'Priority' }), { target: { value: 'High' } });
+      fireEvent.change(status, { target: { value: 'all' } });
+    });
+    expect(where.current).toBe('/rca?priority=High');
+  });
+
   it('on a phone the search and New investigation stay; line 2 is one button reading the filters', () => {
     vi.stubGlobal('matchMedia', viewportMatcher(390));
     stubList();

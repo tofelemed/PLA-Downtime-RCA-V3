@@ -4,6 +4,7 @@ import { useRecordDetail } from '@/features/master-data/api/use-record-queries';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { PageBand } from '@/features/ux-kit/band';
 import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
+import type { FilterUpdate } from '@/features/ux-kit/use-latest-search-params';
 import type { CaseListFilters } from '../model/case-filters';
 import {
   CASE_DUE_VALUES,
@@ -22,12 +23,13 @@ import { ListBandEnd } from './list-band-end';
 
 interface CaseFiltersBarProps {
   value: CaseListFilters;
-  onChange: (next: CaseListFilters) => void;
+  /** an updater of the latest filters, so a change made before the last one shows keeps it (filter race) */
+  onChange: (next: FilterUpdate<CaseListFilters>) => void;
 }
 
 /** Line 2: Status · Priority · Target date · Open or closed, named by their options at fixed widths, then the cause chip. */
 function LineTwo({ value, onChange }: CaseFiltersBarProps) {
-  const set = (patch: Partial<CaseListFilters>) => onChange({ ...value, ...patch });
+  const set = (patch: Partial<CaseListFilters>) => onChange((current) => ({ ...current, ...patch }));
   return (
     <div className="contents" data-testid="case-filters">
       <BandSelect id="case-status" label="Status" value={value.status} options={CASE_STATUS_VALUES} labelOf={caseStatusWord} onChange={(status) => set({ status })} widthClass="sm:w-44" />
@@ -57,7 +59,7 @@ export function CaseFiltersBar({ value, onChange }: CaseFiltersBarProps) {
       end={<ListBandEnd />}
       second={{ label: 'Filters', summary: caseFilterSummary(value, causeText), content: <LineTwo value={value} onChange={onChange} /> }}
     >
-      <DebouncedSearchInput label="Search investigation titles" placeholder="Search titles" value={value.q} onChange={(q) => onChange({ ...value, q })} className="sm:w-72" />
+      <DebouncedSearchInput label="Search investigation titles" placeholder="Search titles" value={value.q} onChange={(q) => onChange((current) => ({ ...current, q }))} className="sm:w-72" />
     </PageBand>
   );
 }

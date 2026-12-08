@@ -38,10 +38,11 @@ export function useAnalyticsScope(defaults: AnalyticsScopeDefaults = {}): Analyt
   const startUnits = defaults.startUnitIds?.join(',') ?? '';
   // date-only bounds read as whole production days, cut by the server (1.9 review fix 11)
   const days = useProductionDayParams(params);
-  const scope = useMemo(
-    () => parseScope(days, openedAt, { approvedByDefault, productionDays, timeZone, startUnitIds: startUnits ? startUnits.split(',') : undefined }),
-    [days, openedAt, approvedByDefault, productionDays, timeZone, startUnits],
+  const options = useMemo(
+    () => ({ approvedByDefault, productionDays, timeZone, startUnitIds: startUnits ? startUnits.split(',') : undefined }),
+    [approvedByDefault, productionDays, timeZone, startUnits],
   );
+  const scope = useMemo(() => parseScope(days, openedAt, options), [days, openedAt, options]);
 
   useEffect(() => {
     if (defaults.pending) return;
@@ -49,10 +50,13 @@ export function useAnalyticsScope(defaults: AnalyticsScopeDefaults = {}): Analyt
   }, [params, scope, setParams, approvedByDefault, defaults.pending]);
 
   const change = useCallback(
-    // only what this change sets is laid onto the address written last (filter race: a transition may not show it yet)
+    // only what this change sets is laid onto the latest address (filter race); built from the latest address itself, so a reset this change makes is not skipped while an earlier write is on its way
     (patch: Partial<AnalyticsScope>) =>
-      setParams((latest) => applyParamChange(latest, scopeToParams(scope, { approvedByDefault }), scopeToParams({ ...scope, ...patch }, { approvedByDefault }))),
-    [scope, setParams, approvedByDefault],
+      setParams((latest) => {
+        const base = parseScope(latest, openedAt, options);
+        return applyParamChange(latest, scopeToParams(base, { approvedByDefault }), scopeToParams({ ...base, ...patch }, { approvedByDefault }));
+      }),
+    [setParams, openedAt, options, approvedByDefault],
   );
   return { scope, change };
 }

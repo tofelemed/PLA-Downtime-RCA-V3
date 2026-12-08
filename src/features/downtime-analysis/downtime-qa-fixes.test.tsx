@@ -108,4 +108,15 @@ describe('Downtime QA audit fixes (F1, F2, L15)', () => {
     expect(params.get('controllable')).toBe('1');
     expect(params.get('analysis')).toBe('reasons');
   });
+
+  it('filter race review: a reason drilled and a unit picked in one transition leave no reason drill (the unit resets it)', () => {
+    const { result } = renderHook(() => ({ state: useDowntimeFilters(), location: useLocation() }), { wrapper });
+    act(() => {
+      result.current.state.change({ reasonPath: ['r1'] });
+      result.current.state.change({ unitIds: ['u2'] });
+    });
+    const params = new URLSearchParams(result.current.location.search);
+    expect(params.get('reasons')).toBeNull();
+    expect(params.get('units')).toBe('u2');
+  });
 });

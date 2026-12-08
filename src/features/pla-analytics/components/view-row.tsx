@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useLatestLinkClick } from '@/features/ux-kit/use-latest-link-click';
 import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
 import { cn } from '@/lib/utils';
 import { viewHref, type ViewMode } from '../model/view-modes';
@@ -28,6 +29,7 @@ export function ViewRow({ param, options, label, reset, current: given, keepStat
   const asked = new URLSearchParams(location.search).get(param);
   const current = given ?? options.find((option) => option.value === asked)?.value ?? options[0]?.value ?? '';
   const ref = useSelectedInView<HTMLElement>(current);
+  const latestClick = useLatestLinkClick();
   if (options.length < 2) return null;
   return (
     // one line that scrolls sideways on a phone, wrapping from 640 px (UI review X2)
@@ -39,6 +41,7 @@ export function ViewRow({ param, options, label, reset, current: given, keepStat
             key={option.value}
             to={viewHref(location, { param, options, reset }, option.value)}
             state={keepState ? location.state : undefined}
+            onClick={latestClick((address) => viewHref(address, { param, options, reset }, option.value), keepState ? location.state : undefined)}
             aria-current={selected ? 'page' : undefined}
             className={cn('shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground', selected && 'bg-surface-selected font-semibold text-action-primary hover:bg-surface-selected')}
           >

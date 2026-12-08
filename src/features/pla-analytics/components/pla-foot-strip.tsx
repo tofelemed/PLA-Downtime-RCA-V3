@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom';
 import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
 import { analysisHref } from '@/features/analysis-navigation/analysis-pages';
 import { PageFootStrip } from '@/features/ux-kit/band';
+import { useLatestLinkClick } from '@/features/ux-kit/use-latest-link-click';
 import { formatShortDateRange, useCalendarPreference } from '@/lib/dates';
 import { nextViewMode, viewHref, type ViewChoice } from '../model/view-modes';
 import { plantDaysOf } from '../model/window-range';
@@ -33,9 +34,11 @@ export function PlaFootStrip({ scope, timeZone, pages, views, withWindow = true,
   const index = pages.findIndex((page) => page.path === location.pathname);
   const following = index >= 0 ? pages[index + 1] : undefined;
   const nextView = views ? nextViewMode(views.options, new URLSearchParams(location.search).get(views.param)) : null;
-  const next = nextView && views
-    ? { to: viewHref(location, views, nextView.value), label: nextView.label }
-    : following ? { to: analysisHref(following.path, location), label: following.label } : undefined;
+  const latestClick = useLatestLinkClick();
+  const target = (address: { pathname: string; search: string }) =>
+    nextView && views ? viewHref(address, views, nextView.value) : following ? analysisHref(following.path, address) : address.pathname;
+  const label = nextView && views ? nextView.label : following?.label;
+  const next = label ? { to: target(location), label, onClick: latestClick(target) } : undefined;
   return (
     <PageFootStrip
       testId={testId}

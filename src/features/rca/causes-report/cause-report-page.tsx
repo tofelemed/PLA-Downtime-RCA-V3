@@ -25,9 +25,12 @@ function useCauseReportScreen() {
   const filters = filtersFromParams(params);
   const effective = canViewMoney ? filters : { ...filters, sort: 'cases' as const };
   const query = useRcaCauseReport(causeReportQuery(effective));
-  // only the keys this choice changes are laid onto the address written last (filter race: a transition may not show it yet)
+  // only the keys this choice changes are laid onto the latest address, read from it (filter race)
   const change = (patch: Partial<CauseReportFilters>) =>
-    setParams((latest) => applyParamChange(latest, new URLSearchParams(paramsFromFilters(filters)), new URLSearchParams(paramsFromFilters({ ...filters, ...patch }))), { replace: true });
+    setParams((latest) => {
+      const base = filtersFromParams(latest);
+      return applyParamChange(latest, new URLSearchParams(paramsFromFilters(base)), new URLSearchParams(paramsFromFilters({ ...base, ...patch })));
+    }, { replace: true });
   return { filters: effective, withMoney: canViewMoney, query, report: query.data, change };
 }
 

@@ -61,10 +61,13 @@ function usePortfolioScreen() {
   const query = useRcaPortfolio(portfolioQuery(filters));
   const first = query.data?.pages[0];
   const opts = { timeZone: dates.timezone, ...preference };
-  // only the keys this choice changes are laid onto the address written last (filter race: a transition may not show it yet)
+  // only the keys this choice changes are laid onto the latest address, read from it (filter race)
   const change = (patch: Partial<PortfolioFilters>) =>
     setParams(
-      (latest) => applyParamChange(latest, new URLSearchParams(paramsFromPortfolioFilters(filters)), new URLSearchParams(paramsFromPortfolioFilters({ ...filters, ...patch }))),
+      (latest) => {
+        const base = portfolioFiltersFromParams(latest);
+        return applyParamChange(latest, new URLSearchParams(paramsFromPortfolioFilters(base)), new URLSearchParams(paramsFromPortfolioFilters({ ...base, ...patch })));
+      },
       { replace: true },
     );
   return { filters, query, first, withMoney: canViewMoney, currency: REPORTING_CURRENCY, opts, change };

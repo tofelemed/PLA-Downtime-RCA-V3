@@ -3,6 +3,7 @@ import { ViewRow } from '@/features/pla-analytics/components/view-row';
 import { nextViewMode, resolveView, viewHref, type ViewMode } from '@/features/pla-analytics/model/view-modes';
 import { PageFootStrip } from '@/features/ux-kit/band';
 import { Section } from '@/features/ux-kit/page-layout';
+import { useLatestLinkClick } from '@/features/ux-kit/use-latest-link-click';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { GoLiveCard } from './go-live-card';
 import { SetupStepCard } from './setup-step-card';
@@ -42,12 +43,21 @@ export function SetupPhaseView({ unitId }: { unitId: string }) {
   const asked = new URLSearchParams(location.search).get(PARAM);
   const phase = phaseOf(asked);
   const next = nextViewMode(PHASE_VIEWS, phase.id);
+  const latestClick = useLatestLinkClick();
   return (
     <>
       <ViewRow label="Setup phases" param={PARAM} options={PHASE_VIEWS} />
       <PhaseSteps phase={phase} unitId={unitId} />
       {phase.id === 'validation' && <GoLiveCard unitId={unitId} />}
-      {next && <PageFootStrip next={{ to: viewHref(location, { param: PARAM, options: PHASE_VIEWS }, next.value), label: next.label }} />}
+      {next && (
+        <PageFootStrip
+          next={{
+            to: viewHref(location, { param: PARAM, options: PHASE_VIEWS }, next.value),
+            label: next.label,
+            onClick: latestClick((address) => viewHref(address, { param: PARAM, options: PHASE_VIEWS }, next.value)),
+          }}
+        />
+      )}
     </>
   );
 }

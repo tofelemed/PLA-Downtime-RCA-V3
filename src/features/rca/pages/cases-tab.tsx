@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { PageFootStrip } from '@/features/ux-kit/band';
 import type { DataTableEmpty } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout';
+import type { FilterUpdate } from '@/features/ux-kit/use-latest-search-params';
 import { filtersOfChip, hasCaseFilters, type CaseListFilters } from '../model/case-filters';
 import { casesHelp } from '../model/list-help';
 import { CaseFiltersBar } from './case-filters-bar';
@@ -10,7 +11,7 @@ import { CaseTable } from './case-table';
 
 export interface CasesTabProps {
   filters: CaseListFilters;
-  onChange: (next: CaseListFilters) => void;
+  onChange: (next: FilterUpdate<CaseListFilters>) => void;
   onClear: () => void;
 }
 

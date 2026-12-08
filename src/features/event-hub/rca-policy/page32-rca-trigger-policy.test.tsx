@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { UnsavedChangesDialogHost } from '@/features/ux-kit/unsaved-changes-dialog-host';
@@ -124,6 +124,16 @@ describe('page 32: header, band and views (rulings 1–3)', () => {
     expect(within(views).getAllByRole('link').map((link) => link.textContent)).toEqual(['In force', 'New version', 'Version history']);
     expect(within(views).getByRole('link', { name: 'In force' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Next: New version →' })).toHaveAttribute('href', '/events/rca-triggers?view=new');
+  });
+
+  it('filter race review: a scope chosen just before "Next" is clicked is kept on the next view', async () => {
+    renderPage();
+    await triggersCard();
+    act(() => {
+      fireEvent.change(screen.getByRole('combobox', { name: 'Applies to' }), { target: { value: 'u1' } });
+      fireEvent.click(screen.getByRole('link', { name: 'Next: New version →' }));
+    });
+    await waitFor(() => expect(where()).toBe('/events/rca-triggers?unit=u1&view=new'));
   });
 
   it('views: a reader gets no New version, "Next: Version history →", and ?view=new shows In force', async () => {

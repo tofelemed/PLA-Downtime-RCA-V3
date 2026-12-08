@@ -139,6 +139,19 @@ describe('page 23: frame and band (rulings 23.1, 23.12)', () => {
     expect(within(band).getByRole('combobox', { name: 'Investigations opened' })).toHaveValue('30');
     await waitFor(() => expect(calls.slice(before).some((call) => call.url.searchParams.get('causeKind') === 'direct')).toBe(true));
   });
+
+  it('filter race review: 30 days, a grouping, then 90 days again in one transition shows 90 days', async () => {
+    await loaded();
+    const band = screen.getByRole('group', { name: 'Reliability scope' });
+    const window = within(band).getByRole('combobox', { name: 'Investigations opened' });
+    act(() => {
+      fireEvent.change(window, { target: { value: '30' } });
+      fireEvent.change(within(band).getByRole('combobox', { name: 'Group by' }), { target: { value: 'direct' } });
+      fireEvent.change(window, { target: { value: '90' } });
+    });
+    await waitFor(() => expect(within(band).getByRole('combobox', { name: 'Group by' })).toHaveValue('direct'));
+    expect(within(band).getByRole('combobox', { name: 'Investigations opened' })).toHaveValue('90');
+  });
 });
 
 describe('page 23: card, columns and drills (rulings 23.2–23.5, 23.11, Ask 23-1)', () => {

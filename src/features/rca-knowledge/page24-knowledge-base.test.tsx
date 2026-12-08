@@ -164,6 +164,16 @@ describe('page 24: header, views and band', () => {
     await waitFor(() => expect(location().getAttribute('data-search')).toContain(`published=${published}`));
     expect(location().getAttribute('data-search')).toContain('assetId=a1');
   });
+
+  it('filter race review: an asset and then another unit in one transition drop the asset of the first unit', async () => {
+    renderAt();
+    await screen.findByRole('option', { name: 'Main drive and gearbox' });
+    act(() => {
+      fireEvent.change(screen.getByRole('combobox', { name: 'Asset' }), { target: { value: 'a1' } });
+      fireEvent.change(screen.getByRole('combobox', { name: 'Unit' }), { target: { value: 'u2' } });
+    });
+    await waitFor(() => expect(location().getAttribute('data-search')).toBe('?unitId=u2'));
+  });
 });
 
 describe('page 24: cards and list', () => {
