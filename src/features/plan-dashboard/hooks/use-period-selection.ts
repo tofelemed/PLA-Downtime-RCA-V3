@@ -1,5 +1,6 @@
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import type { LedgerKind, RevisionSelector } from '@/api/v2/types/period-overview';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { periodSelection, withPeriodSelection } from '../model/period-navigation';
 
 /**
@@ -8,14 +9,14 @@ import { periodSelection, withPeriodSelection } from '../model/period-navigation
  * filters; page 10 ruling 6). The band's selects and the workspace use the same address.
  */
 export function usePeriodSelection() {
-  const [search, setSearch] = useSearchParams();
+  const [search, setSearch] = useLatestSearchParams();
   const { state } = useLocation();
   const { view, ledger } = periodSelection(search);
   return {
     view,
     ledger,
-    onView: (next: RevisionSelector) => setSearch(withPeriodSelection(search, 'view', next), { state }),
-    onLedger: (next: LedgerKind) => setSearch(withPeriodSelection(search, 'ledger', next), { state }),
+    onView: (next: RevisionSelector) => setSearch((latest) => withPeriodSelection(latest, 'view', next), { state }),
+    onLedger: (next: LedgerKind) => setSearch((latest) => withPeriodSelection(latest, 'ledger', next), { state }),
     /** `?view=…&ledger=…` and the rest, kept on section links and steps */
     query: search.size ? `?${search}` : '',
   };

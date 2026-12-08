@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { usePlantDaysWindow } from '@/features/ux-kit/use-plant-days-window';
 import type { PlanWindow } from '../model/period-neighbours';
 import { gridWindow, parseGridParams, planDateBounds, withGridParam, type GridParamKey } from '../model/period-grid-params';
@@ -11,7 +11,7 @@ import { gridWindow, parseGridParams, planDateBounds, withGridParam, type GridPa
  * `bounds` the plan's inclusive plant dates, `gridSearch` the address's query handed to the period page (ruling 19).
  */
 export function usePeriodGridParams(plan: PlanWindow, timezone: string) {
-  const [search, setSearch] = useSearchParams();
+  const [search, setSearch] = useLatestSearchParams();
   const params = parseGridParams(search);
   const onParam = useCallback((key: GridParamKey, value: string) => setSearch((current) => withGridParam(current, key, value), { replace: true }), [setSearch]);
   const query = search.toString();
