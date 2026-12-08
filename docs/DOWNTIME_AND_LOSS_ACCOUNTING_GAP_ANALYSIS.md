@@ -1,3 +1,5 @@
+> Superseded (Phase 8, 2026-11-30): [docs/foundation/02_CURRENT_STATE.md](foundation/02_CURRENT_STATE.md) (fault IDs and their fix status in §12). Kept as history.
+
 # Downtime Analysis & Production Loss Accounting — End-to-End Gap Analysis
 
 > **Superseded by Phases 0–3; see [plans/EXPERT_REVIEW.md](../plans/EXPERT_REVIEW.md)** (current findings and status per area) and [plans/README.md](../plans/README.md) (phase checklist). This is the 7 October 2026 baseline of the v1 application, kept for history. Every gap below was closed by the v2 backend (period model, accounting engine, KPI engine, reconciliation, valuation, RCA workflow) or recorded as a decision in [plans/DECISIONS.md](../plans/DECISIONS.md); sections are marked **Superseded** where they no longer describe the application. The product is now **Traverse Forge**.

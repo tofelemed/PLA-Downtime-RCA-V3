@@ -1,3 +1,5 @@
+> Out of date (Phase 8, 2026-12-08): these manuals and `source/*` describe revision `2f385d2` of 16 Oct 2026, before the redesign and the foundation fix. They still mention IRR and exchange rates, PI connections, external reports, attribute and source mappings and other removed features. For current behaviour read `docs/PROACT_APPLICATION_GUIDE.md`, `docs/GLOSSARY.md` and `docs/foundation/`. Regenerate them from updated sources before giving them to anyone. Kept as history.
+
 # Traverse Forge application manuals
 
 The five Word manuals document product revision `2f385d2` and the local HDPE

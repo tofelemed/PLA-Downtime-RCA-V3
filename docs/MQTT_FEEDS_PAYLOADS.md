@@ -1,3 +1,5 @@
+> Superseded (Phase 8, 2026-11-30): the MQTT gateway contract [docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md](foundation/06_MQTT_PAYLOAD_CONTRACT.md) (message types `pla_declared`, `downtime_stop`, `measurement`, `gateway_status`). Kept as history.
+
 # MQTT feeds: payload templates for OT (draft, 26 Oct 2026)
 
 Traverse Forge reads two kinds of message from **one MQTT connection**, each on its own topic:

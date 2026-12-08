@@ -1,4 +1,4 @@
-# Where downtime docs and code disagree (12 Nov 2026)
+# Where downtime docs and code disagree (12 Nov 2026; history list re-checked 8 Dec 2026)
 
 The code is the behaviour; a doc line that disagrees is stale until the owner says otherwise.
 Raise a row in a page proposal when the page touches it. "Not checked on screen" = read in code only.
@@ -21,5 +21,6 @@ Raise a row in a page proposal when the page touches it. "Not checked on screen"
 | G14 | EXPERT_REVIEW DT-07 "Pareto basis waits for D14" (🔄) | D14 answered and built (lost tonnes ranked first, S2); the duration Pareto stays on the calendar window; the row is still open | `plans/EXPERT_REVIEW.md` Area 2 | Low: open item, not a defect |
 
 Docs to treat as history only:
-- `docs/DOWNTIME_AND_LOSS_ACCOUNTING_GAP_ANALYSIS.md` is the 7 Oct v1 baseline, marked superseded. Its facts (minutes, `ProductionLoss` type, browser KPIs) describe the old app.
-- Other `*.md` under `server/pro-act-backend/` are stale (CLAUDE.md).
+- `docs/DOWNTIME_AND_LOSS_ACCOUNTING_GAP_ANALYSIS.md` is the 7 Oct v1 baseline, superseded by `docs/foundation/02_CURRENT_STATE.md` (fault status in §12). Its facts (minutes, `ProductionLoss` type, browser KPIs) describe the old app.
+- `docs/MQTT_FEEDS_PAYLOADS.md` and `docs/MQTT_OT_CONTRACT.md` describe the old topic feeds; the gateway contract is `docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md`.
+- The stale root-level `*.md` files under `server/pro-act-backend/` were deleted in Phase 8 (8.3a); only its `README.md` remains.

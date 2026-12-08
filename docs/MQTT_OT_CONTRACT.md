@@ -1,3 +1,5 @@
+> Superseded (Phase 8, 2026-11-30): the MQTT gateway contract [docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md](foundation/06_MQTT_PAYLOAD_CONTRACT.md) (message types `pla_declared`, `downtime_stop`, `measurement`, `gateway_status`). Kept as history.
+
 # Pro-Act MQTT interface: what we expect from the OT side
 
 **Audience:** the data engineering team that owns the PI → MQTT publisher and designs the topic data model. Pro-Act is a consumer of the broker only; everything between PI and the broker is yours.

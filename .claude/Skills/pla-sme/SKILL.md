@@ -29,17 +29,18 @@ Server paths are relative to `server/pro-act-backend/src/` unless written in ful
 
 Never added together (SME Q1/Q16, guide §5.3). RCA approved impact uses the plan ledger only (DECISIONS 2026-10-18). Server: `domain/accounting/plan-ledger.ts`, `capacity-ledger.ts`, `period-accounting.ts`; FE: `ledger` in `src/features/pla-analytics/model/analytics-scope.ts`.
 
-### 3.2 Loss basis and grain (policy `loss_accounting`)
-- **Computed** (default): gap = target − actual good; stops priced as stopped time × planned rate; measured slowdowns and quality claims use their own quantity, capped by measurements (`claim_exceeds_component` blocks approval).
-- **Declared** (opt-in, accounting unit only): target = OT planned (or the TF plan), actual = OT actual, loss lines = shortfall × each reason's share, line kind = the reason's OEE component, a reason without one books `unaccounted_classified`; the uncoded share stays Unaccounted. Stops create no lines; the **stops cross-check** (stop time × planned rate) is a comparison figure only. No capacity figures: OEE and Capacity gap are hidden (`declared-access.ts`, text `DECLARED_NOT_AVAILABLE`). In declared mode A / P / Q are labels from the reason code, not measured components (`docs/PLA_DECLARED_MODE_PLAN.md` §4.8).
-- **Grain**: shift (default) or day. HDPE-TRAIN runs day + declared on Extruder1 (DECISIONS 2026-10-27 D10).
-- **Each period keeps the regime its own run used**; a window can mix shift-computed and day-declared periods. Window-level wording is declared or daily only when every row is (`src/features/plan-dashboard/model/period-regime.ts`, `src/features/accounting-mode/use-loss-accounting-mode.ts`).
-- Declared flags and gates: identity mismatch (planned − actual ≠ shortfall beyond tolerance), OT missing, duplicate event, OT status not `CONFIRMED` blocks approval (guide §5.7, §6.1).
+### 3.2 Loss basis (policy `loss_accounting`) and PLA cadence (per unit)
+- **Computed** (default): gap = target − actual good; stops priced as stopped time × planned rate; a stop coded idle books as plan time excluded ("Idle — no demand"), one coded performance as performance (D03, `domain/accounting/stop-treatment.ts`); measured slowdowns and quality claims use their own quantity, capped by measurements (`claim_exceeds_component` blocks approval).
+- **Declared** (opt-in, **per unit**): a unit is declared on a date when the `loss_accounting` version in force says declared **and** the unit has a PLA cadence row on that date (`unitLossBasis`, `periods/loss-accounting-policy.ts`; the policy holds no grain and no accounting unit since P4 4.2b). Target = OT planned (or the TF plan: that day's plan leaves of the slice product, P06), actual = OT actual, loss lines = shortfall × each reason's share, line kind = the OEE component of the reason version in force at the event start (D02, `accounting/reason-components-as-of.ts`), a reason without one books `unaccounted_classified`; the uncoded share (also the remainder of a partial gateway split, decision 15) stays Unaccounted. Stops create no lines; the **stops cross-check** (stop time × planned rate) is a comparison figure only. In declared mode A / P / Q are labels from the reason code, not measured components (`docs/PLA_DECLARED_MODE_PLAN.md` §4.8).
+- **OEE on a declared unit** (owner, 8 Dec 2026): a declared unit with measurement readings shows operational OEE labelled "from meter readings" (`readingsLabel`, `declaredUnitIds` on `GET /reports/oee`, `v2/reports/oee-readings-basis.ts`); without readings it has no OEE figure. Capacity gap and the capacity columns stay hidden (`src/features/pla-analytics/model/declared-access.ts`, text `DECLARED_NOT_AVAILABLE`); reconciled PLA OEE reads "Not available".
+- **PLA cadence** (replaces the D10 daily-calendar switch, P4): per unit and dated, **shift** or **day** (`unit_period_grains`, `domain/cadence/unit-cadence.ts`; card `src/features/settings/cadence/`), two-person approval, switchable both ways on days not yet approved (`CADENCE_DAY_APPROVED`). A day period is the union of that operational day's shift instances (`domain/periods/period-builder.ts`); calendars are never rewritten; replaced periods are retired, never deleted. Day cadence only on the declared basis (decision 18). HDPE-TRAIN: Extruder1 is the declared unit; its cadence rows come from `scripts/marun-train/seed-test-weeks.ts`.
+- **Each period keeps the regime its own run recorded** (`calculation_runs.loss_basis`, `production_periods.grain`); a window can mix shift-computed and day-declared periods, worded "Mixed". Window-level wording is declared or daily only when every row is (`src/features/plan-dashboard/model/period-regime.ts`, `src/features/accounting-mode/use-loss-accounting-mode.ts`, labelled per unit).
+- Declared flags and gates: identity mismatch (planned − actual ≠ shortfall beyond tolerance), OT missing, duplicate event, cadence flags `declared_grain_mismatch` / `declared_unknown_shift` / `declared_date_window_mismatch` with the review action "Account this day per day" (`src/features/event-hub/components/account-day-action.tsx`); declared figures match by unit + production date (+ shift name), never by window (I10); OT status other than `CONFIRMED` or `CORRECTED` blocks approval (guide §5.7, §6.1).
 
 ### 3.3 Periods, windows, time
 - Period = one unit × one shift instance (or one day); slices cut at product changes (`period_product_slices`). Production day = plant operational day (HDPE 06:00–06:00 plant time).
 - A PLA window holds the periods whose **UTC start** is in `[from, to)` (`v2/pla-reports/scope-periods.ts`), grouped by operational date; default rolling "Last 30 days" (`DEFAULT_PRESET`), live. Reports snap rolling windows to whole production days (`ScopeDefaults.productionDays`), so "Last 7 days" on PLA and on Reports can cover different periods.
-- Storage UTC `timestamptz`, half-open intervals, seconds. Display follows plant settings (time zone, calendar, digits, Saturday week start for Iranian plants).
+- Storage UTC `timestamptz`, half-open intervals, seconds. Display follows the plant clock (`GET /v2/plant-clock`, `usePlantClock`): time zone, day start (owned by the calendar version in force), week start and weekend days (explicit plant settings chosen at plant creation, no default), month calendar (Gregorian or Persian, one month for reports and close), digits.
 
 ### 3.4 Revisions and approval
 - Period revision: draft → in_review → approved; in-review revision whose inputs changed is **stale**; revise or change proposal → new draft revision; approved revisions are immutable (guide §6).
@@ -51,7 +52,7 @@ Never added together (SME Q1/Q16, guide §5.3). RCA approved impact uses the pla
 ### 3.5 The loss accounting statement
 Server: `server/pro-act-backend/src/v2/loss-statement/` (`loss-statement.ts` figures, `statement-sum.ts` window / day totals). FE: `src/features/plan-dashboard/model/loss-accounting-statement.ts` (rows, labels, ⓘ, identity text), `src/features/plan-dashboard/components/loss-accounting-statement.tsx`, page `src/features/pla-analytics/statement/`, `model/statement-page.ts`.
 
-Thirteen server figures; the owner's **ten rows** always show, three only when non-zero (`OPTIONAL_ROWS`):
+Sixteen server figures; the owner's **ten rows** always show, five only when non-zero (`OPTIONAL_ROWS`), and `transitionExcess` (within + over standard) is kept for the identity without a row:
 
 | # | Row label | Key | Note |
 |---|---|---|---|
@@ -61,7 +62,9 @@ Thirteen server figures; the owner's **ten rows** always show, three only when n
 | 4 | Equipment downtime loss | `availability` | |
 | 5 | Reduced throughput loss | `performance` | |
 | 6 | Quality loss | `quality` | |
-| — | Transition loss | `transitionExcess` | optional row |
+| — | Transition loss — within standard | `transitionWithinStandard` | optional row (`transition_allowance` lines, P5 5.1) |
+| — | Transition loss — over standard | `transitionOverStandard` | optional row (`transition_excess` lines) |
+| — | Idle — no demand | `idleNoDemand` | optional row; stops coded idle; not an equipment loss, carries no value |
 | — | Classified as unaccounted | `unaccountedClassified` | optional row; a label, not a cause |
 | 7 | Gross attributed loss | `grossAttributed` | total; recovery not subtracted |
 | 8 | Verified recovery / Recovery (unverified) | `recovery` | positive figure shown "−8"; label by `recoveryVerified` |
@@ -69,7 +72,7 @@ Thirteen server figures; the owner's **ten rows** always show, three only when n
 | — | Tolerance adjustment | `toleranceAdjustment` | optional row |
 | 10 | Unaccounted loss | `unaccounted` | signed (negative = over-accounted) |
 
-Identities (server): **gross attributed = availability + performance + quality + transition + classified unaccounted**; **net accounted = gross attributed − recovery**; **shortfall = net accounted + tolerance adjustment + unaccounted**. Unaccounted equals the period's reconciliation residual (same revision). `null` = unknown, rendered "—", never 0. A window or day total sums **complete periods only** and returns `incomplete` (periods left out); different units of measure give no total (`uom_mixed`). Built from the shown revision's reconciliation and saved decisions, not from the engine's raw ledger totals.
+Identities (server): **gross attributed = availability + performance + quality + transition (within + over standard) + idle no demand + classified unaccounted**; **net accounted = gross attributed − recovery**; **shortfall = net accounted + tolerance adjustment + unaccounted**. Unaccounted equals the period's reconciliation residual (same revision). `null` = unknown, rendered "—", never 0. A window or day total sums **complete periods only** and returns `incomplete` (periods left out); different units of measure give no total (`uom_mixed`). Built from the shown revision's reconciliation and saved decisions, not from the engine's raw ledger totals.
 
 ### 3.6 Loss kinds and OEE
 - Line kinds (labels `src/features/ux-kit/labels/workflow-labels.ts`, `src/features/plan-dashboard/model/display.ts`): availability, performance, quality, transition allowance / overrun, Unaccounted (classified), bridge (production accountant only, category inventory / timing / measurement, never negative), gain (recovery), tolerance adjustment, reversal (outside the period balance), schedule exclusion.
@@ -78,8 +81,8 @@ Identities (server): **gross attributed = availability + performance + quality +
 
 ### 3.7 Valuation and currency
 - Views: contribution margin, standard cost, operational cost (per hour of downtime), economic impact (components: lost contribution, scrap, downgrade price difference, rework parts). One view at a time, **never summed** (`VALUATION_MODES` in `model/view-modes.ts`, `METRIC_LABELS` in `model/display.ts`).
-- Default view = the approved valuation policy's default (policy v3 = economic impact; HDPE-TRAIN runs economic impact, DECISIONS 2026-10-18). An approved revision keeps the view frozen at approval (`valueBasisLabel`, `viewSource`).
-- Every valued loss is stored in IRR and USD (pilot reporting currencies, seeded by the valuation policy). **Display USD by default.** The per-user IRR switch is decided (DECISIONS 2026-10-10) but **turned off in code** (`DISPLAY_CURRENCY_SWITCH_ENABLED = false`, `src/features/display-currency/display-currency-store.ts`); the browser selects, never converts. IRR 0 decimals, USD 2. Missing price, policy or FX → "Not valued (<reason>)", never 0 (`amountText`, `valueText`); provisional FX is flagged everywhere.
+- Default view = the approved valuation policy's default (policy v4; new plants get a draft defaulting to economic impact; HDPE-TRAIN runs economic impact, DECISIONS 2026-10-18). An approved revision keeps the view frozen at approval (`valueBasisLabel`, `viewSource`).
+- **Money is USD only** (owner decision 9, P2): one reporting currency (`REPORTING_CURRENCY`, `domain/valuation/reporting-currency.ts`), 2 decimals (`REPORTING_MINOR_UNITS`); rates, valuations and RCA claims carry a USD-only CHECK; no FX rates, no currency switch (the display-currency feature is deleted); CSV has one USD value column, PDFs print USD. Responses keep their per-currency arrays with one USD entry (D-P2-1); stored IRR history is filtered out by the readers (D-P2-6). Missing price or policy → "Not valued (<reason>)", never 0 (`amountText`, `valueText`); the historic reasons `fx_rate_missing`, `fx_rate_provisional` keep labels marked "(before USD only)" for stored rows. Frozen FX response fields (`fxRateIds`, `fxMissingLines`, `native`) go in P8 8.2a. <!-- pending P8 -->
 - Lost contribution only when "demand was constrained" — in this app that means unmet demand (lost output = lost sale), `domain/valuation/economic-parts.ts`. Explain it in those words; the phrase is read the other way in some literature.
 
 ### 3.8 Coverage and incompleteness
@@ -100,16 +103,14 @@ Several screens show figures that share a word with the statement but are other 
 
 ### 3.11 Known doc / code disagreements (code is the behaviour)
 - Statement "Tolerance adjustment" also sums **bridge** lines (`loss-statement.ts`); guide §5.6, GLOSSARY and the row's ⓘ describe tolerance only.
-- Statement "Transition loss" sums `transition_excess` **and** `transition_allowance`; its ⓘ says "beyond their standard", guide §5.3 says only the overrun is a loss.
-- Guide §5.5 says contribution margin is the default valuation view; policy v3 and the HDPE-TRAIN policy default to economic impact.
 - `unaccounted_classified` is "Classified as unaccounted" on the statement but "Unaccounted" in `LOSS_KIND_LABELS` and GLOSSARY — two meanings of "Unaccounted" can meet on one screen.
 - Dashboard plan tiles and plan trend still say "Shortfall", "Explained loss", "Unexplained" (`dashboard/plan-tile-model.ts`, `charts/plan-trend-bars.tsx`), words GLOSSARY avoids (open since PLA_END_TO_END finding 2).
 - Guide §5.6 says recovery reads "unverified" until coding is verified; the code applies that only to declared recovery shares — computed gain lines always read "Verified recovery".
 - `PLA_END_TO_END_ANALYSIS.md` and `PLA_DOWNTIME_CURRENT_MODEL.md` bodies describe the pre-27 Oct "PLA reports" external-report path; only their banners are current.
-- CLAUDE.md lists `DOWNTIME_AND_LOSS_ACCOUNTING_GAP_ANALYSIS.md` as verified gaps; the document says it is the superseded 7 Oct v1 baseline.
+- CLAUDE.md lists `DOWNTIME_AND_LOSS_ACCOUNTING_GAP_ANALYSIS.md` as verified gaps; the document is superseded by `docs/foundation/02_CURRENT_STATE.md` (proposed CLAUDE.md fix in 8.3b). <!-- pending P8 -->
 - The page 2 proposal (`docs/theme/redesign/pages/02-statement/what-goes-what-stays.md`) says the statement CSV needs a money role; `statement-page.tsx` offers it to every role (the CSV carries no value columns).
 - `analytics-scope.ts` still says "Five views" (`PLA_TABS`); the PLA section is eight routed pages (`analysis-pages.ts`), and `tab=` only serves old links. Its comments also give "the last 7 days" as the fallback window; `DEFAULT_PRESET` is "Last 30 days".
-- CLAUDE.md and guide §86 say each user can switch money to IRR; the switch is disabled (`display-currency-store.ts`). CLAUDE.md says the week starts Saturday by default; code defaults to Monday unless the plant is `Asia/Tehran` or uses the Persian calendar (`domain/calendar/week-start.ts`).
+- The IRR and week-start disagreements are gone: the guide says USD only and week start chosen at plant creation, as the code does (P1 1.6, P2). CLAUDE.md still says "IRR switch" and "Saturday default" until the owner approves the 8.3b diff. <!-- pending P8 -->
 
 ## 4. Vocabulary
 
@@ -136,6 +137,7 @@ Several screens show figures that share a word with the statement but are other 
 | Declared loss | Loss stated top-down by OT for a unit-day | Production loss event | One per unit per day |
 | Stops cross-check | Bottom-up stop loss for comparison | Stops cross-check | Never a line |
 | Valuation view | One costing basis for a loss | Contribution margin, Standard cost, Operational cost, Economic impact | Never summed |
+| PLA cadence | How often a unit's declared figures arrive and are accounted | Shift / Day, per unit | Dated, two-person approval; replaces "grain" |
 | Demand constrained | (app) unmet demand, so lost output is a lost sale | Demand status | See §3.7 |
 | Day certification | Second signature on a production day | Certify day | `manager_approver` |
 | Month close | Quantities closed, finance signed off, locked | Month close | Two people |
@@ -154,8 +156,8 @@ Several screens show figures that share a word with the statement but are other 
 10. **Missing is stated, never zero**: null → "—", "Not available: <reason>" or "Not valued (<reason>)"; charts do not fill gaps with 0.
 11. **A total states what it covers**: units, window, revision selection, and how many periods are left out.
 12. **Shares add to 100 % of a named whole** (gap, plan, shortfall, listed groups); omitted groups are said ("n smaller groups not listed; totals cover every group").
-13. **Units and currencies are never mixed** in one total; unit once per column or heading; USD default, IRR by user switch (switch off in code today), never converted in the browser.
-14. **Declared mode shows no capacity figure** (OEE, capacity gap, sustained capacity, capacity ledger option) and never turns the stops cross-check into a loss.
+13. **Units are never mixed** in one total; unit once per column or heading. **Money is USD only**: every amount says USD, there is no currency switch and nothing is converted.
+14. **Declared mode shows no capacity figure** (capacity gap, sustained capacity, capacity ledger option, reconciled PLA OEE) and never turns the stops cross-check into a loss; operational OEE shows only from meter readings, with that label.
 15. **Each period keeps its own regime** (grain, basis) in its row; window wording only when every row shares it.
 16. **Every KPI drills to its rows** with the same scope; a figure with no target says why (`noLinkReason`).
 17. **Same word, same figure**: Shortfall, Unaccounted, Gross, Net mean the statement's figures; any other sum carries another name or a basis note.
@@ -223,8 +225,8 @@ Rules: list every check below; a check that cannot occur on the page reads "Not 
 - S2 Provisional: marker rules of §3.4; drafts included by default on PLA pages.
 - S3 Empty: names what is missing ("No production period starts in this window", "No approved plan covers this period"); no zeros drawn.
 - S4 Unknown: "—" / "Not available" / "Not valued" with reason.
-- S5 Mixed units or currencies: no cross total; per unit or per row.
-- S6 Declared mode: capacity views hidden with the reason; cross-check beside the shortfall; recovery shares; day labels.
+- S5 Mixed units: no cross total; per unit or per row.
+- S6 Declared mode: capacity views hidden with the reason; OEE only "from meter readings"; cross-check beside the shortfall; recovery shares; shift or day labels per the unit's cadence.
 - S7 Mixed-regime window: each row keeps its own wording.
 - S8 Loading and refreshing keep labelled figures; one error with one Retry per failed request.
 
@@ -232,11 +234,11 @@ Rules: list every check below; a check that cannot occur on the page reads "Not 
 - R1 Checked as admin, reza, omid, sara, leila, farid; add darya or kamran where money shows.
 - R2 omid (operator): no money anywhere, and the layout reads without it.
 - R3 Approve, certify, submit follow REVISION_APPROVERS, DAY_CERTIFIERS, PERIOD_WRITERS and separation of duties.
-- R4 Finance inputs (policies, rates, FX) are not editable from analysis pages.
+- R4 Finance inputs (policies, rates) are not editable from analysis pages.
 
 **Known faults** (`docs/foundation/02_CURRENT_STATE.md`; re-verify in code, the branch moves)
-- K1 No figure on the page is affected by an open wrong-number (S1) fault. PLA-relevant: F01 plant totals double count once a flow map exists, F09 streams hide capacity, F11 product filter keeps other products' lines, P01 transition allowance default vs plan generator, P02 plan overlap per product, P03 running product never from evidence, P04–P06 unit-of-measure and declared target, T01 / T04 exclusions, I04 / I05 / I13 actuals, D02 / D03 loss component. If one is, raise it as an "ask"; never certify the figure as correct.
-- K2 A setting the page calls configurable really has a write path (02 §7: `month_close`, `reconciliation_sla`, `coverage_gate`, coding gates and tolerance percent mode have none).
+- K1 No figure on the page is affected by a wrong-number (S1) fault still open (status per ID: `docs/foundation/02_CURRENT_STATE.md` §12). PLA-relevant and open on `fix/foundation`: F03–F06 flow propagation (route recalculation, feed shares, buffer draw-down, first-out across upstream stops) and F09 stream time without capacity — fixed in the P7 lane (7.7a–7.7c), not merged yet. <!-- pending P7 --> If one is, raise it as an "ask"; never certify the figure as correct.
+- K2 A setting the page calls configurable really has a write path. Since P6 every plant rule has one (month close, reconciliation deadlines, coverage gate, tolerance, coding gates, bridge limits, OEE core rules, RCA triggers, reminders), each a draft that a second person approves (SuperAdmin alone, recorded).
 
 ## 7. Red flags in a UI
 
@@ -250,7 +252,7 @@ Rules: list every check below; a check that cannot occur on the page reads "Not 
 | Plan and capacity figures in one total or one stacked series | Two baselines of one event | Separate, labelled by ledger |
 | A column total or share computed in the browser | Business numbers are server-only | Use the server total or show none |
 | "0 t" or "0 USD" where data is missing | Absence read as health | "—" or "Not valued (<reason>)" |
-| Sustained capacity, OEE or capacity ledger on a declared plant | Not computed in declared mode | Hide with `DECLARED_NOT_AVAILABLE` |
+| Sustained capacity, capacity ledger or unlabelled OEE on a declared unit | No capacity ledger in declared mode; OEE comes only from meter readings | Hide capacity with `DECLARED_NOT_AVAILABLE`; OEE only with "from meter readings" |
 | Stops cross-check added to losses or listed as a line | Comparison only | Beside the shortfall, labelled |
 | KPI tile without a drill | Owner rule: every KPI drills down | Link to the statement rows or loss events |
 | Loss tree total beside "Gross attributed loss" as if equal | Different lines and decisions (§3.10) | Name the basis or keep apart |
@@ -270,7 +272,8 @@ Rules: list every check below; a check that cannot occur on the page reads "Not 
 - `docs/PLA_DECLARED_MODE_PLAN.md` — declared basis, what it gives up.
 - `docs/PLA_END_TO_END_ANALYSIS.md`, `docs/PLA_DOWNTIME_CURRENT_MODEL.md` — computed model with worked examples.
 - `plans/EXPERT_REVIEW.md` Area 1 (Q1–Q18), Area 3 (R1–R13), Area 4 (VA) — SME answers behind the engine.
-- `plans/DECISIONS.md` — search "2026-10-24", "2026-10-25", "2026-10-27", "Display currency", "money", "Loss tree and values".
+- `plans/DECISIONS.md` — search "2026-10-24", "2026-10-25", "2026-10-27", "money", "Loss tree and values", "Foundation fix plan: owner decisions" (USD only, cadence, plant settings), "Phase 4 PLA cadence", "Phase 5 accounting".
+- `docs/foundation/01_PLA_DA_PHILOSOPHY.md`, `02_CURRENT_STATE.md` §12 (fault status), `06_MQTT_PAYLOAD_CONTRACT.md` (declared figures from the gateway).
 - `docs/theme/redesign/plan.md`, `page-order.md`, `pages/*/what-goes-what-stays.md` — redesign decisions and proposals.
 - `src/features/plan-dashboard/model/loss-accounting-statement.ts` — statement rows, labels, identity text.
 - `src/features/pla-analytics/model/` — scope, links, money, provisional, incompleteness, view modes.
