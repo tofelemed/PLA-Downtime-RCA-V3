@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import { Input } from '@/components/ui/input';
 import { ActionIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { IconButton } from './icon-button';
-import { useDebouncedValue } from './use-debounced-value';
+import { useDebouncedText } from './use-debounced-text';
 
 export interface DebouncedSearchInputProps {
   /** the applied search text (e.g. from the URL or filter state) */
@@ -24,38 +24,10 @@ export interface DebouncedSearchInputProps {
   visibleLabel?: boolean;
 }
 
-/** Typed text, debounced emission and the outside `value` kept in step without echoing it back. */
-function useDebouncedText(value: string, onChange: (text: string) => void, delayMs: number) {
-  const [text, setText] = useState(value);
-  const [seenValue, setSeenValue] = useState(value);
-  if (value !== seenValue) {
-    setSeenValue(value);
-    setText(value);
-  }
-  const lastEmitted = useRef(value);
-  const onChangeRef = useRef(onChange);
-  useEffect(() => {
-    onChangeRef.current = onChange;
-    lastEmitted.current = value;
-  }, [onChange, value]);
-  const emit = useCallback((next: string) => {
-    if (next === lastEmitted.current) return;
-    lastEmitted.current = next;
-    onChangeRef.current(next);
-  }, []);
-  const debounced = useDebouncedValue(text, delayMs);
-  useEffect(() => emit(debounced), [debounced, emit]);
-  const clear = () => {
-    setText('');
-    emit('');
-  };
-  return { text, setText, clear };
-}
-
 /**
  * Search box for filters that drive server queries: shows typing immediately, emits after a 300 ms
  * pause, clears with the "Clear search" button or Escape (emitted at once), and follows `value` when
- * it changes from outside (e.g. "Reset filters").
+ * it changes from outside (e.g. "Reset filters", Back), not when it is its own emission seen back late.
  *
  * @example <DebouncedSearchInput label="Search codes" value={filters.q} onChange={(q) => setFilters({ ...filters, q })} />
  */
