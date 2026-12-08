@@ -10,6 +10,7 @@ import {
   BACKDATE_REASON,
   SOURCE_AUTHORITY,
 } from './train-catalog-setup';
+import { mappingEffectiveFrom } from './integration-supersede';
 import { known, TrainContext } from './train-context';
 
 interface AuthorityPolicy {
@@ -21,6 +22,7 @@ interface AuthorityPolicy {
 
 interface AuthorityInForce {
   unitId: string | null;
+  effectiveFrom: string;
   policy: AuthorityPolicy;
 }
 
@@ -48,19 +50,21 @@ export function namesGatewayCounter(policy: AuthorityPolicy): boolean {
   );
 }
 
-async function mqttInForce(
-  ctx: TrainContext,
+/** The commissioning backdate, or a minute after the unit's version in force (a later version must start after it). */
+export function supersedingFrom(
+  current: Pick<AuthorityInForce, 'unitId' | 'effectiveFrom'>,
   unitId: string,
-): Promise<boolean> {
-  const current = await ctx
-    .as('sara')
-    .get<AuthorityInForce>(`/v2/source-authority?unitId=${unitId}`);
-  return current.unitId === unitId && namesGatewayCounter(current.policy);
+): string {
+  const backdate = BACKDATE_INSTANTS.sourceAuthority;
+  return current.unitId === unitId
+    ? mappingEffectiveFrom([current], backdate)
+    : backdate;
 }
 
 async function proposal(
   ctx: TrainContext,
   unitId: string,
+  effectiveFrom: string,
 ): Promise<AuthorityVersion> {
   const drafts = await ctx
     .as('mina')
@@ -77,7 +81,7 @@ async function proposal(
       unitId,
       measurementHierarchy,
       notes,
-      effectiveFrom: BACKDATE_INSTANTS.sourceAuthority,
+      effectiveFrom,
       backdateReason: BACKDATE_REASON,
     },
     'source authority Extruder1 mqtt',
@@ -87,18 +91,17 @@ async function proposal(
 export async function seedSourceAuthority(ctx: TrainContext): Promise<void> {
   if (!known(ctx, ctx.ids.unitId, 'unit Extruder1')) return;
   const unitId = ctx.ids.unitId;
-  if (await mqttInForce(ctx, unitId)) {
+  const current = await ctx
+    .as('sara')
+    .get<AuthorityInForce>(`/v2/source-authority?unitId=${unitId}`);
+  if (current.unitId === unitId && namesGatewayCounter(current.policy)) {
     ctx.tally.kept('source authority');
     return;
   }
-  ctx.tally.add(
-    'source authority',
-    1,
-    0,
-    `MQTT, backdated to ${BACKDATE_INSTANTS.sourceAuthority}`,
-  );
+  const effectiveFrom = supersedingFrom(current, unitId);
+  ctx.tally.add('source authority', 1, 0, `MQTT, from ${effectiveFrom}`);
   if (ctx.dryRun) return;
-  const draft = await proposal(ctx, unitId);
+  const draft = await proposal(ctx, unitId, effectiveFrom);
   await ctx
     .as('sara')
     .post(

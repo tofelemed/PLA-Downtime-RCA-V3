@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { SourceAuthorityVersionDto } from '../../src/v2/source-authority/source-authority-v2.dto';
-import { namesGatewayCounter } from './step-authority';
+import { namesGatewayCounter, supersedingFrom } from './step-authority';
 import {
   BACKDATE_INSTANTS,
   BACKDATE_REASON,
@@ -40,5 +40,21 @@ describe('Marun source authority (4.11b)', () => {
       { whitelist: true, forbidNonWhitelisted: true },
     );
     expect(errors.map((e) => e.property)).toEqual([]);
+  });
+
+  it('a superseding version starts a minute after the unit version in force; a first one at commissioning', () => {
+    const from = BACKDATE_INSTANTS.sourceAuthority;
+    expect(
+      supersedingFrom(
+        { unitId: null, effectiveFrom: '1970-01-01T00:00:00.000Z' },
+        'u',
+      ),
+    ).toBe(from);
+    expect(
+      supersedingFrom(
+        { unitId: 'u', effectiveFrom: '2026-10-17T02:00:00.000Z' },
+        'u',
+      ),
+    ).toBe('2026-10-17T02:01:00.000Z');
   });
 });
