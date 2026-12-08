@@ -1,0 +1,413 @@
+== (a) oee_policy versions: transitionAllowanceInPlan, scope, version, approval ==
+    tenant_code     | unit_code |              scope_key               | version | transition_allowance_in_plan |       effective_from       |      effective_to      |             approved_by              |          approved_at          | rejected_at 
+--------------------+-----------+--------------------------------------+---------+------------------------------+----------------------------+------------------------+--------------------------------------+-------------------------------+-------------
+ E2E-TENANT-FINANCE |           | tenant                               |       1 | planned                      | 2026-12-07 17:35:21.452+00 |                        | 727058b1-0970-43f0-b5db-e2ca54046482 | 2026-12-07 17:35:21.452+00    | 
+ HDPE-TRAIN         |           | tenant                               |       1 | planned                      | 1970-01-01 00:00:00+00     |                        |                                      | 2026-10-18 12:29:49.197246+00 | 
+ HDPE-TRAIN         | Extruder1 | da0560f4-2916-450d-9d30-4012e86fa17e |       1 | planned                      | 2026-10-17 02:00:00+00     | 2026-10-17 02:00:01+00 | f5e6159b-15c1-46f2-9adb-b952f4e7a6fd | 2026-10-18 12:29:49.485+00    | 
+ HDPE-TRAIN         | Extruder1 | da0560f4-2916-450d-9d30-4012e86fa17e |       2 | planned                      | 2026-10-17 02:00:01+00     |                        | f5e6159b-15c1-46f2-9adb-b952f4e7a6fd | 2026-10-18 12:29:50.093+00    | 
+ demo-plant         |           | tenant                               |       1 | planned                      | 2000-01-01 00:00:00+00     |                        |                                      | 2026-12-07 17:14:31.229706+00 | 
+ demo-plant         |           | tenant                               |       2 | loss                         | 2000-01-01 00:00:00+00     |                        |                                      | 2026-12-07 17:14:51.851602+00 | 
+ demo-plant         | unit100   | 186564e1-2538-47d6-8042-9204242a1c31 |       1 | loss                         | 2026-12-07 17:19:34.581+00 |                        | 42285587-793b-4707-bbd4-0d0fc695f6ec | 2026-12-07 17:19:34.581+00    | 
+ demo-plant         | unit200   | bc05afb4-2cf7-469d-b361-28e3fc0f29d3 |       1 | loss                         | 2026-12-07 17:19:34.969+00 |                        | 42285587-793b-4707-bbd4-0d0fc695f6ec | 2026-12-07 17:19:34.969+00    | 
+ demo-plant-2       |           | tenant                               |       1 | planned                      | 2000-01-01 00:00:00+00     |                        |                                      | 2026-12-07 17:14:51.307587+00 | 
+ partner-plant      |           | tenant                               |       1 | planned                      | 2000-01-01 00:00:00+00     |                        |                                      | 2026-12-07 17:14:51.372367+00 | 
+(10 rows)
+
+== (b) overlapping approved sequential plan slices of one scenario and unit (5.2 constraint refuses these) ==
+ tenant_code | unit_code | scenario_id | slice_a | product_a | a_from | a_to | slice_b | product_b | b_from | b_to 
+-------------+-----------+-------------+---------+-----------+--------+------+---------+-----------+--------+------
+(0 rows)
+
+== (c) organisation products (tenant_id IS NULL) referenced per plant, by referrer ==
+ tenant_code | product_code | referrer | references 
+-------------+--------------+----------+------------
+(0 rows)
+
+== (d1) units with an approved production profile, per tenant (5.7a backfill input) ==
+ tenant_code |      unit_code      | approved_profiles 
+-------------+---------------------+-------------------
+ HDPE-TRAIN  | Extruder1           |                 2
+ demo-plant  | E2E-DT-047547ca     |                 1
+ demo-plant  | E2E-DT-1089daf9     |                 1
+ demo-plant  | E2E-DT-2cf32a72     |                 1
+ demo-plant  | E2E-DT-454ecacf     |                 1
+ demo-plant  | E2E-DT-5649022a     |                 1
+ demo-plant  | E2E-DT-65f4d704     |                 1
+ demo-plant  | E2E-DT-78c846fb     |                 1
+ demo-plant  | E2E-DT-a19a4842     |                 1
+ demo-plant  | E2E-DT-d94eeaad     |                 1
+ demo-plant  | E2E-DT-de69838e     |                 1
+ demo-plant  | E2E-PD-0f1d1b93     |                 1
+ demo-plant  | E2E-PD-16cf0139     |                 1
+ demo-plant  | E2E-PD-1f1f6748     |                 1
+ demo-plant  | E2E-PD-25e9cab7     |                 1
+ demo-plant  | E2E-PD-613e3fa1     |                 1
+ demo-plant  | E2E-PD-6e152e4b     |                 1
+ demo-plant  | E2E-PD-864419a4     |                 1
+ demo-plant  | E2E-PD-8a25f6cc     |                 1
+ demo-plant  | E2E-PD-8ba24598     |                 1
+ demo-plant  | E2E-PD-a5f3fdd6     |                 1
+ demo-plant  | E2E-PD-aa513ad2     |                 1
+ demo-plant  | E2E-PD-d7ed9efc     |                 1
+ demo-plant  | E2E-PD-e8c40b2e     |                 1
+ demo-plant  | E2E-PD-f13444ec     |                 1
+ demo-plant  | E2E-PD-f74f5f84     |                 1
+ demo-plant  | E2E-PD-f79700b5     |                 1
+ demo-plant  | E2E-PD-fb5250da     |                 1
+ demo-plant  | E2E-PLA-009e3b53    |                 1
+ demo-plant  | E2E-PLA-05d845d2    |                 1
+ demo-plant  | E2E-PLA-666e951e    |                 1
+ demo-plant  | E2E-PLA-a725b6df    |                 1
+ demo-plant  | E2E-PLA-b0d8f113    |                 1
+ demo-plant  | E2E-PLA-c64dc76f    |                 1
+ demo-plant  | E2E-PLA-caaacdbf    |                 1
+ demo-plant  | E2E-PLAN-87430b90   |                 1
+ demo-plant  | E2E-PLAN-b0100119   |                 1
+ demo-plant  | E2E-PLAN-d3b55fb2   |                 1
+ demo-plant  | E2E-PLAN-f08a543e   |                 1
+ demo-plant  | P-ENG-PD-03d4059e   |                 1
+ demo-plant  | P-ENG-PD-238af535   |                 1
+ demo-plant  | P-ENG-PD-51ce3a9c   |                 1
+ demo-plant  | P-ENG-PD-96596dd8   |                 1
+ demo-plant  | P-ENG-PD-99b74bb9   |                 1
+ demo-plant  | P-ENG-PD-a296fb81   |                 1
+ demo-plant  | P-ENG-PD-e98b2eb0   |                 1
+ demo-plant  | P-ENG-PD-f6954639   |                 1
+ demo-plant  | P-ENG-PLAN-37e7ecfe |                 1
+ demo-plant  | P-ENG-PLAN-8cd293c8 |                 1
+ demo-plant  | P-ENG-PLAN-d93c77ef |                 1
+ demo-plant  | P-MDA-CAL-6f17bf7b  |                 1
+ demo-plant  | P-MDA-CAL-87cd9a22  |                 1
+ demo-plant  | P-MDA-PLN-28d26bba  |                 1
+ demo-plant  | P-MDA-PLN-2efc22c3  |                 1
+ demo-plant  | P-MDA-PLN-4b5b4e0a  |                 1
+ demo-plant  | P-MGR-CAL-64870ac9  |                 1
+ demo-plant  | P-MGR-CAL-bea564c1  |                 1
+ demo-plant  | P-MGR-DT-5ecd31b1   |                 1
+ demo-plant  | P-MGR-DT-719d1e21   |                 1
+ demo-plant  | P-MGR-PD-31ae7fef   |                 1
+ demo-plant  | P-MGR-PD-3bd1c80f   |                 1
+ demo-plant  | P-MGR-PD-a8eb9e02   |                 1
+ demo-plant  | P-MGR-PD-b34779a5   |                 1
+ demo-plant  | P-MGR-PD-ecb1328e   |                 1
+ demo-plant  | P-MGR-PLAN-0425f9c1 |                 1
+ demo-plant  | P-MGR-PLAN-1dbbe8fa |                 1
+ demo-plant  | P-MGR-PLAN-44fa4759 |                 1
+ demo-plant  | P-MGR-PLAN-520843d6 |                 1
+ demo-plant  | P-MGR-PLAN-7e4df17b |                 1
+ demo-plant  | unit100             |                 3
+ demo-plant  | unit200             |                 3
+(71 rows)
+
+== (d2) approved feed routes in force now, per tenant (5.7a backfill input) ==
+ tenant_code | from_unit |  to_unit  | version |     effective_from     | effective_to 
+-------------+-----------+-----------+---------+------------------------+--------------
+ HDPE-TRAIN  | DRY1      | Extruder1 |       1 | 2026-10-30 20:30:00+00 | 
+ HDPE-TRAIN  | Extruder1 | BAG1      |       1 | 2026-10-30 20:30:00+00 | 
+ HDPE-TRAIN  | POLY1     | DRY1      |       1 | 2026-10-30 20:30:00+00 | 
+(3 rows)
+
+== (e1) events with declared_figures whose uom is missing or not t ==
+ tenant_code | unit_code | declared_uom | events 
+-------------+-----------+--------------+--------
+(0 rows)
+
+== (e2) distinct event quantity_uom values ==
+  tenant_code  | quantity_uom | events 
+---------------+--------------+--------
+ HDPE-TRAIN    | <null>       |     45
+ HDPE-TRAIN    | t            |     26
+ demo-plant    | <null>       |    690
+ demo-plant    | t            |    301
+ demo-plant-2  | <null>       |      2
+ partner-plant | <null>       |      1
+(6 rows)
+
+== (e3) distinct transition standard offgrade_uom values ==
+ tenant_code | offgrade_uom | standards 
+-------------+--------------+-----------
+ demo-plant  | <null>       |        10
+ demo-plant  | t            |         2
+(2 rows)
+
+== (f) stops by oee_component and coding_state, per unit ==
+ tenant_code  |     unit_code     | oee_component | coding_state | stops 
+--------------+-------------------+---------------+--------------+-------
+ HDPE-TRAIN   | BAG1              | availability  | coded        |    10
+ HDPE-TRAIN   | BAG1              | none          | uncoded      |     2
+ HDPE-TRAIN   | DRY1              | availability  | coded        |     2
+ HDPE-TRAIN   | Extruder1         | availability  | uncoded      |     3
+ HDPE-TRAIN   | Extruder1         | availability  | coded        |    24
+ HDPE-TRAIN   | POLY1             | availability  | coded        |     4
+ demo-plant   | E2E-CR-2bc79b09   | availability  | uncoded      |     1
+ demo-plant   | E2E-CR-2bc79b09   | availability  | coded        |     1
+ demo-plant   | E2E-CR-3cfa426d   | availability  | uncoded      |     5
+ demo-plant   | E2E-CR-3cfa426d   | availability  | coded        |     1
+ demo-plant   | E2E-DT-047547ca   | none          | uncoded      |     1
+ demo-plant   | E2E-DT-047547ca   | none          | coded        |     3
+ demo-plant   | E2E-DT-1089daf9   | none          | uncoded      |     1
+ demo-plant   | E2E-DT-1089daf9   | none          | coded        |     3
+ demo-plant   | E2E-DT-2cf32a72   | none          | uncoded      |     1
+ demo-plant   | E2E-DT-2cf32a72   | none          | coded        |     3
+ demo-plant   | E2E-DT-454ecacf   | none          | uncoded      |     1
+ demo-plant   | E2E-DT-454ecacf   | none          | coded        |     3
+ demo-plant   | E2E-DT-5649022a   | none          | uncoded      |     1
+ demo-plant   | E2E-DT-5649022a   | none          | coded        |     3
+ demo-plant   | E2E-DT-65f4d704   | none          | uncoded      |     1
+ demo-plant   | E2E-DT-65f4d704   | none          | coded        |     3
+ demo-plant   | E2E-DT-78c846fb   | none          | uncoded      |     1
+ demo-plant   | E2E-DT-78c846fb   | none          | coded        |     3
+ demo-plant   | E2E-DT-a19a4842   | none          | uncoded      |     1
+ demo-plant   | E2E-DT-a19a4842   | none          | coded        |     3
+ demo-plant   | E2E-DT-d94eeaad   | none          | uncoded      |     1
+ demo-plant   | E2E-DT-d94eeaad   | none          | coded        |     3
+ demo-plant   | E2E-DT-de69838e   | none          | uncoded      |     1
+ demo-plant   | E2E-DT-de69838e   | none          | coded        |     3
+ demo-plant   | E2E-PD-0f1d1b93   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-16cf0139   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-1f1f6748   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-25e9cab7   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-613e3fa1   | none          | uncoded      |     3
+ demo-plant   | E2E-PD-6e152e4b   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-864419a4   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-8a25f6cc   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-8ba24598   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-a5f3fdd6   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-aa513ad2   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-d7ed9efc   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-e8c40b2e   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-f13444ec   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-f74f5f84   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-f79700b5   | none          | uncoded      |     2
+ demo-plant   | E2E-PD-fb5250da   | none          | uncoded      |     2
+ demo-plant   | E2E-RCA-448c0322  | availability  | uncoded      |     1
+ demo-plant   | E2E-RCA-7f203939  | availability  | uncoded      |     1
+ demo-plant   | E2E-RCA-7fbedbac  | availability  | uncoded      |     1
+ demo-plant   | E2E-RCA-83ff81d9  | availability  | uncoded      |     1
+ demo-plant   | E2E-RCA-8b4dede4  | availability  | uncoded      |     1
+ demo-plant   | E2E-RCA-bde847ec  | availability  | uncoded      |     1
+ demo-plant   | E2E-UX04-1187865a | none          | uncoded      |     1
+ demo-plant   | E2E-UX04-27f39271 | none          | coded        |     1
+ demo-plant   | E2E-UX04-363e0662 | none          | uncoded      |     2
+ demo-plant   | E2E-UX04-363e0662 | none          | coded        |     3
+ demo-plant   | P-ENG-PD-03d4059e | none          | uncoded      |     3
+ demo-plant   | P-ENG-PD-238af535 | none          | uncoded      |     3
+ demo-plant   | P-ENG-PD-51ce3a9c | none          | uncoded      |     2
+ demo-plant   | P-ENG-PD-96596dd8 | none          | uncoded      |     2
+ demo-plant   | P-ENG-PD-99b74bb9 | none          | uncoded      |     2
+ demo-plant   | P-ENG-PD-a296fb81 | none          | uncoded      |     2
+ demo-plant   | P-ENG-PD-e98b2eb0 | none          | uncoded      |     2
+ demo-plant   | P-ENG-PD-f6954639 | none          | uncoded      |     3
+ demo-plant   | P-MGR-DT-5ecd31b1 | none          | uncoded      |     1
+ demo-plant   | P-MGR-DT-5ecd31b1 | none          | coded        |     3
+ demo-plant   | P-MGR-DT-719d1e21 | none          | uncoded      |     1
+ demo-plant   | P-MGR-DT-719d1e21 | none          | coded        |     3
+ demo-plant   | P-MGR-PD-31ae7fef | none          | uncoded      |     2
+ demo-plant   | P-MGR-PD-3bd1c80f | none          | uncoded      |     2
+ demo-plant   | P-MGR-PD-a8eb9e02 | none          | uncoded      |     2
+ demo-plant   | P-MGR-PD-b34779a5 | none          | uncoded      |     2
+ demo-plant   | P-MGR-PD-ecb1328e | none          | uncoded      |     2
+ demo-plant   | P-REL-2840bfc5    | none          | uncoded      |     2
+ demo-plant   | P-REL-36d19733    | none          | uncoded      |     2
+ demo-plant   | P-REL-5473ffd8    | none          | uncoded      |     2
+ demo-plant   | P-REL-6083e9be    | none          | uncoded      |     2
+ demo-plant   | P-REL-91e3fdb8    | none          | uncoded      |     2
+ demo-plant   | P-REL-ac67df5b    | none          | uncoded      |     2
+ demo-plant   | P-REL-c38d8b0c    | none          | uncoded      |     1
+ demo-plant   | unit100           | availability  | uncoded      |     3
+ demo-plant   | unit100           | availability  | coded        |    93
+ demo-plant   | unit100           | performance   | uncoded      |     1
+ demo-plant   | unit100           | performance   | coded        |    49
+ demo-plant   | unit200           | availability  | uncoded      |     2
+ demo-plant   | unit200           | availability  | coded        |    86
+ demo-plant   | unit200           | performance   | uncoded      |     2
+ demo-plant   | unit200           | performance   | coded        |    57
+ demo-plant-2 | DP2-LINE-1        | none          | uncoded      |     2
+(90 rows)
+
+== (g) per unit, derate segments where active slowdowns / fractional stops sum above 1 ==
+ tenant_code | unit_code | segments_over_one | max_fraction_sum | max_active_derates 
+-------------+-----------+-------------------+------------------+--------------------
+(0 rows)
+
+== (h) events whose stored reason_weights do not sum to 1 ==
+ tenant_code | unit_code | event_id | entries | weight_sum 
+-------------+-----------+----------+---------+------------
+(0 rows)
+
+== (i) signals with more than 50 000 samples in one current period ==
+ tenant_code | unit_code | signal_name | local_date | shift_name | samples 
+-------------+-----------+-------------+------------+------------+---------
+(0 rows)
+
+== (j1) period_product_slices with quantity_uom IS NULL, per unit (sizes 5.4 null-tolerant sites) ==
+ tenant_code |      unit_code      | null_uom_slices | slices 
+-------------+---------------------+-----------------+--------
+ HDPE-TRAIN  | Extruder1           |               0 |     35
+ demo-plant  | E2E-DT-047547ca     |               0 |     10
+ demo-plant  | E2E-DT-1089daf9     |               0 |     10
+ demo-plant  | E2E-DT-2cf32a72     |               0 |     10
+ demo-plant  | E2E-DT-454ecacf     |               0 |     10
+ demo-plant  | E2E-DT-5649022a     |               0 |     10
+ demo-plant  | E2E-DT-65f4d704     |               0 |     10
+ demo-plant  | E2E-DT-78c846fb     |               0 |     10
+ demo-plant  | E2E-DT-a19a4842     |               0 |     10
+ demo-plant  | E2E-DT-d94eeaad     |               0 |     10
+ demo-plant  | E2E-DT-de69838e     |               0 |     10
+ demo-plant  | E2E-PD-0f1d1b93     |               0 |     10
+ demo-plant  | E2E-PD-16cf0139     |               0 |     10
+ demo-plant  | E2E-PD-1f1f6748     |               0 |     10
+ demo-plant  | E2E-PD-25e9cab7     |               0 |     10
+ demo-plant  | E2E-PD-613e3fa1     |               0 |     10
+ demo-plant  | E2E-PD-6e152e4b     |               0 |     10
+ demo-plant  | E2E-PD-864419a4     |               0 |     10
+ demo-plant  | E2E-PD-8a25f6cc     |               0 |     10
+ demo-plant  | E2E-PD-8ba24598     |               0 |     10
+ demo-plant  | E2E-PD-a5f3fdd6     |               0 |     10
+ demo-plant  | E2E-PD-aa513ad2     |               0 |     10
+ demo-plant  | E2E-PD-d7ed9efc     |               0 |     10
+ demo-plant  | E2E-PD-e8c40b2e     |               0 |     10
+ demo-plant  | E2E-PD-f13444ec     |               0 |     10
+ demo-plant  | E2E-PD-f74f5f84     |               0 |     10
+ demo-plant  | E2E-PD-f79700b5     |               0 |     10
+ demo-plant  | E2E-PD-fb5250da     |               0 |     10
+ demo-plant  | E2E-PLA-009e3b53    |               0 |     10
+ demo-plant  | E2E-PLA-05d845d2    |               0 |     10
+ demo-plant  | E2E-PLA-666e951e    |               0 |     10
+ demo-plant  | E2E-PLA-a725b6df    |               0 |     10
+ demo-plant  | E2E-PLA-b0d8f113    |               0 |     10
+ demo-plant  | E2E-PLA-c64dc76f    |               0 |     10
+ demo-plant  | E2E-PLA-caaacdbf    |               0 |     10
+ demo-plant  | E2E-PLAN-87430b90   |               0 |      7
+ demo-plant  | E2E-PLAN-b0100119   |               0 |      7
+ demo-plant  | E2E-PLAN-d3b55fb2   |               0 |      7
+ demo-plant  | E2E-PLAN-f08a543e   |               0 |      7
+ demo-plant  | P-ENG-PD-03d4059e   |               0 |     10
+ demo-plant  | P-ENG-PD-238af535   |               0 |     10
+ demo-plant  | P-ENG-PD-51ce3a9c   |               0 |     10
+ demo-plant  | P-ENG-PD-96596dd8   |               0 |     10
+ demo-plant  | P-ENG-PD-99b74bb9   |               0 |     10
+ demo-plant  | P-ENG-PD-a296fb81   |               0 |     10
+ demo-plant  | P-ENG-PD-e98b2eb0   |               0 |     10
+ demo-plant  | P-ENG-PD-f6954639   |               0 |     10
+ demo-plant  | P-ENG-PLAN-37e7ecfe |               0 |      7
+ demo-plant  | P-ENG-PLAN-8cd293c8 |               0 |      7
+ demo-plant  | P-ENG-PLAN-d93c77ef |               0 |      7
+ demo-plant  | P-MDA-CAL-6f17bf7b  |               0 |      7
+ demo-plant  | P-MDA-CAL-87cd9a22  |               0 |      7
+ demo-plant  | P-MDA-PLN-28d26bba  |               0 |      8
+ demo-plant  | P-MDA-PLN-2efc22c3  |               0 |      8
+ demo-plant  | P-MDA-PLN-4b5b4e0a  |               0 |      7
+ demo-plant  | P-MGR-CAL-64870ac9  |               0 |      7
+ demo-plant  | P-MGR-CAL-bea564c1  |               0 |      4
+ demo-plant  | P-MGR-DT-5ecd31b1   |               0 |      7
+ demo-plant  | P-MGR-DT-719d1e21   |               0 |     10
+ demo-plant  | P-MGR-PD-31ae7fef   |               0 |     10
+ demo-plant  | P-MGR-PD-3bd1c80f   |               0 |     10
+ demo-plant  | P-MGR-PD-a8eb9e02   |               0 |     10
+ demo-plant  | P-MGR-PD-b34779a5   |               0 |     10
+ demo-plant  | P-MGR-PD-ecb1328e   |               0 |     10
+ demo-plant  | P-MGR-PLAN-0425f9c1 |               0 |      7
+ demo-plant  | P-MGR-PLAN-1dbbe8fa |               0 |      7
+ demo-plant  | P-MGR-PLAN-44fa4759 |               0 |      7
+ demo-plant  | P-MGR-PLAN-520843d6 |               0 |      7
+ demo-plant  | P-MGR-PLAN-7e4df17b |               0 |      7
+ demo-plant  | unit100             |               0 |    120
+ demo-plant  | unit200             |               0 |    120
+(71 rows)
+
+== (j2) actuals_results with uom IS NULL, per unit ==
+ tenant_code |      unit_code      | null_uom_results | results 
+-------------+---------------------+------------------+---------
+ HDPE-TRAIN  | Extruder1           |                0 |      35
+ demo-plant  | E2E-DT-047547ca     |                0 |       9
+ demo-plant  | E2E-DT-1089daf9     |                0 |       9
+ demo-plant  | E2E-DT-2cf32a72     |                0 |       9
+ demo-plant  | E2E-DT-454ecacf     |                0 |       9
+ demo-plant  | E2E-DT-5649022a     |                0 |       9
+ demo-plant  | E2E-DT-65f4d704     |                0 |       9
+ demo-plant  | E2E-DT-78c846fb     |                0 |       9
+ demo-plant  | E2E-DT-a19a4842     |                0 |       9
+ demo-plant  | E2E-DT-d94eeaad     |                0 |       9
+ demo-plant  | E2E-DT-de69838e     |                0 |       9
+ demo-plant  | E2E-PD-0f1d1b93     |                0 |       9
+ demo-plant  | E2E-PD-16cf0139     |                0 |       9
+ demo-plant  | E2E-PD-1f1f6748     |                0 |       9
+ demo-plant  | E2E-PD-25e9cab7     |                0 |       9
+ demo-plant  | E2E-PD-613e3fa1     |                0 |       9
+ demo-plant  | E2E-PD-6e152e4b     |                0 |       9
+ demo-plant  | E2E-PD-864419a4     |                0 |       9
+ demo-plant  | E2E-PD-8a25f6cc     |                0 |       9
+ demo-plant  | E2E-PD-8ba24598     |                0 |       9
+ demo-plant  | E2E-PD-a5f3fdd6     |                0 |       9
+ demo-plant  | E2E-PD-aa513ad2     |                0 |       9
+ demo-plant  | E2E-PD-d7ed9efc     |                0 |       9
+ demo-plant  | E2E-PD-e8c40b2e     |                0 |       9
+ demo-plant  | E2E-PD-f13444ec     |                0 |       9
+ demo-plant  | E2E-PD-f74f5f84     |                0 |       9
+ demo-plant  | E2E-PD-f79700b5     |                0 |       9
+ demo-plant  | E2E-PD-fb5250da     |                0 |       9
+ demo-plant  | E2E-PLA-009e3b53    |                0 |       9
+ demo-plant  | E2E-PLA-05d845d2    |                0 |       9
+ demo-plant  | E2E-PLA-666e951e    |                0 |       9
+ demo-plant  | E2E-PLA-a725b6df    |                0 |       9
+ demo-plant  | E2E-PLA-b0d8f113    |                0 |       9
+ demo-plant  | E2E-PLA-c64dc76f    |                0 |       9
+ demo-plant  | E2E-PLA-caaacdbf    |                0 |       9
+ demo-plant  | E2E-PLAN-87430b90   |                0 |       6
+ demo-plant  | E2E-PLAN-b0100119   |                0 |       6
+ demo-plant  | E2E-PLAN-d3b55fb2   |                0 |       6
+ demo-plant  | E2E-PLAN-f08a543e   |                0 |       6
+ demo-plant  | P-ENG-PD-03d4059e   |                0 |       9
+ demo-plant  | P-ENG-PD-238af535   |                0 |       9
+ demo-plant  | P-ENG-PD-51ce3a9c   |                0 |       9
+ demo-plant  | P-ENG-PD-96596dd8   |                0 |       9
+ demo-plant  | P-ENG-PD-99b74bb9   |                0 |       9
+ demo-plant  | P-ENG-PD-a296fb81   |                0 |       9
+ demo-plant  | P-ENG-PD-e98b2eb0   |                0 |       9
+ demo-plant  | P-ENG-PD-f6954639   |                0 |       9
+ demo-plant  | P-ENG-PLAN-37e7ecfe |                0 |       6
+ demo-plant  | P-ENG-PLAN-8cd293c8 |                0 |       6
+ demo-plant  | P-ENG-PLAN-d93c77ef |                0 |       6
+ demo-plant  | P-MDA-CAL-6f17bf7b  |                0 |       6
+ demo-plant  | P-MDA-CAL-87cd9a22  |                0 |       6
+ demo-plant  | P-MDA-PLN-28d26bba  |                0 |       7
+ demo-plant  | P-MDA-PLN-2efc22c3  |                0 |       7
+ demo-plant  | P-MDA-PLN-4b5b4e0a  |                0 |       6
+ demo-plant  | P-MGR-CAL-64870ac9  |                0 |       6
+ demo-plant  | P-MGR-CAL-bea564c1  |                0 |       3
+ demo-plant  | P-MGR-DT-5ecd31b1   |                0 |       6
+ demo-plant  | P-MGR-DT-719d1e21   |                0 |       9
+ demo-plant  | P-MGR-PD-31ae7fef   |                0 |      10
+ demo-plant  | P-MGR-PD-3bd1c80f   |                0 |       9
+ demo-plant  | P-MGR-PD-a8eb9e02   |                0 |      10
+ demo-plant  | P-MGR-PD-b34779a5   |                0 |       9
+ demo-plant  | P-MGR-PD-ecb1328e   |                0 |      10
+ demo-plant  | P-MGR-PLAN-0425f9c1 |                0 |       6
+ demo-plant  | P-MGR-PLAN-1dbbe8fa |                0 |       6
+ demo-plant  | P-MGR-PLAN-44fa4759 |                0 |       6
+ demo-plant  | P-MGR-PLAN-520843d6 |                0 |       6
+ demo-plant  | P-MGR-PLAN-7e4df17b |                0 |       6
+ demo-plant  | unit100             |                0 |     303
+ demo-plant  | unit200             |                0 |     413
+(71 rows)
+
+== (k) stops coded explicitly with oee_component none (5.6 flags oee_component_ignored, O4) ==
+ tenant_code |     unit_code     | with_reason_code | with_reason_weights | with_oee_basis | coded_none_stops 
+-------------+-------------------+------------------+---------------------+----------------+------------------
+ demo-plant  | E2E-DT-047547ca   |                3 |                   0 |              0 |                3
+ demo-plant  | E2E-DT-1089daf9   |                3 |                   0 |              0 |                3
+ demo-plant  | E2E-DT-2cf32a72   |                3 |                   0 |              0 |                3
+ demo-plant  | E2E-DT-454ecacf   |                3 |                   0 |              0 |                3
+ demo-plant  | E2E-DT-5649022a   |                3 |                   0 |              0 |                3
+ demo-plant  | E2E-DT-65f4d704   |                3 |                   0 |              0 |                3
+ demo-plant  | E2E-DT-78c846fb   |                3 |                   0 |              0 |                3
+ demo-plant  | E2E-DT-a19a4842   |                3 |                   0 |              0 |                3
+ demo-plant  | E2E-DT-d94eeaad   |                3 |                   0 |              0 |                3
+ demo-plant  | E2E-DT-de69838e   |                3 |                   0 |              0 |                3
+ demo-plant  | E2E-UX04-27f39271 |                1 |                   0 |              0 |                1
+ demo-plant  | E2E-UX04-363e0662 |                3 |                   0 |              0 |                3
+ demo-plant  | P-MGR-DT-5ecd31b1 |                3 |                   0 |              0 |                3
+ demo-plant  | P-MGR-DT-719d1e21 |                3 |                   0 |              0 |                3
+(14 rows)
+

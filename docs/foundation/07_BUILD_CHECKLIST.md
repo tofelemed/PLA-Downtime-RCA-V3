@@ -159,20 +159,25 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 
 | Task | What | Faults | Built | Reviewed | Tested | Commits | Notes |
 |---|---|---|---|---|---|---|---|
-| 5.1 | Transition time as loss | P01 | ☐ | ☐ | ☐ | | |
-| 5.2 | Plan overlap per unit | P02 | ☐ | ☐ | ☐ | | |
-| 5.3 | Running product from evidence; org grade catalogue (F1) | P03 | ☐ | ☐ | ☐ | | |
-| 5.4 | Units of measure required and checked | P04, P05 | ☐ | ☐ | ☐ | | |
-| 5.5 | Declared basis uses reason version in force | D02 | ☐ | ☐ | ☐ | | |
-| 5.6 | Computed basis honours OEE component | D03 | ☐ | ☐ | ☐ | | |
-| 5.7 | Plant totals via "counts in plant total" | F01, F02 | ☐ | ☐ | ☐ | | |
-| 5.8 | Product filter | F11 | ☐ | ☐ | ☐ | | |
-| 5.9 | Period exclusion recomputed | T04 | ☐ | ☐ | ☐ | | |
-| 5.10 | Output de-dup, GoodQty mapping | I04, I05 | ☐ | ☐ | ☐ | | |
-| 5.11 | First-out, derate consistency and cap | D01, D06, D07 | ☐ | ☐ | ☐ | | |
-| 5.12 | One rule for overrun, unknown time, starvation | D04, D08, D09 | ☐ | ☐ | ☐ | | |
-| 5.13 | Server summarisation, late-data window | I08, I12 | ☐ | ☐ | ☐ | | |
-| 5.14 | Partial reason split prefill (P3-6 follow-up) | decision 15 | ☐ | ☐ | ☐ | | |
+| 5.0 | Start check, read-only accounting facts | — | ☑ | ☑ | ☑ | b2653c06 | facts run on the dev DB at 5.15 (`accounting-facts-2026-11-29.txt`, (b) empty); start delta unit/fixtures/Vitest green, INT not run |
+| 5.1 | Transition time as loss | P01 | ☑ | ☑ | ☑ | fc896992, cb0e60db | HDPE `loss` on the dev DB: reza drafted, maryam approved, from 8 Dec 05:12Z (O1, N5) |
+| 5.2 | Plan overlap per unit | P02 | ☑ | ☑ | ☑ | b21c7992, 08bc61c1 | |
+| 5.3a | Organisation grade catalogue (F1) | F1 | ☑ | ☑ | ☑ | 8bf2663e, 52310a44 | |
+| 5.3b | Running product from evidence | P03 | ☑ | ☑ | ☑ | 4cd6f6cd, 454efde9 | grade transitions re-resolve open slices |
+| 5.4 | Units of measure required and checked | P04, P05 | ☑ | ☑ | ☑ | ae95093d | |
+| 5.5 | Declared basis uses reason version in force | D02 | ☑ | ☑ | ☑ | b2a1ab5d | |
+| 5.6 | Computed basis honours OEE component | D03 | ☑ | ☑ | ☑ | 716b43d4 | |
+| 5.7a | "Counts in plant total" flag, report totals | F01 | ☑ | ☑ | ☑ | 35f18ea8, 45f92c69 | versioned with two-person approval (I7) |
+| 5.7b | Value, bad actors, scorecard, close, site loss; UI | F01, F02 | ☑ | ☑ | ☑ | a0f7be15, a12b7843 | |
+| 5.8 | Product filter | F11 | ☑ | ☑ | ☑ | 5fb4d715, 9c78939a | |
+| 5.9 | Period exclusion recomputed | T04 | ☑ | ☑ | ☑ | 90ffaa94 | |
+| 5.10 | Output de-dup | I04 (I05 dropped) | ☑ | ☑ | ☑ | 3286b66e | |
+| 5.11 | First-out, derate consistency and cap | D01, D06, D07 | ☑ | ☑ | ☑ | b5af175d | |
+| 5.12 | One rule for overrun, unknown time, starvation | D04, D08, D09 | ☑ | ☑ | ☑ | cff6e83e, bde945a7, 822604a1, 4db48bc5 | 5.15 fixes: downtime in schedule not capped by U (KPI 2.10.2); no_known_time on P/OEE |
+| 5.13a | Signals have no sample cap | I08 | ☑ | ☑ | ◐ | dccb8a77, 0f045e50 | paged quantification (5.13a-b) deferred to P8; F2 bound stays |
+| 5.13b | Late-data window | I12 | ☑ | ☑ | ☑ | 752de61a, 65f39441 | sweep queued 0 after deploy (I6) |
+| 5.14 | Partial reason split prefill (P3-6 follow-up) | decision 15 | ☑ | ☑ | ☑ | 9b71f60f | |
+| 5.15 | Phase 5 exit (dev stack) | — | ☑ | ☐ | ◐ | cb0e60db, 822604a1, 4db48bc5 | compare 640 diffs all explained; **Extruder1 OEE null (D08, no state samples): owner decision**; role check 6 roles; INT/e2e not run |
 
 ## P6 — Configuration clean-up (Lane D)
 

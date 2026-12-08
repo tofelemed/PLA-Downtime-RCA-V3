@@ -2385,3 +2385,60 @@ On `077d346a` (branch `fix/foundation-p6-config`, template-database harness `c05
 - **Engines after:** ACCOUNTING 2.12.1, KPI 2.10.1, ACTUALS 2.6.1, VALUATION 2.9.0.
 - **Contract changes (OpenAPI + `schema.d.ts` regenerated):** `productFilterBasis` on loss tree / bad actors / loss value; `unit-plant-total-versions` routes; `UnitV2ChangeDto` no longer takes `countsInPlantTotal` (422); `PRODUCT_IN_USE` `details.uses` gains `signal`, `demand_status`, `loss_accounting`.
 - **Tests:** see `.superpowers/sdd/2026-11-29-p5-accounting/fix-wave-report.md`.
+
+## Phase 5 — exit on the dev stack (5.15, 2026-12-08)
+
+- **Target:** the dev stack (API :4004, `proact` on proact-postgres, broker `proact-mqtt-1`), as in 4.11b/4.12 (owner's 7 Dec standing go). The throwaway pair of Steps 3–4 was not used, and proact-test-postgres was not touched. Full report: `.superpowers/sdd/2026-11-29-p5-accounting/p5-exit-devstack-report.md`.
+- **Backup:** `D:/HMI_Project_Usama/backups/proact-pre-p5-2026-12-08.dump` (16.5 MB, 1,936 entries).
+- **Rebuild:** images built with `docker-compose.devdb.yml`. The boot applied `1795200000000`, `1795200100000`, `1795200200000`, `1795200300000`, `1795500100000` and `1795500200000`. Health is OK.
+- **5.0 Step 6, facts:**
+  - `docs/foundation/accounting-facts-2026-11-29.txt`, read-only, run before the migrations;
+  - (b) is empty, so the 5.2 constraint is safe;
+  - the HDPE oee_policy was `planned` on the plant scope and on Extruder1.
+- **5.0 Step 4, start delta** (run on the merged tree):
+  - domain unit: 248/248 passed;
+  - service/report unit: 415/415 passed;
+  - fixtures: 494/494 passed;
+  - Vitest (4 folders): 2,079/2,080 passed; `page10-ui-review-cards` passes alone;
+  - INT not run (the test server is reserved for another lane).
+- **5.13b:** after the deploy the sweeps queued 0 jobs (I6: inputs unchanged). The window was re-queued by hand.
+- **5.1 Step 7 / 5.15 Step 6 (N5, O1):**
+  - `p5-hdpe-transition-loss.ts --dev-db`, after a fix to its plant lookup (`cb0e60db`);
+  - plant v2 `loss` effective from 2026-12-08T05:12:27.529Z;
+  - Extruder1 v3 `loss` effective from 05:12:27.864Z;
+  - both drafted by reza and approved by maryam;
+  - the dry run afterwards lists nothing. 1–14 Nov keep `planned`.
+- **Engines:** start (5.0) ACCOUNTING 2.10.2, KPI 2.7.11, VALUATION 2.9.0, ACTUALS 2.4.9. End: ACCOUNTING 2.12.1, **KPI 2.10.2** (`822604a1`), VALUATION 2.9.0, ACTUALS 2.6.1.
+- **Baseline compare** (window 1 Nov 02:30Z → 15 Nov 02:30Z, against `test/baseline/hdpe-2026-11.json`):
+  - **Jobs:**
+    - recalculation 1: 26 completed; actuals `reused=false` 26 (`2.6.1`); calculation `validated` 9 (`2.12.1+kpi.2.10.1+val.2.9.0`), `revision_locked` 17;
+    - recalculation 2 (after the KPI fix): actuals `reused=true` 26; calculation `validated` 9 (`…kpi.2.10.2…`), `revision_locked` 17.
+  - **Final export:** `D:/HMI_Project_Usama/backups/baseline-runs/hdpe-2026-11-p5-devstack-20261208T053905Z.json`, 6,037 figures, **640 differences**:
+
+  | Class | Count | Cause |
+  |---|---|---|
+  | `productFilterBasis` (new key) | 116 | 5.8 / I2 |
+  | `plantTotal.basis` (new key) | 126 | 5.7a |
+  | `transitionWithinStandard` / `transitionOverStandard` / `idleNoDemand` = 0 | 117 | 5.1 / O2 (O1: none booked on 1–14 Nov) |
+  | `readingsLabel` (new key) | 8 | owner OEE decision, 8 Dec |
+  | Extruder1 OEE A / P / OEE null, `no_known_time` | 249 | D08 / O3: Extruder1 has a state mapping but the replay sends no state samples, so U = S on every period (DECISIONS 2026-12-08) |
+  | 6 open proposals gone | 24 | migration `1795500200000` (P7 ruling, equal figures) |
+
+  - **Unchanged:** statement totals (planned 9,408, actual 8,942.866, shortfall 465.134, unaccounted 57.333 t), loss tree amounts and downtime durations (47,820 s).
+  - **Open restatement proposals on HDPE afterwards:** 0.
+- **Fixes found by the compare and role check (TDD):**
+  - `822604a1`: `downtime_in_schedule` was capped at S − U by M1 and fell to 0 under all-unknown state (Extruder1 47,820 → 35,460 s). The onstream numerator went negative. KPI 2.10.2.
+  - `4db48bc5`: performance and OEE of an all-unknown window said `no_scheduled_time`; they now say `no_known_time` (T12.2, report SQL).
+- **STOP condition of Step 4: met.** Extruder1 OEE is null on the seeded days. This is not a calculation error but D08 applied to a unit whose state signal sends nothing. The owner chooses: seed state samples, or drop Extruder1's state mapping in the seeder, then re-seed and re-export. Until then P5's OEE/KPI fixes are checked by fixtures and integration specs only.
+- **Role check** (admin, reza, omid, sara, leila, farid; 10 pages; screenshots in the session scratchpad `p5-exit/shots`):
+  - "OEE from meter readings" label on the OEE page;
+  - plant-total note on the statement, loss tree (HD5502 filter), loss value and bad actors;
+  - the downtime product note;
+  - omid has no access to the money pages;
+  - Approvals: the pending EXT-Line2 plant-total draft, where reza sees "A different approver must decide your own request" and admin can approve;
+  - units list "Plant total" Counted / Not added (admin).
+- **Grep check:**
+  - retired keys appear only in the `PERIOD_SAMPLE_CAP` retired-key warning;
+  - `planned` appears only in the parser type;
+  - the oee_policy default JSON has no `planned`.
+- **Not run:** INT sweep, e2e (Step 7), Step 9 merge check (P6 merged before P5).
