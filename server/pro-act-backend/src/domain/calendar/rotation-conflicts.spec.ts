@@ -1,5 +1,9 @@
 import { CrewRotationInput } from './crew-rotation';
-import { rotationClashes, rotationStarted } from './rotation-conflicts';
+import {
+  rotationClashes,
+  rotationOnlyShortened,
+  rotationStarted,
+} from './rotation-conflicts';
 
 const CYCLE = ['Day', 'Day', 'Night', 'Night', null, null, null, null];
 
@@ -120,5 +124,42 @@ describe('rotationStarted', () => {
 
   it('nothing has started before the plant has a production day', () => {
     expect(rotationStarted('2026-11-01', null)).toBe(false);
+  });
+});
+
+describe('rotationOnlyShortened (an end date is never refused for clashes the rotation already had)', () => {
+  const [open] = HDPE_ROTATIONS;
+  const ending = (effectiveTo: string | null): CrewRotationInput => ({
+    ...open,
+    effectiveTo,
+  });
+
+  it('ending an open rotation, or moving its end earlier, keeps a subset of its dates', () => {
+    expect(rotationOnlyShortened(open, ending('2026-12-09'))).toBe(true);
+    expect(
+      rotationOnlyShortened(ending('2026-12-20'), ending('2026-12-09')),
+    ).toBe(true);
+    expect(
+      rotationOnlyShortened(ending('2026-12-09'), ending('2026-12-09')),
+    ).toBe(true);
+  });
+
+  it('a later end, no end, another start or another pattern can add dates', () => {
+    expect(
+      rotationOnlyShortened(ending('2026-12-09'), ending('2026-12-20')),
+    ).toBe(false);
+    expect(rotationOnlyShortened(ending('2026-12-09'), open)).toBe(false);
+    expect(
+      rotationOnlyShortened(open, {
+        ...ending('2026-12-09'),
+        effectiveFrom: '2026-10-30',
+      }),
+    ).toBe(false);
+    expect(
+      rotationOnlyShortened(open, {
+        ...ending('2026-12-09'),
+        pattern: { anchorDate: '2026-11-02', cycle: CYCLE },
+      }),
+    ).toBe(false);
   });
 });

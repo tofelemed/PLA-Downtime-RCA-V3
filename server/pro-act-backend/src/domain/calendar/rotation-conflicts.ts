@@ -50,6 +50,35 @@ export function rotationDatesOverlap(
 }
 
 /**
+ * Whether `after` keeps `before`'s start and pattern and only ends it sooner (or ends an open rotation): its dates are
+ * a subset of the old ones, so the change adds no clash and no overlap. An end date is therefore never refused for
+ * clashes the rotation already had — rotations stored before 7.2b may clash, and ending them is how they are cleaned up.
+ */
+export function rotationOnlyShortened(
+  before: CrewRotationInput,
+  after: CrewRotationInput,
+): boolean {
+  if (after.effectiveFrom !== before.effectiveFrom) return false;
+  if (!samePattern(after.pattern, before.pattern)) return false;
+  if (after.effectiveTo === null) return before.effectiveTo === null;
+  return (
+    before.effectiveTo === null ||
+    wallOfDate(after.effectiveTo) <= wallOfDate(before.effectiveTo)
+  );
+}
+
+function samePattern(
+  a: CrewRotationInput['pattern'],
+  b: CrewRotationInput['pattern'],
+): boolean {
+  return (
+    a.anchorDate === b.anchorDate &&
+    a.cycle.length === b.cycle.length &&
+    a.cycle.every((slot, i) => slot === b.cycle[i])
+  );
+}
+
+/**
  * A rotation has started once its first date is the plant's operational date today or earlier (D-P7-2).
  * `today` null = the plant has no production day yet (no site calendar): nothing has started.
  */

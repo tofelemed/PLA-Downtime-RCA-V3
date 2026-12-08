@@ -16,6 +16,7 @@ import {
   RotationClash,
   rotationClashes,
   rotationDatesOverlap,
+  rotationOnlyShortened,
   rotationStarted,
 } from '../domain/calendar/rotation-conflicts';
 import { addDays, wallOfDate } from '../domain/calendar/wall-clock';
@@ -125,12 +126,15 @@ export class CrewRotationCommands {
         const locked = await this.locked(manager, stored.id);
         assertRevision(locked.rowVersion, target.expectedRevision);
         const next = changed(locked, patch, today);
-        await assertNoRotationOverlap(manager, {
-          tenantId: locked.tenantId,
-          siteId: site.id,
-          rotation: next,
-          exceptId: locked.id,
-        });
+        // an earlier end adds no clash: never refused for clashes the rotation already had (rotations stored before 7.2b)
+        if (!rotationOnlyShortened(locked, next)) {
+          await assertNoRotationOverlap(manager, {
+            tenantId: locked.tenantId,
+            siteId: site.id,
+            rotation: next,
+            exceptId: locked.id,
+          });
+        }
         Object.assign(locked, next, { updatedBy: context.userId });
         return saveRotation(manager, locked);
       },
