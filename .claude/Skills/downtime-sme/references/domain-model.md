@@ -64,7 +64,7 @@ States, each its own chip (`FE:features/event-hub/model/event-states.ts`):
 
 - Only `full_stop` downtime is stopped time. `fractional` is a rate loss reported as **equivalent downtime**. `none` = equipment event without production loss, e.g. standby took over (guide §4.2).
 - A reason code **proposes** schedule class, OEE component and cost code (decision 23, P6 6.5: the old "impact code"; table `impact_codes` and column `default_impact_code_id` keep the name; a cost code carries no cost); a value the user sends wins and is flagged `overridesDefault` (DECISIONS 2026-10-08 "1.3 Code-driven classification").
-- Active `coding_default` rules fill open axes when MQTT gateway and state-engine events are created (PI frames are removed in P8 <!-- pending P8 -->). Precedence: stated value > reason-code default > rule > event-type default (DECISIONS 2026-10-18 item 8).
+- Active `coding_default` rules fill open axes when MQTT gateway and state-engine events are created (PI frames were deleted in P8 8.1a). Precedence: stated value > reason-code default > rule > event-type default (DECISIONS 2026-10-18 item 8).
 - Clearing a reason uncodes the stop, clears verification and gives back the axes the code had filled (DECISIONS 2026-10-18 "clearing a stop's reason", R1).
 
 ## 4. Micro-stops, impact rules, slowdowns
@@ -97,7 +97,7 @@ States, each its own chip (`FE:features/event-hub/model/event-states.ts`):
 
 ## 7. Sources
 
-- Sources: the MQTT gateway, the state engine (`source_kind = derived`) and manual entry (guide §4.3). PI event frames, external reports and CSV import are removed in P8 <!-- pending P8 -->.
+- Sources: the MQTT gateway, the state engine (`source_kind = derived`) and manual entry (guide §4.3). PI event frames, external reports and CSV import were deleted in P8 (8.1a, 8.1b).
 - **Source layer and user layer:** the effective value is the source overlaid by people's coding. A re-sync keeps user work. Non-manual events own their interval: PATCH answers 409 `SOURCE_OWNED`; overriding is recorded (DECISIONS 2026-10-18 E-5).
 - **Gateway message type `downtime_stop`** (`docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md` §5): `event_id` (identity), `event_revision`, unit and equipment, `start_time`, `end_time` (null = ongoing), reason, stated schedule class, status. Handler: `BE:intake/adapters/mqtt/gateway/handlers/downtime-stop.handler.ts` (P3 3.6).
   - Open message → ongoing stop; a higher revision closes or corrects it; `CANCELLED` retracts it; a duplicate delivery is counted and ignored; the same revision with other content is an `order_conflict` (02 I01).
@@ -172,7 +172,7 @@ Code: `BE:domain/kpi/reliability.ts`; failure view `failure_events_v` (migration
 
 ## 14. RCA links
 
-- `rca_policy` any-of triggers (SME D17 pilot): stop ≥ 2 h, OR ≥ 1 % of daily planned tonnes, OR 3 same-mode incidents in 30 days, OR a bad-actor or cost limit (USD); halved for critical assets; safety overrides; **recommends** by default (guide §8.5). Page `/events/rca-triggers`. The policy is a two-person plant rule (P6 6.2; a SuperAdmin may approve alone, recorded). The duration trigger is judged per occurrence and not-classified stops are evaluated (02 D05, P7 7.4) <!-- pending P7 -->.
+- `rca_policy` any-of triggers (SME D17 pilot): stop ≥ 2 h, OR ≥ 1 % of daily planned tonnes, OR 3 same-mode incidents in 30 days, OR a bad-actor or cost limit (USD); halved for critical assets; safety overrides; **recommends** by default (guide §8.5). Page `/events/rca-triggers`. The policy is a two-person plant rule (P6 6.2; a SuperAdmin may approve alone, recorded). The duration trigger is judged per occurrence and not-classified stops are evaluated (02 D05, P7 7.4).
 - The event page shows "Investigation recommended: <rule> · RCA policy vN …" with "Create or link investigation" and similar past investigations (MQTT e2e §3, farid).
 - "Start investigation" links: downtime Pareto reasons, downtime asset bad actors, PLA loss events, loss candidates, reliability bad actors. RCA writers only. "Not coded" bars and asset-less groups get none (DECISIONS 2026-10-18 item 4).
 

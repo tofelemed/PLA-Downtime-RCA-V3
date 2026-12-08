@@ -28,8 +28,8 @@ Reused words live in `src/features/ux-kit/labels/`: `GLOSSARY` (`glossary.ts`) a
 | **Message type** | One payload kind of the gateway contract: `pla_declared`, `downtime_stop`, `measurement`, `gateway_status`. | — |
 | **Code alias** | A gateway code mapped to a Traverse Forge code (unit, asset, reason, shift, product) where the two differ; one alias table per gateway connection. | — |
 | **Cost code** | A cost per hour used for valuation, set on a reason code. Formerly "impact code"; it does not set the impact mode (full stop, fractional, none). | impact code |
-| **Starved by upstream (derived)** | Loss on a unit whose feeding unit stopped, created from the flow map and charged to the upstream stop as its cause; counted once in plant totals. <!-- pending P7 --> | "No powder feed" stop (for a derived starvation) |
-| **Go-live** | The point from which a unit counts as live; a unit with a failing setup-guide check cannot be marked live. <!-- pending P7 --> | — |
+| **Starved by upstream (derived)** | Loss on a unit whose feeding unit stopped or slowed (by its feed share, once any buffer cover is used up), created from the flow map and charged to the upstream stop as its cause; counted once in plant totals. | "No powder feed" stop (for a derived starvation) |
+| **Go-live** | The point from which a unit counts as live; a unit with a failing setup-guide check cannot be marked live. | — |
 | **Plant rule** | A versioned plant setting that changes figures or workflow (month close, deadlines, tolerance, coding gates, OEE core rules, RCA triggers, reminders); a draft needs a second person's approval, except a SuperAdmin's own. | — |
 | **Stops cross-check** | Stop time times the planned rate, shown beside the declared shortfall to compare. It never becomes a loss line. | — |
 | **Identity** | The rule planned − actual = shortfall, within the plant's tolerance. A break raises a review item and blocks submission. | — |
