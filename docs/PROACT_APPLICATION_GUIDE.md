@@ -233,7 +233,7 @@ The two ledgers are two views of one event and are never added together. Each is
 
 ### 5.4 Loss lines
 
-Each run produces **loss line candidates** with kind (exclusion, availability, performance, quality, bridge, unaccounted), quantity, reason, evidence and a deterministic key. The reconciliation editor accepts, adjusts, replaces or rejects them and adds manual lines (§6).
+Each run produces **loss line candidates** with kind (exclusion, availability, performance, quality, bridge, unaccounted), quantity, reason, evidence and a deterministic key. The reconciliation editor accepts, adjusts, replaces or rejects them and adds manual lines (§6). A candidate nobody decided reads "Proposed" and counts as calculated; once its revision is approved it reads "Approved as calculated", because the approval settled it (the stored decision state stays "proposed", so approved content and its hash never move).
 
 ### 5.5 Valuation
 

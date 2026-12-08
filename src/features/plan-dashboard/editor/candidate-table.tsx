@@ -29,6 +29,7 @@ export function CandidateTable({ view, draft, setDraft, issues, readOnly, timezo
         <CandidateRow
           key={candidate.autoKey}
           candidate={candidate}
+          lifecycle={view.revision.lifecycle}
           uom={view.slices.find((s) => s.sliceId === candidate.sliceId)?.uom ?? null}
           saved={view.lines.find((l) => l.autoKey === candidate.autoKey && l.action !== 'manual') ?? null}
           decision={draft.decisions[candidate.autoKey] ?? null}
