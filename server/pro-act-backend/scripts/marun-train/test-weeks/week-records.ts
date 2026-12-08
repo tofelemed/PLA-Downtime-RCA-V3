@@ -10,6 +10,7 @@ import { INVESTIGATIONS, ScheduledInvestigation } from './investigations';
 import { stopEventId } from './messages';
 import {
   actionBody,
+  actionOwner,
   caseBody,
   fiveWhyBody,
   fmeaBody,
@@ -173,8 +174,8 @@ async function writeActions(
   spec: ScheduledInvestigation,
 ): Promise<void> {
   const farid = week.ctx.as('farid');
-  const ownerId = week.ctx.ids.users.get('farid') ?? null;
   for (const action of spec.actions) {
+    const ownerId = week.ctx.ids.users.get(actionOwner(action)) ?? null;
     const row = await farid.post<{ id: string; rowVersion: number }>(
       `/v2/rcas/${id}/actions`,
       actionBody(action, ownerId),

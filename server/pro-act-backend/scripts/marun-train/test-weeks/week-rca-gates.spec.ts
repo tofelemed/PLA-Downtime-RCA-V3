@@ -9,6 +9,7 @@ import { RcaCaseV2CreateDto } from '../../../src/v2/rca/rca-cases-v2.dto';
 import { INVESTIGATIONS } from './investigations';
 import {
   actionBody,
+  actionOwner,
   caseBody,
   fiveWhyBody,
   fmeaBody,
@@ -62,5 +63,13 @@ describe('test-weeks investigation gate data (P4 review #8)', () => {
     expect(isGateRefusal(422, 'INVALID_TRANSITION')).toBe(false);
     expect(isGateRefusal(403, 'SEPARATION_OF_DUTIES')).toBe(false);
     expect(isGateRefusal(422, null)).toBe(false);
+  });
+});
+
+describe('test-weeks action owners (4.11b)', () => {
+  it('a finished action is owned by someone other than farid, who marks it done (SEPARATION_OF_DUTIES)', () => {
+    for (const spec of INVESTIGATIONS)
+      for (const action of spec.actions)
+        expect(actionOwner(action)).toBe(action.done ? 'leila' : 'farid');
   });
 });

@@ -79,6 +79,14 @@ export function fmeaBody(fmea: ScheduledFmea): Record<string, unknown> {
   };
 }
 
+/**
+ * Who owns an action: a finished one belongs to leila, who carried it out, because farid (the lead) marks it done after
+ * checking its evidence and an owner may not mark their own action done (SEPARATION_OF_DUTIES); open ones are farid's.
+ */
+export function actionOwner(action: ScheduledAction): 'leila' | 'farid' {
+  return action.done ? 'leila' : 'farid';
+}
+
 export function actionBody(
   action: ScheduledAction,
   ownerId: string | null,
