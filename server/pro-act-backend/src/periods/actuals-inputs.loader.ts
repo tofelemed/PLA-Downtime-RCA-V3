@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
-import { EngineSample } from '../domain/actuals/actuals.types';
+import { TimeWindow } from '../domain/actuals/actuals.types';
 import {
   PeriodOutputEvent,
   StoppedSpan,
@@ -26,6 +26,7 @@ import { ProductionPeriod } from './entities/production-period.entity';
 import { OUTPUT_EVENTS_SQL, toOutputEvent } from './output-event-rows';
 import { StoredSignalSummary } from './period-signal-summaries';
 import { loadSignalInputs } from './signal-inputs.loader';
+import { WindowResult } from './signal-windows';
 
 export { sourceOf } from './signal-inputs.loader';
 
@@ -50,12 +51,14 @@ export const LOT_DISPOSITIONS_SQL = `SELECT "id", "product_id", "production_star
 /** A lot disposition of the period's unit with the product it belongs to. */
 export type PeriodLotDisposition = LotDispositionInput & { productId: string };
 
-/** A counter or rate signal of the unit (latest version over the period) with its samples. */
+/** A counter or rate signal of the unit (latest version over the period) with its quantities. */
 export interface SignalInput {
   signal: Signal;
   source: ActualsSource;
-  /** latest revision per timestamp, oldest first, boundary neighbours included */
-  samples: EngineSample[];
+  /** samples read (latest revision per timestamp, boundary neighbours included); 0 from summaries */
+  sampleCount: number;
+  /** I08 5.13a-b: the engine result per quantified window (`windowKey`), folded page by page; empty from summaries */
+  quantities: ReadonlyMap<string, WindowResult>;
   versions: number;
   /** more samples than `PERIOD_SAMPLE_MAX_TOTAL` (security bound): not quantified, `too_many_samples` */
   truncated?: boolean;
@@ -91,16 +94,22 @@ export interface PeriodInputs {
 export class ActualsInputsLoader {
   constructor(private readonly samples: SampleStore) {}
 
-  /** `lagSeconds`: the longest SME E7 boundary lag of the policy — signal samples are read that much later too */
+  /**
+   * `lagSeconds`: the longest SME E7 boundary lag of the policy — signal samples are read that much later too;
+   * `windowsFor`: the windows a signal of a source is quantified over (`quantifiedWindows`, I08 5.13a-b).
+   */
   async load(
     manager: EntityManager,
     period: ProductionPeriod,
-    lagSeconds = 0,
-    now = new Date(),
+    of: {
+      lagSeconds: number;
+      now: Date;
+      windowsFor: (source: ActualsSource) => readonly TimeWindow[];
+    },
   ): Promise<PeriodInputs> {
     const [events, signals, adjustments, dispositions] = await Promise.all([
       this.events(manager, period),
-      loadSignalInputs(manager, this.samples, { period, lagSeconds, now }),
+      loadSignalInputs(manager, this.samples, { period, ...of }),
       manager.find(ActualsAdjustment, {
         where: { periodId: period.id, state: 'approved' },
         order: { decidedAt: 'ASC', id: 'ASC' },

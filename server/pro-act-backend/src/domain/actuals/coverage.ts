@@ -24,7 +24,6 @@ export function coverageOf(
   window: TimeWindow,
   segments: QuantitySegment[],
 ): Coverage {
-  const windowMs = window.to.getTime() - window.from.getTime();
   let measured = 0;
   let estimated = 0;
   let excluded = 0;
@@ -37,6 +36,16 @@ export function coverageOf(
       excluded += span;
     }
   }
+  return coverageFromSpans(window, { measured, estimated, excluded });
+}
+
+/** Coverage from observed (by basis) and excluded milliseconds, as `coverageOf` sums them from the segments. */
+export function coverageFromSpans(
+  window: TimeWindow,
+  spans: { measured: number; estimated: number; excluded: number },
+): Coverage {
+  const windowMs = window.to.getTime() - window.from.getTime();
+  const { measured, estimated, excluded } = spans;
   const observed = measured + estimated;
   return {
     windowSeconds: windowMs / 1000,
@@ -56,8 +65,10 @@ export function resultOf(input: {
   method: QuantityMethod;
   segments: QuantitySegment[];
   exceptions: EngineException[];
+  /** from folded totals when the segments kept are capped (I08); default: from the segments */
+  coverage?: Coverage;
 }): QuantityResult {
-  const coverage = coverageOf(input.window, input.segments);
+  const coverage = input.coverage ?? coverageOf(input.window, input.segments);
   const complete =
     input.quantity !== null &&
     coverage.ratio === '1' &&

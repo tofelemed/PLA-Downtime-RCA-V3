@@ -74,7 +74,7 @@ function ofInput(
   return lags.flatMap((lagSeconds) => {
     const candidate = candidateAt(slice, input, lagSeconds);
     if (!candidate) return [];
-    const computedFromSamples = input.summary ? null : input.samples.length;
+    const computedFromSamples = input.summary ? null : input.sampleCount;
     return [
       { sliceId: slice.id, input, lagSeconds, candidate, computedFromSamples },
     ];

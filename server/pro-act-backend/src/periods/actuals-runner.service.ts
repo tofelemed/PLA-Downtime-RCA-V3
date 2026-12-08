@@ -30,6 +30,8 @@ import {
   SliceSignalCandidate,
   sliceSignalCandidates,
 } from './slice-signal-candidates';
+import { quantifiedWindows } from './signal-windows';
+import { cappedProvenance } from './stored-provenance';
 
 /** Bumped when the period engine's rules change (recorded on every run). */
 // 2.4.2: SME E3 — lot dispositions classify rejects; rework acceptance and recovery are not first-pass good
@@ -51,7 +53,11 @@ import {
 // 2.7.0: P8 8.1a — PI signal sources removed: a signal of a stored PI connection is no candidate (pi_counter / pi_rate)
 // 2.7.1: P8 8.1b — external report candidate removed (I17 moot): report lines are no longer an input
 // 2.7.2: P7+P8 merge — both sides bumped from 2.6.1 (P7 2.6.2, P8-A 2.7.0–2.7.1); one patch past both
-export const ACTUALS_ENGINE_VERSION = '2.7.2';
+// 2.8.0: I08 5.13a-b (ruling 8 Dec: coalesced provenance) — signal provenance is run-length: touching segments of one
+//        kind and basis, touching observed intervals and touching gap / bad-quality / out-of-range exceptions are one
+//        entry each (figures unchanged); signals are folded page by page over their source's slice and lag windows;
+//        stored provenance lists keep PROVENANCE_ENTRY_MAX entries each (info `too_many_samples`, figures unaffected)
+export const ACTUALS_ENGINE_VERSION = '2.8.0';
 
 /** Finding of a run that kept the current run: past the sample horizon, the unit's signals left no summary. */
 export const SIGNAL_SUMMARIES_MISSING = 'signal_summaries_missing';
@@ -194,13 +200,12 @@ export class ActualsRunnerService {
       { tenantId: period.tenantId, unitId: period.unitId },
       period.utcStart,
     );
-    const inputs = await this.loader.load(
-      manager,
-      period,
-      maxLagSeconds(policies),
-      now,
-    );
     const lags = hierarchyLags(policies.sourceAuthority);
+    const inputs = await this.loader.load(manager, period, {
+      lagSeconds: maxLagSeconds(policies),
+      now,
+      windowsFor: (source) => quantifiedWindows(slices, lags, source),
+    });
     const candidates = sliceSignalCandidates(slices, inputs, lags);
     return { period, slices, policies, inputs, candidates };
   }
@@ -318,6 +323,17 @@ async function recordComputed(
   ]);
 }
 
+/** I08 review 1: the stored provenance lists capped; the figures above are computed from the full lists. */
+function storedLists(
+  actuals: SliceActuals,
+): Pick<ActualsResult, 'sourceSegments' | 'exceptions'> {
+  const capped = cappedProvenance({
+    segments: actuals.sourceSegments,
+    findings: actuals.findings,
+  });
+  return { sourceSegments: capped.segments, exceptions: capped.findings };
+}
+
 function resultRow(
   period: ProductionPeriod,
   run: { runId: string; computedAt: Date },
@@ -341,8 +357,7 @@ function resultRow(
     measuredQty: actuals.measuredQty,
     estimatedQty: actuals.estimatedQty,
     qualityState: actuals.qualityState,
-    sourceSegments: actuals.sourceSegments,
-    exceptions: actuals.findings,
+    ...storedLists(actuals),
     coverage: actuals.coverage,
     adjustmentIds: actuals.adjustmentIds,
     qualityClasses: actuals.qualityClasses ?? null,

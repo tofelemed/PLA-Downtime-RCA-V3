@@ -53,6 +53,7 @@ export class CalendarConfig {
   /**
    * Security bound on the samples one signal may contribute to one period's actuals (all its versions together): a
    * 2 Hz signal over a 24 h period with its read margin is about 173 000, so 2 000 000 leaves a tenfold safety factor.
+   * Since 5.13a-b (I08) samples are folded page by page, so it bounds run time under the period lock, not memory.
    * Past it the signal is not quantified (`too_many_samples`).
    */
   @EnvInt()

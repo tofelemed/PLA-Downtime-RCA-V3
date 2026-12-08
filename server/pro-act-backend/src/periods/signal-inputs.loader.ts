@@ -1,15 +1,17 @@
 import { EntityManager } from 'typeorm';
 import { appConfig } from '../config/app-config';
-import { EngineSample } from '../domain/actuals/actuals.types';
+import { EngineSample, TimeWindow } from '../domain/actuals/actuals.types';
 import { ActualsSource } from '../domain/actuals/period/period-actuals.types';
 import { Signal } from '../signals/entities/signal.entity';
 import { SampleStore } from '../signals/sample-store';
+import { engineSignalOf } from '../signals/signal-preview.service';
 import type { SignalInput } from './actuals-inputs.loader';
 import { ProductionPeriod } from './entities/production-period.entity';
 import {
   loadSignalSummaries,
   pastSampleHorizon,
 } from './period-signal-summaries';
+import { WindowQuantities } from './signal-windows';
 
 /**
  * The signal inputs of a period and where they came from: `samples`, or `summaries` once the sample read
@@ -22,11 +24,19 @@ export interface LoadedSignals {
   summariesMissing: boolean;
 }
 
-/** `lagSeconds`: the longest SME E7 boundary lag of the policy — samples are read that much later too. */
+/**
+ * `lagSeconds`: the longest SME E7 boundary lag of the policy — samples are read that much later too. `windowsFor`:
+ * the windows a signal of a source is quantified over (`quantifiedWindows`, I08 5.13a-b).
+ */
 export async function loadSignalInputs(
   manager: EntityManager,
   samples: SampleStore,
-  of: { period: ProductionPeriod; lagSeconds: number; now: Date },
+  of: {
+    period: ProductionPeriod;
+    lagSeconds: number;
+    now: Date;
+    windowsFor: (source: ActualsSource) => readonly TimeWindow[];
+  },
 ): Promise<LoadedSignals> {
   const { period } = of;
   const versions = await signalVersions(manager, period);
@@ -42,6 +52,7 @@ export async function loadSignalInputs(
     period,
     versions,
     lagSeconds: of.lagSeconds,
+    windowsFor: of.windowsFor,
   });
   return { signals, from: 'samples', summariesMissing: false };
 }
@@ -81,11 +92,11 @@ function signalVersions(
     .getMany();
 }
 
-/** One input per signal (connection and source key) with a policy source, its latest version and samples. */
+/** One input per signal (connection and source key) with a policy source, its latest version and its quantities. */
 async function withSamples(
   manager: EntityManager,
   samples: SampleStore,
-  of: { period: ProductionPeriod; versions: Signal[]; lagSeconds: number },
+  of: QuantifyContext & { versions: Signal[] },
 ): Promise<SignalInput[]> {
   if (of.versions.length === 0) return [];
   const types = await connectionTypes(manager, of.versions);
@@ -99,77 +110,164 @@ async function withSamples(
     const latest = group[group.length - 1];
     const source = sourceOf(types.get(latest.connectionId));
     if (!source) continue;
-    const read = await readSamples(manager, samples, { ...of, group });
+    const read = await quantifyGroup(manager, samples, {
+      ...of,
+      group,
+      source,
+    });
     inputs.push({ signal: latest, source, versions: group.length, ...read });
   }
   return inputs;
 }
 
-/**
- * The latest sample revisions of every version in `[start − maxGap, end + maxGap + lag]`, all of them (5.13a, I08), up
- * to the `PERIOD_SAMPLE_MAX_TOTAL` security bound across the versions (past it: `truncated`, not quantified).
- */
-async function readSamples(
-  manager: EntityManager,
-  samples: SampleStore,
-  of: { period: ProductionPeriod; group: Signal[]; lagSeconds: number },
-): Promise<{ samples: EngineSample[]; truncated: boolean }> {
-  const { period, group } = of;
-  const margin = group[group.length - 1].maxGapSeconds * 1000;
-  const lag = of.lagSeconds * 1000;
-  const config = appConfig();
-  const all: EngineSample[] = [];
-  for (const version of group) {
-    const read = await readAllSamples(manager, samples, {
-      tenantId: period.tenantId,
-      signalId: version.id,
-      from: new Date(period.utcStart.getTime() - margin),
-      to: new Date(period.utcEnd.getTime() + margin + lag),
-      pageSize: config.PERIOD_SAMPLE_PAGE_SIZE,
-      maxTotal: config.PERIOD_SAMPLE_MAX_TOTAL - all.length,
-    });
-    if (read.truncated) return { samples: [], truncated: true };
-    all.push(...read.samples);
-  }
-  all.sort((a, b) => a.at.getTime() - b.at.getTime());
-  return { samples: all, truncated: false };
+interface QuantifyContext {
+  period: ProductionPeriod;
+  lagSeconds: number;
+  windowsFor: (source: ActualsSource) => readonly TimeWindow[];
 }
 
 /**
- * Every latest sample revision of one signal version in `[from, to]`, oldest first, read in keyset pages of
- * `pageSize` (5.13a, I08: a page shorter than asked is the last). More than `maxTotal` samples → `truncated`: reading
- * stops one sample past the bound.
+ * The latest sample revisions of every version in `[start − maxGap, end + maxGap + lag]`, all of them (5.13a, I08),
+ * folded page by page into the latest version's quantities over every window (5.13a-b): memory is a page per
+ * version plus the run-length provenance. Past the `PERIOD_SAMPLE_MAX_TOTAL` security bound: `truncated`, not
+ * quantified.
  */
-export async function readAllSamples(
+async function quantifyGroup(
+  manager: EntityManager,
+  samples: SampleStore,
+  of: QuantifyContext & { group: Signal[]; source: ActualsSource },
+): Promise<Pick<SignalInput, 'sampleCount' | 'quantities' | 'truncated'>> {
+  const { period, group } = of;
+  const latest = group[group.length - 1];
+  const margin = latest.maxGapSeconds * 1000;
+  const config = appConfig();
+  const sink = new WindowQuantities(
+    engineSignalOf(latest),
+    of.windowsFor(of.source),
+  );
+  const read = await foldSamples(manager, samples, {
+    tenantId: period.tenantId,
+    signalIds: group.map((version) => version.id),
+    from: new Date(period.utcStart.getTime() - margin),
+    to: new Date(period.utcEnd.getTime() + margin + of.lagSeconds * 1000),
+    pageSize: config.PERIOD_SAMPLE_PAGE_SIZE,
+    maxTotal: config.PERIOD_SAMPLE_MAX_TOTAL,
+    sink,
+  });
+  if (read.truncated) {
+    // as before 5.13a-b: a truncated signal kept no samples (`computedFromSamples` 0)
+    return { sampleCount: 0, quantities: new Map(), truncated: true };
+  }
+  return {
+    sampleCount: read.count,
+    quantities: sink.finish(),
+    truncated: false,
+  };
+}
+
+/**
+ * Every latest sample revision of the signal versions in `[from, to]`, merged in time order (an instant two versions
+ * share: the older version first) and pushed to `sink`, each version read in keyset pages of `pageSize` (5.13a: a
+ * page shorter than asked is the last). More than `maxTotal` samples → `truncated`: reading stops there.
+ */
+export async function foldSamples(
   manager: EntityManager,
   samples: SampleStore,
   query: {
     tenantId: string;
-    signalId: string;
+    signalIds: readonly string[];
     from: Date;
     to: Date;
     pageSize: number;
     maxTotal: number;
+    sink: Pick<WindowQuantities, 'push'>;
   },
-): Promise<{ samples: EngineSample[]; truncated: boolean }> {
-  const out: EngineSample[] = [];
-  let after: Date | null = null;
+): Promise<{ count: number; truncated: boolean }> {
+  const cursors = query.signalIds.map(
+    (signalId) => new PageCursor(manager, samples, { ...query, signalId }),
+  );
+  let count = 0;
   for (;;) {
-    const limit = Math.min(query.pageSize, query.maxTotal - out.length + 1);
-    const page = await samples.samplesPage(manager, {
-      tenantId: query.tenantId,
-      signalId: query.signalId,
-      after,
-      from: query.from,
-      to: query.to,
-      limit,
-    });
-    for (const row of page) {
-      out.push({ at: row.observedAt, value: row.value, quality: row.quality });
+    const next = await earliest(cursors);
+    if (!next) return { count, truncated: false };
+    count += 1;
+    if (count > query.maxTotal) return { count, truncated: true };
+    query.sink.push(next);
+  }
+}
+
+/** Takes the earliest head sample of the cursors (ties: the first cursor, the older version); null when all are done. */
+async function earliest(cursors: PageCursor[]): Promise<EngineSample | null> {
+  let best: PageCursor | null = null;
+  let bestSample: EngineSample | null = null;
+  for (const cursor of cursors) {
+    const head = await cursor.head();
+    if (head && (!bestSample || head.at.getTime() < bestSample.at.getTime())) {
+      best = cursor;
+      bestSample = head;
     }
-    if (out.length > query.maxTotal) return { samples: [], truncated: true };
-    if (page.length < limit) return { samples: out, truncated: false };
-    after = page[page.length - 1].observedAt;
+  }
+  best?.take();
+  return bestSample;
+}
+
+/**
+ * One signal version's samples in keyset pages, one page in memory. A full page whose last instant is not past
+ * the previous cursor would read the same rows again (sub-millisecond instants): an error, never an endless loop.
+ */
+class PageCursor {
+  private page: EngineSample[] = [];
+  private index = 0;
+  private after: Date | null = null;
+  private last = false;
+
+  constructor(
+    private readonly manager: EntityManager,
+    private readonly samples: SampleStore,
+    private readonly query: {
+      tenantId: string;
+      signalId: string;
+      from: Date;
+      to: Date;
+      pageSize: number;
+    },
+  ) {}
+
+  async head(): Promise<EngineSample | null> {
+    if (this.index >= this.page.length && !this.last) await this.read();
+    return this.index < this.page.length ? this.page[this.index] : null;
+  }
+
+  take(): void {
+    this.index += 1;
+  }
+
+  private async read(): Promise<void> {
+    const rows = await this.samples.samplesPage(this.manager, {
+      tenantId: this.query.tenantId,
+      signalId: this.query.signalId,
+      after: this.after,
+      from: this.query.from,
+      to: this.query.to,
+      limit: this.query.pageSize,
+    });
+    this.page = rows.map((row) => ({
+      at: row.observedAt,
+      value: row.value,
+      quality: row.quality,
+    }));
+    this.index = 0;
+    if (rows.length < this.query.pageSize) {
+      this.last = true;
+      return;
+    }
+    const next = rows[rows.length - 1].observedAt;
+    if (this.after && next.getTime() <= this.after.getTime()) {
+      throw new Error(
+        `signal ${this.query.signalId}: sample page cursor did not advance past ${this.after.toISOString()}`,
+      );
+    }
+    this.after = next;
   }
 }
 

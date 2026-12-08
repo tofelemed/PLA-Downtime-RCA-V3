@@ -11,6 +11,7 @@ import type { SignalInput } from './actuals-inputs.loader';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
 import { PeriodSignalSummary } from './entities/period-signal-summary.entity';
 import { SliceSignalCandidate } from './slice-signal-candidates';
+import { cappedProvenance } from './stored-provenance';
 
 const DAY_MS = 86_400_000;
 
@@ -95,8 +96,12 @@ type CandidateColumns = Pick<
   | 'findings'
 >;
 
-/** A candidate as stored columns (exact decimals as strings, instants as ISO text). */
+/**
+ * A candidate as stored columns (exact decimals as strings, instants as ISO text); the segment and finding lists capped
+ * by `cappedProvenance` (I08 review 1: the figures are the candidate's own, never the capped lists').
+ */
 export function storedColumnsOf(candidate: SourceCandidate): CandidateColumns {
+  const provenance = cappedProvenance(candidate);
   return {
     source: candidate.source,
     method: candidate.method,
@@ -110,8 +115,8 @@ export function storedColumnsOf(candidate: SourceCandidate): CandidateColumns {
       start: piece.start.toISOString(),
       end: piece.end.toISOString(),
     })),
-    segments: candidate.segments,
-    findings: candidate.findings,
+    segments: provenance.segments,
+    findings: provenance.findings,
   };
 }
 
@@ -163,7 +168,7 @@ type SummaryRow = CandidateColumns & {
 };
 
 /**
- * The signal inputs of a period past the sample horizon: one per stored slice × signal (samples `[]`) with its
+ * The signal inputs of a period past the sample horizon: one per stored slice × signal (no quantities) with its
  * candidate per lag, and the signal version the summary was computed from. A pair without its slice-window
  * candidate (lag 0) is no input.
  */
@@ -193,7 +198,8 @@ function summaryInput(signal: Signal, row: SummaryRow): SignalInput {
   return {
     signal,
     source: row.source as ActualsSource,
-    samples: [],
+    sampleCount: 0,
+    quantities: new Map(),
     versions: 1,
     summary: { signalId: row.signal_id, sliceId: row.slice_id, candidates: {} },
   };

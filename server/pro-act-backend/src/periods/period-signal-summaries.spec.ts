@@ -2,6 +2,7 @@ import { EntityManager } from 'typeorm';
 import { EngineSample } from '../domain/actuals/actuals.types';
 import { SourceAuthorityPolicy } from '../domain/actuals/period/period-actuals.types';
 import { Signal } from '../signals/entities/signal.entity';
+import { engineSignalOf } from '../signals/signal-preview.service';
 import { ResolvedPolicies } from './accounting-policies.service';
 import { actualsInputHash } from './actuals-input-hash';
 import { PeriodInputs, SignalInput } from './actuals-inputs.loader';
@@ -14,6 +15,7 @@ import {
 } from './period-signal-summaries';
 import { COVERAGE_GATE_DEFAULT } from './policy-bodies';
 import { readsSummaries } from './signal-inputs.loader';
+import { quantifiedWindows, WindowQuantities } from './signal-windows';
 import {
   hierarchyLags,
   sliceSignalCandidates,
@@ -55,14 +57,28 @@ const signalOf = (id: string, sourceKey: string, isAuthority = false) =>
 const plus = (at: Date, seconds: number) =>
   new Date(at.getTime() + seconds * 1000);
 
-const counter = (signal: Signal, values: Array<[Date, string]>) => ({
-  signal,
-  source: 'mqtt' as const,
-  samples: values.map(
+/** The slice window and its lag: the windows the loader quantifies for these policies (I08). */
+const WINDOWS = quantifiedWindows(
+  [slice],
+  new Map([['mqtt' as const, [LAG]]]),
+  'mqtt',
+);
+
+const counter = (
+  signal: Signal,
+  values: Array<[Date, string]>,
+): SignalInput => {
+  const samples = values.map(
     ([at, value]): EngineSample => ({ at, value, quality: 'good' }),
-  ),
-  versions: 1,
-});
+  );
+  return {
+    signal,
+    source: 'mqtt' as const,
+    sampleCount: samples.length,
+    quantities: WindowQuantities.of(samples, engineSignalOf(signal), WINDOWS),
+    versions: 1,
+  };
+};
 
 const fq1001 = counter(signalOf('signal-fq1001', 'FQ1001.TOT'), [
   [FROM, '182400.00'],
