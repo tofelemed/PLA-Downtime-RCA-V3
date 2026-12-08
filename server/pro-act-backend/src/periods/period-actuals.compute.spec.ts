@@ -54,7 +54,7 @@ function hourly(fromHour: number, toHour: number): EngineSample[] {
 }
 
 /** The slice window and its 2 h packing lag: the windows the loader quantifies for these policies (I08). */
-const WINDOWS = quantifiedWindows([slice], new Map([['mqtt', [7200]]]));
+const LAGS = new Map([['mqtt' as const, [7200]]]);
 
 const input = (
   source: SignalInput['source'],
@@ -64,7 +64,11 @@ const input = (
   signal: of,
   source,
   sampleCount: samples.length,
-  quantities: WindowQuantities.of(samples, engineSignalOf(of), WINDOWS),
+  quantities: WindowQuantities.of(
+    samples,
+    engineSignalOf(of),
+    quantifiedWindows([slice], LAGS, source),
+  ),
   versions: 1,
 });
 

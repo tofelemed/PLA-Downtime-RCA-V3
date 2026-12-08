@@ -11,7 +11,7 @@ import {
   loadSignalSummaries,
   pastSampleHorizon,
 } from './period-signal-summaries';
-import { PROVENANCE_ENTRY_MAX, WindowQuantities } from './signal-windows';
+import { WindowQuantities } from './signal-windows';
 
 /**
  * The signal inputs of a period and where they came from: `samples`, or `summaries` once the sample read
@@ -25,8 +25,8 @@ export interface LoadedSignals {
 }
 
 /**
- * `lagSeconds`: the longest SME E7 boundary lag of the policy — samples are read that much later too. `windows`: every
- * window the signals are quantified over (`quantifiedWindows`, I08 5.13a-b).
+ * `lagSeconds`: the longest SME E7 boundary lag of the policy — samples are read that much later too. `windowsFor`:
+ * the windows a signal of a source is quantified over (`quantifiedWindows`, I08 5.13a-b).
  */
 export async function loadSignalInputs(
   manager: EntityManager,
@@ -35,7 +35,7 @@ export async function loadSignalInputs(
     period: ProductionPeriod;
     lagSeconds: number;
     now: Date;
-    windows: readonly TimeWindow[];
+    windowsFor: (source: ActualsSource) => readonly TimeWindow[];
   },
 ): Promise<LoadedSignals> {
   const { period } = of;
@@ -52,7 +52,7 @@ export async function loadSignalInputs(
     period,
     versions,
     lagSeconds: of.lagSeconds,
-    windows: of.windows,
+    windowsFor: of.windowsFor,
   });
   return { signals, from: 'samples', summariesMissing: false };
 }
@@ -110,7 +110,11 @@ async function withSamples(
     const latest = group[group.length - 1];
     const source = sourceOf(types.get(latest.connectionId));
     if (!source) continue;
-    const read = await quantifyGroup(manager, samples, { ...of, group });
+    const read = await quantifyGroup(manager, samples, {
+      ...of,
+      group,
+      source,
+    });
     inputs.push({ signal: latest, source, versions: group.length, ...read });
   }
   return inputs;
@@ -119,25 +123,28 @@ async function withSamples(
 interface QuantifyContext {
   period: ProductionPeriod;
   lagSeconds: number;
-  windows: readonly TimeWindow[];
+  windowsFor: (source: ActualsSource) => readonly TimeWindow[];
 }
 
 /**
  * The latest sample revisions of every version in `[start − maxGap, end + maxGap + lag]`, all of them (5.13a, I08),
  * folded page by page into the latest version's quantities over every window (5.13a-b): memory is a page per
- * version plus the run-length provenance. Past the `PERIOD_SAMPLE_MAX_TOTAL` or `PROVENANCE_ENTRY_MAX` security
- * bound: `truncated`, not quantified.
+ * version plus the run-length provenance. Past the `PERIOD_SAMPLE_MAX_TOTAL` security bound: `truncated`, not
+ * quantified.
  */
 async function quantifyGroup(
   manager: EntityManager,
   samples: SampleStore,
-  of: QuantifyContext & { group: Signal[] },
+  of: QuantifyContext & { group: Signal[]; source: ActualsSource },
 ): Promise<Pick<SignalInput, 'sampleCount' | 'quantities' | 'truncated'>> {
   const { period, group } = of;
   const latest = group[group.length - 1];
   const margin = latest.maxGapSeconds * 1000;
   const config = appConfig();
-  const sink = new WindowQuantities(engineSignalOf(latest), of.windows);
+  const sink = new WindowQuantities(
+    engineSignalOf(latest),
+    of.windowsFor(of.source),
+  );
   const read = await foldSamples(manager, samples, {
     tenantId: period.tenantId,
     signalIds: group.map((version) => version.id),
@@ -148,7 +155,8 @@ async function quantifyGroup(
     sink,
   });
   if (read.truncated) {
-    return { sampleCount: read.count, quantities: new Map(), truncated: true };
+    // as before 5.13a-b: a truncated signal kept no samples (`computedFromSamples` 0)
+    return { sampleCount: 0, quantities: new Map(), truncated: true };
   }
   return {
     sampleCount: read.count,
@@ -160,8 +168,7 @@ async function quantifyGroup(
 /**
  * Every latest sample revision of the signal versions in `[from, to]`, merged in time order (an instant two versions
  * share: the older version first) and pushed to `sink`, each version read in keyset pages of `pageSize` (5.13a: a
- * page shorter than asked is the last). More than `maxTotal` samples, or more than `PROVENANCE_ENTRY_MAX` entries in
- * a window → `truncated`: reading stops there.
+ * page shorter than asked is the last). More than `maxTotal` samples → `truncated`: reading stops there.
  */
 export async function foldSamples(
   manager: EntityManager,
@@ -173,7 +180,7 @@ export async function foldSamples(
     to: Date;
     pageSize: number;
     maxTotal: number;
-    sink: Pick<WindowQuantities, 'push' | 'size'>;
+    sink: Pick<WindowQuantities, 'push'>;
   },
 ): Promise<{ count: number; truncated: boolean }> {
   const cursors = query.signalIds.map(
@@ -186,9 +193,6 @@ export async function foldSamples(
     count += 1;
     if (count > query.maxTotal) return { count, truncated: true };
     query.sink.push(next);
-    if (query.sink.size() > PROVENANCE_ENTRY_MAX) {
-      return { count, truncated: true };
-    }
   }
 }
 

@@ -11,6 +11,7 @@ import type { SignalInput } from './actuals-inputs.loader';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
 import { PeriodSignalSummary } from './entities/period-signal-summary.entity';
 import { SliceSignalCandidate } from './slice-signal-candidates';
+import { cappedProvenance } from './stored-provenance';
 
 const DAY_MS = 86_400_000;
 
@@ -95,8 +96,12 @@ type CandidateColumns = Pick<
   | 'findings'
 >;
 
-/** A candidate as stored columns (exact decimals as strings, instants as ISO text). */
+/**
+ * A candidate as stored columns (exact decimals as strings, instants as ISO text); the segment and finding lists capped
+ * by `cappedProvenance` (I08 review 1: the figures are the candidate's own, never the capped lists').
+ */
 export function storedColumnsOf(candidate: SourceCandidate): CandidateColumns {
+  const provenance = cappedProvenance(candidate);
   return {
     source: candidate.source,
     method: candidate.method,
@@ -110,8 +115,8 @@ export function storedColumnsOf(candidate: SourceCandidate): CandidateColumns {
       start: piece.start.toISOString(),
       end: piece.end.toISOString(),
     })),
-    segments: candidate.segments,
-    findings: candidate.findings,
+    segments: provenance.segments,
+    findings: provenance.findings,
   };
 }
 

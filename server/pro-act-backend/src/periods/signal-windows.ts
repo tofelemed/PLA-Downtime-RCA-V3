@@ -3,6 +3,10 @@ import {
   EngineSignal,
   TimeWindow,
 } from '../domain/actuals/actuals.types';
+import { CounterFold } from '../domain/actuals/counter-delta';
+import { usableReading } from '../domain/actuals/counter-points';
+import { RateFold, rateRange } from '../domain/actuals/rate-integration';
+import { ratePointOf } from '../domain/actuals/rate-piece';
 import {
   quantifySignal,
   SignalQuantity,
@@ -10,32 +14,24 @@ import {
 } from '../domain/actuals/signal-quantity';
 import { ActualsSource } from '../domain/actuals/period/period-actuals.types';
 
-/**
- * Provenance entries (segments plus exceptions) one signal window may hold (I08 5.13a-b). With run-length provenance
- * an entry is a state change (gap, reset, quality run), not a sample. A stored segment is about 216 bytes of jsonb
- * and its observed interval about 69, so a candidate stays under about 30 MB, well below the ~255 MB jsonb limit of
- * `source_segments` and the summary columns. Past it the signal is not quantified (`too_many_samples`): a signal
- * whose state changes that often has no credible quantity.
- */
-export const PROVENANCE_ENTRY_MAX = 100_000;
-
 /** The key of a quantified window (epoch ms of both ends). */
 export function windowKey(window: TimeWindow): string {
   return `${window.from.getTime()}|${window.to.getTime()}`;
 }
 
 /**
- * Every window a period's signals are quantified over: each slice window, and each slice window shifted later by
- * every SME E7 boundary lag of the policy (the per-slice candidates and the ranked candidates read only these).
+ * The windows one signal source is quantified over: each slice window, and each slice window shifted later by every
+ * SME E7 boundary lag of that source (the per-slice candidates and the ranked candidates read only these).
  */
 export function quantifiedWindows(
   slices: ReadonlyArray<{ windowFrom: Date; windowTo: Date }>,
   lags: ReadonlyMap<ActualsSource, readonly number[]>,
+  source: ActualsSource,
 ): TimeWindow[] {
-  const allLags = [0, ...new Set([...lags.values()].flat())];
+  const sourceLags = [0, ...(lags.get(source) ?? [])];
   const windows = new Map<string, TimeWindow>();
   for (const slice of slices) {
-    for (const lag of allLags) {
+    for (const lag of sourceLags) {
       const window = {
         from: new Date(slice.windowFrom.getTime() + lag * 1000),
         to: new Date(slice.windowTo.getTime() + lag * 1000),
@@ -48,25 +44,32 @@ export function quantifiedWindows(
 
 /**
  * One signal quantified over several windows in a single pass (I08: paged quantification): every sample, in time
- * order, feeds one fold per window, so memory is the folds' carried state and run-length provenance, never the
- * samples. `finish` gives each window the same `SignalQuantity` as `quantifySignal` over the whole sample array.
+ * order, is read once (`usableReading` / `ratePointOf`) and the reading feeds one fold per window, so memory is the
+ * folds' carried state and run-length provenance, never the samples. `finish` gives each window the same
+ * `SignalQuantity` as `quantifySignal` over the whole sample array.
  */
 export class WindowQuantities {
-  private readonly folds: Array<{
-    key: string;
-    window: TimeWindow;
-    fold: ReturnType<typeof signalFold>;
-  }>;
+  private readonly counters: Array<{ key: string; fold: CounterFold }> = [];
+  private readonly rates: Array<{ key: string; fold: RateFold }> = [];
+  private readonly others: Array<{ key: string; window: TimeWindow }> = [];
+  private readonly range: ReturnType<typeof rateRange>;
 
   constructor(
     private readonly signal: EngineSignal,
     windows: readonly TimeWindow[],
   ) {
-    this.folds = windows.map((window) => ({
-      key: windowKey(window),
-      window,
-      fold: signalFold(signal, window),
-    }));
+    this.range = rateRange(signal);
+    for (const window of windows) {
+      const key = windowKey(window);
+      const entry = signalFold(signal, window);
+      if (entry?.engine === 'counter_delta') {
+        this.counters.push({ key, fold: entry.fold });
+      } else if (entry?.engine === 'rate_integration') {
+        this.rates.push({ key, fold: entry.fold });
+      } else {
+        this.others.push({ key, window });
+      }
+    }
   }
 
   /** The quantities of a whole sample array (any order). */
@@ -84,27 +87,27 @@ export class WindowQuantities {
   }
 
   push(sample: EngineSample): void {
-    for (const entry of this.folds) entry.fold?.fold.push(sample);
-  }
-
-  /** The most provenance entries any window holds. */
-  size(): number {
-    let most = 0;
-    for (const entry of this.folds) {
-      most = Math.max(most, entry.fold?.fold.size() ?? 0);
+    if (this.counters.length > 0) {
+      const reading = usableReading(sample, this.signal);
+      const at = sample.at.getTime();
+      for (const entry of this.counters) entry.fold.pushReading(at, reading);
     }
-    return most;
+    if (this.rates.length > 0) {
+      const point = ratePointOf(sample, this.signal, this.range);
+      for (const entry of this.rates) entry.fold.pushPoint(point);
+    }
   }
 
   finish(): Map<string, SignalQuantity> {
     const out = new Map<string, SignalQuantity>();
-    for (const entry of this.folds) {
-      out.set(
-        entry.key,
-        entry.fold
-          ? { engine: entry.fold.engine, result: entry.fold.fold.finish() }
-          : quantifySignal([], this.signal, entry.window),
-      );
+    for (const { key, fold } of this.counters) {
+      out.set(key, { engine: 'counter_delta', result: fold.finish() });
+    }
+    for (const { key, fold } of this.rates) {
+      out.set(key, { engine: 'rate_integration', result: fold.finish() });
+    }
+    for (const { key, window } of this.others) {
+      out.set(key, quantifySignal([], this.signal, window));
     }
     return out;
   }

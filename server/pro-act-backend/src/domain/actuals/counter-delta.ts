@@ -46,18 +46,26 @@ export function counterDelta(
   return foldAll(counterFold(signal, window, options), samples);
 }
 
+/**
+ * A counter fold: `pushReading` takes a sample already read by `usableReading` (null when unusable), so several
+ * windows of one signal parse each sample once (I08 review).
+ */
+export interface CounterFold extends QuantityFold {
+  pushReading(atMs: number, reading: Reading | null): void;
+}
+
 /** `counterDelta` fed sample by sample in time order (I08: paged quantification). */
 export function counterFold(
   signal: EngineSignal,
   window: TimeWindow,
   options: CounterOptions = {},
-): QuantityFold {
+): CounterFold {
   const method = counterMethod(signal);
   const refused = counterRefusal(signal, window);
   if (refused) {
     return {
       push: () => undefined,
-      size: () => 0,
+      pushReading: () => undefined,
       finish: () => refusedResult(window, method, refused),
     };
   }
@@ -73,7 +81,7 @@ type Phase = 'before' | 'inside' | 'done';
  * exact value there, as in the whole-array path; later readings at the same instant still count as the
  * last reading before `to`.
  */
-class CounterPath implements QuantityFold {
+class CounterPath implements CounterFold {
   private readonly from: number;
   private readonly to: number;
   private readonly runs = new ProvenanceRuns();
@@ -97,14 +105,13 @@ class CounterPath implements QuantityFold {
   }
 
   push(sample: EngineSample): void {
-    this.lastAt = assertTimeOrder(this.lastAt, sample);
-    if (this.phase === 'done') return;
-    const reading = usableReading(sample, this.signal);
-    if (reading) this.read(reading);
+    this.pushReading(sample.at.getTime(), usableReading(sample, this.signal));
   }
 
-  size(): number {
-    return this.runs.size;
+  pushReading(atMs: number, reading: Reading | null): void {
+    this.lastAt = assertTimeOrder(this.lastAt, atMs);
+    if (this.phase === 'done') return;
+    if (reading) this.read(reading);
   }
 
   private read(reading: Reading): void {

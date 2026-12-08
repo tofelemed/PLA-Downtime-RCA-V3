@@ -77,7 +77,11 @@ function counterSamples(
 const counterArb = fc.record({
   interpolation: fc.constantFrom<'step' | 'linear'>('step', 'linear'),
   maxGapSeconds: fc.constantFrom(120, 600, 3600),
-  resetPolicy: fc.constantFrom<'none' | 'detect_drop'>('none', 'detect_drop'),
+  resetPolicy: fc.constantFrom<'none' | 'detect_drop' | 'known_instant'>(
+    'none',
+    'detect_drop',
+    'known_instant',
+  ),
   acceptUncertain: fc.boolean(),
 });
 
@@ -92,7 +96,8 @@ describe('coalesced provenance keeps every figure (I08, ruling 8 Dec)', () => {
         fc.array(sampleArb, { maxLength: 60 }),
         counterArb,
         windowArb,
-        (raw, config, window) => {
+        fc.array(fc.integer({ min: -30, max: 150 }), { maxLength: 4 }),
+        (raw, config, window, resetMinutes) => {
           const signal: EngineSignal = {
             semanticType: 'counter',
             canonicalUom: 't',
@@ -101,8 +106,12 @@ describe('coalesced provenance keeps every figure (I08, ruling 8 Dec)', () => {
             ...config,
           };
           const samples = counterSamples(raw);
-          const before = perStepCounterDelta(samples, signal, window);
-          const after = counterDelta(samples, signal, window);
+          // review 6: known_instant resets at arbitrary minutes (some on a reading, some between)
+          const options = {
+            resets: resetMinutes.map((m) => at(m + 0.5 * (m % 2))),
+          };
+          const before = perStepCounterDelta(samples, signal, window, options);
+          const after = counterDelta(samples, signal, window, options);
           expect(figures(after)).toEqual(figures(before));
           expect(after.segments.length).toBeLessThanOrEqual(
             before.segments.length,
@@ -243,6 +252,30 @@ describe('coalesced provenance keeps every figure (I08, ruling 8 Dec)', () => {
         to: at(30).toISOString(),
         detail: { uncountedDelta: '30', pieces: 3 },
       },
+    ]);
+    expect(figures(after)).toEqual(
+      figures(perStepCounterDelta(samples, signal, window)),
+    );
+  });
+
+  it('gap exceptions with a segment between them (a repeated reading) stay two exceptions (review 5)', () => {
+    const samples = [0, 10, 10, 20].map((m, i) => ({
+      at: at(m),
+      value: String(i * 10),
+      quality: 'good' as const,
+    }));
+    const signal: EngineSignal = {
+      semanticType: 'counter',
+      interpolation: 'step',
+      maxGapSeconds: 300,
+      canonicalUom: 't',
+    };
+    const window = { from: at(0), to: at(20) };
+    const after = counterDelta(samples, signal, window);
+    expect(after.segments.map((s) => s.kind)).toEqual(['gap', 'delta', 'gap']);
+    expect(after.exceptions.map((e) => [e.code, e.from, e.to])).toEqual([
+      ['gap', at(0).toISOString(), at(10).toISOString()],
+      ['gap', at(10).toISOString(), at(20).toISOString()],
     ]);
     expect(figures(after)).toEqual(
       figures(perStepCounterDelta(samples, signal, window)),

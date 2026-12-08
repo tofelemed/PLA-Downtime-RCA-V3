@@ -31,6 +31,7 @@ import {
   sliceSignalCandidates,
 } from './slice-signal-candidates';
 import { quantifiedWindows } from './signal-windows';
+import { cappedProvenance } from './stored-provenance';
 
 /** Bumped when the period engine's rules change (recorded on every run). */
 // 2.4.2: SME E3 — lot dispositions classify rejects; rework acceptance and recovery are not first-pass good
@@ -54,8 +55,8 @@ import { quantifiedWindows } from './signal-windows';
 // 2.7.2: P7+P8 merge — both sides bumped from 2.6.1 (P7 2.6.2, P8-A 2.7.0–2.7.1); one patch past both
 // 2.8.0: I08 5.13a-b (ruling 8 Dec: coalesced provenance) — signal provenance is run-length: touching segments of one
 //        kind and basis, touching observed intervals and touching gap / bad-quality / out-of-range exceptions are one
-//        entry each (figures unchanged); signals are folded page by page over every slice and lag window; bounds:
-//        PERIOD_SAMPLE_MAX_TOTAL 10 000 000 samples, PROVENANCE_ENTRY_MAX 100 000 entries a window (`too_many_samples`)
+//        entry each (figures unchanged); signals are folded page by page over their source's slice and lag windows;
+//        stored provenance lists keep PROVENANCE_ENTRY_MAX entries each (info `too_many_samples`, figures unaffected)
 export const ACTUALS_ENGINE_VERSION = '2.8.0';
 
 /** Finding of a run that kept the current run: past the sample horizon, the unit's signals left no summary. */
@@ -203,7 +204,7 @@ export class ActualsRunnerService {
     const inputs = await this.loader.load(manager, period, {
       lagSeconds: maxLagSeconds(policies),
       now,
-      windows: quantifiedWindows(slices, lags),
+      windowsFor: (source) => quantifiedWindows(slices, lags, source),
     });
     const candidates = sliceSignalCandidates(slices, inputs, lags);
     return { period, slices, policies, inputs, candidates };
@@ -322,6 +323,17 @@ async function recordComputed(
   ]);
 }
 
+/** I08 review 1: the stored provenance lists capped; the figures above are computed from the full lists. */
+function storedLists(
+  actuals: SliceActuals,
+): Pick<ActualsResult, 'sourceSegments' | 'exceptions'> {
+  const capped = cappedProvenance({
+    segments: actuals.sourceSegments,
+    findings: actuals.findings,
+  });
+  return { sourceSegments: capped.segments, exceptions: capped.findings };
+}
+
 function resultRow(
   period: ProductionPeriod,
   run: { runId: string; computedAt: Date },
@@ -345,8 +357,7 @@ function resultRow(
     measuredQty: actuals.measuredQty,
     estimatedQty: actuals.estimatedQty,
     qualityState: actuals.qualityState,
-    sourceSegments: actuals.sourceSegments,
-    exceptions: actuals.findings,
+    ...storedLists(actuals),
     coverage: actuals.coverage,
     adjustmentIds: actuals.adjustmentIds,
     qualityClasses: actuals.qualityClasses ?? null,

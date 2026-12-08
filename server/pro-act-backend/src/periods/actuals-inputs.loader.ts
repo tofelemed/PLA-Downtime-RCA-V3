@@ -60,7 +60,7 @@ export interface SignalInput {
   /** I08 5.13a-b: the engine result per quantified window (`windowKey`), folded page by page; empty from summaries */
   quantities: ReadonlyMap<string, SignalQuantity>;
   versions: number;
-  /** past `PERIOD_SAMPLE_MAX_TOTAL` samples or `PROVENANCE_ENTRY_MAX` entries in a window (security bounds): not quantified, `too_many_samples` */
+  /** more samples than `PERIOD_SAMPLE_MAX_TOTAL` (security bound): not quantified, `too_many_samples` */
   truncated?: boolean;
   /** 3.8b: a period read past the sample horizon reads the candidates a run stored per slice (samples `[]`) */
   summary?: StoredSignalSummary;
@@ -96,12 +96,16 @@ export class ActualsInputsLoader {
 
   /**
    * `lagSeconds`: the longest SME E7 boundary lag of the policy — signal samples are read that much later too;
-   * `windows`: every window the signals are quantified over (`quantifiedWindows`, I08 5.13a-b).
+   * `windowsFor`: the windows a signal of a source is quantified over (`quantifiedWindows`, I08 5.13a-b).
    */
   async load(
     manager: EntityManager,
     period: ProductionPeriod,
-    of: { lagSeconds: number; now: Date; windows: readonly TimeWindow[] },
+    of: {
+      lagSeconds: number;
+      now: Date;
+      windowsFor: (source: ActualsSource) => readonly TimeWindow[];
+    },
   ): Promise<PeriodInputs> {
     const [events, signals, adjustments, dispositions] = await Promise.all([
       this.events(manager, period),

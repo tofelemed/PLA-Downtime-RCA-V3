@@ -15,6 +15,7 @@ import {
   readingPoint,
   usableReading,
 } from '../../src/domain/actuals/counter-points';
+import type { CounterOptions } from '../../src/domain/actuals/counter-delta';
 import { counterStep, Step } from '../../src/domain/actuals/counter-step';
 import {
   Dec,
@@ -39,6 +40,7 @@ export function perStepCounterDelta(
   samples: EngineSample[],
   signal: EngineSignal,
   window: TimeWindow,
+  options: CounterOptions = {},
 ): QuantityResult {
   const readings = samples
     .map((sample) => usableReading(sample, signal))
@@ -47,7 +49,7 @@ export function perStepCounterDelta(
   const points = counterPoints(readings, signal, window);
   const steps = points
     .slice(1)
-    .map((point, index) => counterStep(points[index], point, signal, {}));
+    .map((point, index) => counterStep(points[index], point, signal, options));
   const segments = withMissingEdges(window, points, steps);
   const exceptions = steps.flatMap((step) =>
     step.exception ? [step.exception] : [],

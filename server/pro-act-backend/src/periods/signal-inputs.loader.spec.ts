@@ -8,7 +8,7 @@ import {
 } from '../domain/actuals/actuals.types';
 import { SampleStore, StoredSample } from '../signals/sample-store';
 import { foldSamples } from './signal-inputs.loader';
-import { PROVENANCE_ENTRY_MAX, WindowQuantities } from './signal-windows';
+import { quantifiedWindows, WindowQuantities } from './signal-windows';
 
 const T0 = Date.parse('2026-11-03T02:30:00Z');
 const at = (seconds: number) => new Date(T0 + seconds * 1000);
@@ -318,24 +318,6 @@ describe('foldSamples (5.13a-b, I08): paged quantification equals the whole peri
     expect(calls).toHaveLength(3);
   });
 
-  it('security bound: past PROVENANCE_ENTRY_MAX entries in a window it stops and says truncated', async () => {
-    const { store } = pagedStore({ s1: [sample(0, 1), sample(1, 2)] });
-    const sink = {
-      push: () => undefined,
-      size: () => PROVENANCE_ENTRY_MAX + 1,
-    };
-    const read = await foldSamples({} as EntityManager, store, {
-      tenantId: 't1',
-      signalIds: ['s1'],
-      from: at(0),
-      to: at(10),
-      pageSize: 1000,
-      maxTotal: 2_000_000,
-      sink,
-    });
-    expect(read).toEqual({ count: 1, truncated: true });
-  });
-
   it('a full page that does not move the cursor past the last instant is an error, never an endless loop', async () => {
     const stuck = {
       samplesPage: () =>
@@ -361,5 +343,20 @@ describe('foldSamples (5.13a-b, I08): paged quantification equals the whole peri
         sink: new WindowQuantities(counter(), []),
       }),
     ).rejects.toThrow('did not advance');
+  });
+
+  it("a source is quantified over its own windows only, not other sources' lags (review 1)", () => {
+    const slices = [{ windowFrom: at(0), windowTo: at(100) }];
+    const lags = new Map([
+      ['mqtt' as const, [30]],
+      ['kafka' as const, [60]],
+    ]);
+    expect(quantifiedWindows(slices, lags, 'mqtt')).toEqual([
+      { from: at(0), to: at(100) },
+      { from: at(30), to: at(130) },
+    ]);
+    expect(quantifiedWindows(slices, new Map(), 'kafka')).toEqual([
+      { from: at(0), to: at(100) },
+    ]);
   });
 });

@@ -58,7 +58,11 @@ const plus = (at: Date, seconds: number) =>
   new Date(at.getTime() + seconds * 1000);
 
 /** The slice window and its lag: the windows the loader quantifies for these policies (I08). */
-const WINDOWS = quantifiedWindows([slice], new Map([['mqtt', [LAG]]]));
+const WINDOWS = quantifiedWindows(
+  [slice],
+  new Map([['mqtt' as const, [LAG]]]),
+  'mqtt',
+);
 
 const counter = (
   signal: Signal,

@@ -30,17 +30,30 @@ export function integrateRate(
   return foldAll(rateFold(signal, window), samples);
 }
 
+/**
+ * A rate fold: `pushPoint` takes a sample already read by `ratePointOf` with `rateRange(signal)`, so several windows
+ * of one signal parse each sample once (I08 review).
+ */
+export interface RateFold extends QuantityFold {
+  pushPoint(point: RatePoint): void;
+}
+
+/** The expected range a rate sample is checked against (negative rates excluded by default). */
+export function rateRange(signal: EngineSignal): { min: Dec; max: Dec | null } {
+  return {
+    min: toDec(signal.expectedMin) ?? ZERO,
+    max: toDec(signal.expectedMax),
+  };
+}
+
 /** `integrateRate` fed sample by sample in time order (I08: paged quantification). */
-export function rateFold(
-  signal: EngineSignal,
-  window: TimeWindow,
-): QuantityFold {
+export function rateFold(signal: EngineSignal, window: TimeWindow): RateFold {
   const method = rateMethod(signal);
   const refused = rateRefusal(signal, window);
   if (refused) {
     return {
       push: () => undefined,
-      size: () => 0,
+      pushPoint: () => undefined,
       finish: () => refusedResult(window, method, refused),
     };
   }
@@ -52,7 +65,7 @@ export function rateFold(
  * sample's piece is open-ended (step) or missing (linear). The quantity is the running sum of the unrounded
  * piece amounts in sample order, as in the whole-array path.
  */
-class RateIntegral implements QuantityFold {
+class RateIntegral implements RateFold {
   private readonly runs = new ProvenanceRuns();
   private readonly range: { min: Dec; max: Dec | null };
   private readonly timebase: number;
@@ -66,22 +79,18 @@ class RateIntegral implements QuantityFold {
     private readonly window: TimeWindow,
     private readonly method: QuantityMethod,
   ) {
-    this.range = {
-      min: toDec(signal.expectedMin) ?? ZERO,
-      max: toDec(signal.expectedMax),
-    };
+    this.range = rateRange(signal);
     this.timebase = timebaseSeconds(signal.rateTimebase as RateTimebase);
   }
 
   push(sample: EngineSample): void {
-    this.lastAt = assertTimeOrder(this.lastAt, sample);
-    const point = ratePointOf(sample, this.signal, this.range);
-    if (this.previous) this.close(this.previous, point);
-    this.previous = point;
+    this.pushPoint(ratePointOf(sample, this.signal, this.range));
   }
 
-  size(): number {
-    return this.runs.size;
+  pushPoint(point: RatePoint): void {
+    this.lastAt = assertTimeOrder(this.lastAt, point.at);
+    if (this.previous) this.close(this.previous, point);
+    this.previous = point;
   }
 
   private close(point: RatePoint, next: RatePoint | null): void {
