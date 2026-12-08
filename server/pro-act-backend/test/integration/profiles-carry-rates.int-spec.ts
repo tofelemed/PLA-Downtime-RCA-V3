@@ -11,6 +11,8 @@ interface RateRow {
   effective_from: Date;
   effective_to: Date | null;
   approved_by: string | null;
+  approved_at: Date | null;
+  created_by: string | null;
 }
 
 /** 31 Oct 2026 00:00 Tehran, and 10 Nov 06:00 Tehran (the Day shift start). */
@@ -28,7 +30,7 @@ describe('a superseding profile version keeps the rates (7.3a, P07)', () => {
 
   const ratesOfProfile = (profileId: string) =>
     env.rows<RateRow>(
-      `SELECT rate_kind, rate, state, effective_from, effective_to, approved_by
+      `SELECT rate_kind, rate, state, effective_from, effective_to, approved_by, approved_at, created_by
          FROM unit_product_rates WHERE profile_id = $1 ORDER BY rate_kind`,
       [profileId],
     );
@@ -116,6 +118,24 @@ describe('a superseding profile version keeps the rates (7.3a, P07)', () => {
     expect((resolved.body as { profile: ProfileBody }).profile.id).toBe(v2.id);
     expect(Number(ratesOf(resolved).planning.rate)).toBe(28);
     expect((await ratesOfProfile(v1.id)).length).toBe(2);
+  });
+
+  it('a carried rate keeps the source creator, approver and approval time; creator is not the approver (P7 review M5)', async () => {
+    const [v2] = await env.rows<{ id: string }>(
+      `SELECT id FROM production_profiles WHERE unit_id = $1 AND state = 'approved' AND effective_from = $2`,
+      [env.world.unitA1, V2_FROM],
+    );
+    const planningOf = async (profileId: string) =>
+      (await ratesOfProfile(profileId)).find((r) => r.rate_kind === 'planning');
+    const source = await planningOf(v1.id);
+    const carried = await planningOf(v2.id);
+    expect(source?.approved_by).not.toBeNull();
+    expect(carried).toMatchObject({
+      created_by: source?.created_by,
+      approved_by: source?.approved_by,
+      approved_at: source?.approved_at,
+    });
+    expect(carried?.created_by).not.toBe(carried?.approved_by);
   });
 
   it('a planning rate drafted on v2 (30 t/h) is kept; only sustained and margin are carried', async () => {

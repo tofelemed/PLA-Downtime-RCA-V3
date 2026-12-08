@@ -1,4 +1,4 @@
-import { RateRow, ratesToCarry } from './carry-rates';
+import { carriedFields, RateRow, ratesToCarry } from './carry-rates';
 
 // Extruder1 HD5502 v1 from 31 Oct 00:00 Tehran; v2 supersedes from 10 Nov 06:00 Tehran
 const V1_FROM = new Date('2026-10-30T20:30:00Z');
@@ -47,5 +47,47 @@ describe('ratesToCarry (7.3a, P07)', () => {
     expect(ratesToCarry(source, [], AT).map((r) => r.kind)).toEqual([
       'nameplate',
     ]);
+  });
+});
+
+describe('carriedFields (P7 review M5)', () => {
+  const NOW = new Date('2026-11-10T03:00:00Z');
+  const V1_APPROVED = new Date('2026-10-30T21:00:00Z');
+  const input = {
+    to: { effectiveFrom: AT, effectiveTo: null },
+    approvedBy: 'profile-approver',
+    at: NOW,
+  };
+
+  it('a carried copy keeps the source creator, approver and approval time, not creator = approver', () => {
+    const source = {
+      ...row('planning'),
+      createdBy: 'planner',
+      approvedBy: 'rate-approver',
+      approvedAt: V1_APPROVED,
+    };
+    expect(carriedFields(source, input)).toEqual({
+      effectiveFrom: AT,
+      effectiveTo: null,
+      state: 'approved',
+      createdBy: 'planner',
+      approvedBy: 'rate-approver',
+      approvedAt: V1_APPROVED,
+      updatedBy: 'profile-approver',
+    });
+  });
+
+  it('a source row without an approval record takes the profile approver and the injected clock instant', () => {
+    const source = {
+      ...row('planning'),
+      createdBy: null,
+      approvedBy: null,
+      approvedAt: null,
+    };
+    expect(carriedFields(source, input)).toMatchObject({
+      createdBy: null,
+      approvedBy: 'profile-approver',
+      approvedAt: NOW,
+    });
   });
 });

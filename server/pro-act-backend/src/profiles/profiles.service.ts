@@ -1,6 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Clock } from '../common/clock/clock';
 import { assertRevision } from '../common/concurrency/revision';
 import {
   RequestContext,
@@ -51,6 +52,7 @@ export class ProfilesService {
     @InjectRepository(ProductionProfile)
     private readonly profiles: Repository<ProductionProfile>,
     private readonly references: ProfileReferences,
+    private readonly clock: Clock,
   ) {}
 
   async create(
@@ -161,6 +163,7 @@ export class ProfilesService {
             from: result.superseded,
             to: result.approved,
             approvedBy: context.userId,
+            at: this.clock.now(),
           })
         : [];
       return { profile: result.approved, carriedRates };
