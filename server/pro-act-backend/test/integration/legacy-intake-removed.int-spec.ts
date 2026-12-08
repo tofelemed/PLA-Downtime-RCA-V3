@@ -121,17 +121,23 @@ describe('legacy intake removed (P8)', () => {
   });
 
   describe('8.1a: the PI connector', () => {
-    it('PI is gone: 400 on create, a stored PI row still lists and reads, /sample is 404', async () => {
-      await post('connections', {
+    it('PI is gone: 422 VALIDATION_FAILED on create (a v2 DTO refusal), a stored PI row still lists and reads, /sample is 404', async () => {
+      const refused = await post('connections', {
         sourceType: 'pi_web_api',
         displayName: 'Marun PI',
         endpointConfig: {},
-      }).expect(400);
+      }).expect(422);
+      expect(refused.body).toMatchObject({
+        code: 'VALIDATION_FAILED',
+        fieldErrors: expect.arrayContaining([
+          expect.objectContaining({ field: 'sourceType' }),
+        ]) as unknown,
+      });
       const id = await insertStoredConnection({
         sourceType: 'pi_web_api',
         isActive: false,
       });
-      const list = await get('connections').expect(200);
+      const list = await get('connections?includeInactive=true').expect(200);
       expect(
         (list.body as { items: Array<{ id: string }> }).items.map((c) => c.id),
       ).toContain(id);
@@ -162,8 +168,13 @@ describe('legacy intake removed (P8)', () => {
       expect((done.body as { isActive: boolean }).isActive).toBe(false);
     });
 
-    it('a new source-authority version naming pi_counter is 400 on its source', async () => {
-      const response = await post('source-authority/versions', {
+    it('a new source-authority version naming pi_counter is 422 VALIDATION_FAILED on its source', async () => {
+      const integrationAdmin = signToken(app, {
+        userId: randomUUID(),
+        tenantId: world.tenantA,
+        role: 'integration_admin',
+      });
+      const body = {
         unitId: world.unitA1,
         measurementHierarchy: {
           boundary: 'reactor_outlet',
@@ -178,7 +189,16 @@ describe('legacy intake removed (P8)', () => {
             },
           ],
         },
-      }).expect(400);
+      };
+      const response = await http()
+        .post('/api/v2/source-authority/versions')
+        .set(bearer(integrationAdmin))
+        .set('Idempotency-Key', randomUUID())
+        .send(body)
+        .expect(422);
+      expect((response.body as { code: string }).code).toBe(
+        'VALIDATION_FAILED',
+      );
       expect(JSON.stringify(response.body)).toContain('source');
     });
   });
@@ -201,14 +221,15 @@ describe('legacy intake removed (P8)', () => {
         displayName: 'Removed feeds',
         endpointConfig: STORED_FEEDS_CONFIG,
       }).expect(422);
+      // a stored feeds profile also names no subscription topic (its feeds carried them): both are reported
       expect(response.body).toMatchObject({
         code: 'INVALID_ENDPOINT_CONFIG',
-        fieldErrors: [
+        fieldErrors: expect.arrayContaining([
           {
             field: 'endpointConfig.payloadProfile.kind',
             message: 'PROFILE_KIND_REMOVED (feeds)',
           },
-        ],
+        ]) as unknown,
       });
     });
 
@@ -274,7 +295,8 @@ describe('legacy intake removed (P8)', () => {
         gatewayPacket(
           TOPIC.downtime,
           contractSample(4),
-          '2026-11-03T03:20:01Z',
+          // just after the sample's published_at (12:05:21Z): inside MQTT_MAX_FUTURE_SKEW_SECONDS
+          '2026-11-03T12:05:30Z',
           {
             tenantId: world.tenantA,
             connectionId,

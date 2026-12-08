@@ -212,6 +212,8 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
 
   it('a heartbeat and the Last Will update the gateway status and are never a stop', async () => {
     const topic = w.topic('status');
+    // a status message is stored under its gateway (`status:<gateway_id>`), not under its topic
+    const statusRef = `status:${GATEWAY_ID}`;
     const before = await countRows(w.harness.dataSource, 'production_events');
     const status = { schema_version: '1.0', message_type: 'gateway_status' };
     const boot = { gateway_id: GATEWAY_ID, boot_id: '20261101T043512Z' };
@@ -229,7 +231,7 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
       { retain: true },
     );
     await waitFor(
-      async () => (await w.rawOutcomes(topic)).length === 1,
+      async () => (await w.rawOutcomes(statusRef)).length === 1,
       'ONLINE',
     );
     await w.relay();
@@ -253,7 +255,7 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
       { retain: true },
     );
     await waitFor(
-      async () => (await w.rawOutcomes(topic)).length === 2,
+      async () => (await w.rawOutcomes(statusRef)).length === 2,
       'OFFLINE',
     );
     await w.relay();
@@ -265,6 +267,8 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
   });
 
   it('GET /v2/ingestion-jobs/:id exposes the live health; the job commands work on subscribe jobs', async () => {
+    // the lease heartbeat persists the latest observation time (last_observation_at)
+    await w.host.heartbeat();
     const job = await w.job(events);
     const read = await w.get(`ingestion-jobs/${job.id}`).expect(200);
     expect(read.body).toMatchObject({

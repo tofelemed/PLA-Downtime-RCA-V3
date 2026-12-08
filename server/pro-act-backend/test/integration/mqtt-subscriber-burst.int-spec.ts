@@ -100,8 +100,9 @@ describe('MQTT subscriber: a burst-delivered lifecycle materialises every revisi
       'source',
       'retraction',
     ]);
+    // a gateway CANCELLED is a revision of the event (06 §4.3): the event is retracted, the source object stays active
     expect(await sourceObject(objectId)).toEqual([
-      { state: 'retracted', canonical_event_id: rows[0].id },
+      { state: 'active', canonical_event_id: rows[0].id },
     ]);
     expect(await w.openExceptions(events)).toEqual([]);
   });

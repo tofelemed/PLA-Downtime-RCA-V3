@@ -119,8 +119,8 @@ describe('write access coverage for read-only callers (plan 3.11)', () => {
     // routes inherited from a base controller are probed too (v2 code libraries)
     expect(targets.map(routeKey)).toEqual(
       expect.arrayContaining([
-        'OeeCodesV2Controller.create',
-        'OeeCodesV2Controller.change',
+        'ImpactCodesV2Controller.create',
+        'ImpactCodesV2Controller.change',
         'ReasonCodesV2Controller.retire',
       ]),
     );

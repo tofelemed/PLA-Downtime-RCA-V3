@@ -157,7 +157,8 @@ export class MqttSubscriberWorld {
         brokerUrl: BROKER_URL,
         tls: undefined,
         username: 'lab',
-        sessionExpirySeconds: 300,
+        // the floor for a gateway connection (MQTT_SESSION_EXPIRY_SECONDS default)
+        sessionExpirySeconds: 86_400,
         topics: [`${this.prefix}/#`],
         ...overrides.mqtt,
       },
@@ -193,7 +194,12 @@ export class MqttSubscriberWorld {
       displayName,
       endpointConfig,
       ...(secret === undefined ? {} : { secret }),
-    }).expect(201);
+    });
+    // the refusal body names the field: a bare status says nothing when a config stops validating
+    expect({
+      status: response.status,
+      body: response.status === 201 ? null : (response.body as unknown),
+    }).toEqual({ status: 201, body: null });
     return (response.body as { id: string }).id;
   }
 

@@ -4,10 +4,17 @@ import * as request from 'supertest';
 import { AdapterRegistry } from '../../src/intake/adapters/adapter-registry';
 import { IntakeModule } from '../../src/intake/intake.module';
 import { V2Module } from '../../src/v2/v2.module';
+import { HDPE_GATEWAY_PROFILE } from '../fixtures/mqtt/gateway';
 import { IntegrationHarness } from './harness';
 import { FakeAdapter } from './support/fake-adapter';
 import { insertConnection } from './support/intake-fixtures';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
+
+/** An MQTT gateway endpoint: since P8 8.1a only `mqtt` connections are created. */
+const GATEWAY_CONFIG = {
+  mqtt: { brokerUrl: 'mqtts://lab.test:8883', username: 'lab' },
+  payloadProfile: HDPE_GATEWAY_PROFILE,
+};
 
 /** Plan 1.5 step 8: v2 connections and ingestion jobs (roles, redaction, idempotent commands, tenancy). */
 describe('intake API v2: connections and jobs (plan 1.5)', () => {
@@ -60,9 +67,9 @@ describe('intake API v2: connections and jobs (plan 1.5)', () => {
 
   it('creates a connection with an encrypted secret and never returns it', async () => {
     const response = await post('connections', admin, {
-      sourceType: 'rest_import',
-      displayName: 'Lab import',
-      endpointConfig: { url: 'https://lab.local/export' },
+      sourceType: 'mqtt',
+      displayName: 'Lab gateway',
+      endpointConfig: GATEWAY_CONFIG,
       secret: 's3cret-value',
     }).expect(201);
     const body = response.body as { id: string; hasSecret: boolean };
@@ -79,17 +86,17 @@ describe('intake API v2: connections and jobs (plan 1.5)', () => {
 
   it('rejects credentials in endpointConfig (422) and writers without an integration role (403)', async () => {
     const withPassword = await post('connections', admin, {
-      sourceType: 'rest_import',
+      sourceType: 'mqtt',
       displayName: 'x',
-      endpointConfig: { password: 'oops' },
+      endpointConfig: { ...GATEWAY_CONFIG, password: 'oops' },
     }).expect(422);
     expect((withPassword.body as { code: string }).code).toBe(
       'SECRET_IN_CONFIG',
     );
     await post('connections', analyst, {
-      sourceType: 'rest_import',
+      sourceType: 'mqtt',
       displayName: 'x',
-      endpointConfig: {},
+      endpointConfig: GATEWAY_CONFIG,
     }).expect(403);
   });
 
