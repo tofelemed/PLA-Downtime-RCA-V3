@@ -66,6 +66,16 @@ export class HttpConfig {
   @Min(1)
   THROTTLE_LIMIT = 300;
 
+  /**
+   * Number of API processes behind the proxy (multi-process API, 8 Dec 2026). Routes counted in process
+   * memory enforce THROTTLE_LIMIT / API_REPLICAS each, so the processes together stay within the limit;
+   * `@SharedRateLimit()` routes count in one shared bucket with the full limit.
+   */
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  API_REPLICAS = 1;
+
   @IsString()
   APP_VERSION = 'dev';
 

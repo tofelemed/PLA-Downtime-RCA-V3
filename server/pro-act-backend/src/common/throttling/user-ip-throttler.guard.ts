@@ -6,12 +6,24 @@ import {
   InjectThrottlerStorage,
   ThrottlerGuard,
   ThrottlerModuleOptions,
+  ThrottlerRequest,
   ThrottlerStorage,
 } from '@nestjs/throttler';
+import { appConfig } from '../../config/app-config';
+import {
+  isSharedRateLimitRoute,
+  perProcessLimit,
+  SHARED_KEY_PREFIX,
+} from './shared-rate-limit';
 
 /**
  * Rate-limits per authenticated user (verified `sub` of the bearer token) and per IP for anonymous or
  * invalid tokens. Runs before JwtAuthGuard, so it verifies the token itself instead of reading `req.user`.
+ *
+ * Several API processes (security review 8 Dec 2026): a `@SharedRateLimit()` route (sign-in, refresh,
+ * registration) counts in one bucket shared by every process (key prefix → `RoutingThrottlerStorage` →
+ * Postgres), with the full limit; every other route counts in process memory with the limit divided by
+ * `API_REPLICAS`, so the processes together never allow more than the configured limit.
  */
 @Injectable()
 export class UserIpThrottlerGuard extends ThrottlerGuard {
@@ -22,6 +34,21 @@ export class UserIpThrottlerGuard extends ThrottlerGuard {
     private readonly jwtService: JwtService,
   ) {
     super(options, storage, reflector);
+  }
+
+  protected handleRequest(props: ThrottlerRequest): Promise<boolean> {
+    if (isSharedRateLimitRoute(this.reflector, props.context)) {
+      const { generateKey } = props;
+      return super.handleRequest({
+        ...props,
+        generateKey: (context, tracker, name) =>
+          `${SHARED_KEY_PREFIX}${generateKey(context, tracker, name)}`,
+      });
+    }
+    return super.handleRequest({
+      ...props,
+      limit: perProcessLimit(props.limit, appConfig().API_REPLICAS),
+    });
   }
 
   protected async getTracker(req: Record<string, unknown>): Promise<string> {

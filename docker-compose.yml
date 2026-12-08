@@ -146,6 +146,9 @@ x-api-env: &api-env
   # api = HTTP controllers only; cron jobs (PI scheduler etc.) run in the worker service
   PROCESS_ROLE: api
   PORT: "4004"
+  # Number of API services here (backend, backend-2): routes rate-limited in process memory enforce
+  # THROTTLE_LIMIT / API_REPLICAS each; the sign-in routes share one Postgres bucket (docs/DOCKER.md)
+  API_REPLICAS: "2"
   # Only affects clients calling the backend port directly; the frontend reaches it same-origin via nginx
   CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8070}
   # Swagger UI at /api is off by default under NODE_ENV=production; this local stack keeps it on

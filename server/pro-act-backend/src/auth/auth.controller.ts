@@ -27,7 +27,10 @@ import { CurrentUser } from './decorators/current-user.decorator';
 import { AuthenticatedUser } from './interfaces/jwt-payload.interface';
 import { Roles } from './decorators/roles.decorator';
 import { Public, PublicIf } from '../common/decorators/public.decorator';
+import { SharedRateLimit } from '../common/throttling/shared-rate-limit';
 
+// Sign-in, refresh, registration, logout and token checks count in the rate-limit bucket shared by every API
+// process (@SharedRateLimit, multi-process API security review 8 Dec 2026).
 @ApiTags('Authentication')
 @Controller('auth')
 export class AuthController {
@@ -35,6 +38,7 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @SharedRateLimit()
   @HttpCode(200)
   @ApiOperation({ summary: 'User login' })
   @ApiBody({ type: LoginDto })
@@ -61,6 +65,7 @@ export class AuthController {
   @PublicIf('AUTH_ALLOW_PUBLIC_REGISTRATION')
   @Roles('SuperAdmin', 'OrgAdmin', 'TenantAdmin', 'manager_approver')
   @Post('register')
+  @SharedRateLimit()
   @ApiOperation({
     summary:
       'Register new user (admin roles; a caller cannot grant a role above its own). Can auto-create organization and tenant if names are provided.',
@@ -97,6 +102,7 @@ export class AuthController {
 
   @Public()
   @Post('refresh')
+  @SharedRateLimit()
   @HttpCode(200)
   @ApiOperation({ summary: 'Refresh access token' })
   @ApiBody({ type: RefreshTokenDto })
@@ -126,6 +132,7 @@ export class AuthController {
 
   @Public()
   @Post('logout')
+  @SharedRateLimit()
   @HttpCode(200)
   @ApiOperation({
     summary:
@@ -140,6 +147,7 @@ export class AuthController {
 
   @Public()
   @Post('validate-token')
+  @SharedRateLimit()
   @HttpCode(200)
   @ApiOperation({ summary: 'Validate token' })
   @ApiResponse({ status: 200, description: 'Token is valid' })

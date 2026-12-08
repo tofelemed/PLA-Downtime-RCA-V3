@@ -97,8 +97,13 @@ the MQTT subscriber run only there.
   for it to be healthy. The boot run also holds a Postgres advisory lock (`src/database/migration-lock.ts`), so
   two processes started together (`--scale`, a second host) apply them one at a time.
 - **Per-process state.**
-  - The global rate limit (`THROTTLE_LIMIT` per `THROTTLE_TTL_MS`, per user or anonymous IP) is counted by each
-    process, so a client spread over both can make up to 2 × `THROTTLE_LIMIT` requests per window.
+  - Rate limits (`THROTTLE_LIMIT` per `THROTTLE_TTL_MS`, per user or anonymous IP; security review 8 Dec 2026)
+    stay at the configured limit in total:
+    - the sign-in routes (`/api/auth/login`, `refresh`, `register`, `logout`, `validate-token`, marked
+      `@SharedRateLimit()`) count in one Postgres bucket shared by both processes (`throttle_buckets`, purged
+      hourly by the worker);
+    - every other route counts in process memory at `THROTTLE_LIMIT / API_REPLICAS` per process
+      (`API_REPLICAS: "2"` in the compose files), with no database write per request.
   - The 60 s master-data code cache and the realtime replay buffer are per process, with the same bounds as before.
   - Idempotency keys, job leases, advisory locks and refresh tokens are in the database.
 - **Shared volumes.** Both API processes mount `uploads` and `exports`.
@@ -108,7 +113,8 @@ the MQTT subscriber run only there.
   probes its own `/api/health`). `node scripts/realtime-two-process-check.mjs` (see its header) proves that a
   client through nginx and a client on each process all receive every event.
 - **A third process.** Copy the `backend-2` service as `backend-3` with the same `x-api-env`, `x-api-networks`,
-  volumes and `DB_MIGRATIONS_RUN: "false"`, and add it to the devdb or external-db override in use. nginx picks it up
+  volumes and `DB_MIGRATIONS_RUN: "false"`, set `API_REPLICAS: "3"`, and add it to the devdb or external-db
+  override in use. nginx picks it up
   through the alias without a change.
 
 ## Configuration

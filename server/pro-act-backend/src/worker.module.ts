@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CalendarModule } from './calendar/calendar.module';
 import { CommonModule } from './common/common.module';
 import { IdempotencyModule } from './common/idempotency/idempotency.module';
+import { ThrottleBucketsModule } from './common/throttling/throttle-buckets.module';
 import { RetentionModule } from './common/retention/retention.module';
 import { SchedulerModule } from './common/scheduling/scheduler.module';
 import { runtimeDataSourceOptions } from './database/data-source';
@@ -44,6 +45,8 @@ registerPgTypeParsers();
     TypeOrmModule.forRoot(runtimeDataSourceOptions()),
     SchedulerModule.register('worker'),
     IdempotencyModule,
+    // hourly purge of the shared rate-limit buckets of the API's sign-in routes
+    ThrottleBucketsModule,
     // audit-table and raw-partition retention (DB-07), disabled until windows are configured
     RetentionModule,
     // bulk coding jobs above the atomic limit (plan 1.4, API04)

@@ -2,9 +2,10 @@ import { Module, MiddlewareConsumer, RequestMethod } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { CommonModule } from './common/common.module';
 import { CorrelationIdMiddleware } from './common/http/correlation-id.middleware';
-import { throttlerOptionsFromEnv } from './common/throttling/throttler.config';
+import { throttlerModuleOptions } from './common/throttling/throttler.config';
 import { UserIpThrottlerGuard } from './common/throttling/user-ip-throttler.guard';
 import { V2Module } from './v2/v2.module';
 import { SchedulerModule } from './common/scheduling/scheduler.module';
@@ -54,8 +55,13 @@ registerPgTypeParsers();
     IdempotencyModule,
     // Audit-table and raw/sample-partition retention (DB-07), windows from the configuration
     RetentionModule,
-    // Global rate limit (429 + Retry-After); per user when authenticated, per IP otherwise
-    ThrottlerModule.forRoot(throttlerOptionsFromEnv()),
+    // Global rate limit (429 + Retry-After); per user when authenticated, per IP otherwise. Sign-in routes
+    // count in Postgres, shared by every API process; the rest in memory at THROTTLE_LIMIT / API_REPLICAS
+    ThrottlerModule.forRootAsync({
+      inject: [DataSource],
+      useFactory: (dataSource: DataSource) =>
+        throttlerModuleOptions(dataSource),
+    }),
     // Cron providers are live only in PROCESS_ROLE=worker|all; the api role is HTTP-only
     SchedulerModule.register(),
     // Pool, statement timeout and slow-query log (plan 3.11). Pending migrations are applied by main.ts

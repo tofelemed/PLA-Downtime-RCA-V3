@@ -1,5 +1,10 @@
 import { loadAppConfig } from '../../config/app-config';
-import { throttlerOptionsFromEnv } from './throttler.config';
+import { DataSource } from 'typeorm';
+import { RoutingThrottlerStorage } from './routing-throttler-storage';
+import {
+  throttlerModuleOptions,
+  throttlerOptionsFromEnv,
+} from './throttler.config';
 
 const fromEnv = (env: NodeJS.ProcessEnv) =>
   throttlerOptionsFromEnv(loadAppConfig(env));
@@ -19,5 +24,15 @@ describe('throttlerOptionsFromEnv', () => {
     expect(() => fromEnv({ THROTTLE_TTL_MS: 'soon' })).toThrow(
       /THROTTLE_TTL_MS/,
     );
+  });
+});
+
+describe('throttlerModuleOptions', () => {
+  it('keeps the configured limit and routes hits through the shared-aware store', () => {
+    const options = throttlerModuleOptions({} as DataSource, loadAppConfig({}));
+    expect(options.throttlers).toEqual([
+      { name: 'default', ttl: 60_000, limit: 300 },
+    ]);
+    expect(options.storage).toBeInstanceOf(RoutingThrottlerStorage);
   });
 });
