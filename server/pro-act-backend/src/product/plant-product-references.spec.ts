@@ -72,7 +72,6 @@ describe('product references go through assertPlantProduct (5.3a c5)', () => {
     );
     const references = service as unknown as {
       assertReferences(
-        on: EntityManager,
         of: RequestContext,
         change: LossAccountingVersionDto,
       ): Promise<void>;
@@ -80,9 +79,9 @@ describe('product references go through assertPlantProduct (5.3a c5)', () => {
     const change = {
       accountingProductId: ORG_GRADE,
     } as LossAccountingVersionDto;
-    await expect(
-      references.assertReferences(manager, context, change),
-    ).rejects.toBe(checked);
+    await expect(references.assertReferences(context, change)).rejects.toBe(
+      checked,
+    );
     expect(assertMock).toHaveBeenCalledWith(
       manager,
       TENANT,
