@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import {
   IsBoolean,
   IsNotEmpty,
@@ -50,6 +51,8 @@ export class UnitV2CreateDto {
       "F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows",
   })
   @IsOptional()
+  // the raw value: implicit conversion would turn any string ('no') into true
+  @Transform(toBooleanParam)
   @IsBoolean()
   countsInPlantTotal?: boolean;
 }
@@ -93,6 +96,8 @@ export class UnitV2ChangeDto {
       "F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows",
   })
   @IsOptional()
+  // the raw value: implicit conversion would turn any string ('no') into true
+  @Transform(toBooleanParam)
   @IsBoolean()
   countsInPlantTotal?: boolean;
 }
