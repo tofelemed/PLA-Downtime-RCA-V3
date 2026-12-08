@@ -179,6 +179,10 @@ Task 4.11b regenerates the two test weeks on the corrected setup (2 × 12 h from
 
 Since P7 (7.7e) the seeder publishes no Extruder1 "No powder feed" (`FEED-STARVED`) twin of the six POLY1 and DRY1 stops: the app derives that starvation (7.7a), the declared PLA figures and the totaliser keep their values, and a fresh run differs from `hdpe-2026-11.json` by the missing twin stops (27 gateway stops instead of 33), which the P7 exit compare explains.
 
+### Successor baseline after P7 and P8 (OD6)
+
+From the P8 exit on, the reference of a compare is **`test/baseline/hdpe-2026-11-corrected-p7.json`**; `hdpe-2026-11.json` stays as the 4.11b record and is never an output again. The successor is export B of the P8 exit (8.4c, 8 Dec 2026), copied byte for byte from `D:/HMI_Project_Usama/backups/baseline-runs/hdpe-2026-11-p8-exit-b-reseed-20261208T113658Z.json`: the dev stack after clearing and reseeding the test weeks with 7.7e (no twin stops), 17 revision-locked, 2 unchanged and 7 validated periods, 0 open proposals. Against `hdpe-2026-11.json` it has 531 differences, all in the classes of the P8 exit dev-stack report (plant-total basis, P5 statement figures and product filter basis, FX-provisional keys removed, 6 gateway stops fewer, the starvation origin key, BAG1 calendar-basis unplanned time, Extruder1 state samples, controllable availability, coded downtime ratio, the 6 Nov quality lot); the statement totals (9,408 / 8,942.866 / 465.134 t, unaccounted 57.333 t), downtime 47,820 s and the 27 stops are unchanged. Engine changes after the export (final wave: KPI 2.14.6 twin stop count, 2.14.7 equivalent downtime origin cells) change no figure of the seed, which has no twin stops and no upstream slowdowns.
+
 Target (ledger ruling 34, the owner's 7 Dec standing go): the **dev stack** — the dev API on 4004, the dev database `proact` and the dev broker `proact-mqtt-1` (Compose service `mqtt`). The throwaway pair below stays for the determinism rerun (plan 4.11b Step 5).
 
 Rules for every line below (A35):
