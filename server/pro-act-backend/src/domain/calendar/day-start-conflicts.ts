@@ -36,7 +36,12 @@ export function dayStartConflicts(
     if (version.scopeKey === written.scopeKey) return false;
     if (version.dayStart === written.dayStart) return false;
     const scope = published.filter((v) => v.scopeKey === version.scopeKey);
-    return winsWithin(version, scope, span);
+    return winsWithin(
+      version,
+      scope,
+      span,
+      version.unitId === null ? 'site' : 'unit_override',
+    );
   });
 }
 

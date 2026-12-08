@@ -10,10 +10,12 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { Tenant } from '../tenant/tenant.entity';
+import { Unit } from '../unit/unit.entity';
 
 @Entity('assets')
 @Index('IDX_assets_tenant_unit', ['tenantId', 'unitId'])
 @Index('IDX_assets_tenant_code', ['tenantId', 'code'])
+@Index('IDX_assets_unit', ['unitId'])
 export class Asset {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -24,8 +26,13 @@ export class Asset {
   @Column({ name: 'name', type: 'varchar', length: 255 })
   name: string;
 
-  @Column({ name: 'unit_id', type: 'varchar', length: 36 })
+  /** The unit of the plant the asset belongs to (P7 7.1, F12: a real unit, `FK_assets_unit`). */
+  @Column({ name: 'unit_id', type: 'uuid' })
   unitId: string;
+
+  @ManyToOne(() => Unit, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'unit_id', foreignKeyConstraintName: 'FK_assets_unit' })
+  unit?: Unit;
 
   @Column({ name: 'description', type: 'text', nullable: true })
   description?: string;
@@ -78,8 +85,8 @@ export class Asset {
   })
   nextMaintenanceDate?: Date | null;
 
-  @Column({ name: 'tenant_id', type: 'uuid', nullable: true })
-  tenantId?: string;
+  @Column({ name: 'tenant_id', type: 'uuid' })
+  tenantId: string;
 
   @ManyToOne(() => Tenant)
   @JoinColumn({ name: 'tenant_id' })

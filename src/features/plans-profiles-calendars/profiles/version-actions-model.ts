@@ -1,4 +1,6 @@
 import type { VersionResource } from '@/api/v2/queries/profile-commands';
+import type { CarriedRateView } from '@/api/v2/types/profiles';
+import { labelOf, RATE_KIND_LABELS, VALUATION_BASIS_LABELS } from '@/features/ux-kit/labels';
 
 /** The record a version action names ("rate version", "flow route"). */
 export const VERSION_NOUN: Readonly<Record<VersionResource, string>> = {
@@ -15,6 +17,32 @@ export const VERSION_NOUN: Readonly<Record<VersionResource, string>> = {
 export function transitionToast(resource: VersionResource, action: 'approve' | 'retire'): string {
   const noun = VERSION_NOUN[resource];
   return `${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${action === 'approve' ? 'approved' : 'retired'}`;
+}
+
+const carriedOf = (saved: unknown): CarriedRateView[] =>
+  typeof saved === 'object' && saved !== null && Array.isArray((saved as { carriedRates?: unknown }).carriedRates)
+    ? (saved as { carriedRates: CarriedRateView[] }).carriedRates
+    : [];
+
+const lower = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+
+/** "planning rate" for a rate kind, "contribution margin" for a valuation basis. */
+function carriedLabel(kind: string): string {
+  if (kind in RATE_KIND_LABELS) return `${lower(labelOf(RATE_KIND_LABELS, kind))} rate`;
+  return lower(labelOf(VALUATION_BASIS_LABELS, kind));
+}
+
+/**
+ * The approve toast; a superseding profile version adds the kinds the server carried over (7.3a, P07): rates
+ * first, then valuation bases, each alphabetically — "Carried over: planning rate, sustained rate, contribution margin".
+ */
+export function approvedToast(resource: VersionResource, saved: unknown): string {
+  const base = transitionToast(resource, 'approve');
+  const kinds = carriedOf(saved).map((c) => c.kind);
+  if (kinds.length === 0) return base;
+  const isRate = (kind: string) => kind in RATE_KIND_LABELS;
+  const ordered = [...kinds.filter(isRate).sort(), ...kinds.filter((k) => !isRate(k)).sort()];
+  return `${base}. Carried over: ${ordered.map(carriedLabel).join(', ')}`;
 }
 
 /** The confirmation's title (page 53 ruling 10): "Approve rate version 3?", or "Approve this rate version?" without the number. */

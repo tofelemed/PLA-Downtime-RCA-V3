@@ -8,6 +8,7 @@ import { ProductionPeriod } from './entities/production-period.entity';
 import { grainLookup } from './period-grain-lookup';
 import { countSkipped, insertPeriods } from './period-insert';
 import { loadPieces } from './period-pieces.loader';
+import { beforeRetirement, retiredAtOf } from './retired-units';
 import { SliceResolverService } from './slice-resolver.service';
 
 export interface MaterializeRequest {
@@ -33,7 +34,8 @@ export interface MaterializeResult {
  * Desired periods overlapping a current period with other bounds are not forced in (the exclusion constraint keeps
  * periods disjoint); they are counted as skipped. New periods get their product slices at once. Existing periods of
  * the range without a slice are re-resolved when their unit is in declared mode (the policy may now name the
- * accounting product); those that gain a slice are queued for a recompute. Events of the unit dates it creates are
+ * accounting product); those that gain a slice are queued for a recompute. A unit retired at or before `from` gets
+ * nothing, and a unit retired inside the range only periods whose pieces start before its retirement (P7 7.1, F08). Events of the unit dates it creates are
  * dated again (B01: stored before their instances existed), and their declared losses reviewed against the new
  * periods (P4 4.7, A25: a PLA stored before its periods existed gets its grain item now).
  */
@@ -53,7 +55,10 @@ export class PeriodMaterializerService {
     ]);
     const unitIds = await this.unitsWithProfile(manager, request);
     if (unitIds.length === 0) return { created: 0, skipped: 0, periodIds: [] };
-    const pieces = await loadPieces(manager, { ...request, unitIds });
+    const pieces = beforeRetirement(
+      await loadPieces(manager, { ...request, unitIds }),
+      await retiredAtOf(manager, request.tenantId, unitIds),
+    );
     const grainOf = await grainLookup(manager, request.tenantId, pieces);
     const desired = buildPeriods(pieces, grainOf).filter(
       (period) =>
@@ -112,10 +117,12 @@ export class PeriodMaterializerService {
     request: MaterializeRequest,
   ): Promise<string[]> {
     const rows: Array<{ unit_id: string }> = await manager.query(
-      `SELECT DISTINCT "unit_id" FROM "production_profiles"
-        WHERE "tenant_id" = $1 AND "state" = 'approved' AND "effective_from" < $3
-          AND ("effective_to" IS NULL OR "effective_to" > $2)
-          AND ($4::uuid[] IS NULL OR "unit_id" = ANY($4::uuid[]))`,
+      `SELECT DISTINCT pr."unit_id" FROM "production_profiles" pr
+         JOIN "units" u ON u."id" = pr."unit_id"
+        WHERE pr."tenant_id" = $1 AND pr."state" = 'approved' AND pr."effective_from" < $3
+          AND (pr."effective_to" IS NULL OR pr."effective_to" > $2)
+          AND (u."retired_at" IS NULL OR u."retired_at" > $2)
+          AND ($4::uuid[] IS NULL OR pr."unit_id" = ANY($4::uuid[]))`,
       [request.tenantId, request.from, request.to, request.unitIds],
     );
     return rows.map((row) => row.unit_id);

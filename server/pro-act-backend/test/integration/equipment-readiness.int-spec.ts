@@ -301,6 +301,37 @@ describe('equipment setup automatic readiness', () => {
       .get(`equipment-setup/readiness?${query({ planId: other.id })}`)
       .expect(404);
   });
+  it('7.8: cadence, MQTT message types and gateway code mapping are reported; a cadence row in force reads its grain and date', async () => {
+    const before = await read();
+    expect(item(before, 'cadence')).toMatchObject({
+      stepId: 'cadence',
+      label: 'PLA cadence',
+      status: 'ready',
+    });
+    expect(item(before, 'message_types')).toMatchObject({
+      stepId: 'connection',
+      label: 'MQTT message types for the unit',
+    });
+    expect(item(before, 'code_mapping')).toMatchObject({
+      stepId: 'connection',
+      label: 'Gateway codes mapped',
+      status: 'ready',
+    });
+    await insertCadenceRows(env, env.world.unitA1, [
+      { fromDate: '2027-02-01', grain: 'day' },
+    ]);
+    try {
+      expect(item(await read(), 'cadence')).toMatchObject({
+        status: 'ready',
+        detail: 'PLA per day from 2027-02-01',
+      });
+    } finally {
+      await env.rows('DELETE FROM unit_period_grains WHERE unit_id = $1', [
+        env.world.unitA1,
+      ]);
+    }
+  });
+
   it('reports rate gaps and bounds every version lookup without loading the plant catalog', async () => {
     const profileId = env.profiles.get(
       `${env.world.unitA1}:${env.products.p1}`,

@@ -145,12 +145,15 @@ test.describe('Engineer — event coding and analytics (journeys 4 and 6)', () =
     await expect(tile(page, 'downtime_total')).toHaveAttribute('data-value', '9000', { timeout: 60_000 });
     await expect(tile(page, 'downtime_total').getByTestId('kpi-value')).toHaveText('2 h 30 min');
     await expect(tile(page, 'stop_count').getByTestId('kpi-value')).toHaveText('3');
-    await expect(bar(page, world.reasons.motor)).toHaveAttribute('data-value', '5400');
+    // pages 13–16: the Pareto and its drill are on Causes & Pareto (reasons view), the trend grouping on Trends & comparisons
+    await page.goto(`/downtime/causes?${params.toString()}&analysis=reasons`);
+    await expect(bar(page, world.reasons.motor)).toHaveAttribute('data-value', '5400', { timeout: 60_000 });
     await expect(bar(page, world.reasons.feed)).toHaveAttribute('data-value', '3600');
     await bar(page, world.reasons.motor).click();
     const drill = page.getByTestId('drill-events');
     await expect(drill).toHaveAttribute('data-reason-id', world.reasons.motor);
     await expect(drill.getByTestId('event-row')).toHaveCount(2);
+    await page.goto(`/downtime/trends?${params.toString()}`);
     await page.locator('#downtime-trend').selectOption('shift');
     await expect.poll(() => new URL(page.url()).searchParams.get('trend')).toBe('shift');
     await page.screenshot({ path: test.info().outputPath('engineer-downtime-drill.png') });

@@ -49,8 +49,8 @@ describe('baselineRecalcScope (LA-03)', () => {
     });
   });
 
-  it.each(['unit_stream', 'stream_run', 'plant_flow'])(
-    'a %s change (SME E6 / E2) recalculates its unit over its interval',
+  it.each(['unit_stream', 'stream_run'])(
+    'a %s change (SME E6) recalculates its unit over its interval',
     (subject) => {
       const scope = baselineRecalcScope(
         'stream-1',
@@ -69,6 +69,44 @@ describe('baselineRecalcScope (LA-03)', () => {
       });
     },
   );
+
+  it('7.7c (F03): a plant_flow change recalculates the named unit and its downstream closure to the buffered end', () => {
+    const scope = baselineRecalcScope(
+      'route-1',
+      {
+        subject: 'plant_flow',
+        unitId: 'unit-3',
+        effectiveFrom: FROM,
+        effectiveTo: TO,
+      },
+      {
+        profileUnits: units,
+        importWindow: null,
+        flowClosure: {
+          unitIds: ['unit-4', 'unit-3', 'unit-5'],
+          to: new Date('2027-04-01T14:00:00.000Z'),
+        },
+      },
+    );
+    expect(scope).toEqual({
+      unitIds: ['unit-3', 'unit-4', 'unit-5'],
+      from: new Date(FROM),
+      to: new Date('2027-04-01T14:00:00.000Z'),
+    });
+  });
+
+  it('7.7c: a plant_flow change without a closure lookup still recalculates its unit over the window', () => {
+    const scope = baselineRecalcScope(
+      'level-1',
+      { subject: 'plant_flow', unitId: 'unit-3', effectiveFrom: FROM },
+      { profileUnits: units, importWindow: null },
+    );
+    expect(scope).toEqual({
+      unitIds: ['unit-3'],
+      from: new Date(FROM),
+      to: OPEN_ENDED,
+    });
+  });
 
   it('a rate change finds the unit through its profile; an open-ended rate covers every later period, future ones included', () => {
     const scope = baselineRecalcScope(

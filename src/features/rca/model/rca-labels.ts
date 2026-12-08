@@ -4,7 +4,7 @@ import { labelOf, RCA_CASE_STATUS_TONES, RCA_EVIDENCE_REQUEST_TONES, RCA_VERDICT
 import { toneOf, type StatusTone } from '@/features/ux-kit/status-tone';
 import { capitalizedNoun, eventNoun, PHYSICAL_TYPE_LABELS } from '@/features/ux-kit/labels/event-labels';
 import { RCA_VERDICT_LABELS } from '@/features/ux-kit/labels/rca-labels';
-import { TRIGGER_LABELS, triggerDetailText } from './trigger-detail';
+import { durationLabel, TRIGGER_LABELS, triggerDetailText } from './trigger-detail';
 
 /** Glossary noun of a linked event's kind (QA L1): a downtime event is a "Stop"; other kinds keep their label. */
 export function linkedEventKind(physicalType: unknown): string {
@@ -72,7 +72,7 @@ export function requestStatusTone(item: Pick<RcaEvidenceItem, 'task' | 'taskStat
  * what fired, the policy or rule version, and the provisional marker of a still-open event.
  */
 export function recommendationText(rec: RcaRecommendationView): string {
-  const what = TRIGGER_LABELS[rec.trigger] ?? rec.trigger;
+  const what = rec.trigger === 'duration' ? durationLabel(rec.detail) : (TRIGGER_LABELS[rec.trigger] ?? rec.trigger);
   const source = rec.source.kind === 'rule' ? `rule v${rec.source.version}` : `RCA policy v${rec.source.version}`;
   return `${what} · ${source}${rec.provisional ? ' · provisional (event still open)' : ''}`;
 }

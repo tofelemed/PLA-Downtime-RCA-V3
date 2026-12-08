@@ -60,7 +60,7 @@ export class CalendarMaterializationJob {
       const today = this.materializer.today(clock, now);
       const results = await this.materializer.materialize({
         site,
-        unitIds: await this.siteUnits.unitIdsOf(site),
+        unitIds: await this.siteUnits.unitIdsOf(site, now),
         from: today,
         to: addDays(today, appConfig().CALENDAR_HORIZON_DAYS),
         replaceFrom: null,

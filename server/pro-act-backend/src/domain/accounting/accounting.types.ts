@@ -8,12 +8,21 @@ import {
 } from './declared.types';
 import type { LossEvent, TransitionStandard } from './loss-event.types';
 
+import type { FlowInput, StreamRun, StreamWindow } from './flow.types';
+
 export type {
   GradeChange,
   LossEvent,
   LossEventType,
   TransitionStandard,
 } from './loss-event.types';
+export type {
+  BufferLevel,
+  FlowInput,
+  FlowRoute,
+  StreamRun,
+  StreamWindow,
+} from './flow.types';
 
 /** The two loss ledgers of ACC01 (distinct baselines). */
 export const LEDGERS = ['capacity', 'plan'] as const;
@@ -75,60 +84,6 @@ export interface ScheduleSpan {
   end: Date;
   excluded: boolean;
   exclusionKind: string | null;
-}
-
-/**
- * SME E6 / LA-10: one stream (a parallel train or line of the unit) running one product over
- * `[start, end)` (end null = still running) with the share of the unit's rate it provides there. The
- * loader cuts runs at stream-version boundaries, so the share is constant over a run.
- */
-export interface StreamRun {
-  streamId: string;
-  productId: string;
-  /** share of the unit's rate the stream provides, (0, 1] (decimal string) */
-  share: string;
-  start: Date;
-  end: Date | null;
-}
-
-/**
- * SME E2: an approved, effective-dated route of the plant's material-flow map: `fromUnitId` feeds
- * `toUnitId` through an optional buffer (silo) with usable inventory and the downstream draw rate.
- */
-export interface FlowRoute {
-  fromUnitId: string;
-  toUnitId: string;
-  /** `feed`: required supply; `alternate`: another route that can keep the downstream unit fed */
-  role: 'feed' | 'alternate';
-  /** usable buffer inventory when no level is recorded (decimal string); null = no buffer */
-  usableInventory: string | null;
-  /** lowest operating level: a recorded level is usable only above it; null = 0 */
-  minLevel: string | null;
-  /** downstream draw from the buffer at full rate, inventory unit per hour; null = no buffer */
-  drawRatePerHour: string | null;
-  from: Date;
-  to: Date | null;
-}
-
-/** SME E2: a recorded buffer (silo) level of a route at an instant. */
-export interface BufferLevel {
-  fromUnitId: string;
-  toUnitId: string;
-  at: Date;
-  level: string;
-}
-
-/** SME E2: what upstream propagation reads for the period's unit. */
-export interface FlowInput {
-  unitId: string;
-  routes: readonly FlowRoute[];
-  /** recorded stopping downtime of every unit upstream of `unitId` */
-  upstreamStops: ReadonlyArray<{ unitId: string; event: LossEvent }>;
-  levels: readonly BufferLevel[];
-  /** a recorded level older than this at a stop's start is not used (configured inventory applies) */
-  maxLevelAgeSeconds: number;
-  /** upstream levels followed at most (`FLOW_MAX_DEPTH`; a longer chain is a configuration error, not a plant) */
-  maxDepth: number;
 }
 
 /** The actuals of a slice (2.4 result of the run's actuals run). */
@@ -207,6 +162,8 @@ export interface PeriodAccountingInput extends DeclaredAccountingInput {
    * (every slice uses its whole window, the 2.5 behaviour)
    */
   streamRuns?: readonly StreamRun[];
+  /** F09 (7.7c): the unit's approved stream versions in force over the period; absent = none read (no flag) */
+  streams?: readonly StreamWindow[];
   /** SME E2: the material-flow map upstream of the unit; absent = no routes into it (no propagation) */
   flow?: FlowInput | null;
   /**

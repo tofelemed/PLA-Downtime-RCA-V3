@@ -76,6 +76,7 @@ import { CalendarModule } from '../calendar/calendar.module';
 import { CalendarPreviewService } from '../calendar/calendar-preview.service';
 import { CalendarPublishService } from '../calendar/calendar-publish.service';
 import { CalendarVersionsService } from '../calendar/calendar-versions.service';
+import { CrewRotationCommands } from '../calendar/crew-rotation-commands';
 import { CrewsService } from '../calendar/crews.service';
 import { PlantClockService } from '../calendar/plant-clock.service';
 import { CalendarVersion } from '../calendar/entities/calendar-version.entity';
@@ -142,6 +143,7 @@ import { ExternalReportsService } from '../periods/external-reports.service';
 import { PeriodMaterializerService } from '../periods/period-materializer.service';
 import { PeriodsModule } from '../periods/periods.module';
 import { CadenceModule } from '../cadence/cadence.module';
+import { CadenceRebuildJobsService } from '../cadence/cadence-rebuild-jobs.service';
 import { CadenceRequestsService } from '../cadence/cadence-requests.service';
 import { PeriodsService } from '../periods/periods.service';
 import { AccountingCommandsService } from '../accounting/accounting-commands.service';
@@ -280,6 +282,7 @@ class SignalsModuleStub {}
     { provide: CalendarPublishService, useValue: {} },
     { provide: CalendarPreviewService, useValue: {} },
     { provide: CrewsService, useValue: {} },
+    { provide: CrewRotationCommands, useValue: {} },
     { provide: PlantClockService, useValue: {} },
   ],
   exports: [
@@ -288,6 +291,7 @@ class SignalsModuleStub {}
     CalendarPublishService,
     CalendarPreviewService,
     CrewsService,
+    CrewRotationCommands,
     PlantClockService,
   ],
 })
@@ -364,8 +368,11 @@ class PeriodsModuleStub {}
 
 /** Stands in for the P4 cadence module. */
 @Module({
-  providers: [{ provide: CadenceRequestsService, useValue: {} }],
-  exports: [CadenceRequestsService],
+  providers: [
+    { provide: CadenceRequestsService, useValue: {} },
+    { provide: CadenceRebuildJobsService, useValue: {} },
+  ],
+  exports: [CadenceRequestsService, CadenceRebuildJobsService],
 })
 class CadenceModuleStub {}
 
@@ -738,5 +745,21 @@ describe('OpenAPI v2 snapshot', () => {
   it('has no feature-flag route or bootstrap part (6.7a)', () => {
     const committed = readFileSync(SNAPSHOT, 'utf8');
     expect(committed).not.toMatch(/feature-flags|featureFlags|FeatureFlag/);
+  });
+
+  it('describes the calendar version superseded mark and the profile approve carriedRates (P7 review M7)', () => {
+    const doc = JSON.parse(readFileSync(SNAPSHOT, 'utf8')) as {
+      components: {
+        schemas: Record<string, { properties?: Record<string, unknown> }>;
+      };
+    };
+    const { schemas } = doc.components;
+    expect(schemas.CalendarVersionV2View?.properties).toHaveProperty(
+      'superseded',
+    );
+    expect(schemas.ProfileApprovedV2View?.properties).toHaveProperty(
+      'carriedRates',
+    );
+    expect(schemas.CarriedRateV2View?.properties).toHaveProperty('rateId');
   });
 });

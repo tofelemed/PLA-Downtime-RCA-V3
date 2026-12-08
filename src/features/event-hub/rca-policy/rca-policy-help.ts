@@ -18,9 +18,9 @@ const HOW_TRIGGERS_FIRE: HelpSection = {
 };
 
 const TRIGGER_TERMS: readonly HelpTerm[] = [
-  { term: 'Long unplanned stop', text: 'One unplanned stop reaches the length.' },
+  { term: 'Long unplanned stop', text: 'One unplanned or not-classified stop (all its parts) reaches the length.' },
   { term: 'Large lost quantity', text: 'The approved lost quantity of one stop reaches the share of the unit’s daily plan.' },
-  { term: 'Same failure repeating', text: 'Incidents (unplanned stops and failure work orders, a repeat counted once) of the same asset and failure mode within the days.' },
+  { term: 'Same failure repeating', text: 'Incidents (unplanned or not-classified stops and failure work orders, a repeat counted once) of the same asset and failure mode within the days.' },
   {
     term: 'Bad-actor trigger',
     text: 'The cumulative same-mode downtime rule: the unplanned downtime of one asset and failure mode, counted back over its window from the stop it fires on, reaches the limit. Bad actors shows it per asset.',

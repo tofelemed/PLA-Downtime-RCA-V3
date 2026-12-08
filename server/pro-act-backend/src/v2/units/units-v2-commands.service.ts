@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectEntityManager } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { EntityManager } from 'typeorm';
+import { Clock } from '../../common/clock/clock';
 import { RequestContext } from '../../common/context/request-context';
+import { retireUnitFuture } from '../../periods/retired-units';
+import { actorOf } from '../../reconciliation/workflow-recorder';
 import { UnitPlantTotalVersion } from '../../plant-model/entities/unit-plant-total-version.entity';
 import { Unit } from '../../unit/unit.entity';
 import {
@@ -58,13 +61,15 @@ async function insertFirstPlantTotal(
 /**
  * Unit writes of the v2 master-data screens: create, change (If-Match), retire and restore. Codes are
  * unique per plant (case-insensitive); retire replaces the v1 delete and is refused while the unit has
- * active assets, so events, profiles and plans keep their unit.
+ * active assets, so events, profiles and plans keep their unit. Retiring at the clock's instant deletes the
+ * unit's later shift instances and retires its later periods (P7 7.1, F08); history stays.
  */
 @Injectable()
 export class UnitsV2CommandsService {
   constructor(
     @InjectEntityManager() private readonly manager: EntityManager,
     private readonly reads: UnitsV2Service,
+    private readonly clock: Clock,
   ) {}
 
   async create(
@@ -127,15 +132,21 @@ export class UnitsV2CommandsService {
   }
 
   async retire(context: RequestContext, id: string): Promise<UnitV2View> {
-    writerStamp(context);
+    const { tenantId } = writerStamp(context);
     return this.manager.transaction(async (manager) => {
       const unit = await this.reads.find(context, id, manager);
-      if (unit.retiredAt) throw recordRetired('unit');
+      // P7 review M8: decided on the row as it is under the lock, so a concurrent retire is 409, not a second run
+      if (await lockedRetiredAt(manager, unit.id)) throw recordRetired('unit');
       const active = await activeAssetCount(manager, unit.id);
       if (active > 0) throw unitHasActiveAssets(active);
-      await manager
-        .getRepository(Unit)
-        .update(unit.id, { retiredAt: new Date() });
+      const at = this.clock.now();
+      await retireUnitFuture(manager, {
+        tenantId,
+        unitId: unit.id,
+        at,
+        actor: actorOf(context),
+      });
+      await manager.getRepository(Unit).update(unit.id, { retiredAt: at });
       return this.reads.view(context, unit.id, manager);
     });
   }
@@ -163,6 +174,18 @@ async function assertCodeFree(
     [tenantId, code, exceptId ?? '00000000-0000-0000-0000-000000000000'],
   );
   if (rows.length > 0) throw codeTaken('unit', code);
+}
+
+/** Locks the unit row and answers its `retired_at` as the lock sees it. */
+async function lockedRetiredAt(
+  manager: EntityManager,
+  unitId: string,
+): Promise<Date | null> {
+  const rows = await manager.query<Array<{ retired_at: Date | null }>>(
+    `SELECT "retired_at" FROM "units" WHERE "id" = $1 FOR UPDATE`,
+    [unitId],
+  );
+  return rows[0]?.retired_at ?? null;
 }
 
 async function activeAssetCount(

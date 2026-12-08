@@ -1,4 +1,4 @@
-import type { ShiftTemplate } from '@/api/v2/types/calendars';
+import type { CalendarVersionView, ShiftTemplate } from '@/api/v2/types/calendars';
 
 /** "Site calendar" or "HDPE Extruder 1 · own calendar" (page 52 ruling 22: "own calendar", never "override"). */
 export const calendarScopeText = (unitId: string | null, unitName: (id: string) => string) => (unitId ? `${unitName(unitId)} · own calendar` : 'Site calendar');
@@ -8,3 +8,6 @@ export function shiftEndText(shift: Pick<ShiftTemplate, 'startLocal' | 'endLocal
   if (shift.endLocal === shift.startLocal) return `${shift.endLocal} next day (24 h)`;
   return shift.endLocal < shift.startLocal ? `${shift.endLocal} next day` : shift.endLocal;
 }
+
+/** The state a version's badge shows: "superseded" when the server marks a published version superseded (P4 follow-up 4). */
+export const shownVersionState = (version: Pick<CalendarVersionView, 'state' | 'superseded'>) => (version.superseded === true ? 'superseded' : version.state);

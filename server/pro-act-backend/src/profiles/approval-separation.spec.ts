@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { EntityManager, Repository } from 'typeorm';
+import { SystemClock } from '../common/clock/clock';
 import { RequestContext } from '../common/context/request-context';
 import { ProductionProfile } from './entities/production-profile.entity';
 import { UnitProductRate } from './entities/unit-product-rate.entity';
@@ -149,11 +150,16 @@ separationSuite('ProfilesService', (row) => {
   const service = new ProfilesService(
     repositoryOver<ProductionProfile>(manager),
     {} as ProfileReferences,
+    new SystemClock(),
   );
   jest
     .spyOn(service, 'get')
     .mockResolvedValue(row as unknown as ProductionProfile);
-  return { approve: (ctx) => service.approve(ctx, 'row-1', false), save };
+  return {
+    approve: async (ctx) =>
+      (await service.approve(ctx, 'row-1', false)).profile,
+    save,
+  };
 });
 
 separationSuite('RatesService', (row) => {

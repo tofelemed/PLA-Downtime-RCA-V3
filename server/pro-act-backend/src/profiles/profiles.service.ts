@@ -1,6 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Clock } from '../common/clock/clock';
 import { assertRevision } from '../common/concurrency/revision';
 import {
   RequestContext,
@@ -12,6 +13,7 @@ import { CapacityModel, Validity } from '../domain/profiles/profile.types';
 import { isValidValidity } from '../domain/profiles/version-window';
 import { ProductionProfile } from './entities/production-profile.entity';
 import { invalid, notFound } from './profile-errors';
+import { CarriedRate, carryRates } from './carry-rates';
 import { recordBaselineChanges } from './profile-events';
 import { ProfileReferences } from './profile-references';
 import {
@@ -50,6 +52,7 @@ export class ProfilesService {
     @InjectRepository(ProductionProfile)
     private readonly profiles: Repository<ProductionProfile>,
     private readonly references: ProfileReferences,
+    private readonly clock: Clock,
   ) {}
 
   async create(
@@ -120,11 +123,15 @@ export class ProfilesService {
     });
   }
 
+  /**
+   * Approves a draft; with `supersede` the predecessor's rates in force at the new start are carried over in the
+   * same transaction (7.3a, P07) and listed in `carriedRates`.
+   */
   async approve(
     context: RequestContext,
     id: string,
     supersede: boolean,
-  ): Promise<ProductionProfile> {
+  ): Promise<{ profile: ProductionProfile; carriedRates: CarriedRate[] }> {
     const profile = await this.get(context, id);
     if (!profile.quantityUom || !profile.rateTimebase) {
       throw invalid(
@@ -151,7 +158,15 @@ export class ProfilesService {
           ? [{ row: result.superseded, change: 'superseded' as const }]
           : []),
       ]);
-      return result.approved;
+      const carriedRates = result.superseded
+        ? await carryRates(manager, {
+            from: result.superseded,
+            to: result.approved,
+            approvedBy: context.userId,
+            at: this.clock.now(),
+          })
+        : [];
+      return { profile: result.approved, carriedRates };
     });
   }
 

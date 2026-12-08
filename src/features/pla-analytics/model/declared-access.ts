@@ -3,6 +3,11 @@ import type { PlaView } from '@/features/analysis-navigation/analysis-pages';
 /** Why Capacity gap (and other capacity figures) are empty on a declared plant, in plain words (UI review 5.3, 8.6). */
 export const DECLARED_NOT_AVAILABLE = 'Not available: this plant declares its losses, so capacity figures are not computed';
 
+/** The note in the scope's words (P4 follow-up 5): "this unit" when the one chosen unit declares, else the plant's. */
+export function declaredNotAvailable(unitScope: boolean): string {
+  return unitScope ? 'Not available: this unit declares its losses, so capacity figures are not computed' : DECLARED_NOT_AVAILABLE;
+}
+
 /**
  * Pages built on the capacity ledger, which declared mode does not compute. OEE is not one of them since the owner
  * decision of 2026-12-08: a declared unit with meter readings shows OEE, labelled "from meter readings".

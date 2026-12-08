@@ -129,9 +129,9 @@ describe('bulkReasonWeights', () => {
 });
 
 describe('patchReasonWeights', () => {
-  it('checks every reason of the split against the tenant library', async () => {
-    const assertReasonCodesOwned = jest.fn().mockResolvedValue(undefined);
-    await patchReasonWeights({ assertReasonCodesOwned }, 'tenant-1', {
+  it('checks every reason the split adds against the tenant library at the stop start (D-P7-5)', async () => {
+    const assertReasonCodesUsable = jest.fn().mockResolvedValue(undefined);
+    await patchReasonWeights({ assertReasonCodesUsable }, 'tenant-1', {
       existing: STOP,
       dto: {
         reasonWeights: [
@@ -140,9 +140,26 @@ describe('patchReasonWeights', () => {
         ],
       },
     });
-    expect(assertReasonCodesOwned).toHaveBeenCalledWith('tenant-1', [
-      'r3',
-      'r4',
-    ]);
+    expect(assertReasonCodesUsable).toHaveBeenCalledWith('tenant-1', {
+      reasonCodeIds: ['r3', 'r4'],
+      at: STOP.startTime,
+    });
+  });
+
+  it('review focus 5: a reason already stored on the event is not checked again', async () => {
+    const assertReasonCodesUsable = jest.fn().mockResolvedValue(undefined);
+    await patchReasonWeights({ assertReasonCodesUsable }, 'tenant-1', {
+      existing: { ...STOP, reasonCodeId: 'r3' },
+      dto: {
+        reasonWeights: [
+          { reasonCodeId: 'r3', percent: '50' },
+          { reasonCodeId: 'r4', percent: '50' },
+        ],
+      },
+    });
+    expect(assertReasonCodesUsable).toHaveBeenCalledWith('tenant-1', {
+      reasonCodeIds: ['r4'],
+      at: STOP.startTime,
+    });
   });
 });

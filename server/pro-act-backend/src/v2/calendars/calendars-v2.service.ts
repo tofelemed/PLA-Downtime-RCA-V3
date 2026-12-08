@@ -1,6 +1,7 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { CrewRotationCommands } from '../../calendar/crew-rotation-commands';
 import { CalendarVersion } from '../../calendar/entities/calendar-version.entity';
 import { CrewRotation } from '../../calendar/entities/crew-rotation.entity';
 import { Crew } from '../../calendar/entities/crew.entity';
@@ -41,6 +42,7 @@ export class CalendarsV2Service {
     @InjectRepository(CrewRotation)
     private readonly rotations: Repository<CrewRotation>,
     private readonly inForce: CalendarInForceV2Service,
+    private readonly rotationCommands: CrewRotationCommands,
   ) {}
 
   async listVersions(
@@ -138,8 +140,11 @@ export class CalendarsV2Service {
       direction: 'ASC',
       ...paging(query),
     });
+    const today = this.rotationCommands.todayOf(
+      await this.rotationCommands.plantClock(requireTenantId(context)),
+    );
     return listResponse(
-      page.items.map(toRotationView),
+      page.items.map((rotation) => toRotationView(rotation, today)),
       page.nextCursor,
       scope(context),
     );

@@ -17,6 +17,7 @@ import {
   stopsAtPlanningRate,
   stopsCrossCheckFlag,
 } from './declared-lines';
+import { withStarvation } from './flow-propagation';
 import { emptyTotals, productionOf, sliceLine } from './ledger-common';
 import { planTotals } from './plan-totals';
 import { REASON_NOT_PLANT_CODE } from './reason-component-key';
@@ -249,14 +250,17 @@ function declaredSlice(
   return { lines: [...lines, residual], totals };
 }
 
-/** With `stopsCrossCheck`, the recorded full stops priced at the planning rate, as a totals flag. */
+/**
+ * With `stopsCrossCheck`, the full stops priced at the planning rate, as a totals flag: the recorded stops and, since
+ * 7.7d (D-P7-9), the derived starvation stops, each stopped second once (an as-is twin of the starvation adds nothing).
+ */
 function withCrossCheck(
   input: PeriodAccountingInput,
   slice: SliceInput,
   totals: LedgerTotals,
 ): { totals: LedgerTotals; segments: number } {
   if (input.policy.stopsCrossCheck !== true) return { totals, segments: 0 };
-  const check = stopsAtPlanningRate(input, slice);
+  const check = stopsAtPlanningRate(withStarvation(input), slice);
   if (!check) return { totals, segments: 0 };
   const flag = stopsCrossCheckFlag(check.quantity, slice.uom);
   return {

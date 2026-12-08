@@ -99,8 +99,9 @@ export class CalendarPublishService {
     assertCommand(current, command);
     assertPublishable(current);
     const site = await this.sites.resolve(current.tenantId, current.siteId);
+    // a retired unit gets no new shift instances, from its own calendar either (7.1 F08, P7 review M2)
     const unitIds = current.unitId
-      ? [current.unitId]
+      ? await this.sites.unretiredUnitIds(current.tenantId, [current.unitId])
       : await this.sites.unitIdsOf(site);
     const run = <T>(work: (m: EntityManager) => Promise<T>): Promise<T> =>
       manager ? work(manager) : this.versions.manager.transaction(work);
@@ -132,12 +133,13 @@ export class CalendarPublishService {
     const window = await asPlantClockUnprocessable(() =>
       this.window(clock, version, command),
     );
-    const materialization = window
-      ? await this.materializer.materialize(
-          { site, unitIds, ...window, actorId: context.userId },
-          tx,
-        )
-      : [];
+    const materialization =
+      window && unitIds.length > 0
+        ? await this.materializer.materialize(
+            { site, unitIds, ...window, actorId: context.userId },
+            tx,
+          )
+        : [];
     const recalc = calendarRecalcRequest({
       tenantId: version.tenantId,
       unitIds,
@@ -178,9 +180,11 @@ export class CalendarPublishService {
     const earliest = addDays(today, -CALENDAR_BACKFILL_DAYS);
     const from = maxDate(version.effectiveFrom, earliest);
     const horizon = addDays(today, CALENDAR_HORIZON_DAYS);
-    const to = version.effectiveTo
-      ? minDate(addDays(version.effectiveTo, -1), horizon)
-      : horizon;
+    // a unit version that ends hands its unit back to the site calendar from its end on (7.2a, T09)
+    const to =
+      version.effectiveTo && !version.unitId
+        ? minDate(addDays(version.effectiveTo, -1), horizon)
+        : horizon;
     const replaceFrom = command.regenerateFrom ?? addDays(today, 1);
     if (command.regenerateFrom && (replaceFrom < from || replaceFrom > to)) {
       throw invalid(

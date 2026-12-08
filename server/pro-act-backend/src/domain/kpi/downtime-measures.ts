@@ -171,21 +171,23 @@ function countKpis(input: DowntimeInput): KpiDraft[] {
 }
 
 /**
- * SME D15 controllable availability: scheduled availability with stops classed external excluded from the
- * stop time (same scheduled-time denominator). A supplemental view under its own name; the headline
- * availability keeps external stops.
+ * SME D15 controllable availability, 01 §19 (T7d.1): run time ÷ (scheduled time − external stop time). Stops classed
+ * external (feed, utilities, blocking, derived starvation) leave the base, so they neither lower nor raise it. A
+ * supplemental view under its own name; the headline availability keeps external stops.
  */
 function controllableKpis(input: DowntimeInput): KpiDraft[] {
   const terms = input.controllable;
   if (!terms) return [];
+  const { scheduled } = input;
+  const external = scheduled.stopped.minus(terms.stopped);
   return [
     ratioKpi(
       { metric: 'controllable_availability', scope: PERIOD },
       {
-        numerator: terms.scheduled.minus(terms.stopped),
-        denominator: terms.scheduled,
+        numerator: scheduled.scheduled.minus(scheduled.stopped),
+        denominator: scheduled.scheduled.minus(external),
         cohort: {
-          denominator: 'scheduled_time',
+          denominator: 'scheduled_time_minus_external_stops',
           excludes: 'stops classed external',
         },
       },
@@ -228,21 +230,32 @@ function availabilityKpis(input: DowntimeInput, total: Dec): KpiDraft[] {
 }
 
 /**
- * SME D12: the share of stopped time (stops and micro-stops, each second once) whose cause event carries a
- * reason code — the coding-coverage measure behind the shift-end and daily-approval targets.
+ * SME D12: the share of stop time (each second once) whose cause event carries a reason code — the coding-coverage
+ * measure behind the shift-end and daily-approval targets. D-P7-4 (D14): micro-stops are not coded by hand, so
+ * their time leaves both terms, as the coding gate counts stops only; D-P7-9: neither is derived starvation (it is
+ * coded at its origin unit).
  */
-function codedKpi(allocated: readonly CauseSeconds[]): KpiDraft {
+function codedKpi(
+  allocated: readonly CauseSeconds[],
+  input: DowntimeInput,
+): KpiDraft {
+  const stops = allocated.filter(
+    (a) =>
+      !a.event.starvedFrom &&
+      stopKindOf(input, a.event.occurrenceId) !== 'micro',
+  );
   const coded = sum(
-    allocated
-      .filter((a) => a.event.reasonCodeId !== null)
-      .map((a) => a.seconds),
+    stops.filter((a) => a.event.reasonCodeId !== null).map((a) => a.seconds),
   );
   return ratioKpi(
     { metric: 'coded_downtime_ratio', scope: PERIOD },
     {
       numerator: coded,
-      denominator: sum(allocated.map((a) => a.seconds)),
-      cohort: { meaning: 'stop time with a reason code / all stop time' },
+      denominator: sum(stops.map((a) => a.seconds)),
+      cohort: {
+        meaning: 'stop time with a reason code / all stop time',
+        excludes: 'micro-stops and derived starvation',
+      },
     },
     'no_downtime',
   );
@@ -263,7 +276,7 @@ export function downtimeMeasures(input: DowntimeInput): {
       ...durationKpis(input, allocated),
       ...countKpis(input),
       ...availabilityKpis(input, total),
-      codedKpi(allocated),
+      codedKpi(allocated, input),
     ],
     allocated,
   };

@@ -25,6 +25,8 @@ export interface CodeListQuery {
   parentId?: string;
   rootsOnly?: boolean;
   asOf?: string;
+  /** reason only (D-P7-5): codes usable for an event starting then */
+  usableAt?: string;
   includeRetired?: boolean;
 }
 
@@ -131,8 +133,11 @@ export class CodeLibraryService {
   }
 }
 
-/** Tree filters need a hierarchical library (422 otherwise). */
+/** Tree filters need a hierarchical library; `usableAt` is for reason codes only (422 otherwise). */
 function assertQueryFits(library: CodeLibraryKind, query: CodeListQuery): void {
+  if (library !== 'reason' && query.usableAt) {
+    throw fieldNotAllowed(library, 'usableAt');
+  }
   if (CODE_LIBRARY_DESCRIPTORS[library].hierarchical) return;
   if (query.parentId) throw fieldNotAllowed(library, 'parentId');
   if (query.rootsOnly) throw fieldNotAllowed(library, 'rootsOnly');
@@ -159,7 +164,9 @@ function applyFilters(
   } else if (query.rootsOnly) {
     qb.andWhere('code.parentId IS NULL');
   }
-  if (query.asOf) {
+  if (query.usableAt) {
+    applyUsableAt(qb, query.usableAt);
+  } else if (query.asOf) {
     qb.andWhere('(code.effectiveFrom IS NULL OR code.effectiveFrom <= :asOf)', {
       asOf: query.asOf,
     }).andWhere('(code.effectiveTo IS NULL OR code.effectiveTo > :asOf)');
@@ -168,6 +175,27 @@ function applyFilters(
       '(code.effectiveTo IS NULL OR code.effectiveTo > now())',
     );
   }
+}
+
+/**
+ * The SQL twin of `reasonCodeUsableAt` (D-P7-5): active, `effective_from` ≤ at < `effective_to`, and no active
+ * child code (the leaf rule; `IDX_reason_codes_parent_id`).
+ */
+function applyUsableAt(
+  qb: SelectQueryBuilder<CodeRow>,
+  usableAt: string,
+): void {
+  qb.andWhere('code.isActive = true')
+    .andWhere(
+      '(code.effectiveFrom IS NULL OR code.effectiveFrom <= :usableAt)',
+      {
+        usableAt,
+      },
+    )
+    .andWhere('(code.effectiveTo IS NULL OR code.effectiveTo > :usableAt)')
+    .andWhere(
+      `NOT EXISTS (SELECT 1 FROM "reason_codes" "child" WHERE "child"."parent_id" = "code"."id" AND "child"."is_active")`,
+    );
 }
 
 function applyCursor(

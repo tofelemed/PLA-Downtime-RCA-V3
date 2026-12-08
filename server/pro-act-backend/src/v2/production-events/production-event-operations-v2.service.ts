@@ -118,13 +118,15 @@ export class ProductionEventOperationsV2Service {
     };
     assertSomeCode(command);
     assertMaySplitReasons(context, null, command.codes.reasonWeights);
+    // the plant's own codes; each event is checked at its own start in the preview and the apply (D-P7-5)
     if (command.codes.reasonCodeId) {
-      await this.references.assertReasonCodeOwned(
+      await this.references.assertReasonCodesInLibrary(
         tenantId,
-        command.codes.reasonCodeId,
+        [command.codes.reasonCodeId],
+        'reasonCodeId',
       );
     }
-    await this.references.assertReasonCodesOwned(
+    await this.references.assertReasonCodesInLibrary(
       tenantId,
       (command.codes.reasonWeights ?? []).map((w) => w.reasonCodeId),
       'codes.reasonWeights',

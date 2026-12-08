@@ -11,10 +11,12 @@ import { unitBodyOf } from '@/features/master-data/units/unit-form-model';
 import { adjustmentBody, emptyAdjustment } from '@/features/plan-dashboard/model/adjustment-form';
 import { initialLossAccountingForm, lossAccountingBody } from '@/features/settings/loss-accounting/loss-accounting-model';
 import { dispositionBody, emptyDisposition } from '@/features/plan-dashboard/model/disposition-form';
+import { rotationChangeBody, rotationEditValuesOf } from '@/features/plans-profiles-calendars/model/rotation-form';
 import { initialPolicyForm, policyCreateBody as plantRuleBody, policyRejectBody } from '@/features/plant-policies/model/policy-form';
 import { emptyPlanForm, planChangeBody, planCreateBody, planNewVersionBody, type PlanFormValues } from '@/features/plans-profiles-calendars/model/plan-form';
 import { buildActionBody, EMPTY_ACTION_FORM } from '@/features/rca/model/action-form';
 import { buildCauseBody } from '@/features/rca/model/cause-form';
+import { emptyFlowRouteForm, flowRouteCreateBody } from '@/features/master-data/plant-flow/plant-flow-form-model';
 import { actionTask } from '@/features/rca/model/task-payload';
 import { EMPTY_TASK_FORM, toCreateTask, toUpdateTask } from '@/features/tasks/model/task-form';
 import { contractProblems, queryProblems } from '@/test/openapi-contract';
@@ -80,6 +82,8 @@ const plan: PlanFormValues = {
 };
 const period = { utcStart: '2026-10-18T04:30:00.000Z', utcEnd: '2026-10-18T16:30:00.000Z' };
 
+const rotation = { pattern: { anchorDate: '2026-11-01', cycle: ['Day', null] }, effectiveFrom: '2026-11-10', effectiveTo: '2026-11-20', started: false };
+const rotationEdit = { cycle: 'Day,Night,-', anchorDate: '2026-11-02', effectiveFrom: '2026-11-11', effectiveTo: '' };
 /** The six plant-rule drafts of Plant settings (6.1c, work reminders 6.6), from stored bodies with legacy keys, with a note, a backdate and a unit where the kind takes one. */
 function plantRuleCases() {
   const backdate = { effectiveFrom: '2026-11-01T00:00:00.000Z', backdateReason: 'Commissioning' };
@@ -100,6 +104,8 @@ function plantRuleCases() {
 }
 
 const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put' | 'patch'; body: () => unknown }> = [
+  { name: 'crew rotation change (every field, before the start)', route: '/api/v2/crew-rotations/{id}', method: 'patch', body: () => rotationChangeBody(rotation, rotationEdit) },
+  { name: 'crew rotation change (end date of a started rotation)', route: '/api/v2/crew-rotations/{id}', method: 'patch', body: () => rotationChangeBody({ ...rotation, started: true }, { ...rotationEditValuesOf(rotation), effectiveTo: '2026-11-30' }) },
   { name: 'event create (downtime, failure detail)', route: '/api/v2/production-events', method: 'post', body: () => toCreateBody(downtime, TZ) },
   { name: 'event create (quality loss)', route: '/api/v2/production-events', method: 'post', body: () => toCreateBody(quality, TZ) },
   { name: 'event create (production loss, declared figures with their unit)', route: '/api/v2/production-events', method: 'post', body: () => toCreateBody(declaredLoss, TZ) },
@@ -181,6 +187,17 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   ...plantRuleCases(),
   { name: 'plant rule reject', route: '/api/v2/policy-versions/{id}/reject', method: 'post', body: () => policyRejectBody('Wrong deadline') },
   { name: 'PLA cadence request (P4 4.2a)', route: '/api/v2/unit-period-grains', method: 'post', body: () => cadenceRequest },
+  {
+    name: 'flow route create (7.7b: feed share and buffer refill rate)',
+    route: '/api/v2/flow-routes',
+    method: 'post',
+    body: () =>
+      flowRouteCreateBody(
+        { ...emptyFlowRouteForm(), fromUnitId: ID(1), toUnitId: ID(2), bufferName: 'Silo S-1', usableInventory: '28', drawRatePerHour: '28', refillRatePerHour: '14', feedShare: '0.5', effectiveFrom: '2026-10-01T06:00' },
+        TZ,
+      ),
+  },
+  { name: 'unit go-live (7.8: the hook sends an empty body, live from now)', route: '/api/v2/units/{id}/go-live', method: 'post', body: () => ({}) },
   { name: 'PLA cadence reject', route: '/api/v2/unit-period-grains/requests/{requestId}/reject', method: 'post', body: () => ({ reason: 'not needed' }) },
   { name: 'loss accounting draft (P4 4.2b: no grain, no accounting unit)', route: '/api/v2/loss-accounting/versions', method: 'post', body: () => lossAccountingBody(initialLossAccountingForm(lossPolicy), lossPolicy) },
   { name: 'task of an RCA action', route: '/api/v2/tasks', method: 'post', body: () => actionTask({ id: ID(1), title: 'Case' }, { id: ID(2), title: 'Action', ownerId: ID(3), dueDate: '2026-10-30T00:00:00.000Z' }, ID(4)) },

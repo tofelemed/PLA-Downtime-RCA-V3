@@ -8,6 +8,7 @@ import { useRecordLookup } from '../api/use-record-queries';
 import { LifecycleActions } from '../components/lifecycle-actions';
 import { RecordStatusBadge } from '../components/record-status-badge';
 import type { RecordListLink } from '../hooks/record-save-result';
+import { useUnitLiveText } from './unit-live';
 
 export interface UnitBandProps {
   /** the shown unit; null while it loads or failed */
@@ -17,7 +18,7 @@ export interface UnitBandProps {
   canWrite: boolean;
 }
 
-const RETIRE_NOTE = 'Events, plans and profiles keep this unit; it can no longer be chosen for new records. A unit with active assets cannot be retired.';
+const RETIRE_NOTE = 'Its shifts and periods after now are removed; history stays. Events, plans and profiles keep this unit; it can no longer be chosen for new records. A unit with active assets, or with an approved period after now, cannot be retired.';
 
 /** The plant's active units as "CODE — Name", plus the shown unit when it is retired (it is not among them). */
 function useUnitOptions(unit: MasterUnitView | null) {
@@ -56,6 +57,7 @@ function BandEnd({ unit, back, canWrite }: UnitBandProps) {
 export function UnitBand({ unit, back, canWrite }: UnitBandProps) {
   const options = useUnitOptions(unit);
   const open = useOpenUnit();
+  const liveText = useUnitLiveText();
   const status = unit && (unit.retiredAt !== null ? 'Retired' : 'Active');
   const summary = unit ? `${unit.name} · ${status}` : 'Loading unit…';
   return (
@@ -76,6 +78,7 @@ export function UnitBand({ unit, back, canWrite }: UnitBandProps) {
           <RecordStatusBadge retired={unit.retiredAt !== null} />
         </span>
       )}
+      {unit && <span className="self-center text-sm text-muted-foreground" data-testid="unit-live">{liveText(unit)}</span>}
     </PageBand>
   );
 }

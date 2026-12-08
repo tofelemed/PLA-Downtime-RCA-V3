@@ -92,12 +92,18 @@ export class ConnectionsV2Controller {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'One connection (redacted); foreign ids are 404' })
+  @ApiOperation({
+    summary: 'One connection (redacted); foreign ids are 404',
+    description:
+      'With the same `feed` as its list row (status and the time of its last message), so list and detail agree.',
+  })
   async get(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
-  ): Promise<ConnectionV2View> {
-    return toConnectionView(await this.connections.get(ctx, id));
+  ): Promise<ConnectionListItemV2View> {
+    const connection = await this.connections.get(ctx, id);
+    const feed = await this.queries.connectionFeed(ctx, connection);
+    return { ...toConnectionView(connection), feed };
   }
 
   @Post()

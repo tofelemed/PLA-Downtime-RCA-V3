@@ -12,6 +12,7 @@ import {
   codingChanged,
   codingPatch,
   codingSnapshot,
+  excludeUnusableCodes,
   rejectExclusions,
 } from './bulk-code-plan';
 
@@ -269,5 +270,74 @@ describe('weighted reasons in bulk coding (D-T5)', () => {
     expect(
       'reasonWeights' in codingPatch(weighted, { reasonCodeId: 'r1' }, {}),
     ).toBe(false);
+  });
+});
+
+describe('reason codes usable at each event start (7.6, D-P7-5)', () => {
+  const facts = (id: string, patch: Record<string, unknown> = {}) => ({
+    id,
+    isActive: true,
+    effectiveFrom: null,
+    effectiveTo: null,
+    updatedAt: at('00:00'),
+    hasActiveChild: false,
+    ...patch,
+  });
+  const classified = (...events: ProductionEvent[]) =>
+    classifyItems(
+      events.map((e) => ({ eventId: e.id, expectedVersion: 1 })),
+      events,
+    );
+
+  it('a code that starts after one stop excludes that stop only, as reason_code_not_usable', () => {
+    const early = event('early');
+    const late = event('late', {
+      startTime: at('14:00'),
+      endTime: at('15:00'),
+    });
+    const result = excludeUnusableCodes(
+      classified(early, late),
+      { reasonCodeId: 'new' },
+      [facts('new', { effectiveFrom: at('12:00') })],
+    );
+    expect(result.eligible.map(({ event: e }) => e.id)).toEqual(['late']);
+    expect(result.exclusions).toEqual([
+      { eventId: 'early', reason: 'reason_code_not_usable' },
+    ]);
+  });
+
+  it('a parent code in a split excludes every stop; a stop already coded with the code is not checked', () => {
+    const coded = event('coded', { reasonCodeId: 'mech' });
+    const result = excludeUnusableCodes(
+      classified(event('a'), coded),
+      {
+        reasonCodeId: 'mech',
+        reasonWeights: [
+          { reasonCodeId: 'mech', weight: '0.5' },
+          { reasonCodeId: 'leaf', weight: '0.5' },
+        ],
+      },
+      [facts('mech', { hasActiveChild: true }), facts('leaf')],
+    );
+    expect(result.exclusions.map((x) => x.eventId)).toEqual(['a']);
+    expect(result.eligible.map(({ event: e }) => e.id)).toEqual(['coded']);
+  });
+
+  it('the atomic apply refuses a batch with such a stop (422 REASON_CODE_NOT_USABLE with the event ids)', () => {
+    let thrown: unknown;
+    try {
+      rejectExclusions([
+        { eventId: 'early', reason: 'reason_code_not_usable' },
+      ]);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(UnprocessableEntityException);
+    expect(
+      (thrown as UnprocessableEntityException).getResponse(),
+    ).toMatchObject({
+      code: 'REASON_CODE_NOT_USABLE',
+      details: { exclusions: [{ eventId: 'early' }] },
+    });
   });
 });

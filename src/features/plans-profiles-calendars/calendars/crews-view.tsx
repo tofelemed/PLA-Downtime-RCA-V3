@@ -22,6 +22,7 @@ import { crewsHelp } from '../model/calendar-help';
 import { cycleWords } from '../model/crew-cycle';
 import { CrewDialog } from './crew-dialog';
 import { RotationDialog } from './rotation-dialog';
+import { RotationRowActions } from './rotation-row-actions';
 
 type Adding = 'crew' | 'rotation';
 
@@ -29,7 +30,7 @@ const NO_CREW = 'Add a crew first.';
 const CHOOSE = 'Choose a crew';
 
 /** The rotation table (ruling 11): Effective · Cycle day 1 · Shift cycle, one stacked column on a phone. */
-function RotationTable({ crewId, timezone }: { crewId: string; timezone: string }) {
+function RotationTable({ crewId, timezone, canWrite }: { crewId: string; timezone: string; canWrite: boolean }) {
   const pref = useCalendarPreference();
   const wide = useMediaQuery('(min-width: 640px)', true);
   const rotations = useCrewRotations(crewId);
@@ -43,6 +44,8 @@ function RotationTable({ crewId, timezone }: { crewId: string; timezone: string 
         { id: 'cycle', header: 'Shift cycle', cell: (r) => cycleWords(r.pattern.cycle) },
       ]
     : [{ id: 'rotation', header: 'Rotation', cell: (r) => <StackedCell testId="rotation-row" lines={[{ parts: [effective(r)], tone: 'strong' }, { parts: [`Cycle day 1: ${day1(r)}`, cycleWords(r.pattern.cycle)] }]} /> }];
+  // 7.2b: calendar writers change or delete a rotation; what is offered follows the server's `started`
+  if (canWrite) columns.push({ id: 'actions', header: '', headerLabel: 'Actions', align: 'right', cell: (r) => <RotationRowActions rotation={r} timezone={timezone} /> });
   return (
     <div data-testid="rotation-list">
       <DataTable caption="Crew rotations" columns={columns} rows={flattenPages(rotations.data?.pages)} getRowKey={(r) => r.id} status={{ isLoading: rotations.isLoading, isError: rotations.isError, error: rotations.error }} empty={{ title: 'No rotations', text: 'No rotation for this crew yet.' }} />
@@ -103,7 +106,7 @@ export function CrewsView() {
         <BandSelect id="crewSelect" label="Crew" value={crewId} options={ids} labelOf={nameOf} onChange={setCrewId} widthClass="sm:w-56" />
       </PageBand>
       <Section framed title="Rotations" titleHidden actions={canWriteCalendars ? <AddActions hasCrews={crews.length > 0} onAdd={setAdding} /> : undefined} help={crewsHelp()}>
-        {crewId ? <RotationTable crewId={crewId} timezone={refs.timezone} /> : <NoRotations hasCrews={crews.length > 0} />}
+        {crewId ? <RotationTable crewId={crewId} timezone={refs.timezone} canWrite={canWriteCalendars} /> : <NoRotations hasCrews={crews.length > 0} />}
       </Section>
       {adding === 'crew' && <CrewDialog siteId={siteId} timezone={refs.timezone} onClose={closeDialog} />}
       {adding === 'rotation' && <RotationDialog crewOptions={crewOptions} crewId={crewId} timezone={refs.timezone} onClose={closeDialog} />}

@@ -21,8 +21,11 @@ export interface VersionRun<V extends ResolvableVersion> {
 
 /**
  * Version in force for a unit on an operational date (CAL01: unit calendars inherit with effective-dated
- * overrides): the unit's own published override with the highest version whose `[effective_from,
- * effective_to)` contains the date, else the site calendar likewise; none = no shifts that day.
+ * overrides). The unit's own published versions follow D-P7-2 (7.2a, T09): of those that have started
+ * (`effective_from <= date`) the highest version wins, and it applies while the date is before its `effective_to`;
+ * once it ends the unit follows the site calendar again, so a newer version with an end date ends the override.
+ * The site calendar keeps its rule (OD10): the highest version whose `[effective_from, effective_to)` contains the
+ * date. None = no shifts that day. The day-start guard reads the same rule (`winsWithin`, `unit_override`).
  */
 export function versionOn<V extends ResolvableVersion>(
   versions: readonly V[],
@@ -30,19 +33,20 @@ export function versionOn<V extends ResolvableVersion>(
   date: string,
 ): V | null {
   const day = wallOfDate(date);
-  const effective = versions.filter(
-    (v) =>
-      wallOfDate(v.effectiveFrom) <= day &&
-      (v.effectiveTo === null || day < wallOfDate(v.effectiveTo)),
-  );
+  const started = (v: V) => wallOfDate(v.effectiveFrom) <= day;
+  const notEnded = (v: V) =>
+    v.effectiveTo === null || day < wallOfDate(v.effectiveTo);
   const pick = (candidates: V[]): V | null =>
     candidates.reduce<V | null>(
       (best, v) => (best === null || v.version > best.version ? v : best),
       null,
     );
-  return (
-    pick(effective.filter((v) => v.unitId === unitId)) ??
-    pick(effective.filter((v) => v.unitId === null))
+  const override = pick(
+    versions.filter((v) => v.unitId === unitId && started(v)),
+  );
+  if (override && notEnded(override)) return override;
+  return pick(
+    versions.filter((v) => v.unitId === null && started(v) && notEnded(v)),
   );
 }
 

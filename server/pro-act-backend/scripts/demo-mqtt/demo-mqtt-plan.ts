@@ -1,6 +1,6 @@
 /**
- * The demo plant's equipment, codes and measurement points: the unit the demo feed is about, the reason / impact
- * codes its stops name and the two measurement points bound as signals. The feed itself speaks contract 1.0
+ * The demo plant's equipment, codes and measurement points: the unit the demo feed is about, the reason and
+ * impact codes its stops name and the two measurement points bound as signals. The feed itself speaks contract 1.0
  * through one gateway-profile connection (`demo-gateway-plan.ts`); legacy intake is off since P3.
  */
 import { Equipment, SIM_CODE_VALUES } from '../mqtt/sim-messages';

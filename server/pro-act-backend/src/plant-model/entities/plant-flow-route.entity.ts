@@ -63,6 +63,14 @@ const decimal = (name: string, precision = 24, scale = 8) => ({
   'CHK_plant_flow_routes_approved_at',
   `"state" <> 'approved' OR "approved_at" IS NOT NULL`,
 )
+@Check(
+  'CHK_plant_flow_routes_feed_share',
+  '"feed_share" IS NULL OR ("feed_share" > 0 AND "feed_share" <= 1)',
+)
+@Check(
+  'CHK_plant_flow_routes_refill_rate',
+  '"refill_rate_per_hour" IS NULL OR "refill_rate_per_hour" > 0',
+)
 @Index('IDX_plant_flow_routes_to_unit_id', ['toUnitId'])
 export class PlantFlowRoute extends TenantScopedEntity {
   @Column({ name: 'from_unit_id', type: 'uuid' })
@@ -112,6 +120,14 @@ export class PlantFlowRoute extends TenantScopedEntity {
   /** downstream draw from the buffer at full rate, inventory unit per hour */
   @Column(decimal('draw_rate_per_hour'))
   drawRatePerHour: string | null;
+
+  /** F04: share of the downstream unit's supply this feed provides, (0, 1]; null = a required feed */
+  @Column(decimal('feed_share', 9, 8))
+  feedShare: string | null;
+
+  /** F05: the buffer's refill rate while supply runs, inventory unit per hour; null = not set (stored routes) */
+  @Column(decimal('refill_rate_per_hour'))
+  refillRatePerHour: string | null;
 
   @Column({ name: 'notes', type: 'text', nullable: true })
   notes: string | null;

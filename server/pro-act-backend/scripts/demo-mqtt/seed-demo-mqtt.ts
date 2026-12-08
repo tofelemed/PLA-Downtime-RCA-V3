@@ -9,7 +9,7 @@
  *   npm run db:seed-demo-mqtt -- --demo-plant      # the demo manager account's own tenant
  *
  * What it seeds, in order: the unit the feed reports on (`--unit`, a unit coded `Extruder1`, or the demo unit), the
- * reason / impact / OEE codes its stops name, the gateway connection (topic prefix `proact/demo/t<tenant>`, event ids
+ * reason and impact codes its stops name, the gateway connection (topic prefix `proact/demo/t<tenant>`, event ids
  * `DEMO-T<TENANT>-…`; the subscriber host starts it within its next sweep) and the two measurement signals bound to
  * it. `npm run db:seed-demo-showcase -- --demo-plant --only integration` then publishes a feed snapshot to it.
  *

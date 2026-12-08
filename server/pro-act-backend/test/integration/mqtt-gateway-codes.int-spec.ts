@@ -16,7 +16,15 @@ describe('MQTT gateway code mapping and the alias table (P3 3.4)', () => {
   const env = new GatewayWorld();
 
   // the accounting world runs every migration and seeds plans, profiles and a calendar: close to 300 s on a busy host
-  beforeAll(() => env.start(), 600_000);
+  // MECH-OLD, retired 1 Nov, is seeded before the first delivery: the code resolver caches the library for 60 s
+  beforeAll(async () => {
+    await env.start();
+    await env.rows(
+      `INSERT INTO "reason_codes" ("code", "name", "is_active", "effective_to", "tenant_id")
+       VALUES ('MECH-OLD', 'Mechanical (old)', false, '2026-11-01T00:00:00Z', $1)`,
+      [env.world.tenantA],
+    );
+  }, 600_000);
   afterAll(() => env.stop());
 
   /** A person of the plant (a manager on Extruder1) codes the event through the v2 PATCH. */
@@ -291,5 +299,25 @@ describe('MQTT gateway code mapping and the alias table (P3 3.4)', () => {
       .get(`connections/${env.connection}/code-aliases`)
       .expect(200);
     expect((after.body as { items: unknown[] }).items).toEqual([]);
+  });
+  it('P7 7.6: a retired reason (MECH-OLD) stores the stop uncoded; the unknown_code item says it is retired', async () => {
+    const stopId = 'MRN-HDPE-POLY1-DT-20261104T0550Z-OLD';
+    await env.deliver(
+      TOPIC.downtime,
+      env.fresh(7, { event_id: stopId, reason_code: 'MECH-OLD' }),
+    );
+    expect((await env.events(`downtime:${stopId}`))[0]).toMatchObject({
+      reason_code_id: null,
+      coding_state: 'uncoded',
+    });
+    const items = await env.openExceptions('unknown_code');
+    expect(
+      items.find((item) => item.source_object_id === `downtime:${stopId}`),
+    ).toMatchObject({
+      detail: expect.objectContaining({
+        delivered: 'MECH-OLD',
+        notUsable: 'retired',
+      }) as unknown,
+    });
   });
 });

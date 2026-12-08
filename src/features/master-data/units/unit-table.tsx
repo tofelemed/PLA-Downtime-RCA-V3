@@ -8,6 +8,7 @@ import { UNITS } from '../api/record-resource';
 import { usePrefetchRecord, useRecordPage } from '../api/use-record-queries';
 import type { ListFilters } from '../hooks/use-list-filters';
 import { unitColumns } from './unit-columns';
+import { useUnitLiveText } from './unit-live';
 
 export interface UnitTableProps {
   units: ReturnType<typeof useRecordPage<MasterUnitView>>;
@@ -32,8 +33,9 @@ export function UnitTable({ units, filters, sites }: UnitTableProps) {
   const here = useCurrentAddress();
   const prefetch = usePrefetchRecord(UNITS);
   const wide = useMediaQuery('(min-width: 640px)', true);
+  const liveText = useUnitLiveText();
   const hrefOf = (unit: MasterUnitView) => withReturnTo(`/master-data/units/${unit.id}`, here);
-  const columns = unitColumns(wide, { showStatus: filters.status === 'all', sites, hrefOf, prefetch });
+  const columns = unitColumns(wide, { showStatus: filters.status === 'all', sites, hrefOf, prefetch, liveText });
   return (
     <DataTable
       caption="Production units"

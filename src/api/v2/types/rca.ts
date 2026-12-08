@@ -294,6 +294,11 @@ export interface RcaRecommendationView {
   rcaId: string | null;
   /** F-1: facts of the event (null when the event is not readable any more) */
   event: RcaRecommendationEventFacts | null;
+  /**
+   * What the trigger recorded. Duration (D05): `seconds` (the longer of the part and the whole occurrence),
+   * `thresholdSeconds`, `occurrenceSeconds` (all parts of the stop, null before 7.4) and `scheduleClass`
+   * (`unknown` = not classified yet).
+   */
   detail: Record<string, unknown>;
   firedAt: string;
   confirmedAt: string | null;

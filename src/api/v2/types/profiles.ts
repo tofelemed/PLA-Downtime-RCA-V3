@@ -68,6 +68,17 @@ export interface ProfileView extends VersionFields {
   legacy: LegacyProfileValues | null;
 }
 
+/** A rate copied onto a superseding profile version (7.3a, P07): `kind` = rate kind or valuation basis. */
+export interface CarriedRateView {
+  kind: string;
+  rateId: string;
+}
+
+/** Answer of the profile approve: the version and the predecessor's rates carried over on a supersede. */
+export interface ProfileApprovedView extends ProfileView {
+  carriedRates: CarriedRateView[];
+}
+
 export interface RateView extends VersionFields {
   id: string;
   profileId: string;

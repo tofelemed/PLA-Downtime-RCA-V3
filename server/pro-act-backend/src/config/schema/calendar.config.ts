@@ -21,6 +21,18 @@ export class CalendarConfig {
   @Min(1)
   PERIOD_MATERIALIZE_MAX_DAYS = 92;
 
+  /** a cadence approval whose re-derive may re-date more events than this runs as a worker job (202) */
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  CADENCE_REBUILD_SYNC_MAX_EVENTS = 1000;
+
+  /** a cadence approval rebuilding more dates than this runs as a worker job (202) */
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  CADENCE_REBUILD_SYNC_MAX_DAYS = 31;
+
   @EnvInt()
   @IsInt()
   @Min(1)

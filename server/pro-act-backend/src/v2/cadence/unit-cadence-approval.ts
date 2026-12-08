@@ -6,6 +6,9 @@ import { LOSS_ACCOUNTING_APPROVERS } from '../loss-accounting/loss-accounting-ro
 /** A request's first row (its own date; a return row starts on the until date): one inbox item per request. */
 const FIRST_ROW = '(r.untilDate IS NULL OR r.fromDate < r.untilDate)';
 
+/** A large approval being applied by a worker job (P7 perf C): no longer the approver's to decide. */
+const QUEUED_APPROVAL = `EXISTS (SELECT 1 FROM "cadence_rebuild_jobs" j WHERE j."tenant_id" = r.tenantId AND j."request_id" = r.requestId AND j."state" IN ('queued', 'running'))`;
+
 /**
  * The PLA cadence request in the approval inbox (P4 4.2a, A10): one item per request, decided by its request id
  * (`unit-period-grains/requests/<requestId>/approve`), with the rebuild preview in its summary (A22).
@@ -16,7 +19,7 @@ export const UNIT_CADENCE_APPROVALS: ApprovalDefinition[] = [
     label: 'PLA cadence',
     entity: UnitPeriodGrain,
     roles: LOSS_ACCOUNTING_APPROVERS,
-    pending: `r.state = 'proposed' AND ${FIRST_ROW}`,
+    pending: `r.state = 'proposed' AND ${FIRST_ROW} AND NOT ${QUEUED_APPROVAL}`,
     unit: 'r.unitId',
     author: 'r.createdBy',
     commandId: 'r.requestId',

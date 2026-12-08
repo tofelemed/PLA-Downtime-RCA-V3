@@ -36,8 +36,8 @@ export function ReasonChoice({ event, split, reasonCodeId, onReason, selectId = 
   }
   return (
     <>
-      {!split.enabled && <ReasonCodeSelect id={selectId} value={reasonCodeId} onChange={onReason} error={error} allowEmpty={allowEmpty} />}
-      {canSplitReasons && <ReasonSplitSection split={split} />}
+      {!split.enabled && <ReasonCodeSelect id={selectId} value={reasonCodeId} onChange={onReason} error={error} allowEmpty={allowEmpty} usableAt={event.startTime} />}
+      {canSplitReasons && <ReasonSplitSection split={split} usableAt={event.startTime} />}
     </>
   );
 }

@@ -35,6 +35,10 @@ function figures(metric: DowntimeMetric): HelpSection {
       ...(metric === 'frequency' ? [stops, downtime] : [downtime, stops]),
       { term: 'Share · Cumulative', text: 'The row’s share of this level, and that share added to every larger row before it' },
       { term: 'Not coded', text: 'Stop time with no reason yet; it stays in the ranking' },
+      {
+        term: 'Starved by upstream (derived)',
+        text: 'Time this unit stood because an upstream unit stopped, derived from the flow map: charged to that stop and not coded here',
+      },
     ],
   };
 }
@@ -43,6 +47,7 @@ const LEADS: HelpSection = {
   heading: 'Where the rows lead',
   terms: [
     { term: 'A reason with ›', text: 'Its sub-reasons, one level down.' },
+    { term: 'Starved by upstream', text: 'The upstream unit’s stops in Event Hub, for the same window: code the cause there.' },
     { term: 'Any other row', text: '“Stops · <reason>” under the chart: the stops of the same units, window and schedule class coded in it (or not coded). A bar of the chart does the same as its row.' },
     { term: 'Start investigation', text: 'A new investigation prefilled with the reason and the window; for investigation writers, never on “Not coded”.' },
   ],

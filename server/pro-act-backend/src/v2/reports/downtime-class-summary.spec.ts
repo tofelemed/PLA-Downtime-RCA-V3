@@ -25,6 +25,9 @@ const view = (metric: KpiMetric, value: string | null): KpiAggregateView => ({
 const manager = {} as EntityManager;
 const scope = {} as ReportScope;
 
+/** one class cell (no derived starvation origin) */
+const CELL = { key: 'total', periods: 1, originUnitId: null, ongoing: false };
+
 describe('classSummary (the downtime summary follows the schedule class filter)', () => {
   beforeEach(() => {
     jest
@@ -41,8 +44,8 @@ describe('classSummary (the downtime summary follows the schedule class filter)'
       .mockImplementation((_m, _s, spec) =>
         Promise.resolve(
           spec.metric === 'downtime_total'
-            ? [{ key: 'total', amount: new Dec('3600'), periods: 1 }]
-            : [{ key: 'total', amount: new Dec('1'), periods: 1 }],
+            ? [{ ...CELL, amount: new Dec('3600') }]
+            : [{ ...CELL, amount: new Dec('1') }],
         ),
       );
   });

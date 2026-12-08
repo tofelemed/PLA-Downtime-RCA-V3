@@ -9,6 +9,7 @@ import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import { useCalendarPreference } from '@/lib/dates';
 import { formatShortDateTime } from '@/lib/dates/short-date';
 import { effectiveFullText } from '../model/calendar-dates';
+import { shownVersionState } from '../model/calendar-words';
 import { versionCardHelp } from '../model/calendar-help';
 import { publishedAgainText, publishedWithText } from '../model/publish-reason-text';
 import { HolidaysCard, ShiftsCard } from './calendar-version-tables';
@@ -19,6 +20,8 @@ export interface CalendarVersionViewProps {
   plantZone: string;
   weekStart: WeekStart;
   onNewFrom: (version: Version) => void;
+  /** "End this override": offered on the unit version in force (7.2a, T09) */
+  onEndOverride?: (version: Version) => void;
 }
 
 function Fact({ term, children }: { term: string; children: ReactNode }) {
@@ -60,20 +63,28 @@ function PublishedLine({ version, plantZone }: { version: Version; plantZone: st
 }
 
 /** The version card (ruling 16): who and when, the readers' line on a draft, and the facts with the year. */
-function VersionCard({ version, plantZone, onNewFrom }: Omit<CalendarVersionViewProps, 'weekStart'>) {
+function VersionCard({ version, plantZone, onNewFrom, onEndOverride }: Omit<CalendarVersionViewProps, 'weekStart'>) {
   const { canWriteCalendars } = useCapabilities();
   const pref = useCalendarPreference();
   const published = version.state === 'published';
+  const endable = Boolean(onEndOverride) && version.unitId !== null && version.inForce === true;
   const action = published && canWriteCalendars && (
-    <Button size="sm" onClick={() => onNewFrom(version)} data-testid="calendar-new-from">
-      New version from this
-    </Button>
+    <div className="flex flex-wrap gap-2">
+      {endable && (
+        <Button size="sm" variant="outline" onClick={() => onEndOverride?.(version)}>
+          End this override
+        </Button>
+      )}
+      <Button size="sm" onClick={() => onNewFrom(version)} data-testid="calendar-new-from">
+        New version from this
+      </Button>
+    </div>
   );
   return (
     <Section
       framed
       title={`Version ${version.version}`}
-      titleAside={<VersionStateBadge state={version.state} inForce={version.inForce === true} />}
+      titleAside={<VersionStateBadge state={shownVersionState(version)} inForce={version.inForce === true} />}
       actions={action || undefined}
       help={versionCardHelp()}
     >
@@ -98,10 +109,10 @@ function VersionCard({ version, plantZone, onNewFrom }: Omit<CalendarVersionView
  * A published version, or any version a reader opens (page 52 ruling 16): read-only cards, never disabled inputs —
  * "Version n" with its facts, "Shifts", and "Holidays and exclusions".
  */
-export function CalendarVersionView({ version, plantZone, weekStart, onNewFrom }: CalendarVersionViewProps) {
+export function CalendarVersionView({ version, plantZone, weekStart, onNewFrom, onEndOverride }: CalendarVersionViewProps) {
   return (
     <div className="space-y-6">
-      <VersionCard version={version} plantZone={plantZone} onNewFrom={onNewFrom} />
+      <VersionCard version={version} plantZone={plantZone} onNewFrom={onNewFrom} onEndOverride={onEndOverride} />
       <ShiftsCard version={version} weekStart={weekStart} />
       <HolidaysCard version={version} />
     </div>

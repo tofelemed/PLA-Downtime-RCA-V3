@@ -95,6 +95,8 @@ export interface Capabilities {
   canWriteProfiles: boolean;
   canApproveProfiles: boolean;
   canWriteCalendars: boolean;
+  /** 7.8: mark a unit live through the go-live gate */
+  canMarkUnitLive: boolean;
   /** period accounting: draft lines, submit, cancel, recompute */
   canWritePeriods: boolean;
   /** approve / reject actuals adjustments (manager approvers only, `ADJUSTMENT_APPROVERS`) */
@@ -203,6 +205,7 @@ function writeCapabilitiesOf(held: readonly string[], readOnly: boolean): WriteC
     canWriteProfiles: may(ServerRoles.PROFILE_WRITERS),
     canApproveProfiles: may(ServerRoles.PROFILE_APPROVERS),
     canWriteCalendars: may(ServerRoles.CALENDAR_WRITERS),
+    canMarkUnitLive: may(ServerRoles.UNIT_GO_LIVE_ROLES),
     canWritePeriods: may(ServerRoles.PERIOD_WRITERS),
     canApproveAdjustments: may(ServerRoles.ADJUSTMENT_APPROVERS),
     canApproveRevisions: may(ServerRoles.REVISION_APPROVERS),

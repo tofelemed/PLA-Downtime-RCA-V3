@@ -8,6 +8,7 @@ import { CalendarPreviewService } from './calendar-preview.service';
 import { CalendarPublishService } from './calendar-publish.service';
 import { CalendarVersionsService } from './calendar-versions.service';
 import { CalendarService } from './calendar.service';
+import { CrewRotationCommands } from './crew-rotation-commands';
 import { CrewRotationsLoader } from './crew-rotations.loader';
 import { CrewsService } from './crews.service';
 import { CalendarVersion } from './entities/calendar-version.entity';
@@ -44,6 +45,7 @@ import { SitesService } from './sites.service';
     CalendarPreviewService,
     CalendarService,
     CrewRotationsLoader,
+    CrewRotationCommands,
     CrewsService,
     ShiftLabelsService,
     CalendarMaterializationJob,
@@ -57,6 +59,7 @@ import { SitesService } from './sites.service';
     CalendarPreviewService,
     CalendarService,
     CrewsService,
+    CrewRotationCommands,
     ShiftLabelsService,
     PlantClockService,
   ],

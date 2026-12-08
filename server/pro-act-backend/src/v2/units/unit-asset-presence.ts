@@ -31,7 +31,7 @@ export async function queryUnitAssetPresence(
   return scopedQuery(units, 'u', { context, unitProperty: 'id' })
     .select('u.id', 'unitId')
     .addSelect(
-      `EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = u.tenant_id AND a.unit_id = u.id::text AND a.retired_at IS NULL)`,
+      `EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = u.tenant_id AND a.unit_id = u.id AND a.retired_at IS NULL)`,
       'has_assets',
     )
     .orderBy('u.id')

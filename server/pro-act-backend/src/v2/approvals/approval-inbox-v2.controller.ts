@@ -18,6 +18,8 @@ import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import { ApprovalInboxService } from './approval-inbox.service';
 import {
   ApprovalChangesView,
+  ApprovalInboxCountQueryDto,
+  ApprovalInboxCountView,
   ApprovalInboxQueryDto,
   ApprovalInboxView,
   ApprovalItemView,
@@ -39,6 +41,18 @@ export class ApprovalInboxV2Controller {
     @Query() query: ApprovalInboxQueryDto,
   ): Promise<ApprovalInboxView> {
     return this.inbox.list(context, query);
+  }
+  @Get('count')
+  @ApiOperation({
+    summary:
+      'How many records are pending the caller’s approval (the header badge): the list’s role, scope and decidable rules, counted in one aggregate read.',
+  })
+  @ApiOkResponse({ type: ApprovalInboxCountView })
+  count(
+    @Ctx() context: RequestContext,
+    @Query() query: ApprovalInboxCountQueryDto,
+  ): Promise<ApprovalInboxCountView> {
+    return this.inbox.count(context, query);
   }
   @Get(':kind/:id')
   @ApiOperation({

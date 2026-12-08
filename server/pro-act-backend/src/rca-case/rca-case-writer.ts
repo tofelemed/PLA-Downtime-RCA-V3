@@ -105,7 +105,7 @@ export async function assertCaseReferences(
   if (body.assetId) {
     const ok = await exists(
       manager,
-      `SELECT 1 FROM "assets" WHERE "id" = $1 AND "tenant_id" = $2 AND ($3::text IS NULL OR "unit_id" = $3::text)`,
+      `SELECT 1 FROM "assets" WHERE "id" = $1 AND "tenant_id" = $2 AND ($3::uuid IS NULL OR "unit_id" = $3::uuid)`,
       [body.assetId, scope.tenantId, unitId],
     );
     if (!ok) throw invalidReference('assetId');

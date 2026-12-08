@@ -9,12 +9,13 @@ import {
 } from 'typeorm';
 
 @Entity('verification_status_codes')
-@Index('IDX_verification_status_codes_tenant_code', ['tenantId', 'code'])
+// unique per plant, any case (7.6, D12): expression index `("tenant_id", lower("code"))` of migration 1795400200000
+@Index('UQ_verification_status_codes_tenant_code', { synchronize: false })
 export class VerificationStatusCode {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ type: 'varchar', length: 255, unique: true })
+  @Column({ type: 'varchar', length: 255 })
   code: string;
 
   @Column({ type: 'varchar', length: 255 })

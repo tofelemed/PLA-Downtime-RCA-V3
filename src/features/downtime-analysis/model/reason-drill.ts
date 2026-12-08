@@ -1,6 +1,7 @@
 import type { ProductionEventFilters } from '@/api/v2/queries/production-events';
 import type { CodeView } from '@/api/v2/types/codes-admin';
 import type { DowntimeGroupView, DowntimeReportView } from '@/api/v2/types/reports';
+import { originTick } from './breakdown-label';
 import { downtimeQuery, type DowntimeFilters, type DowntimeQuery, type ScheduleFilter } from './downtime-filters';
 
 /** Level 1 of the Pareto, or the children of the last reason on the drill path (server grouping). */
@@ -104,11 +105,11 @@ const AXIS_LABEL_MAX = 18;
 
 /**
  * Pareto axis tick: the code of "CODE · Name" (as on the dashboard Pareto; the tooltip and the list keep the
- * full label), cut to 18 characters so the slanted ticks never overlap.
+ * full label), or "Starved: POLY1" for a derived starvation row (7.7d), cut to 18 characters so the slanted ticks never overlap.
  */
 export function paretoAxisLabel(label: string): string {
   const cut = label.indexOf(' · ');
-  const code = cut > 0 ? label.slice(0, cut) : label;
+  const code = originTick(label) ?? (cut > 0 ? label.slice(0, cut) : label);
   return code.length > AXIS_LABEL_MAX ? `${code.slice(0, AXIS_LABEL_MAX - 1)}…` : code;
 }
 

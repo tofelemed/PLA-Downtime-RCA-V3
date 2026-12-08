@@ -1,3 +1,7 @@
+import {
+  ReasonCodeUnusable,
+  unusableText,
+} from '../../../../../domain/codes/reason-code-usable';
 import { LinkedQuarantine } from '../../../../normalization/normalization-handler';
 
 /**
@@ -18,8 +22,25 @@ export function unknownEquipment(delivered: string): LinkedQuarantine {
   };
 }
 
-/** A reason code of the stop the code library does not have (or matches twice): the stop stays uncoded. */
-export function unknownStopReason(delivered: string): LinkedQuarantine {
+/**
+ * A reason code of the stop the code library does not have (or matches twice), or one it has but that cannot be
+ * used at the stop start (`notUsable`: retired, not yet effective, a parent; D-P7-5): the stop stays uncoded.
+ */
+export function unknownStopReason(
+  delivered: string,
+  notUsable?: ReasonCodeUnusable,
+): LinkedQuarantine {
+  if (notUsable) {
+    return {
+      errorCode: 'unknown_code',
+      detail: {
+        reason: `"${delivered}" cannot be used for this stop: ${unusableText(notUsable)}; the stop was stored uncoded`,
+        field: 'reason_code',
+        delivered,
+        notUsable,
+      },
+    };
+  }
   return {
     errorCode: 'unknown_code',
     detail: {
@@ -30,16 +51,25 @@ export function unknownStopReason(delivered: string): LinkedQuarantine {
   };
 }
 
-/** Reason codes of a PLA split the code library does not have: the loss stays uncoded, the split kept as a fact. */
+/**
+ * Reason codes of a PLA split the code library does not have, or cannot use at the period start (`notUsable` per
+ * delivered code, D-P7-5): the loss stays uncoded, the split kept as a fact.
+ */
 export function unknownSplitReasons(
   delivered: readonly string[],
+  notUsable: Readonly<Record<string, ReasonCodeUnusable>> = {},
 ): LinkedQuarantine {
+  const named = Object.entries(notUsable);
+  const why = named.length
+    ? ` (not usable: ${named.map(([code, reason]) => `${code}: ${unusableText(reason)}`).join('; ')})`
+    : '';
   return {
     errorCode: 'unknown_code',
     detail: {
-      reason: `Not reason codes of this plant: ${delivered.join(', ')}; the loss was stored uncoded`,
+      reason: `Not reason codes of this plant: ${delivered.join(', ')}${why}; the loss was stored uncoded`,
       field: 'reasons',
       delivered: [...delivered],
+      ...(named.length ? { notUsable: { ...notUsable } } : {}),
     },
   };
 }

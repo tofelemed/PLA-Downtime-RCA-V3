@@ -99,6 +99,16 @@ describe('action body and labels', () => {
     expect(recommendationText(rec)).toBe('Long unplanned stop · RCA policy v1 · provisional (event still open)');
   });
 
+  it('D05: a long stop still classed unknown is named not classified yet', () => {
+    const rec = {
+      trigger: 'duration',
+      source: { kind: 'policy', id: 'p', version: 1 },
+      provisional: true,
+      detail: { seconds: 9000, thresholdSeconds: 7200, scheduleClass: 'unknown' },
+    } as unknown as RcaRecommendationView;
+    expect(recommendationText(rec)).toBe('Long stop (not classified yet) · RCA policy v1 · provisional (event still open)');
+  });
+
   it('page 32 follow-up: the cumulative rule carries the policy page’s name, "Bad-actor trigger"', () => {
     const rec = { trigger: 'cumulative', source: { kind: 'policy', id: 'p', version: 2 }, provisional: false, detail: {} } as unknown as RcaRecommendationView;
     expect(recommendationText(rec)).toBe('Bad-actor trigger · RCA policy v2');

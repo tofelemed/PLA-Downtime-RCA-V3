@@ -49,6 +49,8 @@ const route = (
   usableInventory: '100',
   minLevel: null,
   drawRatePerHour: '20',
+  feedShare: null,
+  refillRatePerHour: null,
   from: at(-1000),
   to: null,
   ...extra,
@@ -70,6 +72,8 @@ function input(
       microStopSeconds: 60,
       derateComponent: 'performance',
       plannedStopsInsideScheduleReduceAvailability: true,
+      // the shipped default since S1; own stops compete with derived starvation by it (D-P7-6)
+      overlapAllocation: 'first_out',
       epsilon: '0.000001',
     },
     slices: [
@@ -95,6 +99,7 @@ function input(
       levels: [],
       maxLevelAgeSeconds: 86_400,
       maxDepth: 8,
+      from: at(-168),
       ...flow,
     },
   };
@@ -131,7 +136,12 @@ describe('plant flow and buffers (SME E2)', () => {
     });
     expect(lines[0].cause?.eventId).toBe('R-7H');
     expect(lines[0].cause?.reasonCodeId).toBe('reason-R-7H');
-    expect(lines[0].flags).toEqual(['upstream_starvation', 'origin_unit:R']);
+    // 7.7b (F05): this stored route has a buffer and no refill rate: full cover per stop, flagged
+    expect(lines[0].flags).toEqual([
+      'upstream_starvation',
+      'origin_unit:R',
+      'buffer_refill_unknown',
+    ]);
   });
 
   it('uses a recorded buffer level where available: 60 t above a 20 t minimum = 2 h cover → 5 h, 100 t', () => {
@@ -149,7 +159,7 @@ describe('plant flow and buffers (SME E2)', () => {
     expect(sum(lines)).toBe('100');
   });
 
-  it("keeps the extruder's own recorded stop as the fact: derived time only outside it", () => {
+  it('an own stop starting at the starvation onset wins the tie (D-P7-6)', () => {
     const result = computePeriodAccounting(
       input({ upstreamStops: [{ unitId: 'R', event: stop('R-7H', 4, 11) }] }, [
         stop('X-OWN', 9, 10),
@@ -160,6 +170,19 @@ describe('plant flow and buffers (SME E2)', () => {
       (l) => l.ledger === 'capacity' && l.cause?.eventId === 'X-OWN',
     );
     expect(sum(own)).toBe('20');
+  });
+
+  it('an own stop after the starvation onset is ranked behind it: derived 40 t (09:00–11:00), own 0', () => {
+    const result = computePeriodAccounting(
+      input({ upstreamStops: [{ unitId: 'R', event: stop('R-7H', 4, 11) }] }, [
+        stop('X-OWN', 9.5, 10.5),
+      ]),
+    );
+    expect(sum(starvation(result.lines))).toBe('40');
+    const own = result.lines.filter(
+      (l) => l.ledger === 'capacity' && l.cause?.eventId === 'X-OWN',
+    );
+    expect(sum(own)).toBe('0');
   });
 
   it('propagates through a chain to the originating stop (feed Q → R direct, R → X 5 h buffer)', () => {

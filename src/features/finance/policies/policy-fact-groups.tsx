@@ -38,9 +38,9 @@ function ViewsGroup({ policy }: { policy: ValuationPolicyView }) {
   const body = policy.body;
   const ids = Array.isArray(body.independentImpactCodeIds) ? body.independentImpactCodeIds.filter((entry): entry is string => typeof entry === 'string') : [];
   return (
-    <FactGroup title="Views and currencies">
+    <FactGroup title="Views and currency">
       <Fact label="Default valuation view">{labelOf(DEFAULT_BASIS_LABELS, bodyText(body.defaultBasis))}</Fact>
-      <Fact label="Reporting currencies">{currenciesLabel(policy)}</Fact>
+      <Fact label="Reporting currency">{currenciesLabel(policy)}</Fact>
       <Fact label="Time-based costs">{labelOf(TIME_BASIS_RULE_LABELS, bodyText(body.timeBasisRule))}</Fact>
       {bodyText(body.timeBasisRule) === 'independent_components' && (
         <Fact label="Independent cost components">
@@ -84,7 +84,7 @@ function RecordGroup({ policy }: { policy: ValuationPolicyView }) {
 }
 
 /**
- * Every stored setting of a policy version in three titled groups (page 55 ruling 11, Ask 55.2): views and currencies,
+ * Every stored setting of a policy version in three titled groups (page 55 ruling 11, Ask 55.2): views and currency,
  * the economic view and the record; the settings the page used to hide join their groups. No FX facts: money is USD
  * only (owner decision 9); the FX keys of stored versions 1–3 are not shown.
  */

@@ -103,19 +103,20 @@ describe('Downtime KPIs on calendar basis (plan 2.3)', () => {
     expect(within(section).getByTestId('calendar-basis-unit')).toHaveTextContent('Blow moulding: 18 Oct 2026');
     expect(within(section).getByTestId('calendar-basis-unit')).not.toHaveTextContent('default OEE policy');
     const tiles = within(section).getByTestId('calendar-basis-tiles');
-    expect(within(tiles).getByTestId('kpi-calendar_availability')).toHaveTextContent('91.7 %');
-    expect(within(tiles).getByTestId('kpi-calendar_availability')).not.toHaveTextContent('not ISO 22400 availability');
+    expect(within(tiles).getByTestId('kpi-calendar-calendar_availability')).toHaveTextContent('91.7 %');
+    expect(within(tiles).getByTestId('kpi-calendar-calendar_availability')).not.toHaveTextContent('not ISO 22400 availability');
     // page 13 ruling 10: the calendar basis is explained in the summary's help, not behind tile ⓘ
     expect(screen.queryByRole('button', { name: 'About Calendar availability' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'About Calendar basis' })).toBeNull();
     expect(section).not.toHaveTextContent('Computed from the stops over 24 h');
-    expect(within(tiles).getByTestId('kpi-stop_count')).toHaveAttribute('data-value', '2');
-    expect(within(tiles).getByTestId('kpi-mtbf')).toHaveTextContent('MTBF—Not availableNo failures in the window');
+    expect(within(tiles).getByTestId('kpi-calendar-stop_count')).toHaveAttribute('data-value', '2');
+    expect(within(tiles).getByTestId('kpi-calendar-mtbf')).toHaveTextContent('MTBF—Not availableNo failures in the window');
     expect(tileInfo(CALENDAR_TILES[4], { quality: 'unavailable', reason: 'no_failures' } as KpiAggregateView)).toContain(reasonText('no_failures') ?? '-');
     // the calculated tiles keep the run-based values: nothing is added up in the browser
-    const calculated = screen.getAllByTestId('kpi-downtime_total').find((tile) => !section.contains(tile));
-    expect(calculated).toHaveAttribute('data-value', '3600');
-    expect(within(tiles).getByTestId('kpi-downtime_total')).toHaveAttribute('data-value', '10800');
+    // P4 follow-up 2: one tile per id on the card; the calendar tiles carry their own ids
+    expect(within(screen.getByTestId('kpi-summary')).getAllByTestId('kpi-downtime_total')).toHaveLength(1);
+    expect(screen.getByTestId('kpi-downtime_total')).toHaveAttribute('data-value', '3600');
+    expect(within(tiles).getByTestId('kpi-calendar-downtime_total')).toHaveAttribute('data-value', '10800');
   });
 
   it('a unit without approved OEE rules: "Plant rule not configured" with the rule named, no unit and no figure (owner N4)', async () => {

@@ -63,3 +63,19 @@ export interface CadenceDecisionInput {
   action: 'approve' | 'reject';
   reason?: string;
 }
+
+/** A large approval applied by a worker job (P7 perf C): `GET /unit-period-grains/rebuild-jobs/{id}`. */
+export interface CadenceRebuildJobView {
+  id: string;
+  requestId: string;
+  unitId: string;
+  state: 'queued' | 'running' | 'completed' | 'failed';
+  result: CadenceRebuildView | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+/** What a decision answered: the decided request (200), or the job applying a large approval (202). */
+export type CadenceDecisionOutcome = { kind: 'decided'; request: UnitCadenceRequestView } | { kind: 'queued'; jobId: string };

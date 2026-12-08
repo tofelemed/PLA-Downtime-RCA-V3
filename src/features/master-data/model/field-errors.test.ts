@@ -47,7 +47,7 @@ describe('master-data form model', () => {
 
   it('5.7b (F01): a new unit counts in the plant total; a unit flagged off keeps it off; a saved unit never PATCHes the flag (I7)', () => {
     expect(unitBodyOf(unitDraftOf(null)).countsInPlantTotal).toBe(true);
-    const stored = { id: 'u1', code: 'POLY1', name: 'Reactor', siteId: null, description: null, retiredAt: null, rowVersion: 1, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z', countsInPlantTotal: false };
+    const stored = { id: 'u1', code: 'POLY1', name: 'Reactor', siteId: null, description: null, retiredAt: null, liveFrom: null, liveBy: null, liveBasis: null, rowVersion: 1, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z', countsInPlantTotal: false };
     const draft = unitDraftOf(stored);
     expect(draft.countsInPlantTotal).toBe(false);
     expect(changedFields(unitChangeOf({ ...draft, countsInPlantTotal: true }), stored)).toEqual({});

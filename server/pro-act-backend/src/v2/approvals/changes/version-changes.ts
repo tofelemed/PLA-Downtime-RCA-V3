@@ -183,6 +183,14 @@ export const VERSION_CHANGE_KINDS: Readonly<Record<string, FamilyKind>> = {
         unit: (row) =>
           text(row, 'inventoryUom') ? `${text(row, 'inventoryUom')}/h` : null,
       },
+      {
+        key: 'refillRatePerHour',
+        label: 'Buffer refill rate',
+        format: 'quantity',
+        unit: (row) =>
+          text(row, 'inventoryUom') ? `${text(row, 'inventoryUom')}/h` : null,
+      },
+      { key: 'feedShare', label: 'Feed share', format: 'number' },
       { key: 'notes', label: 'Notes' },
     ],
   }),

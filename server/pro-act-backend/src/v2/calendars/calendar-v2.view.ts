@@ -1,7 +1,11 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { CalendarPreview } from '../../calendar/calendar-preview.service';
 import { PublishResult } from '../../calendar/calendar-publish.service';
 import { UnitMaterialization } from '../../calendar/calendar-materializer.service';
-import { CalendarVersion } from '../../calendar/entities/calendar-version.entity';
+import {
+  CALENDAR_VERSION_STATES,
+  CalendarVersion,
+} from '../../calendar/entities/calendar-version.entity';
 import { ShiftInstance } from '../../calendar/entities/shift-instance.entity';
 import { InstanceDiff } from '../../calendar/instance-diff';
 import {
@@ -15,44 +19,84 @@ import {
 import { scheduledSeconds } from '../../domain/calendar/schedule-metrics';
 import { normalizeTime } from '../../domain/calendar/wall-clock';
 import { publishedAgainReason } from './calendar-published-with';
+import {
+  HolidayDto,
+  ScheduleExclusionDto,
+  ShiftTemplateDto,
+  WorkingIntervalDto,
+} from './calendar-version-v2.dto';
 
-export interface CalendarVersionV2View {
-  id: string;
-  siteId: string;
+const UUID_OR_NULL = { type: String, format: 'uuid', nullable: true } as const;
+
+/** A calendar version (site calendar or unit override) as the API answers it; a Swagger class (P7 review M7). */
+export class CalendarVersionV2View {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ format: 'uuid' }) siteId: string;
+  @ApiProperty({
+    ...UUID_OR_NULL,
+    description: 'set on a unit override; null on a site calendar',
+  })
   unitId: string | null;
-  version: number;
-  state: string;
-  timezone: string;
-  operationalDayStart: string;
-  shiftTemplates: ShiftTemplate[];
+  @ApiProperty() version: number;
+  @ApiProperty({ enum: CALENDAR_VERSION_STATES }) state: string;
+  @ApiProperty({ example: 'Asia/Tehran' }) timezone: string;
+  @ApiProperty({ example: '06:00' }) operationalDayStart: string;
+  @ApiProperty({ type: [ShiftTemplateDto] }) shiftTemplates: ShiftTemplate[];
+  @ApiProperty({ type: [WorkingIntervalDto] })
   workingIntervals: WorkingInterval[];
-  holidays: Holiday[];
+  @ApiProperty({ type: [HolidayDto] }) holidays: Holiday[];
+  @ApiProperty({ type: [ScheduleExclusionDto] })
   exclusions: ScheduleExclusion[];
+  @ApiProperty({ format: 'date', example: '2026-11-01' })
   effectiveFrom: string;
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'exclusive end; null = open-ended',
+  })
   effectiveTo: string | null;
-  publishedBy: string | null;
+  @ApiProperty(UUID_OR_NULL) publishedBy: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
   publishedAt: string | null;
-  republishReason: string | null;
-  /** who drafted the version (pages 43–63 X-4); null for system or legacy rows */
+  @ApiProperty({ type: String, nullable: true }) republishReason: string | null;
+  // pages 43–63 X-4
+  @ApiProperty({
+    ...UUID_OR_NULL,
+    description: 'who drafted the version; null for system or legacy rows',
+  })
   createdBy: string | null;
-  /**
-   * the version that governs its calendar today (X-4, page 52 Ask 52.1): the highest published version whose
-   * production days contain the site's production day today; false for drafts and every other version
-   */
+  // X-4, page 52 Ask 52.1
+  @ApiProperty({
+    description:
+      "the version that governs its calendar today: the highest published version whose production days contain the site's production day today; false for drafts and every other version",
+  })
   inForce: boolean;
-  /**
-   * owner D27 (UI review 52.2): the loss accounting policy version whose day-grain approval published this daily
-   * calendar; null for every version a person published
-   */
+  // P4 follow-up 4 (`supersededIds`)
+  @ApiProperty({
+    description:
+      'a published version that resolution never picks again: a higher published version of its calendar governs all its days; false for drafts and every version still governing some day',
+  })
+  superseded: boolean;
+  // owner D27 (UI review 52.2)
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'the loss accounting policy version whose day-grain approval published this daily calendar; null for every version a person published',
+  })
   publishedWithPolicyVersion: number | null;
-  /**
-   * owner D27 (UI review 52.2): the reason given when the version was published again; null when none was given. Unlike
-   * `republishReason` it never carries the daily calendar's stored marker
-   */
+  // owner D27 (UI review 52.2)
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      "the reason given when the version was published again; null when none was given. Unlike `republishReason` it never carries the daily calendar's stored marker",
+  })
   publishedAgainReason: string | null;
-  rowVersion: number;
-  createdAt: string;
-  updatedAt: string;
+  @ApiProperty() rowVersion: number;
+  @ApiProperty({ format: 'date-time' }) createdAt: string;
+  @ApiProperty({ format: 'date-time' }) updatedAt: string;
 }
 
 /** The units of a site that run on their own calendar today (page 52 Ask 52.2). */
@@ -113,6 +157,7 @@ export function toCalendarVersionView(
   version: CalendarVersion,
   inForce = false,
   publishedWithPolicyVersion: number | null = null,
+  superseded = false,
 ): CalendarVersionV2View {
   return {
     id: version.id,
@@ -133,6 +178,7 @@ export function toCalendarVersionView(
     republishReason: version.republishReason,
     createdBy: version.createdBy ?? null,
     inForce,
+    superseded,
     publishedWithPolicyVersion,
     publishedAgainReason: publishedAgainReason(version.republishReason),
     rowVersion: version.rowVersion,

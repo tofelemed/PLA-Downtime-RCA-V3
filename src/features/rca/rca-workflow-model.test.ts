@@ -55,6 +55,9 @@ describe('trigger reasons (SME D17 / CA8)', () => {
     expect(triggerDetailText({ trigger: 'repeat', detail: { failures: 3, repeatWindowDays: 30, repeatCount: 3 } })).toEqual([
       '3 failures in 30 days (limit 3)',
     ]);
+    expect(triggerDetailText({ trigger: 'duration', detail: { seconds: 9000, thresholdSeconds: 7200, occurrenceSeconds: 9000 } })).toEqual([
+      expect.stringContaining('all parts of the stop: 2 h 30 min'),
+    ]);
     expect(
       triggerDetailText({ trigger: 'quantity', detail: { lostQuantity: '12.5', thresholdQuantity: '10', uom: 't', criticalAsset: true } }),
     ).toEqual(['lost 12.50 t (limit 10.00 t)', 'critical asset: lower threshold']);

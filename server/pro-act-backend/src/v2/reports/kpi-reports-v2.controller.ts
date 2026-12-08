@@ -23,6 +23,13 @@ const SCOPE_NOTE =
   'Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never ' +
   'computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); ' +
   'omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start.';
+/** D-P7-9 / OD9 (7.7d): derived starvation in the downtime read models. */
+const STARVATION_NOTE =
+  'Time a unit stood because an upstream unit stopped (derived from the flow map, class external) is a group of its ' +
+  'own in the reason, impact and asset breakdowns: key null with `origin` (upstream unit id and code, `ongoing` while ' +
+  'that stop is open), never "Not coded"; every other group has `origin: null`. When the scope holds the upstream ' +
+  'unit too, the summary downtime_total and downtime_external count those seconds once, at the upstream stop, and ' +
+  '`starvationAtOrigin` lists them per upstream unit (empty otherwise).';
 
 /** KPI reports of plan 2.7 (KPI01–KPI08, AN03, API03): OEE, downtime and reliability read models. */
 @ApiPlantClockResponses()
@@ -50,7 +57,9 @@ export class KpiReportsV2Controller {
   @ApiOperation({
     summary:
       'Downtime seconds or stop frequency by reason, reason level 1, impact, OEE component, asset, shift, crew or time',
-    description: `${SCOPE_NOTE} 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.`,
+    description:
+      `${SCOPE_NOTE} ${STARVATION_NOTE}` +
+      ' 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.',
   })
   downtime(
     @Ctx() ctx: RequestContext,
@@ -66,7 +75,8 @@ export class KpiReportsV2Controller {
     description:
       `${SCOPE_NOTE} Each views token is <groupBy>[:duration|frequency][:<scheduleClass>]; every view ` +
       'equals `/reports/downtime` with that groupBy, metric and scheduleClass (no reason drill: use ' +
-      '`/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared.' +
+      '`/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared. ' +
+      STARVATION_NOTE +
       ' 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.',
   })
   downtimeBundle(

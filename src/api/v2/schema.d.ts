@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/approval-inbox/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many records are pending the caller’s approval (the header badge): the list’s role, scope and decidable rules, counted in one aggregate read. */
+        get: operations["ApprovalInboxV2Controller_count_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/approval-inbox/{kind}/{id}": {
         parameters: {
             query?: never;
@@ -72,6 +89,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/equipment-setup/go-live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The go-live gate of a unit (7.8): its gate checks over [from, from + 31 d) for each product of its approved profiles in force at `from` (default now), the failing ones and its live state. Never writes. */
+        get: operations["EquipmentReadinessV2Controller_goLive_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/units/{id}/go-live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a unit live through the go-live gate (7.8)
+         * @description Requires `Idempotency-Key` and a plant-wide grant. Runs the gate (`GET /v2/equipment-setup/go-live`) on the server: 422 READINESS_FAILED (`details.failing`) while a gate check is missing or needs attention; 409 UNIT_ALREADY_LIVE; 409 MASTER_DATA_RETIRED for a retired unit; 400 GO_LIVE_IN_FUTURE for a future `from`. Stores who and when and the checks. Retire and restore keep the live state; live gates no calculation.
+         */
+        post: operations["UnitGoLiveV2Controller_goLive_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/production-events/merge": {
         parameters: {
             query?: never;
@@ -103,7 +157,7 @@ export interface paths {
         put?: never;
         /**
          * Code many events at once (DT10)
-         * @description `preview: true` reports before/after per event (`changed` = the coding differs; `changedCount` of them), exclusions (not found, superseded, retracted, stale version, duplicate) and affected windows; a preview changes nothing and is not written to the audit log. `preview: false` applies up to 500 events atomically (404/409/412/422 when any item is excluded) or, above 500, answers 202 with a job processed in chunks of 200.
+         * @description `preview: true` reports before/after per event (`changed` = the coding differs; `changedCount` of them), exclusions (not found, superseded, retracted, stale version, duplicate, reason code not usable at the event start) and affected windows; a preview changes nothing and is not written to the audit log. `preview: false` applies up to 500 events atomically (404/409/412/422 when any item is excluded) or, above 500, answers 202 with a job processed in chunks of 200.
          */
         post: operations["ProductionEventOperationsV2Controller_bulkCode_v2"];
         delete?: never;
@@ -227,7 +281,7 @@ export interface paths {
         put?: never;
         /**
          * Create a manual production event (DT08)
-         * @description Requires `Idempotency-Key`. Give `endTime` or `durationSeconds` (both must agree within 1 s), or neither for an open event. Classifications default from `eventType`. 422 on interval violations.
+         * @description Requires `Idempotency-Key`. Give `endTime` or `durationSeconds` (both must agree within 1 s), or neither for an open event. Classifications default from `eventType`. 422 on interval violations; 422 REASON_CODE_NOT_USABLE (`details.reason`: retired, not_yet_effective, not_leaf) for a reason code an event starting then may not use.
          */
         post: operations["ProductionEventsV2Controller_create_v2"];
         delete?: never;
@@ -295,7 +349,7 @@ export interface paths {
         head?: never;
         /**
          * Edit user fields of a production event
-         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). Interval fields are editable on manual events only (409 SOURCE_OWNED).
+         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). Interval fields are editable on manual events only (409 SOURCE_OWNED). Setting a reason code (or a split) other than the stored one is 422 REASON_CODE_NOT_USABLE when it is retired, not in force at the event start or a parent (`details.reason`).
          */
         patch: operations["ProductionEventsV2Controller_patch_v2"];
         trace?: never;
@@ -498,7 +552,7 @@ export interface paths {
         };
         /**
          * List codes of the caller tenant
-         * @description Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Keyset pages on (code, id).
+         * @description Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).
          */
         get: operations["ReasonCodesV2Controller_list_v2"];
         put?: never;
@@ -603,7 +657,7 @@ export interface paths {
         };
         /**
          * List codes of the caller tenant
-         * @description Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Keyset pages on (code, id).
+         * @description Tree filters `parentId` (direct children) and `rootsOnly`; `asOf` returns the codes valid at that instant, otherwise active codes unless `includeRetired`. Reason codes only: `usableAt` lists the codes an event starting then may be coded with (active, in force, leaves; D-P7-5). Keyset pages on (code, id).
          */
         get: operations["ImpactCodesV2Controller_list_v2"];
         put?: never;
@@ -774,7 +828,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One connection (redacted); foreign ids are 404 */
+        /**
+         * One connection (redacted); foreign ids are 404
+         * @description With the same `feed` as its list row (status and the time of its last message), so list and detail agree.
+         */
         get: operations["ConnectionsV2Controller_get_v2"];
         put?: never;
         post?: never;
@@ -1285,7 +1342,7 @@ export interface paths {
         };
         /**
          * Units of a site that run on their own calendar today
-         * @description Units whose own published calendar version covers the plant production day today (`asOfDate`); a unit without one uses the site calendar. Before the plant has a published site calendar no production day can be named: `asOfDate` is null and `unitIds` empty. Foreign sites are 404; a plant without a time zone is 422 PLANT_TIMEZONE_MISSING.
+         * @description Units whose own calendar governs the plant production day today (`asOfDate`): their newest started published version has not ended (a newer version that has ended hands the unit back to the site calendar). A unit without one uses the site calendar. Before the plant has a published site calendar no production day can be named: `asOfDate` is null and `unitIds` empty. Foreign sites are 404; a plant without a time zone is 422 PLANT_TIMEZONE_MISSING.
          */
         get: operations["CalendarVersionsV2Controller_ownCalendarUnits_v2"];
         put?: never;
@@ -1492,13 +1549,37 @@ export interface paths {
         put?: never;
         /**
          * Add a rotation to a crew and re-assign crews on future instances
-         * @description Requires `Idempotency-Key`. crewId must be of the tenant (422 INVALID_REFERENCE). On operational date d the crew works cycle[(d − anchorDate) mod length] (null = off); bounds and scheduled time never change.
+         * @description Requires `Idempotency-Key`. crewId must be of the tenant (422 INVALID_REFERENCE). On operational date d the crew works cycle[(d − anchorDate) mod length] (null = off); bounds and scheduled time never change. A second rotation of the crew on the same dates, or another crew of the site on the same shift on the same date, is 409 CREW_ROTATION_OVERLAP (`details.clashes`: the first 5 dates and shifts with the crew).
          */
         post: operations["CrewsV2Controller_createRotation_v2"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v2/crew-rotations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a crew rotation that has not started
+         * @description Only before the rotation starts (409 ROTATION_STARTED: end it instead). Future instances are re-assigned.
+         */
+        delete: operations["CrewsV2Controller_deleteRotation_v2"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a crew rotation and re-assign crews on future instances
+         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). effectiveTo (a date, or null = no end) may change at any time to the next operational date or later (422 INVALID_EFFECTIVE_DATES); pattern and effectiveFrom only before the rotation starts (`started`; 409 ROTATION_STARTED). A second rotation of the crew on the same dates, or another crew of the site on the same shift on the same date, is 409 CREW_ROTATION_OVERLAP (`details.clashes`: the first 5 dates and shifts with the crew).
+         */
+        patch: operations["CrewsV2Controller_changeRotation_v2"];
         trace?: never;
     };
     "/api/v2/profiles": {
@@ -1574,7 +1655,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a draft profile version
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase. With `supersede`, the predecessor’s approved rates and valuation rates within the new validity (in force at the new effectiveFrom, or approved changes that start later) are carried over as approved rows (from the later of the source row’s and the new effectiveFrom to the source row’s end, cut at the new effectiveTo), keeping their creator, approver and approval time, for every kind or basis the new version has in no state; `carriedRates` lists them (P07). Nothing is carried without supersede or when the quantity unit differs.
          */
         post: operations["ProfilesV2Controller_approve_v2"];
         delete?: never;
@@ -2630,7 +2711,7 @@ export interface paths {
         put?: never;
         /**
          * Create a draft flow route version
-         * @description Requires `Idempotency-Key`. Both units of the tenant in scope (422 INVALID_REFERENCE), different (422 SAME_UNIT); a buffer needs inventoryUom and drawRatePerHour > 0 (422 BUFFER_INCOMPLETE); max above min level (422 INVALID_LIMITS).
+         * @description Requires `Idempotency-Key`. Both units of the tenant in scope (422 INVALID_REFERENCE), different (422 SAME_UNIT); a buffer needs inventoryUom and drawRatePerHour > 0 (422 BUFFER_INCOMPLETE) and a refillRatePerHour > 0 (422 BUFFER_REFILL_REQUIRED); max above min level (422 INVALID_LIMITS).
          */
         post: operations["FlowRoutesV2Controller_create_v2"];
         delete?: never;
@@ -2667,7 +2748,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a draft flow route version
-         * @description Requires `Idempotency-Key`. SuperAdmin may approve its own draft; other authors cannot (403 SEPARATION_OF_DUTIES). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same key, unless `supersede` closes the predecessor exactly at its effectiveFrom (half-open). 422 FLOW_CYCLE when an approved path leads back from its to-unit to its from-unit.
+         * @description Requires `Idempotency-Key`. SuperAdmin may approve its own draft; other authors cannot (403 SEPARATION_OF_DUTIES). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same key, unless `supersede` closes the predecessor exactly at its effectiveFrom (half-open). 422 FLOW_CYCLE when an approved path leads back from its to-unit to its from-unit; 422 FEED_SHARES_EXCEED_ONE when the partial feed shares into the to-unit would add up to more than 1.
          */
         post: operations["FlowRoutesV2Controller_approve_v2"];
         delete?: never;
@@ -3115,9 +3196,29 @@ export interface paths {
         put?: never;
         /**
          * Approve a cadence request (another approver than the author): its rows come in force, an older approved row of the same date is superseded
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE / SEPARATION_OF_DUTIES; 404 for a foreign or out-of-scope request; 409 INVALID_TRANSITION when not proposed; the guards are repeated: 422 WINDOW_TOO_LARGE / DAY_CADENCE_NEEDS_DECLARED / CADENCE_DAY_APPROVED.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE / SEPARATION_OF_DUTIES; 404 for a foreign or out-of-scope request; 409 INVALID_TRANSITION when not proposed; the guards are repeated: 422 WINDOW_TOO_LARGE / DAY_CADENCE_NEEDS_DECLARED / CADENCE_DAY_APPROVED; 409 CADENCE_REBUILD_QUEUED while a queued approval of the request is applied. A rebuild above CADENCE_REBUILD_SYNC_MAX_DAYS dates or CADENCE_REBUILD_SYNC_MAX_EVENTS events answers 202 with a job: the request stays proposed until the job approves it.
          */
         post: operations["UnitPeriodGrainsV2Controller_approve_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-period-grains/rebuild-jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status of a queued cadence approval (its rebuild)
+         * @description state queued → running → completed | failed; `result` is what was rebuilt, `errorCode` the refusal (CADENCE_DAY_APPROVED, INVALID_TRANSITION, ...). Foreign or out-of-scope ids are 404.
+         */
+        get: operations["UnitPeriodGrainsV2Controller_rebuildJob_v2"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4014,7 +4115,7 @@ export interface paths {
         };
         /**
          * Downtime seconds or stop frequency by reason, reason level 1, impact, OEE component, asset, shift, crew or time
-         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
+         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. Time a unit stood because an upstream unit stopped (derived from the flow map, class external) is a group of its own in the reason, impact and asset breakdowns: key null with `origin` (upstream unit id and code, `ongoing` while that stop is open), never "Not coded"; every other group has `origin: null`. When the scope holds the upstream unit too, the summary downtime_total and downtime_external count those seconds once, at the upstream stop, and `starvationAtOrigin` lists them per upstream unit (empty otherwise). 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
          */
         get: operations["KpiReportsV2Controller_downtime_v2"];
         put?: never;
@@ -4034,7 +4135,7 @@ export interface paths {
         };
         /**
          * Several downtime breakdowns (views) from one run selection, window and unit set (T24)
-         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. Each views token is <groupBy>[:duration|frequency][:<scheduleClass>]; every view equals `/reports/downtime` with that groupBy, metric and scheduleClass (no reason drill: use `/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared. 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
+         * @description Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never computes on read. unitIds must be units of the tenant and the caller’s scope (422 INVALID_REFERENCE); omitted, a unit-limited caller gets its own units only. Window ≤ 400 days by period start. Each views token is <groupBy>[:duration|frequency][:<scheduleClass>]; every view equals `/reports/downtime` with that groupBy, metric and scheduleClass (no reason drill: use `/reports/downtime` with parentReasonId). The period summary and calculationRunIds are shared. Time a unit stood because an upstream unit stopped (derived from the flow map, class external) is a group of its own in the reason, impact and asset breakdowns: key null with `origin` (upstream unit id and code, `ongoing` while that stop is open), never "Not coded"; every other group has `origin: null`. When the scope holds the upstream unit too, the summary downtime_total and downtime_external count those seconds once, at the upstream stop, and `starvationAtOrigin` lists them per upstream unit (empty otherwise). 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.
          */
         get: operations["KpiReportsV2Controller_downtimeBundle_v2"];
         put?: never;
@@ -6541,7 +6642,7 @@ export interface paths {
         put?: never;
         /**
          * Retire a unit (history and references stay)
-         * @description Requires `Idempotency-Key`. 409 UNIT_HAS_ACTIVE_ASSETS (`details.activeAssets`) while the unit has active assets; 409 MASTER_DATA_RETIRED when already retired.
+         * @description Requires `Idempotency-Key`. Its shifts and periods after now are removed; history stays. 409 UNIT_HAS_ACTIVE_ASSETS (`details.activeAssets`) while the unit has active assets; 409 UNIT_HAS_ACCOUNTED_PERIODS (`details.dates`) while a period after now has an approved revision, an approved or proposed actuals adjustment or an open data hold; 409 MASTER_DATA_RETIRED when already retired.
          */
         post: operations["UnitsV2Controller_retire_v2"];
         delete?: never;
@@ -6561,7 +6662,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a retired unit
-         * @description Requires `Idempotency-Key`. 409 MASTER_DATA_NOT_RETIRED for an active unit.
+         * @description Requires `Idempotency-Key`. Shifts and periods are generated again by the next materialization. 409 MASTER_DATA_NOT_RETIRED for an active unit.
          */
         post: operations["UnitsV2Controller_restore_v2"];
         delete?: never;
@@ -8157,6 +8258,10 @@ export interface components {
             asOf: string;
             scope: Record<string, never>;
         };
+        ApprovalInboxCountView: {
+            /** @description Records pending the caller’s approval under the same role, scope and decidable rules as the inbox list */
+            count: number;
+        };
         ApprovalChangesView: {
             kind: string;
             id: string;
@@ -8193,6 +8298,34 @@ export interface components {
             /** Format: date-time */
             to: string;
             checks: components["schemas"]["ReadinessCheckView"][];
+        };
+        GoLiveStateView: {
+            /** Format: date-time */
+            from: string;
+            /** Format: uuid */
+            by: string | null;
+            /**
+             * @description `migration`: live before the go-live gate (checks not run)
+             * @enum {string}
+             */
+            basis: "gate" | "migration";
+        };
+        GoLiveCheckV2View: {
+            /** Format: uuid */
+            unitId: string;
+            /** Format: date-time */
+            from: string;
+            live: components["schemas"]["GoLiveStateView"] | null;
+            passed: boolean;
+            failing: components["schemas"]["ReadinessCheckView"][];
+            checks: components["schemas"]["ReadinessCheckView"][];
+        };
+        GoLiveV2Dto: {
+            /**
+             * Format: date-time
+             * @description Live from this instant (default now); a future instant is 400 GO_LIVE_IN_FUTURE.
+             */
+            from?: string;
         };
         EventVersionRefDto: {
             /** Format: uuid */
@@ -9135,6 +9268,61 @@ export interface components {
             /** @enum {string} */
             kind: "planned_shutdown" | "turnaround" | "no_demand";
         };
+        CalendarVersionV2View: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            siteId: string;
+            /**
+             * Format: uuid
+             * @description set on a unit override; null on a site calendar
+             */
+            unitId: string | null;
+            version: number;
+            /** @enum {string} */
+            state: "draft" | "published";
+            /** @example Asia/Tehran */
+            timezone: string;
+            /** @example 06:00 */
+            operationalDayStart: string;
+            shiftTemplates: components["schemas"]["ShiftTemplateDto"][];
+            workingIntervals: components["schemas"]["WorkingIntervalDto"][];
+            holidays: components["schemas"]["HolidayDto"][];
+            exclusions: components["schemas"]["ScheduleExclusionDto"][];
+            /**
+             * Format: date
+             * @example 2026-11-01
+             */
+            effectiveFrom: string;
+            /**
+             * Format: date
+             * @description exclusive end; null = open-ended
+             */
+            effectiveTo: string | null;
+            /** Format: uuid */
+            publishedBy: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            republishReason: string | null;
+            /**
+             * Format: uuid
+             * @description who drafted the version; null for system or legacy rows
+             */
+            createdBy: string | null;
+            /** @description the version that governs its calendar today: the highest published version whose production days contain the site's production day today; false for drafts and every other version */
+            inForce: boolean;
+            /** @description a published version that resolution never picks again: a higher published version of its calendar governs all its days; false for drafts and every version still governing some day */
+            superseded: boolean;
+            /** @description the loss accounting policy version whose day-grain approval published this daily calendar; null for every version a person published */
+            publishedWithPolicyVersion: number | null;
+            /** @description the reason given when the version was published again; null when none was given. Unlike `republishReason` it never carries the daily calendar's stored marker */
+            publishedAgainReason: string | null;
+            rowVersion: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         CalendarVersionCreateDto: {
             /**
              * @description IANA zone. Optional: a calendar version is always in the plant time zone; any other zone is 422 TIMEZONE_NOT_PLANT_ZONE
@@ -9158,7 +9346,7 @@ export interface components {
             effectiveFrom: string;
             /**
              * Format: date
-             * @description Operational date the version ends (exclusive)
+             * @description Operational date the version ends (exclusive). On a unit version, ends the unit override; the site calendar applies from that date (a newer unit version that has started wins, and an older one does not return).
              */
             effectiveTo?: Record<string, never> | null;
             /**
@@ -9195,7 +9383,7 @@ export interface components {
             effectiveFrom?: string;
             /**
              * Format: date
-             * @description Operational date the version ends (exclusive)
+             * @description Operational date the version ends (exclusive). On a unit version, ends the unit override; the site calendar applies from that date (a newer unit version that has started wins, and an older one does not return).
              */
             effectiveTo?: Record<string, never> | null;
         };
@@ -9398,6 +9586,19 @@ export interface components {
              */
             effectiveTo?: Record<string, never> | null;
         };
+        CrewRotationChangeDto: {
+            /**
+             * Format: date
+             * @description Exclusive end date; null = no end
+             */
+            effectiveTo?: Record<string, never> | null;
+            pattern?: components["schemas"]["RotationPatternDto"];
+            /**
+             * Format: date
+             * @example 2026-11-10
+             */
+            effectiveFrom?: string;
+        };
         ProfileCreateDto: {
             /**
              * Format: date-time
@@ -9479,6 +9680,77 @@ export interface components {
              * @default false
              */
             supersede: boolean;
+        };
+        LegacyProfileValuesView: {
+            capacity: string | null;
+            capacityUom: string | null;
+            idealCycleTime: string | null;
+            standardRate: string | null;
+            /** @enum {string} */
+            standardRateStatus: "unconfirmed_legacy_cost";
+        };
+        CarriedRateV2View: {
+            /** @description the rate kind, or the valuation basis */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description the carried copy (a rate or a valuation rate)
+             */
+            rateId: string;
+        };
+        ProfileApprovedV2View: {
+            version: number;
+            /** @example approved */
+            state: string;
+            /** Format: date-time */
+            effectiveFrom: string;
+            /**
+             * Format: date-time
+             * @description exclusive end; null = open-ended
+             */
+            effectiveTo: string | null;
+            /**
+             * Format: uuid
+             * @description the draft's author: requires another approver unless SuperAdmin (403 SEPARATION_OF_DUTIES)
+             */
+            createdBy: string | null;
+            /** Format: uuid */
+            approvedBy: string | null;
+            /** Format: date-time */
+            approvedAt: string | null;
+            /** @description approved by its own author: a SuperAdmin self-approval */
+            selfDecided: boolean;
+            /** @description the approved version whose validity contains now; at most one per family */
+            inForce: boolean;
+            rowVersion: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            unitId: string;
+            /** Format: uuid */
+            productId: string;
+            operatingMode: string;
+            quantityUom: string | null;
+            /** @enum {string|null} */
+            rateTimebase: "s" | "min" | "h" | "d" | null;
+            /** @enum {string} */
+            capacityModel: "single_stream" | "shared_capacity" | "independent_streams";
+            /** Format: uuid */
+            actualsPolicyId: string | null;
+            /** Format: uuid */
+            oeePolicyId: string | null;
+            /** Format: uuid */
+            valuationPolicyId: string | null;
+            productMixConstraints: {
+                [key: string]: unknown;
+            } | null;
+            legacy: components["schemas"]["LegacyProfileValuesView"] | null;
+            /** @description the rates carried over on a supersede; empty without */
+            carriedRates: components["schemas"]["CarriedRateV2View"][];
         };
         RateCreateDto: {
             /**
@@ -10109,6 +10381,16 @@ export interface components {
              * @example 20
              */
             drawRatePerHour?: Record<string, never> | null;
+            /**
+             * @description F04: share of the downstream unit supply this feed provides, (0, 1]; absent / null = a required feed (losing it stops the unit). Σ of the partial shares into a unit ≤ 1 at approval (422 FEED_SHARES_EXCEED_ONE).
+             * @example 0.5
+             */
+            feedShare?: Record<string, never> | null;
+            /**
+             * @description F05: how fast the buffer fills again while supply runs, inventory unit per hour (required with a buffer, > 0; usable inventory ÷ refill rate ≤ 168 h, else 422 BUFFER_REFILL_TOO_SLOW)
+             * @example 14
+             */
+            refillRatePerHour?: Record<string, never> | null;
             notes?: Record<string, never> | null;
         };
         UnitImpactRuleCreateDto: {
@@ -12276,6 +12558,30 @@ export interface operations {
             };
         };
     };
+    ApprovalInboxV2Controller_count_v2: {
+        parameters: {
+            query?: {
+                /** @description Exact workflow kind returned by an inbox row */
+                kind?: string;
+                /** @description Only records the caller may decide (the requester rule applied; the decision command still decides) */
+                decidable?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalInboxCountView"];
+                };
+            };
+        };
+    };
     ApprovalInboxV2Controller_get_v2: {
         parameters: {
             query?: never;
@@ -12345,6 +12651,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EquipmentReadinessView"];
                 };
+            };
+        };
+    };
+    EquipmentReadinessV2Controller_goLive_v2: {
+        parameters: {
+            query: {
+                unitId: string;
+                from?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoLiveCheckV2View"];
+                };
+            };
+        };
+    };
+    UnitGoLiveV2Controller_goLive_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoLiveV2Dto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -13037,6 +13390,8 @@ export interface operations {
                 rootsOnly?: boolean;
                 /** @description Codes valid at this instant (retired ones included) */
                 asOf?: string;
+                /** @description reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired */
+                usableAt?: string;
                 /** @description Include retired and deactivated codes */
                 includeRetired?: boolean;
             };
@@ -13202,6 +13557,8 @@ export interface operations {
                 rootsOnly?: boolean;
                 /** @description Codes valid at this instant (retired ones included) */
                 asOf?: string;
+                /** @description reason only: the codes an event starting at this instant may be coded with — active, in force and leaves (D-P7-5, the reason picker); overrides asOf and includeRetired */
+                usableAt?: string;
                 /** @description Include retired and deactivated codes */
                 includeRetired?: boolean;
             };
@@ -14180,7 +14537,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CalendarVersionV2View"];
+                };
             };
         };
     };
@@ -14219,7 +14578,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CalendarVersionV2View"];
+                };
             };
         };
     };
@@ -14244,7 +14605,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CalendarVersionV2View"];
+                };
             };
         };
     };
@@ -14565,6 +14928,50 @@ export interface operations {
             };
         };
     };
+    CrewsV2Controller_deleteRotation_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CrewsV2Controller_changeRotation_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewRotationChangeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ProfilesV2Controller_list_v2: {
         parameters: {
             query?: {
@@ -14706,7 +15113,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProfileApprovedV2View"];
+                };
             };
         };
     };
@@ -17064,6 +17473,33 @@ export interface operations {
                 "application/json": components["schemas"]["ApproveUnitCadenceV2Dto"];
             };
         };
+        responses: {
+            /** @description Approved and rebuilt in the request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Job accepted (`GET /unit-period-grains/rebuild-jobs/{id}`): the rebuild is large */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPeriodGrainsV2Controller_rebuildJob_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

@@ -23,6 +23,8 @@ export interface FigureTileProps {
   reasonInRow?: boolean;
   /** opt-in, cards not yet on card help (the previous-period comparison): definition and quality behind an ⓘ, no caption */
   info?: boolean;
+  /** the tile's id prefix (default `kpi-`); a second set of the same figures on a card takes its own (`kpi-calendar-`) */
+  idPrefix?: string;
 }
 
 /** Under a "—": "Not available" and, unless the row says it, why; an exception's danger badge. Provisional stays quiet (ruling 15). */
@@ -55,15 +57,15 @@ function captionOf({ view, reasonInRow, info }: FigureTileProps) {
  * reason on screen (page 13 ruling 14), "Above 100 %" as a danger badge. Definitions are in the card's help.
  */
 export function FigureTile(props: FigureTileProps) {
-  const { spec, view, drill, info = false } = props;
+  const { spec, view, drill, info = false, idPrefix = 'kpi-' } = props;
   const value = view?.value ?? null;
   return (
     // the cell takes the row's height and the tile fills it; the drill sits under the value (page 13 F3)
-    <div className="h-full min-w-0" data-testid={`kpi-${spec.metric}`} data-value={value ?? ''}>
+    <div className="h-full min-w-0" data-testid={`${idPrefix}${spec.metric}`} data-value={value ?? ''}>
       <KpiTile
         spec={{ title: spec.title, info: info ? tileInfo(spec, view) : undefined }}
         value={value === null ? null : <span data-testid="kpi-value"><TileValue spec={spec} value={value} /></span>}
-        testId={`kpi-${spec.metric}-tile`}
+        testId={`${idPrefix}${spec.metric}-tile`}
         drill={value === null || !drill ? undefined : drill}
         caption={captionOf(props)}
         stacked

@@ -10,25 +10,39 @@ import {
 import { declaredCodingGate } from '../domain/reconciliation/declared-coding-gate';
 import { lossEventCodingCounts } from './declared-events';
 import { submitGateOf } from '../periods/reconciliation-options';
+import { policyBodiesInForce } from '../periods/policy-bodies-in-force';
+import { policyNotApproved } from '../policies/policy-errors';
+import {
+  STOP_CANDIDATE_SQL,
+  STOP_OCCURRENCE_SQL,
+} from '../domain/reliability/stop-definition';
 import { RevisionState } from './revision-state';
 
 const FAILURE_DETAIL = `(e."failure_mode" IS NOT NULL OR e."failure_severity" IS NOT NULL OR e."maintainable_item" IS NOT NULL
         OR e."failure_mechanism" IS NOT NULL OR e."failure_cause" IS NOT NULL)`;
 
 /**
- * Stopping downtime overlapping the period (the stops `coded_downtime_ratio` measures: no `none` /
- * `fractional` impact), by coding. Uses IDX_production_events_unit_span.
+ * D-P7-4 (D14): stop occurrences overlapping the period (the stops `coded_downtime_ratio` measures: stopping impact,
+ * any class, micro-stops left out by `STOP_OCCURRENCE_SQL`), by coding. An occurrence is coded when every stop event
+ * of it in the window has a reason code; pending when each uncoded one is marked for investigation; verified when
+ * every event is; failure-detailed / validated when one event is. Uses IDX_production_events_unit_span.
  */
 const COUNTS_SQL = `SELECT count(*)::int AS "stops",
-       count(*) FILTER (WHERE e."reason_code_id" IS NOT NULL)::int AS "coded",
-       count(*) FILTER (WHERE e."reason_code_id" IS NULL AND e."investigation_pending")::int AS "pending",
-       count(*) FILTER (WHERE e."verified_at" IS NOT NULL)::int AS "verified",
-       count(*) FILTER (WHERE ${FAILURE_DETAIL})::int AS "failure_detailed",
-       count(*) FILTER (WHERE ${FAILURE_DETAIL} AND e."validated_at" IS NOT NULL)::int AS "validated"
-  FROM "production_events" e
- WHERE e."tenant_id" = $1 AND e."unit_id" = $2 AND e."physical_type" = 'downtime'
-   AND e."physical_state" IN ('open', 'closed') AND e."impact_mode" NOT IN ('none', 'fractional')
-   AND tstzrange(e."start_time", e."end_time", '[)') && tstzrange($3, $4, '[)')`;
+       count(*) FILTER (WHERE g."coded")::int AS "coded",
+       count(*) FILTER (WHERE NOT g."coded" AND g."pending")::int AS "pending",
+       count(*) FILTER (WHERE g."verified")::int AS "verified",
+       count(*) FILTER (WHERE g."failure_detailed")::int AS "failure_detailed",
+       count(*) FILTER (WHERE g."validated")::int AS "validated"
+  FROM (SELECT bool_and(e."reason_code_id" IS NOT NULL) AS "coded",
+               bool_and(e."reason_code_id" IS NOT NULL OR e."investigation_pending") AS "pending",
+               bool_and(e."verified_at" IS NOT NULL) AS "verified",
+               bool_or(${FAILURE_DETAIL}) AS "failure_detailed",
+               bool_or(${FAILURE_DETAIL} AND e."validated_at" IS NOT NULL) AS "validated"
+          FROM "production_events" e
+         WHERE e."tenant_id" = $1 AND e."unit_id" = $2 AND ${STOP_CANDIDATE_SQL('e')}
+           AND tstzrange(e."start_time", e."end_time", '[)') && tstzrange($3, $4, '[)')
+           AND ${STOP_OCCURRENCE_SQL('e')}
+         GROUP BY e."occurrence_id") g`;
 
 /** The period-level `coded_downtime_ratio` of the run (the KPI shown on the downtime screens). */
 const RATIO_SQL = `SELECT k."value", k."numerator", k."denominator" FROM "kpi_results" k
@@ -36,11 +50,18 @@ const RATIO_SQL = `SELECT k."value", k."numerator", k."denominator" FROM "kpi_re
    AND k."scope"->>'level' = 'period'
  LIMIT 1`;
 
-/** Stopping downtime of a unit overlapping `[from, to)` by coding (a shift period or a production day). */
+/**
+ * Stop occurrences of a unit overlapping `[from, to)` by coding (a shift period or a production day). The micro-stop
+ * rule needs the unit's approved `oee_policy` in force at `from`: none → 422 POLICY_NOT_APPROVED (N4).
+ */
 export async function stopCodingCounts(
   manager: EntityManager,
   window: { tenantId: string; unitId: string; from: Date; to: Date },
 ): Promise<StopCodingCounts> {
+  const [oee] = await policyBodiesInForce(manager, 'oee_policy', [
+    { tenantId: window.tenantId, unitId: window.unitId, at: window.from },
+  ]);
+  if (oee === undefined) throw policyNotApproved('oee_policy', window.unitId);
   const [row]: Array<{
     stops: number;
     coded: number;

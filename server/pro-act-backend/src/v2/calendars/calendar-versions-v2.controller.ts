@@ -14,7 +14,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiHeader,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -75,8 +77,9 @@ export class CalendarVersionsV2Controller {
   @ApiOperation({
     summary: 'Units of a site that run on their own calendar today',
     description:
-      'Units whose own published calendar version covers the plant production day today (`asOfDate`); a unit ' +
-      'without one uses the site calendar. Before the plant has a published site calendar no production day can ' +
+      'Units whose own calendar governs the plant production day today (`asOfDate`): their newest started ' +
+      'published version has not ended (a newer version that has ended hands the unit back to the site calendar). ' +
+      'A unit without one uses the site calendar. Before the plant has a published site calendar no production day can ' +
       'be named: `asOfDate` is null and `unitIds` empty. Foreign sites are 404; a plant without a time zone is ' +
       '422 PLANT_TIMEZONE_MISSING.',
   })
@@ -93,6 +96,7 @@ export class CalendarVersionsV2Controller {
     summary:
       'Get one calendar version (ETag = rowVersion); foreign ids are 404',
   })
+  @ApiOkResponse({ type: CalendarVersionV2View })
   async get(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -122,6 +126,7 @@ export class CalendarVersionsV2Controller {
       'Two weeks are generated to validate it (422 OVERLAPPING_SHIFTS, DUPLICATE_SHIFT_NAME, INVALID_EXCLUSION, ...).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiCreatedResponse({ type: CalendarVersionV2View })
   async create(
     @Ctx() ctx: RequestContext,
     @Body() body: CalendarVersionCreateDto,
@@ -142,6 +147,7 @@ export class CalendarVersionsV2Controller {
       'DAY_START_DIFFERS_FROM_UNIT_OVERRIDE, NO_PUBLISHED_CALENDAR).',
   })
   @ApiHeader({ name: 'If-Match', required: true })
+  @ApiOkResponse({ type: CalendarVersionV2View })
   async update(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,

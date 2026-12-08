@@ -12,8 +12,8 @@ const acting = vi.hoisted(() => ({ roles: ['manager_approver', 'Manager'] as rea
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => capabilitiesOf(acting.roles) }));
 vi.mock('@/app/routes', () => ({ preloadRoute: vi.fn() }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 't1', name: 'Marun Petrochemical' } } }) }));
-const inbox = vi.hoisted(() => ({ items: [] as unknown[], nextCursor: undefined as string | undefined }));
-vi.mock('@/api/v2/queries/approvals', () => ({ useApprovalInbox: () => ({ query: { data: { pages: [inbox] } } }) }));
+const inbox = vi.hoisted(() => ({ count: 0 }));
+vi.mock('@/api/v2/queries/approvals', () => ({ useApprovalInboxCount: () => ({ data: { count: inbox.count } }) }));
 
 function Harness() {
   const nav = useNavState('u-test');
@@ -280,13 +280,13 @@ describe('AppSidebar', () => {
 
   it('the approvals link names the pending count but shows no number: the header icon shows it once', async () => {
     window.localStorage.clear();
-    inbox.items = [{}, {}, {}];
+    inbox.count = 3;
     renderAt('/dashboard');
     const nav = screen.getByRole('navigation', { name: 'Main menu' });
     await userEvent.click(within(nav).getByRole('button', { name: 'Expand sidebar' }));
     expect(within(nav).getByRole('link', { name: 'Pending approvals, 3 pending' })).not.toHaveTextContent(/\d/);
     expect(within(nav).getByRole('link', { name: 'Dashboard' })).not.toHaveTextContent(/\d/);
-    inbox.items = [];
+    inbox.count = 0;
     renderAt('/dashboard');
     expect(screen.getAllByRole('link', { name: 'Pending approvals' })).toHaveLength(1);
   });

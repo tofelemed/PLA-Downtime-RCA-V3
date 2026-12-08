@@ -4,7 +4,8 @@ import { approvalAccess } from '@/features/auth/approval-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useCurrentUserId } from '@/features/auth/use-current-user-id';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
-import { transitionToast } from './version-actions-model';
+import { useToast } from '@/hooks/use-toast';
+import { approvedToast, transitionToast } from './version-actions-model';
 
 /** Who may do what on this version: writers edit drafts, approvers approve and retire (finance's own for valuation rates). */
 export function useVersionRights(resource: VersionResource, authorId: string | null | undefined) {
@@ -23,13 +24,19 @@ export function useVersionCommands(resource: VersionResource, id: string) {
   const approveFeedback = useSaveFeedback();
   const retireFeedback = useSaveFeedback();
   const [supersede, setSupersede] = useState(false);
+  const { toast } = useToast();
   const run = (action: 'approve' | 'retire') => transition.submit({ resource, id, action, supersede });
   return {
     busy: transition.isPending,
     approveFeedback,
     retireFeedback,
     supersede: { checked: supersede, onChange: setSupersede },
-    approve: () => approveFeedback.run(() => run('approve'), transitionToast(resource, 'approve')),
+    // one toast; a superseding profile version names the rates the server carried over (7.3a)
+    approve: async () => {
+      const saved = await approveFeedback.run(() => run('approve'), null);
+      toast({ title: approvedToast(resource, saved) });
+      return saved;
+    },
     retire: () => retireFeedback.run(() => run('retire'), transitionToast(resource, 'retire')),
     clearRefusals: () => {
       approveFeedback.clearFailure();

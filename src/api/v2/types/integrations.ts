@@ -33,8 +33,8 @@ export interface ConnectionView {
   createdAt: string | null;
   updatedAt: string | null;
   /**
-   * list rows only (page 56 B1): whether an MQTT connection's feed is receiving, from its subscribe job and last
-   * heartbeat; null for sources without a subscription (PI and others)
+   * list rows and the detail (page 56 B1, role check #9): whether an MQTT connection's feed is receiving, from its
+   * subscribe job and last heartbeat; null for sources without a subscription (PI and others)
    */
   feed?: ConnectionFeed | null;
 }

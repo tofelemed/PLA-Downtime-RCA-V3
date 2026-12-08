@@ -63,6 +63,8 @@ const FLOW: FlowInput = {
       usableInventory: '0',
       minLevel: null,
       drawRatePerHour: '28',
+      feedShare: null,
+      refillRatePerHour: null,
       from: new Date('2026-01-01T00:00:00Z'),
       to: null,
     },
@@ -71,6 +73,7 @@ const FLOW: FlowInput = {
   levels: [],
   maxLevelAgeSeconds: 86_400,
   maxDepth: 8,
+  from: new Date('2026-10-27T02:30:00Z'),
 };
 
 const D04 = () => hdpeShift({ events: [plannedStop()] });
@@ -158,11 +161,13 @@ describe('ledger and KPI follow one rule (5.12)', () => {
     expect(row(drafts, 'onstream_factor')?.numerator?.toString()).toBe('0');
   });
 
-  it('starvation from DRY1 (2 h, feed route, no buffer) is in Extruder1 OEE availability and the ledger, not in DA durations (D09, O5)', () => {
+  it('starvation from DRY1 (2 h, feed route, no buffer) is in Extruder1 OEE availability, the ledger and, since 7.7d, the DA durations (D09; O5 ended)', () => {
     const input = D09();
     const drafts = kpis(input);
     expect(kpiValue(drafts, 'availability')).toBe('0.83333333');
-    expect(row(drafts, 'downtime_external')?.numerator?.toString()).toBe('0');
+    expect(row(drafts, 'downtime_external')?.numerator?.toString()).toBe(
+      '7200',
+    );
     const lines = linesOf(computePeriodAccounting(input), 'capacity').filter(
       (l) => l.kind === 'availability',
     );

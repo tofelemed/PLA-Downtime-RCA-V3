@@ -3,8 +3,8 @@
  * configuration of `seed-marun-train.ts` (DECISIONS "2026-11-15 — Marun only" on the corrected 2 × 12 h clock, F8).
  * Steps in order: materialise the window's periods (A25) → publish Extruder1's totaliser, the stops and the shift /
  * day PLA → wait for the intake → omid's bagging stops → each weigher-fault day per day (sara asks from the review
- * item, reza approves) → leila codes the declared losses, shirin verifies → recalculate → submit / approve / certify
- * → lots → investigations. Run only by Task 4.11b, after the owner's go.
+ * item, reza approves) → leila codes the declared losses, shirin verifies → lots → recalculate → submit / approve /
+ * certify → investigations. Run only by Task 4.11b, after the owner's go.
  *
  *   MARUN_TRAIN_PASSWORD='…' PROACT_API_URL=http://127.0.0.1:<throwaway port> \
  *   MARUN_TRAIN_MQTT_URL=mqtt://127.0.0.1:<throwaway port> npx ts-node scripts/marun-train/seed-test-weeks.ts [--dev-db] [--rate 50]
@@ -16,22 +16,11 @@
 import { parseCliArgs, stringFlag } from '../../src/common/cli/cli-args';
 import { ensurePlant } from './step-admin';
 import {
-  accountFaultDays,
-  codeDeclaredLosses,
-  recordBagStops,
-  verifyStops,
-} from './test-weeks/week-coding';
-import {
   materializeWindow,
   publishWeeks,
   waitForIntake,
 } from './test-weeks/week-intake';
-import { recordInvestigations, recordLots } from './test-weeks/week-records';
-import {
-  certifyDays,
-  recomputeWindow,
-  submitAndApprove,
-} from './test-weeks/week-workflow';
+import { WEEK_STEPS } from './test-weeks/week-steps';
 import { publisherSettings } from './test-weeks/publisher';
 import { assertThrowawayTargets } from './test-weeks/targets';
 import { resolveIds, Week } from './test-weeks/week-context';
@@ -39,18 +28,6 @@ import { TrainContext } from './train-context';
 
 const MIN_PASSWORD_LENGTH = 12;
 const DEFAULT_RATE = 50;
-
-const STEPS: ReadonlyArray<[string, (week: Week) => Promise<void>]> = [
-  ['bagging stops', recordBagStops],
-  ['weigher-fault days per day', accountFaultDays],
-  ['declared-loss coding', codeDeclaredLosses],
-  ['stop verification', verifyStops],
-  ['recalculation', recomputeWindow],
-  ['submit and approve', submitAndApprove],
-  ['day certification', certifyDays],
-  ['lots', recordLots],
-  ['investigations', recordInvestigations],
-];
 
 function sharedPassword(): string {
   const password = process.env.MARUN_TRAIN_PASSWORD ?? '';
@@ -105,7 +82,7 @@ async function main(): Promise<void> {
   await runStep(week, 'materialize', materializeWindow);
   await runStep(week, 'publish', (w) => publishWeeks(w, settings));
   await runStep(week, 'wait for the intake', waitForIntake);
-  for (const [name, step] of STEPS) await runStep(week, name, step);
+  for (const [name, step] of WEEK_STEPS) await runStep(week, name, step);
   week.ctx.tally.lines().forEach((line) => week.ctx.logger.log(line));
   week.ctx.logger.log(`${week.ctx.requestCount()} API requests`);
 }

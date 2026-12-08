@@ -14,8 +14,18 @@ const MARGIN_MS = MS_PER_DAY + 14 * MS_PER_HOUR;
 /** Offsets are sampled hourly; no zone changes its offset twice within an hour. */
 const SAMPLE_MS = MS_PER_HOUR;
 
+/**
+ * Zones already proven valid. luxon's check builds a new `Intl.DateTimeFormat` per call (~7% of API CPU under
+ * load, P7 profiling); the tz database of a running process does not change, so a valid answer is kept. Unknown
+ * names are checked each time and never stored, so user input cannot grow the set past the real zones.
+ */
+const knownZones = new Set<string>();
+
 export function isValidTimeZone(zone: string): boolean {
-  return IANAZone.isValidZone(zone);
+  if (knownZones.has(zone)) return true;
+  if (!IANAZone.isValidZone(zone)) return false;
+  knownZones.add(zone);
+  return true;
 }
 
 /** Offset (minutes east of UTC) of an IANA zone at an instant. */

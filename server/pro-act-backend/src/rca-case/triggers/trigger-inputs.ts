@@ -13,12 +13,13 @@ import {
   failureModeKeySql,
 } from '../../domain/rca/failure-mode-key';
 import { assetFailures } from '../rca-recurrence';
+import { UNPLANNED_STOP_SQL } from '../../domain/reliability/stop-definition';
 
 const DAY_MS = 86_400_000;
 
-/** Unplanned stops and failure work orders that are live (CA8 incidents; planned stops never count). */
+/** Unplanned (or not classified) stops and failure work orders that are live (CA8 incidents, D-P7-4). */
 export const INCIDENT = `e."physical_state" IN ('open', 'closed') AND (e."event_type" = 'FailureWO'
-  OR (e."physical_type" = 'downtime' AND e."schedule_class" = 'unplanned'))`;
+  OR (${UNPLANNED_STOP_SQL('e')}))`;
 
 /** The trigger's view of a stored event (confirmed values only). */
 export function triggerEventOf(event: ProductionEvent): TriggerEvent {
@@ -32,6 +33,8 @@ export function triggerEventOf(event: ProductionEvent): TriggerEvent {
     physicalState: event.physicalState,
     eventType: event.eventType ?? null,
     failureMode: event.failureMode ?? null,
+    failureSeverity: event.failureSeverity ?? null,
+    impactMode: event.impactMode,
     solType: event.solType ?? null,
     severity: event.severity ?? null,
     start: event.startTime,
@@ -119,7 +122,7 @@ export async function recentFailuresOf(
 }
 
 /**
- * CA8 bad actor: unplanned downtime seconds of the same asset and mode starting in the cumulative window
+ * CA8 bad actor: unplanned stop seconds (D-P7-4) of the same asset and mode starting in the cumulative window
  * that ends at this event's start (this one included, elapsed while open). 0 when off or unmatched.
  */
 export async function cumulativeSecondsOf(
@@ -134,8 +137,8 @@ export async function cumulativeSecondsOf(
     `SELECT sum(EXTRACT(EPOCH FROM (COALESCE(e."end_time", $5) - e."start_time")))::text AS "seconds"
        FROM "production_events" e
       WHERE e."tenant_id" = $1 AND e."asset_id" = $2 AND e."start_time" >= $3 AND e."start_time" < $4
-        AND e."physical_state" IN ('open', 'closed') AND e."physical_type" = 'downtime'
-        AND e."schedule_class" = 'unplanned' AND ${failureModeKeySql(input.policy.repeatMatch)} = $6`,
+        AND e."physical_state" IN ('open', 'closed') AND ${UNPLANNED_STOP_SQL('e')}
+        AND ${failureModeKeySql(input.policy.repeatMatch)} = $6`,
     [
       input.tenantId,
       event.assetId,
@@ -146,6 +149,29 @@ export async function cumulativeSecondsOf(
     ],
   );
   return Math.floor(Number(rows[0]?.seconds ?? 0));
+}
+
+/**
+ * D05 (7.4): seconds of the whole stop occurrence — Σ over its live unplanned or not-classified stop parts
+ * of (end, or now while open) − start — and whether any part is still open.
+ */
+export async function occurrenceSecondsOf(
+  manager: EntityManager,
+  input: { tenantId: string; occurrenceId: string; now: Date },
+): Promise<{ seconds: number; open: boolean }> {
+  const rows: Array<{ seconds: string | null; open: boolean | null }> =
+    await manager.query(
+      `SELECT sum(EXTRACT(EPOCH FROM (COALESCE(e."end_time", $3) - e."start_time")))::text AS "seconds",
+              bool_or(e."end_time" IS NULL) AS "open"
+         FROM "production_events" e
+        WHERE e."tenant_id" = $1 AND e."occurrence_id" = $2
+          AND e."physical_state" IN ('open', 'closed') AND ${UNPLANNED_STOP_SQL('e')}`,
+      [input.tenantId, input.occurrenceId, input.now],
+    );
+  return {
+    seconds: Math.max(0, Math.floor(Number(rows[0]?.seconds ?? 0))),
+    open: rows[0]?.open === true,
+  };
 }
 
 /** D17: whether the asset's criticality is one the policy names critical. */

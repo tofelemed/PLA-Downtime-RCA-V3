@@ -26,6 +26,7 @@ const profile = (productId: string, id: string): ProfileRow => ({
   effectiveFrom: new Date('2026-01-01T00:00:00Z'),
   effectiveTo: null,
   actualsPolicyId: null,
+  operatingMode: 'normal',
 });
 const PROFILES = [
   profile(HD5502, 'prof-hd5502'),

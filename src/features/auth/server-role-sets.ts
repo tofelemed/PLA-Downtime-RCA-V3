@@ -12,6 +12,9 @@ export const PLAN_APPROVERS = ['manager_approver'] as const;
 export const PROFILE_WRITERS = ['master_data_admin', 'manager_approver'] as const;
 export const PROFILE_APPROVERS = ['manager_approver'] as const;
 
+/** v2/units/unit-go-live-roles.ts (7.8: marking a unit live through the go-live gate) */
+export const UNIT_GO_LIVE_ROLES = ['TenantAdmin', 'manager_approver'] as const;
+
 /** v2/calendars/calendar-roles.ts */
 export const CALENDAR_WRITERS = ['master_data_admin', 'manager_approver'] as const;
 

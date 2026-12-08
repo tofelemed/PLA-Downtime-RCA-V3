@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { removeDecidedApproval } from './approval-inbox-cache';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { approvalCountKey, removeDecidedApproval } from './approval-inbox-cache';
 import { v2Request } from '../client';
-import type { ApprovalItem } from '../types/approvals';
+import type { ApprovalInboxCount, ApprovalItem } from '../types/approvals';
 import type { ChangeNotice } from './invalidation';
 import { usePagedQuery } from './use-paged-query';
 import { useV2Command } from './use-v2-command';
@@ -17,6 +17,20 @@ export function useApprovalInbox(kind?: string, decidable = false) {
   const empty = inbox.rows.length === 0;
   useEffect(() => { if (pageIndex > 0 && empty) first(); }, [pageIndex, empty, first]);
   return inbox;
+}
+/**
+ * The header badge: how many records the caller may decide, from the count-only read (one aggregate query on the
+ * server, never the inbox rows). Polled every 60 s, only while the tab is visible.
+ */
+export function useApprovalInboxCount() {
+  const tenantId = useV2TenantId();
+  return useQuery({
+    queryKey: approvalCountKey(tenantId ?? '-', 'true'),
+    enabled: Boolean(tenantId),
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+    queryFn: async ({ signal }) => (await v2Request<ApprovalInboxCount>({ method: 'GET', path: '/approval-inbox/count', query: { decidable: 'true' }, signal })).data,
+  });
 }
 /** A loss accounting decision also refreshes the plant settings and the periods it re-accounts (it is decided here since owner D28, 62.8). */
 const LOSS_ACCOUNTING_RESOURCE = 'loss-accounting/versions';

@@ -249,8 +249,8 @@ describe('DT-07: downtime within the schedule and external downtime', () => {
   });
 });
 
-describe('D15: controllable availability (external stops excluded, own name)', () => {
-  it('8 h shift losing 2 h to grid power: availability 75 %, controllable 100 %', () => {
+describe('D15: controllable availability (external stops leave the base, own name; 01 §19 run ÷ (S − external))', () => {
+  it('8 h shift losing 2 h to grid power: availability 75 %, controllable 6 h / 6 h = 100 %', () => {
     const kpis = run(
       input({
         events: [event('grid', HOUR, 3 * HOUR, { scheduleClass: 'external' })],
@@ -259,13 +259,13 @@ describe('D15: controllable availability (external stops excluded, own name)', (
     expect(str(period(kpis, 'scheduled_availability').value)).toBe('0.75');
     const controllable = period(kpis, 'controllable_availability');
     expect(str(controllable.value)).toBe('1');
-    expect(str(controllable.denominator)).toBe(String(8 * HOUR));
+    expect(str(controllable.denominator)).toBe(String(6 * HOUR));
     expect(controllable.cohort).toMatchObject({
       excludes: 'stops classed external',
     });
   });
 
-  it('internal stops still reduce it', () => {
+  it('internal stops still reduce it: 4 h run ÷ (8 h − 2 h external) (7.7d, T7d.1)', () => {
     const kpis = run(
       input({
         events: [
@@ -275,7 +275,9 @@ describe('D15: controllable availability (external stops excluded, own name)', (
       }),
     );
     expect(str(period(kpis, 'scheduled_availability').value)).toBe('0.5');
-    expect(str(period(kpis, 'controllable_availability').value)).toBe('0.75');
+    const controllable = period(kpis, 'controllable_availability');
+    expect(str(controllable.numerator)).toBe(String(4 * HOUR));
+    expect(str(controllable.denominator)).toBe(String(6 * HOUR));
   });
 });
 

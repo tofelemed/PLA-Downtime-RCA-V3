@@ -148,3 +148,28 @@ export function useCreateCrewRotation() {
     (await v2.post<CrewRotationCreatedView, '/api/v2/crew-rotations'>('/api/v2/crew-rotations', { body, idempotencyKey })).data,
   );
 }
+
+export type CrewRotationChangeBody = BodyOf<'/api/v2/crew-rotations/{id}', 'patch'>;
+
+/**
+ * Changes a rotation (`If-Match`, 7.2b): the end date at any time, pattern and start only before it starts (409
+ * ROTATION_STARTED); an overlap is 409 CREW_ROTATION_OVERLAP. Invalidates the rotations and the shift instances.
+ */
+export function useChangeRotation() {
+  return useCalendarCommand<{ rotation: Pick<CrewRotationView, 'id' | 'rowVersion'>; body: CrewRotationChangeBody }, CrewRotationCreatedView>(
+    'crew',
+    async (input) =>
+      (await v2.patch<CrewRotationCreatedView, '/api/v2/crew-rotations/{id}'>('/api/v2/crew-rotations/{id}', {
+        path: { id: input.rotation.id },
+        body: input.body,
+        ifMatch: ifMatchOf(input.rotation.rowVersion),
+      })).data,
+  );
+}
+
+/** Deletes a rotation that has not started (409 ROTATION_STARTED otherwise); invalidates rotations and shift instances. */
+export function useDeleteRotation() {
+  return useCalendarCommand<{ id: string }, void>('crew', async (input) => {
+    await v2Request<void>({ method: 'DELETE', path: `/crew-rotations/${encodeURIComponent(input.id)}` });
+  });
+}

@@ -19,13 +19,16 @@ const COLUMNS: HelpSection = {
   heading: 'Columns',
   terms: [
     { term: 'Route', text: 'The supplying unit → the supplied unit, with the route’s notes under it.' },
-    { term: 'Role', text: 'Feed: needed supply. Alternate: with alternate routes the unit starves only while every alternate’s upstream unit is stopped too.' },
+    {
+      term: 'Role',
+      text: 'Required feed: losing it stops the unit. Feed with a share: a partial supplier; the unit stops only when the out shares add up to 1, below that it runs slower. Alternate: with alternate routes the unit starves only while every alternate’s upstream unit is stopped too. An upstream slowdown passes on in proportion: there is no yield factor.',
+    },
     { term: 'Buffer', text: 'The buffer between the units, “Buffer” when it has no name, or “Direct (no buffer)”; its lowest and highest operating levels under it.' },
     {
       term: 'Usable inventory',
       text: 'A level recorded within 24 h before the stop, minus the lowest level, replaces it; else this configured value; “Not set” means the highest − lowest level applies. No buffer means immediate starvation.',
     },
-    { term: 'Downstream draw / h', text: 'What the downstream unit takes from the buffer per hour.' },
+    { term: 'Downstream draw / h', text: 'What the downstream unit takes from the buffer per hour. The refill rate under it is how fast the buffer fills again while supply runs; without one, each upstream stop gets the full cover.' },
     { term: 'Effective', text: 'From when the version applies, and until when; on the plant clock.' },
     { term: 'State', text: 'Draft, Approved or Retired. A retired route is kept as history.' },
   ],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLA_PAGES, type PlaView } from '@/features/analysis-navigation/analysis-pages';
-import { DECLARED_NOT_AVAILABLE, declaredPagesFor, isCapacityBasedPage, waitsForAccountingMode } from './model/declared-access';
+import { DECLARED_NOT_AVAILABLE, declaredNotAvailable, declaredPagesFor, isCapacityBasedPage, waitsForAccountingMode } from './model/declared-access';
 
 describe('PLA pages in declared mode', () => {
   it('hides Capacity gap from the menu and keeps the rest, OEE included (owner 2026-12-08: OEE from meter readings)', () => {
@@ -23,6 +23,11 @@ describe('PLA pages in declared mode', () => {
     expect(isCapacityBasedPage('oee')).toBe(false);
     expect(isCapacityBasedPage('losses')).toBe(false);
     expect(DECLARED_NOT_AVAILABLE).toBe('Not available: this plant declares its losses, so capacity figures are not computed');
+  });
+
+  it('words the note per scope: one declared unit, else the plant (P4 follow-up 5)', () => {
+    expect(declaredNotAvailable(true)).toBe('Not available: this unit declares its losses, so capacity figures are not computed');
+    expect(declaredNotAvailable(false)).toBe(DECLARED_NOT_AVAILABLE);
   });
 
   it('the pages whose content depends on the accounting mode wait for it (page 4 ruling 2, page 5 ruling 14)', () => {

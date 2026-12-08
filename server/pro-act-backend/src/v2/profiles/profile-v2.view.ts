@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { formatDec, toDec } from '../../domain/actuals/decimal';
 import { versionSelfApproved } from '../../domain/approvals/self-decision';
 import { ImportRowError } from '../../domain/profiles/rate-import-rows';
@@ -14,39 +15,99 @@ import {
 import { UnitProductRate } from '../../profiles/entities/unit-product-rate.entity';
 import { ValuationRate } from '../../profiles/entities/valuation-rate.entity';
 import { ProfileResolution } from '../../profiles/profile-resolution.service';
+import {
+  CAPACITY_MODELS,
+  RATE_TIMEBASES,
+} from '../../domain/profiles/profile.types';
 
-export interface VersionFields {
-  version: number;
-  state: string;
-  effectiveFrom: string;
+const UUID_OR_NULL = { type: String, format: 'uuid', nullable: true } as const;
+const INSTANT_OR_NULL = {
+  type: String,
+  format: 'date-time',
+  nullable: true,
+} as const;
+const TEXT_OR_NULL = { type: String, nullable: true } as const;
+
+/** Fields of every versioned record view; Swagger classes from here down (P7 review M7). */
+export class VersionFields {
+  @ApiProperty() version: number;
+  @ApiProperty({ example: 'approved' }) state: string;
+  @ApiProperty({ format: 'date-time' }) effectiveFrom: string;
+  @ApiProperty({
+    ...INSTANT_OR_NULL,
+    description: 'exclusive end; null = open-ended',
+  })
   effectiveTo: string | null;
-  /** the draft's author: requires another approver unless SuperAdmin (403 SEPARATION_OF_DUTIES) */
+  @ApiProperty({
+    ...UUID_OR_NULL,
+    description:
+      "the draft's author: requires another approver unless SuperAdmin (403 SEPARATION_OF_DUTIES)",
+  })
   createdBy: string | null;
-  approvedBy: string | null;
-  approvedAt: string | null;
-  /** item 1.3: approved by its own author — a SuperAdmin self-approval (owner decision 2026-10-16) */
+  @ApiProperty(UUID_OR_NULL) approvedBy: string | null;
+  @ApiProperty(INSTANT_OR_NULL) approvedAt: string | null;
+  // item 1.3, owner decision 2026-10-16
+  @ApiProperty({
+    description: 'approved by its own author: a SuperAdmin self-approval',
+  })
   selfDecided: boolean;
-  /** the approved version whose validity contains now (X-4, page 53 Ask 53.1); at most one per family */
+  // X-4, page 53 Ask 53.1
+  @ApiProperty({
+    description:
+      'the approved version whose validity contains now; at most one per family',
+  })
   inForce: boolean;
-  rowVersion: number;
-  createdAt: string;
-  updatedAt: string;
+  @ApiProperty() rowVersion: number;
+  @ApiProperty({ format: 'date-time' }) createdAt: string;
+  @ApiProperty({ format: 'date-time' }) updatedAt: string;
 }
 
-export interface ProfileV2View extends VersionFields {
-  id: string;
-  unitId: string;
-  productId: string;
-  operatingMode: string;
-  quantityUom: string | null;
+/** v1 values of a seeded profile, for review only (`standardRate` = unconfirmed legacy cost, D08). */
+export class LegacyProfileValuesView implements LegacyProfileValues {
+  @ApiProperty(TEXT_OR_NULL) capacity: string | null;
+  @ApiProperty(TEXT_OR_NULL) capacityUom: string | null;
+  @ApiProperty(TEXT_OR_NULL) idealCycleTime: string | null;
+  @ApiProperty(TEXT_OR_NULL) standardRate: string | null;
+  @ApiProperty({ enum: ['unconfirmed_legacy_cost'] })
+  standardRateStatus: 'unconfirmed_legacy_cost';
+}
+
+export class ProfileV2View extends VersionFields {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ format: 'uuid' }) unitId: string;
+  @ApiProperty({ format: 'uuid' }) productId: string;
+  @ApiProperty() operatingMode: string;
+  @ApiProperty(TEXT_OR_NULL) quantityUom: string | null;
+  @ApiProperty({ ...TEXT_OR_NULL, enum: RATE_TIMEBASES })
   rateTimebase: string | null;
-  capacityModel: string;
-  actualsPolicyId: string | null;
-  oeePolicyId: string | null;
-  valuationPolicyId: string | null;
+  @ApiProperty({ enum: CAPACITY_MODELS }) capacityModel: string;
+  @ApiProperty(UUID_OR_NULL) actualsPolicyId: string | null;
+  @ApiProperty(UUID_OR_NULL) oeePolicyId: string | null;
+  @ApiProperty(UUID_OR_NULL) valuationPolicyId: string | null;
+  @ApiProperty({ type: 'object', additionalProperties: true, nullable: true })
   productMixConstraints: Record<string, unknown> | null;
-  /** v1 values of a seeded profile, for review only (`standardRate` = unconfirmed legacy cost, D08) */
+  @ApiProperty({ type: LegacyProfileValuesView, nullable: true })
   legacy: LegacyProfileValues | null;
+}
+
+/** A rate copied onto a superseding version (7.3a, P07). */
+export class CarriedRateV2View {
+  @ApiProperty({ description: 'the rate kind, or the valuation basis' })
+  kind: string;
+  @ApiProperty({
+    format: 'uuid',
+    description: 'the carried copy (a rate or a valuation rate)',
+  })
+  rateId: string;
+}
+
+/** Answer of the profile approve: the version, and the predecessor's rates carried over on a supersede. */
+export class ProfileApprovedV2View extends ProfileV2View {
+  @ApiProperty({
+    type: [CarriedRateV2View],
+    description: 'the rates carried over on a supersede; empty without',
+  })
+  carriedRates: CarriedRateV2View[];
 }
 
 export interface RateV2View extends VersionFields {

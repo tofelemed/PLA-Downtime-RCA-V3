@@ -2,7 +2,7 @@ import type { CurrencyValueView, GridWorkflowState, ResidualState } from '@/api/
 import type { CandidateState, ReconciliationView } from '@/api/v2/types/reconciliation';
 import { type DigitSystem, localizeNumber } from '@/lib/dates';
 import { formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
-import { GLOSSARY, GRID_WORKFLOW_LABELS, humanize, systemActorText } from '@/features/ux-kit/labels';
+import { GLOSSARY, GRID_WORKFLOW_LABELS, humanize, labelOf, systemActorText } from '@/features/ux-kit/labels';
 import { roundDecimal } from '@/features/ux-kit/format/decimal';
 
 /** Labels and display rules of the Plan Dashboard (plan 3.5); no figure is derived here. */
@@ -46,7 +46,9 @@ export const FLAG_LABELS: Readonly<Record<string, string>> = {
   oee_component_ignored: "Stop's OEE component not used here — booked as availability",
   'exclusion:idle_stop': 'Idle — no demand',
   derate_capped: 'Overlapping slowdowns capped at 100 %',
+  buffer_refill_unknown: 'Buffer refill rate not set: each upstream stop gets the full buffer cover',
   running_product_differs_from_plan: 'Running product differs from the plan',
+  ambiguous_operating_mode: 'Several operating modes and no plan: approve a plan to choose the mode',
   planned_overrun: 'Planned stop ran past its planned end — overrun is unplanned',
   declared_actual_missing: 'OT actual missing — measured good used',
   capacity_not_applicable: 'Capacity figures not available (declared basis)',
@@ -57,6 +59,17 @@ export const FLAG_LABELS: Readonly<Record<string, string>> = {
   declared_actual_estimated: 'Actual estimated (weigher fault or substituted value)',
   transition_allowance_planned: 'Grade transition within standard is planned time (in the plan target)',
 };
+
+/** F09 (7.7c): parameterised flags, named by their prefix (`stream_time_without_run:<streamId>:<seconds>`). */
+const PREFIX_FLAG_LABELS: ReadonlyArray<readonly [prefix: string, label: string]> = [
+  ['stream_time_without_run:', 'A stream had no recorded run for part of the period; that capacity is not counted'],
+];
+
+/** Label of a slice or line flag: the whole flag, else its prefix (parameterised flags), else humanized. */
+export function flagLabel(flag: string): string {
+  const prefixed = PREFIX_FLAG_LABELS.find(([prefix]) => flag.startsWith(prefix));
+  return prefixed ? prefixed[1] : labelOf(FLAG_LABELS, flag);
+}
 
 /** Residual states that block submission (ACC10); their badges are danger (`RESIDUAL_STATE_TONES`). */
 export const BLOCKING_RESIDUALS: ReadonlySet<ResidualState> = new Set(['unaccounted', 'over_accounted', 'conflict']);

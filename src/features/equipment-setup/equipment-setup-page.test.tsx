@@ -32,7 +32,7 @@ beforeEach(() => { actAs('SuperAdmin'); vi.stubGlobal('fetch', vi.fn()); });
 afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
 describe('equipment setup guide page', () => {
-  it('shows all nineteen steps in order, one phase at a time, with no journey controls', () => {
+  it('shows all twenty-one steps in order (7.8 adds PLA cadence and Go live), one phase at a time, with no journey controls', () => {
     const titles: string[] = [];
     for (const phase of SETUP_PHASES) {
       const { unmount } = show(`/equipment-setup?phase=${phase.id}`);
@@ -42,7 +42,7 @@ describe('equipment setup guide page', () => {
       unmount();
     }
     expect(titles).toEqual(SETUP_STEPS.map((step) => step.title));
-    expect(SETUP_STEPS.map((step) => step.id)).toEqual(['plant', 'unit', 'assets', 'products', 'codes', 'stop-policy', 'impact', 'calendar', 'profiles', 'connection', 'signals', 'state', 'authority', 'finance', 'telemetry', 'plan', 'events', 'period', 'analysis']);
+    expect(SETUP_STEPS.map((step) => step.id)).toEqual(['plant', 'unit', 'assets', 'products', 'codes', 'stop-policy', 'impact', 'calendar', 'profiles', 'cadence', 'connection', 'signals', 'state', 'authority', 'finance', 'telemetry', 'go-live', 'plan', 'events', 'period', 'analysis']);
     expect(SETUP_PHASES.flatMap((phase) => SETUP_STEPS.filter((step) => step.phase === phase.id))).toEqual(SETUP_STEPS);
     showStep('impact');
     expect(within(stepRow('impact')).getByText('Optional')).toBeInTheDocument();
@@ -106,7 +106,7 @@ describe('equipment setup guide page', () => {
     for (const phase of SETUP_PHASES) expect(screen.queryByText(phase.description)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: `About this card: ${SETUP_PHASES[0].title}` }));
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('in 6 phases and 19 steps');
+    expect(dialog).toHaveTextContent('in 6 phases and 21 steps');
     expect(dialog).toHaveTextContent(SETUP_PHASES[0].description);
   });
 });

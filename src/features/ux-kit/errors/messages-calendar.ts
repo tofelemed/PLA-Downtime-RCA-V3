@@ -18,4 +18,7 @@ export const CALENDAR_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   DAY_START_IN_DST_GAP: { title: 'That day start does not exist on the daylight-saving day' },
   DAY_START_DIFFERS_FROM_SITE: { title: 'The plant has one production day' },
   DAY_START_DIFFERS_FROM_UNIT_OVERRIDE: { title: 'Unit calendars start the day at another time' },
+  // crew rotations (7.2b): the server's reason names the crew, date and shift in the way
+  CREW_ROTATION_OVERLAP: { title: 'Another rotation already covers these shifts' },
+  ROTATION_STARTED: { title: 'The rotation has started', text: 'Only its end date can change. Set an end date instead of deleting it.' },
 };

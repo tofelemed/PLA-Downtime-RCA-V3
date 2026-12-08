@@ -87,7 +87,8 @@ export class ProductionEventOperationsV2Controller {
     summary: 'Code many events at once (DT10)',
     description:
       '`preview: true` reports before/after per event (`changed` = the coding differs; `changedCount` of them), ' +
-      'exclusions (not found, superseded, retracted, stale version, duplicate) and affected windows; a preview ' +
+      'exclusions (not found, superseded, retracted, stale version, duplicate, reason code not usable at the event ' +
+      'start) and affected windows; a preview ' +
       'changes nothing and is not written to the audit log. `preview: false` applies up to 500 events atomically (404/409/' +
       '412/422 when any item is excluded) or, above 500, answers 202 with a job processed in chunks of 200.',
   })

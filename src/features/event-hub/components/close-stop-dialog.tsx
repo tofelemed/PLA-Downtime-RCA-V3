@@ -42,7 +42,7 @@ export function CloseStopDialog({ event, onClose, onDone }: CloseStopDialogProps
         </DialogHeader>
         <div className="space-y-3">
           <DateTimeInput label={`End (plant time, ${timezone})`} value={endTime} timeZone={timezone} calendar={preference.calendar} onChange={setEndTime} required />
-          <ReasonCodeSelect id="close-reason-code" value={reasonCodeId} onChange={setReasonCodeId} allowEmpty={!event.reasonCodeId} />
+          <ReasonCodeSelect id="close-reason-code" value={reasonCodeId} onChange={setReasonCodeId} allowEmpty={!event.reasonCodeId} usableAt={event.startTime} />
           <AuditReasonField id="close-reason" value={reason} onChange={setReason} maxLength={1000} />
         </div>
         <CommandError error={close.error} />

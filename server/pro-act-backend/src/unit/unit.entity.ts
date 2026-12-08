@@ -12,6 +12,22 @@ import {
 } from 'typeorm';
 import { Site } from '../calendar/entities/site.entity';
 
+/** A gate check as stored in `live_readiness` (the readiness check of the day the unit went live). */
+export interface StoredReadinessCheck {
+  id: string;
+  stepId: string;
+  label: string;
+  status: string;
+  detail: string;
+  coverage: number | null;
+}
+
+/** `units.live_readiness`: how the unit went live (7.8): through the gate, with its checks, or by the migration. */
+export interface UnitLiveReadiness {
+  basis: 'gate' | 'migration';
+  checks?: StoredReadinessCheck[];
+}
+
 @Entity('units')
 @Unique('UQ_units_tenant_code', ['tenantId', 'code'])
 export class Unit {
@@ -46,6 +62,17 @@ export class Unit {
   @Column({ name: 'retired_at', type: 'timestamptz', nullable: true })
   retiredAt?: Date | null;
 
+  /** When the unit went live through the go-live gate (7.8, D-P7-10); null = not live. Retire and restore keep it. */
+  @Column({ name: 'live_from', type: 'timestamptz', nullable: true })
+  liveFrom?: Date | null;
+
+  /** Who marked it live; null for the migration backfill (no FK, like every actor column) */
+  @Column({ name: 'live_by', type: 'uuid', nullable: true })
+  liveBy?: string | null;
+
+  /** The gate's checks when it went live, or `{"basis":"migration"}` for a unit backfilled live (checks not run) */
+  @Column({ name: 'live_readiness', type: 'jsonb', nullable: true })
+  liveReadiness?: UnitLiveReadiness | null;
   /**
    * F01 (5.7a, decision 19): the unit's losses count in plant totals; false for a unit whose losses reach a counted
    * unit downstream (it feeds it), so the plant statement counts each loss once.

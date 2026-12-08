@@ -19,9 +19,11 @@ import {
   PlantFlowRoute,
 } from './entities/plant-flow-route.entity';
 import { recordPlantModelChange } from './plant-model-events';
+import { Dec } from '../domain/actuals/decimal';
 import {
   assertRouteQuantities,
   CYCLE_SQL,
+  OTHER_FEED_SHARES_SQL,
   RouteQuantities,
 } from './plant-flow-rules';
 
@@ -82,6 +84,8 @@ export class PlantFlowRoutesService {
           maxOperatingLevel: input.maxOperatingLevel ?? null,
           inventoryUom: text(input.inventoryUom),
           drawRatePerHour: input.drawRatePerHour ?? null,
+          feedShare: input.feedShare ?? null,
+          refillRatePerHour: input.refillRatePerHour ?? null,
           notes: text(input.notes),
           effectiveFrom: validity.from,
           effectiveTo: validity.to,
@@ -113,6 +117,7 @@ export class PlantFlowRoutesService {
     const row = await this.get(context, id);
     return this.routes.manager.transaction(async (manager) => {
       await assertNoCycle(manager, row);
+      await assertFeedShares(manager, row);
       const result = await approveVersion(
         manager,
         PlantFlowRoute,
@@ -159,6 +164,31 @@ export class PlantFlowRoutesService {
       unitId: row.toUnitId,
       from: row.effectiveFrom,
       to: row.effectiveTo,
+    });
+  }
+}
+
+/** F04: 422 FEED_SHARES_EXCEED_ONE when the partial feed shares into the unit would add up to more than 1. */
+async function assertFeedShares(
+  manager: EntityManager,
+  row: PlantFlowRoute,
+): Promise<void> {
+  if (row.routeRole !== 'feed' || row.feedShare === null) return;
+  const rows = await manager.query<Array<{ total: string }>>(
+    OTHER_FEED_SHARES_SQL,
+    [
+      row.tenantId,
+      row.toUnitId,
+      row.fromUnitId,
+      row.effectiveFrom,
+      row.effectiveTo,
+    ],
+  );
+  const total = new Dec(rows[0]?.total ?? '0').plus(row.feedShare);
+  if (total.gt(1)) {
+    throw new UnprocessableEntityException({
+      code: 'FEED_SHARES_EXCEED_ONE',
+      message: `the partial feed shares into the unit would add up to ${total.toString()} (at most 1)`,
     });
   }
 }

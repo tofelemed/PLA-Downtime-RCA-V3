@@ -13,12 +13,12 @@ import { SplitBalanceText } from './split-balance-text';
 const UNIT_OF: Readonly<Record<SplitMode, string>> = { percent: '%', minutes: 'min', tonnes: 't' };
 const VALUE_LABEL_OF: Readonly<Record<SplitMode, string>> = { percent: 'Percent of the stop', minutes: 'Minutes of the stop', tonnes: 'Tonnes of the shortfall' };
 
-function SplitRowFields({ row, split }: { row: SplitRow; split: ReasonSplitState }) {
+function SplitRowFields({ row, split, usableAt }: { row: SplitRow; split: ReasonSplitState; usableAt?: string }) {
   const unit = UNIT_OF[split.mode];
   return (
     <li className="flex items-end gap-2" data-testid="split-row">
       <div className="min-w-0 flex-1">
-        <ReasonCodeSelect id={`split-reason-${row.key}`} value={row.reasonCodeId} onChange={(reasonCodeId) => split.update(row.key, { reasonCodeId })} allowEmpty={false} />
+        <ReasonCodeSelect id={`split-reason-${row.key}`} value={row.reasonCodeId} onChange={(reasonCodeId) => split.update(row.key, { reasonCodeId })} allowEmpty={false} usableAt={usableAt} />
       </div>
       <div className="flex w-32 items-center gap-1">
         <Input
@@ -80,7 +80,7 @@ function hintOf(split: ReasonSplitState, numbers: NumberFormat): string {
  * (its message is shown by the dialog's error area). `percentOnly` (bulk coding): the selected stops differ in
  * length, so the minutes option is not offered.
  */
-export function ReasonSplitSection({ split, percentOnly = false }: { split: ReasonSplitState; percentOnly?: boolean }) {
+export function ReasonSplitSection({ split, percentOnly = false, usableAt }: { split: ReasonSplitState; percentOnly?: boolean; usableAt?: string }) {
   const numbers = useNumberFormat();
   return (
     <section className="space-y-2" data-testid="reason-split">
@@ -93,7 +93,7 @@ export function ReasonSplitSection({ split, percentOnly = false }: { split: Reas
           {percentOnly ? <p className="text-xs text-muted-foreground" data-testid="split-percent-only">Bulk coding splits by percent</p> : <SplitModeChoice split={split} />}
           <ul className="space-y-2">
             {split.rows.map((row) => (
-              <SplitRowFields key={row.key} row={row} split={split} />
+              <SplitRowFields key={row.key} row={row} split={split} usableAt={usableAt} />
             ))}
           </ul>
           {split.uncodedShare !== null && (

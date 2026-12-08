@@ -52,6 +52,12 @@ export class JobsConfig {
   @Min(1)
   PLAN_GENERATION_LEASE_SECONDS = 120;
 
+  /** a cadence rebuild job runs in one transaction; its lease must outlast the longest rebuild */
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  CADENCE_REBUILD_LEASE_SECONDS = 600;
+
   @EnvInt()
   @IsInt()
   @Min(1)

@@ -17,6 +17,7 @@ import {
   reportEnvelope,
 } from './kpi-reports-v2.view';
 import {
+  BreakdownCell,
   breakdownGroups,
   BreakdownSpec,
   kpiGroups,
@@ -24,6 +25,12 @@ import {
   policyVersions,
   TIME_GROUPS,
 } from './report-sql';
+import {
+  originView,
+  starvationAtOrigin,
+  unitCodesOf,
+  withoutCountedAtOrigin,
+} from './starvation-origin';
 import { ReportScope } from './report-scope';
 import { dataCoverage } from './data-coverage';
 import { calendarBasisOf } from './calendar-basis-report';
@@ -112,9 +119,12 @@ async function labelsOf(
   return new Map(rows.map((r) => [r.id, r.label]));
 }
 
-export type Cell = { key: string | null; amount: Dec; periods: number };
+export type Cell = BreakdownCell;
 
-/** Labelled groups with their share and cumulative share of the total (Pareto order kept from SQL). */
+/**
+ * Labelled groups with their share and cumulative share of the total (Pareto order kept from SQL); a derived
+ * starvation group names its origin unit (D-P7-9).
+ */
 export async function groupViews(
   manager: EntityManager,
   scope: ReportScope,
@@ -124,6 +134,11 @@ export async function groupViews(
   const total = cells.reduce((sum, c) => sum.plus(c.amount), ZERO);
   const keys = cells.flatMap((c) => (c.key ? [c.key] : []));
   const labels = await labelsOf(manager, scope, plan, keys);
+  const codes = await unitCodesOf(
+    manager,
+    scope.tenantId,
+    cells.flatMap((c) => (c.originUnitId ? [c.originUnitId] : [])),
+  );
   const share = (amount: Dec) =>
     total.isZero() ? null : amount.div(total).toDecimalPlaces(10).toFixed();
   let running = ZERO;
@@ -133,6 +148,7 @@ export async function groupViews(
       return {
         key: c.key,
         label: c.key ? (labels.get(c.key) ?? null) : null,
+        origin: originView(c.originUnitId, c.ongoing, codes),
         value: formatDec(c.amount),
         share: share(c.amount),
         cumulativeShare: share(running),
@@ -180,9 +196,14 @@ export function calculatedBasis(
   return views.map((view) => ({ ...view, basis: 'calculated' }));
 }
 
+/**
+ * The period KPIs of the scope; OD9 (7.7d): in a multi-unit scope the durations leave out the derived starvation whose
+ * origin unit is in the scope (`atOrigin`, counted at that unit).
+ */
 export async function summaryOf(
   manager: EntityManager,
   scope: ReportScope,
+  atOrigin: Parameters<typeof withoutCountedAtOrigin>[1] = [],
 ): Promise<KpiAggregateView[]> {
   const terms = await kpiGroups(manager, scope, {
     groupSql: `'total'`,
@@ -191,7 +212,10 @@ export async function summaryOf(
     excludeUnknownTime: true,
   });
   const total = terms.get('total');
-  return SUMMARY_METRICS.map((m) => aggregateView(m, total?.get(m)));
+  return withoutCountedAtOrigin(
+    SUMMARY_METRICS.map((m) => aggregateView(m, total?.get(m))),
+    atOrigin,
+  );
 }
 
 /**
@@ -229,6 +253,7 @@ export async function downtimeReport(
     const found = await periodStats(manager, scope);
     return { found, versions: await policyVersions(manager, found.runIds) };
   };
+  const atOrigin = await starvationAtOrigin(manager, scope);
   const [
     groups,
     { found: stats, versions },
@@ -239,7 +264,7 @@ export async function downtimeReport(
   ] = await Promise.all([
     groupsOf(),
     statsOf(),
-    summaryOf(manager, scope),
+    summaryOf(manager, scope, atOrigin),
     dataCoverage(manager, scope),
     calendarBasisOf(manager, scope, query.scheduleClass ?? null),
     dayAccountedFor(manager, scope, [groupBy]),
@@ -253,6 +278,7 @@ export async function downtimeReport(
     parentReasonId: query.parentReasonId ?? null,
     ...groups,
     summary: calculatedBasis(summary),
+    starvationAtOrigin: atOrigin,
     dataCoverage: coverage,
     calculationRunIds: stats.runIds,
     calendarBasis: calendar,

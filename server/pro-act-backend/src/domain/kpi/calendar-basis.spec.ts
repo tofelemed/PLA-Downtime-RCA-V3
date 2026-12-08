@@ -190,7 +190,8 @@ describe('calendarBasisTerms and calendarBasisKpis (plan 2.3)', () => {
     );
     expect(terms.failureCount).toBe(1);
     const mtbf = kpi(calendarBasisKpis(terms), 'mtbf');
-    expect(text(mtbf.value)).toBe(String(DAY - 2 * HOUR - 20));
+    // D10 (7.5): the 20 s micro-stop is operating time, so the exposure keeps it
+    expect(text(mtbf.value)).toBe(String(DAY - 2 * HOUR));
   });
 
   it('no calendar time gives no availability, never 0 % or 100 %', () => {

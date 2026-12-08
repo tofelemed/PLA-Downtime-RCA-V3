@@ -74,4 +74,10 @@ describe('page 32: the card helps (ruling 17)', () => {
     for (const word of ['server', 'slice', 'bucket', 'payload', 'engine', 'upsert']) expect(words.toLowerCase()).not.toContain(word);
     for (const key of ANALYSIS_METHOD_KEYS.filter((key) => key.includes('_'))) expect(words).not.toContain(key);
   });
+
+  it('7.5 (D-P7-4): a not-classified stop counts as unplanned for the length and repeat triggers', () => {
+    const triggers = part(triggersHelp(HDPE_V2, { money: true }), 'The triggers');
+    expect(triggers).toContain('One unplanned or not-classified stop (all its parts) reaches the length.');
+    expect(triggers).toContain('Incidents (unplanned or not-classified stops and failure work orders');
+  });
 });

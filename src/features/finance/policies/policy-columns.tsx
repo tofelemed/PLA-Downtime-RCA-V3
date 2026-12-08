@@ -32,7 +32,7 @@ function wideColumns(dates: FinanceDates): Column[] {
     { id: 'version', header: 'Version', cell: versionOf },
     { id: 'valid', header: 'Valid', nowrap: true, cell: (p) => validOf(p, dates) },
     { id: 'basis', header: 'Default valuation view', cell: viewOf },
-    { id: 'currencies', header: 'Reporting currencies', cell: currenciesLabel },
+    { id: 'currencies', header: 'Reporting currency', cell: currenciesLabel },
     { id: 'author', header: 'Author', cell: (p) => <PolicyPerson id={p.createdBy} /> },
   ];
 }

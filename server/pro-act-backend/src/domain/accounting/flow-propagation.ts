@@ -1,196 +1,129 @@
-import { Dec, toDec, ZERO } from '../actuals/decimal';
-import {
-  FlowInput,
-  FlowRoute,
-  LossEvent,
-  PeriodAccountingInput,
-} from './accounting.types';
-import { isStoppingDowntime } from './segmentation';
-
-/** A unit's loss of supply over `[start, end)` (ms), caused by `cause` on `originUnitId`. */
-interface Outage {
-  start: number;
-  end: number;
-  cause: LossEvent;
-  originUnitId: string;
-}
-
-const MS_PER_HOUR = 3_600_000;
-
-const inForce = (route: FlowRoute, at: number) =>
-  route.from.getTime() <= at && (route.to === null || route.to.getTime() > at);
-
-/** Union of outages; an overlap keeps the cause that started first (first-out, SME Q11). */
-function merged(outages: readonly Outage[]): Outage[] {
-  const sorted = [...outages].sort(
-    (a, b) =>
-      a.start - b.start || a.cause.eventId.localeCompare(b.cause.eventId),
-  );
-  const result: Outage[] = [];
-  for (const outage of sorted) {
-    const last = result[result.length - 1];
-    if (last && outage.start <= last.end) {
-      last.end = Math.max(last.end, outage.end);
-      continue;
-    }
-    result.push({ ...outage });
-  }
-  return result;
-}
-
-/** Parts of `outages` inside `windows` (both sorted and disjoint per list). */
-function intersect(
-  outages: readonly Outage[],
-  windows: ReadonlyArray<{ start: number; end: number }>,
-): Outage[] {
-  return outages.flatMap((o) =>
-    windows.flatMap((w) => {
-      const start = Math.max(o.start, w.start);
-      const end = Math.min(o.end, w.end);
-      return end > start ? [{ ...o, start, end }] : [];
-    }),
-  );
-}
-
-/** Parts of `outages` outside `cuts`. */
-function subtract(
-  outages: readonly Outage[],
-  cuts: ReadonlyArray<{ start: number; end: number }>,
-): Outage[] {
-  return outages.flatMap((o) => {
-    let pieces: Outage[] = [o];
-    for (const cut of cuts) {
-      pieces = pieces.flatMap((p) => {
-        if (cut.end <= p.start || cut.start >= p.end) return [p];
-        const left = { ...p, end: cut.start };
-        const right = { ...p, start: cut.end };
-        return [left, right].filter((x) => x.end > x.start);
-      });
-    }
-    return pieces;
-  });
-}
+import { formatDec } from '../actuals/decimal';
+import { PeriodAccountingInput } from './accounting.types';
+import { starvationOf, Walk } from './flow-supply';
+import type { SupplyOutage } from './flow.types';
+import type { LossEvent } from './loss-event.types';
 
 /**
- * Usable buffer of a route at `at`: the latest recorded level not older than the limit, above the lowest
- * operating level; else the configured usable inventory; 0 without a buffer.
+ * A starved piece as a derived stop of the unit, charged to the upstream cause (its event, revision, occurrence):
+ * a full stop at fraction 1, else a fractional downtime at the piece's fraction (D-P7-7, OD5).
  */
-function usableAt(flow: FlowInput, route: FlowRoute, at: number): Dec {
-  const recorded = flow.levels
-    .filter(
-      (l) =>
-        l.fromUnitId === route.fromUnitId &&
-        l.toUnitId === route.toUnitId &&
-        l.at.getTime() <= at &&
-        at - l.at.getTime() <= flow.maxLevelAgeSeconds * 1000,
-    )
-    .sort((a, b) => b.at.getTime() - a.at.getTime())[0];
-  if (recorded) {
-    const usable = new Dec(recorded.level).minus(toDec(route.minLevel) ?? ZERO);
-    return usable.gt(ZERO) ? usable : ZERO;
-  }
-  return toDec(route.usableInventory) ?? ZERO;
-}
-
-/** Milliseconds the buffer keeps the downstream unit running once supply stops (cover = usable ÷ draw). */
-function coverMs(flow: FlowInput, route: FlowRoute, at: number): number {
-  const draw = toDec(route.drawRatePerHour);
-  if (!draw || draw.lte(ZERO)) return 0;
-  return usableAt(flow, route, at)
-    .div(draw)
-    .mul(MS_PER_HOUR)
-    .toDecimalPlaces(0, Dec.ROUND_FLOOR)
-    .toNumber();
-}
-
-interface Walk {
-  flow: FlowInput;
-  asOf: number;
-  depth: number;
-  visiting: ReadonlySet<string>;
-}
-
-/** Outages of a unit's own supply to its downstream: its recorded stops and its own starvation. */
-function outagesOf(unitId: string, walk: Walk): Outage[] {
-  const recorded = walk.flow.upstreamStops
-    .filter((s) => s.unitId === unitId)
-    .map((s) => ({
-      start: s.event.start.getTime(),
-      end: (s.event.end ?? new Date(walk.asOf)).getTime(),
-      cause: s.event,
-      originUnitId: unitId,
-    }))
-    .filter((o) => o.end > o.start);
-  return merged([...recorded, ...starvationOf(unitId, walk)]);
-}
-
-/** The starved part of each feed route's upstream outage: after the buffer's cover, to the outage's end. */
-function starvedBy(route: FlowRoute, walk: Walk): Outage[] {
-  return outagesOf(route.fromUnitId, walk).flatMap((outage) => {
-    if (!inForce(route, outage.start)) return [];
-    const start = outage.start + coverMs(walk.flow, route, outage.start);
-    return start < outage.end ? [{ ...outage, start }] : [];
-  });
-}
-
-/**
- * SME E2 starvation of a unit: each feed route's upstream outage (recorded stops and, recursively, the
- * upstream unit's own starvation) after its buffer cover; while alternate routes exist, only the time
- * every alternate's upstream is out too.
- */
-function starvationOf(unitId: string, walk: Walk): Outage[] {
-  if (walk.depth >= walk.flow.maxDepth || walk.visiting.has(unitId)) return [];
-  const next: Walk = {
-    ...walk,
-    depth: walk.depth + 1,
-    visiting: new Set([...walk.visiting, unitId]),
-  };
-  const routes = walk.flow.routes.filter((r) => r.toUnitId === unitId);
-  const feeds = routes.filter((r) => r.role === 'feed');
-  let starved = merged(feeds.flatMap((r) => starvedBy(r, next)));
-  for (const alternate of routes.filter((r) => r.role === 'alternate')) {
-    starved = intersect(starved, merged(outagesOf(alternate.fromUnitId, next)));
-  }
-  return starved;
-}
-
-/**
- * SME E2: derived starvation stops of the period's unit, as availability causes charged to the upstream
- * stop that started them (`starvedFrom` = its unit, schedule class external). An upstream stop first
- * consumes the buffer's usable cover (100 t at 20 t/h = 5 h: a 2 h stop costs nothing, a 7 h stop 2 h of
- * starvation); the unit's own recorded stops are facts and take precedence over derived time. Empty
- * without a flow map.
- */
-export function starvationStops(input: PeriodAccountingInput): LossEvent[] {
-  const flow = input.flow;
-  if (!flow || flow.routes.length === 0) return [];
-  const asOf = input.asOf.getTime();
-  const own = input.events.filter(isStoppingDowntime).map((e) => ({
-    start: e.start.getTime(),
-    end: (e.end ?? input.asOf).getTime(),
-  }));
-  const window = [
-    { start: input.window.start.getTime(), end: input.window.end.getTime() },
-  ];
-  const walk: Walk = { flow, asOf, depth: 0, visiting: new Set() };
-  const starved = intersect(
-    subtract(starvationOf(flow.unitId, walk), own),
-    window,
-  );
-  return starved.map((o) => ({
+function derivedEvent(o: SupplyOutage): LossEvent {
+  const full = o.fraction.gte(1);
+  return {
     ...o.cause,
     physicalType: 'downtime',
     start: new Date(o.start),
     end: new Date(o.end),
     scheduleClass: 'external',
     oeeComponent: 'availability',
-    impactMode: 'full_stop',
-    impactFraction: null,
+    impactMode: full ? 'full_stop' : 'fractional',
+    impactFraction: full ? null : formatDec(o.fraction),
     quantity: null,
     plannedEnd: null,
     transition: null,
     recoveryOfEventId: null,
     streamId: null,
     starvedFrom: o.originUnitId,
-  }));
+    ...(o.flags?.length ? { starvationFlags: [...o.flags] } : {}),
+  };
+}
+
+type DerivedOccurrence = PeriodAccountingInput['occurrences'] extends
+  | ReadonlyArray<infer O>
+  | undefined
+  ? O
+  : never;
+
+/**
+ * OD4: one span per derived occurrence, from the starvation onset at the unit to its end there (open while the
+ * cause is open). Without a buffer it is the cause's own span; a cause whose first part lies before the
+ * look-back starts at its earliest upstream event inside it (the loader's stops).
+ */
+function derivedOccurrences(
+  starved: readonly SupplyOutage[],
+  inWindow: ReadonlySet<string>,
+): DerivedOccurrence[] {
+  const spans = new Map<string, DerivedOccurrence>();
+  for (const o of starved) {
+    const id = o.cause.occurrenceId;
+    if (!inWindow.has(id)) continue;
+    const held = spans.get(id);
+    const open = o.cause.end === null || held?.end === null;
+    const start = Math.min(o.start, held?.start.getTime() ?? o.start);
+    const end = Math.max(o.end, held?.end?.getTime() ?? o.end);
+    spans.set(id, {
+      occurrenceId: id,
+      start: new Date(start),
+      end: open ? null : new Date(end),
+    });
+  }
+  return [...spans.values()];
+}
+
+/** SME E2 / F06: the unit's derived starvation stops and their occurrence spans. */
+export interface DerivedStarvation {
+  events: LossEvent[];
+  occurrences: DerivedOccurrence[];
+}
+
+/**
+ * SME E2 / F06 (7.7a) / F04 / F05 (7.7b): derived starvation stops of the period's unit, pieces per upstream cause
+ * (a buffer drains once over the continuous outage across causes, P7 review I1), as availability causes charged to the upstream event (`starvedFrom` = its unit, schedule
+ * class external): full stops where the starved fraction is 1, fractional downtime below it (`flow-supply.ts`). An
+ * upstream outage first drains the route's buffer (`flow-buffer.ts`: 100 t at 20 t/h = 5 h of cover). The unit's own recorded stops are not cut out: they compete with the
+ * derived pieces in the segment allocator, first-out by onset at the unit, ties to the recorded stop (D-P7-6).
+ * Empty without a flow map.
+ */
+export function deriveStarvation(
+  input: PeriodAccountingInput,
+): DerivedStarvation {
+  const flow = input.flow;
+  if (!flow || flow.routes.length === 0) return { events: [], occurrences: [] };
+  const walk: Walk = {
+    flow,
+    asOf: input.asOf.getTime(),
+    depth: 0,
+    visiting: new Set(),
+  };
+  const starved = starvationOf(flow.unitId, walk);
+  const [from, to] = [input.window.start.getTime(), input.window.end.getTime()];
+  const events = starved
+    .map((o) => ({
+      ...o,
+      start: Math.max(o.start, from),
+      end: Math.min(o.end, to),
+    }))
+    .filter((o) => o.end > o.start)
+    .map(derivedEvent);
+  const inWindow = new Set(events.map((e) => e.occurrenceId));
+  return { events, occurrences: derivedOccurrences(starved, inWindow) };
+}
+
+/**
+ * SME E2 / D09: the input with the derived starvation stops added — upstream stops that outlast the buffer starve
+ * this unit (external availability causes). Deterministic, so the ledgers, the declared stops cross-check (7.7d) and
+ * the KPIs see the same derived stops; the input itself when there are none. F06 (7.7a): their occurrence spans
+ * (onset at the unit to the end there, OD4) join `occurrences`, so first-out and the micro-stop rule read the derived
+ * occurrence.
+ */
+export function withStarvation(
+  given: PeriodAccountingInput,
+): PeriodAccountingInput {
+  const derived = deriveStarvation(given);
+  if (derived.events.length === 0) return given;
+  const ids = new Set(derived.occurrences.map((o) => o.occurrenceId));
+  const kept = (given.occurrences ?? []).filter(
+    (o) => !ids.has(o.occurrenceId),
+  );
+  return {
+    ...given,
+    events: [...given.events, ...derived.events],
+    occurrences: [...kept, ...derived.occurrences],
+  };
+}
+
+/** The derived starvation stops of the period's unit (`deriveStarvation(input).events`). */
+export function starvationStops(input: PeriodAccountingInput): LossEvent[] {
+  return deriveStarvation(input).events;
 }

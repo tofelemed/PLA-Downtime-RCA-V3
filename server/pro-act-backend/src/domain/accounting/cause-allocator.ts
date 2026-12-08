@@ -1,4 +1,5 @@
 import { LossEvent, OverlapAllocation, SegmentCause } from './accounting.types';
+import { firstOutOrder } from './occurrence-starts';
 import { equalShares } from './shares';
 
 const byStart = (a: LossEvent, b: LossEvent) =>
@@ -27,6 +28,7 @@ function causePerOccurrence(active: readonly LossEvent[]): LossEvent[] {
  * Deterministic and independent of arrival order (ties by start, then event / occurrence id). Pure.
  * D01 (5.11): first-out ranks occurrences by the occurrence's own start (`starts`, see `occurrenceStarts`), so
  * a stop split into pieces keeps its rank after its first piece ends; without an entry, the active event's start.
+ * D-P7-6 (7.7a): the order is `firstOutOrder`; on an equal start the recorded stop wins over derived starvation.
  */
 export function allocateCauses(
   active: readonly LossEvent[],
@@ -34,13 +36,8 @@ export function allocateCauses(
   starts: ReadonlyMap<string, Date> = new Map(),
 ): SegmentCause[] {
   const causes = causePerOccurrence(active);
-  const startOf = (e: LossEvent) =>
-    (starts.get(e.occurrenceId) ?? e.start).getTime();
   if (rule === 'first_out' && causes.length > 1) {
-    const first = [...causes].sort(
-      (a, b) =>
-        startOf(a) - startOf(b) || a.occurrenceId.localeCompare(b.occurrenceId),
-    )[0];
+    const first = [...causes].sort(firstOutOrder(starts))[0];
     return [{ event: first, share: equalShares(1)[0] }];
   }
   const shares = equalShares(causes.length);

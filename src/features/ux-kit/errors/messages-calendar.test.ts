@@ -29,4 +29,12 @@ describe('calendar refusals in plain language', () => {
     expect(site.title).toBe('The plant has one production day');
     expect(site.message).toContain('use 06:00');
   });
+
+  it('crew rotations (7.2b): an overlap shows the server’s clash text; a started rotation says to end it', () => {
+    const overlap = describeError(new V2ApiError(409, { code: 'CREW_ROTATION_OVERLAP', message: 'Crew B already works the Day shift on 2026-11-09', fieldErrors: [], correlationId: 'c-2', retryable: false }));
+    expect(overlap.title).toBe('Another rotation already covers these shifts');
+    expect(overlap.message).toContain('Crew B already works the Day shift on 2026-11-09');
+    const started = describeError(new V2ApiError(409, { code: 'ROTATION_STARTED', message: 'the rotation has started', fieldErrors: [], correlationId: 'c-3', retryable: false }));
+    expect(started.title).toBe('The rotation has started');
+  });
 });

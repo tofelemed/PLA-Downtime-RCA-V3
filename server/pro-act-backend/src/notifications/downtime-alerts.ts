@@ -7,6 +7,11 @@ import {
 import { HolderCache, NotificationRow } from './notification-rows';
 import { WorkReminderPolicy } from '../domain/notifications/work-reminder-policy';
 import { plural } from '../common/helpers/plural';
+import {
+  STOP_CANDIDATE_SQL,
+  STOP_OCCURRENCE_SQL,
+  UNPLANNED_STOP_SQL,
+} from '../domain/reliability/stop-definition';
 
 /** Item 6: who codes stops of a unit, and who is told about a stop that keeps running. */
 export const BACKLOG_ROLES = ['operator', 'production_engineer'] as const;
@@ -15,8 +20,13 @@ export const LONG_STOP_ROLES = [
   'manager_approver',
 ] as const;
 
-/** Unplanned (or not yet classified) downtime: what coding and a long-stop alert are about. */
-const UNPLANNED = `e."physical_type" = 'downtime' AND e."schedule_class" IN ('unplanned', 'unknown')`;
+/**
+ * D-P7-4: a long-stop alert is about an unplanned (or not yet classified) stop; the uncoded backlog about every stop
+ * of any class (OD8) whose occurrence reaches the unit's micro-stop threshold — micro-stops are never coded by hand.
+ * `work-item-resolution-sql.ts` resolves and refreshes with the same text.
+ */
+const UNPLANNED = UNPLANNED_STOP_SQL('e');
+export const BACKLOG_STOP = `${STOP_CANDIDATE_SQL('e')} AND ${STOP_OCCURRENCE_SQL('e')}`;
 
 interface OpenStopRow {
   id: string;
@@ -42,7 +52,7 @@ interface BacklogRow {
 }
 
 /**
- * Closed uncoded unplanned stops that ended at least the first level ago, per unit and plant production day:
+ * Closed uncoded stops (any class, micro-stops left out) that ended at least the first level ago, per unit and plant production day:
  * the day of the unit's period holding the stop's start, else the production day of the start on the plant
  * clock (`plant_operational_date`, Task 1.7: 04:00 before a 06:00 day start is the day before). A stop whose
  * day cannot be named (no published site calendar) is skipped. Uses IDX_production_events_uncoded_stops and
@@ -62,7 +72,7 @@ const BACKLOG_SQL = `SELECT e."unit_id"::text AS "unit_id", u."name" AS "unit_na
   CROSS JOIN LATERAL (SELECT coalesce(pd."local_date",
                                       "plant_operational_date"(e."tenant_id", e."start_time")) AS "local_date") d
  WHERE e."tenant_id" = $1 AND e."coding_state" = 'uncoded' AND e."physical_state" = 'closed'
-   AND e."end_time" >= $2 AND e."end_time" <= $3 AND ${UNPLANNED}
+   AND e."end_time" >= $2 AND e."end_time" <= $3 AND ${BACKLOG_STOP}
    AND d."local_date" IS NOT NULL
  GROUP BY 1, 2, 3
  ORDER BY 3, 1`;
@@ -165,7 +175,7 @@ function backlogDetail(
 }
 
 /**
- * `uncoded_backlog`: a unit and production day with an uncoded unplanned stop that ended the plant's uncoded
+ * `uncoded_backlog`: a unit and production day with an uncoded stop (any class, not a micro-stop) that ended the plant's uncoded
  * age ago, then its escalation hours (`work_reminders`), tells the operators and production engineers of the
  * unit once per unit, day and level — the highest level its oldest uncoded stop reached.
  */

@@ -27,6 +27,12 @@ export interface MasterUnitView extends Revisioned {
   siteName?: string | null;
   description: string | null;
   retiredAt: string | null;
+  /** live since (7.8 go-live gate); null = not live */
+  liveFrom: string | null;
+  /** who marked it live; null for the migration backfill */
+  liveBy: string | null;
+  /** `migration`: live before the go-live gate (checks not run); null = not live */
+  liveBasis: 'gate' | 'migration' | null;
   /** F01 (5.7a): the unit's losses count in plant totals (absent from older servers = counted) */
   countsInPlantTotal?: boolean;
 }

@@ -26,7 +26,7 @@ export function unitDetailsHelp(): CardHelpContent {
       },
       {
         heading: 'Retire and restore',
-        text: 'Events, plans and profiles keep a retired unit; it can no longer be chosen for new records. A unit with active assets cannot be retired. Restore brings it back.',
+        text: 'Retiring removes the unit’s shifts and periods after now; history stays. Events, plans and profiles keep a retired unit; it can no longer be chosen for new records. A unit with active assets, or with an approved period after now, cannot be retired. Restore brings it back; its shifts and periods are generated again.',
       },
       { heading: 'Who changes units', text: 'Master-data administrators; plant administrators read them.' },
     ],

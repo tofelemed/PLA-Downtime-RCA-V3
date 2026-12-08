@@ -8,20 +8,24 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { Roles } from '../../auth/decorators/roles.decorator';
+import { CadenceRebuildJobsService } from '../../cadence/cadence-rebuild-jobs.service';
 import { CadenceRequestsService } from '../../cadence/cadence-requests.service';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator';
-import { ListResponse } from '../common/response';
+import { JobAccepted, ListResponse } from '../common/response';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import {
   LOSS_ACCOUNTING_APPROVERS,
@@ -34,6 +38,8 @@ import {
   UnitCadenceListQueryDto,
 } from './unit-period-grains-v2.dto';
 import {
+  CadenceRebuildJobV2View,
+  toCadenceRebuildJobView,
   UnitCadenceRequestV2View,
   UnitPeriodGrainV2View,
 } from './unit-period-grains-v2.view';
@@ -54,7 +60,10 @@ const GUARDS_NOTE =
 @UseGuards(TenantQueryParamGuard)
 @Controller({ path: 'unit-period-grains', version: '2' })
 export class UnitPeriodGrainsV2Controller {
-  constructor(private readonly requests: CadenceRequestsService) {}
+  constructor(
+    private readonly requests: CadenceRequestsService,
+    private readonly jobs: CadenceRebuildJobsService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -98,15 +107,43 @@ export class UnitPeriodGrainsV2Controller {
     description:
       SUPER_ADMIN_NOTE +
       'Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE / SEPARATION_OF_DUTIES; 404 for a foreign or out-of-scope request; 409 INVALID_TRANSITION when not proposed; ' +
-      'the guards are repeated: 422 WINDOW_TOO_LARGE / DAY_CADENCE_NEEDS_DECLARED / CADENCE_DAY_APPROVED.',
+      'the guards are repeated: 422 WINDOW_TOO_LARGE / DAY_CADENCE_NEEDS_DECLARED / CADENCE_DAY_APPROVED; 409 CADENCE_REBUILD_QUEUED ' +
+      'while a queued approval of the request is applied. A rebuild above CADENCE_REBUILD_SYNC_MAX_DAYS dates or ' +
+      'CADENCE_REBUILD_SYNC_MAX_EVENTS events answers 202 with a job: the request stays proposed until the job approves it.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Approved and rebuilt in the request',
+  })
+  @ApiResponse({
+    status: 202,
+    description:
+      'Job accepted (`GET /unit-period-grains/rebuild-jobs/{id}`): the rebuild is large',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  approve(
+  async approve(
     @Ctx() ctx: RequestContext,
     @Param('requestId', new ParseUUIDPipe()) requestId: string,
     @Body() body: ApproveUnitCadenceV2Dto,
-  ): Promise<UnitCadenceRequestV2View> {
-    return this.requests.approve(ctx, requestId, body.reason);
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<UnitCadenceRequestV2View | JobAccepted> {
+    const outcome = await this.requests.approve(ctx, requestId, body.reason);
+    if (outcome.kind === 'job') response.status(HttpStatus.ACCEPTED);
+    return outcome.body;
+  }
+
+  @Get('rebuild-jobs/:id')
+  @ApiOperation({
+    summary: 'Status of a queued cadence approval (its rebuild)',
+    description:
+      'state queued → running → completed | failed; `result` is what was rebuilt, `errorCode` the refusal ' +
+      '(CADENCE_DAY_APPROVED, INVALID_TRANSITION, ...). Foreign or out-of-scope ids are 404.',
+  })
+  async rebuildJob(
+    @Ctx() ctx: RequestContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<CadenceRebuildJobV2View> {
+    return toCadenceRebuildJobView(await this.jobs.get(ctx, id));
   }
 
   @Post('requests/:requestId/reject')

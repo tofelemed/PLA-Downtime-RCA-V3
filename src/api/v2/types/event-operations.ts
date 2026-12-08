@@ -25,7 +25,7 @@ export interface CodingSnapshotView {
   investigationPending?: boolean;
 }
 
-export type BulkExclusionReason = 'not_found' | 'duplicate' | 'superseded' | 'retracted' | 'stale_version';
+export type BulkExclusionReason = 'not_found' | 'duplicate' | 'superseded' | 'retracted' | 'stale_version' | 'reason_code_not_usable';
 
 export interface BulkExclusionView {
   eventId: string;

@@ -8,6 +8,10 @@ import { DayAccountedV2View } from './day-accounted';
 import { PlantTotalV2View } from './plant-total';
 import { PeriodStats } from './report-sql';
 import { ReportScope } from './report-scope';
+import {
+  StarvationAtOriginView,
+  StarvationOriginView,
+} from './starvation-origin';
 
 /** One aggregated KPI: summed terms, the value computed from them (decimal strings), its quality. */
 export interface KpiAggregateView {
@@ -96,8 +100,14 @@ export interface OeeReportView {
 }
 
 export interface DowntimeGroupView {
+  /** the group's code / asset / component id; null = not coded, or derived starvation when `origin` is set */
   key: string | null;
   label: string | null;
+  /**
+   * D-P7-9 (7.7d): derived starvation (key null) — time this unit was starved by the named upstream unit (flow map),
+   * charged to that unit's stop; null for every other group
+   */
+  origin: StarvationOriginView | null;
   /** seconds (duration) or stop occurrences (frequency), decimal string */
   value: string;
   /** share of the total, 0..1 (decimal string); null when the total is 0 */
@@ -123,6 +133,11 @@ export interface DowntimeReportView {
    * independent of groupBy, metric, scheduleClass and parentReasonId
    */
   summary: KpiAggregateView[];
+  /**
+   * OD9 (7.7d): derived starvation whose origin unit is in a multi-unit scope — counted at that unit, so left out of
+   * the summary durations and listed here; empty with one unit
+   */
+  starvationAtOrigin: StarvationAtOriginView[];
   /**
    * state data coverage and no-plan periods of the window (owner decision 2026-10-19: unknown state time
    * is left out of scheduled / available time and MTBF exposure)
@@ -169,6 +184,8 @@ export interface DowntimeBundleView {
    * (figures not split by class: null with reason `not_by_schedule_class`)
    */
   summary: KpiAggregateView[];
+  /** OD9 (7.7d): as `/reports/downtime`; empty with `scheduleClass` or one unit */
+  starvationAtOrigin: StarvationAtOriginView[];
   /** in request order, duplicates removed */
   views: DowntimeBundleItemView[];
   /**

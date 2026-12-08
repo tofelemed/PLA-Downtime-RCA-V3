@@ -1,6 +1,13 @@
 import { RuleDefinition, RuleFacts } from '../../rules/grammar/rule-definition';
 import { evaluateRule } from '../../rules/grammar/rule-interpreter';
 import { productionThreshold, RcaPolicy } from './rca-policy';
+import {
+  isFunctionalFailure,
+  isUnplannedStop,
+} from '../reliability/stop-definition';
+
+/** D-P7-4: the one unplanned-stop and failure rule (`stop-definition.ts`), as the triggers read it. */
+export { isFunctionalFailure, isUnplannedStop };
 
 export type TriggerKind =
   | 'duration'
@@ -28,6 +35,10 @@ export interface TriggerEvent {
   physicalState: string;
   eventType: string | null;
   failureMode: string | null;
+  /** SME D8 failure severity (`critical` / `degraded` make a failure, `incipient` does not); absent = not recorded */
+  failureSeverity?: string | null;
+  /** downtime impact (`none` / `fractional` never stop the unit); absent = not checked */
+  impactMode?: string;
   /** D17 consequence markers (`sol_type`, `severity`); null when not recorded */
   solType?: string | null;
   severity?: string | null;
@@ -58,6 +69,10 @@ export interface TriggerContext {
   criticalAsset?: boolean;
   /** CA8: an open case about the same problem; same-problem firings link to it instead of a new case */
   openCaseId?: string | null;
+  /** D05: seconds of the whole stop occurrence (all its live parts, open parts to now) */
+  occurrenceSeconds?: number;
+  /** D05: some part of the occurrence is still open */
+  occurrenceOpen?: boolean;
 }
 
 export interface TriggerCandidate {
@@ -74,18 +89,6 @@ export interface TriggerCandidate {
 }
 
 const LIVE_STATES = new Set(['open', 'closed']);
-
-/** D13 functional failure: a `FailureWO` event or an unplanned stop with a failure code. */
-export function isFunctionalFailure(event: TriggerEvent): boolean {
-  if (event.eventType === 'FailureWO') return true;
-  return isUnplannedStop(event) && Boolean(event.failureMode?.trim());
-}
-
-export function isUnplannedStop(event: TriggerEvent): boolean {
-  return (
-    event.physicalType === 'downtime' && event.scheduleClass === 'unplanned'
-  );
-}
 
 /** Confirmed seconds of a closed event, elapsed seconds of an open one. */
 export function triggerSeconds(event: TriggerEvent, now: Date): number {
@@ -138,12 +141,20 @@ function durationCandidate(
     policy.durationThresholdSeconds,
     Boolean(context.criticalAsset),
   );
-  const seconds = triggerSeconds(event, context.now);
+  const seconds = Math.max(
+    triggerSeconds(event, context.now),
+    context.occurrenceSeconds ?? 0,
+  );
   if (seconds < threshold) return null;
   return policyCandidate(event, context, {
     trigger: 'duration',
-    provisional: event.end === null,
-    detail: { seconds, thresholdSeconds: threshold },
+    provisional: event.end === null || Boolean(context.occurrenceOpen),
+    detail: {
+      seconds,
+      thresholdSeconds: threshold,
+      occurrenceSeconds: context.occurrenceSeconds ?? null,
+      scheduleClass: event.scheduleClass,
+    },
   });
 }
 

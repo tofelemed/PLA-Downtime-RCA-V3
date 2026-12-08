@@ -113,6 +113,19 @@ describe('GatewayCodeResolver', () => {
     });
   });
 
+  it('a reason the library has but cannot use at the event start is unknown and says why (7.6, D-P7-5)', async () => {
+    resolveFacts.mockResolvedValue({
+      ids: {},
+      diagnostics: [{ code: 'CODE_UNRESOLVED', field: 'reason', message: 'x' }],
+      reasonNotUsable: 'retired',
+    });
+    await expect(resolver.reason(scope, 'MECH-OLD', AT)).resolves.toEqual({
+      status: 'unknown',
+      delivered: 'MECH-OLD',
+      notUsable: 'retired',
+    });
+  });
+
   it('a product alias and the shift name alias give the canonical codes', async () => {
     query.mockResolvedValue([{ id: 'p-1', code: 'HD5502' }]);
     await expect(resolver.product(scope, '5502')).resolves.toEqual({

@@ -125,6 +125,7 @@ async function proposedReworkRoute(ctx: ShowcaseContext): Promise<void> {
       maxOperatingLevel: '65',
       inventoryUom: 't',
       drawRatePerHour: '2',
+      refillRatePerHour: '2',
       effectiveFrom: iso(ctx.window.today + 14 * DAY_MS),
       notes,
     },

@@ -28,6 +28,9 @@ const LABELS: Record<string, [string, string]> = {
   day: ['period', 'Production day certification'],
   events: ['events', 'Event and coding evidence'],
   analysis: ['analysis', 'Analysis review'],
+  cadence: ['cadence', 'PLA cadence'],
+  message_types: ['connection', 'MQTT message types for the unit'],
+  code_mapping: ['connection', 'Gateway codes mapped'],
 };
 export function check(
   id: string,

@@ -6,32 +6,28 @@ import {
   requireTenantId,
 } from '../common/context/request-context';
 import { scopedQuery } from '../common/query/scoped-query';
-import { appConfig } from '../config/app-config';
-import { RotationPattern } from '../domain/calendar/crew-rotation';
-import { PlantClock } from '../domain/time/plant-clock';
 import {
-  addDays,
-  isLocalDate,
-  wallOfDate,
-} from '../domain/calendar/wall-clock';
+  CrewRotationInput,
+  RotationPattern,
+} from '../domain/calendar/crew-rotation';
+import { isLocalDate } from '../domain/calendar/wall-clock';
 import {
   conflict,
   invalid,
   invalidReference,
   notFound,
 } from './calendar-errors';
-import {
-  CalendarMaterializerService,
-  UnitMaterialization,
-} from './calendar-materializer.service';
-import { CrewRotation } from './entities/crew-rotation.entity';
-import { Crew } from './entities/crew.entity';
-import { Site } from './entities/site.entity';
+import { UnitMaterialization } from './calendar-materializer.service';
 import { assertSiteWideWriter } from './calendar-scope';
 import {
-  asPlantClockUnprocessable,
-  loadPlantClock,
-} from './plant-clock.service';
+  assertNoRotationOverlap,
+  assertRotationShape,
+  CrewRotationCommands,
+  saveRotation,
+} from './crew-rotation-commands';
+import { lockPlantCalendars } from './day-start-guards';
+import { CrewRotation } from './entities/crew-rotation.entity';
+import { Crew } from './entities/crew.entity';
 import { SitesService } from './sites.service';
 
 export interface NewRotation {
@@ -44,7 +40,8 @@ export interface NewRotation {
 /**
  * Crews and their rotations (CAL02, plan 2.1). A rotation only assigns crews to shift instances: after
  * a new rotation the future instances of the crew's site are regenerated (bounds and exclusions stay
- * equal, so only `crew_id` changes); past instances keep their crew.
+ * equal, so only `crew_id` changes); past instances keep their crew. A rotation that overlaps another of
+ * the crew, or puts the crew on a shift another crew of the site works that date, is 409 (7.2b, T10).
  */
 @Injectable()
 export class CrewsService {
@@ -53,7 +50,7 @@ export class CrewsService {
     @InjectRepository(CrewRotation)
     private readonly rotations: Repository<CrewRotation>,
     private readonly sites: SitesService,
-    private readonly materializer: CalendarMaterializerService,
+    private readonly commands: CrewRotationCommands,
   ) {}
 
   async createCrew(
@@ -102,72 +99,60 @@ export class CrewsService {
       where: { id: input.crewId, tenantId },
     });
     if (!crew) throw invalidReference('crewId', 'crew');
-    assertRotation(input);
-    const clock = await asPlantClockUnprocessable(() =>
-      loadPlantClock(this.rotations.manager, tenantId),
-    );
-    const rotation = await this.rotations.save(
-      this.rotations.create({
-        tenantId,
-        crewId: crew.id,
-        pattern: input.pattern,
-        effectiveFrom: input.effectiveFrom,
-        effectiveTo: input.effectiveTo ?? null,
-        createdBy: context.userId,
-        updatedBy: context.userId,
-      }),
-    );
+    const candidate = assertRotation(input);
+    const clock = await this.commands.plantClock(tenantId);
     const site = await this.sites.resolve(tenantId, crew.siteId);
-    const materialization = await this.regenerateAhead(
+    const rotation = await this.rotations.manager.transaction(
+      async (manager) => {
+        await lockPlantCalendars(manager, tenantId);
+        await assertNoRotationOverlap(manager, {
+          tenantId,
+          siteId: site.id,
+          rotation: candidate,
+        });
+        return saveRotation(
+          manager,
+          manager.create(CrewRotation, {
+            tenantId,
+            ...candidate,
+            createdBy: context.userId,
+            updatedBy: context.userId,
+          }),
+        );
+      },
+    );
+    const materialization = await this.commands.regenerateAhead(
       site,
       clock,
       context.userId,
     );
     return { rotation, materialization };
   }
-
-  /**
-   * Regenerates the site's instances from tomorrow on the plant clock, so the new rotation names their crews.
-   * Before the plant has a site calendar no production day can be named: nothing is regenerated, and the
-   * next publication assigns the crews (Task 1.4).
-   */
-  private async regenerateAhead(
-    site: Site,
-    clock: PlantClock,
-    actorId: string | null,
-  ): Promise<UnitMaterialization[]> {
-    if (!clock.hasCalendar()) return [];
-    const tomorrow = addDays(this.materializer.today(clock), 1);
-    return this.materializer.materialize({
-      site,
-      unitIds: await this.sites.unitIdsOf(site),
-      from: tomorrow,
-      to: addDays(tomorrow, appConfig().CALENDAR_HORIZON_DAYS - 1),
-      replaceFrom: tomorrow,
-      actorId,
-    });
-  }
 }
 
-function assertRotation(input: NewRotation): void {
-  const { anchorDate, cycle } = input.pattern;
-  if (!isLocalDate(anchorDate) || !isLocalDate(input.effectiveFrom)) {
+function assertRotation(input: NewRotation): CrewRotationInput {
+  if (
+    !isLocalDate(input.pattern.anchorDate) ||
+    !isLocalDate(input.effectiveFrom)
+  ) {
     throw invalid(
       'INVALID_ROTATION',
       'anchorDate and effectiveFrom must be YYYY-MM-DD',
     );
   }
   const to = input.effectiveTo ?? null;
-  if (
-    to !== null &&
-    (!isLocalDate(to) || wallOfDate(to) <= wallOfDate(input.effectiveFrom))
-  ) {
+  if (to !== null && !isLocalDate(to)) {
     throw invalid(
       'INVALID_EFFECTIVE_DATES',
       'effectiveTo must be a date after effectiveFrom',
     );
   }
-  if (cycle.length === 0 || cycle.every((slot) => slot === null)) {
-    throw invalid('INVALID_ROTATION', 'the cycle needs at least one shift');
-  }
+  const candidate: CrewRotationInput = {
+    crewId: input.crewId,
+    pattern: input.pattern,
+    effectiveFrom: input.effectiveFrom,
+    effectiveTo: to,
+  };
+  assertRotationShape(candidate);
+  return candidate;
 }

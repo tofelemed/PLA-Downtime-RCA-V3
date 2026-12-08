@@ -114,6 +114,16 @@ describe('page 52 — Calendars & crews list', () => {
     expect(await screen.findByRole('columnheader', { name: 'Time zone' })).toBeTruthy();
   });
 
+  it('a published version the server marks superseded reads "Superseded", not "Published" (P4 follow-up 4)', async () => {
+    const v2 = { ...SITE_V1, id: 'site-v2', version: 2, inForce: true, superseded: false };
+    start(world({ site: [v2, { ...SITE_V1, inForce: false, superseded: true }] }));
+    openAt('/setup/calendars');
+    const rows = await screen.findAllByTestId('calendar-version-row');
+    const first = rows.find((row) => row.getAttribute('data-version') === '1')?.closest('td') as HTMLElement;
+    expect(within(first).getByTestId('version-state')).toHaveTextContent('Superseded');
+    expect(within(first).getByTestId('version-state')).toHaveAttribute('data-state', 'superseded');
+  });
+
   it('own calendars (Ask 52.2): the site view names the units on their own calendar; a failed read shows Retry (UI review 52.7)', async () => {
     start();
     const view = openAt('/setup/calendars');

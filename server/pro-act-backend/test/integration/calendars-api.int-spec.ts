@@ -352,9 +352,46 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
         await env
           .get(`calendar-versions?unitId=${env.world.unitA3}`)
           .expect(200)
-      ).body as { items: Array<{ inForce: boolean }> }
+      ).body as { items: Array<{ inForce: boolean; superseded: boolean }> }
     ).items;
     expect(unitList.map((v) => v.inForce)).toEqual([true]);
+    expect(unitList.map((v) => v.superseded)).toEqual([false]);
+  });
+
+  it('a unit version that a higher version starting earlier replaces reads superseded (P4 follow-up 4)', async () => {
+    const day = [{ name: 'Day', startLocal: '06:00', endLocal: '06:00' }];
+    await env.publish({
+      unitId: env.world.unitA2,
+      timezone: 'UTC',
+      shiftTemplates: day,
+      effectiveFrom: await env.todayA(-1),
+    });
+    await env.publish({
+      unitId: env.world.unitA2,
+      timezone: 'UTC',
+      shiftTemplates: day,
+      effectiveFrom: await env.todayA(-2),
+    });
+    const items = (
+      (
+        await env
+          .get(`calendar-versions?unitId=${env.world.unitA2}`)
+          .expect(200)
+      ).body as {
+        items: Array<{
+          version: number;
+          inForce: boolean;
+          superseded: boolean;
+        }>;
+      }
+    ).items;
+    const byVersion = [...items]
+      .sort((a, b) => a.version - b.version)
+      .slice(-2);
+    expect(byVersion.map((v) => [v.inForce, v.superseded])).toEqual([
+      [false, true],
+      [true, false],
+    ]);
   });
 
   it('siteOnly=true lists the site calendar versions without the unit overrides (Setup › Calendars & crews)', async () => {
@@ -431,10 +468,11 @@ describe('calendar versions and shift instances (plan 2.1, v2 API)', () => {
     expect(
       (await env.get('crew-rotations', env.adminB).expect(200)).body.items,
     ).toEqual([]);
-    // a cycle with days off (null slots) is a valid pattern (DTO per-element rule)
+    // a cycle with days off (null slots) is a valid pattern (DTO per-element rule); it leaves shift A to Red, whose
+    // rotation covers it every day (D-P7-2: two crews of a site never share a shift, 409 CREW_ROTATION_OVERLAP)
     const blue = (await env.post('crews', { name: 'Blue' }).expect(201))
       .body as { id: string };
-    const withDaysOff = ['A', 'A', 'B', 'B', null];
+    const withDaysOff = ['B', 'B', 'C', 'C', null];
     await env
       .post('crew-rotations', {
         ...rotation,

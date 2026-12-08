@@ -20,7 +20,8 @@ export const FLOW_LOOKBACK_MS = 7 * 86_400_000;
 /** $1 tenant, $2 / $3 window: approved routes of the tenant's map in force over it. */
 const ROUTES_SQL = `SELECT "id", "from_unit_id", "to_unit_id", "route_role", "usable_inventory"::text AS "usable_inventory",
        "min_operating_level"::text AS "min_level", "max_operating_level"::text AS "max_level",
-       "draw_rate_per_hour"::text AS "draw_rate", "effective_from", "effective_to"
+       "draw_rate_per_hour"::text AS "draw_rate", "feed_share"::text AS "feed_share",
+       "refill_rate_per_hour"::text AS "refill_rate", "effective_from", "effective_to"
   FROM "plant_flow_routes"
  WHERE "tenant_id" = $1 AND "state" = 'approved'
    AND tstzrange("effective_from", "effective_to", '[)') && tstzrange($2, $3, '[)')
@@ -41,12 +42,16 @@ interface RouteRow {
   min_level: string | null;
   max_level: string | null;
   draw_rate: string | null;
+  feed_share: string | null;
+  refill_rate: string | null;
   effective_from: Date;
   effective_to: Date | null;
 }
 
 /** Configured usable inventory: as entered, else the room between the operating limits. */
-function usableOf(row: RouteRow): string | null {
+function usableOf(
+  row: Pick<RouteRow, 'usable_inventory' | 'max_level' | 'min_level'>,
+): string | null {
   if (row.usable_inventory !== null) return row.usable_inventory;
   const max = toDec(row.max_level);
   if (!max) return null;
@@ -60,6 +65,8 @@ const toRoute = (row: RouteRow): FlowRoute => ({
   usableInventory: usableOf(row),
   minLevel: row.min_level,
   drawRatePerHour: row.draw_rate,
+  feedShare: row.feed_share,
+  refillRatePerHour: row.refill_rate,
   from: new Date(row.effective_from),
   to: row.effective_to ? new Date(row.effective_to) : null,
 });
@@ -135,6 +142,7 @@ export async function loadFlowInputs(
       levels: bufferLevels,
       maxLevelAgeSeconds: MAX_LEVEL_AGE_SECONDS,
       maxDepth: appConfig().FLOW_MAX_DEPTH,
+      from,
     },
     material: [
       ...routes.map((r) => `route:${r.id}`),
@@ -160,8 +168,9 @@ const DOWNSTREAM_SQL = `WITH RECURSIVE down("unit_id", "depth") AS (
 SELECT DISTINCT "unit_id" FROM down WHERE "unit_id" <> $2::uuid`;
 
 /**
- * SME E2: the units a stop of `unitId` can starve over the window (they recalculate with it). The
- * starvation lies inside the stop, so the stop's own window is enough.
+ * SME E2: the units a stop of `unitId` can starve over the window (they recalculate with it). Without a buffer the
+ * starvation lies inside the stop, so the stop's own window is enough; behind a buffer the end extends by
+ * `recalcEndThroughBuffers` (D-P7-8).
  */
 export async function downstreamUnits(
   manager: EntityManager,
@@ -175,4 +184,61 @@ export async function downstreamUnits(
     appConfig().FLOW_MAX_DEPTH,
   ]);
   return rows.map((r) => r.unit_id).sort();
+}
+
+/** $1 tenant, $2 unit ids, $3 change end: approved buffered routes into the units still in force after it. */
+const BUFFERED_INTO_SQL = `SELECT "usable_inventory"::text AS "usable_inventory", "min_operating_level"::text AS "min_level",
+       "max_operating_level"::text AS "max_level", "refill_rate_per_hour"::text AS "refill_rate"
+  FROM "plant_flow_routes"
+ WHERE "tenant_id" = $1 AND "to_unit_id" = ANY($2::uuid[]) AND "state" = 'approved'
+   AND "draw_rate_per_hour" IS NOT NULL
+   AND ("usable_inventory" IS NOT NULL OR "max_operating_level" IS NOT NULL)
+   AND ("effective_to" IS NULL OR "effective_to" > $3)`;
+
+const MS_PER_HOUR = 3_600_000;
+/** The last instant a JS Date holds (ECMA-262 time value range). */
+const LAST_INSTANT_MS = 8.64e15;
+
+/**
+ * Refill time of one buffered route in ms, clamped to `FLOW_LOOKBACK_MS`: a period reads upstream stops only that far
+ * back, so a longer horizon recalculates nothing more, and a tiny refill rate cannot stretch the recalculation by
+ * years (security review of 7.7b). No refill rate, or a non-finite result, takes the lookback.
+ */
+function refillMs(usable: Dec | null, refill: Dec | null): number {
+  if (!refill || refill.lte(0)) return FLOW_LOOKBACK_MS;
+  const ms = (usable ?? new Dec(0)).div(refill).mul(MS_PER_HOUR);
+  if (!ms.isFinite() || ms.gte(FLOW_LOOKBACK_MS)) return FLOW_LOOKBACK_MS;
+  return ms.toDecimalPlaces(0, Dec.ROUND_CEIL).toNumber();
+}
+
+/**
+ * D-P7-8 buffer horizon: with refill, one stop changes the starvation of later stops, also in later periods. The
+ * recalc end extends by the largest usable inventory ÷ refill rate over the approved buffered routes into `unitIds`
+ * (at most `FLOW_LOOKBACK_MS`, `refillMs`); `to` itself when none is buffered or the end would leave the Date range;
+ * an open end stays open.
+ */
+export async function recalcEndThroughBuffers(
+  manager: EntityManager,
+  input: { tenantId: string; unitIds: readonly string[]; to: Date | null },
+): Promise<Date | null> {
+  if (input.to === null || input.unitIds.length === 0) return input.to;
+  const rows: Array<{
+    usable_inventory: string | null;
+    min_level: string | null;
+    max_level: string | null;
+    refill_rate: string | null;
+  }> = await manager.query(BUFFERED_INTO_SQL, [
+    input.tenantId,
+    input.unitIds,
+    input.to,
+  ]);
+  const extra = rows.reduce(
+    (max, row) =>
+      Math.max(max, refillMs(toDec(usableOf(row)), toDec(row.refill_rate))),
+    0,
+  );
+  const end = input.to.getTime() + extra;
+  return Number.isFinite(end) && end <= LAST_INSTANT_MS
+    ? new Date(end)
+    : input.to;
 }

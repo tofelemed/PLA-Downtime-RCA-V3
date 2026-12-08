@@ -67,6 +67,17 @@ export function hashOf(
           ]),
         }
       : {}),
+    // F09 (7.7c): a superseded stream version keeps its id but its window closes
+    ...(inputs.streams.length > 0
+      ? {
+          streamWindows: inputs.streams.map((s) => [
+            s.streamId,
+            s.share,
+            s.from.getTime(),
+            s.to?.getTime() ?? null,
+          ]),
+        }
+      : {}),
     // declared mode (D02): each (event, reason) pair's component as of the event start sets its line kind
     ...(Object.keys(inputs.reasonComponents).length > 0
       ? { reasonComponents: inputs.reasonComponents }

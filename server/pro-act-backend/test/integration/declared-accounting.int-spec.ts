@@ -98,6 +98,91 @@ describe('declared-mode calculation run (spec §4.4)', () => {
 });
 
 /**
+ * D-P7-9 (7.7d): A3 feeds the declared unit A2 directly and stops for 1 h; A2 records no stop of its own. The stops
+ * cross-check counts the hour A2 stood starved by A3 (90 t at the 90 t/h planning rate); a recorded A2 stop over the
+ * same hour (the as-is twin) adds nothing: each second once. Before 7.7d the figure left derived time out. Test data only.
+ */
+describe('declared stops cross-check with derived starvation (7.7d)', () => {
+  const env = new AccountingWorld();
+  let periodId = '';
+  const crossCheck = async () =>
+    env
+      .totals(await env.accounting(periodId), 'plan')
+      .flags.filter((flag) => flag.startsWith('stops_cross_check:'));
+
+  beforeAll(async () => {
+    await env.start();
+    const unit = env.world.unitA2;
+    await env.approvedPlan(unit);
+    await env.materialize([unit]);
+    periodId = await env.periodId(unit, A);
+    await env.newCodeVersion(
+      env.world.reasonR1,
+      { oeeComponent: 'availability' },
+      CODE_FROM,
+    );
+    await env.rows(
+      `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body,
+              effective_from, approved_at)
+       VALUES ($1, 1, 'loss_accounting', $2::uuid, $2, 1, $3::jsonb, '2026-01-01T00:00:00Z', now())`,
+      [env.world.tenantA, unit, JSON.stringify(POLICY)],
+    );
+    await insertCadenceRows(env, unit, [
+      { fromDate: CADENCE_FROM, grain: 'shift' },
+    ]);
+    const route = await env
+      .post('flow-routes', {
+        fromUnitId: env.world.unitA3,
+        toUnitId: unit,
+        effectiveFrom: '2026-01-01T00:00:00Z',
+      })
+      .set('Idempotency-Key', 'dcc-route')
+      .expect(201);
+    await env
+      .post(
+        `flow-routes/${(route.body as { id: string }).id}/approve`,
+        {},
+        env.approver,
+      )
+      .set('Idempotency-Key', 'dcc-approve')
+      .expect(200);
+    await env.outputEvent(unit, A, B, '300');
+    await env.lossEvent(env.world.unitA3, plus(A, 4 * HOUR), 1, {
+      scheduleClass: 'unplanned',
+    });
+    await env
+      .post('production-events', {
+        unitId: unit,
+        startTime: A,
+        endTime: B,
+        physicalType: 'production_loss',
+        reasonCodeId: env.world.reasonR1,
+        declaredFigures: {
+          planned: 120,
+          actual: 112.5,
+          shortfall: 7.5,
+          uom: 't',
+          sourceStatus: 'CONFIRMED',
+        },
+      })
+      .expect(201);
+    await env.settle();
+    await env.recompute(periodId);
+  });
+  afterAll(() => env.stop());
+
+  it("counts A3's hour once: stops_cross_check:90:t, and still 90 t with the as-is twin recorded on A2", async () => {
+    expect(await crossCheck()).toEqual(['stops_cross_check:90:t']);
+    await env.lossEvent(env.world.unitA2, plus(A, 4 * HOUR), 1, {
+      reasonCodeId: env.world.reasonR1,
+    });
+    await env.settle();
+    await env.recompute(periodId);
+    expect(await crossCheck()).toEqual(['stops_cross_check:90:t']);
+  });
+});
+
+/**
  * Declared mode on a unit with two approved profiles and no plan (spec D4): without the policy's
  * `accountingProductId` the period has no slice (`ambiguous_default_product`); once a version names it,
  * re-materializing the range re-resolves the slice-less period to one slice of that product (with its

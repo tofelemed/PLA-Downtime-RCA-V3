@@ -32,20 +32,30 @@ describe('MQTT subscription health presentation', () => {
     render(<SubscriptionStatus connection={MQTT_CONNECTION} subscription={subscription()} timezone="Asia/Tehran" />, { wrapper });
     expect(screen.getByTestId('mqtt-status-badge')).toHaveTextContent('Connected');
     expect(screen.getByTestId('mqtt-source-available')).toBeVisible();
-    for (const label of ['Last observation', 'Last message (since the data intake last restarted)', 'Last persist (since the data intake last restarted)', 'Heartbeat', 'In flight', 'Reconnects']) expect(screen.getByText(label)).toBeVisible();
+    for (const label of ['Last observation', 'Last message', 'Last persist (since the data intake last restarted)', 'Heartbeat', 'In flight', 'Reconnects']) expect(screen.getByText(label)).toBeVisible();
     expect(screen.getByTestId('mqtt-technical-details')).not.toHaveAttribute('open');
     expect(screen.getByTestId('mqtt-client-id')).not.toBeVisible();
     expect(screen.getByText('Session present on last connect')).not.toBeVisible();
   });
 
-  it('says the message facts restart with the data intake instead of "never" next to a stored observation (QA L24)', () => {
-    render(<SubscriptionStatus connection={MQTT_CONNECTION} subscription={subscription({ lastMessageAt: null, lastPersistAt: null })} timezone="Asia/Tehran" />, { wrapper });
-    expect(screen.getByTestId('mqtt-last-message')).toHaveTextContent('none since the data intake last restarted');
+  it('says the persist fact restarts with the data intake, and "none received" when no message ever arrived (QA L24)', () => {
+    const silent = { ...MQTT_CONNECTION, feed: { status: 'connected' as const, label: 'Connected', since: null } };
+    render(<SubscriptionStatus connection={silent} subscription={subscription({ lastMessageAt: null, lastPersistAt: null })} timezone="Asia/Tehran" />, { wrapper });
+    expect(screen.getByTestId('mqtt-last-message')).toHaveTextContent('none received');
+    expect(screen.getByText('none since the data intake last restarted')).toBeVisible();
     expect(screen.queryByText('never')).toBeNull();
   });
 
+  it('role check #9: the last message is the list row’s (stored deliveries included), not only since the restart', () => {
+    const fed = { ...MQTT_CONNECTION, feed: { status: 'disconnected' as const, label: 'Disconnected', since: '2026-10-11T07:07:29Z' } };
+    render(<SubscriptionStatus connection={fed} subscription={subscription({ lastMessageAt: null })} timezone="Asia/Tehran" />, { wrapper });
+    expect(screen.getByTestId('mqtt-last-message')).toHaveTextContent('11 Oct 10:37 (53 min ago)');
+    expect(screen.getByTestId('mqtt-last-message')).not.toHaveTextContent('none');
+  });
+
   it('says a time ahead of the Traverse Forge clock instead of "0 s ago"', () => {
-    render(<SubscriptionStatus connection={MQTT_CONNECTION} subscription={subscription({ lastMessageAt: '2026-10-11T08:03:00Z' })} timezone="Asia/Tehran" />, { wrapper });
+    const ahead = { ...MQTT_CONNECTION, feed: { status: 'connected' as const, label: 'Connected', since: '2026-10-11T08:03:00Z' } };
+    render(<SubscriptionStatus connection={ahead} subscription={subscription({ lastMessageAt: '2026-10-11T08:03:00Z' })} timezone="Asia/Tehran" />, { wrapper });
     expect(screen.getByTestId('mqtt-last-message')).toHaveTextContent('ahead of the Traverse Forge clock');
     expect(screen.getByTestId('mqtt-last-message')).not.toHaveTextContent('ago');
   });

@@ -15,6 +15,8 @@ const NONE = '__none__';
 export interface ReasonCodePickerProps {
   id: string;
   codes: readonly PickableCode[];
+  /** the codes the current value's label is looked up in (default `codes`; a narrowed list keeps a stored code's name) */
+  labelCodes?: readonly PickableCode[];
   value: string;
   onChange: (reasonCodeId: string) => void;
   label?: string;
@@ -69,6 +71,12 @@ function ReasonTreeList({ listId, rows, value, query, emptyLabel, onPick }: Reas
   );
 }
 
+/** The closed picker's text: the value's label, "Unknown code" when the library lacks it, null when empty. */
+function currentLabel(codes: readonly PickableCode[], value: string): string | null {
+  if (!value) return null;
+  return reasonCodeLabel(codes, value) ?? 'Unknown code';
+}
+
 /**
  * FE-04: one reason-code picker for every screen — a searchable tree combobox (code and name), groups
  * indented as headings and only leaf codes selectable; arrows, Enter and Escape work from the search box.
@@ -76,6 +84,7 @@ function ReasonTreeList({ listId, rows, value, query, emptyLabel, onPick }: Reas
 export function ReasonCodePicker({
   id,
   codes,
+  labelCodes,
   value,
   onChange,
   label = 'Reason code',
@@ -86,7 +95,7 @@ export function ReasonCodePicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const rows = useMemo(() => reasonTreeRows(codes, query), [codes, query]);
-  const current = value ? (reasonCodeLabel(codes, value) ?? 'Unknown code') : null;
+  const current = currentLabel(labelCodes ?? codes, value);
   const pick = (next: string) => {
     onChange(next);
     setOpen(false);

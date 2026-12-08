@@ -39,7 +39,7 @@ export function CalendarBasisSection({ calendar, filters }: { calendar: Calendar
     <section className="space-y-2 rounded-md border border-dashed p-3" data-testid="calendar-basis" aria-label="Calendar basis">
       <Badge variant="outline" data-testid="calendar-basis-badge">{calendar.label || CALENDAR_BASIS_BADGE}</Badge>
       <ul className="text-xs">{calendar.units.map((unit) => <UnitDays key={unit.unitId} unit={unit} />)}</ul>
-      <FigureRow tiles={CALENDAR_TILES} views={calendar.total} drillOf={(metric) => tileDrill(metric, filters, { basis: 'calendar', unitIds })} testId="calendar-basis-tiles" />
+      <FigureRow tiles={CALENDAR_TILES} views={calendar.total} drillOf={(metric) => tileDrill(metric, filters, { basis: 'calendar', unitIds })} testId="calendar-basis-tiles" tileIdPrefix="kpi-calendar-" />
     </section>
   );
 }

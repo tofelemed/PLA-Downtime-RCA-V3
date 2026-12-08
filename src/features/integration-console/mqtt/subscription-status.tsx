@@ -18,8 +18,17 @@ export interface SubscriptionStatusProps {
   timezone: string;
 }
 
-/** QA L24: the message and persist facts restart with the data intake; the last observation is stored. */
+/** QA L24: the persist fact restarts with the data intake; the last observation is stored. */
 const SINCE_RESTART_NONE = 'none since the data intake last restarted';
+
+/**
+ * Role check #9: the last message as the connection list shows it (`feed.since`: the live last message or the newest
+ * stored delivery, whichever is later); the live value alone when the server sent no feed.
+ */
+function lastMessageOf(connection: ConnectionView, subscription: MqttSubscription): string | null {
+  if (connection.feed === undefined) return subscription.health.lastMessageAt;
+  return connection.feed?.since ?? null;
+}
 const yesNo = (value: boolean | null) => (value === null ? 'unknown' : value ? 'yes' : 'no');
 
 type Ago = (iso: string | null, none?: string) => ReactNode;
@@ -50,7 +59,7 @@ export function SubscriptionStatus({ connection, subscription, timezone }: Subsc
       <IntegrationCard title="Subscription health" titleAside={badge} actions={<SubscriptionCommands job={job} state={actions} />} help={SUBSCRIPTION_HELP}>
         <SubscriptionMarks connection={connection} subscription={subscription} />
         <PersistFailure subscription={subscription} ago={ago} />
-        <SubscriptionFacts subscription={subscription} ago={ago} />
+        <SubscriptionFacts subscription={subscription} lastMessage={lastMessageOf(connection, subscription)} ago={ago} />
         <TechnicalDetails connection={connection} subscription={subscription} ago={ago} timezone={timezone} />
         <SubscriptionActionDetails job={job} timezone={timezone} state={actions} />
       </IntegrationCard>
@@ -70,13 +79,13 @@ function PersistFailure({ subscription, ago }: { subscription: MqttSubscription;
   );
 }
 
-/** The six facts; message and persist times restart with the data intake (ruling 13). */
-function SubscriptionFacts({ subscription, ago }: { subscription: MqttSubscription; ago: Ago }) {
+/** The six facts; the persist time restarts with the data intake (ruling 13), the last message is the list's. */
+function SubscriptionFacts({ subscription, lastMessage, ago }: { subscription: MqttSubscription; lastMessage: string | null; ago: Ago }) {
   const { job, health } = subscription;
   return (
     <dl className="grid min-w-0 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3" aria-label="Operational subscription facts">
       <Fact label="Last observation">{ago(job?.lastObservationAt ?? null)}</Fact>
-      <Fact label="Last message (since the data intake last restarted)" testId="mqtt-last-message">{ago(health.lastMessageAt, SINCE_RESTART_NONE)}</Fact>
+      <Fact label="Last message" testId="mqtt-last-message">{ago(lastMessage, 'none received')}</Fact>
       <Fact label="Last persist (since the data intake last restarted)">{ago(health.lastPersistAt, SINCE_RESTART_NONE)}</Fact>
       <Fact label="Heartbeat">{ago(job?.heartbeatAt ?? null)}</Fact>
       <Fact label="In flight">{health.inflight}</Fact>

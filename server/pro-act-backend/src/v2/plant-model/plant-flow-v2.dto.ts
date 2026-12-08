@@ -31,6 +31,9 @@ import { ReportWindowQueryDto } from '../reports/kpi-reports-v2.dto';
 
 const DECIMAL_MESSAGE = 'must be a decimal string ≥ 0 with at most 8 decimals';
 
+/** F04: a feed share in (0, 1], at most 8 decimals ('0.5', '0.50', '1', '1.0'; never '0' or '0.0'). */
+const FEED_SHARE = /^(0\.(?=\d*[1-9])\d{1,8}|1(\.0{1,8})?)$/;
+
 /** An optional decimal body field (null clears). */
 const OptionalDecimal = (field: string) =>
   applyDecorators(
@@ -106,6 +109,30 @@ export class FlowRouteCreateDto extends EffectiveDto {
   })
   @OptionalDecimal('drawRatePerHour')
   drawRatePerHour?: string | null;
+
+  @ApiPropertyOptional({
+    example: '0.5',
+    nullable: true,
+    description:
+      'F04: share of the downstream unit supply this feed provides, (0, 1]; absent / null = a required feed ' +
+      '(losing it stops the unit). Σ of the partial shares into a unit ≤ 1 at approval (422 FEED_SHARES_EXCEED_ONE).',
+  })
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @Matches(FEED_SHARE, {
+    message: 'feedShare must be a decimal in (0, 1] with at most 8 decimals',
+  })
+  feedShare?: string | null;
+
+  @ApiPropertyOptional({
+    example: '14',
+    nullable: true,
+    description:
+      'F05: how fast the buffer fills again while supply runs, inventory unit per hour (required with a buffer, > 0; ' +
+      'usable inventory ÷ refill rate ≤ 168 h, else 422 BUFFER_REFILL_TOO_SLOW)',
+  })
+  @OptionalDecimal('refillRatePerHour')
+  refillRatePerHour?: string | null;
 
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()

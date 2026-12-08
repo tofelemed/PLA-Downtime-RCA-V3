@@ -26,6 +26,12 @@ interface CellContext extends Omit<ReasonTableProps, 'groups'> {
   windowText: string;
 }
 
+/** What choosing the row does, in words (a derived starvation row opens the upstream unit's stops, 7.7d). */
+function actionName(group: DowntimeGroupView, label: string, drills: boolean): string {
+  if (group.origin) return `Open the stops of ${group.origin.unitCode} in Event Hub`;
+  return drills ? `Show the sub-reasons of ${label}` : `List the stops of ${label}`;
+}
+
 /** The row's name and its keyboard path: what a click does is in its accessible name; "›" marks a reason with sub-reasons. */
 function ReasonButton({ group, context }: { group: DowntimeGroupView; context: CellContext }) {
   const label = context.labelOf(group);
@@ -35,10 +41,10 @@ function ReasonButton({ group, context }: { group: DowntimeGroupView; context: C
       type="button"
       className="rounded-sm text-left font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       data-testid="pareto-bar"
-      data-key={group.key ?? ''}
+      data-key={group.origin ? `origin:${group.origin.unitId}` : (group.key ?? '')}
       data-value={group.value}
       data-cumulative={group.cumulativeShare ?? ''}
-      aria-label={drills ? `Show the sub-reasons of ${label}` : `List the stops of ${label}`}
+      aria-label={actionName(group, label, drills)}
       onClick={() => context.onChoose(group)}
     >
       {label}
@@ -104,7 +110,7 @@ export function ReasonTable({ groups, ...props }: ReasonTableProps) {
       caption="Reasons, largest first"
       columns={wide ? wideColumns(context) : stackedColumns(context)}
       rows={groups}
-      getRowKey={(group) => group.key ?? 'none'}
+      getRowKey={(group) => (group.origin ? `origin:${group.origin.unitId}` : (group.key ?? 'none'))}
       pager="none"
       density="compact"
       onRowClick={props.onChoose}

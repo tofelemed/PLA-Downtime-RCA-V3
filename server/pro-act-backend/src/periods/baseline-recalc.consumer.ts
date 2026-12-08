@@ -3,6 +3,10 @@ import { EntityManager } from 'typeorm';
 import { InProcessEventBus } from '../common/outbox/in-process-event-bus';
 import { InboxService } from '../common/outbox/inbox.service';
 import { PublishedMessage } from '../common/outbox/outbox-transport';
+import {
+  downstreamUnits,
+  recalcEndThroughBuffers,
+} from '../plant-model/flow-inputs.loader';
 import { PROFILE_BASELINE_CHANGED } from '../profiles/profile-events';
 import { ActualsJobsService } from './actuals-jobs.service';
 import {
@@ -11,6 +15,7 @@ import {
   baselineRecalcScope,
   VALUATION_SUBJECTS,
 } from './baseline-recalc-scope';
+import { OPEN_ENDED } from './period-recalc';
 
 const CONSUMER = 'period-baseline';
 
@@ -83,10 +88,39 @@ async function lookupsOf(
     [message.tenantId, ids],
   );
   const profileUnits = new Map(profiles.map((p) => [p.id, p.unit_id]));
+  if (payload.subject === 'plant_flow') {
+    const flowClosure = await flowClosureOf(manager, message, payload);
+    return { profileUnits, importWindow: null, flowClosure };
+  }
   if (payload.subject !== 'rate_import') {
     return { profileUnits, importWindow: null };
   }
   return { profileUnits, importWindow: await importWindowOf(manager, message) };
+}
+
+/**
+ * F03 (7.7c): the units a flow route or buffer level change can starve — every unit downstream of the named one over
+ * the message window — and the window end extended through their buffers (D-P7-8); an open end stays open.
+ */
+async function flowClosureOf(
+  manager: EntityManager,
+  message: PublishedMessage,
+  payload: BaselineChangedPayload,
+): Promise<BaselineLookups['flowClosure']> {
+  if (!payload.unitId || !payload.effectiveFrom) return null;
+  const to = payload.effectiveTo ? new Date(payload.effectiveTo) : null;
+  const unitIds = await downstreamUnits(manager, {
+    tenantId: message.tenantId,
+    unitId: payload.unitId,
+    from: new Date(payload.effectiveFrom),
+    to,
+  });
+  const end = await recalcEndThroughBuffers(manager, {
+    tenantId: message.tenantId,
+    unitIds: [payload.unitId, ...unitIds],
+    to,
+  });
+  return { unitIds, to: end ?? OPEN_ENDED };
 }
 
 /** Effective window of the rates an applied import wrote (open-ended when any of them is). */
