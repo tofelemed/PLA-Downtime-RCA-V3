@@ -6,6 +6,7 @@ import { resolveView, viewHref, type ViewMode } from '@/features/pla-analytics/m
 import { AddDialog, useAddDialog } from '@/features/ux-kit/add-dialog';
 import { PageFootStrip } from '@/features/ux-kit/band';
 import { Section } from '@/features/ux-kit/page-layout';
+import { useLatestLinkClick } from '@/features/ux-kit/use-latest-link-click';
 import { ActionIcon } from '@/lib/icons';
 import { MasterDataLayout } from '../../components/master-data-layout';
 import { useReliabilityFormat, type ReliabilityFormat } from '../shared/use-reliability-format';
@@ -33,6 +34,7 @@ interface RegistrationsViewProps {
  */
 function RegistrationsView({ format, canWrite, onRegister }: RegistrationsViewProps) {
   const location = useLocation();
+  const latestClick = useLatestLinkClick();
   const register = canWrite ? (
     <Button onClick={onRegister} data-testid="standby-register-new">
       <ActionIcon.add aria-hidden="true" />
@@ -44,7 +46,7 @@ function RegistrationsView({ format, canWrite, onRegister }: RegistrationsViewPr
       <Section framed titleHidden title="Registrations" actions={register} help={registrationsHelp()} attributes={{ 'data-testid': 'standby-registrations' }}>
         <StandbyRegistrationsTable format={format} canWrite={canWrite} />
       </Section>
-      <PageFootStrip next={{ to: viewHref(location, VIEW_CHOICE, 'measures'), label: 'Measures' }} />
+      <PageFootStrip next={{ to: viewHref(location, VIEW_CHOICE, 'measures'), label: 'Measures', onClick: latestClick((address) => viewHref(address, VIEW_CHOICE, 'measures')) }} />
     </>
   );
 }
