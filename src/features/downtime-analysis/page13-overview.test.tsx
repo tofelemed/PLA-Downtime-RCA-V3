@@ -187,8 +187,8 @@ describe('page 13: the summary card', () => {
     expect(`${toCode.pathname}?${toCode.searchParams}`).toMatch(/^\/events\?kinds=downtime&coding=uncoded&/);
     for (const metric of ['microstop_time', 'downtime_equivalent', 'downtime_maintenance_overrun']) expect(within(screen.getByTestId(`kpi-${metric}`)).queryByRole('link')).toBeNull();
     const calendar = screen.getByRole('region', { name: 'Calendar basis' });
-    expect(within(within(calendar).getByTestId('kpi-mtbf')).queryByRole('link')).toBeNull();
-    expect(within(within(calendar).getByTestId('kpi-mtbf')).getByText('No failures in the window')).toBeInTheDocument();
+    expect(within(within(calendar).getByTestId('kpi-calendar-mtbf')).queryByRole('link')).toBeNull();
+    expect(within(within(calendar).getByTestId('kpi-calendar-mtbf')).getByText('No failures in the window')).toBeInTheDocument();
   });
 
   it('a missing figure says why on screen', async () => {
