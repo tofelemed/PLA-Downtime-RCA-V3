@@ -128,7 +128,6 @@ export const CALENDAR_WARNING_LABELS: Readonly<Record<CalendarWarningCode, strin
   dst_split: 'Shift split by a clock change',
   holiday_reduced: 'Holiday with reduced hours',
   crew_conflict: 'Crew assigned twice',
-  timezone_fallback: 'Plant time zone not set (UTC used)',
 };
 
 /** VA-04: parts of the economic view (SME V2), in the order the breakdown lists them. */

@@ -883,7 +883,7 @@ sequenceDiagram
 1. **The source (automatic).**
    - The OT gateway publishes to `proact/v1/HDPE/Polymer/Line1/Extruder1/events` with `start_ts` 09:10, `end_ts` null and reason code `MECH-01`.
    - The connection "Demo: MQTT events (simulator)" stores the raw message *before* acknowledging it, maps the topic to Extruder Line 1 and creates an **open** downtime event with source MQTT.
-   - In the lab: `npm run mqtt:sim -- open-close --seed demo`.
+   - In the lab: publish the gateway's message with `scripts/mqtt/publish-gateway.ts` (contract 1.0; the contract v1 simulator `mqtt:sim` was removed in P8 8.1c).
    - If the topic were unknown, the message would wait in **Quarantine** as `unknown_unit` for the integration admin (4.9, flow 7).
 2. **Operator (liam.murphy), 09:15.**
    - **Event Hub** → "Current stops (1)", the Extruder Line 1 card shows "Running 0:05". Click **Open** → **Edit / code**.

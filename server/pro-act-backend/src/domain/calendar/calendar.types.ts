@@ -88,7 +88,6 @@ export const CALENDAR_WARNING_CODES = [
   'dst_split',
   'holiday_reduced',
   'crew_conflict',
-  'timezone_fallback',
 ] as const;
 export type CalendarWarningCode = (typeof CALENDAR_WARNING_CODES)[number];
 

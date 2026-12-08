@@ -106,7 +106,6 @@ export function previewHelp(): CardHelpContent {
           { term: 'Clock changes', text: 'A clock that jumps forward or falls back inside a shift changes its length; the preview says how.' },
           { term: 'Reduced holiday without windows', text: 'Its shifts are kept until a new version enters the working hours.' },
           { term: 'Crew assigned twice', text: 'More than one crew rotates onto the shift.' },
-          { term: 'Time zone fallback', text: 'The site has no valid time zone, so UTC was used.' },
         ],
       },
     ],

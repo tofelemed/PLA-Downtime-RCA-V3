@@ -203,7 +203,7 @@ only against this Compose stack.
 | TLS listener | `mqtts://localhost:8885` (container `mqtt:8883`), TLS 1.2+, no client certificate required; same users and ACL |
 | CA to trust | `docker/mosquitto/certs/dev-ca.crt`; the server certificate's SAN lists `localhost`, `mqtt`, `proact-mqtt-1`, `host.docker.internal`, `127.0.0.1`, `::1` |
 | `proact-test` / `proact-test-dev` | read-only on `proact/#` and `test/#` (what a Pro-Act subscriber gets on the plant broker) |
-| `proact-sim` / `proact-sim-dev` | read-write on `proact/#`, `test/#`, `spike/#` (the simulated gateway, `npm run mqtt:sim`, and the persist-before-ack spike) |
+| `proact-sim` / `proact-sim-dev` | read-write on `proact/#`, `test/#`, `spike/#` (a test gateway publisher such as `scripts/mqtt/publish-gateway.ts`, and the persist-before-ack spike) |
 
 ```bash
 # from the host (mosquitto clients) or inside the container with -h mqtt -p 1885 / --cafile /mosquitto/config/certs/dev-ca.crt -p 8883

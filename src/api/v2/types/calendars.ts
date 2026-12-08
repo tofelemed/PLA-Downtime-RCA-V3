@@ -108,7 +108,7 @@ export interface ShiftInstancePreview {
   crewId: string | null;
 }
 
-export type CalendarWarningCode = 'dst_gap' | 'dst_repeat' | 'dst_split' | 'holiday_reduced' | 'crew_conflict' | 'timezone_fallback';
+export type CalendarWarningCode = 'dst_gap' | 'dst_repeat' | 'dst_split' | 'holiday_reduced' | 'crew_conflict';
 
 export interface CalendarWarning {
   code: CalendarWarningCode | string;

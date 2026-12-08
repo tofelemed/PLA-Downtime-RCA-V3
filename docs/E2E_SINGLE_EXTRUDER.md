@@ -821,7 +821,7 @@ Counter topic: proact/v1/HDPE/Polymer/Line1/Extruder1/measurements/EXT1-Throughp
 
 RUN uses {"name":"RUN","value":1}. Send state/counter every 60 s, at shift boundaries and exact stop/restart instants. Use unique increasing sequences across the test publisher's messages; new boot ID when restarting its sequence. Counter stays monotonic; one reading cannot establish output.
 
-Existing backend commands db:seed-demo-mqtt and mqtt:sim can create demo data. They are optional, not prerequisites to manual setup. Inspect their configuration before using them; this documentation change does not execute them.
+The backend command db:seed-demo-mqtt (a contract 1.0 gateway connection with its codes and signals) and the publisher `scripts/mqtt/publish-gateway.ts` can create demo data. They are optional, not prerequisites to manual setup. Inspect their configuration before using them; this documentation change does not execute them.
 
 ### 15.2 From message to UI
 
