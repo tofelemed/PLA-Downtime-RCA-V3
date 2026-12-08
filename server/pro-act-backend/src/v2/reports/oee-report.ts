@@ -18,6 +18,7 @@ import {
 import { ReportScope } from './report-scope';
 import { uncoveredGroupKeys } from './plan-coverage-groups';
 import { dayAccountedFor } from './day-accounted';
+import { plantTotalOf, totalScopeOf } from './plant-total';
 
 const OPERATIONAL: readonly KpiMetric[] = [
   'availability',
@@ -55,7 +56,8 @@ async function groupViews(
   const uncovered = product
     ? null
     : await uncoveredGroupKeys(manager, scope, groupSql);
-  const overall = await kpiGroups(manager, scope, {
+  // F01 (5.7a): the total sums the units that count in the plant total; groups keep every unit
+  const overall = await kpiGroups(manager, totalScopeOf(scope), {
     groupSql: `'total'`,
     metrics,
     level: 'period',
@@ -99,6 +101,7 @@ export async function oeeReport(
     total,
     calculationRunIds: stats.runIds,
     dayAccounted: await dayAccountedFor(manager, scope, [groupBy]),
+    plantTotal: plantTotalOf(scope),
   };
   return reportEnvelope(data, {
     scope,

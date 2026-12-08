@@ -35685,6 +35685,10 @@
             "type": "object",
             "maxLength": 2000,
             "nullable": true
+          },
+          "countsInPlantTotal": {
+            "type": "boolean",
+            "description": "F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows"
           }
         },
         "required": [
@@ -35713,6 +35717,10 @@
             "type": "object",
             "maxLength": 2000,
             "nullable": true
+          },
+          "countsInPlantTotal": {
+            "type": "boolean",
+            "description": "F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows"
           }
         }
       },

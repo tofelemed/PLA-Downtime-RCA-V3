@@ -11600,6 +11600,8 @@ export interface components {
              */
             siteId?: Record<string, never> | null;
             description?: Record<string, never> | null;
+            /** @description F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows */
+            countsInPlantTotal?: boolean;
         };
         UnitV2ChangeDto: {
             code?: string;
@@ -11610,6 +11612,8 @@ export interface components {
              */
             siteId?: Record<string, never> | null;
             description?: Record<string, never> | null;
+            /** @description F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows */
+            countsInPlantTotal?: boolean;
         };
         AssetV2CreateDto: {
             description?: Record<string, never> | null;

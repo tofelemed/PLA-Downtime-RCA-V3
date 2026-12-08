@@ -17,6 +17,8 @@ export interface UnitV2View {
   description: string | null;
   /** null while the unit is active */
   retiredAt: string | null;
+  /** F01 (5.7a): the unit's losses count in plant totals */
+  countsInPlantTotal: boolean;
   rowVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -31,6 +33,7 @@ export function toUnitView(unit: Unit, siteName: SiteNameOf): UnitV2View {
     siteName: siteName(unit.siteId),
     description: unit.description ?? null,
     retiredAt: unit.retiredAt ? unit.retiredAt.toISOString() : null,
+    countsInPlantTotal: unit.countsInPlantTotal,
     rowVersion: unit.rowVersion,
     createdAt: unit.createdAt.toISOString(),
     updatedAt: unit.updatedAt.toISOString(),

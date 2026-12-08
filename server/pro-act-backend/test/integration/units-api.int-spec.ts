@@ -12,6 +12,7 @@ interface UnitsBody {
     code: string;
     name: string;
     siteId: string | null;
+    countsInPlantTotal: boolean;
   }>;
   nextCursor: string | null;
   scope: { tenantId: string; unitIds?: string[] };
@@ -29,6 +30,7 @@ describe('v2 units (plan 3.2)', () => {
   let analystA = '';
   let adminB = '';
   let unitOperator = '';
+  let adminA = '';
 
   const http = () => request(app.getHttpServer());
   const units = async (token: string, query = '') =>
@@ -43,6 +45,11 @@ describe('v2 units (plan 3.2)', () => {
       userId: randomUUID(),
       tenantId: world.tenantA,
       role: 'Analyst',
+    });
+    adminA = signToken(app, {
+      userId: randomUUID(),
+      tenantId: world.tenantA,
+      role: 'TenantAdmin',
     });
     adminB = signToken(app, {
       userId: randomUUID(),
@@ -133,5 +140,40 @@ describe('v2 units (plan 3.2)', () => {
       .set(bearer(analystA))
       .expect(400);
     await http().get('/api/v2/units').expect(401);
+  });
+
+  it('5.7a (F01): a unit counts in the plant total unless created or changed with countsInPlantTotal false', async () => {
+    const post = (payload: object) =>
+      http()
+        .post('/api/v2/units')
+        .set(bearer(adminA))
+        .set('Idempotency-Key', randomUUID())
+        .send(payload);
+    const counted = (
+      await post({ code: 'PLT-ON', name: 'Counted' }).expect(201)
+    ).body as { countsInPlantTotal: boolean };
+    expect(counted.countsInPlantTotal).toBe(true);
+    const feeder = (
+      await post({
+        code: 'PLT-OFF',
+        name: 'Feeds the extruder',
+        countsInPlantTotal: false,
+      }).expect(201)
+    ).body as { id: string; countsInPlantTotal: boolean; rowVersion: number };
+    expect(feeder.countsInPlantTotal).toBe(false);
+    await post({ code: 'PLT-BAD', name: 'x', countsInPlantTotal: 'no' }).expect(
+      (response) => expect([400, 422]).toContain(response.status),
+    );
+    const changed = await http()
+      .patch(`/api/v2/units/${feeder.id}`)
+      .set(bearer(adminA))
+      .set('If-Match', `"${feeder.rowVersion}"`)
+      .send({ countsInPlantTotal: true })
+      .expect(200);
+    expect(
+      (changed.body as { countsInPlantTotal: boolean }).countsInPlantTotal,
+    ).toBe(true);
+    const listed = await units(adminA, '?q=PLT-');
+    expect(listed.items.every((unit) => unit.countsInPlantTotal)).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -43,6 +44,14 @@ export class UnitV2CreateDto {
   @IsString()
   @MaxLength(2000)
   description?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows",
+  })
+  @IsOptional()
+  @IsBoolean()
+  countsInPlantTotal?: boolean;
 }
 
 /** PATCH body: every field optional; `null` clears an optional field. */
@@ -78,4 +87,12 @@ export class UnitV2ChangeDto {
   @IsString()
   @MaxLength(2000)
   description?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "F01: the unit's losses count in plant totals (absent on create = true); off for a unit whose losses a counted unit downstream already shows",
+  })
+  @IsOptional()
+  @IsBoolean()
+  countsInPlantTotal?: boolean;
 }

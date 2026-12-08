@@ -1,5 +1,6 @@
 import type { LossBasis } from './loss-accounting';
 import type { PeriodSlaView } from './period-sla';
+import type { PlantTotalV2View } from './loss-statement';
 /**
  * Plan Dashboard read models (plan 3.5): the period grid (`GET /period-summaries`), the ledger waterfall
  * (`GET /reports/waterfall`), the period accounting (`GET /production-periods/{id}/accounting`, plan 2.5/2.6),
@@ -94,6 +95,8 @@ export interface WaterfallView {
   excluded: Array<{ periodId: string; sliceId: string | null; reason: string }>;
   /** LA-08, plan ledger: transition time within the standard the plan targets already allow for (information, not a step) */
   plannedTransition: string | null;
+  /** F01 (5.7a): scope waterfall only — the units it sums (absent on a period's waterfall and from older servers) */
+  plantTotal?: PlantTotalV2View;
 }
 
 export interface LedgerTotalsView {

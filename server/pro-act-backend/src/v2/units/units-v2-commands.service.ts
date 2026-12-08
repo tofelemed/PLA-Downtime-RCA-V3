@@ -55,6 +55,7 @@ export class UnitsV2CommandsService {
           name: input.name,
           siteId: input.siteId ?? null,
           description: input.description ?? undefined,
+          countsInPlantTotal: input.countsInPlantTotal ?? true,
         });
         return this.reads.view(context, id, manager);
       });
@@ -84,6 +85,7 @@ export class UnitsV2CommandsService {
             name: keepUnlessGiven(input.name),
             siteId: input.siteId,
             description: input.description,
+            countsInPlantTotal: input.countsInPlantTotal,
           }),
         });
         return this.reads.view(context, unit.id, manager);

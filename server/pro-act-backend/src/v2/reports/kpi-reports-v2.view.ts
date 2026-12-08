@@ -5,6 +5,7 @@ import { AnalyticsResponse, ListScope } from '../common/response';
 import { CalendarBasisView } from './calendar-basis-report';
 import { DataCoverageView } from './data-coverage';
 import { DayAccountedV2View } from './day-accounted';
+import { PlantTotalV2View } from './plant-total';
 import { PeriodStats } from './report-sql';
 import { ReportScope } from './report-scope';
 
@@ -76,6 +77,7 @@ export interface OeeReportView {
   label: string;
   groupBy: string;
   groups: ReportGroupView[];
+  /** F01 (5.7a): over the units that count in the plant total (`plantTotal`); groups read every unit */
   total: KpiAggregateView[];
   calculationRunIds: string[];
   /**
@@ -83,6 +85,7 @@ export interface OeeReportView {
    * when grouping by shift or crew, else empty
    */
   dayAccounted: DayAccountedV2View[];
+  plantTotal: PlantTotalV2View;
 }
 
 export interface DowntimeGroupView {

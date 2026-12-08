@@ -27,6 +27,8 @@ export interface MasterUnitView extends Revisioned {
   siteName?: string | null;
   description: string | null;
   retiredAt: string | null;
+  /** F01 (5.7a): the unit's losses count in plant totals (absent from older servers = counted) */
+  countsInPlantTotal?: boolean;
 }
 
 export interface MasterAssetView extends Revisioned {

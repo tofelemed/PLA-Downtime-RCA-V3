@@ -1,3 +1,5 @@
+import type { PlantTotalV2View } from './loss-statement';
+
 /** KPI report views (backend `src/v2/reports/kpi-reports-v2.view.ts`); every number is a decimal string. */
 export interface KpiAggregateView {
   metric: string;
@@ -69,6 +71,8 @@ export interface OeeReportView {
   calculationRunIds: string[];
   /** days accounted per day, filled when grouping by shift or crew (absent from older servers) */
   dayAccounted?: DayAccountedV2View[];
+  /** F01 (5.7a): the units `total` sums; groups read every unit (absent from older servers) */
+  plantTotal?: PlantTotalV2View;
 }
 
 export interface DowntimeGroupView {
