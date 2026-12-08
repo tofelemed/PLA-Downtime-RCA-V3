@@ -3,19 +3,15 @@ import { pageViewsOf } from './page-views';
 import { BREAKDOWN_MODES, INSPECTION_MODES, resolveView, SERIES_MODES, trendViewsFor, viewHref } from './view-modes';
 
 describe('Trends views (page 4 rulings 1 and 2)', () => {
-  it('a computed plant gets the four series views in today\'s order', () => {
-    expect(trendViewsFor(false)).toEqual(SERIES_MODES);
-  });
-
-  it('a declared plant gets Unaccounted over time only (no OEE without a capacity ledger)', () => {
-    expect(trendViewsFor(true).map((view) => view.value)).toEqual(['residual']);
+  it('every plant gets the four series views in today\'s order; a declared unit\'s OEE is from its meter readings (owner 2026-12-08)', () => {
+    expect(trendViewsFor()).toEqual(SERIES_MODES);
   });
 
   it('resolves the asked view among the offered ones, else the first', () => {
-    expect(resolveView(trendViewsFor(true), 'units')).toBe('residual');
-    expect(resolveView(trendViewsFor(false), 'units')).toBe('units');
-    expect(resolveView(trendViewsFor(false), null)).toBe('oee');
-    expect(resolveView(trendViewsFor(false), 'unknown')).toBe('oee');
+    expect(resolveView(trendViewsFor().filter((view) => view.value === 'residual'), 'units')).toBe('residual');
+    expect(resolveView(trendViewsFor(), 'units')).toBe('units');
+    expect(resolveView(trendViewsFor(), null)).toBe('oee');
+    expect(resolveView(trendViewsFor(), 'unknown')).toBe('oee');
   });
 });
 
@@ -25,9 +21,9 @@ describe('page views of the PLA pages', () => {
     expect(pageViewsOf('losses', { canViewMoney: false, isDeclared: false })?.options.map((mode) => mode.value)).not.toContain('opportunities');
   });
 
-  it('Trends: the series views the accounting mode allows', () => {
+  it('Trends: the series views, whatever the accounting mode (owner 2026-12-08)', () => {
     expect(pageViewsOf('trends', { canViewMoney: true, isDeclared: false })).toEqual({ param: 'series', options: [...SERIES_MODES] });
-    expect(pageViewsOf('trends', { canViewMoney: true, isDeclared: true })?.options.map((mode) => mode.value)).toEqual(['residual']);
+    expect(pageViewsOf('trends', { canViewMoney: true, isDeclared: true })).toEqual({ param: 'series', options: [...SERIES_MODES] });
   });
 
   it('Reconciliation & data quality: the two inspections, a switch closes an open period list (page 6 rulings 1, 2)', () => {

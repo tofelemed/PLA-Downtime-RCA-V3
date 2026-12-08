@@ -86,6 +86,13 @@ export interface OeeReportView {
    */
   dayAccounted: DayAccountedV2View[];
   plantTotal: PlantTotalV2View;
+  /**
+   * Owner decision 2026-12-08: units of the shown runs that declare their losses. Their OEE comes from the meter
+   * readings (losses stay declared); a declared unit without readings has no OEE figure (null with its reason).
+   */
+  declaredUnitIds: string[];
+  /** "from meter readings" when `declaredUnitIds` is not empty, else null */
+  readingsLabel: string | null;
 }
 
 export interface DowntimeGroupView {

@@ -9,17 +9,15 @@ import { NumberText } from '@/features/ux-kit/number-text';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '../components/analytics-card';
 import { OeeGroupTable } from '../components/oee-group-table';
+import { ReadingsNote } from '../components/readings-note';
 import { oeeQuery, scopeBase, type AnalyticsScope } from '../model/analytics-scope';
 import { shareText } from '../model/display';
 import { reportText } from '../model/report-text';
 import { windowCrossesYear } from '../model/reconciliation-card';
-import { DeclaredUnavailable } from '../components/declared-unavailable';
-import { ReportCard } from '../components/report-card';
 import { useReportColumns } from './report-columns';
 import { reasonStopsDrill, stopsToCodeDrill } from './report-drill';
-import { cardHelpOf, PLA_REPORT_HELP, ruleHelpOf } from './report-help';
+import { PLA_REPORT_HELP, ruleHelpOf } from './report-help';
 import { RowLink } from './report-row-link';
-import { useDeclaredCapacity } from './use-declared-capacity';
 
 /** The note's clause when some dates have neither plan nor declared target (D31): said once, with the Plans link (page 40 ruling 9). */
 const NO_PLAN_CLAUSE = 'no approved plan or declared target covers some of these periods';
@@ -58,6 +56,7 @@ function OeeDayTable({ scope }: { scope: AnalyticsScope }) {
       incompleteExtra={noPlan ? NO_PLAN_CLAUSE : null}
       noteLink={noPlan ? <NoPlanLink text="" inheritTone /> : undefined}
     >
+      <ReadingsNote report={data} />
       {data && (
         <OeeGroupTable
           report={data}
@@ -75,18 +74,12 @@ function OeeDayTable({ scope }: { scope: AnalyticsScope }) {
 
 /**
  * OEE per plant date (operational policy): one row per day the periods start on, 20 per page. The card carries
- * the shown units and calculation runs (`data-unit-ids`, `data-run-ids`) for the end-to-end tests (T24). On a declared
- * plant page 5's not-available line and no OEE request (owner D22, page 40 Ask 1); none while the mode is not known.
+ * the shown units and calculation runs (`data-unit-ids`, `data-run-ids`) for the end-to-end tests (T24). A unit that
+ * declares its losses shows OEE from its meter readings, labelled so (owner decision 2026-12-08, superseding page 40
+ * Ask 1 for OEE).
  */
 export function OeeByDay({ scope }: { scope: AnalyticsScope }) {
-  const capacity = useDeclaredCapacity();
-  if (capacity.loading) return null;
-  if (!capacity.declared) return <OeeDayTable scope={scope} />;
-  return (
-    <ReportCard title="OEE" testId="report-oee" help={cardHelpOf(PLA_REPORT_HELP.oeeByDay)}>
-      <DeclaredUnavailable />
-    </ReportCard>
-  );
+  return <OeeDayTable scope={scope} />;
 }
 
 type Group = DowntimeReportView['groups'][number];

@@ -84,11 +84,10 @@ export interface OeeHelpInput {
   declared: boolean;
 }
 
-/** "About OEE": the five tile texts word for word, A × P × Q, the trend, the basis; on a declared plant why no OEE shows. */
+/** "About OEE": the five tile texts word for word, A × P × Q, the trend, the basis; on a declared plant where its OEE comes from. */
 export function oeeHelp({ labels, basis, declared }: OeeHelpInput): CardHelpContent {
   const what = { heading: 'What it shows', text: 'Operational OEE with its availability, performance and quality, and the reconciled PLA OEE, over the approved periods of the window.' };
-  const declaredPart = { heading: 'Plants that declare their losses', text: 'They compute no capacity figures, so the card shows no OEE.' };
-  if (declared) return { eyebrow: EYEBROW, title: 'About OEE', sections: [what, declaredPart] };
+  const declaredPart = { heading: 'Units that declare their losses', text: 'Their OEE comes from their meter readings and is labelled “from meter readings”; their losses stay declared. A unit without readings shows no OEE figure.' };
   return {
     eyebrow: EYEBROW,
     title: 'About OEE',
@@ -98,6 +97,7 @@ export function oeeHelp({ labels, basis, declared }: OeeHelpInput): CardHelpCont
       { heading: 'Figures', terms: OEE_TILES.map((tile) => ({ term: tile.title, text: tile.meaning(labels) })) },
       { heading: 'OEE trend', text: 'The four operational figures per step of the window; "View values" lists them.' },
       ...(basis ? [{ heading: 'Data basis', text: basis }] : []),
+      ...(declared ? [declaredPart] : []),
       { heading: 'Where the tiles lead', text: 'Each tile opens PLA › OEE with approved figures only.' },
     ],
   };

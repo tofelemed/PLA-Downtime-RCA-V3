@@ -6,6 +6,7 @@ import { DayAccountedNote } from '@/features/ux-kit/day-accounted-note';
 import { useCalendarPreference } from '@/lib/dates';
 import { AnalyticsCard } from '../components/analytics-card';
 import { ChartDrills } from '../components/chart-drills';
+import { ReadingsNote } from '../components/readings-note';
 import { oeeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { inSentence, NO_CALCULATED_PERIOD, OEE_METRIC_LABELS, TREND_LABELS } from '../model/display';
 import { oeeSeriesColour } from '../model/oee-colours';
@@ -55,6 +56,7 @@ export function OeeTrendCard({ scope }: { scope: AnalyticsScope }) {
       {report && (
         <div className="space-y-4" data-testid="oee-trend" data-group-by={report.groupBy} data-policy={report.policy}>
           <DayAccountedNote days={report.dayAccounted ?? []} />
+          <ReadingsNote report={report} />
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>
             <SeriesChart rows={seriesOnTimeAxis(oeeRows(report), scope.trendBy, pref)} series={series} kind="line" ratio valuesTable labelHeader={TREND_LABELS[scope.trendBy]} below={drills} />
           </Suspense>

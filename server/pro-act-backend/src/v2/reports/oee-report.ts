@@ -19,6 +19,7 @@ import { ReportScope } from './report-scope';
 import { uncoveredGroupKeys } from './plan-coverage-groups';
 import { dayAccountedFor } from './day-accounted';
 import { plantTotalOf, totalScopeOf } from './plant-total';
+import { oeeReadingsBasis } from './oee-readings-basis';
 
 const OPERATIONAL: readonly KpiMetric[] = [
   'availability',
@@ -104,6 +105,7 @@ export async function oeeReport(
     calculationRunIds: stats.runIds,
     dayAccounted: await dayAccountedFor(manager, scope, [groupBy]),
     plantTotal: plantTotalOf(scope),
+    ...(await oeeReadingsBasis(manager, scope.tenantId, stats.runIds)),
   };
   return reportEnvelope(data, {
     scope,
