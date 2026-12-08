@@ -13,6 +13,7 @@ import {
   publishSiteDayStart,
   seedHdpePlant,
 } from './support/hdpe-plant';
+import { approvedPlantRules } from './support/plant-rules';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
 
@@ -364,6 +365,11 @@ describe('shared work-item notifications', () => {
     beforeAll(async () => {
       const manager = harness.dataSource.manager;
       hdpe = await seedHdpePlant(manager, world.organizationId);
+      // reminder timings are the plant's approved work_reminders rule (6.6); a plant without one is skipped
+      await approvedPlantRules(manager, {
+        tenantId: hdpe.tenantId,
+        approvedBy: null,
+      });
       await sql(
         `INSERT INTO users (id, name, email, password_hash, role, tenant_id, is_active)
          VALUES ($1, 'HDPE operator', $2, 'x', 'viewer', $3, true)`,
