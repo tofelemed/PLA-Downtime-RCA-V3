@@ -10,7 +10,8 @@ import { periodRowLabel } from '../model/period-row-label';
 import { BandStepper } from './band-stepper';
 
 export interface PeriodNeighbourNavProps {
-  planId: string;
+  /** null at `/periods/:periodId` (a period without a plan): the steps open `/periods/<neighbour>` */
+  planId: string | null;
   period: PeriodSpan & { periodId: string };
   /** the plan's window, or no bound while the period lies outside it (owner 10.10) */
   plan: ListWindow;

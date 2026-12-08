@@ -24,7 +24,7 @@ export function neighbourName(direction: NeighbourDirection, label: string | nul
  * Another period of the plan on the same section, with every query parameter of the current address (`view`, `ledger`
  * and any deep-link context; page 10 ruling 2).
  */
-export function periodSwitchHref(planId: string, periodId: string, section: PeriodSection, search: URLSearchParams | string): string {
+export function periodSwitchHref(planId: string | null, periodId: string, section: PeriodSection, search: URLSearchParams | string): string {
   const query = new URLSearchParams(search).toString();
   return `${periodPath(planId, periodId, section)}${query ? `?${query}` : ''}`;
 }

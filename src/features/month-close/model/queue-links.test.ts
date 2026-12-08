@@ -14,12 +14,13 @@ const dateOpts = { timeZone: 'Asia/Tehran', calendar: 'gregorian', digits: 'lati
 const withYear = withYearOutside(dateOpts, '2026-11-13T07:12:00Z');
 
 describe('queue links (page 36 Ask 2, rulings 7, 8, 9)', () => {
-  it('queuePeriodHref: a submitted period opens Review & close, the others Reconciliation, none without a plan', () => {
+  it('queuePeriodHref: a submitted period opens Review & close, the others Reconciliation, /periods/:id without a plan', () => {
     expect(queuePeriodHref({ ...row, workflowState: 'none' })).toBe('/plans/plan-1/periods/per-1');
     expect(queuePeriodHref({ ...row, workflowState: 'draft' })).toBe('/plans/plan-1/periods/per-1');
     expect(queuePeriodHref({ ...row, workflowState: 'in_review' })).toBe('/plans/plan-1/periods/per-1/review');
     expect(queuePeriodHref({ ...row, workflowState: 'stale' })).toBe('/plans/plan-1/periods/per-1/review');
-    expect(queuePeriodHref({ ...row, planId: null })).toBeNull();
+    expect(queuePeriodHref({ ...row, planId: null })).toBe('/periods/per-1');
+    expect(queuePeriodHref({ ...row, planId: null, workflowState: 'in_review' })).toBe('/periods/per-1/review');
   });
 
   it('queuePeriodText: unit · short plant day · shift; no shift on a day period; the year outside this plant year', () => {

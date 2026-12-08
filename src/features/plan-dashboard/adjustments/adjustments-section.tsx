@@ -13,10 +13,12 @@ import { ADJUSTMENT_BASIS_LABELS, ADJUSTMENT_KIND_LABELS, ADJUSTMENT_STATE_LABEL
 import { adjustmentsHelp } from '../model/period-card-help';
 import { productColumnOf } from '../model/period-rows';
 import { FigureCell } from '../components/figure-cell';
+import { periodPath } from '../model/period-navigation';
 import { AdjustmentActions } from './adjustment-actions';
 
 export interface AdjustmentsSectionProps {
-  planId: string;
+  /** null at `/periods/:periodId` (a period without a plan) */
+  planId: string | null;
   periodId: string;
 }
 
@@ -71,7 +73,7 @@ function ProposeLink({ planId, periodId }: AdjustmentsSectionProps) {
   if (!canWritePeriods) return null;
   return (
     <Button asChild size="sm" variant="outline" data-testid="adjustment-propose">
-      <Link to={`/plans/${planId}/periods/${periodId}/adjustments/new${search}`} state={state}>
+      <Link to={`${periodPath(planId, periodId)}/adjustments/new${search}`} state={state}>
         <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
         Propose adjustment
       </Link>

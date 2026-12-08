@@ -43,7 +43,7 @@ function columnsOf(opts: OverdueColumns): Array<DataTableColumn<OverduePeriodVie
       id: 'period',
       header: 'Period',
       nowrap: true,
-      cell: (row) => <PeriodCell label={label(row)} href={row.planId ? periodPath(row.planId, row.periodId) : null} periodId={row.periodId} testIds={{ link: 'overdue-link', label: 'overdue-period' }} quietNoPlan={opts.quietNoPlan} />,
+      cell: (row) => <PeriodCell label={label(row)} href={periodPath(row.planId, row.periodId)} noPlan={!row.planId} periodId={row.periodId} testIds={{ link: 'overdue-link', label: 'overdue-period' }} quietNoPlan={opts.quietNoPlan} />,
     },
     { id: 'age', header: 'Age', align: 'right', nowrap: true, cell: (row) => ageText(row.ageSeconds, opts.pref.digits) },
     {

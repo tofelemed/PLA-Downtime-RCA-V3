@@ -227,6 +227,25 @@ export interface ToleranceJustificationView {
   valueMatchesExpandedUncertainty: boolean;
 }
 
+/** A planned figure and its unit (decimal string; null = none). */
+export interface DeclaredFigureView {
+  value: string | null;
+  uom: string | null;
+}
+
+/**
+ * The planned figure of a period without a plan as the shown revision's run took it from the OT feed (backend
+ * `period-declared-target.ts`): `value` / `uom` are the run's stored target, so the note and the statement agree;
+ * `live` is the feed's figure now, set only when it differs.
+ */
+export interface DeclaredTargetView extends DeclaredFigureView {
+  /** the declared event's start (the PI event frame start), UTC; null when the run read none */
+  sourceTime: string | null;
+  eventId: string | null;
+  grain: 'day' | 'shift';
+  live: DeclaredFigureView | null;
+}
+
 export interface ReconciliationView {
   periodId: string;
   unitId: string;
@@ -256,6 +275,8 @@ export interface ReconciliationView {
   approvedValuation?: ApprovedValuationView | null;
   /** Task 13: the revision's loss accounting statement (server sums); null without a run, absent from older servers */
   statement?: LossStatementView | null;
+  /** a period without a plan whose run took its target from the OT feed (owner, 8 Dec 2026); null otherwise; absent on older servers */
+  declaredTarget?: DeclaredTargetView | null;
 }
 
 /** A valuation policy version and the default view it opens on (backend `approved-valuation-view.ts`). */

@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
 import type { GridWorkflowState } from '@/api/v2/types/period-overview';
+import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { WorkflowBadge } from '@/features/ux-kit/workflow-badge';
 import { StatusIcon } from '@/lib/icons';
-import { NO_UNIT_PLAN_TEXT, NoPlanLink } from './no-plan-notice';
 
 /** The cells the month close lists share between their wide and stacked rows (page 37 rulings 16, 18, 22). */
 const GRID_STATES: readonly GridWorkflowState[] = ['none', 'draft', 'in_review', 'stale', 'approved'];
@@ -30,11 +30,10 @@ export function PeriodWorkflow({ workflow, targetMissing = false }: { workflow: 
   );
 }
 
-/** "Open period ↗", or "This unit has no plan to open the period from · Plans ↗" when the server names no plan (37.2). */
+/** "Open period ↗": the plan route, or `/periods/:periodId` for a period without a plan (owner, 8 Dec 2026). */
 export function PeriodLink({ planId, periodId, testId }: { planId?: string | null; periodId: string; testId?: string }) {
-  if (!planId) return <NoPlanLink text={NO_UNIT_PLAN_TEXT} />;
   return (
-    <Link className="underline underline-offset-2" to={`/plans/${planId}/periods/${periodId}`} data-testid={testId}>
+    <Link className="underline underline-offset-2" to={periodPath(planId, periodId)} data-testid={testId}>
       Open period
       <ExitGlyph />
     </Link>

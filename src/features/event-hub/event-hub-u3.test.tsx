@@ -97,7 +97,7 @@ function LocationProbe() {
 }
 
 describe('G-2(a) periods of an event link to their workspace', () => {
-  it('links a period with a plan, carries the event as back target, and keeps a plan-less period as text', () => {
+  it('links a period with a plan, carries the event as back target, and links a plan-less period to /periods/:id', () => {
     const period = { unitId: 'u1', utcStart: '2026-10-15T06:00:00.000Z', utcEnd: '2026-10-15T14:00:00.000Z', localDate: '2026-10-15', shiftName: 'Day', stateReadiness: 'complete_inputs', isExcluded: false };
     periods.items = [{ ...period, periodId: 'p1', planId: 'plan-1', workflowState: 'in_review' }, { ...period, periodId: 'p2', planId: null, shiftName: 'Night', workflowState: 'none' }];
     render(
@@ -111,8 +111,10 @@ describe('G-2(a) periods of an event link to their workspace', () => {
       </MemoryRouter>,
     );
     const links = screen.getAllByTestId('period-link');
-    expect(links).toHaveLength(1);
+    expect(links).toHaveLength(2);
     expect(links[0]).toHaveAttribute('href', '/plans/plan-1/periods/p1');
+    // owner 8 Dec 2026: a period without a plan has its own page
+    expect(links[1]).toHaveAttribute('href', '/periods/p2');
     expect(screen.getAllByTestId('impacted-period')[1]).toHaveTextContent('Night');
     // owner finding 2: the period's workflow state in the shared wording, not the display-only readiness
     expect(screen.getAllByTestId('impacted-period-workflow').map((badge) => badge.textContent)).toEqual(['In review']);
@@ -162,7 +164,7 @@ describe('G-2(b) attributed losses of an event', () => {
     expect(approved.getByTestId('attributed-value')).toHaveTextContent('1,500.00 USD');
     const provisional = within(rows[1]);
     expect(provisional.getByTestId('attributed-status')).toHaveAttribute('data-tone', 'warning');
-    expect(provisional.queryByTestId('attributed-period-link')).toBeNull();
+    expect(provisional.getByTestId('attributed-period-link')).toHaveAttribute('href', '/periods/p2');
     expect(provisional.getByTestId('attributed-value')).toHaveTextContent('Not fully valued in USD (2 of 3 lines without a value)');
     expect(screen.getByTestId('attributed-valuation-view')).toHaveTextContent('Contribution margin');
     expect(screen.queryByTestId('attributed-truncated')).toBeNull();

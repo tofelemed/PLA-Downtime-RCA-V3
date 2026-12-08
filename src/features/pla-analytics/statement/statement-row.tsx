@@ -54,12 +54,12 @@ function FigureCells({ row, mixedUnits }: { row: LossStatementRowView; mixedUnit
 }
 
 function Expansion({ row, revision }: { row: LossStatementRowView; revision: RevisionPlace }) {
-  const link = row.planId ? (
+  const link = (
     <Link className="text-sm font-medium text-primary hover:underline" to={periodPath(row.planId, row.periodId)} data-testid="statement-period-link">
       Open the period
       <ExitGlyph />
     </Link>
-  ) : null;
+  );
   return (
     <tr data-testid="statement-expansion" data-period-id={row.periodId}>
       <td colSpan={STATEMENT_COLUMNS.length + (revision === 'column' ? 2 : 1)} className="bg-surface-selected px-3 py-2">

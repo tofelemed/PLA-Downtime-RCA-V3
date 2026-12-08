@@ -32,7 +32,8 @@ function useColumns(filter: PeriodListFilter, scope: AnalyticsScope, quietNoPlan
       cell: (row) => (
         <PeriodCell
           label={periodLabel(row, env.timezone, pref, withYear)}
-          href={row.planId ? periodRowHref(filter, row.planId, row.periodId) : null}
+          href={periodRowHref(filter, row.planId ?? null, row.periodId)}
+          noPlan={!row.planId}
           periodId={row.periodId}
           testIds={{ link: 'period-list-link', label: 'period-list-row' }}
           quietNoPlan={quietNoPlan}

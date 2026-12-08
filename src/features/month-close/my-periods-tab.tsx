@@ -45,10 +45,7 @@ function QueueTable({ format, group, ...props }: TableProps) {
       {...props}
       columns={queueColumns({ ...format, group })}
       getRowKey={(row) => row.periodId}
-      onRowClick={(row) => {
-        const href = queuePeriodHref(row);
-        if (href) navigate(href);
-      }}
+      onRowClick={(row) => navigate(queuePeriodHref(row))}
       rowsHaveLink
       rowLabel={(row) => `Open the period ${queuePeriodText(row, format.dateOpts, format.withYear)}`}
     />

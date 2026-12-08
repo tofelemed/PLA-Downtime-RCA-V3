@@ -19,6 +19,10 @@ describe('period foot strip (page 10 ruling 12)', () => {
     expect(periodFootSummary({ ...facts, outsidePlan: null }, 'Asia/Tehran', {})).not.toContain('outside');
   });
 
+  it('owner 8 Dec 2026: a period without a plan names no plan and no plan window', () => {
+    expect(periodFootSummary({ ...facts, planName: null, planVersion: null, outsidePlan: null }, 'Asia/Tehran', {})).toBe('29 Oct 2026 00:00 – 30 Oct 2026 00:00 · calculated 29 Oct 10:33');
+  });
+
   it('across a new year both ends carry their year', () => {
     const text = periodFootSummary({ ...facts, utcStart: '2025-12-31T20:30:00.000Z', utcEnd: '2026-01-01T20:30:00.000Z', run: null }, 'Asia/Tehran', {});
     expect(text).toMatch(/^1 Jan 2026 00:00 – 2 Jan 2026 00:00 · /);

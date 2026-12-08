@@ -1,15 +1,15 @@
 import { Link } from 'react-router-dom';
 import type { DayAccountedV2View } from '@/api/v2/types/reports';
+import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 
 const DAY_ACCOUNTED_TEXT =
   'This day was recorded as one daily total, so there are no separate shift or crew figures. Open the day to see its totals.';
 
-/** One day: a link to its period workspace, or its date as text when no plan covers it. */
+/** One day: a link to its period workspace (`/periods/:periodId` when no plan covers it, owner 8 Dec 2026). */
 function DayLink({ day, label }: { day: DayAccountedV2View; label: string }) {
-  if (!day.planId) return <span data-testid="day-accounted-day">{label}</span>;
   return (
-    <Link to={`/plans/${day.planId}/periods/${day.periodId}`} data-testid="day-accounted-day" className="font-medium text-primary underline underline-offset-4">
+    <Link to={periodPath(day.planId, day.periodId)} data-testid="day-accounted-day" className="font-medium text-primary underline underline-offset-4">
       {label}
     </Link>
   );

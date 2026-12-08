@@ -22,10 +22,10 @@ describe('DayAccountedNote (4.10a, F4)', () => {
     expect(screen.getByRole('link', { name: '4 Nov 2026' })).toHaveAttribute('href', '/plans/p1/periods/d1');
   });
 
-  it('a day without a plan reads as plain text', () => {
+  it('a day without a plan opens its own page /periods/:id (owner, 8 Dec 2026)', () => {
     renderNote([day({ planId: null })]);
-    expect(screen.queryByRole('link')).toBeNull();
     expect(screen.getByTestId('day-accounted-day')).toHaveTextContent('4 Nov 2026');
+    expect(screen.getByRole('link', { name: /4 Nov 2026/ }).getAttribute('href')).toMatch(/^\/periods\/[^/]+$/);
   });
 
   it('renders nothing without days', () => {

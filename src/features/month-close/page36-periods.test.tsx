@@ -104,19 +104,17 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
     expect(screen.queryByText(/paused/)).toBeNull();
   });
 
-  it('row target (Ask 2, UI review 36.1): a submitted period opens Review & close, a draft Reconciliation; a unit without a plan, no target', async () => {
+  it('row target (Ask 2, UI review 36.1): a submitted period opens Review & close, a draft Reconciliation; a period without a plan its own page (owner 8 Dec 2026)', async () => {
     stubMyWork();
     renderMyWork();
     await overdueTable();
     expect(within(queueRowOf('per-2')).getByRole('link', { name: 'unit200 · 13 Oct · Night' })).toHaveAttribute('href', '/plans/plan-1/periods/per-2/review');
     expect(within(queueRowOf('per-1')).getByRole('link', { name: 'unit200 · 13 Oct · Morning' })).toHaveAttribute('href', '/plans/plan-1/periods/per-1');
     const orphan = queueRowOf('per-7');
-    expect(within(orphan).getByTestId('no-plan')).toHaveTextContent(/^This unit has no plan to open the period from · Plans$/);
-    expect(within(orphan).queryByText(/No approved plan/)).toBeNull();
-    expect(within(orphan).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
-    expect(within(orphan).queryByRole('link', { name: /unit200/ })).toBeNull();
+    expect(within(orphan).queryByTestId('no-plan')).toBeNull();
+    expect(within(orphan).getByRole('link', { name: /unit200/ })).toHaveAttribute('href', '/periods/per-7');
     fireEvent.click(within(orphan).getAllByRole('cell')[2]);
-    expect(where.current).toBe('/my-queue');
+    expect(where.current).toBe('/periods/per-7');
     fireEvent.click(within(queueRowOf('per-2')).getAllByRole('cell')[2]);
     expect(where.current).toBe('/plans/plan-1/periods/per-2/review');
   });

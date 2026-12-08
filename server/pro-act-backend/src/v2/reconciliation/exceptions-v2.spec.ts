@@ -124,10 +124,15 @@ describe('accounting exceptions rows (plan 2.4)', () => {
     });
   });
 
-  it('a period without a plan has no period link', () => {
+  it('a period without a plan opens its own page (planId null; owner, 8 Dec 2026)', () => {
     expect(
       toExceptionView(row({ type: 'bridge_required', plan_id: null })).target,
-    ).toEqual({ screen: 'none' });
+    ).toEqual({
+      screen: 'period',
+      planId: null,
+      periodId: PERIOD,
+      section: 'reconciliation',
+    });
   });
 });
 

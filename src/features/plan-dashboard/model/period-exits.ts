@@ -11,7 +11,8 @@ export interface PeriodExitFacts {
   /** the navigation state the period was opened with (`listSearch` from an event, `gridSearch` from the grid) */
   state: unknown;
   canViewAnalysis: boolean;
-  planId: string;
+  /** null at `/periods/:periodId` (a period without a plan): "Period accounting" opens the menu entry's page */
+  planId: string | null;
 }
 
 const field = (state: unknown, key: string): unknown => (typeof state === 'object' && state !== null ? (state as Record<string, unknown>)[key] : undefined);
@@ -37,7 +38,7 @@ export function periodExits({ state, canViewAnalysis, planId }: PeriodExitFacts)
   const event = eventOrigin(state);
   const links: Array<Omit<PeriodExit, 'main'>> = [];
   if (event) links.push({ to: event, label: 'Back to the event' });
-  if (canViewAnalysis) links.push({ to: `/plans/${planId}${gridSearchOf(state)}`, label: 'Period accounting' });
+  if (canViewAnalysis) links.push({ to: planId ? `/plans/${planId}${gridSearchOf(state)}` : '/period-accounting', label: 'Period accounting' });
   else if (!event) links.push({ to: '/events', label: 'Events' });
   return links.map((link, index) => ({ ...link, main: index === 0 }));
 }

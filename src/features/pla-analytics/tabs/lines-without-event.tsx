@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { useLinesWithoutEvent } from '@/api/v2/queries/pla-analytics';
 import type { LineWithoutEventView } from '@/api/v2/types/pla-analytics';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { NoPlanLink } from '@/features/month-close/components/no-plan-notice';
 import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { displayCount } from '@/features/ux-kit/format/plural';
@@ -32,7 +31,6 @@ function columnsOf(env: { timezone: string; unitName: (id: string) => string }, 
       nowrap: true,
       cell: (line) => {
         const label = periodLabel({ localDate: line.localDate, shiftName: line.shiftName, utcStart: line.periodStart }, env.timezone, pref, hide.withYear);
-        if (!line.planId) return <NoPlanLink />;
         return (
           <Link className="underline underline-offset-2" to={periodPath(line.planId, line.periodId)} data-testid="line-without-event-period">
             {label}

@@ -3,7 +3,7 @@ import { ActualsAdjustment } from '../../periods/entities/actuals-adjustment.ent
 import { LotDisposition } from '../../quality-dispositions/entities/lot-disposition.entity';
 import { UncertaintyBudget } from '../../uncertainty/entities/uncertainty-budget.entity';
 import { PlanVersion } from '../../plans/entities/plan-version.entity';
-import { periodPlanIdSql } from '../../close/period-plan-sql';
+import { periodPageSql, periodPlanIdSql } from '../../close/period-plan-sql';
 import { ProductionPlan } from '../../production-plan/production-plan.entity';
 import { AccountingRevision } from '../../accounting/entities/accounting-revision.entity';
 import { ProductionPeriod } from '../../periods/entities/production-period.entity';
@@ -41,11 +41,14 @@ const PERIOD_JOIN = {
   alias: 'p',
   on: 'p.id = r.periodId AND p.tenantId = r.tenantId',
 };
-/** The plan the period page opens under: its plan version's, else its unit's (a declared period's too, UI review 36.1). */
+/** The plan of the period's page: its selected plan version's; null without one (owner, 8 Dec 2026). */
 const PERIOD_PLAN = periodPlanIdSql('p');
-/** The period workspace section of a record (`/plans/:planId/periods/:periodId/<section>#<anchor>`); My work without a plan. */
+/**
+ * The period workspace section of a record (`/plans/:planId/periods/:periodId/<section>#<anchor>`, or
+ * `/periods/:periodId/…` for a period without a plan); My work only without a period.
+ */
 const periodHref = (section: string, anchor: string) =>
-  `COALESCE('/plans/' || ${PERIOD_PLAN} || '/periods/' || r.periodId || '${section}#' || ${anchor}, '/my-queue')`;
+  `COALESCE(${periodPageSql('p', 'r.periodId')} || '${section}#' || ${anchor}, '/my-queue')`;
 /**
  * The period in words, as every event view names it (UI review 41.2): its operational day, which the page shows short
  * ("17 Oct"), then "Shift A"; a name that says "shift" or the day-grain "Day" stays as it is, no shift no part.
@@ -57,8 +60,8 @@ const PERIOD_TARGET = { periodId: 'r.periodId', planId: PERIOD_PLAN };
 const REVISION_TARGET = { ...PERIOD_TARGET, revision: 'r.revision' };
 /**
  * The period of a disposition's production start on its unit (dispositions are listed per period). A unit's current
- * periods never overlap (the partial EX_production_periods_unit_no_overlap, A05 / D(b)), so at most one holds the start; it opens under its plan by the
- * one rule, a declared period's included (`periodPlanIdSql`, UI review 41.5).
+ * periods never overlap (the partial EX_production_periods_unit_no_overlap, A05 / D(b)), so at most one holds the start; it opens under its own plan,
+ * or on its own page without one (`periodPageSql`, owner 8 Dec 2026).
  */
 const DISPOSITION_PERIOD = (column: string) =>
   `(SELECT ${column} FROM "current_production_periods" dp WHERE dp.tenant_id = r.tenantId AND dp.unit_id = r.unitId AND dp.utc_start <= r.productionStart AND dp.utc_end > r.productionStart LIMIT 1)`;
@@ -176,7 +179,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     unit: 'r.unitId',
     title: "r.lotCode || ' · ' || r.dispositionClass",
     summary: "concat(r.quantity, ' ', r.uom, ' · ', r.reason)",
-    href: `COALESCE(${DISPOSITION_PERIOD(`'/plans/' || ${DISPOSITION_PLAN} || '/periods/' || dp.id || '/actuals#disposition-' || r.id`)}, '/planning')`,
+    href: `COALESCE(${DISPOSITION_PERIOD(`${periodPageSql('dp', 'dp.id')} || '/actuals#disposition-' || r.id`)}, '/planning')`,
     target: {
       periodId: DISPOSITION_PERIOD('dp.id::text'),
       planId: DISPOSITION_PERIOD(DISPOSITION_PLAN),

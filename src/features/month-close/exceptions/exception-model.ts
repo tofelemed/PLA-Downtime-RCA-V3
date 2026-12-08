@@ -1,5 +1,6 @@
 import type { ExceptionTarget, ExceptionType } from '@/api/v2/types/reconciliation-exceptions';
 import { periodStopsHref } from '@/features/plan-dashboard/coding/period-stops-href';
+import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 
 /** Problem types in display order with their filter / column labels. */
 export const EXCEPTION_TYPE_LABELS: ReadonlyArray<readonly [ExceptionType, string]> = [
@@ -27,11 +28,11 @@ const PERIOD_SECTION_PATH: Readonly<Record<'reconciliation' | 'actuals' | 'revie
   review: '/review',
 };
 
-/** The screen that fixes a row, from the server's target; null = no screen yet (no plan covers the period). */
+/** The screen that fixes a row, from the server's target (a period without a plan opens `/periods/:id`); null = none (an older server's `none`). */
 export function exceptionHref(target: ExceptionTarget): string | null {
   switch (target.screen) {
     case 'period':
-      return `/plans/${encodeURIComponent(target.planId)}/periods/${encodeURIComponent(target.periodId)}${PERIOD_SECTION_PATH[target.section]}`;
+      return `${periodPath(target.planId ? encodeURIComponent(target.planId) : null, encodeURIComponent(target.periodId))}${PERIOD_SECTION_PATH[target.section]}`;
     case 'events':
       return periodStopsHref({ unitId: target.unitId, utcStart: target.from, utcEnd: target.to }, 'uncoded');
     case 'stop_merge':

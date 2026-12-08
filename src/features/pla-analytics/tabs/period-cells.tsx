@@ -7,8 +7,10 @@ const NO_PLAN_FOR_ALL = 'No approved plan covers these periods';
 export interface PeriodCellProps {
   /** "18 Oct A · 06:00" (`periodLabel`) */
   label: string;
-  /** the period's page, or null when no approved plan covers it */
-  href: string | null;
+  /** the period's page: under its plan, or `/periods/:periodId` without one (owner, 8 Dec 2026) */
+  href: string;
+  /** no approved plan covers the period: the shared no-plan note under the link */
+  noPlan: boolean;
   periodId: string;
   /** the link's test id (`overdue-link`, `period-list-link`) and the label's (`overdue-period`, `period-list-row`) */
   testIds: { link: string; label: string };
@@ -18,26 +20,24 @@ export interface PeriodCellProps {
 
 /**
  * The period cell of the reconciliation tables (page 6 ruling 9): the underlined period label is the link to its page,
- * so no "Open" column; without a plan the label is plain text, with the shared no-plan note under it unless the table
- * already said it once for every row.
+ * so no "Open" column; without a plan the shared no-plan note stands under it unless the table already said it once for
+ * every row.
  */
-export function PeriodCell({ label, href, periodId, testIds, quietNoPlan }: PeriodCellProps) {
+export function PeriodCell({ label, href, noPlan, periodId, testIds, quietNoPlan }: PeriodCellProps) {
   const text = (
     <span data-testid={testIds.label} data-period-id={periodId}>
       {label}
     </span>
   );
-  if (href) {
-    return (
-      <Link className="underline underline-offset-2" to={href} data-testid={testIds.link} data-period-id={periodId}>
-        {text}
-      </Link>
-    );
-  }
-  if (quietNoPlan) return text;
+  const link = (
+    <Link className="underline underline-offset-2" to={href} data-testid={testIds.link} data-period-id={periodId}>
+      {text}
+    </Link>
+  );
+  if (!noPlan || quietNoPlan) return link;
   return (
     <span className="flex flex-col gap-0.5 whitespace-normal">
-      {text}
+      {link}
       <NoPlanLink />
     </span>
   );

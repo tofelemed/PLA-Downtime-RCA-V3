@@ -126,12 +126,12 @@ Screens to open, in order:
 
 1. **omid** → Event Hub, window 29 Oct: `http://localhost:8070/events?from=2026-10-29T02:30:00.000Z&to=2026-10-30T02:30:00.000Z&window=custom`. The Production loss row for 29 Oct (Production day, 32.00, Planned 240.00 · Actual 208.00) sits under the four stops; Total downtime 1 h 29 min.
 2. **omid** → the event: `http://localhost:8070/events/9ba62a3f-db2f-4a57-81e7-fe4d97179fcd`. Point at: Declared loss, the two reason lines, "Accounting: approved", OT status CONFIRMED, the History tab (4 revisions: source, coded, coded, source CONFIRMED).
-3. **reza** → the production day: `http://localhost:8070/plans/274b143e-d004-45d9-96cc-5ea20c8493a2/periods/c1adfd56-08f3-4002-9734-b697909d7bc3`. Point at: the waterfall 240 → 208, the statement (Shortfall 32 = net accounted 32 + unaccounted 0), the two declared lines, "Capacity figures not available (declared basis)", "Stops cross-check: 41.53 t recorded in stops", "Revision 2 · Approved". Review & close shows "Restatement of approved revision 1" (no figure changed) and "Day certified".
-   The two declared lines read "Approved as calculated": nobody decided them line by line, and the approval settled them at their declared quantity. The foot strip reads "outside the plan’s window (17 – 18 Oct 2026)" on purpose: the October journey days have no plan of their own (Extruder1 takes its planned figure from OT, `targetSource: declared`, so the period carries no plan version), and the only Extruder1 plan, `274b143e…`, covers 17–18 Oct; the address borrows it, and the page says once that the day lies outside it (owner 10.10, DECISIONS 13 Nov 2026).
+3. **reza** → the production day: `http://localhost:8070/periods/c1adfd56-08f3-4002-9734-b697909d7bc3`. Point at: the waterfall 240 → 208, the statement (Shortfall 32 = net accounted 32 + unaccounted 0), the two declared lines, "Capacity figures not available (declared basis)", "Stops cross-check: 41.53 t recorded in stops", "Revision 2 · Approved". Review & close shows "Restatement of approved revision 1" (no figure changed) and "Day certified".
+   The two declared lines read "Approved as calculated": nobody decided them line by line, and the approval settled them at their declared quantity. The day has no production plan (Extruder1 takes its planned figure from OT, `targetSource: declared`), so it opens on its own page, `/periods/<id>`, and an info note at the top says so: "Planned figure from the OT feed — this day has no production plan. Target 240.00 t declared by the source on 29 Oct 06:00 (plant time)."
 4. **reza** → Accounting statement: `http://localhost:8070/pla-analytics/statement?from=2026-10-28T02:30:00.000Z&to=2026-10-30T02:30:00.000Z&window=dates`. The rows 28 Oct 240 / 212 / 28 and 29 Oct 240 / 208 / 32, unaccounted 0; "Plant total counts Extruder1. DRY1, POLY1 feed it and are not added." "View accounting" on the event opens the same row.
 5. **sara** → the same event page: "Read only" (no Edit / code), sees everything.
 
-The 28 Oct day was taken through the same path: PLA `pla:MRN-HDPE-EXT1-PLA-20261028-DAILY` (event `aaf79386…`, 240 / 212 / 28, leila's split 16.333 t MECH-GEARBOX + 11.667 t ELEC-TRIP), period `7c048f9f…` certified at revision 1 (sara submit, maryam approve, reza certify), stops cross-check 35 t (75 min).
+The 28 Oct day was taken through the same path: PLA `pla:MRN-HDPE-EXT1-PLA-20261028-DAILY` (event `aaf79386…`, 240 / 212 / 28, leila's split 16.333 t MECH-GEARBOX + 11.667 t ELEC-TRIP), period `7c048f9f…` certified at revision 1 (sara submit, maryam approve, reza certify), stops cross-check 35 t (75 min); its page is `http://localhost:8070/periods/7c048f9f-fc19-4e1a-bbf8-72344805b969`.
 
 ### A.3 Live on stage: code a new period's loss
 
@@ -357,7 +357,7 @@ flowchart TB
 | PLA event 28 Oct | `aaf79386-5b60-4069-8cb4-f2bd0b85a589` (`pla:MRN-HDPE-EXT1-PLA-20261028-DAILY`), 240 / 212 / 28, coded 16.333 t MECH-GEARBOX + 11.667 t ELEC-TRIP |
 | Production day 29 Oct | period `c1adfd56-08f3-4002-9734-b697909d7bc3`, revision 2 certified 8 Dec 13:41 UTC, cross-check 41.53 t |
 | Production day 28 Oct | period `7c048f9f-fc19-4e1a-bbf8-72344805b969`, revision 1 certified 8 Dec 13:39 UTC, cross-check 35 t |
-| Plan | `274b143e-d004-45d9-96cc-5ea20c8493a2` (period pages are `/plans/<plan>/periods/<period>`) |
+| Plan | `274b143e-d004-45d9-96cc-5ea20c8493a2` (17–18 Oct; a period with a plan opens at `/plans/<plan>/periods/<period>`, the 28 / 29 Oct days without one at `/periods/<period>`) |
 | Worked stop 28 Oct | `4a68da08-ff0b-41f5-998c-4801249fd583` (19:05–19:40, MECH-GEARBOX, verified; review item source_reason_changed open) |
 | Other 28 Oct stops | screen change `e4001baf…`; merged `c1bee8e4…` from `4e766708…` + `fffa68c5…`; Pelletizer original `3aad15fe…`, split `716db9b3…` + `344eb624…` |
 | Quarantine 28 Oct | unknown_unit `48fe4dfc-3a72-4777-9329-1dee10324a2e`, unknown_code `cf4b271e-3da6-4686-aa0a-85409940a214` (both resolved) |

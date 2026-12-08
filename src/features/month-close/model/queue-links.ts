@@ -13,10 +13,9 @@ const SUBMITTED: ReadonlySet<string> = new Set(['in_review', 'stale']);
 
 /**
  * Where a queue row and its Period link lead (page 36 Ask 2, ruling 9): a submitted period opens Review & close, a period
- * still to prepare opens Reconciliation; null without its plan (the row then says why).
+ * still to prepare opens Reconciliation; under its plan, or at `/periods/:periodId` without one (owner, 8 Dec 2026).
  */
-export function queuePeriodHref(row: Pick<QueueItemView, 'planId' | 'periodId' | 'workflowState'>): string | null {
-  if (!row.planId) return null;
+export function queuePeriodHref(row: Pick<QueueItemView, 'planId' | 'periodId' | 'workflowState'>): string {
   return SUBMITTED.has(row.workflowState) ? periodPath(row.planId, row.periodId, 'review') : periodPath(row.planId, row.periodId);
 }
 

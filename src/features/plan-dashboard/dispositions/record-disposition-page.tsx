@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useProductionPeriod } from '@/api/v2/queries/production-periods';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -8,6 +8,7 @@ import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { DeclaredPeriodNote } from '../components/declared-period-note';
 import { PeriodContextBand } from '../components/period-context-band';
 import { useCorrectedDisposition, type CorrectedStatus } from '../hooks/use-corrected-disposition';
+import { useOwnPeriodForm } from '../hooks/use-own-period-form';
 import { correctionOf } from '../model/disposition-form';
 import { savedRowHref } from '../model/disposition-route';
 import { DispositionForm } from './disposition-form';
@@ -46,7 +47,7 @@ function DispositionPageBody({ page, timezone }: { page: DispositionPage; timezo
   const { route, period, corrected } = page;
   const detail = period.data?.data;
   if (!page.canWriteDispositions) return <DataState state="no-permission" detail={NO_ACCESS} />;
-  if (page.state !== 'ready' || !detail) return <DataState state={page.state} error={period.error} onRetry={() => void period.refetch()} back={{ to: `/plans/${route.planId}`, label: 'Period accounting' }} />;
+  if (page.state !== 'ready' || !detail) return <DataState state={page.state} error={period.error} onRetry={() => void period.refetch()} back={{ to: route.planId ? `/plans/${route.planId}` : '/period-accounting', label: 'Period accounting' }} />;
   if (corrected.status === 'blocked') return <DataState state="empty" detail={CANNOT_CORRECT} />;
   if (!page.form) return <DataState state={corrected.status === 'error' ? 'error' : 'loading'} error={corrected.error} onRetry={corrected.refetch} />;
   const initial = corrected.row ? correctionOf(corrected.row) : undefined;
@@ -54,15 +55,19 @@ function DispositionPageBody({ page, timezone }: { page: DispositionPage; timezo
 }
 
 /**
- * `/plans/:planId/periods/:periodId/dispositions/new` (page 12): record a lot disposition or a recovery movement; with
+ * `/plans/:planId/periods/:periodId/dispositions/new` (`/periods/:periodId/…` without a plan) (page 12): record a lot disposition or a recovery movement; with
  * `?supersedes=<id>` a correction of that approved disposition. The eyebrow and title, the band with the period it was
  * opened from, the declared-basis note, then the form — or the no-access, cannot-be-corrected or load state. A record
- * returns to Actuals & quality at its new row when its interval overlaps the period, with the navigation state.
+ * returns to Actuals & quality at its new row when its interval overlaps the period, with the navigation state. A route
+ * whose plan is not the period's goes to the period's own form address (`useOwnPeriodForm`).
  */
 export function RecordDispositionPage() {
   const page = useDispositionPage();
   const zone = usePlantTimezone();
   const { route, period } = page;
+  const { state: navState } = useLocation();
+  const own = useOwnPeriodForm(route.planId, route.periodId, period.data?.data, 'dispositions');
+  if (own) return <Navigate to={own} state={navState as unknown} replace />;
   return (
     <Page>
       <PageHeader eyebrow="Production loss analysis" title={route.supersedesId ? 'Correct a product disposition' : 'Record a product disposition'} breadcrumbs={false} />
