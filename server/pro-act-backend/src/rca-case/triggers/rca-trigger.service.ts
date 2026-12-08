@@ -18,6 +18,7 @@ import {
   triggerEventOf,
 } from './trigger-inputs';
 import { recordCandidates, TriggerResult } from './trigger-recorder';
+import { withdrawStale } from './trigger-withdrawer';
 
 export { RCA_RECOMMENDED } from './trigger-recorder';
 export type { TriggerResult } from './trigger-recorder';
@@ -27,7 +28,8 @@ export type { TriggerResult } from './trigger-recorder';
  * the `rca_policy` in force and the active `rca_trigger_hint` rules (pure `evaluateTriggers`), then records
  * each firing once under its idempotency key — a recommendation (`RCARecommended` on the outbox), a case
  * when the policy says `create`, or a link to the open case of the same problem (CA8). Open events fire
- * provisionally on elapsed time; their closure confirms the same evaluation; replays are suppressed
+ * provisionally on elapsed time; their closure confirms the same evaluation, and a revision after which a
+ * provisional firing no longer meets the policy withdraws it (`withdrawStale`); replays are suppressed
  * duplicates. It never codes, closes or attributes loss to an event (T42: advisory events only recommend).
  * Cost and lost-quantity triggers fire on approval (`RcaApprovedTriggerService`).
  */
@@ -69,12 +71,15 @@ export class RcaTriggerService {
       stored,
       resolved,
     });
-    return recordCandidates(manager, {
+    const candidates = evaluateTriggers(event, context);
+    const results = await recordCandidates(manager, {
       stored,
-      candidates: evaluateTriggers(event, context),
+      candidates,
       policy: resolved.policy,
       now: input.now,
     });
+    await withdrawStale(manager, { ...input, candidates });
+    return results;
   }
 
   private async contextOf(

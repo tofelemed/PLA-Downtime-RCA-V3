@@ -129,6 +129,15 @@ export async function recordCandidate(
       rcaId: existing.rcaId,
     };
   }
+  if (decision.action === 'reopen' && existing) {
+    await reopenWithdrawn(manager, { existing, candidate, now: input.now });
+    return {
+      ...base,
+      outcome: decision.outcome,
+      confirmed: false,
+      rcaId: null,
+    };
+  }
   if (decision.action === 'skip') {
     return {
       ...base,
@@ -162,6 +171,34 @@ export async function recordCandidate(
   if (!rcaId) await announce(manager, saved);
   logger.log(`RCA trigger ${candidate.idempotencyKey}: ${decision.outcome}`);
   return { ...base, outcome: decision.outcome, confirmed: false, rcaId };
+}
+
+/**
+ * A recommendation the re-evaluation withdrew meets the policy again (a later revision): it is reopened
+ * under its key with the new facts and announced again.
+ */
+async function reopenWithdrawn(
+  manager: EntityManager,
+  input: {
+    existing: RcaTriggerEvaluation;
+    candidate: TriggerCandidate;
+    now: Date;
+  },
+): Promise<void> {
+  const { existing, candidate, now } = input;
+  const reopened = await manager.getRepository(RcaTriggerEvaluation).save({
+    ...existing,
+    state: 'open',
+    firedOn: candidate.firedOn,
+    provisional: candidate.provisional,
+    detail: { ...candidate.detail, recommendOnly: candidate.recommendOnly },
+    firedAt: now,
+    confirmedAt: candidate.provisional ? null : now,
+    resolvedBy: null,
+    resolvedAt: null,
+  });
+  await announce(manager, reopened);
+  logger.log(`RCA trigger ${candidate.idempotencyKey}: reopened`);
 }
 
 /** `RCARecommended` (spec §15.4) on the outbox: badges refresh through the realtime feed. */

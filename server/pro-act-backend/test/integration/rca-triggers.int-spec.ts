@@ -73,6 +73,38 @@ describe('RCA triggers (plan 3.9, RCA01, T42)', () => {
     expect(cases).toHaveLength(0);
   });
 
+  it('demo-days concern 1: an open stop fired provisionally, then closed under the threshold → the recommendation is withdrawn', async () => {
+    const stopId = await env.stopEvent(env.world.unitA2, 300, null);
+    await env.relay();
+    const [open] = await env.recommendations(stopId);
+    expect(open).toMatchObject({ trigger: 'duration', provisional: true });
+
+    const event = (await env.get(`production-events/${stopId}`).expect(200))
+      .body as { rowVersion: number };
+    await env
+      .http()
+      .post(`/api/v2/production-events/${stopId}/close`)
+      .set('Authorization', `Bearer ${env.admin}`)
+      .set('Idempotency-Key', `close-short-${stopId}`)
+      .set('If-Match', `"${event.rowVersion}"`)
+      .send({
+        endTime: new Date(Date.now() - 265 * 60_000).toISOString(),
+        reason: 'closed at 35 min',
+      })
+      .expect(200);
+    await env.relay();
+    expect(await env.recommendations(stopId)).toHaveLength(0);
+    const [withdrawn] = await env.recommendations(stopId, 'dismissed');
+    expect(withdrawn).toMatchObject({ id: open.id, provisional: true });
+    expect(withdrawn.detail).toMatchObject({
+      dismissedBy: 'trigger-reevaluation',
+    });
+    expect(await env.triggers().evaluate(env.world.tenantA, stopId)).toEqual(
+      [],
+    );
+    expect(await env.recommendations(stopId)).toHaveLength(0);
+  });
+
   it('below the threshold and planned stops never fire', async () => {
     const short = await env.stopEvent(env.world.unitA2, 300, 250);
     const planned = await env.stopEvent(env.world.unitA2, 240, 100, {
