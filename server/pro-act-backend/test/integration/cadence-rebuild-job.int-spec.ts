@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import * as config from '../../src/config/app-config';
 import { CadenceRebuildJobsService } from '../../src/cadence/cadence-rebuild-jobs.service';
+import { CadenceRequestsService } from '../../src/cadence/cadence-requests.service';
 import { GATEWAY_DECLARED_FROM } from '../fixtures/cadence/hdpe-cadence';
 import {
   approvedCadence,
@@ -129,6 +130,66 @@ describe('large cadence approvals run as a worker job (P7 perf C)', () => {
       { local_date: '2026-11-03', grain: 'day' },
       { local_date: '2026-11-04', grain: 'day' },
     ]);
+  });
+
+  it('writes the result in the rebuild transaction: a lease lost to another worker rolls the rebuild back (P7 review M1)', async () => {
+    const requested = await env
+      .post('unit-period-grains', {
+        unitId: env.extruder1,
+        reason: 'weigher fault',
+        fromDate: '2026-11-01',
+        grain: 'day',
+        untilDate: '2026-11-03',
+      })
+      .expect(201);
+    const requestId = (requested.body as { requestId: string }).requestId;
+    const accepted = await env
+      .post(`unit-period-grains/requests/${requestId}/approve`, {}, approver)
+      .expect(202);
+    const { jobId } = accepted.body as { jobId: string };
+    const requests: CadenceRequestsService = env.app.get(
+      CadenceRequestsService,
+    );
+    const takeover = jest
+      .spyOn(requests, 'applyQueued')
+      .mockImplementationOnce(async (job, record) => {
+        await env.rows(
+          `UPDATE cadence_rebuild_jobs SET lease_owner = 'other-worker' WHERE id = $1`,
+          [jobId],
+        );
+        takeover.mockRestore();
+        return requests.applyQueued(job, record);
+      });
+    try {
+      await expect(
+        env.app.get(CadenceRebuildJobsService).runPending('int-worker'),
+      ).resolves.toBe(1);
+    } finally {
+      takeover.mockRestore();
+    }
+    const [job] = await env.rows<{ state: string; lease_owner: string }>(
+      `SELECT state, lease_owner FROM cadence_rebuild_jobs WHERE id = $1`,
+      [jobId],
+    );
+    expect(job).toEqual({ state: 'running', lease_owner: 'other-worker' });
+    const grains = await env.rows<{ state: string }>(
+      `SELECT state FROM unit_period_grains WHERE request_id = $1`,
+      [requestId],
+    );
+    expect(grains.every((row) => row.state === 'proposed')).toBe(true);
+    const day1 = await env.rows<{ grain: string }>(
+      `SELECT grain FROM current_production_periods WHERE unit_id = $1 AND local_date = '2026-11-01'`,
+      [env.extruder1],
+    );
+    expect(day1.map((p) => p.grain)).toEqual(['shift', 'shift']);
+    await env.rows(`DELETE FROM cadence_rebuild_jobs WHERE id = $1`, [jobId]);
+    await env
+      .post(
+        `unit-period-grains/requests/${requestId}/reject`,
+        { reason: 'test cleanup' },
+        approver,
+      )
+      .expect(200);
   });
 
   it('a foreign tenant cannot read the job', async () => {

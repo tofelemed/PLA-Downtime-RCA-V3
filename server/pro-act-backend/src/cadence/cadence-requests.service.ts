@@ -174,9 +174,17 @@ export class CadenceRequestsService {
   /**
    * The worker side of a queued approval: under the unit's lock the request must still be proposed, the guards run
    * again and the approval is applied as the approver who asked for it (scope, role and separation of duties were
-   * checked then). Returns what was rebuilt; a refusal throws its usual exception.
+   * checked then). `record` writes the job's result in the same transaction (P7 review M1: a crash after the commit
+   * cannot leave a rebuilt job to be claimed again); if it throws, the rebuild rolls back. Returns what was rebuilt;
+   * a refusal throws its usual exception.
    */
-  applyQueued(job: QueuedApproval): Promise<CadenceRebuildV2View> {
+  applyQueued(
+    job: QueuedApproval,
+    record: (
+      manager: EntityManager,
+      rebuild: CadenceRebuildV2View,
+    ) => Promise<void>,
+  ): Promise<CadenceRebuildV2View> {
     return this.manager.transaction(async (manager) => {
       const found = await manager.findBy(UnitPeriodGrain, {
         tenantId: job.tenantId,
@@ -191,11 +199,13 @@ export class CadenceRequestsService {
       if (state !== 'proposed') throw invalidTransition(WHAT, state, 'decided');
       const range = await approvalRange(manager, rows);
       await runGuards(manager, range, firstRow(rows).grain);
-      return this.applyAndRebuild(manager, queuedContext(job), {
+      const rebuild = await this.applyAndRebuild(manager, queuedContext(job), {
         rows,
         range,
         reason: job.reason,
       });
+      await record(manager, rebuild);
+      return rebuild;
     });
   }
 

@@ -1,6 +1,6 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { RequestContext } from '../common/context/request-context';
 import { scopedQuery } from '../common/query/scoped-query';
 import { runnerIdentity } from '../common/scheduling/runner-identity';
@@ -14,6 +14,12 @@ type Outcome =
   | { state: 'completed'; result: CadenceRebuildV2View }
   | { state: 'failed'; code: string; message: string };
 
+/** Runs a statement: the repository, or the rebuild transaction's manager. */
+type Executor = Pick<EntityManager, 'query'>;
+
+/** The job's lease passed to another worker before the result was written: the rebuild rolls back. */
+class LeaseLost extends Error {}
+
 /** A job claimed more often than this (its worker kept dying) is failed, not applied again. */
 const MAX_ATTEMPTS = 3;
 /** An abandoned job is reclaimed this long after its lease expired, doubled per attempt. */
@@ -25,7 +31,8 @@ const RENEWALS_PER_LEASE = 3;
  * Large PLA cadence approvals as worker jobs (P7 perf C, API04: 202 + job). Status reads in the caller's tenant and
  * unit scope; the worker claims a queued job (or one whose lease expired, after a back-off) with
  * `FOR UPDATE SKIP LOCKED`, applies the approval in one transaction (`CadenceRequestsService.applyQueued`) while it
- * renews the lease, and records the rebuild or the refusal code. A job claimed more than `MAX_ATTEMPTS` times fails.
+ * renews the lease, and records the rebuild in that same transaction (P7 review M1) or the refusal code after it. A
+ * job claimed more than `MAX_ATTEMPTS` times fails.
  */
 @Injectable()
 export class CadenceRebuildJobsService {
@@ -86,7 +93,7 @@ export class CadenceRebuildJobsService {
   private async process(jobId: string, owner: string): Promise<void> {
     const job = await this.jobs.findOneByOrFail({ id: jobId });
     if (job.attempts > MAX_ATTEMPTS) {
-      await this.finish(jobId, owner, {
+      await this.finish(this.jobs, jobId, owner, {
         state: 'failed',
         code: 'ATTEMPTS_EXHAUSTED',
         message: 'the rebuild was attempted too often',
@@ -94,16 +101,33 @@ export class CadenceRebuildJobsService {
       return;
     }
     const stopRenewing = this.renewWhileRunning(jobId, owner);
-    let outcome: Outcome;
     try {
-      const result = await this.requests.applyQueued(job);
-      outcome = { state: 'completed', result };
+      await this.requests.applyQueued(job, (manager, result) =>
+        this.complete(manager, jobId, owner, result),
+      );
     } catch (error: unknown) {
-      outcome = this.describe(jobId, error);
+      if (error instanceof LeaseLost) {
+        this.logger.warn(`Cadence rebuild job ${jobId}: ${error.message}`);
+        return;
+      }
+      await this.finish(this.jobs, jobId, owner, this.describe(jobId, error));
     } finally {
       stopRenewing();
     }
-    await this.finish(jobId, owner, outcome);
+  }
+
+  /** Records the rebuild inside its transaction; a lost lease throws, so the rebuild rolls back. */
+  private async complete(
+    manager: EntityManager,
+    jobId: string,
+    owner: string,
+    result: CadenceRebuildV2View,
+  ): Promise<void> {
+    const outcome: Outcome = { state: 'completed', result };
+    if (await this.finish(manager, jobId, owner, outcome)) return;
+    throw new LeaseLost(
+      'another worker holds the lease; the rebuild was rolled back',
+    );
   }
 
   /** Extends the lease while the rebuild transaction runs, so no other worker reclaims a live job. */
@@ -135,13 +159,16 @@ export class CadenceRebuildJobsService {
     }
   }
 
+  /** Writes the outcome while `owner` holds the lease; false when it no longer does (no row written). */
   private async finish(
+    executor: Executor,
     jobId: string,
     owner: string,
     outcome: Outcome,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const failed = outcome.state === 'failed';
-    await this.jobs.query(
+    // UPDATE answers [rows, rowCount] through TypeORM's postgres driver
+    const [, written]: [unknown[], number] = await executor.query(
       `UPDATE "cadence_rebuild_jobs" SET "state" = $3, "result" = $4::jsonb, "error_code" = $5,
               "error_message" = $6, "finished_at" = now(), "lease_owner" = NULL, "lease_expiry" = NULL,
               "updated_at" = now(), "row_version" = "row_version" + 1
@@ -155,6 +182,7 @@ export class CadenceRebuildJobsService {
         failed ? outcome.message : null,
       ],
     );
+    return written > 0;
   }
 
   /** Error code and message for the job record; never SQL or stack traces. */
