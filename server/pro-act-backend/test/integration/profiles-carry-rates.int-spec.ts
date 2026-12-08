@@ -6,7 +6,7 @@ interface ApprovedBody extends ProfileBody {
 
 interface RateRow {
   rate_kind: string;
-  rate: string;
+  rate: number;
   state: string;
   effective_from: Date;
   effective_to: Date | null;
@@ -32,13 +32,13 @@ describe('a superseding profile version keeps the rates (7.3a, P07)', () => {
 
   const ratesOfProfile = (profileId: string) =>
     env.rows<RateRow>(
-      `SELECT rate_kind, rate, state, effective_from, effective_to, approved_by, approved_at, created_by
+      `SELECT rate_kind, rate::float8 AS rate, state, effective_from, effective_to, approved_by, approved_at, created_by
          FROM unit_product_rates WHERE profile_id = $1 ORDER BY rate_kind`,
       [profileId],
     );
   const marginsOf = (profileId: string) =>
-    env.rows<{ value: string; state: string; effective_from: Date }>(
-      `SELECT value, state, effective_from FROM valuation_rates WHERE profile_id = $1 AND basis = 'contribution_margin'`,
+    env.rows<{ value: number; state: string; effective_from: Date }>(
+      `SELECT value::float8 AS value, state, effective_from FROM valuation_rates WHERE profile_id = $1 AND basis = 'contribution_margin'`,
       [profileId],
     );
   const draftV2 = async (unitId = env.world.unitA1): Promise<ProfileBody> =>
@@ -189,7 +189,7 @@ describe('a superseding profile version keeps the rates (7.3a, P07)', () => {
       effective_from: Date;
       effective_to: Date | null;
     }>(
-      `SELECT rate, effective_from, effective_to FROM unit_product_rates
+      `SELECT rate::float8 AS rate, effective_from, effective_to FROM unit_product_rates
         WHERE profile_id = $1 AND rate_kind = 'planning' AND state = 'approved' ORDER BY effective_from`,
       [next.id],
     );
