@@ -10,15 +10,29 @@ export interface ProposalValue {
   status: 'valued' | 'unvalued' | 'mixed';
 }
 
+/** One view's loss value in one currency (sum of that view's slices). */
+export interface ProposalViewValue extends ProposalValue {
+  view: string;
+}
+
 /** Approved loss value of a change proposal's "before" side: default view, one entry per currency. */
 export interface ProposalValues {
   view: string;
   policyVersion: number | null;
   amounts: ProposalValue[];
+  /**
+   * Ruling 8 Dec (money-only restatement): every view's loss value per currency (view, then currency order), so a
+   * change in a view other than the default (a retired cost per hour) is a restatement too. Absent on proposals
+   * written before the ruling.
+   */
+  views?: ProposalViewValue[];
 }
 
-/** One slice total of the default view, as the reviewed content holds it (decimal string amount). */
-type ValueTotal = Pick<ReviewedValueTotal, 'currency' | 'amount' | 'status'>;
+/** One slice total, as the reviewed content holds it (decimal string amount). */
+type ValueTotal = Pick<
+  ReviewedValueTotal,
+  'view' | 'currency' | 'amount' | 'status'
+>;
 
 function statusOf(totals: readonly ValueTotal[]): ProposalValue['status'] {
   if (totals.every((t) => t.status === 'valued')) return 'valued';
@@ -50,22 +64,35 @@ export function approvedValuesPart(state: RevisionState): {
         policyVersion: valuation.policyVersion,
         currencies: valuation.currencies,
       },
-      valuation.slices.filter((s) => s.view === valuation.defaultView),
+      valuation.slices,
     ),
   };
 }
 
-/** The loss value per currency of a policy's default view, from that view's slice totals (both proposal sides). */
+function valueIn(
+  totals: readonly ValueTotal[],
+  currency: string,
+): ProposalValue {
+  const shown = totals.filter((t) => t.currency === currency);
+  return { currency, amount: amountOf(shown), status: statusOf(shown) };
+}
+
+/**
+ * The loss value per currency of a policy's default view, and of every view, from the slice totals of all views
+ * (both proposal sides).
+ */
 export function valuesOf(
   policy: { view: string; policyVersion: number | null; currencies: string[] },
-  shown: readonly ValueTotal[],
+  totals: readonly ValueTotal[],
 ): ProposalValues {
+  const ofView = (view: string) => totals.filter((t) => t.view === view);
+  const views = [...new Set(totals.map((t) => t.view))].sort();
   return {
     view: policy.view,
     policyVersion: policy.policyVersion,
-    amounts: policy.currencies.map((currency) => {
-      const totals = shown.filter((s) => s.currency === currency);
-      return { currency, amount: amountOf(totals), status: statusOf(totals) };
-    }),
+    amounts: policy.currencies.map((c) => valueIn(ofView(policy.view), c)),
+    views: views.flatMap((view) =>
+      policy.currencies.map((c) => ({ view, ...valueIn(ofView(view), c) })),
+    ),
   };
 }

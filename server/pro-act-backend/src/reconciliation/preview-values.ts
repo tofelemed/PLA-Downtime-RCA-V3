@@ -89,21 +89,19 @@ export function previewValuesPart(
     candidates,
     claimed: () => claimedOf(lines, candidates),
   });
-  const view = context.policy.defaultBasis;
   return {
     values: valuesOf(
       {
-        view,
+        view: context.policy.defaultBasis,
         policyVersion: context.policy.version,
         currencies: context.policy.currencies,
       },
-      result.slices
-        .filter((t) => t.view === view)
-        .map((t) => ({
-          currency: t.currency,
-          amount: t.amount === null ? null : formatDec(t.amount),
-          status: t.status,
-        })),
+      result.slices.map((t) => ({
+        view: t.view,
+        currency: t.currency,
+        amount: t.amount === null ? null : formatDec(t.amount),
+        status: t.status,
+      })),
     ),
   };
 }

@@ -83,6 +83,34 @@ describe('sameFigures (P5 review P7 ruling: hash-only differences raise no resta
       ).toBe(true);
     });
 
+    it('a change in another view (a retired cost per hour) is a restatement with the default view equal', () => {
+      const withViews = (cost: string | null) => ({
+        ...values('300'),
+        views: [
+          {
+            view: 'contribution_margin',
+            currency: 'USD',
+            amount: '300',
+            status: 'valued',
+          },
+          {
+            view: 'cost_per_hour',
+            currency: 'USD',
+            amount: cost,
+            status: cost ? 'valued' : 'unvalued',
+          },
+        ],
+      });
+      const approved = { ...before, values: withViews('120') };
+      const preview = (cost: string | null) => ({
+        ledgers: before.ledgers,
+        slices: before.slices,
+        values: withViews(cost),
+      });
+      expect(sameFigures(approved, preview(null))).toBe(false);
+      expect(sameFigures(approved, preview('120'))).toBe(true);
+    });
+
     it('a side without valued amounts (a run before plan 2.6, a preview without valuation) compares quantities only', () => {
       expect(
         sameFigures(before, {

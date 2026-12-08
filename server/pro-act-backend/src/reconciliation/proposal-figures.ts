@@ -15,20 +15,32 @@ function ordered(part: unknown): Row[] {
 const isRow = (value: unknown): value is Row =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The reported loss value of a `values` part: its view and, per currency, amount and status (not the policy version). */
+const rows = (part: unknown): Row[] =>
+  Array.isArray(part) ? (part as Row[]) : [];
+
+/** One reported amount: its view (`views` entries only), currency, amount and status. */
+const amountRow = (a: Row) => ({
+  view: text(a.view),
+  currency: text(a.currency),
+  amount: typeof a.amount === 'string' ? a.amount : null,
+  status: text(a.status),
+});
+const amountKey = (a: { view: string; currency: string }) =>
+  `${a.view}|${a.currency}`;
+const sortedAmounts = (part: unknown) =>
+  rows(part)
+    .map(amountRow)
+    .sort((a, b) => amountKey(a).localeCompare(amountKey(b)));
+
+/**
+ * The reported loss value of a `values` part: its default view and, per currency, amount and status, and the same
+ * for every view (`views`, ruling 8 Dec) — not the policy version.
+ */
 function reported(values: Row): unknown {
-  const amounts = Array.isArray(values.amounts)
-    ? (values.amounts as Row[])
-    : [];
   return {
     view: text(values.view),
-    amounts: amounts
-      .map((a) => ({
-        currency: text(a.currency),
-        amount: typeof a.amount === 'string' ? a.amount : null,
-        status: text(a.status),
-      }))
-      .sort((a, b) => a.currency.localeCompare(b.currency)),
+    amounts: sortedAmounts(values.amounts),
+    views: sortedAmounts(values.views),
   };
 }
 
