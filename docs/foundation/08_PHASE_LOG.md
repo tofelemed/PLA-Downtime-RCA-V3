@@ -2574,3 +2574,29 @@ Open after the exit:
 
 - 5.13a paged signal quantification (deferred to P8, not built).
 - Owner calls: the merge of `fix/foundation` to `main` and the push; the multi-process API; the M8 31-day late grade-change horizon; regenerating the manuals.
+
+## Known-items wave after the P7 + P8 exit (2026-12-08)
+
+Owner: fix every known open item in this phase. Four lanes from 39dc1d43, each reviewed before merge; final merge `ec275851`. Reports: `known-a-report.md` to `known-d-report.md` in the P8 sdd folder.
+
+- A, 5.13a-b / I08, paged signal quantification (d451cd66, 51547595, 8d87174a, 06341bf2; ACTUALS 2.8.0).
+  - Provenance is coalesced into runs (Ruling 8 Dec: historian interval practice; raw samples kept).
+  - One paged pass feeds every slice and lag window.
+  - Figures are identical to a frozen copy of the per-step engine (property tests; page sizes 1..N; `actuals-sample-paging` on 61,040 samples).
+  - Lists are capped at 50,000 in memory and in storage, and figures do not depend on the cap (review I1 and the security review). Samples are parsed once (review I2).
+  - `PERIOD_SAMPLE_MAX_TOTAL` stays at 2,000,000. The observed intervals are left uncapped because they feed coverage; they are bounded by that limit.
+  - Related integration tests: 7 files / 28 tests pass.
+  - Dev: HDPE-TRAIN recalculated Oct–Dec. All 33 actuals runs are on 2.8.0: 14 new calculation runs, 19 revision-locked, 0 proposals (equal figures, `sameFigures`).
+- B (cb50854b, 0d1771a9, 87a2c0ef).
+  - Pre-deploy check (o3), `retracted-rca-cleanup.sql` and a runbook "Before a deploy" step; dev has 0 rows.
+  - Declared loss events can now be verified; before this, 0 of 28 had ever been verified. So Review & close is no longer stuck at "waiting". The bulk verify returns `doneByKind` (a response addition, snapshot regenerated).
+  - Dev: reza verified the 28 Oct loss event; the card now reads "Verified by a supervisor: 1 · waiting: 0".
+- C (2ba71bf7, c15e5a1b).
+  - Undecided loss lines on an approved revision read "Approved as calculated" (read time, no hash change).
+  - "Outside the plan's window" is correct: declared-target days were opened under the 17–18 Oct plan. Guide note added.
+- D (cd22a948, 12c83658, 25970d6f).
+  - URL search boxes keep every typed character (`useDebouncedText`).
+  - Every URL reader and writer is on `useLatestSearchParams`; eslint blocks a raw `useSearchParams` outside ux-kit.
+- Not a defect: the 28/29 Oct performance and OEE are low because of the 240 t/day plan against about 672 t/day capacity. Changing the plan would change the certified demo figures.
+- Housekeeping: 21 worktrees removed and their merged branches deleted. `fix/foundation-int-template` is kept because it is not merged.
+- Open product follow-up: how a period with no plan of its own gets its own page link.
