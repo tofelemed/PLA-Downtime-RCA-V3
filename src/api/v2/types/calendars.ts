@@ -69,6 +69,8 @@ export interface CalendarVersionView {
   createdBy?: string | null;
   /** the server's mark on the version that governs its calendar today (page 52 Ask 52.1) */
   inForce?: boolean;
+  /** the server's mark on a published version that a higher version of its calendar replaces on all its days (P4 follow-up 4) */
+  superseded?: boolean;
   /** owner D27 (UI review 52.2): the loss accounting policy version whose day-grain approval published this daily calendar */
   publishedWithPolicyVersion?: number | null;
   /** owner D27 (UI review 52.2): the reason given when the version was published again; never a stored code */

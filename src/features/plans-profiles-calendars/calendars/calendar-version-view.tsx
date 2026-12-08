@@ -9,6 +9,7 @@ import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import { useCalendarPreference } from '@/lib/dates';
 import { formatShortDateTime } from '@/lib/dates/short-date';
 import { effectiveFullText } from '../model/calendar-dates';
+import { shownVersionState } from '../model/calendar-words';
 import { versionCardHelp } from '../model/calendar-help';
 import { publishedAgainText, publishedWithText } from '../model/publish-reason-text';
 import { HolidaysCard, ShiftsCard } from './calendar-version-tables';
@@ -83,7 +84,7 @@ function VersionCard({ version, plantZone, onNewFrom, onEndOverride }: Omit<Cale
     <Section
       framed
       title={`Version ${version.version}`}
-      titleAside={<VersionStateBadge state={version.state} inForce={version.inForce === true} />}
+      titleAside={<VersionStateBadge state={shownVersionState(version)} inForce={version.inForce === true} />}
       actions={action || undefined}
       help={versionCardHelp()}
     >

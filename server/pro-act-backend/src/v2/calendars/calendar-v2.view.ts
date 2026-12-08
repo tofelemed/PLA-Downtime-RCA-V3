@@ -41,6 +41,11 @@ export interface CalendarVersionV2View {
    */
   inForce: boolean;
   /**
+   * P4 follow-up 4: a published version that resolution never picks again — a higher published version of its
+   * calendar governs all its days (`supersededIds`); false for drafts and every version still governing some day
+   */
+  superseded: boolean;
+  /**
    * owner D27 (UI review 52.2): the loss accounting policy version whose day-grain approval published this daily
    * calendar; null for every version a person published
    */
@@ -113,6 +118,7 @@ export function toCalendarVersionView(
   version: CalendarVersion,
   inForce = false,
   publishedWithPolicyVersion: number | null = null,
+  superseded = false,
 ): CalendarVersionV2View {
   return {
     id: version.id,
@@ -133,6 +139,7 @@ export function toCalendarVersionView(
     republishReason: version.republishReason,
     createdBy: version.createdBy ?? null,
     inForce,
+    superseded,
     publishedWithPolicyVersion,
     publishedAgainReason: publishedAgainReason(version.republishReason),
     rowVersion: version.rowVersion,

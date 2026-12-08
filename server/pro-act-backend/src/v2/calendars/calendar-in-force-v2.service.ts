@@ -4,6 +4,7 @@ import { Brackets, Repository } from 'typeorm';
 import {
   inForceIds,
   ownCalendarUnitIds,
+  supersededIds,
 } from '../../calendar/calendar-in-force';
 import { notFound } from '../../calendar/calendar-errors';
 import { CalendarVersion } from '../../calendar/entities/calendar-version.entity';
@@ -34,6 +35,13 @@ const FAMILY_COLUMNS = [
   'v.effectiveTo',
 ];
 
+interface VersionMarks {
+  inForce: Set<string>;
+  superseded: Set<string>;
+}
+
+const NO_MARKS: VersionMarks = { inForce: new Set(), superseded: new Set() };
+
 const unique = (values: ReadonlyArray<string | null>): string[] => [
   ...new Set(values.filter((value): value is string => Boolean(value))),
 ];
@@ -53,18 +61,22 @@ export class CalendarInForceV2Service {
     private readonly publishedWith: CalendarPublishedWithV2Service,
   ) {}
 
-  /** The views of stored versions, each with its in-force mark and, for a daily calendar, the policy that published it. */
+  /**
+   * The views of stored versions, each with its in-force and superseded marks and, for a daily calendar, the policy
+   * that published it.
+   */
   async views(
     context: RequestContext,
     rows: readonly CalendarVersion[],
   ): Promise<CalendarVersionV2View[]> {
-    const inForce = await this.inForceOf(context, rows);
+    const marks = await this.marksOf(context, rows);
     const policies = await this.publishedWith.policyVersions(context, rows);
     return rows.map((row) =>
       toCalendarVersionView(
         row,
-        inForce.has(row.id),
+        marks.inForce.has(row.id),
         policies.get(row.id) ?? null,
+        marks.superseded.has(row.id),
       ),
     );
   }
@@ -82,7 +94,7 @@ export class CalendarInForceV2Service {
     context: RequestContext,
     row: CalendarVersion,
   ): Promise<boolean> {
-    return (await this.inForceOf(context, [row])).has(row.id);
+    return (await this.marksOf(context, [row])).inForce.has(row.id);
   }
 
   /**
@@ -115,13 +127,13 @@ export class CalendarInForceV2Service {
     return { siteId, asOfDate, unitIds: ownCalendarUnitIds(own, asOfDate) };
   }
 
-  /** Published versions of the calendars the rows belong to, then the in-force rule per calendar. */
-  private async inForceOf(
+  /** Published versions of the calendars the rows belong to, then the in-force and superseded rules per calendar. */
+  private async marksOf(
     context: RequestContext,
     rows: readonly CalendarVersion[],
-  ): Promise<Set<string>> {
+  ): Promise<VersionMarks> {
     const published = rows.filter((row) => row.state === 'published');
-    if (published.length === 0) return new Set();
+    if (published.length === 0) return NO_MARKS;
     const unitIds = unique(published.map((row) => row.unitId));
     const siteIds = unique(
       published.filter((row) => !row.unitId).map((row) => row.siteId),
@@ -144,7 +156,10 @@ export class CalendarInForceV2Service {
       context,
       unique(family.map((v) => v.siteId)),
     );
-    return inForceIds(family, todayOf);
+    return {
+      inForce: inForceIds(family, todayOf),
+      superseded: supersededIds(family),
+    };
   }
 
   /** The plant's production day today for every site; '' (nothing in force) before it has a site calendar. */

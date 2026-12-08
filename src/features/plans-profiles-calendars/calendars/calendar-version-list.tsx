@@ -4,6 +4,7 @@ import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import { useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import { plantToday } from '@/lib/dates/zoned-time';
 import { effectiveFullText, effectiveListText, shiftCountText } from '../model/calendar-dates';
+import { shownVersionState } from '../model/calendar-words';
 
 export interface CalendarVersionListProps {
   /** the rows of the current page (`pager` given) or every version */
@@ -27,7 +28,7 @@ interface CellContext {
 
 /** The version's state or, from the server's mark, "In force" in its place (Ask 52.1, UI review 52.5). */
 function VersionBadges({ version }: { version: CalendarVersionView }) {
-  return <VersionStateBadge state={version.state} inForce={version.inForce === true} />;
+  return <VersionStateBadge state={shownVersionState(version)} inForce={version.inForce === true} />;
 }
 
 const versionName = (v: CalendarVersionView) => (

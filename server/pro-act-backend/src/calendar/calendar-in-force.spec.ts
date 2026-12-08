@@ -3,6 +3,7 @@ import {
   InForceCandidate,
   inForceIds,
   ownCalendarUnitIds,
+  supersededIds,
 } from './calendar-in-force';
 
 const version = (patch: Partial<InForceCandidate>): InForceCandidate => ({
@@ -90,5 +91,69 @@ describe('calendar in force (page 52 Asks 52.1, 52.2)', () => {
       '2026-11-14',
     );
     expect(units).toEqual(['u1', 'u2']);
+  });
+
+  it('marks a published version superseded when a higher published version of its calendar governs all its days (P4 follow-up 4)', () => {
+    const ids = supersededIds([
+      // Extruder1: v2 from 28 Oct at 00:00, then v3 from 17 Oct at 06:00 — v3 is picked on every day v2 has started
+      version({
+        id: 'u-v2',
+        unitId: 'u1',
+        version: 2,
+        effectiveFrom: '2026-10-28',
+      }),
+      version({
+        id: 'u-v3',
+        unitId: 'u1',
+        version: 3,
+        effectiveFrom: '2026-10-17',
+      }),
+      // a later start leaves the earlier days to the lower version: not superseded
+      version({
+        id: 'u2-v1',
+        unitId: 'u2',
+        version: 1,
+        effectiveFrom: '2026-10-17',
+      }),
+      version({
+        id: 'u2-v2',
+        unitId: 'u2',
+        version: 2,
+        effectiveFrom: '2026-11-01',
+      }),
+      // site: v2 covers v1's days; a bounded higher version covers only a bounded lower one
+      version({ id: 's-v1', version: 1 }),
+      version({ id: 's-v2', version: 2 }),
+      version({ id: 's2-v1', siteId: 's2', version: 1 }),
+      version({
+        id: 's2-v2',
+        siteId: 's2',
+        version: 2,
+        effectiveTo: '2026-12-01',
+      }),
+      version({ id: 'draft', unitId: 'u1', version: 4, state: 'draft' }),
+    ]);
+    expect([...ids].sort()).toEqual(['s-v1', 'u-v2']);
+  });
+
+  it('a draft never supersedes, and an ended unit version still hides a lower one it started before', () => {
+    const ids = supersededIds([
+      version({
+        id: 'a',
+        unitId: 'u1',
+        version: 1,
+        effectiveFrom: '2026-11-01',
+      }),
+      version({
+        id: 'b',
+        unitId: 'u1',
+        version: 2,
+        effectiveFrom: '2026-10-20',
+        effectiveTo: '2026-11-10',
+      }),
+      version({ id: 'c', unitId: 'u2', version: 1 }),
+      version({ id: 'd', unitId: 'u2', version: 2, state: 'draft' }),
+    ]);
+    expect([...ids]).toEqual(['a']);
   });
 });

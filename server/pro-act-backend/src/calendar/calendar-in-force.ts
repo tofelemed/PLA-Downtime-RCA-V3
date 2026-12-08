@@ -74,3 +74,31 @@ export function ownCalendarUnitIds(
   }
   return [...units].sort();
 }
+
+/** True when `higher` is picked on every day `lower` could be (both published, same calendar, higher version). */
+function hides(higher: InForceCandidate, lower: InForceCandidate): boolean {
+  if (higher.state !== 'published' || higher.version <= lower.version)
+    return false;
+  if (calendarKey(higher) !== calendarKey(lower)) return false;
+  if (higher.effectiveFrom > lower.effectiveFrom) return false;
+  // a unit calendar takes its highest started version, ended or not: started first, it is never handed to the lower
+  if (lower.unitId) return true;
+  if (higher.effectiveTo === null) return true;
+  return lower.effectiveTo !== null && higher.effectiveTo >= lower.effectiveTo;
+}
+
+/**
+ * Published versions that resolution (`versionOn`) never picks again (P4 follow-up 4): a higher published version of
+ * the same calendar governs every one of their days — on a unit calendar it started on or before them, on a site
+ * calendar its days contain theirs. Read as "Superseded" beside site and unit versions alike; nothing is stored.
+ */
+export function supersededIds(
+  versions: readonly InForceCandidate[],
+): Set<string> {
+  const published = versions.filter((version) => version.state === 'published');
+  return new Set(
+    published
+      .filter((lower) => published.some((higher) => hides(higher, lower)))
+      .map((version) => version.id),
+  );
+}
