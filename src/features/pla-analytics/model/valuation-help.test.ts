@@ -47,6 +47,8 @@ describe('loss value help (page 7 ruling 15)', () => {
     const lines = (sectionOf(lossValueHelp(COMPUTED).help.sections, 'How the figures fit together')?.lines ?? []).join(' ');
     expect(lines).toContain('Recovery is not subtracted');
     expect(lines).toContain('neither the accounting statement’s nor the loss tree’s figure');
+    expect(lines).toContain('Idle time with no demand carries no value');
+    expect(lines).toContain('units the plant total counts');
   });
 
   it('ledger part per ledger', () => {

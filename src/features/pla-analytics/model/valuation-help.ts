@@ -59,8 +59,9 @@ const VIEWS =
 
 function fitLines(): string[] {
   return [
-    'Total = the unit rows added up, over the same periods and loss kinds',
+    'Total = the rows of the units the plant total counts, added up, over the same periods and loss kinds; a unit left out of the plant total keeps its row, and the note below the table names it',
     'A unit = its valued loss lines: equipment downtime, reduced throughput, quality, transition, loss classified as unaccounted, and bridges',
+    'Idle time with no demand carries no value: no sale is lost, so its tonnes in the accounting statement are not priced here',
     'Recovery is not subtracted, and unaccounted loss that no line explains carries no value, so this total is neither the accounting statement’s nor the loss tree’s figure',
   ];
 }
@@ -71,7 +72,7 @@ function figureSection(metric: UnitValuationMetric, viewLabel: string): HelpSect
     terms: [
       { term: 'Unit', text: 'A unit in the band’s scope. Its name opens its loss events.' },
       { term: `Value (USD) · ${viewLabel}`, text: VIEW_MEANING[metric] },
-      { term: 'Total', text: 'The total of the unit rows, with the number of units it covers, shown on every page of the table. Not shown when the table has a single row: that row is the total.' },
+      { term: 'Total', text: 'The total of the counted units’ rows, with the number of units it covers, shown on every page of the table. Not shown when the table has a single row: that row is the total.' },
       { term: 'partly valued', text: 'Some loss lines of the row have no price. The amount covers the priced lines only.' },
       { term: 'Not valued (reason)', text: 'No amount could be given; the reason names the missing input. Never shown as 0. The “Not valued” badge beside the title means nothing in this view is valued for these periods.' },
     ],

@@ -94,7 +94,7 @@ const GROUPS: Readonly<Record<Exclude<LossValueGroup, 'component'>, string>> = {
 };
 
 const BASIS =
-  'plan ledger of an approved revision: the reconciled valuation stored at approval; otherwise the calculation-run valuation of the shown run (open draft, or capacity ledger)';
+  'plan ledger of an approved revision: the reconciled valuation stored at approval; otherwise the calculation-run valuation of the shown run (open draft, or capacity ledger); idle time with no demand (schedule exclusion) carries no value (P5 review M3)';
 
 /** Valuation columns of one shown period: the approved reconciled totals (plan ledger), else the run's (VA-01). */
 const VALUATION_SOURCE = `JOIN LATERAL (
