@@ -5,6 +5,7 @@ import { isPlantNotConfigured } from '@/features/ux-kit/plant-clock-refusal';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis-snapshot-context';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { ReportExportProvider } from '@/features/ops-reports/components/report-export-slot';
 import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -93,7 +94,7 @@ function OnlyShiftHandover({ params }: { params: URLSearchParams }) {
 /** The shown report, the reader's report types, and the view switch (`?view=`, other parameters kept). */
 function useReportView() {
   const { canViewAnalysis } = useCapabilities();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const requested = params.get('view');
   const view = requested ? viewOf(requested) : defaultViewFor(canViewAnalysis);
   const types = reportTypesFor(canViewAnalysis);

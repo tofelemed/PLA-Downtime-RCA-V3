@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { useCapacityGapReport } from '@/api/v2/queries/capacity-gap';
 import type { CapacityGapRowView } from '@/api/v2/types/capacity-gap';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -13,8 +12,9 @@ import type { AnalyticsScope } from '../model/analytics-scope';
 import { profileLink } from '../model/links';
 import { CapacityGapFilters } from './capacity-gap-filters';
 import { capacityGapHelp } from './capacity-gap-help';
-import { capacityGapQueryOf, inForceText, kindLabel, parseCapacityFilters, showUnitColumn, unsetKinds, type CapacityGapFilters as Filters } from './capacity-gap-model';
+import { capacityGapQueryOf, inForceText, kindLabel, showUnitColumn, unsetKinds, type CapacityGapFilters as Filters } from './capacity-gap-model';
 import { CapacityGapTable } from './capacity-gap-table';
+import { useCapacityFilters } from './use-capacity-filters';
 
 export interface CapacityGapPageProps {
   scope: AnalyticsScope;
@@ -22,22 +22,6 @@ export interface CapacityGapPageProps {
 }
 
 const profileOf = (row: CapacityGapRowView) => profileLink(row.profileId);
-
-/** The page's own filters in the URL (`products=`, `asOf=`); units are the shared PLA scope. */
-function useCapacityFilters(): [Filters, (patch: Partial<Filters>) => void] {
-  const [params, setParams] = useSearchParams();
-  const filters = parseCapacityFilters(params);
-  const setFilters = (patch: Partial<Filters>) => {
-    const next = { ...filters, ...patch };
-    const search = new URLSearchParams(params);
-    if (next.productIds.length > 0) search.set('products', next.productIds.join(','));
-    else search.delete('products');
-    if (next.asOf) search.set('asOf', next.asOf);
-    else search.delete('asOf');
-    setParams(search, { replace: true });
-  };
-  return [filters, setFilters];
-}
 
 /** The report at the server's start of the "As of" production day (Task 1.8b); it waits while that start loads. */
 function useCapacityGapQuery(unitIds: readonly string[], filters: Filters) {

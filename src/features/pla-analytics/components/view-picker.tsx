@@ -1,12 +1,13 @@
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import type { TrendGroup } from '@/api/v2/types/pla-analytics';
 import type { PlaView } from '@/features/analysis-navigation/analysis-pages';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { OEE_POLICIES, TREND_GROUPS, type AnalyticsScope, type OeePolicy } from '../model/analytics-scope';
 import { TREND_BAND_LABELS } from '../model/display';
 import { breakdownModesFor } from '../model/money-access';
 import { valuationChoice, valuationViewLabel } from '../model/valuation-card';
-import { BREAKDOWN_MODES, resolveView, TREND_POLICY_LABELS, trendViewsFor, VALUATION_MODES, viewHref } from '../model/view-modes';
+import { BREAKDOWN_MODES, resolveView, TREND_POLICY_LABELS, trendViewsFor, VALUATION_MODES } from '../model/view-modes';
 import { BandSelect } from './band-select';
 import { LossBreakdownFields } from './loss-breakdown-fields';
 
@@ -61,9 +62,15 @@ const VALUATION_VALUES = VALUATION_MODES.map((mode) => mode.value);
  * the choice, and the first option (Contribution margin) leaves it out.
  */
 function ValuationField() {
-  const [params] = useSearchParams();
-  const location = useLocation();
-  const navigate = useNavigate();
+  const [params, setParams] = useLatestSearchParams();
+  // laid onto the address written last, so a scope change made just before is kept (filter race)
+  const choose = (next: string) =>
+    setParams((latest) => {
+      const copy = new URLSearchParams(latest);
+      if (next === VALUATION_VIEWS.options[0]?.value) copy.delete(VALUATION_VIEWS.param);
+      else copy.set(VALUATION_VIEWS.param, next);
+      return copy;
+    });
   return (
     <BandSelect<string>
       id="valuation-view"
@@ -71,7 +78,7 @@ function ValuationField() {
       value={valuationChoice(params.get('valuation'))}
       options={VALUATION_VALUES}
       labelOf={valuationViewLabel}
-      onChange={(next) => navigate(viewHref(location, VALUATION_VIEWS, next))}
+      onChange={choose}
     />
   );
 }

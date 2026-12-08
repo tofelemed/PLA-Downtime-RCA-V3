@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
+import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { useProductionDayParams } from '@/features/ux-kit/use-url-plant-days';
 import { parseScope, SCOPE_PARAMS, scopeToParams, type AnalyticsScope, type ScopeDefaults } from '../model/analytics-scope';
 
@@ -30,7 +30,7 @@ export type AnalyticsScopeDefaults = ScopeDefaults & { pending?: boolean };
  * unit and writes it with the window (owner D16, 0.4), after which the band is the authority.
  */
 export function useAnalyticsScope(defaults: AnalyticsScopeDefaults = {}): AnalyticsScopeState {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const [openedAt] = useState(() => Date.now());
   const approvedByDefault = defaults.approvedByDefault ?? false;
   const productionDays = defaults.productionDays;
@@ -49,7 +49,9 @@ export function useAnalyticsScope(defaults: AnalyticsScopeDefaults = {}): Analyt
   }, [params, scope, setParams, approvedByDefault, defaults.pending]);
 
   const change = useCallback(
-    (patch: Partial<AnalyticsScope>) => setParams((current) => withOthers({ ...scope, ...patch }, current, { approvedByDefault })),
+    // only what this change sets is laid onto the address written last (filter race: a transition may not show it yet)
+    (patch: Partial<AnalyticsScope>) =>
+      setParams((latest) => applyParamChange(latest, scopeToParams(scope, { approvedByDefault }), scopeToParams({ ...scope, ...patch }, { approvedByDefault }))),
     [scope, setParams, approvedByDefault],
   );
   return { scope, change };
