@@ -1,6 +1,6 @@
 -- Final wave 4 (P7 7.1 premise): removes one plant's shift data the pre-deploy facts (o1) and (o2) of
 -- p7-hygiene-facts.sql list — shift instances starting at or after their unit's retirement (none may carry a
--- production period: the script stops if one does) and crew ids that no rotation puts on that shift that day
+-- production or plan period: the script stops if one does) and crew ids that no rotation puts on that shift that day
 -- (cleared to NULL, as a crew conflict leaves them). WRITES; one transaction. Dev data or an owner-approved run only.
 -- Run from server/pro-act-backend:
 --   docker exec -i proact-postgres psql -U postgres -d proact -v ON_ERROR_STOP=1 -v tenant=HDPE-TRAIN \
@@ -23,6 +23,15 @@ BEGIN
      WHERE si.tenant_id = (SELECT id FROM cleanup_tenant) AND si.utc_start >= u.retired_at
   ) THEN
     RAISE EXCEPTION 'a shift instance after its unit''s retirement carries a production period: not removed';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM shift_instances si
+      JOIN units u ON u.id = si.unit_id AND u.retired_at IS NOT NULL
+      JOIN plan_periods pp ON pp.shift_instance_id = si.id
+     WHERE si.tenant_id = (SELECT id FROM cleanup_tenant) AND si.utc_start >= u.retired_at
+  ) THEN
+    -- plan_periods.shift_instance_id is ON DELETE SET NULL: the delete would quietly unlink the plan period
+    RAISE EXCEPTION 'a shift instance after its unit''s retirement carries a plan period: not removed';
   END IF;
 END $$;
 
