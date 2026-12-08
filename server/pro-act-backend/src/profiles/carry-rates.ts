@@ -28,28 +28,33 @@ export interface CarriedRate {
 }
 
 /**
- * The source rows approved and in force at `at` (half-open) whose kind the target has in no state (D-P7-3, P07):
- * a kind the new version already has, drafted, approved or retired, is the approver's choice and is kept.
+ * The source rows approved and overlapping the new version's validity `[from, to)` (half-open) whose kind the target
+ * has in no state (D-P7-3, P07), in time order: the rows in force at `from` and the approved changes that start later
+ * (P7 review M6). A kind the new version already has, drafted, approved or retired, is the approver's choice and is
+ * kept.
  */
 export function ratesToCarry<T extends RateRow>(
   source: readonly T[],
   target: readonly RateRow[],
-  at: Date,
+  window: { from: Date; to: Date | null },
 ): T[] {
   const taken = new Set(target.map((row) => row.kind));
-  return source.filter(
-    (row) =>
-      row.state === 'approved' &&
-      !taken.has(row.kind) &&
-      row.effectiveFrom <= at &&
-      (row.effectiveTo === null || at < row.effectiveTo),
-  );
+  return source
+    .filter(
+      (row) =>
+        row.state === 'approved' &&
+        !taken.has(row.kind) &&
+        (window.to === null || row.effectiveFrom < window.to) &&
+        (row.effectiveTo === null || window.from < row.effectiveTo),
+    )
+    .sort((a, b) => a.effectiveFrom.getTime() - b.effectiveFrom.getTime());
 }
 
 /**
- * On a supersede, copies the predecessor's rates and profile valuation rates in force at the new version's start
- * onto it as approved rows (D-P7-3, P07): effective from the new version's start to the source row's end (cut at
- * the new version's end), keeping the source row's creator, approver and approval time, each with a baseline
+ * On a supersede, copies the predecessor's rates and profile valuation rates in force at the new version's start,
+ * and its approved changes that start later within the new version (P7 review M6), onto it as approved rows
+ * (D-P7-3, P07): effective from the later of the source row's and the new version's start to the source row's end
+ * (cut at the new version's end), keeping the source row's creator, approver and approval time, each with a baseline
  * change, inside the approval's transaction. `approvedBy` (the profile's approver) records the copy as its last
  * writer; `at` is the approval instant of the injected clock. Nothing is carried when the quantity unit differs
  * (every rate is per that unit).
@@ -92,7 +97,7 @@ async function carryUnitRates(
   for (const row of ratesToCarry(
     source.map(asRow),
     target.map(asRow),
-    input.to.effectiveFrom,
+    windowOf(input.to),
   )) {
     const key = { profileId: input.to.id, rateKind: row.rateKind };
     carried.push(
@@ -126,7 +131,7 @@ async function carryValuationRates(
   for (const row of ratesToCarry(
     source.map(asRow),
     target.map(asRow),
-    input.to.effectiveFrom,
+    windowOf(input.to),
   )) {
     const key = {
       profileId: input.to.id,
@@ -150,10 +155,16 @@ async function carryValuationRates(
   return carried;
 }
 
+const windowOf = (profile: ProductionProfile) => ({
+  from: profile.effectiveFrom,
+  to: profile.effectiveTo,
+});
+
 /**
- * Validity and approval of a carried copy: from the new version's start to the source's end, cut at the version's
- * end; the source's creator, approver and approval time (a source without an approval record takes the profile's
- * approver and the approval instant), and the profile's approver as the last writer.
+ * Validity and approval of a carried copy: from the later of the source's and the new version's start to the
+ * source's end, cut at the version's end; the source's creator, approver and approval time (a source without an
+ * approval record takes the profile's approver and the approval instant), and the profile's approver as the last
+ * writer.
  */
 export function carriedFields(
   row: RateRow & ApprovalRecord,
@@ -170,8 +181,12 @@ export function carriedFields(
       : versionEnd === null || row.effectiveTo < versionEnd
         ? row.effectiveTo
         : versionEnd;
+  const start =
+    row.effectiveFrom > input.to.effectiveFrom
+      ? row.effectiveFrom
+      : input.to.effectiveFrom;
   return {
-    effectiveFrom: input.to.effectiveFrom,
+    effectiveFrom: start,
     effectiveTo: end,
     state: 'approved' as const,
     createdBy: row.createdBy,

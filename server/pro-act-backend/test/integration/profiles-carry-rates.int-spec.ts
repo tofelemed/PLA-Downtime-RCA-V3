@@ -18,6 +18,8 @@ interface RateRow {
 /** 31 Oct 2026 00:00 Tehran, and 10 Nov 06:00 Tehran (the Day shift start). */
 const V1_FROM = '2026-10-30T20:30:00Z';
 const V2_FROM = '2026-11-10T02:30:00Z';
+/** 1 Dec 2026 00:00 Tehran: an approved planning rate change on v1 */
+const DEC1 = '2026-11-30T20:30:00Z';
 
 /**
  * P7 7.3a (P07, D-P7-3): approving a superseding profile version carries the predecessor's approved rates and
@@ -156,6 +158,48 @@ describe('a superseding profile version keeps the rates (7.3a, P07)', () => {
     );
     expect(planning).toEqual([
       expect.objectContaining({ rate: 30, state: 'draft' }),
+    ]);
+  });
+
+  it('an approved planning change from 1 Dec on v1 is carried too: 28 t/h to 1 Dec, then 32 t/h (P7 review M6)', async () => {
+    const product = { unitId: env.world.unitA1, productId: env.products.p2 };
+    const old = await env.profile({ ...product, effectiveFrom: V1_FROM });
+    await env.rate(old.id, {
+      rateKind: 'planning',
+      rate: '28',
+      effectiveFrom: V1_FROM,
+      effectiveTo: DEC1,
+    });
+    await env.rate(old.id, {
+      rateKind: 'planning',
+      rate: '32',
+      effectiveFrom: DEC1,
+    });
+    const next = await env.profile(
+      { ...product, effectiveFrom: V2_FROM },
+      false,
+    );
+    const res = await approve(next, true);
+    expect(res.carriedRates.map((c) => c.kind)).toEqual([
+      'planning',
+      'planning',
+    ]);
+    const planning = await env.rows<{
+      rate: number;
+      effective_from: Date;
+      effective_to: Date | null;
+    }>(
+      `SELECT rate, effective_from, effective_to FROM unit_product_rates
+        WHERE profile_id = $1 AND rate_kind = 'planning' AND state = 'approved' ORDER BY effective_from`,
+      [next.id],
+    );
+    expect(planning).toEqual([
+      {
+        rate: 28,
+        effective_from: new Date(V2_FROM),
+        effective_to: new Date(DEC1),
+      },
+      { rate: 32, effective_from: new Date(DEC1), effective_to: null },
     ]);
   });
 
