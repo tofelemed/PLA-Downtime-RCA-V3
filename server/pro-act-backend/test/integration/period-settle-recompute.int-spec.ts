@@ -1,3 +1,4 @@
+import { Clock } from '../../src/common/clock/clock';
 import { PeriodSweepJob } from '../../src/periods/period-sweep.job';
 import { A, B, HOUR } from './support/actuals-world';
 import { AccountingWorld, plus } from './support/accounting-world';
@@ -30,7 +31,13 @@ describe('settled periods with a stop measured open are recomputed (DT-08)', () 
       })
       .expect(201);
     await env.lossEvent(env.world.unitA2, plus(A, HOUR), 1);
+    // DT-09: the run reads "now" from the app clock (TEST_NOW, after the period), so the first calculation
+    // runs at A + 2 h, while the period is running and A1's stop is still open
+    const clock = jest
+      .spyOn(env.app.get(Clock), 'now')
+      .mockImplementation(() => new Date(plus(A, 2 * HOUR)));
     await env.settle();
+    clock.mockRestore();
   });
   afterAll(() => env.stop());
 
