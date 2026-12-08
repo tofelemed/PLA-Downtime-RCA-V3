@@ -142,7 +142,8 @@ describe('MQTT PLA and downtime feeds', () => {
           planned: 240,
           actual: 208,
           shortfall: 32,
-          uom: 't',
+          // 5.4 (P05): the payload names no unit, so the figures carry none (never a default t)
+          uom: null,
           status: 'DETECTED',
           identityGap: 0,
         },
@@ -170,7 +171,7 @@ describe('MQTT PLA and downtime feeds', () => {
       source: string;
       unit_id: string;
       quantity: string;
-      quantity_uom: string;
+      quantity_uom: string | null;
       reason_code_id: string | null;
       end_time: Date | null;
       declared_figures: Record<string, unknown>;
@@ -193,7 +194,7 @@ describe('MQTT PLA and downtime feeds', () => {
       physical_type: 'production_loss',
       source: 'MQTT',
       unit_id: env.world.unitA1,
-      quantity_uom: 't',
+      quantity_uom: null,
       declared_figures: {
         planned: 240,
         actual: 208,
