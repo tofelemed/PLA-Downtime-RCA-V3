@@ -10,7 +10,15 @@ function current(
   end: string,
   grain: CurrentPeriod['grain'] = 'shift',
 ): CurrentPeriod {
-  return { id, localDate, grain, utcStart: at(start), utcEnd: at(end) };
+  return {
+    id,
+    localDate,
+    grain,
+    utcStart: at(start),
+    utcEnd: at(end),
+    isExcluded: false,
+    exclusionKind: null,
+  };
 }
 
 function desired(
@@ -120,5 +128,24 @@ describe('planRebuild (P4 4.5, A19)', () => {
     expect(plan.boundaryChanges).toEqual([
       { localDate: '2026-11-02', kind: 'clipped', seconds: 3600 },
     ]);
+  });
+
+  it('5.9 (T04): a removed holiday rebuilds the date — the comparison key holds the exclusion', () => {
+    const holiday = NOV3.map((p) => ({
+      ...p,
+      isExcluded: true,
+      exclusionKind: 'holiday',
+    }));
+    const plan = planRebuild({
+      dates: ['2026-11-03'],
+      kept: new Set(),
+      current: [...NOV2, ...holiday],
+      desired: [
+        desired('2026-11-03', '2026-11-03T02:30:00Z', '2026-11-03T14:30:00Z'),
+        desired('2026-11-03', '2026-11-03T14:30:00Z', '2026-11-04T02:30:00Z'),
+      ],
+    });
+    expect(plan.rebuilt.map((d) => d.localDate)).toEqual(['2026-11-03']);
+    expect(plan.rebuilt[0].retire.map((p) => p.id)).toEqual(['p3a', 'p3b']);
   });
 });

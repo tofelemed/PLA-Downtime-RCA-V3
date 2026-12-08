@@ -39,6 +39,11 @@ export interface SourceAuthorityPolicy {
   fallback: { conditions: FallbackCondition[]; source: ActualsSource } | null;
   conflictTolerance: number;
   overrideRole: string;
+  /**
+   * I12 (5.13b): days after a period's end within which late or corrected data still recomputes it
+   * (approved days get a proposal); 1–400, a stored version without it reads 45.
+   */
+  lateDataWindowDays: number;
   /** SME E7 ranked sources at one measurement boundary; absent = primary then fallback (older versions) */
   measurementHierarchy?: MeasurementHierarchy;
 }

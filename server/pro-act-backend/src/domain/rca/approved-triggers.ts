@@ -1,3 +1,4 @@
+import { uomEquals } from '../units/uom';
 import { Dec, formatDec } from '../actuals/decimal';
 import { productionThreshold, RcaPolicy } from './rca-policy';
 import { occurrenceOf, TriggerCandidate } from './rca-triggers';
@@ -90,7 +91,9 @@ function quantityCandidate(
     impact.criticalAsset,
   );
   for (const lost of impact.lost) {
-    const plan = impact.dailyPlan.find((entry) => entry.uom === lost.uom);
+    const plan = impact.dailyPlan.find((entry) =>
+      uomEquals(entry.uom, lost.uom),
+    );
     if (!plan || !new Dec(plan.quantity).gt(0)) continue;
     const threshold = new Dec(plan.quantity).mul(factor);
     if (new Dec(lost.quantity).lt(threshold)) continue;

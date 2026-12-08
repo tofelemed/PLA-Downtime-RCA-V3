@@ -1,3 +1,4 @@
+import { sameUom } from '../units/uom';
 import { Dec, toDec, ZERO } from '../actuals/decimal';
 import {
   Ledger,
@@ -206,7 +207,7 @@ export interface Production {
 export function productionOf(slice: SliceInput): Production {
   const actuals = slice.actuals;
   if (!actuals) return { gross: null, good: null, flags: ['actuals_missing'] };
-  if (actuals.uom && slice.uom && actuals.uom !== slice.uom) {
+  if (actuals.uom && slice.uom && !sameUom(actuals.uom, slice.uom)) {
     return { gross: null, good: null, flags: ['uom_mismatch'] };
   }
   const gross = toDec(actuals.gross);
@@ -283,7 +284,11 @@ export function splitDerates(
   claims: readonly Claim[],
   derateComponent: 'performance' | 'availability',
 ): { performance: Claim[]; availability: Claim[] } {
-  const isDerate = (c: Claim) => c.event.physicalType === 'slowdown';
+  // D06: a derate is a slowdown or a fractional downtime, as in segmentation (`isPartialImpact`)
+  const isDerate = (c: Claim) =>
+    c.event.physicalType === 'slowdown' ||
+    (c.event.physicalType === 'downtime' &&
+      c.event.impactMode === 'fractional');
   if (derateComponent === 'performance')
     return { performance: [...claims], availability: [] };
   return {

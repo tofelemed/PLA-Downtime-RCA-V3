@@ -103,22 +103,19 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     expect(note).toContainElement(exits()[0]);
     const tabs = screen.getByRole('navigation', { name: 'Production loss analysis pages' });
     expect(within(tabs).getByRole('link', { name: 'Capacity gap' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).queryByRole('link', { name: 'OEE' })).toBeNull();
+    // owner 2026-12-08: a declared unit's OEE is from its meter readings, so its tab stays
+    expect(within(tabs).getByRole('link', { name: 'OEE' })).toBeInTheDocument();
     expect(capacityReads()).toHaveLength(0);
   });
 
-  it('declared plant on OEE: its tab selected and "Next: Reconciliation & data quality →" (owner D16, UI review 5.2)', async () => {
+  it('declared plant on OEE: the OEE page with its band, no declared note, Capacity gap left out of the tabs (owner 2026-12-08)', async () => {
     mode.isDeclared = true;
     open('/pla-analytics/oee?units=u1');
-    const note = await screen.findByTestId('declared-unavailable');
-    expect(note).toContainElement(exits()[0]);
-    const tabs = screen.getByRole('navigation', { name: 'Production loss analysis pages' });
+    const tabs = await screen.findByRole('navigation', { name: 'Production loss analysis pages' });
     expect(within(tabs).getByRole('link', { name: 'OEE' })).toHaveAttribute('aria-current', 'page');
     expect(within(tabs).queryByRole('link', { name: 'Capacity gap' })).toBeNull();
-    const foot = screen.getByTestId('pla-foot-strip');
-    expect(within(foot).getByRole('link', { name: 'Next: Reconciliation & data quality →' }).getAttribute('href')).toMatch(/^\/pla-analytics\/reconciliation\?.*units=u1/);
-    // no band and no figures, so no window to state: only the way on (batch B1 check)
-    expect(foot).toHaveTextContent(/^Next: Reconciliation & data quality →$/);
+    expect(screen.queryByTestId('declared-unavailable')).toBeNull();
+    expect(await screen.findByTestId('analytics-filters')).toBeInTheDocument();
   });
 
   it('waits for the accounting mode', async () => {

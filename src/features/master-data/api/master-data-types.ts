@@ -33,6 +33,8 @@ export interface MasterUnitView extends Revisioned {
   liveBy: string | null;
   /** `migration`: live before the go-live gate (checks not run); null = not live */
   liveBasis: 'gate' | 'migration' | null;
+  /** F01 (5.7a): the unit's losses count in plant totals (absent from older servers = counted) */
+  countsInPlantTotal?: boolean;
 }
 
 export interface MasterAssetView extends Revisioned {
@@ -58,6 +60,12 @@ export interface MasterProductView extends Revisioned {
   isActive: boolean;
   description: string | null;
   availability: ProductAvailability;
+  /** grade family of the organisation catalogue (5.3a) */
+  family: string | null;
+  /** grade specification text (5.3a) */
+  spec: string | null;
+  /** the acting plant may use it in profiles and plans: its own product or an organisation grade it enabled */
+  enabledAtPlant: boolean;
 }
 
 export type CauseCategory = 'Equipment' | 'Process' | 'Material' | 'Personnel' | 'Environment' | 'Method';

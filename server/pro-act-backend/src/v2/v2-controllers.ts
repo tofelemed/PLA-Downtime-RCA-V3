@@ -56,6 +56,7 @@ import { LotDispositionsV2Controller } from './quality-dispositions/lot-disposit
 import { BufferLevelsV2Controller } from './plant-model/buffer-levels-v2.controller';
 import { FlowRoutesV2Controller } from './plant-model/flow-routes-v2.controller';
 import { UnitImpactRulesV2Controller } from './plant-model/unit-impact-rules-v2.controller';
+import { UnitPlantTotalV2Controller } from './units/unit-plant-total-v2.controller';
 import { SiteLossV2Controller } from './plant-model/site-loss-v2.controller';
 import { StreamRunsV2Controller } from './plant-model/stream-runs-v2.controller';
 import { UnitStreamsV2Controller } from './plant-model/unit-streams-v2.controller';
@@ -137,6 +138,7 @@ export const V2_CONTROLLERS = [
   StreamRunsV2Controller,
   FlowRoutesV2Controller,
   UnitImpactRulesV2Controller,
+  UnitPlantTotalV2Controller,
   BufferLevelsV2Controller,
   SiteLossV2Controller,
   SourceAuthorityV2Controller,

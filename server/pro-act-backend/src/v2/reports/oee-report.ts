@@ -18,6 +18,8 @@ import {
 import { ReportScope } from './report-scope';
 import { uncoveredGroupKeys } from './plan-coverage-groups';
 import { dayAccountedFor } from './day-accounted';
+import { plantTotalOf, totalScopeOf } from './plant-total';
+import { oeeReadingsBasis } from './oee-readings-basis';
 
 const OPERATIONAL: readonly KpiMetric[] = [
   'availability',
@@ -45,18 +47,24 @@ async function groupViews(
 ): Promise<{ groups: ReportGroupView[]; total: KpiAggregateView[] }> {
   const product = groupBy === 'product';
   const groupSql = product ? PRODUCT_KEY : TIME_GROUPS[groupBy];
-  const grouped = await kpiGroups(manager, scope, {
+  // F01 (5.7a), P5 review I1: unit groups keep every unit; time, crew and product groups sum the counted units,
+  // as the total does, so each group point adds up the same units as the total card
+  const groupScope = groupBy === 'unit' ? scope : totalScopeOf(scope);
+  const grouped = await kpiGroups(manager, groupScope, {
     groupSql,
     metrics,
     level: product ? 'slice' : 'period',
+    // S-d (5.12): older runs' OEE rows lose U in SQL, newer ones are marked and kept
+    excludeUnknownTime: true,
   });
   const uncovered = product
     ? null
-    : await uncoveredGroupKeys(manager, scope, groupSql);
-  const overall = await kpiGroups(manager, scope, {
+    : await uncoveredGroupKeys(manager, groupScope, groupSql);
+  const overall = await kpiGroups(manager, totalScopeOf(scope), {
     groupSql: `'total'`,
     metrics,
     level: 'period',
+    excludeUnknownTime: true,
   });
   return {
     groups: [...grouped.entries()].map(([key, byMetric]) => ({
@@ -96,6 +104,8 @@ export async function oeeReport(
     total,
     calculationRunIds: stats.runIds,
     dayAccounted: await dayAccountedFor(manager, scope, [groupBy]),
+    plantTotal: plantTotalOf(scope),
+    ...(await oeeReadingsBasis(manager, scope.tenantId, stats.runIds)),
   };
   return reportEnvelope(data, {
     scope,

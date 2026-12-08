@@ -1,5 +1,6 @@
 import type { PeriodSlaView } from './period-sla';
 import type { DayAccountedV2View } from './reports';
+import type { PlantTotalV2View } from './loss-statement';
 /**
  * PLA analytics read models (plan 3.6; backend `src/v2/pla-reports/`). Hand-written: the OpenAPI snapshot
  * describes the queries, not the response bodies. Every number is a decimal string or a server count.
@@ -52,12 +53,16 @@ export interface LossTreeView {
   valuationStatus: 'approved' | 'provisional';
   approvedPeriods: number;
   periods: number;
+  /** P5 review I2: `lines` with a product filter — `periods` / `approvedPeriods` count every period of the window (absent from older servers) */
+  productFilterBasis?: 'lines' | null;
   ledger: 'plan' | 'capacity';
   basis: string;
   groups: LossTreeGroupView[];
   totals: LossTreeTotalView[];
   truncated: number;
   calculationRunIds: string[];
+  /** F01 (5.7a): the units the tree sums (absent from older servers) */
+  plantTotal?: PlantTotalV2View;
 }
 
 export type TrendGroup = 'shift' | 'day' | 'week' | 'month';
@@ -96,6 +101,8 @@ export interface ReconciliationTrendView {
   calculationRunIds: string[];
   /** days accounted per day, filled when grouping by shift; their figures stay in the totals (absent from older servers) */
   dayAccounted?: DayAccountedV2View[];
+  /** F01 (5.7a): the units buckets and totals sum (absent from older servers) */
+  plantTotal?: PlantTotalV2View;
 }
 
 export interface OverduePeriodView {

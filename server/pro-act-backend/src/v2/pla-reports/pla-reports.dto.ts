@@ -4,6 +4,7 @@ import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { IsInstant } from '../../common/validation/instant.validator';
 import { EnumArrayParam } from '../common/enum-array-param';
 import { ReportWindowQueryDto } from '../reports/kpi-reports-v2.dto';
+import { ProductFilterQueryDto } from '../reports/product-filter.dto';
 
 export const LEDGERS = ['plan', 'capacity'] as const;
 export type Ledger = (typeof LEDGERS)[number];
@@ -66,7 +67,7 @@ export class ScopeWaterfallQueryDto extends ReportWindowQueryDto {
 }
 
 /** `GET /reports/loss-tree`: calculation-run loss lines per reason, impact, OEE component, kind or unit. */
-export class LossTreeQueryDto extends ReportWindowQueryDto {
+export class LossTreeQueryDto extends ProductFilterQueryDto {
   @ApiPropertyOptional({ enum: LOSS_TREE_GROUPS, default: 'reason' })
   @IsOptional()
   @IsIn(LOSS_TREE_GROUPS)

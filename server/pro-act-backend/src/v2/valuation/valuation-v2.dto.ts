@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
@@ -92,6 +94,7 @@ export class ValuationPolicyCreateDto {
       'SME V4: manual downtime lines get a cost-per-hour value from the hours of their evidenced events',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   manualLineHours?: boolean;
 
@@ -124,6 +127,7 @@ export class ValuationPolicyCreateDto {
       'a change proposal (approved snapshots are never rewritten). Only with a backdate (422 RESTATE_WITHOUT_BACKDATE).',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   restateApproved?: boolean;
 

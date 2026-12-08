@@ -4,6 +4,7 @@ import { RCACauseCode } from '../../rca-cause-code/rca-cause-code.entity';
 import { RCATemplate } from '../../rca-template/rca-template.entity';
 import { VerificationStatusCode } from '../../verification-status-code/verification-status-code.entity';
 import { AssetsV2CommandsService } from '../assets/assets-v2-commands.service';
+import { ProductEnablementService } from '../products/product-enablement.service';
 import { ProductsV2CommandsService } from '../products/products-v2-commands.service';
 import { RcaCausesV2Service } from '../rca-settings/rca-causes-v2.service';
 import { RcaTemplatesV2Service } from '../rca-settings/rca-templates-v2.service';
@@ -16,6 +17,7 @@ const DATABASE_SERVICES = [
   UnitsV2CommandsService,
   AssetsV2CommandsService,
   ProductsV2CommandsService,
+  ProductEnablementService,
   RcaTemplatesV2Service,
   RcaCausesV2Service,
   VerificationChecklistsV2Service,

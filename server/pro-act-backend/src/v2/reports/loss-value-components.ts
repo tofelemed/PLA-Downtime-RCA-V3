@@ -1,7 +1,9 @@
+import { uomKey } from '../../domain/units/uom';
 import { EntityManager } from 'typeorm';
 import { Dec, formatDec, toDec } from '../../domain/actuals/decimal';
 import { params, SHOWN } from './report-sql';
 import { ReportScope } from './report-scope';
+import { productLines } from './product-lines-sql';
 
 /** Bucket of valued lines stored before valuation 2.8.0 (no parts): kept so the parts add up to the total. */
 export const NOT_BROKEN_DOWN = 'not_broken_down';
@@ -21,13 +23,14 @@ const LINES = `lines AS (
       JOIN "approved_loss_line_valuations" v ON v."approved_line_id" = al."id" AND v."tenant_id" = $1
      WHERE $7::text = 'plan' AND s."lifecycle" = 'approved' AND al."revision_id" = s."revision_id"
        AND al."tenant_id" = $1 AND v."view" = $6::valuation_view AND al."kind"::text = ANY($8::text[])
+       AND ${productLines('al')}
     UNION ALL
     SELECT l."uom", l."quantity", v."currency", v."amount", v."status"::text, v."reason",
            v."provisional", v."components"
       FROM "loss_line_valuations" v
       JOIN "loss_lines" l ON l."id" = v."loss_line_id"
      WHERE v."run_id" = s."run_id" AND v."tenant_id" = $1 AND v."ledger" = $7::loss_ledger
-       AND v."view" = $6::valuation_view AND l."kind"::text = ANY($8::text[])
+       AND v."view" = $6::valuation_view AND l."kind"::text = ANY($8::text[]) AND ${productLines('l')}
        AND NOT ($7::text = 'plan' AND s."lifecycle" = 'approved' AND EXISTS (
              SELECT 1 FROM "approved_loss_lines" y WHERE y."revision_id" = s."revision_id" AND y."tenant_id" = $1))
   ) x ON true
@@ -131,7 +134,7 @@ function groupOf(
 ): ComponentGroupView {
   const currencies = [...new Set(rows.map((r) => r.currency))].sort();
   const first = rows.filter((r) => r.currency === currencies[0]);
-  const uoms = [...new Set(first.map((r) => r.uom))];
+  const uoms = [...new Set(first.map((r) => uomKey(r.uom)))];
   return {
     key,
     currencies: currencies.map((c) =>
@@ -145,7 +148,7 @@ function groupOf(
     quantities: uoms.map((uom) => ({
       uom,
       quantity: formatDec(
-        sum(first.filter((r) => r.uom === uom).map((r) => r.quantity)),
+        sum(first.filter((r) => uomKey(r.uom) === uom).map((r) => r.quantity)),
       ),
     })),
   };

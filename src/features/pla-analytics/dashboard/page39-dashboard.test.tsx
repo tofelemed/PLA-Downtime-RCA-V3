@@ -250,13 +250,13 @@ describe('page 39 Dashboard: drills and links (rulings 7–9, Ask 4)', () => {
 });
 
 describe('page 39 Dashboard: declared plant, incomplete and absent figures (rulings 10, 11, 22; Asks 2, 3)', () => {
-  it('declared OEE (Ask 2): page 5 line, no OEE tile and no OEE request; Scheduled availability stays', () => {
+  it('declared OEE (owner 2026-12-08, superseding Ask 2): the OEE tiles show and OEE is asked; Scheduled availability stays', () => {
     world.declared = true;
     renderAt();
     const oee = card('OEE');
-    expect(within(oee).getByText('Not available: this plant declares its losses, so capacity figures are not computed')).toBeInTheDocument();
-    expect(within(oee).queryByTestId('dashboard-oee-operational-tile')).toBeNull();
-    expect(world.oeeCalls.every((query) => query === null)).toBe(true);
+    expect(within(oee).queryByText('Not available: this plant declares its losses, so capacity figures are not computed')).toBeNull();
+    expect(within(oee).getByTestId('dashboard-oee-operational-tile')).toBeInTheDocument();
+    expect(world.oeeCalls.some((query) => query !== null)).toBe(true);
     expect(screen.getByTestId('dashboard-downtime-scheduled_availability-tile')).toBeInTheDocument();
   });
 

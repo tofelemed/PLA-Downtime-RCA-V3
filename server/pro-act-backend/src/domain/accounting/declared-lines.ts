@@ -10,6 +10,10 @@ import {
 } from './accounting.types';
 import { autoKey } from './auto-key';
 import { sumOf } from './claims';
+import {
+  REASON_NOT_PLANT_CODE,
+  reasonComponentKey,
+} from './reason-component-key';
 import { reasonPart } from './reason-split';
 import { segmentSlice } from './segmentation';
 import { timeLines } from './time-lines';
@@ -50,24 +54,43 @@ function sharesOf(event: LossEvent): ReasonShare[] {
 }
 
 /**
- * `shortfall × weight` rounded to 8 places; the last share takes the remainder, so the parts add up to
- * the shortfall exactly. Weights are signed: a recovery share's negative weight gives its (negative) gain.
+ * `shortfall × weight` rounded to 8 places. When the weights add up to 1 the last share takes the remainder, so
+ * the parts add up to the shortfall exactly; a gateway partial (Σ < 1, decision 15) books each share alone and
+ * the rest stays in the residual. Weights are signed: a recovery share's negative weight gives its (negative) gain.
  */
 export function shareQuantities(
   shortfall: Dec,
   weights: readonly Dec[],
 ): Dec[] {
   if (weights.length === 0) return [];
-  const head = weights
-    .slice(0, -1)
-    .map((w) =>
-      shortfall.mul(w).toDecimalPlaces(SCALE, Decimal.ROUND_HALF_EVEN),
-    );
+  const share = (w: Dec): Dec =>
+    shortfall.mul(w).toDecimalPlaces(SCALE, Decimal.ROUND_HALF_EVEN);
+  if (!sumOf(weights).eq(1)) return weights.map(share);
+  const head = weights.slice(0, -1).map(share);
   return [...head, shortfall.minus(sumOf(head))];
 }
 
-function kindOf(input: PeriodAccountingInput, reasonCodeId: string): LossKind {
-  return input.reasonComponents?.[reasonCodeId] ?? 'unaccounted_classified';
+/** D02: the component the cause's reason charges on its event, as of the event start; a non-plant code none. */
+function kindOf(
+  input: PeriodAccountingInput,
+  event: LossEvent,
+  reasonCodeId: string,
+): { kind: LossKind; notPlantCode: boolean } {
+  const key = reasonComponentKey(event.eventId, reasonCodeId);
+  const notPlantCode = input.notPlantCodes?.includes(key) === true;
+  const component = notPlantCode ? null : input.reasonComponents?.[key];
+  return { kind: component ?? 'unaccounted_classified', notPlantCode };
+}
+
+function shareFlags(
+  share: ReasonShare & { shortfall: Dec },
+  notPlantCode: boolean,
+): string[] {
+  return [
+    `${DECLARED_SHORTFALL_FLAG}:${formatDec(share.shortfall)}`,
+    ...(share.recovery ? [DECLARED_RECOVERY_FLAG] : []),
+    ...(notPlantCode ? [REASON_NOT_PLANT_CODE] : []),
+  ];
 }
 
 function shareLine(
@@ -76,10 +99,8 @@ function shareLine(
   share: ReasonShare & { quantity: Dec; shortfall: Dec },
 ): LossLineDraft {
   const { cause } = share;
-  const kind = share.recovery
-    ? 'gain'
-    : kindOf(input, cause.reasonCodeId ?? '');
-  const shortfallFlag = `${DECLARED_SHORTFALL_FLAG}:${formatDec(share.shortfall)}`;
+  const reason = kindOf(input, cause, cause.reasonCodeId ?? '');
+  const kind = share.recovery ? 'gain' : reason.kind;
   return {
     ledger: 'plan',
     kind,
@@ -94,9 +115,7 @@ function shareLine(
     scheduleClass: cause.scheduleClass,
     oeeComponent:
       kind === 'unaccounted_classified' || kind === 'gain' ? null : kind,
-    flags: share.recovery
-      ? [shortfallFlag, DECLARED_RECOVERY_FLAG]
-      : [shortfallFlag],
+    flags: shareFlags(share, reason.notPlantCode),
     evidence: [
       {
         eventId: cause.eventId,

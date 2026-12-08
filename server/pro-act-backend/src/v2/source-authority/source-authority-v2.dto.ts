@@ -12,6 +12,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateIf,
@@ -45,6 +46,7 @@ export class BoundaryAdjustmentDto {
     description:
       'The record already includes the stock change between the boundaries (e.g. silo level-to-mass); false = known but never a substitute',
   })
+  @Transform(toBooleanParam)
   @IsBoolean()
   inventoryChangeAccounted: boolean;
 
@@ -151,6 +153,18 @@ export class SourceAuthorityVersionDto extends CommissioningBackdateDto {
   @ValidateNested()
   @Type(() => MeasurementHierarchyDto)
   measurementHierarchy: MeasurementHierarchyDto | null;
+
+  @ApiPropertyOptional({
+    minimum: 1,
+    maximum: 400,
+    description:
+      'I12: days after a period end within which late data still recomputes it (approved days get a proposal); absent = keep the value in force (45 when none)',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(400)
+  lateDataWindowDays?: number;
 
   @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()

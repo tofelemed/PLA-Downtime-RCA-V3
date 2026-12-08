@@ -8,7 +8,7 @@
  * Every `oee_policy` scope of the plant (tenant-wide and unit overrides) whose latest version does not say
  * `loss` gets version n+1 — the same body with `loss`, over the same window, with a "Demo:" note — so no
  * other setting and no other instant changes. A plant without any version gets version 1 of the product
- * default with `loss`, as the first-use seed would write it. Real plants keep the product default (`planned`).
+ * default (`loss` since 5.1, decision 20), as the first-use seed would write it.
  */
 import type { Client } from 'pg';
 import { OEE_POLICY_DEFAULT } from '../../src/periods/engine-policy-bodies';
@@ -58,7 +58,11 @@ export async function ensureDemoTransitionPolicy(
 ): Promise<void> {
   for (const latest of await latestVersions(client, plant.id)) {
     const label = `oee_policy ${plant.code}/${latest.scope_key} transitionAllowanceInPlan=loss`;
-    if (latest.body.transitionAllowanceInPlan === 'loss') {
+    // a plant without any version still gets version 1 (reads never seed, 6.3a), though the default says loss (5.1)
+    if (
+      latest.version > 0 &&
+      latest.body.transitionAllowanceInPlan === 'loss'
+    ) {
       summary.kept.push(label);
       continue;
     }

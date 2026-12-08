@@ -17,6 +17,8 @@ export interface Claim {
   share: Dec;
   /** a share of a claim pooled over a product run (`claim-pooling.ts`) */
   pooled?: boolean;
+  /** D07: a derate whose fraction was capped in at least one segment */
+  capped?: boolean;
   /** LA-08: the claim of a grade transition, split into allowance and excess when it becomes lines */
   transition?: TransitionSplit;
 }
@@ -43,6 +45,12 @@ function addTo(
   existing.end = part.end > existing.end ? part.end : existing.end;
   if (!existing.rateVersionIds.includes(part.rateId))
     existing.rateVersionIds.push(part.rateId);
+}
+
+/** D07: a derate cut to keep overlapping derates at 100 % says so on its line. */
+function markCapped(claims: Map<string, Claim>, event: LossEvent): void {
+  const claim = claims.get(causeKey(event));
+  if (claim) claim.capped = true;
 }
 
 /**
@@ -72,13 +80,13 @@ export function rateClaims(
       });
     }
     if (segment.microStops.length > 0) continue;
-    for (const event of segment.derates) {
-      const fraction = toDec(event.impactFraction) ?? ZERO;
+    for (const { event, fraction, capped } of segment.derates) {
       addTo(derate, event, {
         ...base,
         quantity: capacity.mul(fraction),
         share: new Dec(1),
       });
+      if (capped) markCapped(derate, event);
     }
   }
   return [...micro.values(), ...derate.values()];

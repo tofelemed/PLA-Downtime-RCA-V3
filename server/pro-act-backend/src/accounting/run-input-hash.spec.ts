@@ -43,6 +43,7 @@ function inputs(
     flow: null,
     flowMaterial: [],
     reasonComponents: {},
+    notPlantCodes: [],
     period: {
       localDate: '2027-03-01',
       shiftName: 'A',
@@ -95,5 +96,17 @@ describe('run input hash: master data read through event ids', () => {
   it('standby runs change it (MTBF exposure of a standby asset, SME D9)', () => {
     const runs = [{ assetId: 'a2', runs: [{ start, end }] }];
     expect(hash(inputs(stop, runs))).not.toBe(before);
+  });
+
+  it('5.5 (D02): a pair component and a non-plant code each change it', () => {
+    const coded = {
+      ...inputs(stop),
+      reasonComponents: { 'e1:rc-1': 'availability' as const },
+    };
+    expect(hash(coded)).not.toBe(before);
+    expect(hash({ ...coded, notPlantCodes: ['e1:rc-1'] })).not.toBe(
+      hash(coded),
+    );
+    expect(hash({ ...coded })).toBe(hash(coded));
   });
 });

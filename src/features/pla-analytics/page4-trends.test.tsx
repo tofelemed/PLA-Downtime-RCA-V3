@@ -258,19 +258,15 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     expect(within(screen.getByTestId('pla-foot-strip')).getByRole('link', { name: 'Next: OEE →' }).getAttribute('href')).toMatch(/^\/pla-analytics\/oee\?/);
   });
 
-  it('13 · declared plant: one view, no row, no OEE request, fallback, next is Reconciliation', async () => {
-    mode.isLoading = true;
-    const loading = open(`/pla-analytics/trends?${WINDOW}`);
-    expect(await screen.findByTestId('pla-mode-loading')).toBeInTheDocument();
-    expect(screen.queryByTestId('analytics-filters')).toBeNull();
-    loading.unmount();
+  it('13 · declared plant (owner 2026-12-08): the four views and the OEE request; the unaccounted help says Declared accounting', async () => {
     Object.assign(mode, { isDeclared: true, isLoading: false });
-    open(`/pla-analytics/trends?${WINDOW}&series=units`);
+    const { unmount } = open(`/pla-analytics/trends?${WINDOW}`);
+    await screen.findByTestId('oee-trend');
+    expect(within(screen.getByRole('navigation', { name: 'Trends views' })).getAllByRole('link')).toHaveLength(4);
+    expect(calls.some((url) => url.pathname.endsWith('/reports/oee'))).toBe(true);
+    unmount();
+    open(`/pla-analytics/trends?${WINDOW}&series=residual`);
     await screen.findByTestId('residual-trend');
-    expect(screen.queryByRole('navigation', { name: 'Trends views' })).toBeNull();
-    expect(screen.queryByRole('combobox', { name: 'OEE policy' })).toBeNull();
-    expect(within(screen.getByTestId('pla-foot-strip')).getByRole('link', { name: 'Next: Reconciliation & data quality →' })).toBeInTheDocument();
-    expect(calls.some((url) => url.pathname.endsWith('/reports/oee'))).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: /^About this card: Unaccounted/ }));
     expect(within(await screen.findByRole('dialog')).getByRole('heading', { level: 3, name: 'Declared accounting' })).toBeInTheDocument();
   });

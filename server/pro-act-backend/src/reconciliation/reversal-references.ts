@@ -1,3 +1,4 @@
+import { sameUom } from '../domain/units/uom';
 import { EntityManager } from 'typeorm';
 import { Dec, toDec, ZERO } from '../domain/actuals/decimal';
 import { reversibleKindsOf } from '../periods/reconciliation-options';
@@ -78,7 +79,7 @@ function assertKindAndUnit(
     );
   }
   const uom = state.totals.find((t) => t.sliceId === line.sliceId)?.uom ?? null;
-  if (row.uom && uom && row.uom !== uom) {
+  if (row.uom && uom && !sameUom(row.uom, uom)) {
     throw lineInvalid(
       'REVERSAL_UOM_MISMATCH',
       line.index,

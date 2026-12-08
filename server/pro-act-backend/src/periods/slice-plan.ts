@@ -1,5 +1,7 @@
 import { PeriodWarning } from './entities/production-period.entity';
 import { SliceSource } from './entities/period-product-slice.entity';
+import type { ProductEvidence } from './product-evidence';
+import { applyEvidence } from './slice-plan-evidence';
 
 /** An accounting-baseline plan period of the period's unit (approved version, baseline scenario). */
 export interface BaselinePlanRow {
@@ -50,9 +52,24 @@ export interface SlicePlan {
  * Product slices of one period (plan 2.4, §3.1): from the accounting-baseline plan periods overlapping it
  * (each clipped to the period; concurrent products → slices of the same window, campaigns → slices of
  * their part), else from the unit's single approved profile in force at the period start (its product is
- * the default). Several default candidates or none leave the period without slices and say why.
+ * the default). Several default candidates or none leave the period without slices and say why. 5.3b (P03):
+ * evidence of the running product (grade transitions) then cuts the slices (`applyEvidence`).
  */
 export function planSlices(
+  period: { unitId: string; utcStart: Date; utcEnd: Date },
+  planRows: readonly BaselinePlanRow[],
+  profiles: readonly ProfileRow[],
+  evidence: readonly ProductEvidence[] = [],
+): SlicePlan {
+  return applyEvidence(
+    period,
+    basePlan(period, planRows, profiles),
+    profiles,
+    evidence,
+  );
+}
+
+function basePlan(
   period: { unitId: string; utcStart: Date; utcEnd: Date },
   planRows: readonly BaselinePlanRow[],
   profiles: readonly ProfileRow[],

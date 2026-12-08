@@ -8,6 +8,7 @@ import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { StatusIcon } from '@/lib/icons';
 import { AnalyticsCard } from '../components/analytics-card';
+import { ScopePlantTotalNote } from '../components/scope-plant-total-note';
 import { lossValueQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { revisionSelectionLabel } from '../model/links';
 import { withValuationMark, type UnitValuationMetric } from '../model/valuation-card';
@@ -50,7 +51,8 @@ const NOT_VALUED = (
  * Loss value per unit (Reports 2.6, the monthly statement, Loss valuation): one valuation view of the chosen ledger in US
  * dollars (owner decision 9: a legacy amount in another currency reads "—", nothing converted), the figure alone under "Value (USD)", a missing
  * amount "Not valued (reason)", never 0. "Provisional" means a draft period is included (ruling 9); partly valued and
- * provisional-rate amounts are flagged on their rows. Units 20 per page; the server total as the footer.
+ * provisional-rate amounts are flagged on their rows. Units 20 per page; the server total as the footer. Unit rows keep
+ * every unit; the plant-total note says which ones the total adds (5.7b, P5 review M4).
  */
 const USD_ONLY = [REPORTING_CURRENCY] as const;
 
@@ -76,6 +78,7 @@ export function LossValueCard(props: LossValueCardProps) {
       badge={nothingValued(data) ? NOT_VALUED : undefined}
     >
       {data && <LossValueTable report={data} currencies={USD_ONLY} unitName={env.unitName} unitLink={unitLink} viewLabel={viewLabel} />}
+      <ScopePlantTotalNote plantTotal={data?.plantTotal} />
     </AnalyticsCard>
   );
 }

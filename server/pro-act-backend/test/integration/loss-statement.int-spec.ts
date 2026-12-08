@@ -24,7 +24,10 @@ interface StatementBody {
   availability: string;
   performance: string;
   quality: string;
+  transitionWithinStandard: string;
+  transitionOverStandard: string;
   transitionExcess: string;
+  idleNoDemand: string;
   unaccountedClassified: string;
   grossAttributed: string;
   recovery: string;
@@ -66,7 +69,10 @@ const OWNER_STATEMENT = {
   availability: '23',
   performance: '11',
   quality: '6',
+  transitionWithinStandard: '0',
+  transitionOverStandard: '0',
   transitionExcess: '0',
+  idleNoDemand: '0',
   unaccountedClassified: '0',
   grossAttributed: '40',
   recovery: '8',

@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsString,
@@ -36,6 +38,7 @@ export class UpdateTenantDto {
   organizationId?: string;
 
   @ApiProperty({ required: false })
+  @Transform(toBooleanParam)
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;

@@ -90,6 +90,8 @@ describe('KPI labels and formatting (KPI05–KPI08)', () => {
   it('server reasons become text; unclassified stop time above zero flags an incomplete planned / unplanned split', () => {
     expect(reasonText('no_failures')).toBe('No failures in the window');
     expect(reasonText('custom_reason')).toBe('custom reason');
+    // 5.12 (O3): P and OEE while unknown state time is in the run
+    expect(reasonText('unknown_time_in_run')).toBe('Provisional: output during unknown state time');
     expect(hasUnknownTime([kpi('unknown_time', '0')])).toBe(false);
     expect(hasUnknownTime([kpi('unknown_time', '120')])).toBe(true);
   });

@@ -13,7 +13,7 @@ describe('unaccounted trend help (page 4 rulings 5 and 13)', () => {
     expect(computed.help.sections.map((entry) => entry.heading)).toEqual(['How the figures fit together', 'Figures', 'Where the figures lead', 'Ledger and grain', 'When figures are missing']);
     const declared = unaccountedTrendHelp({ declared: true, approvedOnly: false });
     expect(declared.help.sections.map((entry) => entry.heading)).toEqual(['How the figures fit together', 'Figures', 'Where the figures lead', 'Ledger and grain', 'Declared accounting', 'When figures are missing']);
-    expect(JSON.stringify(declared.help)).toContain('OEE trends are not offered');
+    expect(JSON.stringify(declared.help)).toContain('The OEE trends of a declared unit come from its meter readings and say so.');
   });
 
   it('"Unaccounted / gap" names its numerator and says it is not the Unaccounted column (pla-sme M6)', () => {

@@ -31,7 +31,12 @@ export const SOURCE_AUTHORITY_DEFAULT: SourceAuthorityPolicy = {
   fallback: null,
   conflictTolerance: 0,
   overrideRole: 'integration_admin',
+  lateDataWindowDays: 45,
 };
+
+/** I12 (5.13b): the window a stored version without `lateDataWindowDays` reads. */
+export const LATE_DATA_WINDOW_DEFAULT_DAYS = 45;
+const LATE_DATA_WINDOW_MAX_DAYS = 400;
 
 function record(value: unknown): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -50,6 +55,22 @@ function ratio(value: unknown, field: string): number {
 function flag(value: unknown, field: string): boolean {
   if (typeof value !== 'boolean')
     throw new PolicyBodyError(`${field} must be a boolean`);
+  return value;
+}
+
+function windowDays(value: unknown): number {
+  if (value === undefined || value === null)
+    return LATE_DATA_WINDOW_DEFAULT_DAYS;
+  if (
+    typeof value !== 'number' ||
+    !Number.isInteger(value) ||
+    value < 1 ||
+    value > LATE_DATA_WINDOW_MAX_DAYS
+  ) {
+    throw new PolicyBodyError(
+      `lateDataWindowDays must be a whole number from 1 to ${LATE_DATA_WINDOW_MAX_DAYS}`,
+    );
+  }
   return value;
 }
 
@@ -115,6 +136,7 @@ export function parseSourceAuthority(body: unknown): SourceAuthorityPolicy {
       typeof value.overrideRole === 'string'
         ? value.overrideRole
         : 'integration_admin',
+    lateDataWindowDays: windowDays(value.lateDataWindowDays),
     ...(measurementHierarchy ? { measurementHierarchy } : {}),
   };
 }

@@ -5,7 +5,15 @@ import { recoveryLabel, statementRows, type StatementRow } from './loss-accounti
 /** A server figure as text with its unit ("140.000 t"); "—" when unknown. */
 export type FigureText = (value: string | null) => string;
 
-const KIND_KEYS: ReadonlySet<keyof LossStatementView> = new Set(['availability', 'performance', 'quality', 'transitionExcess', 'unaccountedClassified']);
+const KIND_KEYS: ReadonlySet<keyof LossStatementView> = new Set([
+  'availability',
+  'performance',
+  'quality',
+  'transitionWithinStandard',
+  'transitionOverStandard',
+  'idleNoDemand',
+  'unaccountedClassified',
+]);
 
 const lower = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
 const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);

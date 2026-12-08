@@ -280,6 +280,43 @@ describe('Code dialog: production loss split by tonnes (declared mode)', () => {
   });
 });
 
+describe('Code dialog: a partial PLA split prefilled by the gateway (decision 15)', () => {
+  const PARTIAL = {
+    ...STOP,
+    classification: { physicalType: 'production_loss' },
+    states: { physical: 'closed', coding: 'uncoded', rca: 'none' },
+    quantity: '54',
+    declaredFigures: { planned: 120, actual: 66, shortfall: 54, uom: 't', measurementQuality: null, sourceStatus: null, plan: null, piSource: null },
+    reasonCodeId: null,
+    reasonWeights: [
+      { reasonCodeId: 'r1', weight: '0.50000000', quantity: '27' },
+      { reasonCodeId: 'r2', weight: '0.35000000', quantity: '18.9' },
+    ],
+    uncodedShare: '0.15000000',
+  } as unknown as ProductionEventView;
+
+  it('shows the uncoded share from the server and keeps Save disabled until 100 %', async () => {
+    const onDone = vi.fn();
+    wrap(<CodeEventDialog event={PARTIAL} onClose={() => undefined} onDone={onDone} />);
+    expect(screen.getByTestId('split-enabled')).toHaveAttribute('data-state', 'checked');
+    expect(values().map((input) => input.value)).toEqual(['50', '35']);
+    expect(screen.getByText(/Uncoded share 15 % — from the PLA message; code it to account for it/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save reason' })).toBeDisabled();
+    fireEvent.change(values()[1], { target: { value: '50' } });
+    save();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(sent).toEqual([{ reasonWeights: [{ reasonCodeId: 'r1', percent: '50' }, { reasonCodeId: 'r2', percent: '50' }] }]);
+  });
+
+  it('prefills a one-entry partial beside an empty row', () => {
+    const rows = initialSplitRows({ reasonCodeId: null, reasonWeights: [{ reasonCodeId: 'r1', weight: '0.50000000' }], uncodedShare: '0.50000000' });
+    expect(rows.map((r) => [r.reasonCodeId, r.value])).toEqual([
+      ['r1', '50'],
+      ['', ''],
+    ]);
+  });
+});
+
 describe('event detail: a declared split with a recovery share', () => {
   it('shows the recovery as "Recovery · <reason> · 8 t"', () => {
     wrap(

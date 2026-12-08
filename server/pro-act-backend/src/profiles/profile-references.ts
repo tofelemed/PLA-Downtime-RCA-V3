@@ -6,6 +6,7 @@ import {
   requireTenantId,
 } from '../common/context/request-context';
 import { restrictedUnitIds } from '../common/query/scoped-query';
+import { assertPlantProduct } from '../product/plant-products';
 import { invalidReference } from './profile-errors';
 
 /**
@@ -32,16 +33,18 @@ export class ProfileReferences {
     }
   }
 
+  /** The plant's own product or an organisation grade it enabled (5.3a: 422 PRODUCT_NOT_ENABLED otherwise). */
   async assertProduct(
     context: RequestContext,
     productId: string,
     field = 'productId',
   ): Promise<void> {
-    const found = await this.exists(
-      `SELECT 1 FROM "products" WHERE "id" = $1 AND "tenant_id" = $2::uuid`,
-      [productId, requireTenantId(context).toLowerCase()],
+    await assertPlantProduct(
+      this.dataSource.manager,
+      requireTenantId(context).toLowerCase(),
+      productId,
+      field,
     );
-    if (!found) throw invalidReference(field, 'product');
   }
 
   async assertImpactCode(

@@ -1,5 +1,6 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -306,6 +307,7 @@ export class ProductionEventV2EditableDto {
       'SME D12: no specific reason yet — the stop is explicitly under investigation (meets the per-stop rule of the shift submission gate, not the coded-time target)',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   investigationPending?: boolean;
 

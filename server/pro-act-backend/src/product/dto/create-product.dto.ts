@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsString,
@@ -42,6 +44,7 @@ export class CreateProductDto {
   unitId?: string;
 
   @ApiProperty({ required: false, default: true })
+  @Transform(toBooleanParam)
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;

@@ -2852,6 +2852,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/unit-plant-total-versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List plant-total setting versions of the caller’s units (keyset on effectiveFrom, id) */
+        get: operations["UnitPlantTotalV2Controller_list_v2"];
+        put?: never;
+        /**
+         * Draft a change of a unit’s “counts in plant total”
+         * @description Requires `Idempotency-Key`. The unit in scope (422 INVALID_REFERENCE). 409 MONTH_CLOSED (details.earliestFrom) when it would start inside a month whose close is not open: a closed month keeps its totals.
+         */
+        post: operations["UnitPlantTotalV2Controller_create_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-plant-total-versions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one plant-total setting version; foreign ids are 404 */
+        get: operations["UnitPlantTotalV2Controller_get_v2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-plant-total-versions/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve a draft plant-total setting version
+         * @description Requires `Idempotency-Key`. SuperAdmin may approve its own draft; other authors cannot (403 SEPARATION_OF_DUTIES). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same key, unless `supersede` closes the predecessor exactly at its effectiveFrom (half-open). 409 MONTH_CLOSED (details.earliestFrom) when it would start inside a month whose close is not open: a closed month keeps its totals.
+         */
+        post: operations["UnitPlantTotalV2Controller_approve_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-plant-total-versions/{id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retire a plant-total setting version (draft or approved)
+         * @description Requires `Idempotency-Key`. An approved version: 409 MONTH_CLOSED (details.earliestFrom) when it would start inside a month whose close is not open: a closed month keeps its totals.
+         */
+        post: operations["UnitPlantTotalV2Controller_retire_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/buffer-levels": {
         parameters: {
             query?: never;
@@ -6763,6 +6841,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v2/products/{id}/plant-enablement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Enable an organisation grade at the acting plant
+         * @description Requires `Idempotency-Key` and a tenant-wide grant. Profiles, plans and transition standards accept only the plant products and the enabled grades. Enabling twice is a no-op. 422 PRODUCT_IS_PLANT_PRODUCT for a plant product; 404 for a product the plant does not see.
+         */
+        put: operations["ProductEnablementV2Controller_enable_v2"];
+        post?: never;
+        /**
+         * Disable an organisation grade at the acting plant
+         * @description Requires `Idempotency-Key`. 409 PRODUCT_IN_USE (`details.uses`: profile, plan, signal, demand_status, loss_accounting) while an approved profile, an approved plan slice, a signal in force, an approved demand status in force or an approved loss-accounting version in force (accountingProductId) of the plant uses it; 422 PRODUCT_IS_PLANT_PRODUCT for a plant product.
+         */
+        delete: operations["ProductEnablementV2Controller_disable_v2"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v2/rca-templates": {
         parameters: {
             query?: never;
@@ -8352,10 +8454,10 @@ export interface components {
              */
             shortfall: number;
             /**
-             * @description Default 't'
+             * @description Unit of the figures (required, 5.4): compared with the slice unit ignoring case and spaces, never converted
              * @example t
              */
-            uom?: string;
+            uom: string;
             measurementQuality?: Record<string, never> | null;
             /** @description The plant's weigher was faulty, so the actual is an estimate (MQTT gateway measurement_quality.weigher_fault) */
             weigherFault?: boolean | null;
@@ -10197,6 +10299,25 @@ export interface components {
             /** @example Two parallel extruder feed trains; one train = 50 % of the rate */
             reason: string;
         };
+        UnitPlantTotalVersionCreateDto: {
+            /**
+             * Format: date-time
+             * @example 2026-10-01T02:30:00Z
+             */
+            effectiveFrom: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end; absent or null = open-ended
+             * @example 2027-01-01T02:30:00Z
+             */
+            effectiveTo?: Record<string, never> | null;
+            /** Format: uuid */
+            unitId: string;
+            /** @description F01: the unit's losses count in plant totals from effectiveFrom; off for a unit whose losses a counted unit downstream already shows */
+            countsInPlantTotal: boolean;
+            /** @example The reactor feeds Extruder1, which measures its output again */
+            reason: string;
+        };
         BufferLevelCreateDto: {
             /** Format: uuid */
             fromUnitId: string;
@@ -10266,6 +10387,8 @@ export interface components {
             unitId?: string;
             /** @description Ranked sources; null = back to primary / fallback. The top rank becomes primarySource. */
             measurementHierarchy: components["schemas"]["MeasurementHierarchyDto"] | null;
+            /** @description I12: days after a period end within which late data still recomputes it (approved days get a proposal); absent = keep the value in force (45 when none) */
+            lateDataWindowDays?: number;
             notes?: string;
         };
         LossAccountingVersionDto: {
@@ -11720,6 +11843,8 @@ export interface components {
              */
             siteId?: Record<string, never> | null;
             description?: Record<string, never> | null;
+            /** @description F01: the unit's losses count in plant totals (absent = true); off for a unit whose losses a counted unit downstream already shows. A later change is an effective-dated, approved change: POST /v2/unit-plant-total-versions */
+            countsInPlantTotal?: boolean;
         };
         UnitV2ChangeDto: {
             code?: string;
@@ -11773,6 +11898,13 @@ export interface components {
         };
         ProductV2CreateDto: {
             description?: Record<string, never> | null;
+            /**
+             * @description Grade family of the organisation catalogue
+             * @example HDPE film
+             */
+            family?: Record<string, never> | null;
+            /** @description Grade specification text */
+            spec?: Record<string, never> | null;
             code: string;
             name: string;
             /**
@@ -11784,6 +11916,13 @@ export interface components {
         };
         ProductV2ChangeDto: {
             description?: Record<string, never> | null;
+            /**
+             * @description Grade family of the organisation catalogue
+             * @example HDPE film
+             */
+            family?: Record<string, never> | null;
+            /** @description Grade specification text */
+            spec?: Record<string, never> | null;
             code?: string;
             name?: string;
         };
@@ -11971,10 +12110,10 @@ export interface components {
              */
             unitId?: string;
             /**
-             * @description `planned`: the plan target already allows for standard grade transitions — only the overrun counts against the plan, the allowance is shown as information. `loss`: the plan does not deduct transitions — the allowance is a plan-ledger loss line.
+             * @description Grade changes are not scheduled in the plan (decision 20): transition time is a loss against the plan; `planned` is kept only on stored versions
              * @enum {string}
              */
-            transitionAllowanceInPlan: "planned" | "loss";
+            transitionAllowanceInPlan: "loss";
             notes?: string;
         };
         StandbyEquipmentCreateDto: {
@@ -16625,6 +16764,125 @@ export interface operations {
             };
         };
     };
+    UnitPlantTotalV2Controller_list_v2: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor returned as nextCursor by the previous page */
+                cursor?: string;
+                limit?: number;
+                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
+                sort?: string;
+                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
+                from?: string;
+                /** @description Window end, ISO 8601 (exclusive) */
+                to?: string;
+                /** @description Id of a row to open: the first page starts at that row (keyset seek to its sort key); ignored with cursor or when the row is not in the filtered list */
+                focus?: string;
+                unitId?: string;
+                state?: "draft" | "approved" | "retired";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPlantTotalV2Controller_create_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitPlantTotalVersionCreateDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPlantTotalV2Controller_get_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPlantTotalV2Controller_approve_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPlantTotalV2Controller_retire_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     BufferLevelsV2Controller_list_v2: {
         parameters: {
             query?: {
@@ -18652,6 +18910,8 @@ export interface operations {
                 unitIds?: string[];
                 /** @description Only approved (published) revisions; default: approved when one exists, else the open draft (provisional) */
                 approvedOnly?: boolean;
+                /** @description Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). The period counts (`periods`, `approvedPeriods`) still count every period of the window, of every product (`productFilterBasis: lines`). Omitted: every product. */
+                productIds?: string[];
                 /** @description margin = commercial opportunity (contribution margin), standard_cost = standard cost view, operational_cost = cost per hour of downtime, independent_components = margin + time cost of the cost codes the policy marks independent, economic_impact = lost contribution on unrecovered sales + incremental costs (SME V2 / V3). Views are never added to each other. Absent: the default view of the tenant's newest approved valuation policy (SME V8), margin when none is approved. */
                 metric?: "margin" | "standard_cost" | "operational_cost" | "independent_components" | "economic_impact";
                 ledger?: "plan" | "capacity";
@@ -18692,6 +18952,8 @@ export interface operations {
                 currency?: "USD";
                 /** @description Repeat for several units; units of the tenant and of the caller’s scope (422 INVALID_REFERENCE). Omitted: every unit the caller may read. */
                 unitIds?: string[];
+                /** @description Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). The period counts (`periods`, `approvedPeriods`) still count every period of the window, of every product (`productFilterBasis: lines`). Omitted: every product. */
+                productIds?: string[];
             };
             header?: never;
             path?: never;
@@ -20840,6 +21102,8 @@ export interface operations {
                 unitIds?: string[];
                 /** @description Only approved (published) revisions; default: approved when one exists, else the open draft (provisional) */
                 approvedOnly?: boolean;
+                /** @description Repeat for several products: only the lines (and valuation totals) of the selected products, each by the product slice it was booked on (F11). The period counts (`periods`, `approvedPeriods`) still count every period of the window, of every product (`productFilterBasis: lines`). Omitted: every product. */
+                productIds?: string[];
                 groupBy?: "reason" | "impact" | "oee" | "kind" | "unit" | "event" | "qualityClass";
                 /** @description qty = lost quantity per unit of measure; margin / standard_cost / operational_cost / economic_impact = that stored valuation view per reporting currency (never added to each other; unvalued lines never count as zero); value = the default view of the approved valuation policy (SME V8, economic impact from policy version 3; contribution margin while none is approved) */
                 metric?: "qty" | "margin" | "standard_cost" | "operational_cost" | "economic_impact" | "value";
@@ -22523,6 +22787,8 @@ export interface operations {
                 status?: "active" | "retired" | "all";
                 /** @description Also list the products shared by every plant of the organisation (no plant). Pickers of profiles and plans leave it off: those need a product of the plant. */
                 includeOrganization?: boolean;
+                /** @description Only the products the acting plant may use: its own plus the organisation grades it enabled (5.3a). Pickers of profiles, plans and transition standards set it. */
+                enabledOnly?: boolean;
             };
             header?: never;
             path?: never;
@@ -22640,6 +22906,48 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProductEnablementV2Controller_enable_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProductEnablementV2Controller_disable_v2: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

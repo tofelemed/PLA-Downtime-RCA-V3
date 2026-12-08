@@ -56,6 +56,7 @@ export const FINDING_LABELS: Readonly<Record<string, string>> = {
   too_many_samples: 'Too many readings to quantify',
   signal_version_change: 'The signal configuration changed within the period',
   product_attribution_unavailable: 'Unit-level data cannot be split between the products sharing the period',
+  other_product_evidence: 'Evidence of another product in this period',
   // the calculation's own findings (backend `domain/actuals/actuals.types.ts` EngineExceptionCode)
   invalid_window: 'The period window is not valid',
   wrong_semantic_type: 'The signal does not measure output of this kind',

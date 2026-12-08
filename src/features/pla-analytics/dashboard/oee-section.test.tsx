@@ -8,7 +8,7 @@ import type { SeriesChartProps } from '../charts/series-chart';
 const state = vi.hoisted(() => ({ canViewAnalysis: true, declared: false, oeeQueries: [] as unknown[], trendGroups: [] as unknown[], lossGroups: [] as unknown[], chartProps: [] as unknown[], failOee: false, trendMissing: 0, refetch: vi.fn() }));
 
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewAnalysis: state.canViewAnalysis }) }));
-vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC' }) }));
+vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC', unitName: (id: string) => (id === 'u1' ? 'Extruder1' : id) }) }));
 vi.mock('@/features/accounting-mode/use-loss-accounting-mode', () => ({ useLossAccountingMode: () => ({ isDeclared: state.declared, anyDeclared: state.declared, isLoading: false }) }));
 vi.mock('../charts/series-chart', () => ({
   SeriesChart: (props: SeriesChartProps) => {
@@ -28,7 +28,8 @@ vi.mock('@/api/v2/queries/reports', async (original) => ({
     if (state.failOee && query.groupBy === 'unit' && query.policy === 'operational') return { data: undefined, isLoading: false, isError: true, error: new Error('boom'), refetch: state.refetch };
     if (query.groupBy !== 'unit') return result({ label: 'Operational OEE (ISO 22400)', groups: state.trendGroups, total: [] }, state.trendMissing);
     if (query.policy === 'reconciled') return result({ label: 'Reconciled PLA OEE', groups: [], total: [kpi('reconciled_oee', null, 'no_scheduled_time')] });
-    return result({ label: 'Operational OEE (ISO 22400)', groups: [], total: [kpi('oee', '0.924'), kpi('availability', '0.938'), kpi('performance', '0.99'), kpi('quality', '0.99')] });
+    const readings = state.declared ? { declaredUnitIds: ['u1'], readingsLabel: 'from meter readings' } : { declaredUnitIds: [], readingsLabel: null };
+    return result({ label: 'Operational OEE (ISO 22400)', groups: [], total: [kpi('oee', '0.924'), kpi('availability', '0.938'), kpi('performance', '0.99'), kpi('quality', '0.99')], ...readings });
   },
 }));
 vi.mock('@/api/v2/queries/pla-analytics', async (original) => ({
@@ -87,21 +88,20 @@ describe('OeeSection', () => {
     expect(within(tile).getByTestId('kpi-caption')).toHaveTextContent('No scheduled time');
   });
 
-  it('declared plant (Ask 2): page 5 line, no tile and no OEE request', () => {
+  it('declared plant (owner 2026-12-08, superseding Ask 2): OEE asked and shown, labelled from meter readings', () => {
     state.declared = true;
     state.oeeQueries = [];
     renderSection();
-    expect(screen.getByText('Not available: this plant declares its losses, so capacity figures are not computed')).toBeInTheDocument();
-    expect(screen.queryByTestId('dashboard-oee-operational-tile')).toBeNull();
-    expect(state.oeeQueries.every((query) => query === null)).toBe(true);
+    expect(screen.queryByText('Not available: this plant declares its losses, so capacity figures are not computed')).toBeNull();
+    expect(screen.getByTestId('dashboard-oee-operational-tile')).toBeInTheDocument();
+    expect(screen.getByTestId('oee-readings-label')).toHaveTextContent('OEE from meter readings for Extruder1 (declares its losses; the losses stay declared).');
+    expect(state.oeeQueries.some((query) => query !== null)).toBe(true);
     state.declared = false;
   });
 
-  it('declared unit chosen: the line names the unit, not the plant (P4 follow-up 5)', () => {
-    state.declared = true;
-    renderSection(<OeeSection scope={SCOPE} node={{ unitId: 'u1' }} />);
-    expect(screen.getByText('Not available: this unit declares its losses, so capacity figures are not computed')).toBeInTheDocument();
-    state.declared = false;
+  it('a computed plant carries no readings label', () => {
+    renderSection();
+    expect(screen.queryByTestId('oee-readings-label')).toBeNull();
   });
 
   it('offers the report link only with canViewAnalysis', () => {

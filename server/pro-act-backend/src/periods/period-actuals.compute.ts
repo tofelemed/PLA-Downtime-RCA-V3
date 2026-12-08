@@ -10,6 +10,7 @@ import {
 } from '../domain/actuals/period/output-attribution';
 import { distributeOutputEvents } from '../domain/actuals/period/output-distribution';
 import { manualCandidate } from '../domain/actuals/period/manual-candidate';
+import { originOf, OutputOrigin } from '../domain/actuals/period/output-origin';
 import {
   ActualsSource,
   ApprovedAdjustment,
@@ -26,6 +27,7 @@ import { ResolvedPolicies } from './accounting-policies.service';
 import { PeriodInputs, SignalInput } from './actuals-inputs.loader';
 import { ActualsAdjustment } from './entities/actuals-adjustment.entity';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
+import { otherProductFindings } from './other-product-evidence';
 
 /**
  * Actuals of every active slice of a period from loaded inputs (plan 2.4 step 2): candidates per policy
@@ -33,7 +35,8 @@ import { PeriodProductSlice } from './entities/period-product-slice.entity';
  * slice window), certified external report lines — then one authority (`selectAuthority`) and the slice
  * result with approved adjustments (`computeSliceActuals`); SME E7 ranks naming one signal or a boundary
  * lag get their own candidate. Unit-level evidence (events, product-less
- * signals) is attributable only when no other slice shares the window (concurrent products, §3.1).
+ * signals) is attributable only when no other slice shares the window (concurrent products, §3.1). 5.3b (P03):
+ * evidence of a product no slice carries is reported on the first slice (`other_product_evidence`), never dropped.
  */
 export function computePeriodActuals(
   slices: readonly PeriodProductSlice[],
@@ -62,7 +65,25 @@ export function computePeriodActuals(
       }),
     );
   }
+  addOtherProductFindings(slices, inputs, results);
   return results;
+}
+
+/** The period's other-product findings on its first slice (by window start), so they show once per period. */
+function addOtherProductFindings(
+  slices: readonly PeriodProductSlice[],
+  inputs: PeriodInputs,
+  results: Map<string, SliceActuals>,
+): void {
+  const findings = otherProductFindings(
+    slices.map((s) => s.productId),
+    inputs,
+  );
+  const first = [...slices].sort(
+    (a, b) => a.windowFrom.getTime() - b.windowFrom.getTime(),
+  )[0];
+  const result = first ? results.get(first.id) : undefined;
+  if (result && findings.length > 0) result.findings.push(...findings);
 }
 
 function candidatesOf(
@@ -87,6 +108,16 @@ function candidatesOf(
     const chosen = authoritative(group);
     if (!chosen) ambiguous.push(source);
     else candidates[source] = signalCandidateOf(chosen, window);
+  }
+  // 5.10 (I04): MQTT-delivered output events are the mqtt candidate when the unit has no MQTT signal
+  if (
+    !bySource.has('mqtt') &&
+    inputs.events.some((e) => originOf(e) === 'mqtt')
+  ) {
+    candidates.mqtt = outputCandidate(slice, window, inputs, {
+      ...context,
+      source: 'mqtt',
+    });
   }
   const line = inputs.reportLines.find((l) => l.productId === slice.productId);
   if (line) candidates.external_report = externalLineCandidate(line, window);
@@ -233,8 +264,9 @@ export function signalCandidateOf(
 }
 
 /**
- * Production-output candidate of a slice: every output event (`pi_output_ef`) or only the people-entered
- * ones (`manual`, 3.9). SME E6: outputs attributed to a product (lot or stream) go to that product's
+ * Production-output candidate of a slice from the output events of its own origin only (5.10, I04: one
+ * authority counts an hour once): PI-delivered (`pi_output_ef`), people-entered (`manual`, 3.9) or
+ * MQTT-delivered (`mqtt`, when no MQTT signal exists). SME E6: outputs attributed to a product (lot or stream) go to that product's
  * slices only, so they stay usable when products share the window; unit-level outputs are attributable
  * only to a slice that has the window to itself (§3.1, unchanged).
  */
@@ -252,28 +284,46 @@ function outputCandidate(
   const attributed = attributeOutputs(
     inputs.events,
     inputs.streamRuns ?? [],
-  ).filter((o) => source !== 'manual' || o.event.sourceKind === 'manual');
+  ).filter((o) => originOf(o.event) === ORIGIN_OF[source]);
   const own = attributed.filter((o) => o.productId === slice.productId);
   const unit = attributed.filter((o) => o.productId === null);
   const allow = context.policies.coverageGate.allowProportionalEstimate;
-  const build = source === 'manual' ? manualCandidate : distributeOutputEvents;
   const distribute = (events: readonly AttributedOutput[]) =>
-    build(
+    BUILD[source](
       events.map((o) => o.event),
       window,
       allow,
       inputs.stops,
     );
   if (!context.shared) return distribute([...own, ...unit]);
-  if (own.length === 0) return unattributable(source, unit.length > 0);
+  if (own.length === 0) {
+    return {
+      ...unattributable(source, unit.length > 0),
+      method: 'output_events',
+    };
+  }
   const candidate = distribute(own);
   if (unit.length > 0)
     candidate.findings.push(unattributable(source, true).findings[0]);
   return candidate;
 }
 
-/** Sources read from production output events. */
-type OutputSource = 'pi_output_ef' | 'manual';
+/** Sources read from production output events, and the origin each reads (5.10). */
+type OutputSource = 'pi_output_ef' | 'manual' | 'mqtt';
+const ORIGIN_OF: Record<OutputSource, OutputOrigin> = {
+  pi_output_ef: 'pi',
+  manual: 'manual',
+  mqtt: 'mqtt',
+};
+const BUILD: Record<OutputSource, typeof distributeOutputEvents> = {
+  pi_output_ef: distributeOutputEvents,
+  manual: manualCandidate,
+  mqtt: (...args) => ({
+    ...distributeOutputEvents(...args),
+    source: 'mqtt',
+    label: 'mqtt_output_events',
+  }),
+};
 
 /** A source that has data the slice cannot use (shared window, cap exceeded). */
 function unattributable(

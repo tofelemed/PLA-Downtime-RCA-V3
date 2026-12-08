@@ -20,7 +20,7 @@ import {
   updateWithRevision,
 } from '../master-data/common/revisioned-update';
 import { ProductV2ChangeDto, ProductV2CreateDto } from './product-v2.dto';
-import { ProductV2View, toProductView } from './product-v2.view';
+import { ProductV2View } from './product-v2.view';
 import { ProductsV2Service } from './products-v2.service';
 
 interface CodeScope {
@@ -66,7 +66,7 @@ export class ProductsV2CommandsService {
           isActive: true,
           ...detailsOf(input),
         });
-        return toProductView(await this.reads.find(context, id, manager));
+        return this.reads.view(context, id, manager);
       });
     } catch (error) {
       throw isUniqueViolation(error) ? codeTaken('product', input.code) : error;
@@ -100,9 +100,7 @@ export class ProductsV2CommandsService {
           ...definedOnly({ code, name: keepUnlessGiven(input.name) }),
           ...detailsOf(input),
         });
-        return toProductView(
-          await this.reads.find(context, product.id, manager),
-        );
+        return this.reads.view(context, product.id, manager);
       });
     } catch (error) {
       throw isUniqueViolation(error) ? codeTaken('product', code ?? '') : error;
@@ -131,7 +129,7 @@ export class ProductsV2CommandsService {
       await manager
         .getRepository(Product)
         .update(product.id, { isActive: active });
-      return toProductView(await this.reads.find(context, product.id, manager));
+      return this.reads.view(context, product.id, manager);
     });
   }
 }
@@ -141,6 +139,8 @@ function detailsOf(
 ): Partial<Product> {
   return definedOnly({
     description: input.description,
+    family: input.family,
+    spec: input.spec,
   }) as Partial<Product>;
 }
 

@@ -62,7 +62,6 @@ const counter = (signal: Signal, values: Array<[Date, string]>) => ({
     ([at, value]): EngineSample => ({ at, value, quality: 'good' }),
   ),
   versions: 1,
-  truncated: false,
 });
 
 const fq1001 = counter(signalOf('signal-fq1001', 'FQ1001.TOT'), [
@@ -82,6 +81,7 @@ const sourceAuthority: SourceAuthorityPolicy = {
   fallback: null,
   conflictTolerance: 0,
   overrideRole: 'integration_admin',
+  lateDataWindowDays: 45,
 };
 
 const withLag: SourceAuthorityPolicy = {

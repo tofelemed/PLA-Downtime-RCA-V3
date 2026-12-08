@@ -168,10 +168,11 @@ describe('MQTT feeds', () => {
         location: { unitId: UNIT_ID },
         values: { templateName: 'Production Loss Declared' },
       });
+      // 5.4 (P05): the sample payload names no unit, so the figures carry none (never a default t)
       expect(envelope.values?.attributes).toEqual([
-        { name: 'Planned', type: 'number', value: 240, unit: 't' },
-        { name: 'Actual', type: 'number', value: 208, unit: 't' },
-        { name: 'Shortfall', type: 'number', value: 32, unit: 't' },
+        { name: 'Planned', type: 'number', value: 240, unit: null },
+        { name: 'Actual', type: 'number', value: 208, unit: null },
+        { name: 'Shortfall', type: 'number', value: 32, unit: null },
         { name: 'MeasurementQuality', type: 'string', value: 'GOOD' },
         { name: 'Status', type: 'string', value: 'DETECTED' },
         { name: 'PlanSource', type: 'string', value: 'PLANNING_SYSTEM_TBD' },
@@ -200,7 +201,7 @@ describe('MQTT feeds', () => {
         name: 'Shortfall',
         type: 'number',
         value: -4,
-        unit: 't',
+        unit: null,
       });
       const result = decode('marun/hdpe/pla', {
         ...PLA,
@@ -222,7 +223,7 @@ describe('MQTT feeds', () => {
         name: 'Actual',
         type: 'number',
         value: 199.5,
-        unit: 't',
+        unit: null,
       });
       const result = decode('marun/hdpe/pla', {
         event_id: 'X',

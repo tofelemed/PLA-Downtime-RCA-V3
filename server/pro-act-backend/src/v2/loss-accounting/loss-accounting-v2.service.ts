@@ -20,6 +20,7 @@ import { parseBackdate } from '../../periods/policy-backdate';
 import { effectiveFromOf } from '../../periods/policy-backdate.guard';
 import { PolicyBodyError } from '../../periods/policy-body-error';
 import { policyNotApproved } from '../../policies/policy-errors';
+import { assertPlantProduct } from '../../product/plant-products';
 import { invalid, invalidReference } from '../../profiles/profile-errors';
 import { assertTenantWideWriter } from '../../profiles/profile-scope';
 import { LOSS_ACCOUNTING_WRITERS } from './loss-accounting-roles';
@@ -185,18 +186,17 @@ export class LossAccountingV2Service {
     }
   }
 
-  /** 422 INVALID_REFERENCE unless the product is the tenant's. */
+  /** The plant's own product or an organisation grade it enabled (5.3a c5); 422 otherwise. */
   private async assertProduct(
     tenantId: string,
     productId: string,
   ): Promise<void> {
-    const rows = await this.manager.query<unknown[]>(
-      `SELECT 1 FROM "products" WHERE "id" = $1 AND "tenant_id" = $2`,
-      [productId, tenantId],
+    await assertPlantProduct(
+      this.manager,
+      tenantId,
+      productId,
+      'accountingProductId',
     );
-    if (rows.length === 0) {
-      throw invalidReference('accountingProductId', 'product');
-    }
   }
 }
 

@@ -6,6 +6,7 @@ import { Clock } from '../../common/clock/clock';
 import { RequestContext } from '../../common/context/request-context';
 import { retireUnitFuture } from '../../periods/retired-units';
 import { actorOf } from '../../reconciliation/workflow-recorder';
+import { UnitPlantTotalVersion } from '../../plant-model/entities/unit-plant-total-version.entity';
 import { Unit } from '../../unit/unit.entity';
 import {
   codeTaken,
@@ -27,6 +28,35 @@ import { UnitV2ChangeDto, UnitV2CreateDto } from './unit-v2.dto';
 import { UnitV2View } from './unit-v2.view';
 import { assertSiteOfPlant } from '../sites/site-references';
 import { UnitsV2Service } from './units-v2.service';
+
+/**
+ * A new unit's first plant-total version (P5 review I7): its setting from the start, approved with the unit — a
+ * later change goes through POST /v2/unit-plant-total-versions and its approval.
+ */
+async function insertFirstPlantTotal(
+  manager: EntityManager,
+  first: {
+    tenantId: string;
+    actorId: string | null;
+    unitId: string;
+    counts: boolean;
+  },
+): Promise<void> {
+  await manager.getRepository(UnitPlantTotalVersion).insert({
+    tenantId: first.tenantId,
+    unitId: first.unitId,
+    countsInPlantTotal: first.counts,
+    reason: 'Setting when the unit was created',
+    effectiveFrom: new Date('1970-01-01T00:00:00Z'),
+    effectiveTo: null,
+    version: 1,
+    state: 'approved',
+    approvedBy: first.actorId,
+    approvedAt: new Date(),
+    createdBy: first.actorId,
+    updatedBy: first.actorId,
+  });
+}
 
 /**
  * Unit writes of the v2 master-data screens: create, change (If-Match), retire and restore. Codes are
@@ -52,6 +82,7 @@ export class UnitsV2CommandsService {
         await assertCodeFree(manager, stamp.tenantId, input.code);
         await assertSiteOfPlant(manager, stamp.tenantId, input.siteId);
         const id = randomUUID();
+        const counts = input.countsInPlantTotal ?? true;
         await manager.getRepository(Unit).insert({
           id,
           tenantId: stamp.tenantId,
@@ -60,7 +91,9 @@ export class UnitsV2CommandsService {
           name: input.name,
           siteId: input.siteId ?? null,
           description: input.description ?? undefined,
+          countsInPlantTotal: counts,
         });
+        await insertFirstPlantTotal(manager, { ...stamp, unitId: id, counts });
         return this.reads.view(context, id, manager);
       });
     } catch (error) {

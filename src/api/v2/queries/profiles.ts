@@ -8,9 +8,9 @@ import { usePagedQuery } from './use-paged-query';
 import { useV2InfiniteList } from './use-v2-list';
 import { useV2TenantId } from './use-v2-tenant';
 
-/** Products of the tenant (plan 3.4 pickers; master data, fresh for 5 minutes). */
+/** Products the plant may use: its own plus the organisation grades it enabled (plan 3.4 pickers, 5.3a; fresh for 5 minutes). */
 export function useProducts() {
-  return useV2InfiniteList<ProductView>({ resource: 'products', path: '/products', query: { limit: 500 }, key: {} });
+  return useV2InfiniteList<ProductView>({ resource: 'products', path: '/products', query: { limit: 500, enabledOnly: true }, key: { filters: { enabledOnly: true } } });
 }
 
 export interface ProfileFilters {

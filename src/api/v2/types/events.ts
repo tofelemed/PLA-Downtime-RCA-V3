@@ -57,7 +57,8 @@ export interface DeclaredFigures {
   planned: number | null;
   actual: number | null;
   shortfall: number;
-  uom: string;
+  /** stored figures may have no unit (5.4: never defaulted to t; the day's accounting flags `uom_missing`); a write always sends one */
+  uom: string | null;
   measurementQuality: string | null;
   /** the plant's weigher was faulty, so the actual is an estimate (MQTT gateway, P3); a PATCH carries it back unchanged */
   weigherFault?: boolean | null;
@@ -97,6 +98,11 @@ export interface ProductionEventView {
    * `reasonCodeId` alone
    */
   reasonWeights?: ReasonWeightView[] | null;
+  /**
+   * Decision 15: the share of a PLA message's partial split nobody has coded yet (8-place fraction); it stays
+   * Unaccounted until a person completes the split. Null for a complete split or none.
+   */
+  uncodedShare: string | null;
   /** declared mode: present on `production_loss` events; null / absent = none */
   declaredFigures?: DeclaredFigures | null;
   /** SME D12: explicitly under investigation (no specific reason yet) */

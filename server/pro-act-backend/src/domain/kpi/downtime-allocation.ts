@@ -48,12 +48,20 @@ function cutPoints(
  * per-cause seconds always add up to the union of the stops. A planned stop's approved end is a cut too: time after it is the stop's
  * unplanned overrun (SME D4).
  */
+export interface AllocationOptions {
+  /** how overlapping stops share time; default equal_share */
+  rule?: OverlapAllocation;
+  /** D01: each occurrence's start (first-out rank); default the active event's start */
+  starts?: ReadonlyMap<string, Date>;
+}
+
 export function allocateDowntime(
   events: readonly LossEvent[],
   window: BoundedInterval,
   asOf: Date,
-  rule: OverlapAllocation = 'equal_share',
+  options: AllocationOptions = {},
 ): CauseSeconds[] {
+  const rule = options.rule ?? 'equal_share';
   const points = cutPoints(events, window, asOf);
   const result: CauseSeconds[] = [];
   for (let i = 0; i < points.length - 1; i++) {
@@ -65,7 +73,7 @@ export function allocateDowntime(
     });
     if (active.length === 0) continue;
     const seconds = secondsBetween(points[i], points[i + 1]);
-    for (const cause of allocateCauses(active, rule)) {
+    for (const cause of allocateCauses(active, rule, options.starts)) {
       const plannedEnd = plannedEndOf(cause.event);
       const overrun = plannedEnd !== null && start >= plannedEnd;
       result.push({

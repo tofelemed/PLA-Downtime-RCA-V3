@@ -1,3 +1,4 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
@@ -117,6 +118,7 @@ export class MergeEventsV2Dto extends OperationReasonDto {
       'Merge events with different physical types or schedule classes (the earliest event wins)',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   overrideClassification?: boolean;
 }
@@ -153,6 +155,7 @@ export class BulkCodesDto {
       'SME D12: no specific reason yet — the stops are explicitly under investigation (false clears the flag)',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   investigationPending?: boolean;
 
@@ -191,6 +194,7 @@ export class BulkCodeV2Dto extends OperationReasonDto {
     description:
       'true: report before/after, exclusions and affected windows without changing anything',
   })
+  @Transform(toBooleanParam)
   @IsBoolean()
   preview!: boolean;
 }

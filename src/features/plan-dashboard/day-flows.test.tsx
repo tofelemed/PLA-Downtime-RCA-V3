@@ -124,7 +124,7 @@ describe('day certification panel (SME R2, owner decision 14 Oct)', () => {
   });
 
   it('UI review 10.6: a day-grain day with one period — no period list, the day statement folded with its badge, the day verdict one line', async () => {
-    const statement = { uom: 't', planned: '240', actual: '208', shortfall: '32', availability: '32', performance: '0', quality: '0', transitionExcess: '0', unaccountedClassified: '0', grossAttributed: '32', recovery: '0', recoveryVerified: true, netAccounted: '32', toleranceAdjustment: '0', unaccounted: '0', revisionState: 'approved' };
+    const statement = { uom: 't', planned: '240', actual: '208', shortfall: '32', availability: '32', performance: '0', quality: '0', transitionWithinStandard: '0', transitionOverStandard: '0', transitionExcess: '0', idleNoDemand: '0', unaccountedClassified: '0', grossAttributed: '32', recovery: '0', recoveryVerified: true, netAccounted: '32', toleranceAdjustment: '0', unaccounted: '0', revisionState: 'approved' };
     const gate = { ...READY.codingGate, stops: 1, coded: 1, uncoded: 0, codedRatio: '1', passes: true, issues: [] };
     const day = { ...READY, isDayGrain: true, lossBasis: 'declared', periods: [shift('Day')], rollup: [{ ...READY.rollup[0], periods: 1 }], codingGate: gate, accounting: { statement, incomplete: 0 } };
     vi.stubGlobal('fetch', vi.fn(async () => json(200, day)));
@@ -153,7 +153,7 @@ describe('day certification panel (SME R2, owner decision 14 Oct)', () => {
   });
 
   it('UI review 10.6: a shift-grain day keeps its shift list and an open day statement', async () => {
-    const statement = { uom: 't', planned: '3000', actual: '300', shortfall: '2700', availability: '2700', performance: '0', quality: '0', transitionExcess: '0', unaccountedClassified: '0', grossAttributed: '2700', recovery: '0', recoveryVerified: true, netAccounted: '2700', toleranceAdjustment: '0', unaccounted: '0', revisionState: 'approved' };
+    const statement = { uom: 't', planned: '3000', actual: '300', shortfall: '2700', availability: '2700', performance: '0', quality: '0', transitionWithinStandard: '0', transitionOverStandard: '0', transitionExcess: '0', idleNoDemand: '0', unaccountedClassified: '0', grossAttributed: '2700', recovery: '0', recoveryVerified: true, netAccounted: '2700', toleranceAdjustment: '0', unaccounted: '0', revisionState: 'approved' };
     vi.stubGlobal('fetch', vi.fn(async () => json(200, { ...READY, accounting: { statement, incomplete: 0 } })));
     actAs('manager_approver', 'manager-1');
     wrap();

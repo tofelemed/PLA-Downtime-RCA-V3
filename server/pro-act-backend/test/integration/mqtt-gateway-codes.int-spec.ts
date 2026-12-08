@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { TOPIC } from '../fixtures/mqtt/gateway';
 import { GatewayWorld } from './support/gateway-world';
 
@@ -227,6 +228,37 @@ describe('MQTT gateway code mapping and the alias table (P3 3.4)', () => {
     expect(await env.openExceptions('unknown_product')).toEqual([
       expect.objectContaining({ source_object_id: `pla:${eventId}` }),
     ]);
+  });
+
+  it('5.3a T3a.1: an organisation grade the plant has not enabled is unknown_product; once enabled it resolves', async () => {
+    const trainB = randomUUID();
+    await env.rows(
+      `INSERT INTO products (id, name, code, tenant_id, organization_id)
+       SELECT $1, 'TRAIN-B', 'TRAIN-B', NULL, t.organization_id::text FROM tenants t WHERE t.id = $2`,
+      [trainB, env.world.tenantA],
+    );
+    const before = 'MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY-ORG1';
+    await env.deliver(
+      TOPIC.pla,
+      env.fresh(1, { event_id: before, product_code: 'TRAIN-B' }),
+    );
+    expect(await env.openExceptions('unknown_product')).toContainEqual(
+      expect.objectContaining({ source_object_id: `pla:${before}` }),
+    );
+    await env
+      .http()
+      .put(`/api/v2/products/${trainB}/plant-enablement`)
+      .set('Authorization', `Bearer ${env.admin}`)
+      .set('Idempotency-Key', randomUUID())
+      .expect(200);
+    const after = 'MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY-ORG2';
+    await env.deliver(
+      TOPIC.pla,
+      env.fresh(1, { event_id: after, product_code: 'TRAIN-B' }),
+    );
+    expect(await env.openExceptions('unknown_product')).not.toContainEqual(
+      expect.objectContaining({ source_object_id: `pla:${after}` }),
+    );
   });
 
   it('an alias to a code the plant does not have is 422 ALIAS_TARGET_UNKNOWN', async () => {

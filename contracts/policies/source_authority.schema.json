@@ -74,6 +74,13 @@
           "default": "integration_admin",
           "description": "Minimum role allowed to force a different active source for an interval; the override is audited and creates a `source_segments` row with reason."
         },
+        "lateDataWindowDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 400,
+          "default": 45,
+          "description": "I12 (P5 5.13b): days after a period's end within which late or corrected data still recomputes it; an approved day gets a proposal instead of a silent change. Optional: a stored version without it reads 45."
+        },
         "measurementHierarchy": { "$ref": "#/$defs/measurementHierarchy" }
       }
     },

@@ -96,6 +96,7 @@ describe('month close counts every declared-run period (owners D21, D31)', () =>
           planned: 120,
           actual: 112.5,
           shortfall: 7.5,
+          uom: 't',
           sourceStatus: 'CONFIRMED',
         },
       })
@@ -251,6 +252,9 @@ describe('month close counts every declared-run period (owners D21, D31)', () =>
       tenantId: env.world.tenantA,
       unitIds: [env.world.unitA1, env.world.unitA2, env.world.unitA3],
       restricted: null,
+      totalUnitIds: [env.world.unitA1, env.world.unitA2, env.world.unitA3],
+      totalBasis: 'all_selected' as const,
+      countedFeedsCounted: [],
       from: new Date('2027-02-28T00:00:00Z'),
       to: new Date('2027-03-03T00:00:00Z'),
       approvedOnly: false,

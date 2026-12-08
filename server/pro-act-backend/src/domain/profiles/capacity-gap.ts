@@ -1,3 +1,4 @@
+import { uomEquals } from '../units/uom';
 import { RateTimebase } from '../actuals/actuals.types';
 import { Dec, formatDec, toDec } from '../actuals/decimal';
 import { RateKind } from './profile.types';
@@ -67,7 +68,8 @@ function comparable(a?: CapacityRate, b?: CapacityRate): Pair {
   const db = toDec(b?.rate);
   if (!a || !b || da === null || db === null)
     return { a: null, b: null, reason: 'not_set' };
-  if (a.uom !== b.uom) return { a: null, b: null, reason: 'uom_mismatch' };
+  if (!uomEquals(a.uom, b.uom))
+    return { a: null, b: null, reason: 'uom_mismatch' };
   if (a.timebase !== b.timebase)
     return { a: null, b: null, reason: 'timebase_mismatch' };
   return { a: da, b: db, reason: null };

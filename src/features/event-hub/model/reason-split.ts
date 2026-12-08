@@ -13,11 +13,24 @@ export interface SplitRow {
   recovery?: boolean;
 }
 
-/** Rows to start from: the stored split (as percents of its weights), else the current reason and one empty row. */
-export function initialSplitRows(event: Pick<ProductionEventView, 'reasonCodeId' | 'reasonWeights'>): SplitRow[] {
+/** The event fields the split starts from; `uncodedShare` marks a gateway partial (decision 15). */
+export type SplitSource = Pick<ProductionEventView, 'reasonCodeId' | 'reasonWeights'> & { uncodedShare?: string | null };
+
+/** True for a stored split, or a gateway partial prefill nobody has completed yet (decision 15). */
+export function startsSplit(event: SplitSource): boolean {
+  const count = event.reasonWeights?.length ?? 0;
+  return count > 1 || (Boolean(event.uncodedShare) && count > 0);
+}
+
+/**
+ * Rows to start from: the stored split or partial prefill (as percents of its weights, padded to two rows), else
+ * the current reason and one empty row.
+ */
+export function initialSplitRows(event: SplitSource): SplitRow[] {
   const stored = event.reasonWeights ?? [];
-  if (stored.length > 1) {
-    return stored.map((w, i) => ({ key: i, reasonCodeId: w.reasonCodeId, value: percentOf(w.weight), ...(w.recovery ? { recovery: true } : {}) }));
+  if (startsSplit(event)) {
+    const rows = stored.map((w, i) => ({ key: i, reasonCodeId: w.reasonCodeId, value: percentOf(w.weight), ...(w.recovery ? { recovery: true } : {}) }));
+    return rows.length > 1 ? rows : [...rows, { key: rows.length, reasonCodeId: '', value: '' }];
   }
   return [
     { key: 0, reasonCodeId: event.reasonCodeId ?? '', value: '' },

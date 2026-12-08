@@ -172,6 +172,7 @@ export class CreateUserV2Dto {
 
   @ApiPropertyOptional({ default: true })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   isActive?: boolean;
 }
@@ -200,6 +201,7 @@ export class UpdateUserV2Dto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   isActive?: boolean;
 

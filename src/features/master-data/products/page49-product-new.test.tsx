@@ -82,7 +82,7 @@ describe('page 49 · New product', () => {
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     const body = calls.find((call) => call.method === 'POST')?.body ?? {};
     expect(body).toMatchObject({ availability: 'plant', code: 'HD7000', name: 'HDPE grade C' });
-    expect(Object.keys(body).sort()).toEqual(['availability', 'code', 'description', 'name']);
+    expect(Object.keys(body).sort()).toEqual(['availability', 'code', 'description', 'family', 'name', 'spec']);
     const dialog = await screen.findByTestId('save-result-dialog');
     expect(within(dialog).getByText('Product created')).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'View product' })).toBeInTheDocument();

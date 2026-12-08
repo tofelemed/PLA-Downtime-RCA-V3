@@ -24,14 +24,14 @@ export interface PlanConflict {
   activeTo: Date;
 }
 
-/** 409 `PLAN_OVERLAP`: another approved version of the scenario plans the same unit and product. */
+/** 409 `PLAN_OVERLAP`: another approved version of the scenario plans the unit in this interval (P02, PLAN04). */
 export function planOverlap(
   conflicts: readonly PlanConflict[],
 ): ConflictException {
   return new ConflictException({
     code: 'PLAN_OVERLAP',
     message:
-      'an approved plan version of this scenario already plans the unit and product in this interval',
+      'an approved plan version of this scenario already plans this unit in this interval (one product at a time unless both run as concurrent streams of different products)',
     details: {
       conflicts: conflicts.map((c) => ({
         planId: c.planId,

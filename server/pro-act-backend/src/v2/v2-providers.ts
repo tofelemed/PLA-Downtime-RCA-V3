@@ -27,6 +27,7 @@ import { ReconciliationV2Service } from './reconciliation/reconciliation-v2.serv
 import { LotDispositionsV2Service } from './quality-dispositions/lot-dispositions-v2.service';
 import { PlantFlowV2Service } from './plant-model/plant-flow-v2.service';
 import { UnitImpactRulesV2Service } from './plant-model/unit-impact-rules-v2.service';
+import { UnitPlantTotalV2Service } from './units/unit-plant-total-v2.service';
 import { SiteLossV2Service } from './plant-model/site-loss-v2.service';
 import { UnitStreamsV2Service } from './plant-model/unit-streams-v2.service';
 import { UncertaintyBudgetsV2Service } from './uncertainty/uncertainty-budgets-v2.service';
@@ -78,6 +79,7 @@ export const V2_PROVIDERS = [
   UnitStreamsV2Service,
   PlantFlowV2Service,
   UnitImpactRulesV2Service,
+  UnitPlantTotalV2Service,
   SiteLossV2Service,
   SourceAuthorityV2Service,
   SourceAuthorityDecisionsService,

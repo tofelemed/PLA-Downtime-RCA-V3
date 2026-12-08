@@ -61,6 +61,8 @@ const downtime: EventFormValues = {
 };
 
 const quality: EventFormValues = { ...downtime, physicalType: 'quality_loss', quantity: '12.5', quantityUom: 't', dispositionClass: 'rework' };
+/** 5.4: a declared production loss; the API requires the figures' unit */
+const declaredLoss: EventFormValues = { ...downtime, physicalType: 'production_loss', declaredPlanned: '336', declaredActual: '321.4', declaredShortfall: '14.6', declaredStatus: 'CONFIRMED' };
 
 const dirtyTree = [
   { id: 'n1', name: 'Drive', code: 'DRV', category: 'Equipment', note: 'v1', finding: true, type: 'legacy', level: 1, children: [{ id: 'n2', name: 'Bearing', code: 'BRG', category: 'Equipment', x: 10, y: 20 }] },
@@ -105,6 +107,7 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   { name: 'crew rotation change (end date of a started rotation)', route: '/api/v2/crew-rotations/{id}', method: 'patch', body: () => rotationChangeBody({ ...rotation, started: true }, { ...rotationEditValuesOf(rotation), effectiveTo: '2026-11-30' }) },
   { name: 'event create (downtime, failure detail)', route: '/api/v2/production-events', method: 'post', body: () => toCreateBody(downtime, TZ) },
   { name: 'event create (quality loss)', route: '/api/v2/production-events', method: 'post', body: () => toCreateBody(quality, TZ) },
+  { name: 'event create (production loss, declared figures with their unit)', route: '/api/v2/production-events', method: 'post', body: () => toCreateBody(declaredLoss, TZ) },
   {
     name: 'event edit (every field changed, with a change reason)',
     route: '/api/v2/production-events/{id}',
@@ -122,10 +125,10 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   // 6.5 (decision 23): a cost code carries no cost per hour; the reason code its defaults
   { name: 'cost code change', route: '/api/v2/impact-codes/{id}', method: 'put', body: () => changeBodyOf(LIBRARIES['impact-codes'], codeForm) },
   { name: 'reason code change', route: '/api/v2/reason-codes/{id}', method: 'put', body: () => changeBodyOf(LIBRARIES['reason-codes'], codeForm) },
-  { name: 'unit create', route: '/api/v2/units', method: 'post', body: () => unitBodyOf({ code: 'EXT1', name: 'Extruder 1', siteId: ID(6), description: 'd' }) },
-  // page 49: the availability is chosen on Create (Ask 49.2); 6.4c: no unit of measure or cost (profiles and valuation rates own them)
-  { name: 'product create', route: '/api/v2/products', method: 'post', body: () => productCreateOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', description: 'd', availability: 'plant' }) },
-  { name: 'product change', route: '/api/v2/products/{id}', method: 'patch', body: () => productChangeOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE' }) },
+  { name: 'unit create', route: '/api/v2/units', method: 'post', body: () => unitBodyOf({ code: 'EXT1', name: 'Extruder 1', siteId: ID(6), description: 'd', countsInPlantTotal: false }) },
+  // page 49: the availability is chosen on Create (Ask 49.2); 6.4c: no unit of measure or cost (profiles and valuation rates own them); 5.3a: family and spec
+  { name: 'product create', route: '/api/v2/products', method: 'post', body: () => productCreateOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', description: 'd', family: 'HDPE film', spec: 'MFI 0.3', availability: 'plant' }) },
+  { name: 'product change', route: '/api/v2/products/{id}', method: 'patch', body: () => productChangeOf({ ...productDraftOf(null), code: 'HD1', name: 'HDPE', family: 'HDPE film', spec: 'MFI 0.3' }) },
   {
     name: 'RCA template (a stored tree read back with extra keys)',
     route: '/api/v2/rca-templates/{id}',

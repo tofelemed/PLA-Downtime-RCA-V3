@@ -1,4 +1,5 @@
 import { clip, union, unionSeconds } from '../../time/interval-algebra';
+import { sameUom } from '../../units/uom';
 import { Dec, formatDec, ZERO } from '../decimal';
 import { AuthoritySelection } from './authority';
 import { refOf } from './measurement-hierarchy';
@@ -145,10 +146,7 @@ function usableSource(
   findings: PeriodFinding[],
 ): SourceCandidate | null {
   if (!selected) return null;
-  const norm = (value: string | null) =>
-    value?.replace(/\s+/g, '').toLowerCase() ?? '';
-  if (!uom || !selected.uom || norm(uom) === norm(selected.uom))
-    return selected;
+  if (!uom || !selected.uom || sameUom(uom, selected.uom)) return selected;
   findings.push({
     code: 'uom_mismatch',
     severity: 'problem',

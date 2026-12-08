@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import type { ReasonSplitState } from '../hooks/use-reason-split';
 import { useNumberFormat, type NumberFormat } from '@/features/ux-kit/use-number-format';
-import type { SplitMode, SplitRow } from '../model/reason-split';
+import { percentOf, type SplitMode, type SplitRow } from '../model/reason-split';
 import { ReasonCodeSelect } from './reason-code-select';
 import { SplitBalanceText } from './split-balance-text';
 
@@ -96,6 +96,11 @@ export function ReasonSplitSection({ split, percentOnly = false, usableAt }: { s
               <SplitRowFields key={row.key} row={row} split={split} usableAt={usableAt} />
             ))}
           </ul>
+          {split.uncodedShare !== null && (
+            <p className="text-sm text-muted-foreground" data-testid="split-uncoded-share">
+              Uncoded share {percentOf(split.uncodedShare, 2)} % — from the PLA message; code it to account for it
+            </p>
+          )}
           <Button type="button" variant="outline" size="sm" onClick={split.add}>
             Add reason
           </Button>

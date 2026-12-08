@@ -8,7 +8,7 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useCalendarPreference } from '@/lib/dates';
-import { DeclaredUnavailable } from '../components/declared-unavailable';
+import { ReadingsNote } from '../components/readings-note';
 import { SnapshotStatus } from '../components/snapshot-status';
 import { oeeQuery, type AnalyticsScope } from '../model/analytics-scope';
 import type { DashboardNode } from '../model/dashboard-scope';
@@ -28,6 +28,7 @@ function OeeBody({ scope, response }: { scope: AnalyticsScope; response: Analyti
   return (
     <>
       <SnapshotStatus response={response} approvedOnly />
+      <ReadingsNote report={response?.data} />
       <OeeTiles scope={scope} drill={oeeTileDrill(scope)} />
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <OeeTrendChart scope={scope} />
@@ -38,8 +39,8 @@ function OeeBody({ scope, response }: { scope: AnalyticsScope; response: Analyti
 
 /**
  * The OEE card (page 39 rulings 6, 22; owner D22 Ask 2): operational OEE with its components and the reconciled PLA OEE,
- * then the trend. It waits for the accounting mode; on a declared plant it shows page 5's not-available line and asks for
- * no OEE. "Where production was lost" sits in Production vs plan (ruling 5).
+ * then the trend. A unit that declares its losses shows OEE from its meter readings, labelled so (owner decision
+ * 2026-12-08, superseding Ask 2's not-available line). "Where production was lost" sits in Production vs plan (ruling 5).
  */
 export function OeeSection({ scope, node }: { scope: AnalyticsScope; node: DashboardNode }) {
   const { canViewAnalysis } = useCapabilities();
@@ -47,15 +48,14 @@ export function OeeSection({ scope, node }: { scope: AnalyticsScope; node: Dashb
   const mode = useScopeDeclared(node.unitId ? [node.unitId] : []);
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
-  const asked = !mode.isLoading && !mode.declared;
-  const lead = useOeeReport(asked ? oeeQuery(scope, 'unit', 'operational') : null, env.timezone);
+  const lead = useOeeReport(oeeQuery(scope, 'unit', 'operational'), env.timezone);
   const labels = { operational: lead.data?.data.label ?? OPERATIONAL_LABEL, reconciled: RECONCILED_LABEL };
   const basis = lead.data ? dashboardBasis(scope, lead.data.asOf, { timeZone: env.timezone, ...pref }) : null;
   const link = canViewAnalysis ? <CardLink to={reportsHref(scope, 'production')} label="OEE and downtime report" testId="dashboard-oee-report-link" /> : undefined;
   return (
     <Section framed title="OEE" actions={link} help={oeeHelp({ labels, basis, declared: mode.declared })} className="overflow-x-clip">
       <div className="space-y-4" data-testid="dashboard-oee">
-        {mode.isLoading ? <Skeleton className="h-24 w-full" /> : mode.declared ? <DeclaredUnavailable unitScope={Boolean(node.unitId)} /> : <OeeBody scope={scope} response={lead.data} />}
+        <OeeBody scope={scope} response={lead.data} />
       </div>
     </Section>
   );

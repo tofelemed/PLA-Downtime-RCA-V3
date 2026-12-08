@@ -5,6 +5,7 @@ import { AnalyticsResponse, ListScope } from '../common/response';
 import { CalendarBasisView } from './calendar-basis-report';
 import { DataCoverageView } from './data-coverage';
 import { DayAccountedV2View } from './day-accounted';
+import { PlantTotalV2View } from './plant-total';
 import { PeriodStats } from './report-sql';
 import { ReportScope } from './report-scope';
 
@@ -76,6 +77,7 @@ export interface OeeReportView {
   label: string;
   groupBy: string;
   groups: ReportGroupView[];
+  /** F01 (5.7a): over the units that count in the plant total (`plantTotal`); so do the groups, except unit groups */
   total: KpiAggregateView[];
   calculationRunIds: string[];
   /**
@@ -83,6 +85,14 @@ export interface OeeReportView {
    * when grouping by shift or crew, else empty
    */
   dayAccounted: DayAccountedV2View[];
+  plantTotal: PlantTotalV2View;
+  /**
+   * Owner decision 2026-12-08: units of the shown runs that declare their losses. Their OEE comes from the meter
+   * readings (losses stay declared); a declared unit without readings has no OEE figure (null with its reason).
+   */
+  declaredUnitIds: string[];
+  /** "from meter readings" when `declaredUnitIds` is not empty, else null */
+  readingsLabel: string | null;
 }
 
 export interface DowntimeGroupView {
@@ -129,6 +139,11 @@ export interface DowntimeReportView {
    * when grouping by shift or crew, else empty
    */
   dayAccounted: DayAccountedV2View[];
+  /**
+   * F11 (5.8): `period` when a product filter is applied: downtime is stored per period, so durations count the
+   * whole periods that ran the selected product; null without a product filter
+   */
+  productFilterBasis: 'period' | null;
 }
 
 /** One breakdown of a downtime bundle (same groups and total as `/reports/downtime` would answer). */
@@ -172,6 +187,11 @@ export interface DowntimeBundleView {
    * when a requested view groups by shift or crew, else empty
    */
   dayAccounted: DayAccountedV2View[];
+  /**
+   * F11 (5.8): `period` when a product filter is applied: downtime is stored per period, so durations count the
+   * whole periods that ran the selected product; null without a product filter
+   */
+  productFilterBasis: 'period' | null;
 }
 
 export interface ReliabilityRowView {

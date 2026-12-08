@@ -22,9 +22,20 @@ import {
   SlicePlan,
 } from './slice-plan';
 import { planDeclaredSlice } from './slice-plan-declared';
+import { ProductEvidence } from './product-evidence';
+import {
+  loadDeclaredEvidence,
+  loadTransitionEvidence,
+} from './product-evidence.loader';
 
 /** A slice the resolver just inserted, with its id. */
 type InsertedSlice = DesiredSlice & { id: string };
+
+/** Evidence of the running product (5.3b): grade transitions per unit, the PLA product per declared period. */
+interface PeriodEvidence {
+  transitions: Map<string, ProductEvidence[]>;
+  declared: Map<string, ProductEvidence[]>;
+}
 
 /** Bounds of a group of periods (one load of plan rows and profiles for all of them). */
 interface Span {
@@ -63,14 +74,26 @@ export class SliceResolverService {
       where: { periodId: In(periods.map((p) => p.id)), supersededAt: IsNull() },
     });
     const declared = await declaredProducts(manager, periods);
+    const evidence = await evidenceOf(manager, span, periods, declared);
     const changed: string[] = [];
     for (const [index, period] of periods.entries()) {
       const product = declared[index];
       if (options.declaredOnly && product === undefined) continue;
       const plan: SlicePlan =
         product === undefined
-          ? planSlices(period, planRows, profiles)
-          : planDeclaredSlice(period, planRows, profiles, product);
+          ? planSlices(
+              period,
+              planRows,
+              profiles,
+              evidence.transitions.get(period.unitId),
+            )
+          : planDeclaredSlice(
+              period,
+              planRows,
+              profiles,
+              product,
+              evidence.declared.get(period.id),
+            );
       const current = active.filter((slice) => slice.periodId === period.id);
       const applied = await this.apply(manager, period, plan.slices, current);
       if (applied.changed) changed.push(period.id);
@@ -247,6 +270,21 @@ async function declaredProducts(
       ? policy.accountingProductId
       : undefined;
   });
+}
+
+/** The running-product evidence of the periods: one transitions query for the span, one payload query (5.3b). */
+async function evidenceOf(
+  manager: EntityManager,
+  span: Span,
+  periods: readonly ProductionPeriod[],
+  declared: ReadonlyArray<string | null | undefined>,
+): Promise<PeriodEvidence> {
+  const declaredPeriods = periods.filter((_, i) => declared[i] !== undefined);
+  const [transitions, payloads] = await Promise.all([
+    loadTransitionEvidence(manager, span),
+    loadDeclaredEvidence(manager, span.tenantId, declaredPeriods),
+  ]);
+  return { transitions, declared: payloads };
 }
 
 function spanOf(periods: readonly ProductionPeriod[]): Span {

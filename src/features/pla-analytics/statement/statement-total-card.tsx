@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import type { LossStatementPage } from '@/api/v2/queries/loss-statement';
-import type { LossStatementView } from '@/api/v2/types/loss-statement';
+import type { LossStatementReportView } from '@/api/v2/types/loss-statement';
 import { StatementMarker } from '@/features/plan-dashboard/components/loss-accounting-statement';
 import { WarningNote } from '@/features/ux-kit/report-look';
 import { plural } from '@/features/ux-kit/format/plural';
@@ -8,6 +8,7 @@ import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
 import { ReportCard } from '../components/report-card';
+import { ScopePlantTotalNote } from '../components/scope-plant-total-note';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { dispositionsLink, lossEventsLink, reconciliationLink } from '../model/links';
 import { statementTotalHelp } from '../model/statement-help';
@@ -65,13 +66,14 @@ export function StatementTotalCard({ scope, first, declared, timeZone }: Stateme
   const numbers = useNumberFormat();
   const pref = useCalendarPreference();
   const drills = useTotalDrills(scope);
-  const total: LossStatementView | null = first.data.total;
+  const total: LossStatementReportView['total'] = first.data.total;
   const text = (value: string | null) => (value === null ? '—' : `${numbers.decimal(value, QUANTITY_DIGITS)} ${total?.uom ?? ''}`.trim());
   const asOf = first.asOf ? formatShortDateTime(first.asOf, { timeZone, ...pref }) : null;
   const extra = [TOTAL_LEADS, ...(declared ? [DECLARED_SECTION] : []), basisSection({ approvedOnly: scope.approvedOnly, policyVersion: first.policyVersion, asOf })];
   return (
     <ReportCard title="Total" testId="statement-total" badge={total ? <StatementMarker statement={total} /> : undefined} help={total ? statementTotalHelp(total, text, extra) : undefined}>
       <TotalNotes first={first} />
+      <ScopePlantTotalNote plantTotal={total?.plantTotal} />
       {total ? <StatementTotal statement={total} drills={drills} /> : <p className="text-sm text-muted-foreground">No complete period to state in this selection.</p>}
     </ReportCard>
   );

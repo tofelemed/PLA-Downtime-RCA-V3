@@ -28,7 +28,7 @@ const SITES = [
 ];
 const UNIT = {
   id: 'u1', code: 'EXT-1', name: 'Extruder 1', siteId: null, siteName: 'Main site', description: null,
-  retiredAt: null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
+  retiredAt: null, countsInPlantTotal: true, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
 };
 
 describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
@@ -53,6 +53,8 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
   };
 
   beforeEach(() => {
+    // the Radix switch "Counts in plant total" (5.7b) measures its hidden input
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     actAs('SuperAdmin');
     setSelection.mockReset();
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });

@@ -26,6 +26,7 @@ import {
   ReconciliationStatusView,
 } from './reconciliation-status';
 import { ReconciliationTrendView } from './reconciliation-trend';
+import { WithPlantTotal } from '../reports/plant-total';
 import { ApiPlantClockResponses } from '../common/plant-clock-responses';
 
 const SCOPE_NOTE =
@@ -52,7 +53,7 @@ export class PlaReportsV2Controller {
   scopeWaterfall(
     @Ctx() ctx: RequestContext,
     @Query() query: ScopeWaterfallQueryDto,
-  ): Promise<AnalyticsResponse<WaterfallV2View>> {
+  ): Promise<AnalyticsResponse<WithPlantTotal<WaterfallV2View>>> {
     return this.reports.scopeWaterfall(ctx, query);
   }
 
@@ -65,7 +66,7 @@ export class PlaReportsV2Controller {
   lossTree(
     @Ctx() ctx: RequestContext,
     @Query() query: LossTreeQueryDto,
-  ): Promise<AnalyticsResponse<LossTreeView>> {
+  ): Promise<AnalyticsResponse<WithPlantTotal<LossTreeView>>> {
     // QA re-test 2026-10-19: a value metric is nothing but money (403 MONEY_NOT_VISIBLE for operators)
     if ((query.metric ?? 'qty') !== 'qty') assertMoneyVisible(ctx);
     return this.reports.lossTree(ctx, query);
@@ -93,7 +94,7 @@ export class PlaReportsV2Controller {
   reconciliationTrend(
     @Ctx() ctx: RequestContext,
     @Query() query: ReconciliationTrendQueryDto,
-  ): Promise<AnalyticsResponse<ReconciliationTrendView>> {
+  ): Promise<AnalyticsResponse<WithPlantTotal<ReconciliationTrendView>>> {
     return this.reports.reconciliationTrend(ctx, query);
   }
 

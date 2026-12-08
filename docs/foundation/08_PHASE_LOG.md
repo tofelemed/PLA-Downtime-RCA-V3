@@ -2352,3 +2352,36 @@ On `077d346a` (branch `fix/foundation-p6-config`, template-database harness `c05
   - 07 P4 rows rewritten (4.2a/b, 4.6b, 4.10a/b, 4.11a/b and 4.12; T07 moved to 4.5).
   - DECISIONS "2026-11-29 — Phase 4 cadence: plan decisions D-P4-1 … D-P4-10".
   - 06 §5: rows for `production_date`, `shift_name` and `cadence`.
+
+## Phase 5 — start (5.0)
+
+- **Date:** 2026-12-08. **Branch:** `fix/foundation-p5-accounting` (worktree `D:/HMI_Project_Usama/wt/proact-p2`), after merging `fix/foundation-p4-cadence` (P4 through 4.11a, `6651b015`) and `fix/foundation` (P6 exit 6.8 + P1–P6 e2e) at `35a939d6`. One conflict: `scripts/demo-mqtt/demo-mqtt-plan.ts` (took `fix/foundation`'s gateway-profile version over P6's OEE-code removal).
+- **Step 1, earlier phases:** 17 exit / exit-task subjects (P1–P3 exits present). P4 has **not** exited: 4.11b and 4.12 are not on the P4 branch and `test/baseline/hdpe-2026-11.json` does not exist (the plan's STOP condition). Per the controller's 8 Dec instruction the lane continues with code-only work; 5.15 compares against `hdpe-2026-11-asis.json` until 4.11b lands. Files present: `period-rebuild.service.ts`, `cadence/unit-cadence.loader.ts`, `period-signal-summaries.ts`, `manual-candidate.ts`, `gateway/handlers/reason-split.ts`. P6 has merged (6.2, 6.3a, 6.4c, 6.8 on the tree): 5.1 Step 7 uses P6's draft + `/v2/policy-versions/{id}/approve`; new specs whose world builds its own tenant call `approvedPlantRules`.
+- **Step 2:** not re-run (node_modules present in the worktree; typecheck confirms them).
+- **Step 3, faults at this HEAD (paths under `server/pro-act-backend/src/`):**
+  - P01 `periods/engine-policy-bodies.ts:73` default `'planned'` (type `:29`, parser `:150-156`).
+  - P02 fixed in the lane (5.2 `b21c7992`): `plan-approval.service.ts:194` `overlapping` + `plan-overlap.ts`.
+  - F1 fixed in the lane (5.3a `8bf2663e` + `52310a44`).
+  - D02 `accounting/reason-components.loader.ts:14` live `default_oee_component`.
+  - D03 `domain/accounting/segmentation.ts:58` `isStoppingDowntime`.
+  - D06 `domain/accounting/ledger-common.ts:286` `isDerate` = slowdown only.
+  - T04 `domain/accounting/segmentation.ts:162` `if (input.periodExcluded) return input.periodExclusionKind`.
+  - I04 fixed in the lane (5.10 `3286b66e`); I05 dropped (legacy intake only; `attribute-mapping/event-field-catalog.ts:182` `GoodQty` → `quantity` unchanged).
+  - I08 fixed in the lane (5.13a `dccb8a77` + bound `0f045e50`); paged quantification (5.13a-b) open.
+  - I12 `periods/period-sweep.job.ts:97` `ACTUALS_RECHECK_DAYS`, `:104` `<> 'reconciled'`.
+  - F11 `v2/reports/report-sql.ts` still has no `superseded_at` filter.
+  - `engineInput` lives in `accounting/run-preparation.ts:144` (P4 4.2b); 5.12 edits that file. `accounting-run.service.ts` is 309 lines.
+  - Line counts: `periods/actuals-inputs.loader.ts` 270, `domain/actuals/period/output-distribution.ts` 373, `domain/accounting/accounting.types.ts` 396, `domain/accounting/segmentation.ts` 245.
+  - Engine constants: `ACCOUNTING_ENGINE_VERSION` 2.10.2 (P4), `KPI_ENGINE_VERSION` 2.7.11, `VALUATION_ENGINE_VERSION` 2.9.0, `ACTUALS_ENGINE_VERSION` 2.4.9 (P5 lane). P5's first accounting change bumps the minor once (2.11.0), then patches.
+- **Step 4, start delta: not run in the lane** (lane rules: no folder suites, no integration). Controller runs it at a quiet point.
+- **Step 5:** `server/pro-act-backend/scripts/foundation/accounting-facts.sql` written (SELECT only), items (a)–(k); (d) is split into (d1) units with an approved profile and (d2) approved feed routes in force; (e) into (e1) declared uom, (e2) event `quantity_uom`, (e3) standard `offgrade_uom`; (j) into (j1) slices and (j2) actuals results.
+- **Step 6: not run in the lane** (no database access). The controller runs the read-only command in the script header and writes `docs/foundation/accounting-facts-2026-11-29.txt`. If (b) has rows, STOP before deploying 5.2's migration.
+
+## Phase 5 — exit fix wave (2026-12-08)
+
+- **Inputs:** `.superpowers/sdd/2026-11-29-p5-accounting/phase-review.md` (C1, I1–I7, M1–M13), `phase-exit-tests.md` concerns, the controller's 8 Dec rulings (owner OEE decision, P7 restatement ruling).
+- **Fixed:** C1 (`db58e41f`), I1 (`afb37db6`), owner OEE decision (`34bfd428`, `99f1c83c`), I2/I4 (`9c78939a`), I7 (`45f92c69`, migration 1795500100000), I3 (`a12b7843`), I6 (`65f39441`), P7 ruling (`c6196c14`, migration 1795500200000), concern 2 boolean body fields (`15d01960`), M1 (`bde945a7`), M5 (`4c7d02e0`), M7 (`803a6c3e`), M8 (`4d96e612`), M9 (`e20a44c1`, test only), M10 (`de2db2bc`), M12 (`47d8389e`), M4 (`d606994c`), M3 (`9075987e`). M6: `npx tsc --noEmit -p tsconfig.json` clean on the merged tree.
+- **Recorded, not changed in code (DECISIONS, Phase 5 section):** M2 (product-grouped OEE across the deploy; P8 recalculation note), M11 (exclusion constraint without `tenant_id` first), M13 / I5 deviations: I05 dropped; 5.9 does not queue `calendar_republished`; 5.7a/5.7b migration timestamps below applied P6 migrations (P8 deploy note); 5.10 manual-output check at the baseline compare; 5.13a-b deferred to P8; T8.1 exact figures not pinned.
+- **Engines after:** ACCOUNTING 2.12.1, KPI 2.10.1, ACTUALS 2.6.1, VALUATION 2.9.0.
+- **Contract changes (OpenAPI + `schema.d.ts` regenerated):** `productFilterBasis` on loss tree / bad actors / loss value; `unit-plant-total-versions` routes; `UnitV2ChangeDto` no longer takes `countsInPlantTotal` (422); `PRODUCT_IN_USE` `details.uses` gains `signal`, `demand_status`, `loss_accounting`.
+- **Tests:** see `.superpowers/sdd/2026-11-29-p5-accounting/fix-wave-report.md`.

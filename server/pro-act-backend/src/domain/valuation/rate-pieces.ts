@@ -19,7 +19,8 @@ export interface RatePiece {
   to: number;
 }
 
-export const normUom = (uom: string) => uom.replace(/\s+/g, '').toLowerCase();
+/** 5.4: one normaliser for every unit comparison (rule unchanged); re-exported for the valuation importers. */
+export { normUom } from '../units/uom';
 const ms = (iso: string | null) => (iso === null ? Infinity : Date.parse(iso));
 
 /** Approved rate versions of one owner and basis, in effective order. */

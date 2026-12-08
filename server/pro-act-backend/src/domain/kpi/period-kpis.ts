@@ -14,11 +14,19 @@ import { occurrenceThresholds } from '../accounting/micro-stop-threshold';
 import { BoundedInterval } from '../time/interval-algebra';
 import { downtimeBreakdown } from './downtime-breakdown';
 import {
+  DowntimeInput,
   downtimeMeasures,
   equivalentDowntimeKpi,
   OccurrenceSpan,
 } from './downtime-measures';
-import { idealTimes, IdealTimes, timeTerms, TimeTerms } from './ideal-time';
+import { idealTimes, IdealTimes, TimeTerms } from './ideal-time';
+import {
+  KnownTimeTerms,
+  knownTimeTerms,
+  recordedEvents,
+  Timeline,
+} from './known-time';
+import { markUnknownExcluded } from './unknown-time';
 import { KpiDraft, KpiScope } from './kpi.types';
 import { unavailable } from './kpi-values';
 import { operationalOee } from './operational-oee';
@@ -33,7 +41,17 @@ import { StandbyExposure } from './standby-mtbf';
 // 2.7.9: standby MTBF on own running time, controllable availability and incidents counted once (SME D9 / D15 / D5) together
 // 2.7.10: plan 1.10 reduced-rate state counts as running time in the state coverage / availability bounds
 // 2.7.11: D-T5 weighted multi-reason stops split their downtime by reason weight in the breakdown by reason
-export const KPI_ENGINE_VERSION = '2.7.11';
+// 2.8.0: P5 5.4 (P05) — reconciled OEE compares slice units ignoring case and spaces (uomEquals)
+// 2.8.1: P5 5.6 (D03) — idle-coded stop time leaves the KPI scheduled time; performance-coded stops are micro-stops
+// 2.8.2: P5 5.11 (D01, D06) — downtime allocation first-out by occurrence start; derateComponent availability counts
+//        the capped derate fractions as stopped time, as the ledger does
+// 2.9.0: P5 5.12 (D04, D08, D09, O3, O5) — OEE / scheduled / controllable availability, onstream and MTBF exposure net
+//        of unknown state time (rows marked unknownTimeExcluded; P and OEE provisional unknown_time_in_run, no_known_time);
+//        derived starvation in OEE availability, downtime analysis on recorded stops; planned overrun unplanned
+// 2.9.1: P5 5.9 (T04, T9.1) — state coverage follows the schedule spans only, never the stored period exclusion flag
+// 2.10.0: P5 phase merge — minor bump over fix/foundation's 2.7.11 for the P5 KPI changes (2.8.0–2.9.1)
+// 2.10.1: P5 review M1 — net of unknown time, stopped time is capped at S − U (run time never below 0)
+export const KPI_ENGINE_VERSION = '2.10.1';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */
@@ -54,6 +72,8 @@ interface SliceTerms {
   slice: SliceInput;
   time: TimeTerms;
   ideal: IdealTimes;
+  /** D08: unknown state seconds taken off the slice's scheduled time */
+  unknown: Dec;
 }
 
 const PERIOD: KpiScope = { level: 'period' };
@@ -79,6 +99,7 @@ function actualsIncomplete(slice: SliceInput): boolean {
 function sliceTerms(
   input: PeriodAccountingInput,
   window: BoundedInterval,
+  timeline: Timeline,
 ): SliceTerms[] {
   return input.slices.flatMap((slice) => {
     const start =
@@ -89,10 +110,16 @@ function sliceTerms(
       window: { start, end: end > start ? end : start },
     };
     const segments = segmentSlice(input, clipped);
+    const known = knownTimeTerms(
+      segments,
+      input.policy.derateComponent,
+      timeline,
+    );
     return [
       {
         slice,
-        time: timeTerms(segments),
+        time: known.time,
+        unknown: known.unknown,
         ideal: idealTimes(clipped, segments),
       },
     ];
@@ -124,15 +151,19 @@ function combinedIdeal(slices: readonly SliceTerms[]): IdealTimes {
   };
 }
 
-function oeeKpis(time: TimeTerms, slices: readonly SliceTerms[]): KpiDraft[] {
+function oeeKpis(
+  period: KnownTimeTerms,
+  slices: readonly SliceTerms[],
+): KpiDraft[] {
   const incomplete = slices.some((s) => actualsIncomplete(s.slice))
     ? 'actuals_incomplete'
     : null;
-  const period = operationalOee(
+  const periodKpis = operationalOee(
     {
-      ...time,
+      ...period.time,
       ...combinedIdeal(slices),
       provisional: incomplete,
+      unknownInRun: period.unknown.gt(0),
     },
     PERIOD,
   );
@@ -142,11 +173,12 @@ function oeeKpis(time: TimeTerms, slices: readonly SliceTerms[]): KpiDraft[] {
         ...s.time,
         ...s.ideal,
         provisional: actualsIncomplete(s.slice) ? 'actuals_incomplete' : null,
+        unknownInRun: s.unknown.gt(0),
       },
       sliceScope(s.slice),
     ),
   );
-  return [...period, ...perSlice];
+  return [...periodKpis, ...perSlice];
 }
 
 function sliceScope(slice: SliceInput): KpiScope {
@@ -202,6 +234,7 @@ function coverageKpi(slices: readonly SliceInput[]): KpiDraft {
 function scheduledTerms(
   input: PeriodAccountingInput,
   window: BoundedInterval,
+  timeline: Timeline,
 ): TimeTerms {
   const everyStop = {
     ...input,
@@ -210,7 +243,11 @@ function scheduledTerms(
       plannedStopsInsideScheduleReduceAvailability: true,
     },
   };
-  return timeTerms(segmentSlice(everyStop, periodSlice(window)));
+  return knownTimeTerms(
+    segmentSlice(everyStop, periodSlice(window)),
+    input.policy.derateComponent,
+    timeline,
+  ).time;
 }
 
 /**
@@ -220,6 +257,7 @@ function scheduledTerms(
 function controllableTerms(
   input: PeriodAccountingInput,
   window: BoundedInterval,
+  timeline: Timeline,
 ): TimeTerms {
   return scheduledTerms(
     {
@@ -227,6 +265,7 @@ function controllableTerms(
       events: input.events.filter((e) => e.scheduleClass !== 'external'),
     },
     window,
+    timeline,
   );
 }
 
@@ -255,44 +294,85 @@ function stoppingOccurrences(input: PeriodKpiInput): OccurrenceSpan[] {
  */
 export function computePeriodKpis(input: PeriodKpiInput): KpiDraft[] {
   const accounting = input.accounting;
-  const window = accounting.window;
-  const time = timeTerms(segmentSlice(accounting, periodSlice(window)));
-  const slices = sliceTerms(accounting, window);
-  const classified = classifyEvents(accounting);
-  const downtimeInput = {
-    window,
-    asOf: accounting.asOf,
-    events: accounting.events.filter(isStoppingDowntime),
-    microOccurrences: new Set(classified.microStops.map((e) => e.occurrenceId)),
-    occurrences: stoppingOccurrences(input),
-    scheduled: scheduledTerms(accounting, window),
-    controllable: controllableTerms(accounting, window),
-    overlapAllocation: accounting.policy.overlapAllocation,
-  };
+  const timeline = input.stateTimeline ?? null;
+  const period = periodTerms(accounting, timeline);
+  // O5: the downtime analysis measures keep the recorded stops; OEE availability takes the derived ones too
+  const recorded = { ...accounting, events: [...recordedEvents(input)] };
+  const recordedPeriod =
+    recorded.events.length === accounting.events.length
+      ? period
+      : periodTerms(recorded, timeline);
+  const downtimeInput = downtimeInputOf(input, recorded, timeline, period);
   const downtime = downtimeMeasures(downtimeInput);
-  return [
-    ...oeeKpis(time, slices),
+  const drafts = [
+    ...oeeKpis(period, sliceTerms(accounting, accounting.window, timeline)),
     ...reconciledKpis(input),
     ...downtime.kpis,
     equivalentDowntimeKpi(
-      window,
+      accounting.window,
       accounting.asOf,
       accounting.events.filter(isPartialImpact),
     ),
     ...downtimeBreakdown(downtimeInput, downtime.allocated),
-    ...reliability({
-      window,
-      asOf: accounting.asOf,
-      failures: input.failures,
-      exposure: time.scheduled.minus(time.stopped),
-      microStopSeconds: accounting.policy.microStopSeconds,
-      microStopSecondsByOccurrence: occurrenceThresholds(
-        downtimeInput.events,
-        accounting.policy,
-      ),
-      standby: input.standby,
-    }),
+    ...reliabilityOf(input, downtimeInput, recordedPeriod),
     coverageKpi(accounting.slices),
-    ...(input.stateTimeline ? stateKpis(accounting, input.stateTimeline) : []),
+    ...(timeline ? stateKpis(accounting, timeline) : []),
   ];
+  // D08 / T12.4: these rows are net of unknown time already; report SQL must not take it off again
+  return timeline ? drafts.map(markUnknownExcluded) : drafts;
+}
+
+/** MTBF / MTTR on the recorded stops (O5); exposure = recorded run time net of unknown time (D08). */
+function reliabilityOf(
+  input: PeriodKpiInput,
+  downtimeInput: DowntimeInput,
+  recorded: KnownTimeTerms,
+): KpiDraft[] {
+  const accounting = input.accounting;
+  return reliability({
+    window: accounting.window,
+    asOf: accounting.asOf,
+    failures: input.failures,
+    exposure: recorded.time.scheduled.minus(recorded.time.stopped),
+    microStopSeconds: accounting.policy.microStopSeconds,
+    microStopSecondsByOccurrence: occurrenceThresholds(
+      downtimeInput.events,
+      accounting.policy,
+    ),
+    standby: input.standby,
+  });
+}
+
+/** S and D of the period, net of unknown state time (D08). */
+function periodTerms(
+  input: PeriodAccountingInput,
+  timeline: Timeline,
+): KnownTimeTerms {
+  return knownTimeTerms(
+    segmentSlice(input, periodSlice(input.window)),
+    input.policy.derateComponent,
+    timeline,
+  );
+}
+
+/** The downtime analysis input from the recorded events (O5), its availability terms net of unknown time. */
+function downtimeInputOf(
+  input: PeriodKpiInput,
+  recorded: PeriodAccountingInput,
+  timeline: Timeline,
+  period: KnownTimeTerms,
+): DowntimeInput {
+  const window = recorded.window;
+  const classified = classifyEvents(recorded);
+  return {
+    window,
+    asOf: recorded.asOf,
+    events: recorded.events.filter(isStoppingDowntime),
+    microOccurrences: new Set(classified.microStops.map((e) => e.occurrenceId)),
+    occurrences: stoppingOccurrences(input),
+    scheduled: scheduledTerms(recorded, window, timeline),
+    controllable: controllableTerms(recorded, window, timeline),
+    overlapAllocation: recorded.policy.overlapAllocation,
+    unknownSeconds: period.unknown,
+  };
 }

@@ -26,6 +26,7 @@ const FIGURES = {
   planned: 120,
   actual: 112.5,
   shortfall: 7.5,
+  uom: 't',
   sourceStatus: 'CONFIRMED',
 };
 

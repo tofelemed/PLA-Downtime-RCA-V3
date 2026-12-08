@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
@@ -34,6 +36,7 @@ export class MqttPreviewV2Dto {
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   retained?: boolean;
 }

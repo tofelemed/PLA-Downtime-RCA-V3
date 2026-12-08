@@ -33,9 +33,12 @@ export const VALUATION_MODES: readonly ViewMode[] = [
 /** The OEE policies a trend can show, named without "Operational" or "(ISO 22400)" (owner, 24 Oct 2026). */
 export const TREND_POLICY_LABELS = { operational: 'OEE', reconciled: 'Reconciled PLA OEE' } as const;
 
-/** The Trends views a plant gets: a declared plant has no capacity ledger, so no OEE view (page 4 ruling 2, as the OEE tab). */
-export function trendViewsFor(isDeclared: boolean): ViewMode[] {
-  return isDeclared ? SERIES_MODES.filter((mode) => mode.value === 'residual') : [...SERIES_MODES];
+/**
+ * The Trends views: every plant gets all of them. A declared unit's OEE is from its meter readings (owner decision
+ * 2026-12-08), so the OEE views are no longer left out on a declared plant (page 4 ruling 2 superseded).
+ */
+export function trendViewsFor(): ViewMode[] {
+  return [...SERIES_MODES];
 }
 
 /** The view a page shows: the asked one when it is offered, else the first (an unknown or hidden view falls back). */

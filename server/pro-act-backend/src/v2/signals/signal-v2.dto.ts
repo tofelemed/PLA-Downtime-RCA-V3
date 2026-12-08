@@ -1,5 +1,6 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsIn,
@@ -33,6 +34,7 @@ export class SignalQualityPolicyDto {
       'Use uncertain (questionable/substituted) samples; default false = good only',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   acceptUncertain?: boolean;
 }
@@ -146,6 +148,7 @@ export class SignalV2WriteDto {
 
   @ApiPropertyOptional({ default: false })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   isAuthority?: boolean;
 

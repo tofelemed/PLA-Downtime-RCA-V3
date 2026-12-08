@@ -1,3 +1,4 @@
+import { uomKey } from '../../domain/units/uom';
 import { EntityManager } from 'typeorm';
 import { Dec, formatDec, toDec } from '../../domain/actuals/decimal';
 import { LOSS_VALUE_KINDS } from '../../domain/valuation/reconciled-valuation';
@@ -20,6 +21,8 @@ import {
 } from './loss-value-v2.dto';
 import { params, periodStats, plantMonthSql, SHOWN } from './report-sql';
 import { ReportScope } from './report-scope';
+import { lineFilterBasisOf, productLines } from './product-lines-sql';
+import { PlantTotalV2View, plantTotalOf, totalScopeOf } from './plant-total';
 
 export interface CurrencyValueView {
   currency: string;
@@ -48,16 +51,23 @@ export interface LossValueReportView {
   defaultView: boolean;
   /** SME V8 / R12: `approved` only when every shown period is approved, else provisional figures */
   valuationStatus: 'approved' | 'provisional';
+  /** approved periods of the window; with `productIds` every period of the window, of every product (I2) */
   approvedPeriods: number;
+  /** periods of the window; with `productIds` every period of the window, of every product (I2) */
   periods: number;
+  /** P5 review I2: `lines` with a product filter (lines filtered, period counts not), else null */
+  productFilterBasis: 'lines' | null;
   ledger: 'plan' | 'capacity';
   groupBy: LossValueGroup;
   basis: string;
+  /** F01 (5.7a/b): by unit every unit; by kind, day or month the units that count in the plant total */
   groups: LossValueGroupView[];
+  /** F01: over the units that count in the plant total (`plantTotal`) */
   total: LossValueGroupView;
   /** VA-04, `groupBy=component` only: the economic view by component (else null; `groups` is then empty) */
   components: ComponentGroupView[] | null;
   calculationRunIds: string[];
+  plantTotal: PlantTotalV2View;
 }
 
 interface CellRow {
@@ -84,7 +94,7 @@ const GROUPS: Readonly<Record<Exclude<LossValueGroup, 'component'>, string>> = {
 };
 
 const BASIS =
-  'plan ledger of an approved revision: the reconciled valuation stored at approval; otherwise the calculation-run valuation of the shown run (open draft, or capacity ledger)';
+  'plan ledger of an approved revision: the reconciled valuation stored at approval; otherwise the calculation-run valuation of the shown run (open draft, or capacity ledger); idle time with no demand (schedule exclusion) carries no value (P5 review M3)';
 
 /** Valuation columns of one shown period: the approved reconciled totals (plan ledger), else the run's (VA-01). */
 const VALUATION_SOURCE = `JOIN LATERAL (
@@ -92,12 +102,13 @@ const VALUATION_SOURCE = `JOIN LATERAL (
                 a."unvalued_lines", a."fx_missing_lines", a."fx_provisional_lines", a."unvalued_quantity", a."unvalued_seconds", a."reasons"
            FROM "approved_valuation_totals" a
           WHERE $7::text = 'plan' AND s."lifecycle" = 'approved' AND a."revision_id" = s."revision_id"
-            AND a."tenant_id" = $1
+            AND a."tenant_id" = $1 AND ${productLines('a')}
          UNION ALL
          SELECT r."kind", r."view", r."currency", r."uom", r."amount", r."native_amount", r."valued_lines",
                 r."unvalued_lines", r."fx_missing_lines", r."fx_provisional_lines", r."unvalued_quantity", r."unvalued_seconds", r."reasons"
            FROM "period_valuation_totals" r
           WHERE r."run_id" = s."run_id" AND r."tenant_id" = $1 AND r."ledger" = $7::loss_ledger
+            AND ${productLines('r')}
             AND NOT ($7::text = 'plan' AND s."lifecycle" = 'approved' AND EXISTS (
                   SELECT 1 FROM "approved_valuation_totals" x
                    WHERE x."revision_id" = s."revision_id" AND x."tenant_id" = $1))
@@ -156,7 +167,9 @@ function groupView(key: string, rows: readonly CellRow[]): LossValueGroupView {
   const currencies = [...new Set(rows.map((r) => r.currency))].sort();
   const first = currencies[0];
   const uoms = [
-    ...new Set(rows.filter((r) => r.currency === first).map((r) => r.uom)),
+    ...new Set(
+      rows.filter((r) => r.currency === first).map((r) => uomKey(r.uom)),
+    ),
   ];
   return {
     key,
@@ -167,7 +180,9 @@ function groupView(key: string, rows: readonly CellRow[]): LossValueGroupView {
       ),
     ),
     unvalued: uoms.map((uom) => {
-      const own = rows.filter((r) => r.currency === first && r.uom === uom);
+      const own = rows.filter(
+        (r) => r.currency === first && uomKey(r.uom) === uom,
+      );
       return {
         uom,
         quantity: formatDec(sum(own.map((r) => r.unvalued_quantity))),
@@ -225,16 +240,18 @@ export async function lossValueReport(
   }
   const lossKinds = groupBy === 'kind' ? null : [...LOSS_VALUE_KINDS];
   const spec = { view, ledger, kinds: lossKinds };
+  const counted = totalScopeOf(scope);
+  const groupScope = groupBy === 'unit' ? scope : counted;
   const rows = byComponent
     ? []
-    : await cells(manager, scope, { ...spec, groupSql: GROUPS[groupBy] });
-  const totalRows = await cells(manager, scope, {
+    : await cells(manager, groupScope, { ...spec, groupSql: GROUPS[groupBy] });
+  const totalRows = await cells(manager, counted, {
     ...spec,
     kinds: [...LOSS_VALUE_KINDS],
     groupSql: `'total'`,
   });
   const components = byComponent
-    ? await componentGroups(manager, scope, {
+    ? await componentGroups(manager, counted, {
         ledger,
         kinds: [...LOSS_VALUE_KINDS],
       })
@@ -247,11 +264,13 @@ export async function lossValueReport(
     valuationStatus: valuationStatusOf(stats),
     approvedPeriods: stats.approved,
     periods: stats.periods,
+    productFilterBasis: lineFilterBasisOf(scope),
     basis: BASIS,
     groups: grouped(rows),
     total,
     components,
     calculationRunIds: stats.runIds,
+    plantTotal: plantTotalOf(scope),
   };
   return reportEnvelope(data, {
     scope,

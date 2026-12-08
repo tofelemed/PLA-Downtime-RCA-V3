@@ -23,6 +23,8 @@ export interface UnitV2View {
   liveBy: string | null;
   /** `migration`: live before the go-live gate (checks not run); null = not live */
   liveBasis: 'gate' | 'migration' | null;
+  /** F01 (5.7a): the unit's losses count in plant totals */
+  countsInPlantTotal: boolean;
   rowVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -40,6 +42,7 @@ export function toUnitView(unit: Unit, siteName: SiteNameOf): UnitV2View {
     liveFrom: unit.liveFrom ? unit.liveFrom.toISOString() : null,
     liveBy: unit.liveBy ?? null,
     liveBasis: liveBasisOf(unit),
+    countsInPlantTotal: unit.countsInPlantTotal,
     rowVersion: unit.rowVersion,
     createdAt: unit.createdAt.toISOString(),
     updatedAt: unit.updatedAt.toISOString(),

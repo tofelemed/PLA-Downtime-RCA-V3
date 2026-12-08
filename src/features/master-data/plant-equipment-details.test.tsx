@@ -46,6 +46,8 @@ const show = (node: JSX.Element, path: string, route: string) =>
 describe('Plant & equipment record pages (cleanup 25 Oct 2026)', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
+    // the unit form's "Counts in plant total" switch measures itself (Radix, 5.7b); jsdom has no ResizeObserver
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     writer.value = true;
     retiredUnit.value = false;
     stubV2Fetch((call) => {

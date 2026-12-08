@@ -20,7 +20,7 @@ const { UnitDetailPage } = await import('./unit-detail-page');
 const DESCRIPTION = 'Extruder production function; owns the production account (pellet output at the extruder outlet)';
 const UNIT = {
   id: 'u1', code: 'Extruder1', name: 'HDPE Extruder 1', siteId: null, siteName: 'HDPE plant', description: DESCRIPTION,
-  retiredAt: null as string | null, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
+  retiredAt: null as string | null, countsInPlantTotal: true, rowVersion: 2, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
 };
 const OTHER = { ...UNIT, id: 'u2', code: 'EXT-Line2', name: 'EXT-Line2', description: 'test' };
 const ASSETS = [
@@ -58,12 +58,15 @@ const ready = () => screen.findByRole('textbox', { name: /^Name/ });
 const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
 
 beforeEach(() => {
+  // the Radix switch "Counts in plant total" (5.7b) measures its hidden input
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   actAs('SuperAdmin');
   writer.value = true;
   Object.assign(world, { extras: false, mappingsOnly: false, retired: false });
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
   calls = stubV2Fetch((call) => {
     const path = call.url.pathname;
+    if (call.method === 'POST' && path === '/api/v2/unit-plant-total-versions') return jsonResponse(201, { id: 'v2', unitId: 'u1', countsInPlantTotal: false, state: 'draft' });
     if (call.method === 'PATCH' && path === '/api/v2/units/u1') return jsonResponse(200, { ...UNIT, description: 'Changed', rowVersion: 3 });
     if (path === '/api/v2/units/u1') return jsonResponse(200, { ...UNIT, retiredAt: world.retired ? '2026-10-10T00:00:00Z' : null });
     if (path === '/api/v2/units/u2') return jsonResponse(200, OTHER);
@@ -84,6 +87,23 @@ afterEach(() => {
 });
 
 describe('page 46 unit page', () => {
+  it('P5 review I7: a saved unit shows "Counts in plant total" read-only and sends a change, with its reason, for approval', async () => {
+    show();
+    await ready();
+    expect(screen.queryByRole('switch', { name: 'Counts in plant total' })).toBeNull();
+    const part = screen.getByTestId('plant-total-change');
+    expect(part).toHaveTextContent('Counts in plant total: Yes');
+    fireEvent.click(within(part).getByRole('button', { name: 'Request: leave out of plant total' }));
+    const send = within(part).getByRole('button', { name: 'Send for approval' });
+    expect(send).toBeDisabled();
+    fireEvent.change(within(part).getByRole('textbox', { name: 'Why' }), { target: { value: 'Extruder1 measures it again' } });
+    fireEvent.click(send);
+    await within(part).findByText('Change sent for approval.');
+    const post = calls.find((call) => call.method === 'POST' && call.url.pathname === '/api/v2/unit-plant-total-versions');
+    expect(post?.body).toMatchObject({ unitId: 'u1', countsInPlantTotal: false, reason: 'Extruder1 measures it again' });
+    expect(calls.some((call) => call.method === 'PATCH')).toBe(false);
+  });
+
   it('header: the eyebrow "Configuration" and "Production unit", no breadcrumb or back button; the tab names the unit', async () => {
     show();
     await ready();

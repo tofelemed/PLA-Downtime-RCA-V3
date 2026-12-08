@@ -14,6 +14,8 @@ import {
   upsertProposal,
 } from './proposal-writer';
 import { approvedCauseCoding } from './proposal-coding';
+import { dismissEqualFigures } from './proposal-dismissal';
+import { sameFigures } from './proposal-figures';
 import { loadRevisionState } from './revision-state';
 import {
   publishWorkflowEvent,
@@ -28,8 +30,10 @@ const SERVICE = 'accounting-run';
  * Late corrections (WF04, plan 2.8 step 5), called by the 2.5 run inside its transaction when the inputs
  * of a period differ from the run of its latest revision and that revision is not a draft (drafts are
  * simply recalculated, their decisions kept): an in-review revision is marked stale (approve then answers
- * 409 STALE_SUBMISSION, T34); an approved revision is never touched — its change proposal opens or is
- * refreshed with the approved figures and a preview from the new inputs (T35). Same hash → nothing.
+ * 409 STALE_SUBMISSION, T34); an approved revision is never touched (the database keeps it immutable) — its change
+ * proposal opens or is refreshed with the approved figures and a preview from the new inputs (T35), and the open
+ * proposal is what marks the approved period stale. Same hash → nothing; P7 ruling (5.5 T5.1): a new hash whose
+ * preview has the approved figures raises no proposal and dismisses an open system proposal (figures unchanged).
  */
 @Injectable()
 export class WorkflowRevisionHooks extends AccountingRevisionHooks {
@@ -93,6 +97,18 @@ export class WorkflowRevisionHooks extends AccountingRevisionHooks {
       approved,
       this.policies,
     );
+    const before = beforeOf(state);
+    const after = afterOf(
+      state,
+      change.preview(),
+      change.inputHash,
+      await approvedCauseCoding(manager, state),
+    );
+    // an approved revision without a calculation (an excluded day approved as such) has no figures to keep
+    if (approved.inputHash !== null && sameFigures(before, after)) {
+      await dismissEqualFigures(manager, approved, serviceActor(SERVICE));
+      return;
+    }
     await upsertProposal(
       manager,
       {
@@ -100,13 +116,8 @@ export class WorkflowRevisionHooks extends AccountingRevisionHooks {
         approved,
         trigger: triggerOf(change.trigger.reason),
         inputHash: change.inputHash,
-        before: beforeOf(state),
-        after: afterOf(
-          state,
-          change.preview(),
-          change.inputHash,
-          await approvedCauseCoding(manager, state),
-        ),
+        before,
+        after,
         detail: { reason: change.trigger.reason },
       },
       serviceActor(SERVICE),

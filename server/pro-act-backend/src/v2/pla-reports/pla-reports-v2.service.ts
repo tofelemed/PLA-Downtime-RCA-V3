@@ -15,7 +15,16 @@ import {
 } from '../period-overview/waterfall.view';
 import { reportEnvelope } from '../reports/kpi-reports-v2.view';
 import { defaultLossValueMetric } from '../reports/loss-value-default';
+import {
+  lineFilterBasisOf,
+  lineProductScope,
+} from '../reports/product-lines-sql';
 import { ReportScope, resolveReportScope } from '../reports/report-scope';
+import {
+  totalScopeOf,
+  WithPlantTotal,
+  withPlantTotal,
+} from '../reports/plant-total';
 import { periodStats, policyVersions } from '../reports/report-sql';
 import { ReportWindowQueryDto } from '../reports/kpi-reports-v2.dto';
 import {
@@ -76,23 +85,30 @@ export class PlaReportsV2Service {
   async scopeWaterfall(
     context: RequestContext,
     query: ScopeWaterfallQueryDto,
-  ): Promise<AnalyticsResponse<WaterfallV2View>> {
+  ): Promise<AnalyticsResponse<WithPlantTotal<WaterfallV2View>>> {
     const scope = await this.scope(context, query);
     const ledger = query.ledger ?? 'plan';
     const acc = waterfallAccumulator();
-    await this.fold(context, scope, (states) =>
+    await this.fold(context, totalScopeOf(scope), (states) =>
       addWaterfallStates(acc, states, ledger),
     );
     const data = finishWaterfall(acc, ledger, shownSelector(scope));
-    return this.envelope(scope, data, data.isProvisional);
+    return this.envelope(
+      scope,
+      withPlantTotal(data, scope),
+      data.isProvisional,
+    );
   }
 
   async lossTree(
     context: RequestContext,
     query: LossTreeQueryDto,
-  ): Promise<AnalyticsResponse<LossTreeView>> {
+  ): Promise<AnalyticsResponse<WithPlantTotal<LossTreeView>>> {
     const manager = this.periods.manager;
-    const scope = await resolveReportScope(manager, context, query);
+    // F11 (5.8): a product filter keeps only that product's lines
+    const scope = lineProductScope(
+      await resolveReportScope(manager, context, query),
+    );
     const asked = query.metric ?? 'qty';
     const request = {
       groupBy: query.groupBy ?? 'reason',
@@ -103,24 +119,33 @@ export class PlaReportsV2Service {
       ledger: query.ledger ?? 'plan',
       kinds: query.kinds,
     };
-    const [cells, stats] = await Promise.all([
-      lossTreeCells(manager, scope, request),
+    // F01 (5.7a): the tree sums the units that count in the plant total (the others are named in plantTotal);
+    // M5: grouped by unit it lists every unit, as loss value does, and the totals still sum the counted units
+    const counted = totalScopeOf(scope);
+    const byUnit = request.groupBy === 'unit';
+    const [cells, totalCells, stats] = await Promise.all([
+      lossTreeCells(manager, byUnit ? scope : counted, request),
+      byUnit ? lossTreeCells(manager, counted, request) : null,
       periodStats(manager, scope),
     ]);
-    const data = lossTreeView(cells, {
-      ...request,
-      limit: query.limit,
-      calculationRunIds: stats.runIds,
-      defaultView: asked === 'value',
-      periods: stats.periods,
-      approvedPeriods: stats.approved,
-    });
+    const data = lossTreeView(
+      { ...cells, totalRows: totalCells?.rows },
+      {
+        ...request,
+        limit: query.limit,
+        calculationRunIds: stats.runIds,
+        defaultView: asked === 'value',
+        periods: stats.periods,
+        approvedPeriods: stats.approved,
+        productFilterBasis: lineFilterBasisOf(scope),
+      },
+    );
     const unvalued = data.totals.some(
       (t) => t.status === 'unvalued' || t.status === 'mixed' || t.fxProvisional,
     );
     return this.envelope(
       scope,
-      data,
+      withPlantTotal(data, scope),
       unvalued,
       data.totals.flatMap((t) => t.reasons),
     );
@@ -143,15 +168,19 @@ export class PlaReportsV2Service {
   async reconciliationTrend(
     context: RequestContext,
     query: ReconciliationTrendQueryDto,
-  ): Promise<AnalyticsResponse<ReconciliationTrendView>> {
+  ): Promise<AnalyticsResponse<WithPlantTotal<ReconciliationTrendView>>> {
     const scope = await this.scope(context, query);
+    const counted = totalScopeOf(scope);
     const groupBy = query.groupBy ?? 'day';
     const acc = trendAccumulator();
-    const provisional = await this.fold(context, scope, (states) =>
+    const provisional = await this.fold(context, counted, (states) =>
       addTrendStates(acc, states, { groupBy, clock: scope.clock }),
     );
-    const days = await dayAccountedFor(this.periods.manager, scope, [groupBy]);
-    return this.envelope(scope, trendView(acc, groupBy, days), provisional);
+    const days = await dayAccountedFor(this.periods.manager, counted, [
+      groupBy,
+    ]);
+    const data = withPlantTotal(trendView(acc, groupBy, days), scope);
+    return this.envelope(scope, data, provisional);
   }
 
   /**

@@ -403,11 +403,15 @@ describe('computePeriodAccounting (plan 2.5)', () => {
     expect(result.issues).toEqual([]);
   });
 
-  it('an excluded period is schedule exclusion only', () => {
+  it('an excluded period (every span excluded) is schedule exclusion only', () => {
+    const base = input([event('E', 0, 60)]);
     const i = {
-      ...input([event('E', 0, 60)]),
+      ...base,
       periodExcluded: true,
       periodExclusionKind: 'turnaround',
+      schedule: [
+        { ...base.window, excluded: true, exclusionKind: 'turnaround' },
+      ],
     };
     const capacity = computePeriodAccounting(i).totals.find(
       (t) => t.ledger === 'capacity',

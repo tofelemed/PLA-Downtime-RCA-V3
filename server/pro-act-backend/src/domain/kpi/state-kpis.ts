@@ -40,11 +40,7 @@ export function stateKpis(
   timeline: readonly StateSegment[],
 ): KpiDraft[] {
   const excluded = input.schedule.filter((s) => s.excluded);
-  const scheduled = scheduledIntervals(
-    input.window,
-    excluded,
-    input.periodExcluded,
-  );
+  const scheduled = scheduledIntervals(input.window, excluded);
   const c = stateCoverage(timeline, scheduled);
   const cohort = {
     unknownSeconds: c.unknownSeconds,

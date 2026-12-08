@@ -6,6 +6,7 @@ import {
   TransitionStandard,
 } from './accounting.types';
 import { computePeriodAccounting } from './period-accounting';
+import { transitionSplit } from './transition-split';
 
 /**
  * LA-08 (SME Q9 / Q10 / E1 / E3): a grade transition claims the capacity of its running time, split into
@@ -63,6 +64,7 @@ const standard = (
   toProductId: 'B',
   referenceSeconds: '7560',
   referenceOffgradeQuantity: null,
+  offgradeUom: null,
   from: at(-100),
   to: null,
   ...extra,
@@ -208,9 +210,38 @@ describe('grade transitions (LA-08, engine 2.5.4)', () => {
     expect(sum(pick(lines, 'capacity', 'transition_excess'))).toBe('90');
   });
 
+  it('5.4 (P04): standard off-grade 8 t vs an event in kg — no 1000× share: time share and transition_uom_mismatch', () => {
+    const split = transitionSplit(
+      transition({ quantity: '8000', quantityUom: 'kg' }),
+      [standard({ referenceOffgradeQuantity: '8', offgradeUom: 't' })],
+      at(8),
+    );
+    expect(split.offGrade.toString()).toBe(split.rate.toString());
+    expect(split.flags).toContain('transition_uom_mismatch');
+  });
+
+  it('5.4: the off-grade unit compares ignoring case; a missing side counts as different', () => {
+    const ok = transitionSplit(
+      transition({ quantityUom: 'T' }),
+      [standard({ referenceOffgradeQuantity: '30', offgradeUom: 't' })],
+      at(8),
+    );
+    expect(ok.flags).toEqual([]);
+    expect(ok.offGrade.toString()).toBe('0.75');
+    const missing = transitionSplit(
+      transition(),
+      [standard({ referenceOffgradeQuantity: '30', offgradeUom: 't' })],
+      at(8),
+    );
+    expect(missing.flags).toContain('transition_uom_mismatch');
+  });
+
   it('a reference off-grade quantity bounds the off-grade allowance in tonnes', () => {
     const { lines } = computePeriodAccounting(
-      input([transition()], [standard({ referenceOffgradeQuantity: '30' })]),
+      input(
+        [transition({ quantityUom: 't' })],
+        [standard({ referenceOffgradeQuantity: '30', offgradeUom: 't' })],
+      ),
     );
     expect(
       sum(pick(lines, 'capacity', 'transition_allowance', 'quality')),

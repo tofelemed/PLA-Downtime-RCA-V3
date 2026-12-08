@@ -33,6 +33,8 @@ const show = () =>
   );
 
 beforeEach(() => {
+  // the Radix switch "Counts in plant total" (5.7b) measures its hidden input
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   actAs('SuperAdmin');
   calls = stubV2Fetch((call) => {
     if (call.method === 'POST' && call.url.pathname === '/api/v2/units') return jsonResponse(201, CREATED);

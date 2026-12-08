@@ -123,6 +123,11 @@ function EditorForm({ initial, unitId, onDone, onCancel, onDirtyChange }: Editor
         <Conditions value={values.conditions} onChange={(next) => set('conditions', next)} />
       </FormPart>
       <SourcesPart entries={values.entries} boundary={values.boundary} errors={errors} onEntries={(next) => set('entries', next)} />
+      <FormPart title="Late data">
+        <Field id="authority-late-window" label="Late data window (days)" error={errors.lateDataWindowDays} hint="Late or corrected data recomputes a period this many days after its end; an approved day gets a proposal">
+          <Input id="authority-late-window" inputMode="numeric" value={values.lateDataWindowDays} onChange={(e) => set('lateDataWindowDays', e.target.value)} data-testid="authority-late-window" />
+        </Field>
+      </FormPart>
       <FormPart title="Commissioning backdate">
         <div className="sm:col-span-2">
           <CommissioningBackdateFields idPrefix="authority" value={backdate} onChange={setBackdate} errors={backdateProblems} takesEffect="approval" />
@@ -151,7 +156,7 @@ function EditorForm({ initial, unitId, onDone, onCancel, onDirtyChange }: Editor
 
 /**
  * Drafts a new source priority version for the unit or the whole plant (page 58 ruling 12), starting from the version in
- * force for that scope, in titled parts: Applies to · Boundary and step-down · Sources, best first · Commissioning
+ * force for that scope, in titled parts: Applies to · Boundary and step-down · Sources, best first · Late data · Commissioning
  * backdate · Notes. It applies only once production accounting — an independent approver, or the author acting as
  * SuperAdmin — approves it; the server checks ranks, classes, boundaries and lags and its refusal is shown as it is.
  */

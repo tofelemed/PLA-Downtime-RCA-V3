@@ -1,4 +1,4 @@
-import type { SplitRow } from './reason-split';
+import type { SplitMode, SplitRow } from './reason-split';
 
 /** Server rule: the tonnes of a split add up to the shortfall within max(0.001, shortfall x 1e-6). */
 const ABSOLUTE_TOLERANCE = 0.001;
@@ -41,6 +41,17 @@ export function tonnesRemaining(rows: readonly SplitRow[], shortfall: number): n
 
 export function tonnesSplitFits(rows: readonly SplitRow[], shortfall: number): boolean {
   return Math.abs(shortfall - tonnesSum(rows)) <= tonnesTolerance(shortfall);
+}
+
+/** Percents whose losses less recoveries make 100 (a gateway partial must be completed before Save, decision 15). */
+export function percentSplitFits(rows: readonly SplitRow[]): boolean {
+  return splitBalance(rows).net === 100;
+}
+
+/** The entered rows fit the mode: tonnes add up to the shortfall; a gateway partial's percents to 100 (decision 15). */
+export function splitSumFits(rows: readonly SplitRow[], mode: SplitMode, basis: { shortfall: number | null; partial: boolean }): boolean {
+  if (mode === 'tonnes') return basis.shortfall !== null && tonnesEntriesValid(rows) && tonnesSplitFits(rows, basis.shortfall);
+  return mode !== 'percent' || !basis.partial || percentSplitFits(rows);
 }
 
 /** Every entry is a non-negative number. */

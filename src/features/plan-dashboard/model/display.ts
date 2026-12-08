@@ -40,6 +40,14 @@ export const FLAG_LABELS: Readonly<Record<string, string>> = {
   'quality_class:transition_off_grade': 'Transition off-grade',
   declared_loss_missing: 'OT has not sent this day’s production loss',
   declared_identity_mismatch: 'Planned − actual ≠ shortfall (review)',
+  uom_missing: 'Unit of measure missing — figures not used',
+  transition_uom_mismatch: 'Off-grade unit differs from the standard — time share used',
+  reason_not_plant_code: "Reason code is not one of this plant's codes",
+  oee_component_ignored: "Stop's OEE component not used here — booked as availability",
+  'exclusion:idle_stop': 'Idle — no demand',
+  derate_capped: 'Overlapping slowdowns capped at 100 %',
+  running_product_differs_from_plan: 'Running product differs from the plan',
+  planned_overrun: 'Planned stop ran past its planned end — overrun is unplanned',
   declared_actual_missing: 'OT actual missing — measured good used',
   capacity_not_applicable: 'Capacity figures not available (declared basis)',
   duplicate_declared_loss: 'Two production loss events cover this period',
@@ -71,6 +79,8 @@ export const KIND_LABELS: Record<string, string> = {
   tolerance_adjustment: 'Tolerance adjustment',
   transition_allowance: 'Grade transition (within standard)',
   transition_excess: 'Grade transition overrun',
+  // P5 review C1: an idle stop's plan line is a reconciliation candidate
+  schedule_exclusion: 'Idle — no demand',
   reversal: 'Reversal of an earlier entry',
 };
 

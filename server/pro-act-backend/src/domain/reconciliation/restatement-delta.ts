@@ -1,3 +1,4 @@
+import { uomKey } from '../units/uom';
 import { Dec, formatDec, toDec, ZERO } from '../actuals/decimal';
 
 /** The figures of one reviewed revision that a restatement compares (decimal strings, null = unknown). */
@@ -84,7 +85,8 @@ function figure(oldValue: Sum, newValue: Sum): DeltaFigure {
   };
 }
 
-const uomKey = (uom: string | null) => uom ?? '';
+/** 5.4: one unit is one group whatever its case or spacing; null is its own group ('') */
+const groupKey = (uom: string | null) => uomKey(uom) ?? '';
 
 /** Per unit of measure (never mixed), each figure's old and new sum and the change. */
 function totalsBy<R extends { uom: string | null }, F extends string>(
@@ -93,14 +95,15 @@ function totalsBy<R extends { uom: string | null }, F extends string>(
   figures: readonly F[],
 ): TotalsDelta[] {
   const uoms = [
-    ...new Set([...oldRows, ...newRows].map((r) => uomKey(r.uom))),
+    ...new Set([...oldRows, ...newRows].map((r) => groupKey(r.uom))),
   ].sort();
   return uoms.map((uom) => {
     const pick = (rows: readonly R[], f: F) =>
       rows
-        .filter((r) => uomKey(r.uom) === uom)
+        .filter((r) => groupKey(r.uom) === uom)
         .map((r) => (r as Record<F, string | null>)[f]);
-    const has = (rows: readonly R[]) => rows.some((r) => uomKey(r.uom) === uom);
+    const has = (rows: readonly R[]) =>
+      rows.some((r) => groupKey(r.uom) === uom);
     return {
       uom: uom === '' ? null : uom,
       figures: Object.fromEntries(
@@ -117,7 +120,7 @@ function totalsBy<R extends { uom: string | null }, F extends string>(
 }
 
 const lineKey = (l: ReviewedFigures['lines'][number]) =>
-  `${l.kind}|${l.reasonCodeId ?? ''}|${uomKey(l.uom)}`;
+  `${l.kind}|${l.reasonCodeId ?? ''}|${groupKey(l.uom)}`;
 
 /** Lines grouped by kind, reason code and unit of measure — a line that only one side has counts 0 on the other. */
 function linesDelta(

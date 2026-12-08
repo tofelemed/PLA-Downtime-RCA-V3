@@ -59,6 +59,8 @@ const createUnit = () => {
 describe('useRecordEditor save feedback (DECISIONS 2026-10-22)', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
+    // the unit form's "Counts in plant total" switch measures itself (Radix, 5.7b); jsdom has no ResizeObserver
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     toast.mockReset();
     postReply = () => jsonResponse(201, { ...UNIT, id: 'u9', code: 'EXT-9', name: 'Extruder 9', rowVersion: 1 });
     stubServer();

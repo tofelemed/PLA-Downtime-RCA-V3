@@ -42,6 +42,21 @@ export const SIGNED_LINE_KINDS: ReadonlySet<LossKind> = new Set([
   'reversal',
 ]);
 
+/**
+ * Plan-ledger kinds of the automatic candidates of a run (residual lines are recomputed, never decided on).
+ * P5 review C1: a grade change's plan lines (allowance and overrun) and an idle stop's `schedule_exclusion`
+ * are attributed here exactly as the statement attributes them, so the residual the submission gate reads is
+ * the statement's Unaccounted.
+ */
+export const PLAN_CANDIDATE_KINDS = [
+  'availability',
+  'performance',
+  'quality',
+  'transition_allowance',
+  'transition_excess',
+  'schedule_exclusion',
+] as const;
+
 /** An automatic plan-ledger candidate of the current calculation run (2.5 `loss_lines`, source auto). */
 export interface Candidate {
   autoKey: string;

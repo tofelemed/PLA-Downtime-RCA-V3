@@ -182,14 +182,41 @@ export class SampleStore {
       limit: number;
     },
   ): Promise<StoredSample[]> {
+    return this.samplesPage(manager, { ...query, after: null });
+  }
+
+  /**
+   * One keyset page (5.13a, I08): the latest revision of each sample of `signalId` in `[from, to]` observed after
+   * `after` (null = from `from`), oldest first, at most `limit` rows. The next page starts after the last row's
+   * instant.
+   */
+  async samplesPage(
+    manager: EntityManager,
+    query: {
+      tenantId: string;
+      signalId: string;
+      after: Date | null;
+      from: Date;
+      to: Date;
+      limit: number;
+    },
+  ): Promise<StoredSample[]> {
     const rows: Array<Record<string, unknown>> = await manager.query(
       `SELECT DISTINCT ON ("observed_at") "observed_at", "value"::text AS "value", "state_name", "quality",
               "source_revision", count(*) OVER (PARTITION BY "observed_at")::int AS "revisions"
          FROM "measurement_samples"
         WHERE "tenant_id" = $1 AND "signal_id" = $2 AND "observed_at" >= $3 AND "observed_at" <= $4
+          AND ($6::timestamptz IS NULL OR "observed_at" > $6::timestamptz)
         ORDER BY "observed_at", "inserted_at" DESC, "id" DESC
         LIMIT $5`,
-      [query.tenantId, query.signalId, query.from, query.to, query.limit],
+      [
+        query.tenantId,
+        query.signalId,
+        query.from,
+        query.to,
+        query.limit,
+        query.after,
+      ],
     );
     return rows.map((row) => ({
       observedAt: new Date(row.observed_at as string),

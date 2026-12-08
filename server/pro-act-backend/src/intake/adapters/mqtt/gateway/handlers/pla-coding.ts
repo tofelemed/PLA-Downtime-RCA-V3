@@ -1,4 +1,5 @@
 import { ReasonCodeUnusable } from '../../../../../domain/codes/reason-code-usable';
+import { sameUom } from '../../../../../domain/units/uom';
 import { ReasonWeight } from '../../../../../domain/events/reason-weights';
 import { LinkedQuarantine } from '../../../../normalization/normalization-handler';
 import type {
@@ -14,7 +15,7 @@ import {
 } from './linked-quarantines';
 import { ReasonSplitItem, reasonWeightsOf } from './reason-split';
 
-/** The coding a PLA message gives its loss: the split's columns when complete, and the rows to keep open. */
+/** The coding a PLA message gives its loss: the split's columns (complete, or a partial prefill), and the rows to keep open. */
 export interface PlaCoding {
   columns: { reasonCodeId?: string; reasonWeights?: ReasonWeight[] | null };
   quarantines: LinkedQuarantine[];
@@ -25,9 +26,9 @@ const NO_CODING: PlaCoding = { columns: {}, quarantines: [] };
 /** The split as the handler reads it, or why it cannot be read: a quantity in another unit than the shortfall. */
 function splitItemsOf(message: PlaDeclaredMessage): ReasonSplitItem[] | string {
   const reasons = message.reasons ?? [];
-  const uom = message.shortfall.uom.toLowerCase();
+  const uom = message.shortfall.uom;
   const foreign = reasons.find(
-    (item) => item.quantity && item.quantity.uom.toLowerCase() !== uom,
+    (item) => item.quantity && !sameUom(item.quantity.uom, uom),
   );
   if (foreign?.quantity) {
     return `Reason ${foreign.reasonCode} is in "${foreign.quantity.uom}", the shortfall in "${message.shortfall.uom}"`;
@@ -53,7 +54,8 @@ function columnsOf(weights: readonly ReasonWeight[]): PlaCoding['columns'] {
 /**
  * The reason split of a `pla_declared` message as coding (06 §3.1, P3-6): each code through the connection's alias
  * and the code library in force at the period start. A complete split codes the loss (`reasonWeights`, the primary
- * reason the largest weight); a partial one leaves it uncoded (unknown codes parked as `unknown_code`); an invalid
+ * reason the largest weight); a partial one prefills its resolved weights with no reason code, so the loss stays
+ * uncoded and the rest Unaccounted (decision 15; unknown codes parked as `unknown_code`); an invalid
  * one leaves it uncoded with `reason_split_invalid`. The split itself is always kept as the `reasonSplit` fact.
  */
 export async function plaCodingOf(
@@ -90,7 +92,8 @@ export async function plaCodingOf(
     .map((item) => item.reasonCode)
     .filter((code) => resolved.get(code) === null);
   return {
-    columns: {},
+    columns:
+      result.weights.length > 0 ? { reasonWeights: [...result.weights] } : {},
     quarantines:
       unknown.length > 0 ? [unknownSplitReasons(unknown, notUsable)] : [],
   };
@@ -122,14 +125,12 @@ export async function profileUomsOf(
   return [...new Set(chosen.map((row) => row.quantity_uom))];
 }
 
-/** `uom_mismatch` when the unit's profiles count in other units than the message (case-insensitive). */
+/** `uom_mismatch` when the unit's profiles count in other units than the message (ignoring case and spaces, 5.4). */
 export function uomCheckOf(
   uoms: readonly string[],
   delivered: string,
 ): LinkedQuarantine | null {
   if (uoms.length === 0) return null;
-  const matches = uoms.some(
-    (uom) => uom.toLowerCase() === delivered.toLowerCase(),
-  );
+  const matches = uoms.some((uom) => sameUom(uom, delivered));
   return matches ? null : uomMismatch(delivered, uoms);
 }

@@ -13,13 +13,13 @@ import { OeeTrendCard } from './oee-trend-card';
 export interface TrendsTabProps { scope: AnalyticsScope; onChange: (patch: Partial<AnalyticsScope>) => void; }
 
 /**
- * Trends: the view chosen in the row under the tabs (`?series=`), one card each. A declared plant has no OEE view, so
- * an OEE `?series=` falls back to Unaccounted over time (page 4 ruling 2).
+ * Trends: the view chosen in the row under the tabs (`?series=`), one card each. A declared unit's OEE views read its
+ * meter readings and say so (owner decision 2026-12-08).
  */
 export function TrendsTab({ scope }: TrendsTabProps) {
   const [params] = useSearchParams();
   const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
-  const view = resolveView(trendViewsFor(isDeclared), params.get('series'));
+  const view = resolveView(trendViewsFor(), params.get('series'));
   if (view === 'residual') return <ResidualTrendCard scope={scope} declared={isDeclared} />;
   if (view === 'units') return <UnitComparison scope={scope} />;
   if (view === 'products') return <ProductComparison scope={scope} />;

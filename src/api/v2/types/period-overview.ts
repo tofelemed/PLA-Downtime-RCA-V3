@@ -1,5 +1,6 @@
 import type { LossBasis } from './loss-accounting';
 import type { PeriodSlaView } from './period-sla';
+import type { PlantTotalV2View } from './loss-statement';
 /**
  * Plan Dashboard read models (plan 3.5): the period grid (`GET /period-summaries`), the ledger waterfall
  * (`GET /reports/waterfall`), the period accounting (`GET /production-periods/{id}/accounting`, plan 2.5/2.6),
@@ -94,6 +95,8 @@ export interface WaterfallView {
   excluded: Array<{ periodId: string; sliceId: string | null; reason: string }>;
   /** LA-08, plan ledger: transition time within the standard the plan targets already allow for (information, not a step) */
   plannedTransition: string | null;
+  /** F01 (5.7a): scope waterfall only — the units it sums (absent on a period's waterfall and from older servers) */
+  plantTotal?: PlantTotalV2View;
 }
 
 export interface LedgerTotalsView {
@@ -173,6 +176,8 @@ export interface LossValueReportView {
   valuationStatus: 'approved' | 'provisional';
   approvedPeriods: number;
   periods: number;
+  /** P5 review I2: `lines` with a product filter — `periods` / `approvedPeriods` count every period of the window (absent from older servers) */
+  productFilterBasis?: 'lines' | null;
   ledger: LedgerKind;
   groupBy: string;
   basis: string;
@@ -181,6 +186,8 @@ export interface LossValueReportView {
   /** VA-04, `groupBy=component` only: the economic view by component (else null; `groups` is then empty) */
   components?: EconomicComponentGroupView[] | null;
   calculationRunIds: string[];
+  /** F01 (5.7b): the units `total` sums (absent from older servers) */
+  plantTotal?: PlantTotalV2View;
 }
 
 /** One economic component in one reporting currency (server `loss-value-components.ts`). */
