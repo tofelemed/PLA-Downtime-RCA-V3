@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { EntityManager } from 'typeorm';
 import { HDPE_SHIFTS_06 } from '../../fixtures/time/hdpe-clock';
+import { approvedPlantRules } from './plant-rules';
 
 export interface HdpePlant {
   tenantId: string;
@@ -14,6 +15,8 @@ export interface HdpePlant {
  * Thursday–Friday weekend, a default site whose published site calendar (2 × 12 h, HDPE_SHIFTS_06) starts
  * the production day at 06:00 from 1 Jan 2026, and the unit `HDPE Extruder 1`. No shift instances or periods.
  * `publishCalendar: false` leaves the site without a published calendar (no production day can be named).
+ * The plant rules are the approved template versions (`approvedPlantRules`): reads and reminders need a rule in force
+ * since Task 6.3a (owner N4), and the SQL tenant gets no drafts at creation.
  */
 export async function seedHdpePlant(
   manager: EntityManager,
@@ -45,6 +48,7 @@ export async function seedHdpePlant(
     `INSERT INTO units (id, code, name, tenant_id, organization_id) VALUES ($1, $2, 'HDPE Extruder 1', $3, $4)`,
     [extruder1Id, `EXT1-${extruder1Id.slice(0, 8)}`, tenantId, organizationId],
   );
+  await approvedPlantRules(manager, { tenantId, approvedBy: null });
   return { tenantId, siteId: site.id, extruder1Id };
 }
 

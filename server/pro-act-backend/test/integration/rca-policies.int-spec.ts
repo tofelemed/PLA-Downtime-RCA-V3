@@ -55,7 +55,7 @@ describe('RCA trigger policy API (plan 3.9)', () => {
     const count = async () =>
       (
         await env.rows<{ n: number }>(
-          `SELECT count(*)::int AS n FROM accounting_policies WHERE tenant_id = $1`,
+          `SELECT count(*)::int AS n FROM accounting_policies WHERE tenant_id = $1 AND policy_kind = 'rca_policy'`,
           [tenantId],
         )
       )[0].n;
