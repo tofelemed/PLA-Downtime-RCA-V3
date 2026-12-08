@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { MemoryRouter, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { MemoryRouter, UNSAFE_NavigationContext, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useContext } from 'react';
 import { applyParamChange, useLatestSearchParams } from './use-latest-search-params';
 
 const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={['/page?keep=1']}>{children}</MemoryRouter>;
@@ -73,6 +74,26 @@ describe('useLatestSearchParams lifecycle', () => {
     const { result } = renderHook(() => ({ set: useLatestSearchParams()[1], location: useLocation() }), { wrapper });
     act(() => result.current.set(withKey('window', '7d')));
     expect(result.current.location.search).toBe('?keep=1&window=7d');
+  });
+});
+
+describe('useLatestLocation fallback', () => {
+  it('a router whose history cannot be read: writes start from the rendered address', () => {
+    const Unreadable = ({ children }: { children: ReactNode }) => {
+      const context = useContext(UNSAFE_NavigationContext);
+      const { go, push, replace, createHref } = context.navigator;
+      const navigator = { go, push, replace, createHref };
+      return <UNSAFE_NavigationContext.Provider value={{ ...context, navigator }}>{children}</UNSAFE_NavigationContext.Provider>;
+    };
+    const { result } = renderHook(() => ({ set: useLatestSearchParams()[1], location: useLocation() }), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <MemoryRouter initialEntries={['/page?keep=1']}>
+          <Unreadable>{children}</Unreadable>
+        </MemoryRouter>
+      ),
+    });
+    act(() => result.current.set(withKey('unit', 'u1')));
+    expect(result.current.location.search).toBe('?keep=1&unit=u1');
   });
 });
 
