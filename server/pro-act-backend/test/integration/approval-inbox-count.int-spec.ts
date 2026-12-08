@@ -94,6 +94,12 @@ describe('approval inbox badge count (isolated proact_test)', () => {
 
   it('refuses an unknown kind and any undeclared parameter', async () => {
     await env.get('approval-inbox/count?kind=nope', superAdmin).expect(400);
-    await env.get('approval-inbox/count?limit=5', superAdmin).expect(400);
+    // an undeclared parameter is a validation failure: 422 on /api/v2 (as `approval-inbox?limit=101`)
+    const undeclared = await env
+      .get('approval-inbox/count?limit=5', superAdmin)
+      .expect(422);
+    expect((undeclared.body as { code: string }).code).toBe(
+      'VALIDATION_FAILED',
+    );
   });
 });

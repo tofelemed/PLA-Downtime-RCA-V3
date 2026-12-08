@@ -81,7 +81,10 @@ describe('work reminder timings per plant (6.6, decision 26)', () => {
       )
     ).map((row) => row.kind);
 
-  /** The plant's one open unplanned stop from 12:00; every other event of the plant is an advisory. */
+  /**
+   * The plant's one open unplanned stop from 12:00 (stopping impact: 7.5, D-P7-4); every other event of the plant is an
+   * advisory.
+   */
   const openStop = async (tenantId: string, eventId: string) => {
     await rows(
       `UPDATE production_events SET physical_type = 'advisory' WHERE tenant_id = $1`,
@@ -89,7 +92,7 @@ describe('work reminder timings per plant (6.6, decision 26)', () => {
     );
     await rows(
       `UPDATE production_events SET physical_type = 'downtime', schedule_class = 'unplanned', physical_state = 'open',
-              start_time = $2, end_time = NULL WHERE id = $1`,
+              start_time = $2, end_time = NULL, impact_mode = 'full_stop' WHERE id = $1`,
       [eventId, STOP_START],
     );
   };

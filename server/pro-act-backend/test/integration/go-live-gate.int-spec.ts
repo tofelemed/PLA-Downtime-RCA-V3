@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { TOPIC } from '../fixtures/mqtt/gateway';
 import { approvedCadence } from './support/cadence-world';
 import { GatewayWorld } from './support/gateway-world';
-import { signToken } from './support/test-app';
+import { signToken, TEST_NOW } from './support/test-app';
 
 interface CheckBody {
   id: string;
@@ -16,6 +16,10 @@ interface GateBody {
 
 /** 4 Nov 2026 00:00 UTC: the gate window [4 Nov, 5 Dec) holds the contract samples' 4 Nov stops. */
 const FROM_4NOV = '2026-11-04T00:00:00.000Z';
+/** After the test app's fixed clock (TEST_NOW, 2030): a go-live instant in the future. */
+const AFTER_TEST_NOW = new Date(
+  TEST_NOW.getTime() + 24 * 3_600_000,
+).toISOString();
 
 /**
  * P7 7.8 (R9, N18): a unit with a failing go-live check cannot be marked live. HDPE-TRAIN gateway world: connection A
@@ -120,11 +124,7 @@ describe('the go-live gate (7.8, R9)', () => {
     });
     await env.post(`units/${env.extruder1}/go-live`, {}, operator).expect(403);
     const future = await env
-      .post(
-        `units/${env.extruder1}/go-live`,
-        { from: '2026-12-01T00:00:00.000Z' },
-        manager,
-      )
+      .post(`units/${env.extruder1}/go-live`, { from: AFTER_TEST_NOW }, manager)
       .expect(400);
     expect((future.body as { code: string }).code).toBe('GO_LIVE_IN_FUTURE');
     await env.rows(`UPDATE units SET retired_at = $2 WHERE id = $1`, [

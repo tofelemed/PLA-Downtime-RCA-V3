@@ -188,12 +188,12 @@ describe('work and downtime reminders (item 6)', () => {
     );
     await sql(
       `UPDATE production_events SET physical_type = 'downtime', schedule_class = 'unplanned', coding_state = 'uncoded',
-              physical_state = 'closed' WHERE id = $1`,
+              physical_state = 'closed', impact_mode = 'full_stop' WHERE id = $1`,
       [events.e3],
     );
     await sql(
       `UPDATE production_events SET physical_type = 'downtime', schedule_class = 'unplanned', physical_state = 'open',
-              end_time = NULL WHERE id = $1`,
+              end_time = NULL, impact_mode = 'full_stop' WHERE id = $1`,
       [events.e4],
     );
   };

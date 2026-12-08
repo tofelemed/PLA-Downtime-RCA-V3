@@ -13,6 +13,7 @@ import {
   publishSiteDayStart,
   seedHdpePlant,
 } from './support/hdpe-plant';
+import { approvedPlantRules } from './support/plant-rules';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
 
@@ -131,12 +132,12 @@ describe('shared work-item notifications', () => {
     );
     await sql(
       `UPDATE production_events SET physical_type = 'downtime', schedule_class = 'unplanned', coding_state = 'uncoded',
-              physical_state = 'closed' WHERE id = $1`,
+              physical_state = 'closed', impact_mode = 'full_stop' WHERE id = $1`,
       [events.e3],
     );
     await sql(
       `UPDATE production_events SET physical_type = 'downtime', schedule_class = 'unplanned', physical_state = 'open',
-              end_time = NULL WHERE id = $1`,
+              end_time = NULL, impact_mode = 'full_stop' WHERE id = $1`,
       [events.e4],
     );
   };
@@ -364,6 +365,11 @@ describe('shared work-item notifications', () => {
     beforeAll(async () => {
       const manager = harness.dataSource.manager;
       hdpe = await seedHdpePlant(manager, world.organizationId);
+      // the notifier skips a plant without approved work reminders (6.6, decision 26): template rules in force
+      await approvedPlantRules(manager, {
+        tenantId: hdpe.tenantId,
+        approvedBy: null,
+      });
       await sql(
         `INSERT INTO users (id, name, email, password_hash, role, tenant_id, is_active)
          VALUES ($1, 'HDPE operator', $2, 'x', 'viewer', $3, true)`,

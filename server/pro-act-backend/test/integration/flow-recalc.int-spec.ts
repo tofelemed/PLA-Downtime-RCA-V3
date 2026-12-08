@@ -4,8 +4,8 @@ import { AccountingWorld, plus } from './support/accounting-world';
 /**
  * F03 (7.7c) on real Postgres: A2 feeds A1 directly, and A3 then feeds A2 through a 100 t buffer (draw 100 t/h,
  * refill 50 t/h: a 2 h horizon). A flow route or buffer level names its downstream unit; its change now also
- * recalculates every unit further downstream (A1's starvation moves with A2's supply). Closing an open A3 stop
- * requests A2 and A1 to the stop end plus the buffer horizon.
+ * recalculates every unit further downstream (A1's starvation moves with A2's supply). A recorded A3 stop requests A2
+ * and A1 to the stop end plus the buffer horizon; closing an open one requests them open-ended.
  */
 describe('flow changes recalculate the downstream closure (7.7c, F03)', () => {
   const env = new AccountingWorld();
@@ -83,7 +83,39 @@ describe('flow changes recalculate the downstream closure (7.7c, F03)', () => {
     expect(await baselineJobs(periodA1)).toBe(before + 1);
   });
 
-  it('closing an open A3 stop requests A2 and A1 to the stop end + the 2 h buffer horizon (event-change closure)', async () => {
+  /** recalculation requests of the window starting `from`, newest first: unit ids and end */
+  const requestsFrom = (from: string) =>
+    env.rows<{ unit_ids: string[]; to: string | null }>(
+      `SELECT ARRAY(SELECT jsonb_array_elements_text("payload"->'unitIds')) AS "unit_ids", "payload"->>'to' AS "to"
+         FROM "outbox" WHERE "type" = 'PeriodRecalculateRequested' AND "payload"->>'from' = $1
+        ORDER BY "id" DESC`,
+      [from],
+    );
+
+  it('a recorded A3 stop requests A3, A2 and A1 to its end + the 2 h buffer horizon (event-change closure)', async () => {
+    const start = '2026-11-02T02:30:00.000Z';
+    await env
+      .post('production-events', {
+        unitId: env.world.unitA3,
+        startTime: start,
+        endTime: plus(start, 2 * HOUR),
+        physicalType: 'downtime',
+        description: 'test reactor stop',
+      })
+      .expect(201);
+    await env.relay();
+    const [request] = await requestsFrom(start);
+    expect(request.to).toBe(plus(start, 4 * HOUR));
+    expect(request.unit_ids).toEqual(
+      expect.arrayContaining([
+        env.world.unitA1,
+        env.world.unitA2,
+        env.world.unitA3,
+      ]),
+    );
+  });
+
+  it('closing an open A3 stop requests A3, A2 and A1 from the stop start, open-ended (event-change closure)', async () => {
     const start = '2026-11-01T02:30:00.000Z';
     const created = await env
       .post('production-events', {
@@ -95,6 +127,7 @@ describe('flow changes recalculate the downstream closure (7.7c, F03)', () => {
       .expect(201);
     const event = created.body as { id: string; rowVersion: number };
     await env.relay();
+    const before = (await requestsFrom(start)).length;
     const end = plus(start, 2 * HOUR);
     await env
       .post(`production-events/${event.id}/close`, {
@@ -105,12 +138,11 @@ describe('flow changes recalculate the downstream closure (7.7c, F03)', () => {
       .set('Idempotency-Key', 'fr7c-close')
       .expect(200);
     await env.relay();
-    const requests = await env.rows<{ unit_ids: string[] }>(
-      `SELECT ARRAY(SELECT jsonb_array_elements_text("payload"->'unitIds')) AS "unit_ids"
-         FROM "outbox" WHERE "type" = 'PeriodRecalculateRequested' AND "payload"->>'to' = $1`,
-      [plus(end, 2 * HOUR)],
-    );
-    expect(requests.length).toBeGreaterThan(0);
+    // the event was open, so its affected window has no end (event-change.notifier): the request runs from the
+    // stop start on, which covers the stop end and the buffer horizon
+    const requests = await requestsFrom(start);
+    expect(requests).toHaveLength(before + 1);
+    expect(requests[0].to).toBeNull();
     expect(requests[0].unit_ids).toEqual(
       expect.arrayContaining([
         env.world.unitA1,

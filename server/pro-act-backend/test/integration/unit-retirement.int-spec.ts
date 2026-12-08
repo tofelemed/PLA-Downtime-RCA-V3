@@ -57,8 +57,12 @@ describe('retired units get no instances or periods (7.1, F08)', () => {
       )
     )[0].retired_at;
 
-  /** Shift instances of POLY1 for `[from, to)` (missing ones only) from the units the site still has. */
-  const materializeInstances = async (from: string, to: string) => {
+  /** Shift instances of POLY1 for `[from, to)` from the units the site still has: missing dates, or replaced from `replaceFrom`. */
+  const materializeInstances = async (
+    from: string,
+    to: string,
+    replaceFrom: string | null = null,
+  ) => {
     const sites = env.app.get(SitesService);
     const site = await sites.defaultSite(env.world.tenantA);
     await env.app.get(CalendarMaterializerService).materialize({
@@ -66,12 +70,30 @@ describe('retired units get no instances or periods (7.1, F08)', () => {
       unitIds: (await sites.unitIdsOf(site)).filter((id) => id === unit()),
       from,
       to,
-      replaceFrom: null,
+      replaceFrom,
       actorId: null,
     });
   };
   const materializePeriods = (from: string, to: string) =>
     env.materialize([unit()], from, to);
+
+  /**
+   * Test data only: an approved revision is immutable in production (a revise opens a new one), so the reset between
+   * cases suspends the immutability trigger for its delete. `approvePeriodOn` writes bare rows (nothing references them).
+   */
+  const deleteRevisions = async (where: string, params: unknown[]) => {
+    const trigger = 'trg_accounting_revisions_approved_immutable';
+    await env.rows(
+      `ALTER TABLE accounting_revisions DISABLE TRIGGER ${trigger}`,
+    );
+    try {
+      await env.rows(`DELETE FROM accounting_revisions WHERE ${where}`, params);
+    } finally {
+      await env.rows(
+        `ALTER TABLE accounting_revisions ENABLE TRIGGER ${trigger}`,
+      );
+    }
+  };
 
   /** As the retire route does, with the instant given (the app clock is fixed): one transaction. */
   const retireAt = (at: string) =>
@@ -100,14 +122,17 @@ describe('retired units get no instances or periods (7.1, F08)', () => {
   afterAll(() => env.stop());
 
   beforeEach(async () => {
-    await env.rows(
-      `DELETE FROM accounting_revisions WHERE period_id IN (SELECT id FROM production_periods WHERE unit_id = $1)`,
+    await deleteRevisions(
+      `period_id IN (SELECT id FROM production_periods WHERE unit_id = $1)`,
       [unit()],
     );
     await env.rows(`UPDATE units SET retired_at = NULL WHERE id = $1`, [
       unit(),
     ]);
-    await materializeInstances('2026-11-09', '2026-11-15');
+    // replaced, not only filled: the world's 3 × 8 h calendar materialised November before the HDPE version (a
+    // publish regenerates only from the day after the app clock, 2030), and a retirement at 11:30 leaves 10 Nov with
+    // its Day instance only, which a fill (per date) keeps. A period of the same bounds is kept.
+    await materializeInstances('2026-11-09', '2026-11-15', '2026-11-09');
     await materializePeriods('2026-11-09T02:30:00Z', '2026-11-15T02:30:00Z');
   });
 
@@ -152,9 +177,8 @@ describe('retired units get no instances or periods (7.1, F08)', () => {
 
   it('the period holding the instant is not checked: an approved 10 Nov Day period does not refuse a retirement at 11:30 Tehran (per period, not per date)', async () => {
     await approvePeriodOn(env, unit(), '2026-11-10');
-    await env.rows(
-      `DELETE FROM accounting_revisions WHERE period_id IN (
-         SELECT id FROM current_production_periods WHERE unit_id = $1 AND utc_start >= $2)`,
+    await deleteRevisions(
+      `period_id IN (SELECT id FROM current_production_periods WHERE unit_id = $1 AND utc_start >= $2)`,
       [unit(), '2026-11-10T14:30:00Z'],
     );
     await expect(retireAt(MID_DAY_10NOV)).resolves.toEqual(
