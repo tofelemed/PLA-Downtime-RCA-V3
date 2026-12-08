@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { DAY_MS, rollingWindow, urlWindow } from '@/api/v2/queries/time-window';
 import type { InstantRange } from '@/features/ux-kit/date-inputs';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { MAX_TREND_SIGNALS } from './historian-model';
 
 export interface HistorianParams {
@@ -24,7 +24,7 @@ export function rangeFromParams(params: URLSearchParams, now: number = Date.now(
  * period defaults to the last 24 hours (minute-stable, so the cache is hit on revisits).
  */
 export function useHistorianParams(timeZone?: string): HistorianParams {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const signalKey = params.getAll('signal').join('|');
   const from = params.get('from');
   const to = params.get('to');
