@@ -66,6 +66,16 @@ describe('legacy intake removed (P8)', () => {
     ).toEqual([]);
   });
 
+  it('no removed compatibility path is left (8.2d)', () => {
+    expect(
+      grepSources(
+        /production_losses_v|loss_categories_v|oee_summaries_v|declared_window_mismatch|transitionExcess|recordedEvents/,
+        // applied migrations keep the views and the review-item kind they created and dropped
+        { except: ['src/database/migrations/'] },
+      ),
+    ).toEqual([]);
+  });
+
   it('a new source-authority rank names mqtt or manual only (8.1a)', async () => {
     const entry = {
       rank: 1,

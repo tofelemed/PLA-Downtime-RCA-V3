@@ -10,7 +10,7 @@ const OWNER: LossStatementView = {
   availability: '23',
   performance: '11',
   quality: '6',
-  transitionWithinStandard: '0', transitionOverStandard: '0', transitionExcess: '0', idleNoDemand: '0',
+  transitionWithinStandard: '0', transitionOverStandard: '0', idleNoDemand: '0',
   unaccountedClassified: '0',
   grossAttributed: '40',
   recovery: '8',
@@ -43,10 +43,9 @@ describe('loss accounting statement model (Task 13)', () => {
   });
 
   it('shows transition, classified and tolerance rows only when they are not zero', () => {
-    const rows = statementRows({ ...OWNER, transitionWithinStandard: '2', transitionExcess: '2', idleNoDemand: '0', toleranceAdjustment: '0.5', unaccounted: '-0.5' });
+    const rows = statementRows({ ...OWNER, transitionWithinStandard: '2', idleNoDemand: '0', toleranceAdjustment: '0.5', unaccounted: '-0.5' });
     expect(rows.map((r) => r.key)).toContain('transitionWithinStandard');
     expect(rows.map((r) => r.key)).not.toContain('transitionOverStandard');
-    expect(rows.map((r) => r.key)).not.toContain('transitionExcess');
     expect(rows.map((r) => r.key)).toContain('toleranceAdjustment');
     expect(rows.map((r) => r.key)).not.toContain('unaccountedClassified');
   });

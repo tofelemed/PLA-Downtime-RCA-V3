@@ -135,7 +135,6 @@ export const REVIEW_ITEM_STATE_LABELS: Readonly<Record<ReviewItemState, string>>
 /** Review items of declared mode (production loss days); other kinds are shown humanized. */
 export const DECLARED_REVIEW_KIND_LABELS: Readonly<Record<string, string>> = {
   declared_identity_mismatch: 'Planned − actual ≠ shortfall',
-  declared_window_mismatch: 'Window does not match an accounting period',
   duplicate_declared_loss: 'Another production loss event covers this window',
   declared_grain_mismatch: "Does not fit the unit's PLA cadence",
   declared_unknown_shift: 'Shift not in the calendar',

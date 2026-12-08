@@ -11,7 +11,7 @@ export class ResolveReviewItemDto {
     enum: REVIEW_DECISIONS,
     description:
       'keep_override: the user value stays; accept_source: the latest source value replaces it; ' +
-      'dismiss: only for declared_identity_mismatch, declared_window_mismatch, duplicate_declared_loss, ' +
+      'dismiss: only for declared_identity_mismatch, duplicate_declared_loss, ' +
       'declared_grain_mismatch, declared_unknown_shift, declared_date_window_mismatch, production_date_mismatch and ' +
       'source_reason_changed items (state dismissed); source_reason_changed accepts dismiss only. An open ' +
       'declared_grain_mismatch item is resolved accepted_source when a cadence change makes the event fit its period',

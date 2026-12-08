@@ -34,19 +34,16 @@ const codes = (actuals: SliceActualsBody) =>
  * Plan 2.4: periods materialize per shift instance with product slices; the actuals runner persists
  * T25 / T26 / T27 with method, quantity and coverage; a 10 % sample gap gives coverage 0.9; competing PI
  * output events and an MQTT counter select one authority with a visible conflict (T12); a spanning output
- * event is split as an estimate or, when the policy forbids it, leaves the slice partial; the
- * compatibility view and the worker sweep.
+ * event is split as an estimate or, when the policy forbids it, leaves the slice partial; the worker
+ * sweep.
  */
 describe('production periods and actuals results (plan 2.4)', () => {
   const env = new ActualsWorld();
-  let planId = '';
 
   beforeAll(async () => {
     await env.start();
     const { unitA1, unitA3 } = env.world;
-    planId = (
-      await env.approvedPlan(unitA1, { validTo: DAY3, headerTarget: '2000' })
-    ).id;
+    await env.approvedPlan(unitA1, { validTo: DAY3, headerTarget: '2000' });
     await env.unitPolicy(unitA3, 'source_authority', {
       measurement: 'output',
       productId: null,
@@ -267,18 +264,6 @@ describe('production periods and actuals results (plan 2.4)', () => {
     expect(codes(strictB)).toContain('spanning_event');
     const strictC = only(await env.recompute(await env.periodId(unit, C)));
     expect(strictC).toMatchObject({ gross: '80', qualityState: 'partial' });
-  });
-
-  it('the v1 compatibility view exposes period, actual and short-range plan from periods', async () => {
-    const rows = await env.rows<Record<string, unknown>>(
-      `SELECT plan_id, period, actual::text AS actual, short_range_plan::text AS plan FROM production_losses_v
-        WHERE unit_id = $1 AND utc_start = $2`,
-      [env.world.unitA1, A],
-    );
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ plan_id: planId, period: '2027-03-01 A' });
-    expect(Number(rows[0].actual)).toBe(200);
-    expect(Number(rows[0].plan)).toBeGreaterThan(0);
   });
 
   it('results are immutable', async () => {

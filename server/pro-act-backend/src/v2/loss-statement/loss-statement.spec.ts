@@ -79,7 +79,6 @@ describe('periodStatement', () => {
       quality: '6',
       transitionWithinStandard: '0',
       transitionOverStandard: '0',
-      transitionExcess: '0',
       idleNoDemand: '0',
       unaccountedClassified: '0',
       grossAttributed: '40',
@@ -136,7 +135,7 @@ describe('periodStatement', () => {
     );
     expect(view).toMatchObject({
       availability: '20',
-      transitionExcess: '2',
+      transitionOverStandard: '2',
       unaccountedClassified: '1',
       grossAttributed: '40',
       netAccounted: '32',
@@ -145,7 +144,7 @@ describe('periodStatement', () => {
     });
   });
 
-  it('5.1: splits transition loss within / over standard; transitionExcess stays their sum', () => {
+  it('5.1: splits transition loss within / over standard; both count in grossAttributed', () => {
     const view = statementView(
       periodStatement(
         source({
@@ -162,7 +161,6 @@ describe('periodStatement', () => {
     expect(view).toMatchObject({
       transitionWithinStandard: '56',
       transitionOverStandard: '14',
-      transitionExcess: '70',
       grossAttributed: '110',
       unaccounted: '0',
     });
