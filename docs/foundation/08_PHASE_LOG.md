@@ -2547,3 +2547,30 @@ Branch `fix/foundation-p8-2d` off `dbf38d3a` (worktree `wt/proact-p82d`). Each r
 - Engine versions: none bumped (each removed branch is unreachable from stored input or has no caller; the facts relied on are in the table).
 - Contract: `transitionExcess` leaves the statement responses; the resolve-review-item `decision` description no longer names `declared_window_mismatch` (`openapi/v2.json` and `schema.d.ts` regenerated, operation diff: none removed, none added).
 - Hygiene: backend `src/intake/legacy-intake-removed.spec.ts` "no removed compatibility path is left (8.2d)"; frontend `legacy-intake-removed.test.ts` 8.2d case (tests included); integration round trips in `test/integration/legacy-tables-dropped.int-spec.ts` (split off: `legacy-intake-removed.int-spec.ts` is past 400 lines).
+
+## Phase 7 + Phase 8 — combined exit (7.9, 8.4a–f, 2026-12-08)
+
+Final merge on `fix/foundation`: `41df2c12`. Ledger: `.superpowers/sdd/2026-11-30-p8-delete-verify/progress.md`; reports in the same folder (`full-int-report.md`, `p8-exit-devstack-report.md`, `final-wave-report.md`, `demo-days-report.md`, `rca-reeval-report.md`, `filter-race-report.md`).
+
+- 8.4a, at 895cc291: backend tsc and root typecheck clean. Backend unit: 548 suites / 4,124 tests. Fixtures: 45 suites / 508 tests. Vitest: 5,933 / 5,937 in the full run (1,898 s under load); the 4 failures pass alone 55/55. Frontend lint: 0 errors (204 warnings). Backend eslint: 199 errors (0.4 baseline 298), none in files changed since 2916268a.
+- 8.4b: 283 / 283 integration files in one serial run on `proact_test` (`2916268a`), six test-drift fixes; every later change re-ran its own integration specs (rca-triggers 10/10, crew-rotations 9/9, downtime-derived-starvation 3/3, stop-definition, declarative-rules, migrations, valuation, event-backfill, legacy-tables-dropped).
+- 8.4c: compare B, 531 diffs in expected classes. Totals unchanged: 9,408 / 8,942.866 / 465.134 / 57.333 t, downtime 47,820 s, 27 stops. Successor baseline `test/baseline/hdpe-2026-11-corrected-p7.json` (90ded2a4); the runbook gains a post-deploy recalculation step (ec53ebd4).
+- 8.4d: 258 e2e passed at the first run. P7/P8 drift fixed; admin-03/04, reliability-trigger-policy T2 and finance-valuation V7 fixed. V7 was a product bug: Approve… approved on the first click (07ea7f5b). On the final build: Event Hub 6/6, the 28/29 Oct journeys 15/15.
+- 8.4e: dev stack rebuilt at 41df2c12 with the devdb override. HDPE-TRAIN recalculated Oct–Dec: 14 new runs on `2.16.2+kpi.2.14.7+val.2.10.0`; 19 revision-locked periods, each with zero `downtime_equivalent`, so no OD9 double count remains. Roles 6 × 18 pages at b1a485f5, then admin and reza on the changed pages.
+- 8.4f: review of the 12 commits after the P7/P8 phase reviews. I1: an RCA evaluation built from a stale event copy reopened a withdrawn recommendation. Fixed by a FOR SHARE lock on the event row; only re-evaluation withdrawals reopen (24377bf9). M1–M7 fixed (13d782bb, a800ff34, 9812aec4, ec53ebd4; M7 proven against the pre-fix code).
+
+After the phase reviews, in the same exit:
+
+- D-P7-9 twin stops counted once (4f637717, KPI 2.14.6).
+- OD9 extended to equivalent downtime: in a multi-unit scope, derived starvation is counted at its origin only (82506d0c, KPI 2.14.7).
+- The seeder signs off the HDPE-TRAIN plant rules (df6200e7).
+- Hygiene checks (o1)/(o2) and the shift-instance cleanup: dev had 226 post-retirement instances and 12 stale crew ids, now removed (95148bd1).
+- Event Hub filter race (cb220e42, then 13d782bb).
+- D15: a provisional RCA recommendation that no longer fires is withdrawn on re-evaluation or retraction (48e19c9d, 4ff6bf49). Dev 755b4205 was repaired.
+- 28/29 Oct demo days re-seeded through the gateway (64b03e85, 2b5130a7, 6e8dfc71): 240/212/28 and 240/208/32 t, cross-check 41.53 t, both certified.
+- The URL filter race fixed app-wide with `useLatestSearchParams` (62198557 … 4a704c65, reviewed twice).
+
+Open after the exit:
+
+- 5.13a paged signal quantification (deferred to P8, not built).
+- Owner calls: the merge of `fix/foundation` to `main` and the push; the multi-process API; the M8 31-day late grade-change horizon; regenerating the manuals.

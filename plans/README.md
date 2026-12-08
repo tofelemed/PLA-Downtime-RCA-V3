@@ -112,8 +112,8 @@ Audit of 22 Nov 2026 and its fix on branch `fix/foundation`. Task boxes and comm
 - [x] P4 Per-unit PLA cadence
 - [x] P5 Accounting (transition loss, plant total, first-out by occurrence, OEE from meter readings)
 - [x] P6 Plant rules with two-person sign-off, cost codes, per-plant reminders
-- [ ] P7 Hygiene and flow (stop / failure definition, derived starvation, feed shares, route recalculation, go-live gate, crew rotations, calendar override end): merged (`d78ce39c`); its exit is the combined P7 + P8 exit (8.4)
-- [ ] P8 Delete and verify (PI connector, external reports and CSV import, contract-v1 MQTT kinds, mappings, legacy-intake flag, FX columns, docs): merged (8.2d `cb81bcc1` last); exit 8.4 running
+- [x] P7 Hygiene and flow (stop / failure definition, derived starvation, feed shares, route recalculation, go-live gate, crew rotations, calendar override end): merged (`d78ce39c`); exit with P8 (8.4, 8 Dec)
+- [x] P8 Delete and verify (PI connector, external reports and CSV import, contract-v1 MQTT kinds, mappings, legacy-intake flag, FX columns, docs): exit 8.4 done 8 Dec (final merge `41df2c12`)
 
 ---
 

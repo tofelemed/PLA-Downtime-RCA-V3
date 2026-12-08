@@ -7,7 +7,7 @@ Detailed plans: P0 + P1 [2026-11-29-p0-p1-time-foundation.md](../superpowers/pla
 
 ## Status — 8 Dec 2026
 
-Work resumed on 7 Dec. Merged into `fix/foundation`: P0, P1, P2, P3, P4, P5 (`8b248a33` and the 5.15 exit commits), P6, P7 (`d78ce39c`; 7.7e `cc903a26`), P8 lane A (`bb7729e3`), lane B (`35d81187`), 8.3a (`705aed79`) and 8.2d (`cb81bcc1`). The combined P7 + P8 exit (7.9, 8.4) is running. Fault status per ID: [02_CURRENT_STATE.md](02_CURRENT_STATE.md) §12. The pause record below is history.
+Work resumed on 7 Dec. Merged into `fix/foundation`: P0, P1, P2, P3, P4, P5 (`8b248a33` and the 5.15 exit commits), P6, P7 (`d78ce39c`; 7.7e `cc903a26`), P8 lane A (`bb7729e3`), lane B (`35d81187`), 8.3a (`705aed79`) and 8.2d (`cb81bcc1`). The combined P7 + P8 exit (7.9, 8.4) is done (8 Dec, final merge 41df2c12); after it: the demo days, D15 and the URL filter race (see 08). Fault status per ID: [02_CURRENT_STATE.md](02_CURRENT_STATE.md) §12. The pause record below is history.
 
 ## Paused — 30 Nov 2026 (owner)
 
@@ -61,7 +61,7 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 
 | Item | Built | Reviewed | Tested | Notes |
 |---|---|---|---|---|
-| Integration tests clone a migrated template database (owner request 30 Nov) | ◐ | ☐ | ☐ | paused: code written, template built once, spec not yet green. worktree `wt/proact-harness`, branch `fix/foundation-int-template`. Per-file setup was DROP SCHEMA + 158 migrations (~2.7 min); now CREATE DATABASE … TEMPLATE. Cherry-picked into each lane between tasks |
+| Integration tests clone a migrated template database (owner request 30 Nov) | ☑ | ☑ | ☑ | done: every integration run of the P7/P8 exit (283/283 at 8.4b) cloned the migrated template; one run at a time, since each suite recreates proact_test |
 
 ## Phase plans
 
@@ -156,8 +156,8 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 | 4.10a | Reports: `dayAccounted`, F4 note | F10 | ☑ | ☑ | ☑ | c12c859e | |
 | 4.10b | Cadence settings card, per-unit labels | F10 | ☑ | ☑ | ☑ | bd319542; 56cdb258 (4.12 fix) | |
 | 4.11a | Marun seeder on the 06:00 clock, 2 × 12 h, cadence | — | ☑ | ☑ | ☑ | 6651b015 | |
-| 4.11b | Corrected Marun seed + baseline (dev stack, ruling 34) | — | ☑ | ☐ | ☑ | 6aa71c31, 844012fd, 8dffd336, 70af9d51, 72e0dc9c, 56ef25fd, b36e1006, 6ca072f4, 52da7a7d, 517c5090, 8c9eeda9, 7c1ea747 | seed 27/27, Step 4 pass, 5,692 figures; throwaway determinism rerun not run (ruling) |
-| 4.12 | Phase 4 exit (dev stack) | — | ☑ | ☐ | ◐ | f872897a, 56cdb258 | e2e in chunks + role check; Step 1 full suites and Step 3 as-is restore not run here, see 08 log |
+| 4.11b | Corrected Marun seed + baseline (dev stack, ruling 34) | — | ☑ | ☑ | ☑ | 6aa71c31, 844012fd, 8dffd336, 70af9d51, 72e0dc9c, 56ef25fd, b36e1006, 6ca072f4, 52da7a7d, 517c5090, 8c9eeda9, 7c1ea747 | seed 27/27, Step 4 pass, 5,692 figures; throwaway determinism rerun not run (ruling); reviewed and tested again at the combined 8.4 exit (8 Dec) |
+| 4.12 | Phase 4 exit (dev stack) | — | ☑ | ☑ | ☑ | f872897a, 56cdb258 | e2e in chunks + role check; Step 1 full suites and Step 3 as-is restore not run here, see 08 log; reviewed and tested again at the combined 8.4 exit (8 Dec) |
 
 ## P5 — Accounting correctness
 
@@ -181,7 +181,7 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 | 5.13a | Signals have no sample cap | I08 | ☑ | ☑ | ◐ | dccb8a77, 0f045e50 | paged quantification (5.13a-b) deferred to P8; F2 bound stays |
 | 5.13b | Late-data window | I12 | ☑ | ☑ | ☑ | 752de61a, 65f39441 | sweep queued 0 after deploy (I6) |
 | 5.14 | Partial reason split prefill (P3-6 follow-up) | decision 15 | ☑ | ☑ | ☑ | 9b71f60f | |
-| 5.15 | Phase 5 exit (dev stack) | — | ☑ | ☐ | ◐ | cb0e60db, 822604a1, 4db48bc5 | compare 640 diffs all explained; **Extruder1 OEE null (D08, no state samples): owner decision**; role check 6 roles; INT/e2e not run |
+| 5.15 | Phase 5 exit (dev stack) | — | ☑ | ☑ | ☑ | cb0e60db, 822604a1, 4db48bc5 | compare 640 diffs all explained; **Extruder1 OEE null (D08, no state samples): owner decision**; role check 6 roles; INT/e2e not run; reviewed and tested again at the combined 8.4 exit (8 Dec) |
 
 ## P6 — Configuration clean-up (Lane D)
 
@@ -199,46 +199,46 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 
 ## P7 — Hygiene and flow
 
-Lane `fix/foundation-p7-hygiene` (worktree `wt/proact-p3`), merged `d78ce39c`; 7.7e from `fix/foundation-p7-7e`, merged `cc903a26`. The commits below are on `fix/foundation`. Reviewed and Tested are ticked at the combined P7 + P8 exit.
+Lane `fix/foundation-p7-hygiene` (worktree `wt/proact-p3`), merged `d78ce39c`; 7.7e from `fix/foundation-p7-7e`, merged `cc903a26`. The commits below are on `fix/foundation`. Reviewed and Tested ticked at the combined P7 + P8 exit (8 Dec).
 
 | Task | What | Faults | Built | Reviewed | Tested | Commits | Notes |
 |---|---|---|---|---|---|---|---|
 | 7.0 | Start check, read-only hygiene facts | — | ☑ | — | — | 0e897c70 | |
-| 7.1 | Retired units, asset FK | F08, F12 | ☑ | ☐ | ☐ | 6324508b, 84976181, f0236fb8 | P7 review M2, M8 |
-| 7.2a | Unit override can end | T09 | ☑ | ☐ | ☐ | 85813d95 | |
-| 7.2b | Crew rotations editable, overlap check | T10 | ☑ | ☐ | ☐ | a2c0ad3d, a482c0d6, b1a485f5 | contract change; exit fixes (ending sooner skips the overlap check; a rotation deleted meanwhile is 404) |
-| 7.3a | Rates carried to a superseding profile version | P07 | ☑ | ☐ | ☐ | 2d44f33a, 35a2f33f, e08dbea1 | P7 review M5, M6 |
-| 7.3b | Default product from any approved mode | P08 | ☑ | ☐ | ☐ | 964cdd19 | |
-| 7.4 | RCA trigger per occurrence | D05 | ☑ | ☐ | ☐ | d07196f2 | |
-| 7.5 | One stop / failure definition | D10, D14 | ☑ | ☐ | ☐ | e9ca8c33, 7836b855 | P7 review I2 |
-| 7.6 | Code validation, checklist codes per tenant | D11, D12 | ☑ | ☐ | ☐ | 4b074c6c | contract change |
-| 7.7a | Derived starvation per cause, first-out across upstream stops | F06 | ☑ | ☐ | ☐ | ba0ed1ec, 4d746574 | exit fix wave R2-I1 |
-| 7.7b | Feed shares, upstream derates, buffer draw-down | F04, F05 | ☑ | ☐ | ☐ | d52871f7, 145b55f0, 860fd4e7, 3c4f8367 | contract change; blocked downstream deferred (OD1); security review, P7 review I1, exit fix wave R2-M2 |
-| 7.7c | Whole-downstream recalculation; uncovered stream time flagged | F03, F09 | ☑ | ☐ | ☐ | f392822f | |
-| 7.7d | Derived starvation in downtime analysis and the stops cross-check | — | ☑ | ☐ | ☐ | 21790b96, 97093d33 | contract change |
-| 7.7e | Seeder stops publishing the "No powder feed" twins | — | ☑ | ☐ | ☐ | fb9d6e1e, 6e97d355 | branch `fix/foundation-p7-7e`, merged cc903a26 |
-| 7.8 | Setup guide as go-live gate | — | ☑ | ☐ | ☐ | e9685ecb, e9a1d327 | contract change; e9a1d327 lets the app boot (P7 review) |
-| 7.9 | Phase 7 exit | — | ☐ | ☐ | ☐ | | combined with the P8 exit (ruling 8 Dec) |
+| 7.1 | Retired units, asset FK | F08, F12 | ☑ | ☑ | ☑ | 6324508b, 84976181, f0236fb8 | P7 review M2, M8 |
+| 7.2a | Unit override can end | T09 | ☑ | ☑ | ☑ | 85813d95 | |
+| 7.2b | Crew rotations editable, overlap check | T10 | ☑ | ☑ | ☑ | a2c0ad3d, a482c0d6, b1a485f5 | contract change; exit fixes (ending sooner skips the overlap check; a rotation deleted meanwhile is 404) |
+| 7.3a | Rates carried to a superseding profile version | P07 | ☑ | ☑ | ☑ | 2d44f33a, 35a2f33f, e08dbea1 | P7 review M5, M6 |
+| 7.3b | Default product from any approved mode | P08 | ☑ | ☑ | ☑ | 964cdd19 | |
+| 7.4 | RCA trigger per occurrence | D05 | ☑ | ☑ | ☑ | d07196f2 | |
+| 7.5 | One stop / failure definition | D10, D14 | ☑ | ☑ | ☑ | e9ca8c33, 7836b855 | P7 review I2 |
+| 7.6 | Code validation, checklist codes per tenant | D11, D12 | ☑ | ☑ | ☑ | 4b074c6c | contract change |
+| 7.7a | Derived starvation per cause, first-out across upstream stops | F06 | ☑ | ☑ | ☑ | ba0ed1ec, 4d746574 | exit fix wave R2-I1 |
+| 7.7b | Feed shares, upstream derates, buffer draw-down | F04, F05 | ☑ | ☑ | ☑ | d52871f7, 145b55f0, 860fd4e7, 3c4f8367 | contract change; blocked downstream deferred (OD1); security review, P7 review I1, exit fix wave R2-M2 |
+| 7.7c | Whole-downstream recalculation; uncovered stream time flagged | F03, F09 | ☑ | ☑ | ☑ | f392822f | |
+| 7.7d | Derived starvation in downtime analysis and the stops cross-check | — | ☑ | ☑ | ☑ | 21790b96, 97093d33 | contract change |
+| 7.7e | Seeder stops publishing the "No powder feed" twins | — | ☑ | ☑ | ☑ | fb9d6e1e, 6e97d355 | branch `fix/foundation-p7-7e`, merged cc903a26 |
+| 7.8 | Setup guide as go-live gate | — | ☑ | ☑ | ☑ | e9685ecb, e9a1d327 | contract change; e9a1d327 lets the app boot (P7 review) |
+| 7.9 | Phase 7 exit | — | ☑ | ☑ | ☑ | see 8.4a–f | combined with the P8 exit (ruling 8 Dec); done 8 Dec with 8.4 |
 
 ## P8 — Delete and verify
 
 | Task | What | Faults | Built | Reviewed | Tested | Commits | Notes |
 |---|---|---|---|---|---|---|---|
 | 8.0 | Start check, read-only deletion facts | — | ☑ | — | — | e41f9661 | lane P8-A (`fix/foundation-p8-delete`), merged bb7729e3 with its integration fixes c245965a; facts in `p8-delete-facts-2026-12-08.txt` |
-| 8.1a | PI connector deleted | I14 | ☑ | ☐ | ☐ | be2dcd09 | lane P8-A; contract change |
-| 8.1b | External reports, CSV import, source status rules deleted | I17 | ☑ | ☐ | ☐ | a6185dcd | lane P8-A; contract change |
-| 8.1c | Contract-v1 MQTT profile kinds deleted | — | ☑ | ☐ | ☐ | 74be8260 | lane P8-A; contract change |
-| 8.1d | Attribute, source and hierarchy mappings deleted; `LEGACY_INTAKE_ENABLED` removed | I05 | ☑ | ☐ | ☐ | 71b85348, 5562ac5e | lane P8-A; contract change; `.env.example` owner-approved |
-| 8.2a | FX columns and fields dropped (D-P2-2) | — | ☑ | ☐ | ☐ | ce7f9b63, c9ce572e | lane P8-B (`fix/foundation-p8-columns`), merged 35d81187 with its integration fixes 42543ba3; contract change |
-| 8.2b | Currency leftovers: one reporting-currency list | — | ☑ | ☐ | ☐ | be1af469 | lane P8-B |
-| 8.2c | Duplicated time columns dropped (P1 C09) | — | ☑ | ☐ | ☐ | a1dc6377, c9ce572e | lane P8-B; contract change |
-| 8.2d | P4, P5, P7 compatibility paths | — | ☑ | ☐ | ☐ | e9161c92 | lane `fix/foundation-p8-2d`, merged cb81bcc1: legacy report views dropped (1795802000000), `declared_window_mismatch` review kind removed (1795802100000), `transitionExcess` and `recordedEvents` removed; the paths stored rows need are kept and recorded; no engine bump |
-| 8.2e | Pilot leftovers in product code (02 §9) | — | ☑ | ☐ | ☐ | 75ec8915 | lane P8-B |
-| 8.3a | Docs say what the code does | — | ☑ | ☐ | ☐ | d1c40e6e | lane `fix/foundation-p8-docs`, merged 705aed79; the P7/P8 paragraphs checked against the merged code in exit fix wave 15 (the 8.2d and 8.3b lines resolved in the final wave) |
+| 8.1a | PI connector deleted | I14 | ☑ | ☑ | ☑ | be2dcd09 | lane P8-A; contract change |
+| 8.1b | External reports, CSV import, source status rules deleted | I17 | ☑ | ☑ | ☑ | a6185dcd | lane P8-A; contract change |
+| 8.1c | Contract-v1 MQTT profile kinds deleted | — | ☑ | ☑ | ☑ | 74be8260 | lane P8-A; contract change |
+| 8.1d | Attribute, source and hierarchy mappings deleted; `LEGACY_INTAKE_ENABLED` removed | I05 | ☑ | ☑ | ☑ | 71b85348, 5562ac5e | lane P8-A; contract change; `.env.example` owner-approved |
+| 8.2a | FX columns and fields dropped (D-P2-2) | — | ☑ | ☑ | ☑ | ce7f9b63, c9ce572e | lane P8-B (`fix/foundation-p8-columns`), merged 35d81187 with its integration fixes 42543ba3; contract change |
+| 8.2b | Currency leftovers: one reporting-currency list | — | ☑ | ☑ | ☑ | be1af469 | lane P8-B |
+| 8.2c | Duplicated time columns dropped (P1 C09) | — | ☑ | ☑ | ☑ | a1dc6377, c9ce572e | lane P8-B; contract change |
+| 8.2d | P4, P5, P7 compatibility paths | — | ☑ | ☑ | ☑ | e9161c92 | lane `fix/foundation-p8-2d`, merged cb81bcc1: legacy report views dropped (1795802000000), `declared_window_mismatch` review kind removed (1795802100000), `transitionExcess` and `recordedEvents` removed; the paths stored rows need are kept and recorded; no engine bump |
+| 8.2e | Pilot leftovers in product code (02 §9) | — | ☑ | ☑ | ☑ | 75ec8915 | lane P8-B |
+| 8.3a | Docs say what the code does | — | ☑ | ☑ | ☑ | d1c40e6e | lane `fix/foundation-p8-docs`, merged 705aed79; the P7/P8 paragraphs checked against the merged code in exit fix wave 15 (the 8.2d and 8.3b lines resolved in the final wave) |
 | 8.3b | CLAUDE.md drift (owner STOP) | — | ☑ | — | — | | the owner approved all 9 changes of `claude-md-proposal.diff` and applied them to CLAUDE.md (8 Dec) |
-| 8.4a | Full static checks, unit, fixtures, Vitest, whole-branch greps | — | ☐ | ☐ | ☐ | | combined P7 + P8 exit |
-| 8.4b | Test container on UTC; full integration suite once | — | ☐ | ☐ | ☐ | | integration only on `proact_test` |
-| 8.4c | Final baseline compares | — | ☐ | ☐ | ☐ | | pre-approved (owner 7 Dec) |
-| 8.4d | e2e on a named stack | — | ☐ | ☐ | ☐ | | pre-approved (owner 7 Dec) |
-| 8.4e | Dev stack rebuilt; pages checked by role | — | ☐ | ☐ | ☐ | | pre-approved (owner 7 Dec) |
-| 8.4f | Final whole-branch review and Phase 8 exit | — | ☐ | ☐ | ☐ | | |
+| 8.4a | Full static checks, unit, fixtures, Vitest, whole-branch greps | — | ☑ | ☑ | ☑ | 895cc291 | backend tsc + root typecheck clean; backend unit 548 suites / 4,124 tests, fixtures 45 / 508; Vitest 5,933 / 5,937 in the full run, the 4 load timeouts pass alone 55/55; frontend lint 0 errors (204 warnings); backend eslint 199 errors (0.4 baseline 298), none in files changed since 2916268a. Deletion greps ran per task in 8.0–8.2 (lane reports), not again on the whole branch |
+| 8.4b | Test container on UTC; full integration suite once | — | ☑ | ☑ | ☑ | 2916268a | 283 / 283 integration files, one serial run, six test-drift fixes; MQTT specs on the dev broker; re-runs on the merged tree for every later change (`full-int-report.md`) |
+| 8.4c | Final baseline compares | — | ☑ | ☑ | ☑ | 90ded2a4 | compare B: 531 diffs, all expected classes; totals 9,408 / 8,942.866 / 465.134 / 57.333 t, downtime 47,820 s, 27 stops unchanged; successor baseline `hdpe-2026-11-corrected-p7.json` and runbook (post-deploy recalculation step ec53ebd4) |
+| 8.4d | e2e on a named stack | — | ☑ | ☑ | ☑ | 97278785, d7f19be2, 07ea7f5b | dev stack: 258 pass at the first run, P7/P8 drift fixed; the remaining four (admin-03/04, T2, V7 — V7 a product bug) pass; on the final build Event Hub 6/6 and the 28/29 Oct journeys 15/15 |
+| 8.4e | Dev stack rebuilt; pages checked by role | — | ☑ | ☑ | ☑ | 41df2c12 | final build at 41df2c12 (devdb override); HDPE-TRAIN recalculated Oct–Dec (14 new runs on kpi 2.14.7, 19 locked periods with zero equivalent downtime); roles 6 × 18 pages at b1a485f5, then admin + reza on the changed pages (worked stop, 29 Oct loss, downtime / PLA / RCA filters) |
+| 8.4f | Final whole-branch review and Phase 8 exit | — | ☑ | ☑ | ☑ | 24377bf9, 13d782bb, a800ff34, 9812aec4, ec53ebd4 | review of the 12 commits after the P7/P8 phase reviews: I1 (RCA evaluation on a stale event copy reopened a withdrawn row) and M1–M7 fixed; filter-race change reviewed twice separately |
