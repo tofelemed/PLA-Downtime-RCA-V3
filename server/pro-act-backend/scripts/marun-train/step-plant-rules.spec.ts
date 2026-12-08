@@ -11,6 +11,7 @@ import {
 import {
   needsSignOff,
   PLANT_RULE_SIGN_OFFS,
+  reusableDraft,
   signOffBody,
   SIGN_OFF_NOTE,
 } from './step-plant-rules';
@@ -38,6 +39,33 @@ describe('Marun plant rules signed off (final wave 2, go-live gate)', () => {
       'reconciliation_tolerance',
       'work_reminders',
     ]);
+  });
+
+  it('a re-run after a half-finished run reuses the pending draft Reza already posted, not a second one (final review M6)', () => {
+    const draft = (
+      id: string,
+      createdBy: string | null,
+      state = 'proposed',
+    ) => ({ id, signedOff: false, body: {}, state, createdBy });
+    const current = {
+      inForce: version(false),
+      drafts: [draft('d-other', 'user-farid'), draft('d-reza', 'user-reza')],
+    };
+    expect(reusableDraft(current, 'user-reza')?.id).toBe('d-reza');
+    expect(
+      reusableDraft(
+        { inForce: null, drafts: [draft('d-other', 'user-farid')] },
+        'user-reza',
+      ),
+    ).toBeNull();
+    expect(
+      reusableDraft(
+        { inForce: null, drafts: [draft('d-old', 'user-reza', 'rejected')] },
+        'user-reza',
+      ),
+    ).toBeNull();
+    expect(reusableDraft({ inForce: null }, 'user-reza')).toBeNull();
+    expect(reusableDraft(current, undefined)).toBeNull();
   });
 
   it('a rule needs a sign-off while no version is in force or the one in force was approved by no person', () => {

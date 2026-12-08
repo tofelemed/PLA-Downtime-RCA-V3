@@ -31,10 +31,14 @@ interface VersionRow {
   id: string;
   signedOff: boolean;
   body: Record<string, unknown>;
+  state?: string;
+  createdBy?: string | null;
 }
 
 interface CurrentView {
   inForce: VersionRow | null;
+  /** pending drafts prepared from the version in force */
+  drafts?: readonly VersionRow[];
 }
 
 export const SIGN_OFF_NOTE =
@@ -78,6 +82,19 @@ export function needsSignOff(current: CurrentView): boolean {
   return !current.inForce?.signedOff;
 }
 
+/** A pending draft this author already posted (a run stopped before the approval): reused, never a second one. */
+export function reusableDraft(
+  current: CurrentView,
+  authorId: string | undefined,
+): VersionRow | null {
+  if (!authorId) return null;
+  return (
+    current.drafts?.find(
+      (draft) => draft.state === 'proposed' && draft.createdBy === authorId,
+    ) ?? null
+  );
+}
+
 /** The draft: the rule fields of the version in force (the kind's template while none is), with the note. */
 export function signOffBody(rule: SignOffRule, current: CurrentView): object {
   const body = current.inForce?.body ?? plantPolicy(rule.kind).template();
@@ -95,9 +112,11 @@ async function signOff(ctx: TrainContext, rule: SignOffRule): Promise<void> {
   }
   ctx.tally.add(label, 1, 0, 'signed off from now (go-live gate)');
   if (ctx.dryRun) return;
-  const draft = await ctx
-    .as('reza')
-    .post<VersionRow>(rule.path, signOffBody(rule, current), label);
+  const draft =
+    reusableDraft(current, ctx.ids.users.get('reza')) ??
+    (await ctx
+      .as('reza')
+      .post<VersionRow>(rule.path, signOffBody(rule, current), label));
   await ctx
     .as('maryam')
     .post(`/v2/policy-versions/${draft.id}/approve`, {}, `approve ${label}`);
