@@ -119,7 +119,7 @@ describe('production loss form', () => {
   it('posts exactly the fields the DTO declares', () => {
     expect(toCreateBody(base, 'UTC')).toEqual({
       unitId: 'u1', startTime: '2026-10-09T06:00:00.000Z', endTime: '2026-10-10T06:00:00.000Z', physicalType: 'production_loss', quantity: '7.5',
-      declaredFigures: { planned: 120, actual: 112.5, shortfall: 7.5, sourceStatus: 'CONFIRMED' },
+      declaredFigures: { planned: 120, actual: 112.5, shortfall: 7.5, uom: 't', sourceStatus: 'CONFIRMED' },
     });
   });
 
