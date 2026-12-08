@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * Filters kept in the URL (`?status=Open&q=pump`), so Back restores them and the list can be linked.
@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router-dom';
  * replaces the history entry (typing does not stack Back steps).
  */
 export function useUrlFilters<K extends string>(defaults: Readonly<Record<K, string>>) {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const values = useMemo(() => {
     const next: Record<K, string> = { ...defaults };
     for (const key of Object.keys(defaults) as K[]) {
