@@ -151,26 +151,24 @@ describe('a period without a plan opens its own page (owner, 8 Dec 2026)', () =>
     expect(await planOf(await env.periodId(env.world.unitA2, A))).toBeNull();
   });
 
-  it('the declared period’s detail states its declared target; a planned period has none', async () => {
-    const detail = async (id: string) =>
-      (
-        (await env.get(`production-periods/${id}`).expect(200)).body as {
-          data: { planId: string | null; declaredTarget: unknown };
-        }
-      ).data;
-    expect(await detail(declared)).toMatchObject({
-      planId: null,
-      declaredTarget: {
-        value: '120',
-        uom: 't',
-        sourceTime: new Date(A).toISOString(),
-        grain: 'shift',
-      },
+  it('the declared period’s reconciliation states the target its run used; a planned period has none', async () => {
+    const shown = async (id: string) =>
+      (await env.get(`production-periods/${id}/reconciliation`).expect(200))
+        .body as {
+        declaredTarget: unknown;
+        statement: { planned: string | null } | null;
+      };
+    const declaredView = await shown(declared);
+    expect(declaredView.declaredTarget).toMatchObject({
+      value: '120',
+      uom: 't',
+      sourceTime: new Date(A).toISOString(),
+      grain: 'shift',
+      live: null,
     });
-    expect(await detail(env.periodA1)).toMatchObject({
-      planId: a1Plan,
-      declaredTarget: null,
-    });
+    // the note and the statement agree: both are the run's stored plan-ledger target
+    expect(Number(declaredView.statement?.planned)).toBe(120);
+    expect((await shown(env.periodA1)).declaredTarget).toBeNull();
   });
 
   it('Dashboard drill (39.2): coveredOnly lists the periods the month close counts, the declared one included', async () => {

@@ -7,6 +7,7 @@ export function Page9Probe() {
     <output data-testid="location" data-state={JSON.stringify(location.state ?? null)}>
       {location.pathname}
       {location.search}
+      {location.hash}
     </output>
   );
 }

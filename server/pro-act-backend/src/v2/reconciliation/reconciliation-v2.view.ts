@@ -16,6 +16,7 @@ import { revisionSelfApproved } from '../../domain/reconciliation/self-approval'
 import { BridgeReviewState } from '../../reconciliation/bridge-review';
 import { RevisionState } from '../../reconciliation/revision-state';
 import { LossStatementView } from '../loss-statement/loss-statement';
+import type { DeclaredTargetV2View } from '../periods/period-declared-target';
 import { LossBasis } from '../../periods/loss-accounting-policy';
 import { ToleranceJustification } from '../../uncertainty/tolerance-justification';
 import {
@@ -172,6 +173,12 @@ export interface ReconciliationV2View {
    * and the run's recovery / transition / classified lines); null without a run
    */
   statement: LossStatementView | null;
+  /**
+   * A period without a plan whose run took its target from the OT feed (owner, 8 Dec 2026, the period page's note):
+   * the target this revision's run used, the declared event it read, and the feed's figure now when it differs;
+   * null otherwise
+   */
+  declaredTarget: DeclaredTargetV2View | null;
   /** owner, 18 Oct 2026: an approved revision's frozen valuation view vs the current policy (else null) */
   approvedValuation: ApprovedValuationV2View | null;
 }
@@ -219,6 +226,7 @@ export function toReconciliationView(
     justification?: ToleranceJustification | null;
     monthClose: MonthCloseStateV2View;
     statement?: LossStatementView | null;
+    declaredTarget?: DeclaredTargetV2View | null;
     approvedValuation?: ApprovedValuationV2View | null;
     derivations?: ReadonlyMap<string, CandidateDerivationV2View>;
     eventRca?: ReadonlyMap<string, EventRcaV2View>;
@@ -262,6 +270,7 @@ export function toReconciliationView(
     bridgeReview: extra.bridgeReview,
     monthClose: extra.monthClose,
     statement: extra.statement ?? null,
+    declaredTarget: extra.declaredTarget ?? null,
     approvedValuation: extra.approvedValuation ?? null,
   };
 }

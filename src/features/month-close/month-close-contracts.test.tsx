@@ -77,7 +77,7 @@ describe('month-close contracts retained during section restructuring', () => {
     const pending = await screen.findByTestId('pending-periods');
     expect(pending.querySelectorAll('tbody tr')).toHaveLength(50); expect(pending.querySelector('table a[href^="/plans/"]')).toBeNull();
     // owner 8 Dec 2026: a row of a period without a plan opens the period's own page, never an invented plan link
-    expect(pending.querySelector('table a[href^="/periods/"]')).not.toBeNull();
+    expect(pending.querySelector('table a')).toHaveAttribute('href', '/periods/period-0');
     expect(screen.getByText('The first 50 of 70 are listed.')).toBeVisible();
     expect(within(pending).getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/my-queue');
     await userEvent.click(sectionLink('Days'));
@@ -89,7 +89,7 @@ describe('month-close contracts retained during section restructuring', () => {
     expect(screen.getByText('The first 50 of 56 are listed.')).toBeVisible();
     expect(screen.getByTestId('open-proposals').querySelectorAll('tbody tr')).toHaveLength(50);
     expect(screen.getByTestId('open-proposals').querySelectorAll('a[href^="/plans/"]')).toHaveLength(1);
-    expect(screen.getAllByRole('link', { name: 'Open period' })[0]).toHaveAttribute('href', '/plans/plan-a/periods/period-0');
+    expect(screen.getAllByRole('link', { name: 'Open period' }).slice(0, 2).map((link) => link.getAttribute('href'))).toEqual(['/plans/plan-a/periods/period-0', '/periods/period-1']);
   });
 
   it.each<MonthCloseState>(['open', 'quantities_closed', 'finance_signed_off', 'locked'])('viewer has no mutation controls in %s', async (state) => {
@@ -178,7 +178,7 @@ describe('month-close contracts retained during section restructuring', () => {
     await userEvent.click(sectionLink('Proposals'));
     expect(screen.getByTestId('open-proposals')).not.toHaveTextContent('after-close correction workflow');
     expect(screen.queryByText(/before closing/)).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Open period' })[0]).toHaveAttribute('href', '/plans/plan-a/periods/period-0');
+    expect(screen.getAllByRole('link', { name: 'Open period' }).slice(0, 2).map((link) => link.getAttribute('href'))).toEqual(['/plans/plan-a/periods/period-0', '/periods/period-1']);
     expect(calls.every((call) => call.method === 'GET')).toBe(true);
   });
 

@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useProductionPeriod } from '@/api/v2/queries/production-periods';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -6,6 +6,7 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { DeclaredPeriodNote } from '../components/declared-period-note';
+import { useOwnPeriodForm } from '../hooks/use-own-period-form';
 import { PeriodContextBand } from '../components/period-context-band';
 import { returnHref } from '../model/adjustment-form';
 import { AdjustmentForm } from './adjustment-form';
@@ -30,12 +31,16 @@ function useProposalPage() {
 /**
  * `/plans/:planId/periods/:periodId/adjustments/new` (`/periods/:periodId/…` without a plan) (page 11): the eyebrow and title, the band with the period it was
  * opened from, the declared-basis note, then the form — or the no-access state, or the period's load state with Retry.
+ * A route whose plan is not the period's goes to the period's own form address (`useOwnPeriodForm`).
  * The form waits for the plant zone (it converts typed plant-local times, 1.9 review fix 10). A proposal returns to Actuals & quality at its new row, with the period page's navigation state.
  */
 export function ProposeAdjustmentPage() {
   const { route, canWritePeriods, period, state, ready, exit } = useProposalPage();
   const navigate = useNavigate();
   const zone = usePlantTimezone();
+  const { state: navState } = useLocation();
+  const own = useOwnPeriodForm(route.planId, route.periodId, period.data?.data, 'adjustments');
+  if (own) return <Navigate to={own} state={navState as unknown} replace />;
   return (
     <Page>
       <PageHeader eyebrow="Production loss analysis" title="Propose an actuals adjustment" breadcrumbs={false} />

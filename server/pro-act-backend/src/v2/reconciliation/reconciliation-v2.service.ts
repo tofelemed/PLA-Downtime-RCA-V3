@@ -35,6 +35,7 @@ import { monthCloseStateOf } from './month-close-state';
 import { selfDecidedActionIds } from './action-self-decisions';
 import { proposalAfterValues } from './proposal-after-values';
 import { listResponse, ListResponse, ListScope } from '../common/response';
+import { revisionDeclaredTarget } from '../periods/period-declared-target';
 import {
   ReconciliationQueryDto,
   WorkflowListQueryDto,
@@ -215,6 +216,7 @@ export class ReconciliationV2Service {
       ),
       monthClose: await monthCloseStateOf(manager, period),
       statement: await revisionStatement(manager, state),
+      declaredTarget: await revisionDeclaredTarget(manager, period, state),
       // the open proposal restates the published revision only
       approvedValuation: await loadApprovedValuation(
         manager,

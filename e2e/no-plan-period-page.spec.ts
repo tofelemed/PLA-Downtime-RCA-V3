@@ -61,3 +61,10 @@ test('manager: /periods/<29 Oct> shows the OT-feed notice and the five tabs, wit
   await expect(page).toHaveURL(new RegExp(`/periods/${DAY_29_OCT}/review`));
   await expect(notice).toBeVisible();
 });
+
+test('an old address under a plan opens the period’s own page, keeping the tab and the hash', async ({ page }) => {
+  await signInReadOnly(page, 'reza');
+  await page.goto(`/plans/00000000-0000-4000-8000-000000000000/periods/${DAY_29_OCT}/value#statement`);
+  await expect(page).toHaveURL(new RegExp(`/periods/${DAY_29_OCT}/value#statement$`), { timeout: 60_000 });
+  await expect(page.getByTestId('no-plan-notice')).toBeVisible();
+});

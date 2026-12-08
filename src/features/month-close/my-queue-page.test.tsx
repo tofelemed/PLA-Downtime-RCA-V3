@@ -31,7 +31,7 @@ describe('My work page (UX audit §5.7)', () => {
     renderMyWork();
     const table = await screen.findByRole('table', { name: 'Periods waiting for you: Overdue' });
     expect(within(table).queryByTestId('no-plan')).toBeNull();
-    expect(within(table).getAllByRole('link').some((link) => /^\/periods\//.test(link.getAttribute('href') ?? ''))).toBe(true);
+    expect(within(table).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/periods/per-1']);
   });
 
   it('QA re-test N9: an empty queue shows only the empty state, without a table header', async () => {

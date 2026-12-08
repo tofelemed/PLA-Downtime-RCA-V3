@@ -112,9 +112,9 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
     expect(within(queueRowOf('per-1')).getByRole('link', { name: 'unit200 · 13 Oct · Morning' })).toHaveAttribute('href', '/plans/plan-1/periods/per-1');
     const orphan = queueRowOf('per-7');
     expect(within(orphan).queryByTestId('no-plan')).toBeNull();
-    expect(within(orphan).getByRole('link', { name: /unit200/ }).getAttribute('href')).toMatch(/^\/periods\/per-7(\/review)?$/);
+    expect(within(orphan).getByRole('link', { name: /unit200/ })).toHaveAttribute('href', '/periods/per-7');
     fireEvent.click(within(orphan).getAllByRole('cell')[2]);
-    expect(where.current).toMatch(/^\/periods\/per-7/);
+    expect(where.current).toBe('/periods/per-7');
     fireEvent.click(within(queueRowOf('per-2')).getAllByRole('cell')[2]);
     expect(where.current).toBe('/plans/plan-1/periods/per-2/review');
   });

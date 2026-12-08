@@ -21,14 +21,15 @@ interface Address {
 }
 
 /**
- * Where the address must go instead, or null: a period that has a plan opened at `/periods/:id` goes to its plan route
- * (keeping a valid tab); an unknown tab goes to Reconciliation; an operator goes to Actuals & quality.
+ * Where the address must go instead, in one step, or null: the period's own address when the route's plan is not its
+ * plan (`ownPlanId`: a period with a plan at `/periods/:id`, a stored link under another plan or none), Reconciliation for
+ * an unknown tab, Actuals & quality for an operator. On the own address with a valid tab it is null, so it cannot loop.
  */
-function redirectOf({ planId, periodId, section, canViewAnalysis }: Address, redirectPlanId: string | null): string | null {
-  if (redirectPlanId) return periodPath(redirectPlanId, periodId, isPeriodSection(section) ? section : '');
-  if (!isPeriodSection(section)) return periodPath(planId, periodId);
-  if (!canViewAnalysis && section !== QUALITY_ONLY_SECTION) return periodPath(planId, periodId, QUALITY_ONLY_SECTION);
-  return null;
+function redirectOf({ planId, periodId, section, canViewAnalysis }: Address, ownPlanId: string | null | undefined): string | null {
+  const plan = ownPlanId === undefined ? planId : ownPlanId;
+  const valid = isPeriodSection(section) ? section : '';
+  const tab = !canViewAnalysis && valid !== QUALITY_ONLY_SECTION ? QUALITY_ONLY_SECTION : valid;
+  return plan === planId && tab === section ? null : periodPath(plan, periodId, tab);
 }
 
 /**
@@ -38,8 +39,8 @@ function redirectOf({ planId, periodId, section, canViewAnalysis }: Address, red
  * the analysis screens (an operator) is sent to Actuals & quality, the one section they reach.
  *
  * `/periods/:periodId` (owner, 8 Dec 2026) renders the same page for a period without a plan (a declared day whose
- * target comes from the OT feed), with an info note at the top saying so; a period that has a plan is redirected to its
- * plan route, so each period has one address.
+ * target comes from the OT feed), with an info note at the top saying so. Either route sends a period to its own address
+ * when the route's plan is not its plan (query, hash and navigation state kept), so each period has one address.
  */
 export function PeriodPage() {
   const params = useParams();
@@ -50,8 +51,8 @@ export function PeriodPage() {
   const { canViewAnalysis } = useCapabilities();
   const page = usePeriodPageScope(planId, periodId);
   useDocumentTitle(usePeriodTitle(periodId || null, page.unitName, 'Production period'));
-  const redirect = redirectOf({ planId, periodId, section, canViewAnalysis }, page.redirectPlanId);
-  if (redirect !== null) return <Navigate to={`${redirect}${location.search}`} state={location.state as unknown} replace />;
+  const redirect = redirectOf({ planId, periodId, section, canViewAnalysis }, page.ownPlanId);
+  if (redirect !== null) return <Navigate to={`${redirect}${location.search}${location.hash}`} state={location.state as unknown} replace />;
   if (!isPeriodSection(section)) return null;
   if (!page.tenantId) return <DataState state="no-permission" detail="Choose a plant to open its plans." />;
   return (

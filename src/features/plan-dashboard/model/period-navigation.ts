@@ -57,3 +57,20 @@ export function periodPath(planId: string | null | undefined, periodId: string, 
   const base = planId ? `/plans/${planId}/periods/${periodId}` : `/periods/${periodId}`;
   return `${base}${section ? `/${section}` : ''}`;
 }
+
+/** What a period's own address needs of its detail: its id and its plan (`planId` absent on older servers). */
+export interface OwnPlanSource {
+  id: string;
+  planId?: string | null;
+}
+
+/**
+ * The plan of a period's own address when the route's differs (null = the period has no plan, so `/periods/:id`);
+ * undefined while the route is right or the period's plan is not known yet (not loaded, another period's data still
+ * shown, or an older server). Repairs `/periods/:id` of a period with a plan, a stored link under another plan and an
+ * old bookmark; on the own address it is undefined, so a redirect cannot loop.
+ */
+export function ownPlanOf(routePlanId: string | null, periodId: string, detail: OwnPlanSource | undefined): string | null | undefined {
+  if (!detail || detail.id !== periodId || detail.planId === undefined) return undefined;
+  return detail.planId === routePlanId ? undefined : detail.planId;
+}

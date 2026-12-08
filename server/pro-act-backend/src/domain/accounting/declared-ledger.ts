@@ -47,12 +47,21 @@ export interface Chosen {
   windowMismatch: boolean;
 }
 
-const byId = (a: LossEvent, b: LossEvent) =>
+const byId = (a: DeclaredOrderKey, b: DeclaredOrderKey) =>
   a.eventId < b.eventId ? -1 : a.eventId > b.eventId ? 1 : 0;
 
+/** What `declaredOrder` reads of a declared event. */
+export type DeclaredOrderKey = Pick<
+  LossEvent,
+  'start' | 'createdAt' | 'eventId'
+>;
+
 /** Earliest start, then the earliest recorded (`createdAt`; unknown last), then the lowest id. */
-function declaredOrder(a: LossEvent, b: LossEvent): number {
-  const created = (e: LossEvent) =>
+export function declaredOrder(
+  a: DeclaredOrderKey,
+  b: DeclaredOrderKey,
+): number {
+  const created = (e: DeclaredOrderKey) =>
     e.createdAt ? e.createdAt.getTime() : Number.MAX_SAFE_INTEGER;
   return (
     a.start.getTime() - b.start.getTime() ||
