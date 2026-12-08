@@ -1,5 +1,5 @@
 import type { CurrencyValueView, GridWorkflowState, ResidualState } from '@/api/v2/types/period-overview';
-import type { CandidateState, ReconciliationView } from '@/api/v2/types/reconciliation';
+import type { CandidateState, ReconciliationView, RevisionLifecycle } from '@/api/v2/types/reconciliation';
 import { type DigitSystem, localizeNumber } from '@/lib/dates';
 import { formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
 import { GLOSSARY, GRID_WORKFLOW_LABELS, humanize, labelOf, systemActorText } from '@/features/ux-kit/labels';
@@ -81,6 +81,15 @@ export const CANDIDATE_STATE_LABELS: Record<CandidateState, string> = {
   replaced: 'Replaced',
   rejected: 'Rejected',
 };
+
+/**
+ * The candidate's state as the period shows it. The server keeps the decision state ("proposed" = no decision), which
+ * the approved content hashes; once the revision is approved, an undecided candidate was settled at its calculated
+ * quantity, so it reads "Approved as calculated" (a read-time rule, so revisions approved before it read the same).
+ */
+export function candidateStateLabel(state: CandidateState, lifecycle: RevisionLifecycle | undefined): string {
+  return state === 'proposed' && lifecycle === 'approved' ? 'Approved as calculated' : CANDIDATE_STATE_LABELS[state];
+}
 
 export const KIND_LABELS: Record<string, string> = {
   availability: 'Availability',

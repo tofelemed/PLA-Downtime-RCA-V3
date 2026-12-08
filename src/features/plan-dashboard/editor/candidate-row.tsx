@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import type { CandidateView, ManualKind, ReconciliationLineView } from '@/api/v2/types/reconciliation';
+import type { CandidateView, ManualKind, ReconciliationLineView, RevisionLifecycle } from '@/api/v2/types/reconciliation';
 import { EventRcaChip } from '@/features/rca/components/event-rca-chip';
 import { StartRcaLink } from '@/features/rca/components/start-rca-link';
 import { DecimalInput } from '@/features/ux-kit/decimal-input';
@@ -10,7 +10,7 @@ import { Quantity } from '@/features/ux-kit/quantity';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
 import { effectiveDiffers } from '../model/candidate-derivation';
-import { CANDIDATE_STATE_LABELS, KIND_LABELS } from '../model/display';
+import { candidateStateLabel, KIND_LABELS } from '../model/display';
 import { CandidateDecision, DecisionAction, decisionProblems, DraftState, setDecision } from '../model/draft-lines';
 import type { WorkflowIssue } from '../model/workflow-errors';
 import { CandidateDerivation } from './candidate-derivation';
@@ -20,6 +20,8 @@ import { LineIssues } from './line-issues';
 
 export interface CandidateRowProps {
   candidate: CandidateView;
+  /** the shown revision's lifecycle: an undecided candidate of an approved revision reads its settled state */
+  lifecycle?: RevisionLifecycle;
   uom: string | null;
   saved: ReconciliationLineView | null;
   decision: CandidateDecision | null;
@@ -54,7 +56,7 @@ const LINES = 'flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:g
 const LINE = 'flex flex-wrap items-center gap-2 sm:contents';
 
 /** One candidate (ACC07/ACC08): provenance, server state (a neutral badge; a changed candidate a danger badge, page 10 ruling 18), the pending decision and its fields. */
-export function CandidateRow({ candidate, uom, saved, decision, setDraft, issues, readOnly, timezone }: CandidateRowProps) {
+export function CandidateRow({ candidate, lifecycle, uom, saved, decision, setDraft, issues, readOnly, timezone }: CandidateRowProps) {
   const update = (next: CandidateDecision | null) => setDraft((s) => setDecision(s, candidate.autoKey, next));
   const patch = (fields: Partial<CandidateDecision>) => decision && update({ ...decision, ...fields });
   const problems = decision ? decisionProblems(decision) : [];
@@ -80,7 +82,7 @@ export function CandidateRow({ candidate, uom, saved, decision, setDraft, issues
           <LineCodes reasonCodeId={saved?.reasonCodeId ?? candidate.reasonCodeId} impactCodeId={saved?.impactCodeId ?? candidate.impactCodeId} showImpact flagUncoded={candidate.causeEventId !== null} />
         </div>
         <div className={LINE}>
-          <StatusBadge tone="neutral" data-testid="candidate-state">{CANDIDATE_STATE_LABELS[candidate.state]}</StatusBadge>
+          <StatusBadge tone="neutral" data-testid="candidate-state">{candidateStateLabel(candidate.state, lifecycle)}</StatusBadge>
           <StartRcaLink context={{ eventId: candidate.causeEventId, lossLineId: candidate.lossLineId }} label="Start investigation for this loss line" />
           {saved?.flags.includes('baseline_changed') && (
             <StatusBadge tone="danger" icon={toneIcon('danger')} data-testid="candidate-changed">

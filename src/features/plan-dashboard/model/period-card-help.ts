@@ -15,6 +15,7 @@ export function lossLinesHelp(): CardHelpContent {
         heading: 'Automatic candidates',
         terms: [
           { term: 'Proposed', text: 'No decision yet: the candidate counts as calculated.' },
+          { term: 'Approved as calculated', text: 'No decision was made before the revision was approved: the approval settled the candidate at its calculated quantity.' },
           { term: 'Accept', text: 'The candidate counts as calculated, with its cause.' },
           { term: 'Adjust', text: 'Another quantity, with a reason.' },
           { term: 'Replace', text: 'Another kind and quantity, with a reason.' },
