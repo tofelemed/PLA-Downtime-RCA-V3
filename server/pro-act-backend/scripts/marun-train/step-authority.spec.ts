@@ -1,4 +1,12 @@
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { SourceAuthorityVersionDto } from '../../src/v2/source-authority/source-authority-v2.dto';
 import { namesGatewayCounter } from './step-authority';
+import {
+  BACKDATE_INSTANTS,
+  BACKDATE_REASON,
+  SOURCE_AUTHORITY,
+} from './train-catalog-setup';
 
 const policy = (signalSourceKey: string) => ({
   primarySource: 'mqtt',
@@ -17,5 +25,20 @@ describe('Marun source authority (4.11b)', () => {
         measurementHierarchy: { entries: [] },
       }),
     ).toBe(false);
+  });
+
+  it('the version the seeder posts passes the DTO (no retired primary_stale condition)', () => {
+    const body = {
+      unitId: '00000000-0000-4000-8000-000000000001',
+      measurementHierarchy: SOURCE_AUTHORITY.measurementHierarchy,
+      notes: SOURCE_AUTHORITY.notes,
+      effectiveFrom: BACKDATE_INSTANTS.sourceAuthority,
+      backdateReason: BACKDATE_REASON,
+    };
+    const errors = validateSync(
+      plainToInstance(SourceAuthorityVersionDto, body),
+      { whitelist: true, forbidNonWhitelisted: true },
+    );
+    expect(errors.map((e) => e.property)).toEqual([]);
   });
 });

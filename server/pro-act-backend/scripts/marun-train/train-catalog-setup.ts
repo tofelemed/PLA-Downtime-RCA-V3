@@ -197,7 +197,8 @@ export const STATE_MAPPING = {
 export const SOURCE_AUTHORITY = {
   measurementHierarchy: {
     boundary: BOUNDARY,
-    conditions: ['primary_stale', 'primary_bad_quality', 'primary_missing'],
+    // `primary_stale` is retired (it reads as primary_missing) and the DTO refuses it
+    conditions: ['primary_bad_quality', 'primary_missing'],
     entries: [
       {
         rank: 1,
