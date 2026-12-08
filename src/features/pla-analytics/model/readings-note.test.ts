@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readingsNoteText } from './readings-note';
+import { hasReadingsOee, readingsNoteText } from './readings-note';
 
 const name = (id: string) => ({ u1: 'Extruder1', u2: 'POLY1' })[id] ?? id;
 
@@ -16,5 +16,12 @@ describe('readings note (owner decision 2026-12-08)', () => {
     expect(readingsNoteText({ declaredUnitIds: [], readingsLabel: null }, name)).toBeNull();
     expect(readingsNoteText({}, name)).toBeNull();
     expect(readingsNoteText(undefined, name)).toBeNull();
+  });
+
+  it('has readings OEE only when the server labels declared units (P5 follow-up)', () => {
+    expect(hasReadingsOee({ declaredUnitIds: ['u1'], readingsLabel: 'from meter readings' })).toBe(true);
+    expect(hasReadingsOee({ declaredUnitIds: [], readingsLabel: null })).toBe(false);
+    expect(hasReadingsOee({})).toBe(false);
+    expect(hasReadingsOee(undefined)).toBe(false);
   });
 });

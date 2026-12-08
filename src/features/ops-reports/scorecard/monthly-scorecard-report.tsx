@@ -1,11 +1,13 @@
 import { useMonthlyScorecard } from '@/api/v2/queries/ops-reports';
-import type { ScorecardMonthView } from '@/api/v2/types/ops-reports';
+import type { MonthlyScorecardView, ScorecardMonthView } from '@/api/v2/types/ops-reports';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { monthLabelOf } from '@/features/month-close/model/month-label';
 import { AnalyticsCard } from '@/features/pla-analytics/components/analytics-card';
+import { ReadingsNote } from '@/features/pla-analytics/components/readings-note';
 import { scopeBase, type AnalyticsScope } from '@/features/pla-analytics/model/analytics-scope';
 import { findKpi, kpiText, shareText } from '@/features/pla-analytics/model/display';
+import { hasReadingsOee } from '@/features/pla-analytics/model/readings-note';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { formatCurrencyAmount, REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { LocalizedNumber } from '@/features/ux-kit/localized-number';
@@ -22,7 +24,17 @@ import { ruleHelpOf } from '@/features/pla-analytics/reports/report-help';
 import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 /** The scorecard columns that stand on capacity: they leave on a declared plant (owner D22, page 40 Ask 1). */
-const CAPACITY_COLUMNS: ReadonlySet<string> = new Set(['oee', 'availability', 'performance', 'quality', 'utilisation', 'lossShare']);
+const CAPACITY_COLUMNS: ReadonlySet<string> = new Set(['utilisation', 'lossShare']);
+/** OEE and its components: on a declared plant only when the server gives them from meter readings (owner 2026-12-08). */
+const WITHOUT_OEE: ReadonlySet<string> = new Set(['oee', 'availability', 'performance', 'quality', ...CAPACITY_COLUMNS]);
+const NONE: ReadonlySet<string> = new Set();
+
+/** What leaves the table and the not-available line that names it; nothing on a computed plant. */
+function declaredLayout(declared: boolean, readings: boolean): { hidden: ReadonlySet<string>; note: string | null } {
+  if (!declared) return { hidden: NONE, note: null };
+  if (readings) return { hidden: CAPACITY_COLUMNS, note: 'Utilisation and Capacity lost' };
+  return { hidden: WITHOUT_OEE, note: 'OEE, Availability, Performance, Quality, Utilisation and Capacity lost' };
+}
 
 /** The money lost in US dollars (never another currency, never converted), or why there is none. */
 function moneyText(month: ScorecardMonthView, currency: string, digits: DigitSystem): string {
@@ -31,7 +43,7 @@ function moneyText(month: ScorecardMonthView, currency: string, digits: DigitSys
   return value.amount === null ? 'Not fully valued' : formatCurrencyAmount(value.amount, currency, digits);
 }
 
-function useColumns(declared: boolean): Array<DataTableColumn<ScorecardMonthView>> {
+function useColumns(hidden: ReadonlySet<string>): Array<DataTableColumn<ScorecardMonthView>> {
   const { calendar, digits } = useCalendarPreference();
   const currency = REPORTING_CURRENCY;
   const { canViewMoney } = useCapabilities();
@@ -48,7 +60,7 @@ function useColumns(declared: boolean): Array<DataTableColumn<ScorecardMonthView
     { id: 'attainment', header: 'Plan attainment', align: 'right', cell: output('planAttainment') },
     ...(canViewMoney ? [{ id: 'money', header: 'Loss value', align: 'right' as const, nowrap: true, cell: (m: ScorecardMonthView) => moneyText(m, currency, digits) }] : []),
   ];
-  return declared ? columns.filter((column) => !CAPACITY_COLUMNS.has(column.id)) : columns;
+  return columns.filter((column) => !hidden.has(column.id));
 }
 
 /** The card's basis line (page 40 ruling 4): the twelve months it covers, named by the last one ("Twelve months to Aban 1405"). */
@@ -58,15 +70,28 @@ function useTwelveMonthsBasis(data: { months: readonly ScorecardMonthView[] } | 
   return last ? `Twelve months to ${monthLabelOf(last, calendar, digits)}` : undefined;
 }
 
+/** The months as a table: on a declared plant the readings label above, the not-available line below (owner 2026-12-08). */
+function ScorecardTable({ data, declared }: { data: MonthlyScorecardView; declared: boolean }) {
+  const layout = declaredLayout(declared, hasReadingsOee(data));
+  const columns = useReportColumns(useColumns(layout.hidden));
+  return (
+    <>
+      <ReadingsNote report={data} />
+      <DataTable caption="Twelve-month scorecard" columns={columns} rows={data.months} getRowKey={(m) => m.month} density="compact" />
+      {layout.note && <CapacityUnavailableNote columns={layout.note} />}
+    </>
+  );
+}
+
 /**
  * Monthly executive scorecard (R12, plant manager, executives): twelve months of OEE and its components,
  * utilisation of capacity, the share of capacity lost, plan attainment and the money lost, then the three
- * largest loss themes of those months. Targets and budget comparisons wait for the targets decision (T1).
+ * largest loss themes of those months. Targets and budget comparisons wait for the targets decision (T1). A declared
+ * plant keeps the server's OEE figures from meter readings, labelled so (owner decision 2026-12-08); capacity stays out.
  */
 export function MonthlyScorecardReport({ scope, dayStart }: { scope: AnalyticsScope; dayStart: string }) {
   const env = useEventHubEnv();
   const { declared } = useDeclaredCapacity();
-  const columns = useReportColumns(useColumns(declared));
   const { calendar } = useCalendarPreference();
   const span = useDaysFrom(twelveMonthDays(scope, { dayStart, timeZone: env.timezone, calendar }), scope.to);
   const months = span ? { ...scope, ...span, windowLabel: '12 months' } : null;
@@ -77,8 +102,7 @@ export function MonthlyScorecardReport({ scope, dayStart }: { scope: AnalyticsSc
     <div className="space-y-4" data-testid="monthly-scorecard">
       <ReportExportBar kind="scorecard" query={months ? scopeBase(months) : null} timezone={env.timezone} />
       <AnalyticsCard title="Twelve-month scorecard" testId="scorecard-table" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.months.length === 0} emptyText="No calculated periods in these twelve months." info={OPS_REPORT_HELP.scorecard.shows} help={ruleHelpOf(OPS_REPORT_HELP.scorecard)} basis={basis} provisionalRows>
-        {data && <DataTable caption="Twelve-month scorecard" columns={columns} rows={data.months} getRowKey={(m) => m.month} density="compact" />}
-        {data && declared && <CapacityUnavailableNote columns="OEE, Availability, Performance, Quality, Utilisation and Capacity lost" />}
+        {data && <ScorecardTable data={data} declared={declared} />}
       </AnalyticsCard>
       {months && <LossBreakdownCards scope={months} groupBy="reason" limit={3} title="Top 3 loss themes, twelve months" testId="scorecard-themes" />}
     </div>

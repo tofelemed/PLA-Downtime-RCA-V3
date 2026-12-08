@@ -12,6 +12,7 @@ import {
   policyVersions,
   TIME_GROUPS,
 } from '../reports/report-sql';
+import { oeeReadingsBasis } from '../reports/oee-readings-basis';
 import { ReportScope } from '../reports/report-scope';
 
 /** Equivalent downtime (SME Q5) beside the performance component it lowers. */
@@ -32,6 +33,13 @@ export interface RateLossView {
     performance: KpiAggregateView;
   };
   calculationRunIds: string[];
+  /**
+   * Owner decision 2026-12-08: units of the shown runs that declare their losses; their OEE components come from the
+   * meter readings (losses stay declared). A declared unit without readings has no figure (null with its reason).
+   */
+  declaredUnitIds: string[];
+  /** "from meter readings" when `declaredUnitIds` is not empty, else null */
+  readingsLabel: string | null;
 }
 
 /**
@@ -78,6 +86,7 @@ export async function rateLoss(
       performance: aggregateView('performance', totals?.get('performance')),
     },
     calculationRunIds: stats.runIds,
+    ...(await oeeReadingsBasis(manager, scope.tenantId, stats.runIds)),
   };
   return reportEnvelope(data, {
     scope,
