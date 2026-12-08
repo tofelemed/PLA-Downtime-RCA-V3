@@ -361,10 +361,10 @@ flowchart LR
 
 | Doc says | Code does | Status |
 |---|---|---|
-| CLAUDE.md, guide §86: users can switch to IRR | Switch disabled ✔ (`display-currency-store.ts:17`) | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending 8.3b --> |
-| CLAUDE.md: week start defaults to Saturday | Monday unless Tehran / persian | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending 8.3b --> |
-| CLAUDE.md: plant date/time format setting | Does not exist | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending 8.3b --> |
-| CLAUDE.md: `DOWNTIME_AND_LOSS_ACCOUNTING_GAP_ANALYSIS.md` = verified gaps | Superseded v1; server now has classes, MTBF, KPIs | corrected in 8.3 (8.3b, after the owner approves the CLAUDE.md diff) <!-- pending 8.3b --> |
+| CLAUDE.md, guide §86: users can switch to IRR | Switch disabled ✔ (`display-currency-store.ts:17`) | corrected in 8.3b (CLAUDE.md change approved and applied by the owner, 8 Dec) |
+| CLAUDE.md: week start defaults to Saturday | Monday unless Tehran / persian | corrected in 8.3b (CLAUDE.md change approved and applied by the owner, 8 Dec) |
+| CLAUDE.md: plant date/time format setting | Does not exist | corrected in 8.3b (CLAUDE.md change approved and applied by the owner, 8 Dec) |
+| CLAUDE.md: `DOWNTIME_AND_LOSS_ACCOUNTING_GAP_ANALYSIS.md` = verified gaps | Superseded v1; server now has classes, MTBF, KPIs | corrected in 8.3b (CLAUDE.md change approved and applied by the owner, 8 Dec) |
 | Guide §5.5: contribution margin is default view | New plants seeded `economic_impact` | corrected in 8.3 |
 | Guide: only transition overrun is a loss | Capacity ledger always books allowance; plan ledger drops it only under `planned` | corrected in 8.3 |
 | Guide: impact / OEE codes set loss kind and component | Impact code = cost/h; OEE code not linked to engine | corrected in 8.3 |
@@ -388,7 +388,7 @@ flowchart LR
 
 ## 12. Status after the foundation fix
 
-Status on `fix/foundation`: P0–P7 merged (P7 `d78ce39c`), P8 merged except 8.2d (lane `fix/foundation-p8-2d`) <!-- pending P8 -->. Sources: [07_BUILD_CHECKLIST.md](07_BUILD_CHECKLIST.md), [08_PHASE_LOG.md](08_PHASE_LOG.md), `plans/DECISIONS.md`, `git log`. Test paths: backend relative to `server/pro-act-backend/`, frontend start with `src/features/`. Commits are the task commits on `fix/foundation`, review fixes included.
+Status on `fix/foundation`: P0–P8 merged (P7 `d78ce39c`; 8.2d `cb81bcc1`, the last P8 lane); the combined P7 + P8 exit (8.4) closes the branch. Sources: [07_BUILD_CHECKLIST.md](07_BUILD_CHECKLIST.md), [08_PHASE_LOG.md](08_PHASE_LOG.md), `plans/DECISIONS.md`, `git log`. Test paths: backend relative to `server/pro-act-backend/`, frontend start with `src/features/`. Commits are the task commits on `fix/foundation`, review fixes included.
 
 Status words: **fixed** (the code no longer has the fault and a test pins it) · **moot** (the feature that had the fault is gone) · **partly fixed** (part of the fault stays, by decision) · **deferred by decision 28** (out of scope for now).
 
@@ -478,4 +478,4 @@ Status words: **fixed** (the code no longer has the fault and a test pins it) ·
 | partly fixed | 1 | F04 (blocked downstream deferred, OD1) |
 | deferred by decision 28 | 1 | C06 |
 
-§9 rows carry their phase in its last column; §10 rows are corrected in 8.3 (CLAUDE.md lines in 8.3b, after the owner's approval).
+§9 rows carry their phase in its last column; §10 rows are corrected in 8.3 (CLAUDE.md lines in 8.3b, approved and applied by the owner on 8 Dec).

@@ -19,8 +19,8 @@ interface UserRecord {
 const TARGET_EMAIL = 'kenji.nakamura@demo.acme.com'; // viewer persona, home plant Demo Plant 2
 /** A row of the users table holding this text (rows are labelled "Open <name>"; the e-mail is in the cell). */
 const userRow = (page: Page, text: string) => page.getByRole('row').filter({ hasText: new RegExp(text, 'i') });
-/** The Name field; required fields add a screen-reader " (required)" to the label. */
-const nameField = (page: Page) => page.getByRole('textbox', { name: /^Name( \(required\))?$/ });
+/** The Name field; required fields add a screen-reader "required" to the label ("Name required"). */
+const nameField = (page: Page) => page.getByRole('textbox', { name: /^Name( \(?required\)?)?$/ });
 
 /** The user's own page (`/users/:userId`, was the "Edit User" dialog): rename and save. */
 async function renameViaUi(page: Page, userId: string, name: string): Promise<void> {
@@ -84,9 +84,9 @@ test.describe('ADM-04 users and permissions', () => {
     await signIn(page, USERS.liam);
     await page.goto('/users');
     await expect(page.getByText('Your roles in this plant do not include User management.')).toBeVisible({ timeout: 60_000 });
-    // page 60 Ask 60.1: /permissions opens User management, which refuses an Operator the same way
+    // page 60 Ask 60.1: /permissions belongs to User management; the section gate refuses an Operator in place, the same way
     await page.goto('/permissions');
-    await expect(page).toHaveURL(/\/users\?tab=permissions/);
+    await expect(page).toHaveURL(/\/permissions$/);
     await expect(page.getByText('Your roles in this plant do not include User management.')).toBeVisible({ timeout: 60_000 });
   });
 
@@ -118,7 +118,7 @@ test.describe('ADM-04 users and permissions', () => {
     // page 60 Ask 60.1: the Permissions tab is gone; /permissions opens User management and the reachable menu is the
     // "Pages reached" card of the user's own page
     await page.goto('/permissions');
-    await expect(page).toHaveURL(/\/users$/, { timeout: 60_000 }); // redesign: verify on run
+    await expect(page).toHaveURL(/\/users$/, { timeout: 60_000 });
     await expect(page.getByRole('heading', { name: 'User management', level: 1 })).toBeVisible({ timeout: 60_000 });
     await page.getByLabel('Search users by name or e-mail').fill('Kenji');
     await page.getByRole('row', { name: /Kenji/ }).first().click();

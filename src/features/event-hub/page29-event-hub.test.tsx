@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -121,6 +121,33 @@ describe('page 29: header and band', () => {
     fireEvent.keyDown(within(units).getByRole('button', { name: 'Show all units' }), { key: 'Escape' });
     const listed = (url: URL) => url.pathname.endsWith('/production-events') && url.searchParams.getAll('unitIds').join(',').split(',').includes('u1');
     await waitFor(() => expect(calls.some(listed)).toBe(true));
+  });
+
+  it('final wave 5a: a unit ticked and the window chosen before the router shows the new address (a transition) both reach the list request', async () => {
+    openHub();
+    const units = await screen.findByTestId('filter-units');
+    fireEvent.click(within(units).getByRole('button', { name: 'Show all units' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'HDPE Extruder 1' }));
+    act(() => {
+      fireEvent.keyDown(within(units).getByRole('button', { name: 'Show all units' }), { key: 'Escape' });
+      fireEvent.change(within(band()).getByRole('combobox', { name: 'Window' }), { target: { value: 'preset:7d' } });
+    });
+    await waitFor(() => expect(within(band()).getByRole('combobox', { name: 'Window' })).toHaveValue('preset:7d'));
+    const listed = (url: URL) => url.pathname.endsWith('/production-events') && url.searchParams.getAll('unitIds').join(',').split(',').includes('u1');
+    await waitFor(() => expect(calls.some(listed)).toBe(true));
+  });
+
+  it('final wave 5b: New event keeps the chosen unit when the window is chosen right after it', async () => {
+    actAs('manager_approver');
+    openHub();
+    const units = await screen.findByTestId('filter-units');
+    fireEvent.click(within(units).getByRole('button', { name: 'Show all units' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'HDPE Extruder 1' }));
+    act(() => {
+      fireEvent.keyDown(within(units).getByRole('button', { name: 'Show all units' }), { key: 'Escape' });
+      fireEvent.change(within(band()).getByRole('combobox', { name: 'Window' }), { target: { value: 'preset:7d' } });
+    });
+    await waitFor(() => expect(hrefOf(screen.getByRole('link', { name: /New event/ })).search).toBe('?unitId=u1'));
   });
 
   it('phone band: one summary button; To code adds its words', async () => {

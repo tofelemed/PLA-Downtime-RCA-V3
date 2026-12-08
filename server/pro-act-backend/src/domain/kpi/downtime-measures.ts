@@ -25,6 +25,11 @@ export interface DowntimeInput {
   /** occurrences shorter than the micro-stop threshold (D04, KPI02) */
   microOccurrences: ReadonlySet<string>;
   occurrences: readonly OccurrenceSpan[];
+  /**
+   * D-P7-9 (final wave 1): derived occurrences lying inside one of the unit's own recorded stops (a twin recorded at
+   * the unit) — the same stop, left out of the counts and the mean duration; absent = none
+   */
+  twinOccurrences?: ReadonlySet<string>;
   /** S and D with every stop inside the schedule counted (scheduled availability) */
   scheduled: TimeTerms;
   /**
@@ -132,6 +137,14 @@ function durationKpis(
 const inWindow = (time: Date, window: BoundedInterval) =>
   time >= window.start && time < window.end;
 
+/** The occurrences the stop counts take: every one but a recorded twin's derived stop (D-P7-9, final wave 1). */
+export function countedOccurrences(input: DowntimeInput): OccurrenceSpan[] {
+  const twins = input.twinOccurrences;
+  return twins
+    ? input.occurrences.filter((o) => !twins.has(o.occurrenceId))
+    : [...input.occurrences];
+}
+
 /**
  * KPI06 over availability-stop occurrences: `stop_count` = occurrences starting in the window (split
  * fragments never count twice), `carry_in_count` = started earlier and still running into it, and
@@ -140,7 +153,7 @@ const inWindow = (time: Date, window: BoundedInterval) =>
  */
 function countKpis(input: DowntimeInput): KpiDraft[] {
   const { window } = input;
-  const stops = input.occurrences.filter(
+  const stops = countedOccurrences(input).filter(
     (o) => stopKindOf(input, o.occurrenceId) === 'availability',
   );
   const started = stops.filter((o) => inWindow(o.start, window));
@@ -285,6 +298,18 @@ export function downtimeMeasures(input: DowntimeInput): {
   };
 }
 
+/** Fraction × duration of a partial-impact event inside the window (open events measured to `asOf`). */
+function equivalentSeconds(
+  window: BoundedInterval,
+  asOf: Date,
+  e: LossEvent,
+): Dec {
+  const start = Math.max(e.start.getTime(), window.start.getTime());
+  const end = Math.min((e.end ?? asOf).getTime(), window.end.getTime());
+  if (end <= start) return ZERO;
+  return secondsBetween(start, end).mul(new Dec(e.impactFraction ?? 0));
+}
+
 /**
  * SME Q5: equivalent downtime — rate lost by partial-impact events expressed as time at the reference
  * rate (fraction × duration inside the window). Kept apart from stopped time (`downtime_total`).
@@ -294,18 +319,50 @@ export function equivalentDowntimeKpi(
   asOf: Date,
   partial: readonly LossEvent[],
 ): KpiDraft {
-  const seconds = sum(
-    partial.map((e) => {
-      const start = Math.max(e.start.getTime(), window.start.getTime());
-      const end = Math.min((e.end ?? asOf).getTime(), window.end.getTime());
-      if (end <= start) return ZERO;
-      return secondsBetween(start, end).mul(new Dec(e.impactFraction ?? 0));
-    }),
-  );
+  const seconds = sum(partial.map((e) => equivalentSeconds(window, asOf, e)));
   return amountKpi({ metric: 'downtime_equivalent', scope: PERIOD }, seconds, {
     cohort: {
       meaning:
         'lost rate of partial-impact events as time at the reference rate',
     },
   });
+}
+
+/**
+ * Final wave 9 (OD9 for equivalent downtime): the part of `downtime_equivalent` that is derived starvation, per origin
+ * unit, as a reason cell with its origin like the stopped time's. A multi-unit report whose scope holds the origin unit
+ * takes it off: that unit counts the same rate loss as its own slowdown. A single unit keeps it in its figure.
+ */
+export function equivalentAtOriginKpis(
+  window: BoundedInterval,
+  asOf: Date,
+  partial: readonly LossEvent[],
+): KpiDraft[] {
+  const byOrigin = new Map<string, { seconds: Dec; ongoing: boolean }>();
+  for (const e of partial) {
+    if (!e.starvedFrom) continue;
+    const held = byOrigin.get(e.starvedFrom);
+    byOrigin.set(e.starvedFrom, {
+      seconds: (held?.seconds ?? ZERO).plus(equivalentSeconds(window, asOf, e)),
+      ongoing: (held?.ongoing ?? false) || e.end === null,
+    });
+  }
+  return [...byOrigin].map(([unitId, part]) =>
+    amountKpi(
+      {
+        metric: 'downtime_equivalent',
+        scope: {
+          level: 'breakdown',
+          dimension: 'reason',
+          key: null,
+          origin: {
+            kind: 'upstream_starvation',
+            unitId,
+            ongoing: part.ongoing,
+          },
+        },
+      },
+      part.seconds,
+    ),
+  );
 }

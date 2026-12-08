@@ -5,6 +5,8 @@
 -- per-plant case duplicates. Sections written against the schema at migration 1795500200000: on a database
 -- migrated past 7.1 (assets.unit_id uuid + FK) section (a) reads only the NULL-tenant and cross-tenant rows.
 -- Rows whose tenant_id is NULL (legacy nullable columns) show as '(no tenant)'.
+-- PRE-DEPLOY (final wave 4, P7 7.1 premise): (o1) and (o2) must be empty before a deploy; clean a plant with
+-- shift-instance-cleanup.sql.
 \set ON_ERROR_STOP on
 
 \echo '== (a) STOP: assets whose unit_id is not a UUID, names no unit, names a unit of another tenant, or tenant_id NULL =='
@@ -151,7 +153,7 @@ HAVING count(*) > 1
  ORDER BY t.code, 2;
 
 \echo '== (i) stops by schedule_class that carry a failure mode or a critical / degraded severity =='
-SELECT coalesce(t.code, '(no tenant)') AS tenant_code, coalesce(e.schedule_class, '(none)') AS schedule_class,
+SELECT coalesce(t.code, '(no tenant)') AS tenant_code, coalesce(e.schedule_class::text, '(none)') AS schedule_class,
        count(*) FILTER (WHERE e.failure_mode IS NOT NULL) AS with_failure_mode,
        count(*) FILTER (WHERE e.failure_severity IN ('critical', 'degraded')) AS functional_failures
   FROM production_events e
@@ -218,3 +220,35 @@ SELECT t.code AS tenant_code, u.code AS unit_code, (e.start_time AT TIME ZONE 'U
    AND (e.physical_type = 'slowdown' OR (e.physical_type = 'downtime' AND e.impact_fraction < 1))
  GROUP BY t.code, u.code, 3
  ORDER BY t.code, u.code, 3;
+
+\echo '== (o1) PRE-DEPLOY: shift instances starting at or after their unit''s retirement (expect none) =='
+SELECT t.code AS tenant_code, u.code AS unit_code, u.retired_at, count(*) AS instances,
+       min(si.local_date) AS first_date, max(si.local_date) AS last_date,
+       count(*) FILTER (WHERE EXISTS (SELECT 1 FROM production_periods p WHERE p.shift_instance_id = si.id))
+         AS with_periods
+  FROM shift_instances si
+  JOIN units u ON u.id = si.unit_id AND u.retired_at IS NOT NULL
+  JOIN tenants t ON t.id = si.tenant_id
+ WHERE si.utc_start >= u.retired_at
+ GROUP BY t.code, u.code, u.retired_at
+ ORDER BY t.code, u.code;
+
+\echo '== (o2) PRE-DEPLOY: shift instances whose crew no rotation puts on that shift that day (expect none) =='
+-- cycle[(local_date - anchorDate) mod length] of the crew's rotation in force at the date (domain crew-rotation.ts)
+SELECT t.code AS tenant_code, u.code AS unit_code, si.shift_name, c.name AS crew,
+       count(*) FILTER (WHERE r.id IS NULL) AS no_rotation_in_force,
+       count(*) FILTER (WHERE r.id IS NOT NULL) AS rotation_names_another_shift,
+       min(si.local_date) AS first_date, max(si.local_date) AS last_date
+  FROM shift_instances si
+  JOIN units u ON u.id = si.unit_id
+  JOIN tenants t ON t.id = si.tenant_id
+  JOIN crews c ON c.id = si.crew_id
+  LEFT JOIN crew_rotations r
+    ON r.crew_id = si.crew_id AND r.effective_from <= si.local_date
+   AND (r.effective_to IS NULL OR r.effective_to > si.local_date)
+ WHERE r.id IS NULL
+    OR (r.pattern->'cycle'->>(((si.local_date - (r.pattern->>'anchorDate')::date)
+          % jsonb_array_length(r.pattern->'cycle') + jsonb_array_length(r.pattern->'cycle'))
+          % jsonb_array_length(r.pattern->'cycle'))) IS DISTINCT FROM si.shift_name
+ GROUP BY t.code, u.code, si.shift_name, c.name
+ ORDER BY t.code, u.code, si.shift_name, c.name;

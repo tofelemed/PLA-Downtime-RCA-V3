@@ -105,9 +105,28 @@ function derivedStopOccurrences(
 }
 
 /**
+ * D-P7-9 (final wave 1): a derived full stop whose whole span lies inside one of the unit's own recorded stops is that
+ * stop seen twice (a twin of the starvation recorded at the unit): it is counted once, as the recorded stop. A derived
+ * stop only overlapping a recorded one stays a stop of its own, as two overlapping recorded stops do.
+ */
+function twinsOf(
+  derived: readonly OccurrenceSpan[],
+  recorded: readonly OccurrenceSpan[],
+): Set<string> {
+  const covers = (r: OccurrenceSpan, o: OccurrenceSpan) =>
+    r.start <= o.start &&
+    (r.end === null || (o.end !== null && o.end <= r.end));
+  return new Set(
+    derived
+      .filter((o) => recorded.some((r) => covers(r, o)))
+      .map((o) => o.occurrenceId),
+  );
+}
+
+/**
  * D-P7-9 (7.7d, ends O5): the downtime analysis input from every stopping event of the run — the unit's recorded stops
- * and the derived starvation stops — with the derived full-stop occurrences in the stop count; availability terms net
- * of unknown time (D08).
+ * and the derived starvation stops — with the derived full-stop occurrences in the stop count (a recorded twin's
+ * derived stop once, final wave 1); availability terms net of unknown time (D08).
  */
 export function downtimeInputOf(
   input: DowntimeSource,
@@ -117,15 +136,15 @@ export function downtimeInputOf(
   const accounting = input.accounting;
   const window = accounting.window;
   const classified = classifyEvents(accounting);
+  const recorded = stoppingOccurrences(input);
+  const derived = derivedStopOccurrences(accounting);
   return {
     window,
     asOf: accounting.asOf,
     events: accounting.events.filter(isStoppingDowntime),
     microOccurrences: new Set(classified.microStops.map((e) => e.occurrenceId)),
-    occurrences: [
-      ...stoppingOccurrences(input),
-      ...derivedStopOccurrences(accounting),
-    ],
+    occurrences: [...recorded, ...derived],
+    twinOccurrences: twinsOf(derived, recorded),
     ...scheduledViews(accounting, window, timeline),
     overlapAllocation: accounting.policy.overlapAllocation,
     unknownSeconds: period.unknown,

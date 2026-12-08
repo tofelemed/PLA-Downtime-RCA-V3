@@ -7,7 +7,7 @@ Detailed plans: P0 + P1 [2026-11-29-p0-p1-time-foundation.md](../superpowers/pla
 
 ## Status — 8 Dec 2026
 
-Work resumed on 7 Dec. Merged into `fix/foundation`: P0, P1, P2, P3, P4, P5 (`8b248a33` and the 5.15 exit commits), P6, P7 (`d78ce39c`; 7.7e `cc903a26`), P8 lane A (`bb7729e3`), lane B (`35d81187`) and 8.3a (`705aed79`). Still in its lane: 8.2d (`fix/foundation-p8-2d`) <!-- pending P8 -->. The combined P7 + P8 exit (7.9, 8.4) is running. Fault status per ID: [02_CURRENT_STATE.md](02_CURRENT_STATE.md) §12. The pause record below is history.
+Work resumed on 7 Dec. Merged into `fix/foundation`: P0, P1, P2, P3, P4, P5 (`8b248a33` and the 5.15 exit commits), P6, P7 (`d78ce39c`; 7.7e `cc903a26`), P8 lane A (`bb7729e3`), lane B (`35d81187`), 8.3a (`705aed79`) and 8.2d (`cb81bcc1`). The combined P7 + P8 exit (7.9, 8.4) is running. Fault status per ID: [02_CURRENT_STATE.md](02_CURRENT_STATE.md) §12. The pause record below is history.
 
 ## Paused — 30 Nov 2026 (owner)
 
@@ -232,10 +232,10 @@ Lane `fix/foundation-p7-hygiene` (worktree `wt/proact-p3`), merged `d78ce39c`; 7
 | 8.2a | FX columns and fields dropped (D-P2-2) | — | ☑ | ☐ | ☐ | ce7f9b63, c9ce572e | lane P8-B (`fix/foundation-p8-columns`), merged 35d81187 with its integration fixes 42543ba3; contract change |
 | 8.2b | Currency leftovers: one reporting-currency list | — | ☑ | ☐ | ☐ | be1af469 | lane P8-B |
 | 8.2c | Duplicated time columns dropped (P1 C09) | — | ☑ | ☐ | ☐ | a1dc6377, c9ce572e | lane P8-B; contract change |
-| 8.2d | P4, P5, P7 compatibility paths | — | ☐ | ☐ | ☐ | | after P7 merges <!-- pending P8 --> |
+| 8.2d | P4, P5, P7 compatibility paths | — | ☑ | ☐ | ☐ | e9161c92 | lane `fix/foundation-p8-2d`, merged cb81bcc1: legacy report views dropped (1795802000000), `declared_window_mismatch` review kind removed (1795802100000), `transitionExcess` and `recordedEvents` removed; the paths stored rows need are kept and recorded; no engine bump |
 | 8.2e | Pilot leftovers in product code (02 §9) | — | ☑ | ☐ | ☐ | 75ec8915 | lane P8-B |
-| 8.3a | Docs say what the code does | — | ☑ | ☐ | ☐ | d1c40e6e | lane `fix/foundation-p8-docs`, merged 705aed79; the P7/P8 paragraphs checked against the merged code in exit fix wave 15 (8.2d and 8.3b lines keep their markers) |
-| 8.3b | CLAUDE.md drift (owner STOP) | — | ◐ | — | — | | proposal in the ledger folder (`claude-md-proposal.diff`), waiting for the owner <!-- pending 8.3b --> |
+| 8.3a | Docs say what the code does | — | ☑ | ☐ | ☐ | d1c40e6e | lane `fix/foundation-p8-docs`, merged 705aed79; the P7/P8 paragraphs checked against the merged code in exit fix wave 15 (the 8.2d and 8.3b lines resolved in the final wave) |
+| 8.3b | CLAUDE.md drift (owner STOP) | — | ☑ | — | — | | the owner approved all 9 changes of `claude-md-proposal.diff` and applied them to CLAUDE.md (8 Dec) |
 | 8.4a | Full static checks, unit, fixtures, Vitest, whole-branch greps | — | ☐ | ☐ | ☐ | | combined P7 + P8 exit |
 | 8.4b | Test container on UTC; full integration suite once | — | ☐ | ☐ | ☐ | | integration only on `proact_test` |
 | 8.4c | Final baseline compares | — | ☐ | ☐ | ☐ | | pre-approved (owner 7 Dec) |

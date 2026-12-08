@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { EntityManager } from 'typeorm';
 import { Dec, formatDec, ZERO } from '../../domain/actuals/decimal';
 import { KpiMetric } from '../../domain/kpi/kpi.types';
-import { params, SHOWN } from './report-sql';
+import { grainFilterOf, params, SHOWN } from './report-sql';
 import { ReportScope } from './report-scope';
 
 /** D-P7-9 (7.7d): a downtime group of derived starvation — the upstream unit it is charged to; a Swagger class (review part 2 M5). */
@@ -138,4 +138,54 @@ export function withoutCountedAtOrigin<
       value: less(view.value),
     };
   });
+}
+
+/**
+ * Final wave 9 (OD9 for equivalent downtime): $1–$5 the shown runs — per group, the equivalent downtime of the scope's
+ * derived starvation whose origin unit is in the scope too (its reason cells with an origin, KPI 2.14.7).
+ */
+function equivalentAtOriginSql(groupSql: string): string {
+  const grain = grainFilterOf(groupSql);
+  return `${SHOWN}
+ SELECT ${groupSql} AS "group_key", sum(k."numerator")::text AS "seconds"
+   FROM shown s
+   JOIN "kpi_results" k ON k."run_id" = s."run_id" AND k."tenant_id" = $1 AND k."metric" = 'downtime_equivalent'
+    AND k."scope"->>'level' = 'breakdown' AND k."scope" ? 'origin'
+    AND (k."scope"->'origin'->>'unitId')::uuid = ANY($2::uuid[])
+  ${grain ? `WHERE ${grain}` : ''}
+  GROUP BY 1`;
+}
+
+/**
+ * Final wave 9 (OD9 for equivalent downtime): in a multi-unit scope, the equivalent downtime of derived starvation whose
+ * origin unit is in the scope as well, per group (`groupSql`, default the whole scope as 'total'): that unit counts the
+ * same rate loss as its own slowdown. Empty with one unit: its derived starvation is its own rate loss.
+ */
+export async function equivalentAtOrigin(
+  manager: EntityManager,
+  scope: ReportScope,
+  groupSql = `'total'`,
+): Promise<Map<string | null, Dec>> {
+  if (scope.unitIds.length < 2) return new Map();
+  const rows: Array<{ group_key: string | null; seconds: string }> =
+    await manager.query(equivalentAtOriginSql(groupSql), params(scope));
+  return new Map(rows.map((r) => [r.group_key, new Dec(r.seconds)]));
+}
+
+/** Final wave 9: `downtime_equivalent` without the derived seconds counted at their origin unit; other metrics kept. */
+export function withoutEquivalentAtOrigin<
+  T extends {
+    metric: KpiMetric;
+    numerator: string | null;
+    value: string | null;
+  },
+>(views: readonly T[], seconds: Dec | undefined): T[] {
+  if (!seconds) return [...views];
+  const less = (value: string | null) =>
+    value === null ? null : formatDec(new Dec(value).minus(seconds));
+  return views.map((view) =>
+    view.metric === 'downtime_equivalent'
+      ? { ...view, numerator: less(view.numerator), value: less(view.value) }
+      : view,
+  );
 }

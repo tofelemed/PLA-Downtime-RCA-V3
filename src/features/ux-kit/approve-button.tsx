@@ -42,9 +42,11 @@ export interface ApproveButtonProps extends ComponentProps<typeof Button> {
 export function ApproveButton({ access, disabled, reasonId, confirm, ...props }: ApproveButtonProps) {
   if (access === 'hidden') return null;
   if (access === 'allowed' && confirm) {
+    // the trigger only opens the confirmation: a click handler here would approve before the confirm (finance V7)
+    const { onClick: _onClick, ...triggerProps } = props;
     return (
       <ConfirmDialog
-        trigger={<Button disabled={disabled} {...props} />}
+        trigger={<Button disabled={disabled} {...triggerProps} />}
         title={confirm.title}
         description={confirm.description}
         confirmLabel={confirm.confirmLabel}

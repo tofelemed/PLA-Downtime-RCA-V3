@@ -34,6 +34,19 @@ describe('ApproveButton (page 38 ruling 12: opt-in visible reason)', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  it('with confirm, a click handler on the button never approves: only the confirm button does (finance V7)', async () => {
+    const onClick = vi.fn();
+    const onConfirm = vi.fn(async () => undefined);
+    render(<ApproveButton access="allowed" onClick={onClick} confirm={{ title: 'Approve?', confirmLabel: 'Approve version', onConfirm }}>Approve…</ApproveButton>);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve…' }));
+    expect(screen.getByRole('alertdialog', { name: 'Approve?' })).toBeInTheDocument();
+    expect(onClick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve version' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it('a refused approval keeps the confirmation open (the refusal shows inside)', async () => {
     const onConfirm = vi.fn(async () => {
       throw new Error('overlap');

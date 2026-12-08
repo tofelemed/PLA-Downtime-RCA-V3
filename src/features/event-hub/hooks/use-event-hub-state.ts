@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import { useProductionDayParams } from '@/features/ux-kit/use-url-plant-days';
@@ -7,7 +7,7 @@ import type { BulkTarget, ProductionEventView } from '@/api/v2/types/events';
 import { useAuth } from '@/contexts/AuthContext';
 import type { EventFilterState } from '../model/event-filters';
 import { isProductionLoss } from '../model/production-loss';
-import { hasAbsoluteWindow, hasWindowParams, parseEventFilters, toEventSearchParams } from '../model/event-url';
+import { applyFilterChange, hasAbsoluteWindow, hasWindowParams, parseEventFilters, toEventSearchParams } from '../model/event-url';
 import { readWindowPreference, rememberWindow } from '../model/window-preference';
 import { useWindowClock } from './use-window-clock';
 
@@ -19,6 +19,25 @@ export type EventHubDialog =
   | { kind: 'bulk'; targets?: readonly BulkTarget[] }
   | { kind: 'select-all' }
   | null;
+
+/**
+ * Final wave 5: the address the hub wrote last, until the router shows it (react-router changes the location in a
+ * transition, so a control used meanwhile still renders the filters from before).
+ */
+function usePendingAddress(params: URLSearchParams, setParams: (next: URLSearchParams) => void) {
+  const pending = useRef<URLSearchParams | null>(null);
+  useEffect(() => {
+    if (pending.current?.toString() === params.toString()) pending.current = null;
+  }, [params]);
+  const writeParams = useCallback(
+    (next: URLSearchParams) => {
+      pending.current = next;
+      setParams(next);
+    },
+    [setParams],
+  );
+  return { pending, writeParams };
+}
 
 /**
  * Filters live in the URL (shareable, Back restores them). A rolling window is stored as its key
@@ -37,6 +56,7 @@ export function useEventHubState() {
   const filters = useMemo(() => parseEventFilters(days, now, preset, timeZone), [days, now, preset, timeZone]);
   const [selected, setSelected] = useState<ReadonlyMap<string, ProductionEventView>>(new Map());
   const [dialog, setDialog] = useState<EventHubDialog>(null);
+  const { pending, writeParams } = usePendingAddress(params, setParams);
 
   useEffect(() => {
     if (!hasWindowParams(params)) setParams(toEventSearchParams(filters), { replace: true });
@@ -75,20 +95,22 @@ export function useEventHubState() {
     });
   }, []);
 
+  /** A change made before the last written address landed keeps that address and takes only its own keys (wave 5). */
   const changeFilters = useCallback(
     (next: EventFilterState) => {
       if (next.windowLabel !== filters.windowLabel) rememberWindow(userId, tenantId, next.windowLabel);
       if (next.relativeWindow && next.relativeWindow !== filters.relativeWindow) refreshWindow();
-      setParams(toEventSearchParams(next));
+      const after = toEventSearchParams(next);
+      writeParams(pending.current ? applyFilterChange(pending.current, toEventSearchParams(filters), after) : after);
       setSelected(new Map());
     },
-    [setParams, filters.windowLabel, filters.relativeWindow, userId, tenantId, refreshWindow],
+    [pending, writeParams, filters, userId, tenantId, refreshWindow],
   );
 
   const resetFilters = useCallback(() => {
-    setParams(new URLSearchParams());
+    writeParams(new URLSearchParams());
     setSelected(new Map());
-  }, [setParams]);
+  }, [writeParams]);
 
   const selectedEvents = useMemo(() => [...selected.values()], [selected]);
   const selectedIds = useMemo(() => new Set(selected.keys()), [selected]);

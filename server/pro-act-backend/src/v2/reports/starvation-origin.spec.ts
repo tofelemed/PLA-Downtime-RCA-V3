@@ -1,4 +1,9 @@
-import { originView, withoutCountedAtOrigin } from './starvation-origin';
+import { Dec } from '../../domain/actuals/decimal';
+import {
+  originView,
+  withoutCountedAtOrigin,
+  withoutEquivalentAtOrigin,
+} from './starvation-origin';
 
 const view = (metric: string, value: string | null) => ({
   metric: metric as 'downtime_total',
@@ -61,5 +66,23 @@ describe('derived starvation in the downtime reports (7.7d, D-P7-9, OD9)', () =>
       view('downtime_external', '0'),
       view('microstop_time', '0'),
     ]);
+  });
+
+  it('final wave 9 (OD9 for equivalent downtime): the derived equivalent seconds counted at the origin come off downtime_equivalent only; none or one unit keeps the figure', () => {
+    const summary = [
+      view('downtime_equivalent', '5760'),
+      view('downtime_total', '18000'),
+    ];
+    expect(withoutEquivalentAtOrigin(summary, new Dec('2880'))).toEqual([
+      view('downtime_equivalent', '2880'),
+      view('downtime_total', '18000'),
+    ]);
+    expect(withoutEquivalentAtOrigin(summary, undefined)).toEqual(summary);
+    expect(
+      withoutEquivalentAtOrigin(
+        [view('downtime_equivalent', null)],
+        new Dec(1),
+      ),
+    ).toEqual([view('downtime_equivalent', null)]);
   });
 });

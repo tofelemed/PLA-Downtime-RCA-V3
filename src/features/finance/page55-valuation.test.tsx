@@ -55,6 +55,9 @@ describe('page 55 — Valuation (owner D24)', () => {
     open(<DemandActions status={DEMAND} />);
     fireEvent.click(screen.getByTestId('demand-approve'));
     const dialog = await screen.findByRole('alertdialog', { name: 'Approve demand status version 2?' });
+    // finance V7: opening the confirmation posts nothing; only its confirm button approves
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve demand status' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.pathname.endsWith('/demand-statuses/d1/approve'))).toBe(true));
   });

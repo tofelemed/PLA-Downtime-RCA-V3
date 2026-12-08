@@ -2,7 +2,11 @@ import { Dec, ZERO } from '../actuals/decimal';
 import { LossEvent } from '../accounting/accounting.types';
 import { splitAmountByReason } from '../accounting/reason-split';
 import { CauseSeconds } from './downtime-allocation';
-import { DowntimeInput, stopKindOf } from './downtime-measures';
+import {
+  countedOccurrences,
+  DowntimeInput,
+  stopKindOf,
+} from './downtime-measures';
 import {
   BreakdownDimension,
   KpiDraft,
@@ -105,7 +109,7 @@ function piecesOf(
 /** The earliest event of each occurrence starting in the window: the occurrence's cause for counting. */
 function startingCauses(input: DowntimeInput): LossEvent[] {
   const starts = new Map(
-    input.occurrences
+    countedOccurrences(input)
       .filter(
         (o) => o.start >= input.window.start && o.start < input.window.end,
       )
