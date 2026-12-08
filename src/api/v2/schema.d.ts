@@ -6756,7 +6756,7 @@ export interface paths {
         post?: never;
         /**
          * Disable an organisation grade at the acting plant
-         * @description Requires `Idempotency-Key`. 409 PRODUCT_IN_USE (`details.uses`: profile, plan) while an approved profile or an approved plan slice of the plant uses it; 422 PRODUCT_IS_PLANT_PRODUCT for a plant product.
+         * @description Requires `Idempotency-Key`. 409 PRODUCT_IN_USE (`details.uses`: profile, plan, signal, demand_status, loss_accounting) while an approved profile, an approved plan slice, a signal in force, an approved demand status in force or an approved loss-accounting version in force (accountingProductId) of the plant uses it; 422 PRODUCT_IS_PLANT_PRODUCT for a plant product.
          */
         delete: operations["ProductEnablementV2Controller_disable_v2"];
         options?: never;

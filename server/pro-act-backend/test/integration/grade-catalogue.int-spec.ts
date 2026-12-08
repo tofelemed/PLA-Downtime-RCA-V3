@@ -97,6 +97,39 @@ describe('organisation grade catalogue and plant enablement (5.3a, F1)', () => {
     });
   });
 
+  it('a demand status or a loss-accounting policy that names the grade also keeps it enabled (P5 review M12)', async () => {
+    const trainC = randomUUID();
+    await env.rows(
+      `INSERT INTO products (id, name, code, tenant_id, organization_id, family)
+       SELECT $1, 'TRAIN-C', $3, NULL, t.organization_id::text, 'HDPE film' FROM tenants t WHERE t.id = $2`,
+      [trainC, env.world.tenantA, `TRAIN-C-${trainC.slice(0, 6)}`],
+    );
+    const path = `/api/v2/products/${trainC}/plant-enablement`;
+    const call = (method: 'put' | 'delete') =>
+      env
+        .http()
+        [method](path)
+        .set('Authorization', `Bearer ${env.admin}`)
+        .set('Idempotency-Key', randomUUID());
+    await call('put').expect(200);
+    await env.rows(
+      `INSERT INTO demand_statuses (tenant_id, row_version, product_id, status, evidence, effective_from, version, state, approved_at)
+       VALUES ($1, 1, $2, 'demand_constrained', 'test', '2026-01-01T00:00:00Z', 1, 'approved', now())`,
+      [env.world.tenantA, trainC],
+    );
+    await env.rows(
+      `INSERT INTO accounting_policies (tenant_id, row_version, policy_kind, unit_id, scope_key, version, body, effective_from, approved_at)
+       VALUES ($1, 1, 'loss_accounting', $2::uuid, 'm12-' || $2::text, 99, jsonb_build_object('accountingProductId', $3::text),
+               '2026-01-01T00:00:00Z', now())`,
+      [env.world.tenantA, env.world.unitA3, trainC],
+    );
+    const res = await call('delete').expect(409);
+    expect(res.body).toMatchObject({
+      code: 'PRODUCT_IN_USE',
+      details: { uses: ['demand_status', 'loss_accounting'] },
+    });
+  });
+
   it('a plant product is never enabled per plant (422 PRODUCT_IS_PLANT_PRODUCT)', async () => {
     const res = await env
       .http()
