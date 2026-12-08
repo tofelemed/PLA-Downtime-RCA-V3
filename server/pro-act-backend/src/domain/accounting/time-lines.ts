@@ -138,6 +138,8 @@ function lineFlags(entry: RawEntry): string[] {
     ...(cause?.starvedFrom
       ? ['upstream_starvation', `origin_unit:${cause.starvedFrom}`]
       : []),
+    // F05: e.g. buffer_refill_unknown on a piece behind a buffer without a refill rate
+    ...(cause?.starvationFlags ?? []),
   ];
 }
 

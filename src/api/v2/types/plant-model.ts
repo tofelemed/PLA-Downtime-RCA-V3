@@ -43,6 +43,10 @@ export interface FlowRouteView extends VersionFields {
   inventoryUom: string | null;
   /** downstream draw from the buffer, inventory unit per hour */
   drawRatePerHour: string | null;
+  /** F04: share of the downstream unit's supply this feed provides, (0, 1]; null = a required feed */
+  feedShare: string | null;
+  /** F05: how fast the buffer fills again while supply runs, inventory unit per hour; null = not set */
+  refillRatePerHour: string | null;
   notes: string | null;
 }
 

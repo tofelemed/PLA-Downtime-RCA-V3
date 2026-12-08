@@ -63,6 +63,8 @@ const FLOW: FlowInput = {
       usableInventory: '0',
       minLevel: null,
       drawRatePerHour: '28',
+      feedShare: null,
+      refillRatePerHour: null,
       from: new Date('2026-01-01T00:00:00Z'),
       to: null,
     },
@@ -71,6 +73,7 @@ const FLOW: FlowInput = {
   levels: [],
   maxLevelAgeSeconds: 86_400,
   maxDepth: 8,
+  from: new Date('2026-10-27T02:30:00Z'),
 };
 
 const D04 = () => hdpeShift({ events: [plannedStop()] });

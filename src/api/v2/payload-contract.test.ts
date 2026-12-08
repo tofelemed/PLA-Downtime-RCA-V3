@@ -16,6 +16,7 @@ import { initialPolicyForm, policyCreateBody as plantRuleBody, policyRejectBody 
 import { emptyPlanForm, planChangeBody, planCreateBody, planNewVersionBody, type PlanFormValues } from '@/features/plans-profiles-calendars/model/plan-form';
 import { buildActionBody, EMPTY_ACTION_FORM } from '@/features/rca/model/action-form';
 import { buildCauseBody } from '@/features/rca/model/cause-form';
+import { emptyFlowRouteForm, flowRouteCreateBody } from '@/features/master-data/plant-flow/plant-flow-form-model';
 import { actionTask } from '@/features/rca/model/task-payload';
 import { EMPTY_TASK_FORM, toCreateTask, toUpdateTask } from '@/features/tasks/model/task-form';
 import { contractProblems, queryProblems } from '@/test/openapi-contract';
@@ -186,6 +187,16 @@ const CASES: ReadonlyArray<{ name: string; route: string; method: 'post' | 'put'
   ...plantRuleCases(),
   { name: 'plant rule reject', route: '/api/v2/policy-versions/{id}/reject', method: 'post', body: () => policyRejectBody('Wrong deadline') },
   { name: 'PLA cadence request (P4 4.2a)', route: '/api/v2/unit-period-grains', method: 'post', body: () => cadenceRequest },
+  {
+    name: 'flow route create (7.7b: feed share and buffer refill rate)',
+    route: '/api/v2/flow-routes',
+    method: 'post',
+    body: () =>
+      flowRouteCreateBody(
+        { ...emptyFlowRouteForm(), fromUnitId: ID(1), toUnitId: ID(2), bufferName: 'Silo S-1', usableInventory: '28', drawRatePerHour: '28', refillRatePerHour: '14', feedShare: '0.5', effectiveFrom: '2026-10-01T06:00' },
+        TZ,
+      ),
+  },
   { name: 'unit go-live (7.8: the hook sends an empty body, live from now)', route: '/api/v2/units/{id}/go-live', method: 'post', body: () => ({}) },
   { name: 'PLA cadence reject', route: '/api/v2/unit-period-grains/requests/{requestId}/reject', method: 'post', body: () => ({ reason: 'not needed' }) },
   { name: 'loss accounting draft (P4 4.2b: no grain, no accounting unit)', route: '/api/v2/loss-accounting/versions', method: 'post', body: () => lossAccountingBody(initialLossAccountingForm(lossPolicy), lossPolicy) },

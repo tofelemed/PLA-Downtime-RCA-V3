@@ -3,7 +3,11 @@ import { EntityManager } from 'typeorm';
 import { InProcessEventBus } from '../common/outbox/in-process-event-bus';
 import { InboxService } from '../common/outbox/inbox.service';
 import { PublishedMessage } from '../common/outbox/outbox-transport';
-import { downstreamUnits } from '../plant-model/flow-inputs.loader';
+import { STARVING_PHYSICAL_TYPES } from '../domain/accounting/flow-supply';
+import {
+  downstreamUnits,
+  recalcEndThroughBuffers,
+} from '../plant-model/flow-inputs.loader';
 import { isWorkflowOnly } from '../production-event/revisions/event-change.notifier';
 import { PLAN_VERSION_APPROVED } from '../plans/plan-events';
 import { ActualsJobsService } from './actuals-jobs.service';
@@ -20,6 +24,38 @@ import { runningProductPeriods } from './running-product-periods';
 import { SliceResolverService } from './slice-resolver.service';
 
 const CONSUMER = 'period-actuals';
+
+/** D-P7-8: event kinds whose change can starve downstream units (one list with `UPSTREAM_STOPS_SQL`). */
+const STARVES: ReadonlySet<string> = new Set(STARVING_PHYSICAL_TYPES);
+
+/**
+ * SME E2 / D-P7-8: a stop or a derate can starve the units downstream of it in the flow map; behind a buffer later
+ * stops change too, so the end extends by the buffer horizon. No closure for other kinds.
+ */
+async function starvedClosure(
+  manager: EntityManager,
+  input: {
+    tenantId: string;
+    event: { unit_id: string; physical_type: string };
+    from: Date;
+    to: Date | null;
+  },
+): Promise<{ unitIds: string[]; to: Date | null }> {
+  if (!STARVES.has(input.event.physical_type))
+    return { unitIds: [], to: input.to };
+  const unitIds = await downstreamUnits(manager, {
+    tenantId: input.tenantId,
+    unitId: input.event.unit_id,
+    from: input.from,
+    to: input.to,
+  });
+  const to = await recalcEndThroughBuffers(manager, {
+    tenantId: input.tenantId,
+    unitIds,
+    to: input.to,
+  });
+  return { unitIds, to };
+}
 
 /** Event types whose change recalculates a period: output (actuals) and loss explanations (2.5 ledgers). */
 const RECALCULATING_TYPES = new Set([
@@ -110,21 +146,17 @@ export class PeriodRecalcConsumer implements OnModuleInit {
     if (event.physical_type === 'grade_transition') {
       await this.resolveRunningProduct(manager, message, event.unit_id, from);
     }
-    // SME E2: a stop can starve the units downstream of it in the flow map
-    const downstream =
-      event.physical_type === 'downtime'
-        ? await downstreamUnits(manager, {
-            tenantId: message.tenantId,
-            unitId: event.unit_id,
-            from,
-            to,
-          })
-        : [];
-    await requestRecalculation(manager, {
+    const closure = await starvedClosure(manager, {
       tenantId: message.tenantId,
-      unitIds: [event.unit_id, ...downstream],
+      event,
       from,
       to,
+    });
+    await requestRecalculation(manager, {
+      tenantId: message.tenantId,
+      unitIds: [event.unit_id, ...closure.unitIds],
+      from,
+      to: closure.to,
       reason: `${output ? 'output' : 'loss'}_event_${
         message.type === 'EventRetracted' ? 'retracted' : 'changed'
       }`,

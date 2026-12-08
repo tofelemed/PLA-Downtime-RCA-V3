@@ -7,7 +7,7 @@ import { Quantity } from '@/features/ux-kit/quantity';
 import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import type { OperationTimes } from '../reliability/work-orders/work-order-times';
 import { BufferAmount, BufferCell, LevelsText, RouteName } from './flow-route-cells';
-import { bufferNameText, isBuffered } from './flow-route-text';
+import { bufferNameText, isBuffered, roleText } from './flow-route-text';
 
 type Column = DataTableColumn<FlowRouteView>;
 
@@ -16,8 +16,6 @@ export interface FlowRouteColumnContext {
   /** the short plant form ("26 Nov 02:30"), the year only outside the current plant year */
   times: OperationTimes;
 }
-
-const ROLE_LABELS: Readonly<Record<FlowRouteView['routeRole'], string>> = { feed: 'Feed', alternate: 'Alternate' };
 
 /** "From 26 Nov 02:30" while open-ended, else "26 Nov 02:30 – 1 Dec 06:00" (page 48 ruling 16). */
 const effectiveText = (route: FlowRouteView, times: OperationTimes) =>
@@ -36,7 +34,7 @@ function wideColumns({ refs, times }: FlowRouteColumnContext): Column[] {
   const unitName = (id: string) => refs.unitName(id);
   return [
     { id: 'route', header: 'Route', cell: (r) => <RouteName route={r} unitName={unitName} /> },
-    { id: 'role', header: 'Role', nowrap: true, cell: (r) => ROLE_LABELS[r.routeRole] },
+    { id: 'role', header: 'Role', nowrap: true, cell: (r) => roleText(r) },
     { id: 'buffer', header: 'Buffer', cell: (r) => <BufferCell route={r} /> },
     { id: 'usable', header: 'Usable inventory', align: 'right', nowrap: true, wrapHeader: true, cell: (r) => <BufferAmount route={r} value={r.usableInventory} /> },
     { id: 'draw', header: 'Downstream draw / h', align: 'right', nowrap: true, wrapHeader: true, cell: (r) => <BufferAmount route={r} value={r.drawRatePerHour} /> },
@@ -46,19 +44,20 @@ function wideColumns({ refs, times }: FlowRouteColumnContext): Column[] {
   ];
 }
 
-/** "usable 40 t · draw 2 t/h" for a buffered route, nothing for a direct one. */
+/** "usable 40 t · draw 2 t/h · refill 2 t/h" for a buffered route, nothing for a direct one. */
 function bufferFacts(route: FlowRouteView) {
   if (!isBuffered(route)) return [];
   const usable = route.usableInventory ? <>usable <Quantity value={route.usableInventory} uom={route.inventoryUom} /></> : 'usable not set';
   const draw = route.drawRatePerHour ? <>draw <Quantity value={route.drawRatePerHour} uom={route.inventoryUom} />/h</> : 'draw not set';
-  return [usable, draw];
+  const refill = route.refillRatePerHour ? <>refill <Quantity value={route.refillRatePerHour} uom={route.inventoryUom} />/h</> : 'refill not set';
+  return [usable, draw, refill];
 }
 
 /** Ruling 18: below 640 px each route stacks: route · role; notes; buffer facts; levels; effective and state. */
 function stackedLines(route: FlowRouteView, { refs, times }: FlowRouteColumnContext): StackedLine[] {
   const levels = route.minOperatingLevel || route.maxOperatingLevel ? [<LevelsText key="levels" route={route} />] : [];
   return [
-    { parts: [`${refs.unitName(route.fromUnitId)} → ${refs.unitName(route.toUnitId)}`, ROLE_LABELS[route.routeRole]], tone: 'strong' },
+    { parts: [`${refs.unitName(route.fromUnitId)} → ${refs.unitName(route.toUnitId)}`, roleText(route)], tone: 'strong' },
     { parts: route.notes ? [route.notes] : [], tone: 'muted' },
     { parts: [bufferNameText(route), ...bufferFacts(route)] },
     { parts: levels },

@@ -49,6 +49,8 @@ const route = (
   usableInventory: '100',
   minLevel: null,
   drawRatePerHour: '20',
+  feedShare: null,
+  refillRatePerHour: null,
   from: at(-1000),
   to: null,
   ...extra,
@@ -97,6 +99,7 @@ function input(
       levels: [],
       maxLevelAgeSeconds: 86_400,
       maxDepth: 8,
+      from: at(-168),
       ...flow,
     },
   };
@@ -133,7 +136,12 @@ describe('plant flow and buffers (SME E2)', () => {
     });
     expect(lines[0].cause?.eventId).toBe('R-7H');
     expect(lines[0].cause?.reasonCodeId).toBe('reason-R-7H');
-    expect(lines[0].flags).toEqual(['upstream_starvation', 'origin_unit:R']);
+    // 7.7b (F05): this stored route has a buffer and no refill rate: full cover per stop, flagged
+    expect(lines[0].flags).toEqual([
+      'upstream_starvation',
+      'origin_unit:R',
+      'buffer_refill_unknown',
+    ]);
   });
 
   it('uses a recorded buffer level where available: 60 t above a 20 t minimum = 2 h cover → 5 h, 100 t', () => {

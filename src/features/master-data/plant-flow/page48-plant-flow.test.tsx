@@ -16,7 +16,7 @@ const UNITS = [
   { id: 'u200', code: 'U200', name: 'unit200', retiredAt: null },
   { id: 'u300', code: 'U300', name: 'unit300', retiredAt: null },
 ];
-const BASE = { bufferName: null, usableInventory: null, minOperatingLevel: null, maxOperatingLevel: null, inventoryUom: null, drawRatePerHour: null, notes: null, rowVersion: 1, version: 1 };
+const BASE = { bufferName: null, usableInventory: null, minOperatingLevel: null, maxOperatingLevel: null, inventoryUom: null, drawRatePerHour: null, feedShare: null, refillRatePerHour: null, notes: null, rowVersion: 1, version: 1 };
 const DRAFT = {
   ...BASE, id: 'fr-1', fromUnitId: 'u100', toUnitId: 'u200', routeRole: 'alternate', bufferName: 'Demo: segregated off-grade silo S-120',
   usableInventory: '40', minOperatingLevel: '5', maxOperatingLevel: '65', inventoryUom: 't', drawRatePerHour: '2',

@@ -9461,7 +9461,7 @@
         ]
       },
       "post": {
-        "description": "Requires `Idempotency-Key`. Both units of the tenant in scope (422 INVALID_REFERENCE), different (422 SAME_UNIT); a buffer needs inventoryUom and drawRatePerHour > 0 (422 BUFFER_INCOMPLETE); max above min level (422 INVALID_LIMITS).",
+        "description": "Requires `Idempotency-Key`. Both units of the tenant in scope (422 INVALID_REFERENCE), different (422 SAME_UNIT); a buffer needs inventoryUom and drawRatePerHour > 0 (422 BUFFER_INCOMPLETE) and a refillRatePerHour > 0 (422 BUFFER_REFILL_REQUIRED); max above min level (422 INVALID_LIMITS).",
         "operationId": "FlowRoutesV2Controller_create_v2",
         "parameters": [
           {
@@ -9530,7 +9530,7 @@
     },
     "/api/v2/flow-routes/{id}/approve": {
       "post": {
-        "description": "Requires `Idempotency-Key`. SuperAdmin may approve its own draft; other authors cannot (403 SEPARATION_OF_DUTIES). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same key, unless `supersede` closes the predecessor exactly at its effectiveFrom (half-open). 422 FLOW_CYCLE when an approved path leads back from its to-unit to its from-unit.",
+        "description": "Requires `Idempotency-Key`. SuperAdmin may approve its own draft; other authors cannot (403 SEPARATION_OF_DUTIES). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same key, unless `supersede` closes the predecessor exactly at its effectiveFrom (half-open). 422 FLOW_CYCLE when an approved path leads back from its to-unit to its from-unit; 422 FEED_SHARES_EXCEED_ONE when the partial feed shares into the to-unit would add up to more than 1.",
         "operationId": "FlowRoutesV2Controller_approve_v2",
         "parameters": [
           {
@@ -31831,6 +31831,18 @@
             "example": "20",
             "nullable": true,
             "description": "Downstream draw from the buffer at full rate, inventory unit per hour (required with a buffer, > 0)"
+          },
+          "feedShare": {
+            "type": "object",
+            "example": "0.5",
+            "nullable": true,
+            "description": "F04: share of the downstream unit supply this feed provides, (0, 1]; absent / null = a required feed (losing it stops the unit). Σ of the partial shares into a unit ≤ 1 at approval (422 FEED_SHARES_EXCEED_ONE)."
+          },
+          "refillRatePerHour": {
+            "type": "object",
+            "example": "14",
+            "nullable": true,
+            "description": "F05: how fast the buffer fills again while supply runs, inventory unit per hour (required with a buffer, > 0)"
           },
           "notes": {
             "type": "object",

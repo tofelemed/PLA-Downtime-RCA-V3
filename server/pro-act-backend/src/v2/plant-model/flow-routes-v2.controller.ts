@@ -72,7 +72,8 @@ export class FlowRoutesV2Controller {
     summary: 'Create a draft flow route version',
     description:
       'Requires `Idempotency-Key`. Both units of the tenant in scope (422 INVALID_REFERENCE), different (422 SAME_UNIT); ' +
-      'a buffer needs inventoryUom and drawRatePerHour > 0 (422 BUFFER_INCOMPLETE); max above min level (422 INVALID_LIMITS).',
+      'a buffer needs inventoryUom and drawRatePerHour > 0 (422 BUFFER_INCOMPLETE) and a refillRatePerHour > 0 ' +
+      '(422 BUFFER_REFILL_REQUIRED); max above min level (422 INVALID_LIMITS).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async create(
@@ -88,7 +89,7 @@ export class FlowRoutesV2Controller {
   @Roles(...PROFILE_APPROVERS)
   @ApiOperation({
     summary: 'Approve a draft flow route version',
-    description: `${APPROVE_DESCRIPTION} 422 FLOW_CYCLE when an approved path leads back from its to-unit to its from-unit.`,
+    description: `${APPROVE_DESCRIPTION} 422 FLOW_CYCLE when an approved path leads back from its to-unit to its from-unit; 422 FEED_SHARES_EXCEED_ONE when the partial feed shares into the to-unit would add up to more than 1.`,
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async approve(

@@ -9,7 +9,7 @@ import { Dec } from '../../../src/domain/actuals/decimal';
 import { DAY_WIN, eightDp, stop } from './hdpe-engine';
 
 /**
- * Shared P7 flow fixture (7.7a, extended in 7.7b). F6 / decision 30: POLY1 → DRY1 → Extruder1 → BAG1, feed
+ * Shared P7 flow fixture (7.7a; 7.7b adds feed shares, refill rates and the parallel R1 / R2 plant). F6 / decision 30: POLY1 → DRY1 → Extruder1 → BAG1, feed
  * routes from 2026-10-30T20:30:00Z (31 Oct 00:00 Tehran), no buffer (silo unknown, 06 open point 6). Builds
  * `FlowInput`s for P5's `hdpeShift({ flow })` (Day shift of 3 Nov, 28 t/h). Not a spec.
  */
@@ -31,6 +31,8 @@ function feed(fromUnitId: string, toUnitId: string): FlowRoute {
     usableInventory: null,
     minLevel: null,
     drawRatePerHour: null,
+    feedShare: null,
+    refillRatePerHour: null,
     from: ROUTES_FROM,
     to: null,
   };
@@ -79,7 +81,20 @@ export function flowInput(
     levels: over.levels ?? [],
     maxLevelAgeSeconds: 86_400,
     maxDepth: 8,
+    from,
   };
+}
+
+/** Generic parallel plant (not HDPE, 7.7b): reactors R1 and R2 each feed EXT1, no buffer. */
+export const R1 = 'u-r1';
+export const R2 = 'u-r2';
+
+/** R1 → EXT1 and R2 → EXT1 at the given feed share (null = both required feeds) */
+export function parallelRoutes(share: string | null): FlowRoute[] {
+  return [
+    { ...feed(R1, EXT1), feedShare: share },
+    { ...feed(R2, EXT1), feedShare: share },
+  ];
 }
 
 /** cause eventId → Σ line quantity of one ledger, 8 dp (lines without a cause left out) */

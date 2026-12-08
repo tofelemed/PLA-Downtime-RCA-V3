@@ -5,6 +5,7 @@ import {
   LossEvent,
   LossEventType,
 } from '../domain/accounting/accounting.types';
+import { STARVING_PHYSICAL_TYPES } from '../domain/accounting/flow-supply';
 
 export interface EventRow {
   id: string;
@@ -91,14 +92,21 @@ export function byStartThenId(a: EventRow, b: EventRow): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+const STARVING_TYPES_SQL = STARVING_PHYSICAL_TYPES.map((t) => `'${t}'`).join(
+  ', ',
+);
+
 /**
- * SME E2: stopping downtime of upstream units ($2 unit ids) overlapping ($3, $4) — the supply outages a
- * buffer may cover (no-impact and partial events never stop supply, SME Q5).
+ * SME E2 / F04 (7.7b): the starving events of upstream units ($2 unit ids) overlapping ($3, $4) — stops, fractional
+ * downtime and slowdowns with a fraction (D-P7-7: an upstream derate passes on in proportion). No-impact events take
+ * no supply (SME Q5). The kinds are `STARVING_PHYSICAL_TYPES`, which the event-change recalc reads too.
  */
 export const UPSTREAM_STOPS_SQL = `${EVENT_SELECT}
  WHERE e."tenant_id" = $1 AND e."unit_id" = ANY($2::uuid[])
-   AND e."physical_type" = 'downtime' AND e."physical_state" IN ('open', 'closed')
-   AND e."impact_mode" NOT IN ('none', 'fractional')
+   AND e."physical_type" IN (${STARVING_TYPES_SQL}) AND e."physical_state" IN ('open', 'closed')
+   AND e."impact_mode" <> 'none'
+   AND (e."impact_mode" <> 'fractional' OR e."impact_fraction" IS NOT NULL)
+   AND (e."physical_type" <> 'slowdown' OR e."impact_fraction" IS NOT NULL)
    AND tstzrange(e."start_time", e."end_time", '[)') && tstzrange($3, $4, '[)')
  ORDER BY e."start_time", e."id"`;
 

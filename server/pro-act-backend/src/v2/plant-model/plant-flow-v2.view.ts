@@ -21,6 +21,10 @@ export interface FlowRouteV2View extends VersionFields {
   maxOperatingLevel: string | null;
   inventoryUom: string | null;
   drawRatePerHour: string | null;
+  /** F04: share of the downstream unit's supply, (0, 1]; null = a required feed */
+  feedShare: string | null;
+  /** F05: buffer refill rate per hour; null = not set (stored routes keep the full cover per stop) */
+  refillRatePerHour: string | null;
   notes: string | null;
 }
 
@@ -36,6 +40,8 @@ export function toFlowRouteView(row: PlantFlowRoute): FlowRouteV2View {
     maxOperatingLevel: decimalOrNull(row.maxOperatingLevel),
     inventoryUom: row.inventoryUom,
     drawRatePerHour: decimalOrNull(row.drawRatePerHour),
+    feedShare: decimalOrNull(row.feedShare),
+    refillRatePerHour: decimalOrNull(row.refillRatePerHour),
     notes: row.notes,
     ...versionFields(row),
   };

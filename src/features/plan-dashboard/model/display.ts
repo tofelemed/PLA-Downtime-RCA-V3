@@ -46,6 +46,7 @@ export const FLAG_LABELS: Readonly<Record<string, string>> = {
   oee_component_ignored: "Stop's OEE component not used here — booked as availability",
   'exclusion:idle_stop': 'Idle — no demand',
   derate_capped: 'Overlapping slowdowns capped at 100 %',
+  buffer_refill_unknown: 'Buffer refill rate not set: each upstream stop gets the full buffer cover',
   running_product_differs_from_plan: 'Running product differs from the plan',
   ambiguous_operating_mode: 'Several operating modes and no plan: approve a plan to choose the mode',
   planned_overrun: 'Planned stop ran past its planned end — overrun is unplanned',

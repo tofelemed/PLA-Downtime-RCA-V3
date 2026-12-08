@@ -84,6 +84,8 @@ export interface LossEvent extends DeclaredEventFields {
   streamId?: string | null;
   /** SME E2: set on derived starvation — the upstream unit whose stop it propagates (the cause is that stop) */
   starvedFrom?: string | null;
+  /** F05 (7.7b): line flags a derived starvation piece carries (`buffer_refill_unknown`) */
+  starvationFlags?: readonly string[];
   /** D-T5: the reasons a coder split the stop across (Σ weight = 1); absent / null = `reasonCodeId` alone */
   reasonWeights?: readonly ReasonWeight[] | null;
   /** D-T5: set on the per-reason part of a weighted stop (`splitByReasons`): its reason and weight */

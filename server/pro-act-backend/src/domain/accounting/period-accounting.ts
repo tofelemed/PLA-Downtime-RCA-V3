@@ -53,7 +53,8 @@ import { segmentSlice } from './segmentation';
 //         candidate and written to the approved ledger
 // 2.13.0: P7 7.7a (F06) — starvation per upstream cause, first-out by onset at the unit across causes; own stops
 //         compete, ties to recorded stops
-export const ACCOUNTING_ENGINE_VERSION = '2.13.0';
+// 2.14.0: P7 7.7b (F04, F05) — feed shares, upstream derates, buffer draw-down and refill
+export const ACCOUNTING_ENGINE_VERSION = '2.14.0';
 
 function computeSlices(
   input: PeriodAccountingInput,
