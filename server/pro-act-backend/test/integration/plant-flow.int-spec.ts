@@ -207,6 +207,22 @@ describe('plant flow and buffers (SME E2)', () => {
     expect((response.body as ApiError).code).toBe('BUFFER_REFILL_REQUIRED');
   });
 
+  it('security review of 7.7b: a refill slower than 168 h is 422 BUFFER_REFILL_TOO_SLOW', async () => {
+    const response = await env
+      .post('flow-routes', {
+        fromUnitId: env.world.unitA2,
+        toUnitId: env.world.unitA3,
+        usableInventory: '28',
+        inventoryUom: 't',
+        drawRatePerHour: '28',
+        refillRatePerHour: '0.0001',
+        effectiveFrom: '2026-01-01T00:00:00Z',
+      })
+      .set('Idempotency-Key', 'fr-slow-refill')
+      .expect(422);
+    expect((response.body as ApiError).code).toBe('BUFFER_REFILL_TOO_SLOW');
+  });
+
   it('7.7b (F04): approving a second partial feed that brings Σ shares to 1.2 is 422 FEED_SHARES_EXCEED_ONE', async () => {
     const partial = {
       feedShare: '0.6',

@@ -4,6 +4,13 @@ import { invalid } from '../profiles/profile-errors';
 /** SME E2 default: a recorded level is the cover of upstream stops starting up to 24 h after it. */
 export const MAX_LEVEL_AGE_SECONDS = 86_400;
 
+/**
+ * Longest refill (usable inventory ÷ refill rate) a buffered route may declare: the flow lookback, 7 days
+ * (`FLOW_LOOKBACK_MS`). A period reads upstream stops only that far back, so a slower buffer cannot be modelled, and
+ * its horizon would stretch every recalculation behind it (security review of 7.7b).
+ */
+export const MAX_BUFFER_REFILL_HOURS = 168;
+
 /** The quantities of a route body (decimal strings). */
 export interface RouteQuantities {
   usableInventory?: string | null;
@@ -32,19 +39,35 @@ export function assertRouteQuantities(input: RouteQuantities): void {
       'a buffer needs inventoryUom and a drawRatePerHour > 0',
     );
   }
-  const refill = toDec(input.refillRatePerHour ?? null);
-  if (buffered && (!refill || refill.lte(0))) {
-    throw invalid(
-      'BUFFER_REFILL_REQUIRED',
-      'a buffer needs a refillRatePerHour > 0 (how fast it fills again while supply runs)',
-    );
-  }
+  if (buffered) assertRefill(input);
   const min = toDec(input.minOperatingLevel ?? null);
   const max = toDec(input.maxOperatingLevel ?? null);
   if (min && max && !max.gt(min)) {
     throw invalid(
       'INVALID_LIMITS',
       'maxOperatingLevel must be above minOperatingLevel',
+    );
+  }
+}
+
+/** F05: a buffer's refill rate is > 0 and refills its usable inventory within `MAX_BUFFER_REFILL_HOURS`. */
+function assertRefill(input: RouteQuantities): void {
+  const refill = toDec(input.refillRatePerHour ?? null);
+  if (!refill || refill.lte(0)) {
+    throw invalid(
+      'BUFFER_REFILL_REQUIRED',
+      'a buffer needs a refillRatePerHour > 0 (how fast it fills again while supply runs)',
+    );
+  }
+  const max = toDec(input.maxOperatingLevel ?? null);
+  const usable =
+    toDec(input.usableInventory ?? null) ??
+    max?.minus(toDec(input.minOperatingLevel ?? null) ?? 0) ??
+    null;
+  if (usable && usable.div(refill).gt(MAX_BUFFER_REFILL_HOURS)) {
+    throw invalid(
+      'BUFFER_REFILL_TOO_SLOW',
+      `refillRatePerHour must refill the usable inventory within ${MAX_BUFFER_REFILL_HOURS} h (the flow lookback)`,
     );
   }
 }

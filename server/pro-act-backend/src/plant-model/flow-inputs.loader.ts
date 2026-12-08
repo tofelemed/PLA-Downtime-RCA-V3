@@ -196,11 +196,26 @@ const BUFFERED_INTO_SQL = `SELECT "usable_inventory"::text AS "usable_inventory"
    AND ("effective_to" IS NULL OR "effective_to" > $3)`;
 
 const MS_PER_HOUR = 3_600_000;
+/** The last instant a JS Date holds (ECMA-262 time value range). */
+const LAST_INSTANT_MS = 8.64e15;
+
+/**
+ * Refill time of one buffered route in ms, clamped to `FLOW_LOOKBACK_MS`: a period reads upstream stops only that far
+ * back, so a longer horizon recalculates nothing more, and a tiny refill rate cannot stretch the recalculation by
+ * years (security review of 7.7b). No refill rate, or a non-finite result, takes the lookback.
+ */
+function refillMs(usable: Dec | null, refill: Dec | null): number {
+  if (!refill || refill.lte(0)) return FLOW_LOOKBACK_MS;
+  const ms = (usable ?? new Dec(0)).div(refill).mul(MS_PER_HOUR);
+  if (!ms.isFinite() || ms.gte(FLOW_LOOKBACK_MS)) return FLOW_LOOKBACK_MS;
+  return ms.toDecimalPlaces(0, Dec.ROUND_CEIL).toNumber();
+}
 
 /**
  * D-P7-8 buffer horizon: with refill, one stop changes the starvation of later stops, also in later periods. The
  * recalc end extends by the largest usable inventory ÷ refill rate over the approved buffered routes into `unitIds`
- * (no refill rate: `FLOW_LOOKBACK_MS`); `to` itself when none is buffered; an open end stays open.
+ * (at most `FLOW_LOOKBACK_MS`, `refillMs`); `to` itself when none is buffered or the end would leave the Date range;
+ * an open end stays open.
  */
 export async function recalcEndThroughBuffers(
   manager: EntityManager,
@@ -217,18 +232,13 @@ export async function recalcEndThroughBuffers(
     input.unitIds,
     input.to,
   ]);
-  const extra = rows.reduce((max, row) => {
-    const usable = toDec(usableOf(row));
-    const refill = toDec(row.refill_rate);
-    const ms =
-      !refill || refill.lte(0)
-        ? FLOW_LOOKBACK_MS
-        : (usable ?? new Dec(0))
-            .div(refill)
-            .mul(MS_PER_HOUR)
-            .toDecimalPlaces(0, Dec.ROUND_CEIL)
-            .toNumber();
-    return Math.max(max, ms);
-  }, 0);
-  return new Date(input.to.getTime() + extra);
+  const extra = rows.reduce(
+    (max, row) =>
+      Math.max(max, refillMs(toDec(usableOf(row)), toDec(row.refill_rate))),
+    0,
+  );
+  const end = input.to.getTime() + extra;
+  return Number.isFinite(end) && end <= LAST_INSTANT_MS
+    ? new Date(end)
+    : input.to;
 }

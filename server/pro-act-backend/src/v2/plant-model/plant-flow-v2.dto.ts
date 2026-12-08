@@ -128,7 +128,8 @@ export class FlowRouteCreateDto extends EffectiveDto {
     example: '14',
     nullable: true,
     description:
-      'F05: how fast the buffer fills again while supply runs, inventory unit per hour (required with a buffer, > 0)',
+      'F05: how fast the buffer fills again while supply runs, inventory unit per hour (required with a buffer, > 0; ' +
+      'usable inventory ÷ refill rate ≤ 168 h, else 422 BUFFER_REFILL_TOO_SLOW)',
   })
   @OptionalDecimal('refillRatePerHour')
   refillRatePerHour?: string | null;

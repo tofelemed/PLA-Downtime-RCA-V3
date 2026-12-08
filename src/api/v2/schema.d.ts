@@ -10261,7 +10261,7 @@ export interface components {
              */
             feedShare?: Record<string, never> | null;
             /**
-             * @description F05: how fast the buffer fills again while supply runs, inventory unit per hour (required with a buffer, > 0)
+             * @description F05: how fast the buffer fills again while supply runs, inventory unit per hour (required with a buffer, > 0; usable inventory ÷ refill rate ≤ 168 h, else 422 BUFFER_REFILL_TOO_SLOW)
              * @example 14
              */
             refillRatePerHour?: Record<string, never> | null;
