@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import * as request from 'supertest';
 import { AttributeMappingService } from '../../src/attribute-mapping/attribute-mapping.service';
-import { IntegrationModule } from '../../src/integration/integration.module';
+import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
 import { FrameIngestService } from '../../src/intake/events/frame-ingest.service';
 import {
   FrameContext,
@@ -36,7 +36,7 @@ describe('typed attribute mapping (plan 1.3, T05)', () => {
     await harness.start();
     world = await seedEventWorld(harness.dataSource);
     app = await createIntegrationApp(harness, {
-      modules: [ProductionEventModule, V2Module, IntegrationModule],
+      modules: [ProductionEventModule, V2Module, MqttAdapterModule],
     });
     admin = signToken(app, {
       userId: randomUUID(),

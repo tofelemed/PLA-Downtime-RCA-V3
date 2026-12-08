@@ -5,7 +5,7 @@ export interface TabDef {
   key: string;
   label: string;
   testId: string;
-  /** shown to writers only (PI diagnostics and discovery are writer commands) */
+  /** shown to writers only (a tab whose content is a writer command) */
   writersOnly?: boolean;
 }
 
@@ -21,15 +21,6 @@ export const MQTT_TAB_DEFS: readonly TabDef[] = [
   { key: 'quarantine', label: 'Quarantine', testId: 'tab-mqtt-quarantine' },
   { key: 'signals', label: 'Signals', testId: 'tab-signals' },
   { key: 'setup', label: 'Setup readiness', testId: 'tab-setup' },
-];
-
-/** PI tabs in their UX06 order; Diagnostics and Discovery and mapping for writers only, as before. */
-export const PI_TAB_DEFS: readonly TabDef[] = [
-  { key: 'stages', label: 'Stages', testId: 'tab-stages' },
-  { key: 'diagnostics', label: 'Diagnostics', testId: 'tab-diagnostics', writersOnly: true },
-  { key: 'discovery', label: 'Discovery and mapping', testId: 'tab-discovery', writersOnly: true },
-  { key: 'jobs', label: 'Jobs and replay', testId: 'tab-jobs' },
-  { key: 'signals', label: 'Signals', testId: 'tab-signals' },
 ];
 
 /** The tab links of one connection: the first tab's link carries no `tab`, the others theirs. */

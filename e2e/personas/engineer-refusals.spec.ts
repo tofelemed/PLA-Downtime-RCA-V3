@@ -54,7 +54,7 @@ test.describe('Engineer — refusals (journey 5)', () => {
     await expect(page.getByTestId('integration-console')).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath('engineer-console-closed.png') });
     const hannah = await apiSession(HANNAH);
-    const create = await command(hannah.token, '/v2/connections', { sourceType: 'pi_web_api', displayName: name, config: { baseUrl: 'https://pi.example.invalid/piwebapi' } });
+    const create = await command(hannah.token, '/v2/connections', { sourceType: 'mqtt', displayName: name, endpointConfig: { mqtt: { brokerUrl: 'mqtts://broker.example.invalid:8883' } } });
     expectRefused(create, 'FORBIDDEN_ROLE');
     const connections = await call<{ items: Array<{ displayName: string }> }>(hannah.token, 'GET', '/v2/connections?limit=200');
     expect(connections.body.items.map((item) => item.displayName)).not.toContain(name);

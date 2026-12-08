@@ -1,5 +1,4 @@
 import { randomUUID } from 'crypto';
-import { JobRunnerService } from '../../src/intake/jobs/job-runner.service';
 import {
   eventMessage,
   MqttSubscriberWorld,
@@ -15,9 +14,9 @@ resetAppConfigForTests();
 
 /**
  * Plan 1.8 WP3 step 3 (e) duplicate-feed park (R8), (f) pause / resume / drain / stop transitions,
- * (g) the pull runner never claims a subscribe job.
+ * (g) a subscribe job that looks due is taken back by the host (the pull runner went with PI, P8 8.1a).
  */
-describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3)', () => {
+describe('MQTT subscriber: duplicate feeds, job transitions, due guard (plan 1.8 step 3)', () => {
   const w = new MqttSubscriberWorld();
   const elementPath = `\\\\PIAF\\HDPE\\Polymer\\Line1\\Extruder1`;
   let events: string;
@@ -56,13 +55,12 @@ describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 
     await w.stop();
   });
 
-  it('(g) the pull runner never claims a subscribe job, even when it looks due', async () => {
+  it('(g) a subscribe job that looks due is taken back by the host', async () => {
     const job = await w.job(events);
     await w.rows(
       `UPDATE ingestion_jobs SET next_run_at = now() - interval '1 minute', lease_owner = NULL, lease_expiry = NULL WHERE id = $1`,
       [job.id],
     );
-    expect(await w.app.get(JobRunnerService).claim('runner-X')).toBeNull();
     // the host takes it back and clears next_run_at again
     await w.host.heartbeat();
     await w.host.reconcile();
@@ -158,7 +156,6 @@ describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 
     const ignored = await publishEvent(50);
     await sleep(300);
     expect(await w.rawOutcomes(ignored)).toEqual([]);
-    expect(await w.app.get(JobRunnerService).claim('runner-X')).toBeNull();
   });
 
   it('a configuration change restarts the client at the new version with the new filters', async () => {

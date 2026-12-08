@@ -1,0 +1,187 @@
+import { INestApplication } from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import * as request from 'supertest';
+import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
+import { ProductionEventModule } from '../../src/production-event/production-event.module';
+import { V2Module } from '../../src/v2/v2.module';
+import { IntegrationHarness } from './harness';
+import { revertThrough } from './support/migration-steps';
+import { schemaProbe } from './support/schema-probe';
+import { EventWorld, seedEventWorld } from './support/seed-event-world';
+import { bearer, createIntegrationApp, signToken } from './support/test-app';
+
+/** `pi_sync_jobs` columns as DropPiTables' down recreates them (captured before P8). */
+const PI_SYNC_JOBS_COLUMNS = [
+  'id',
+  'created_at',
+  'updated_at',
+  'tenant_id',
+  'organization_id',
+  'job_name',
+  'job_type',
+  'schedule',
+  'last_run_time',
+  'next_run_time',
+  'status',
+  'error_message',
+  'job_config',
+  'is_active',
+];
+
+/**
+ * Phase 8 deletions on real Postgres (owner decision 13): the removed routes answer 404, a new row naming a removed
+ * source is refused, stored rows of a removed kind stay readable, and each drop migration's down restores the empty
+ * structure. The migration cases run last (they revert and re-apply the schema).
+ */
+describe('legacy intake removed (P8)', () => {
+  const harness = new IntegrationHarness();
+  let app: INestApplication;
+  let world: EventWorld;
+  let admin: string;
+  const probe = schemaProbe(harness);
+
+  const http = () => request(app.getHttpServer());
+  const get = (path: string) =>
+    http().get(`/api/v2/${path}`).set(bearer(admin));
+  const post = (path: string, body: object) =>
+    http()
+      .post(`/api/v2/${path}`)
+      .set(bearer(admin))
+      .set('Idempotency-Key', randomUUID())
+      .send(body);
+
+  /** A connection row as a pre-P8 release stored it (raw INSERT, no API). */
+  async function insertStoredConnection(input: {
+    sourceType: string;
+    isActive: boolean;
+    endpointConfig?: Record<string, unknown>;
+  }): Promise<string> {
+    const id = randomUUID();
+    await probe.query(
+      `INSERT INTO integration_connections (id, tenant_id, source_type, display_name, endpoint_config, is_active, row_version)
+       VALUES ($1, $2, $3, 'Stored before P8', $4::jsonb, $5, 1)`,
+      [
+        id,
+        world.tenantA,
+        input.sourceType,
+        JSON.stringify(input.endpointConfig ?? {}),
+        input.isActive,
+      ],
+    );
+    return id;
+  }
+
+  async function columnsOf(table: string): Promise<string[]> {
+    const rows = await probe.query<{ column_name: string }>(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = $1 ORDER BY ordinal_position`,
+      [table],
+    );
+    return rows.map((row) => row.column_name);
+  }
+
+  beforeAll(async () => {
+    await harness.start();
+    // seedEventWorld also gives both plants their approved plant rules (approvedPlantRules, Task 6.3a)
+    world = await seedEventWorld(harness.dataSource);
+    app = await createIntegrationApp(harness, {
+      modules: [ProductionEventModule, MqttAdapterModule, V2Module],
+    });
+    admin = signToken(app, {
+      userId: randomUUID(),
+      tenantId: world.tenantA,
+      role: 'TenantAdmin',
+    });
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await harness.stop();
+  });
+
+  describe('8.1a: the PI connector', () => {
+    it('PI is gone: 400 on create, a stored PI row still lists and reads, /sample is 404', async () => {
+      await post('connections', {
+        sourceType: 'pi_web_api',
+        displayName: 'Marun PI',
+        endpointConfig: {},
+      }).expect(400);
+      const id = await insertStoredConnection({
+        sourceType: 'pi_web_api',
+        isActive: false,
+      });
+      const list = await get('connections').expect(200);
+      expect(
+        (list.body as { items: Array<{ id: string }> }).items.map((c) => c.id),
+      ).toContain(id);
+      await get(`connections/${id}`).expect(200);
+      await get(`connections/${id}/sample`).expect(404);
+    });
+
+    it('a stored PI row is never activated again (422 SOURCE_TYPE_REMOVED); deactivating one passes', async () => {
+      const patch = (id: string, body: object) =>
+        http()
+          .patch(`/api/v2/connections/${id}`)
+          .set(bearer(admin))
+          .set('If-Match', '"1"')
+          .send(body);
+      const inactive = await insertStoredConnection({
+        sourceType: 'pi_web_api',
+        isActive: false,
+      });
+      const refused = await patch(inactive, { isActive: true }).expect(422);
+      expect((refused.body as { code: string }).code).toBe(
+        'SOURCE_TYPE_REMOVED',
+      );
+      const active = await insertStoredConnection({
+        sourceType: 'pi_web_api',
+        isActive: true,
+      });
+      const done = await patch(active, { isActive: false }).expect(200);
+      expect((done.body as { isActive: boolean }).isActive).toBe(false);
+    });
+
+    it('a new source-authority version naming pi_counter is 400 on its source', async () => {
+      const response = await post('source-authority/versions', {
+        unitId: world.unitA1,
+        measurementHierarchy: {
+          boundary: 'reactor_outlet',
+          conditions: ['primary_missing'],
+          entries: [
+            {
+              rank: 1,
+              sourceClass: 'calibrated_primary',
+              source: 'pi_counter',
+              signalSourceKey: 'FT-101.TOT',
+              boundary: 'reactor_outlet',
+            },
+          ],
+        },
+      }).expect(400);
+      expect(JSON.stringify(response.body)).toContain('source');
+    });
+  });
+
+  describe('drop migrations (run last)', () => {
+    it('DropPiTables: the tables are gone; down recreates them empty with their columns', async () => {
+      expect(await probe.tableExists('pi_sync_jobs')).toBe(false);
+      await revertThrough(harness, 'DropPiTables1795800000000');
+      expect(await columnsOf('pi_sync_jobs')).toEqual(PI_SYNC_JOBS_COLUMNS);
+      for (const table of [
+        'pi_sync_job_links',
+        'pi_page_manifests',
+        'pi_open_frames',
+        'pi_sync_watermarks',
+        'pi_connections',
+      ]) {
+        expect(await probe.tableExists(table)).toBe(true);
+      }
+      const [{ n }] = await probe.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM pi_sync_jobs`,
+      );
+      expect(n).toBe(0);
+      await harness.runMigrations();
+      expect(await probe.tableExists('pi_connections')).toBe(false);
+    });
+  });
+});

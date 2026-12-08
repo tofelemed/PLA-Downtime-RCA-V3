@@ -97,10 +97,7 @@ async function withSamples(
   const inputs: SignalInput[] = [];
   for (const group of groups.values()) {
     const latest = group[group.length - 1];
-    const source = sourceOf(
-      types.get(latest.connectionId),
-      latest.semanticType,
-    );
+    const source = sourceOf(types.get(latest.connectionId));
     if (!source) continue;
     const read = await readSamples(manager, samples, { ...of, group });
     inputs.push({ signal: latest, source, versions: group.length, ...read });
@@ -188,14 +185,13 @@ async function connectionTypes(
   return new Map(rows.map((row) => [row.id, row.source_type]));
 }
 
-/** Policy source of a signal: PI counters / rates, MQTT and Kafka signals; other connections none. */
+/**
+ * Policy source of a signal: MQTT and Kafka signals; other connections none. A signal of a stored PI connection is
+ * no candidate since P8 8.1a (the PI connector is gone; `pi_counter` / `pi_rate` stay readable in stored policies).
+ */
 export function sourceOf(
   connectionType: string | undefined,
-  semanticType: string,
 ): ActualsSource | null {
-  if (connectionType === 'pi_web_api') {
-    return semanticType === 'counter' ? 'pi_counter' : 'pi_rate';
-  }
   if (connectionType === 'mqtt' || connectionType === 'kafka')
     return connectionType;
   return null;

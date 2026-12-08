@@ -25,6 +25,12 @@ export const ACTUALS_SOURCES = [
 ] as const;
 export type ActualsSource = (typeof ACTUALS_SOURCES)[number];
 
+/**
+ * Sources a new source-authority version may name (P8 8.1a): the MQTT gateway and manual entries. Stored versions
+ * keep every `ACTUALS_SOURCES` value readable (a removed source simply has no candidate).
+ */
+export const WRITABLE_ACTUALS_SOURCES = ['mqtt', 'manual'] as const;
+
 /** I07 (3.9): `primary_stale` is gone — a stored version listing it reads as `primary_missing`. */
 export type FallbackCondition =
   | 'primary_bad_quality'

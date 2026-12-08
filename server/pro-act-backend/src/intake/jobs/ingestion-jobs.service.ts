@@ -240,7 +240,7 @@ async function assertNoActiveSubscription(
 }
 
 /**
- * Makes the job due by the database clock, the clock `claimDueJob` compares with: a time taken from the
+ * Makes the job due by the database clock, the clock due times are compared with: a time taken from the
  * application host could lie ahead of the database and leave the job not yet due. A subscription is
  * never due (`next_run_at` null): the subscriber host picks the state change up on its next reconcile.
  */

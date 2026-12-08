@@ -50,8 +50,8 @@ describe('production periods and actuals results (plan 2.4)', () => {
     await env.unitPolicy(unitA3, 'source_authority', {
       measurement: 'output',
       productId: null,
-      primarySource: 'pi_rate',
-      fallback: { conditions: ['primary_missing'], source: 'pi_counter' },
+      primarySource: 'pi_output_ef',
+      fallback: { conditions: ['primary_missing'], source: 'mqtt' },
       conflictTolerance: 0,
       overrideRole: 'integration_admin',
     });
@@ -153,7 +153,7 @@ describe('production periods and actuals results (plan 2.4)', () => {
       );
     expect(
       (await banner()).map((r) => [r.payload.kind, r.payload.used?.source]),
-    ).toEqual([['activated', 'pi_counter']]);
+    ).toEqual([['activated', 'mqtt']]);
   });
 
   it('T27 persisted: a drop without reset evidence is null with reset_unresolved, never 990 or 1010', async () => {

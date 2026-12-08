@@ -77,23 +77,6 @@ export interface ConnectionTestView {
   capabilities?: Record<string, unknown>;
 }
 
-export interface AssetDatabaseView {
-  name: string;
-  webId: string;
-}
-
-export interface AssetServerView {
-  name: string;
-  webId: string;
-  databases: AssetDatabaseView[];
-}
-
-/** GET /connections/{id}/discover (PI: asset servers and their AF databases). */
-export interface DiscoveryView {
-  capabilities: ConnectionCapabilities;
-  metadata: { assetServers?: AssetServerView[] } & Record<string, unknown>;
-}
-
 export interface SampleRecordView {
   sourceObjectId: string;
   name: string | null;
@@ -102,13 +85,6 @@ export interface SampleRecordView {
   endTime: string | null;
   element: { webId: string | null; path: string | null } | null;
   attributes: Record<string, unknown>;
-}
-
-/** GET /connections/{id}/sample. */
-export interface SourceSampleView {
-  records: SampleRecordView[];
-  templates: Array<{ name: string; records: number }>;
-  truncated: boolean;
 }
 
 export type JobState = 'created' | 'running' | 'paused' | 'draining' | 'stopped' | 'failed';

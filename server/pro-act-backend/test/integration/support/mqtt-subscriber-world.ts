@@ -7,7 +7,6 @@ import { MqttSubscriberHost } from '../../../src/intake/adapters/mqtt/host/mqtt-
 import { SubscriptionHealth } from '../../../src/intake/adapters/mqtt/host/subscription-health';
 import { MqttAdapterModule } from '../../../src/intake/adapters/mqtt/mqtt-adapter.module';
 import { exampleMqttConfig } from '../../../src/intake/adapters/mqtt/mqtt-config.example';
-import { IntegrationModule } from '../../../src/integration/integration.module';
 import { ProductionEventModule } from '../../../src/production-event/production-event.module';
 import { normalizeMatchValue } from '../../../src/source-mapping/mapping-rule';
 import { V2Module } from '../../../src/v2/v2.module';
@@ -81,12 +80,7 @@ export class MqttSubscriberWorld {
     await this.harness.start();
     this.world = await seedEventWorld(this.harness.dataSource);
     this.app = await createIntegrationApp(this.harness, {
-      modules: [
-        ProductionEventModule,
-        IntegrationModule,
-        MqttAdapterModule,
-        V2Module,
-      ],
+      modules: [ProductionEventModule, MqttAdapterModule, V2Module],
     });
     this.host = this.app.get(MqttSubscriberHost);
     this.admin = signToken(this.app, {

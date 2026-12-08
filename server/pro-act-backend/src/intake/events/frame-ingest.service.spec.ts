@@ -1,5 +1,5 @@
 import { MappingProfile } from '../../attribute-mapping/attribute-mapping.service';
-import { parseTenantMappingRules } from '../../integration/pi-event-mapper';
+import { parseTenantMappingRules } from '../../attribute-mapping/tenant-mapping-rules';
 import { ResolvedMapping } from '../../source-mapping/source-mapping.service';
 import { EventIngestService } from './event-ingest.service';
 import { FrameIngestService } from './frame-ingest.service';

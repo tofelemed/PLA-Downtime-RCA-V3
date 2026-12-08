@@ -1,7 +1,7 @@
 /**
  * What the reference extraction copies from the dev database (TF-PREP-001 task 4): the seed files, their
  * tables, and the row filter of each table. Class R* tables other than integration_connections
- * (secrets, pi_connections, pi_mappings, af_bindings) and every transactional table stay out
+ * (secrets, pi_mappings, af_bindings) and every transactional table stay out
  * (deploy/ANALYSIS-REPORT.md §3.5). integration_connections is seeded so that signals (NOT NULL
  * connection_id) load; its rows are made inactive and secret-less by transforms.ts.
  */

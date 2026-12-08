@@ -4,7 +4,7 @@ import * as request from 'supertest';
 import { AttributeMappingService } from '../../src/attribute-mapping/attribute-mapping.service';
 import { HierarchyMappingModule } from '../../src/hierarchy-mapping/hierarchy-mapping.module';
 import { HierarchyMappingService } from '../../src/hierarchy-mapping/hierarchy-mapping.service';
-import { IntegrationModule } from '../../src/integration/integration.module';
+import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
 import { FrameIngestService } from '../../src/intake/events/frame-ingest.service';
 import { FrameContext } from '../../src/intake/events/frame-types';
 import { ProductionEventModule } from '../../src/production-event/production-event.module';
@@ -44,7 +44,7 @@ describe('source → plant mapping (plan 1.3)', () => {
       modules: [
         ProductionEventModule,
         V2Module,
-        IntegrationModule,
+        MqttAdapterModule,
         HierarchyMappingModule,
       ],
     });

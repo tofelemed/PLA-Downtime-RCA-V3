@@ -158,4 +158,37 @@ describe('selectAuthority (SRC01, D05, T12)', () => {
       severity: 'problem',
     });
   });
+
+  describe('stored versions naming a removed source (P8, review focus 2)', () => {
+    const mqttOnly = () => ({
+      candidates: {
+        mqtt: candidate({ source: 'mqtt', quantity: new Dec(336) }),
+      },
+      ambiguous: [],
+    });
+
+    it('a stored primary pi_counter with an MQTT fallback on primary_missing uses MQTT (8.1a)', () => {
+      const stored = parseSourceAuthority({
+        ...policy,
+        primarySource: 'pi_counter',
+        fallback: { conditions: ['primary_missing'], source: 'mqtt' },
+      });
+      expect(selectAuthority(stored, mqttOnly(), window)).toMatchObject({
+        role: 'fallback',
+        selected: { source: 'mqtt' },
+      });
+    });
+
+    it('a stored primary pi_rate without a fallback selects nothing and does not throw (8.1a)', () => {
+      const stored = parseSourceAuthority({
+        ...policy,
+        primarySource: 'pi_rate',
+        fallback: null,
+      });
+      expect(
+        selectAuthority(stored, { candidates: {}, ambiguous: [] }, window)
+          .selected,
+      ).toBeNull();
+    });
+  });
 });

@@ -16,8 +16,6 @@ import { SourceObject } from './entities/source-object.entity';
 import { IngestionExceptionsService } from './exceptions/ingestion-exceptions.service';
 import { IntakeService } from './intake.service';
 import { IngestionJobsService } from './jobs/ingestion-jobs.service';
-import { JobRunnerJob } from './jobs/job-runner.job';
-import { JobRunnerService } from './jobs/job-runner.service';
 import { NormalizationHandlerRegistry } from './normalization/normalization-handler';
 import { NormalizationService } from './normalization/normalization.service';
 import { RetractionHandler } from './normalization/retraction.handler';
@@ -29,8 +27,8 @@ import { ReplayService } from './replay/replay.service';
 /**
  * Durable intake core of plan 1.5 (spec FND01–FND04, ING02, ING05, ING07): the source-neutral pipeline
  * every connector plugs into. Connector modules register their adapter (`AdapterRegistry`) and their
- * normaliser (`NormalizationHandlerRegistry`) on init. The job runner, replay runner, outbox relay and
- * partition maintenance crons are live only where the scheduler runs (worker/all).
+ * normaliser (`NormalizationHandlerRegistry`) on init. The replay runner, outbox relay and partition
+ * maintenance crons are live only where the scheduler runs (worker/all).
  */
 @Module({
   imports: [
@@ -57,8 +55,6 @@ import { ReplayService } from './replay/replay.service';
     RetractionHandler,
     IntegrationConnectionService,
     IngestionJobsService,
-    JobRunnerService,
-    JobRunnerJob,
     ReplayExecutor,
     ReplayService,
     ReplayRunnerJob,
@@ -71,7 +67,6 @@ import { ReplayService } from './replay/replay.service';
     NormalizationService,
     IntegrationConnectionService,
     IngestionJobsService,
-    JobRunnerService,
     ReplayService,
     IngestionExceptionsService,
   ],

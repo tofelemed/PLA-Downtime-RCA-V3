@@ -45,10 +45,9 @@ export async function fillGatewayWizard(page: Page, input: GatewayWizardInput): 
   await page.fill('#mqtt-secret', input.password);
 }
 
-/** New connection → MQTT → the gateway wizard → save; returns once the detail of the new connection shows. */
+/** New connection → the gateway wizard → save; returns once the detail of the new connection shows. */
 export async function createGatewayConnection(page: Page, input: GatewayWizardInput): Promise<void> {
   await page.getByTestId('new-connection').click();
-  await page.getByTestId('source-type-mqtt').click();
   await fillGatewayWizard(page, input);
   await page.getByTestId('connection-save').click();
   await expect(page.getByTestId('connection-detail')).toHaveAttribute('data-source-type', 'mqtt', { timeout: 20_000 });

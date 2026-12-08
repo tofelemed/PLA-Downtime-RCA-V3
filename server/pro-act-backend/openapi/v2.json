@@ -3278,98 +3278,6 @@
         ]
       }
     },
-    "/api/v2/connections/{id}/sample": {
-      "get": {
-        "description": "Discovery for mapping (UX06): PI event frames overlapping [from, to) of an AF database or element, at most `limit` (≤ 50) records and 31 days, with records per template. 422 SAMPLE_UNSUPPORTED for adapters that cannot sample, 422 INVALID_RANGE for a bad window; source failures are 502 with the adapter's code (e.g. PI_AUTH_FAILED).",
-        "operationId": "ConnectionsV2Controller_sample_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "scopeType",
-            "required": true,
-            "in": "query",
-            "description": "PI: search an AF database or one element",
-            "schema": {
-              "enum": [
-                "database",
-                "element"
-              ],
-              "type": "string"
-            }
-          },
-          {
-            "name": "scopeId",
-            "required": true,
-            "in": "query",
-            "description": "PI: AF database or element WebId",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "templateName",
-            "required": false,
-            "in": "query",
-            "description": "Only records of this template",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "from",
-            "required": true,
-            "in": "query",
-            "description": "Window start, ISO 8601 (inclusive)",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "to",
-            "required": true,
-            "in": "query",
-            "description": "Window end, ISO 8601 (exclusive); at most 31 days after from",
-            "schema": {
-              "format": "date-time",
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "default": 20,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Sample recent source records of one scope with their attribute values (nothing is stored)",
-        "tags": [
-          "v2 · Connections"
-        ]
-      }
-    },
     "/api/v2/connections/{id}/jobs": {
       "post": {
         "description": "Requires `Idempotency-Key`. 409 JOB_SCOPE_EXISTS when a non-stopped job has the same scope; 422 CONNECTION_INACTIVE when the connection is deactivated (its jobs are not run until it is activated). `start: true` starts it (the worker claims it under a lease).",
@@ -28753,15 +28661,9 @@
           "sourceType": {
             "type": "string",
             "enum": [
-              "pi_web_api",
-              "mqtt",
-              "kafka",
-              "opc_ua",
-              "rest_import",
-              "file_import",
-              "db_import",
-              "manual"
-            ]
+              "mqtt"
+            ],
+            "description": "Only MQTT (P8 8.1a): PI Web API connections are no longer created"
           },
           "displayName": {
             "type": "string",
@@ -31647,14 +31549,10 @@
           "source": {
             "type": "string",
             "enum": [
-              "pi_output_ef",
-              "pi_counter",
-              "pi_rate",
               "mqtt",
-              "kafka",
-              "manual",
-              "external_report"
-            ]
+              "manual"
+            ],
+            "description": "mqtt or manual (P8: PI and external-report sources are no longer written)"
           },
           "signalSourceKey": {
             "type": "object",

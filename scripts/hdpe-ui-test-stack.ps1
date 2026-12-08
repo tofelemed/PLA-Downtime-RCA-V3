@@ -51,5 +51,5 @@ SELECT current_database(), count(*) FILTER (WHERE is_active) AS active_connectio
 }
 Invoke-Docker @('run', '-d', '--name', 'proact-ui-followup-frontend', '--network', $network,
     '-p', '127.0.0.1:8071:80', '-e', 'BACKEND_URL=http://proact-ui-followup-api:4004',
-    '-e', 'PI_SERVER=http://127.0.0.1:1', 'proact-frontend')
+    'proact-frontend')
 Write-Output 'Isolated UI stack: frontend http://localhost:8071; API http://localhost:4006/api.'

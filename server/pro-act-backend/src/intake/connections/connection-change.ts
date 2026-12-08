@@ -1,11 +1,12 @@
 import {
   BadGatewayException,
-  ConflictException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { EntityManager } from 'typeorm';
 import { adapterErrorOf } from '../adapters/adapter-error';
-import { IntegrationConnection } from '../entities/integration-connection.entity';
+import {
+  IntegrationConnection,
+  WRITABLE_SOURCE_TYPES,
+} from '../entities/integration-connection.entity';
 import { SourceType } from '../envelope/canonical-envelope';
 
 /** A partial change of a connection (PATCH /connections/{id}). */
@@ -30,21 +31,24 @@ export function pickChange(
   return fields;
 }
 
-/** v1 PI connections are mirrored on every v1 save/pull, so a v2 edit would be overwritten. */
-export async function assertNotLegacyMirror(
-  manager: EntityManager,
-  id: string,
-): Promise<void> {
-  const rows = await manager.query<unknown[]>(
-    'SELECT 1 FROM pi_connections WHERE id = $1',
-    [id],
-  );
-  if (rows.length === 0) return;
-  throw new ConflictException({
-    code: 'LEGACY_CONNECTION',
-    message:
-      'This connection mirrors a v1 PI connection; edit it in the v1 PI Integration screen',
+/**
+ * A stored connection of a removed source type (PI Web API, P8 8.1a) stays listed and readable, but is never
+ * created, reconfigured or activated again: plant data comes through the MQTT gateway only.
+ */
+export function assertWritableSourceType(sourceType: SourceType): void {
+  if ((WRITABLE_SOURCE_TYPES as readonly string[]).includes(sourceType)) return;
+  throw new UnprocessableEntityException({
+    code: 'SOURCE_TYPE_REMOVED',
+    message: `Source type ${sourceType} is no longer supported; Traverse Forge reads the MQTT gateway only`,
   });
+}
+
+/** Activating a stored connection of a removed source type is refused; a deactivation or rename passes. */
+export function assertActivationWritable(
+  sourceType: SourceType,
+  change: { isActive?: boolean },
+): void {
+  if (change.isActive === true) assertWritableSourceType(sourceType);
 }
 
 /** A classified source failure (auth, authz, unreachable ...) as 502 with the adapter code. */

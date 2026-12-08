@@ -138,7 +138,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     await env.unitPolicy(unitA3, 'source_authority', {
       measurement: 'output',
       productId: null,
-      primarySource: 'pi_counter',
+      primarySource: 'mqtt',
       fallback: null,
       conflictTolerance: 0,
       overrideRole: 'integration_admin',
@@ -149,7 +149,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
           {
             rank: 1,
             sourceClass: 'calibrated_primary',
-            source: 'pi_counter',
+            source: 'mqtt',
             signalSourceKey: key(primary),
             boundary: 'reactor_outlet',
             boundaryAdjustment: null,
@@ -157,7 +157,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
           {
             rank: 2,
             sourceClass: 'redundant_measurement',
-            source: 'pi_counter',
+            source: 'mqtt',
             signalSourceKey: key(redundant),
             boundary: 'reactor_outlet',
             boundaryAdjustment: null,
@@ -204,7 +204,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
     const top = {
       rank: 1,
       sourceClass: 'calibrated_primary',
-      source: 'pi_counter',
+      source: 'mqtt',
       signalSourceKey: 'FT-101.TOT',
       boundary: 'reactor_outlet',
     };
@@ -245,7 +245,7 @@ describe('measurement-source hierarchy and uncertainty budgets (SME E7, E4)', ()
       state: 'proposed',
       inForce: false,
       policy: {
-        primarySource: 'pi_counter',
+        primarySource: 'mqtt',
         measurementHierarchy: { boundary: 'reactor_outlet' },
       },
     });

@@ -825,26 +825,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/connections/{id}/sample": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Sample recent source records of one scope with their attribute values (nothing is stored)
-         * @description Discovery for mapping (UX06): PI event frames overlapping [from, to) of an AF database or element, at most `limit` (≤ 50) records and 31 days, with records per template. 422 SAMPLE_UNSUPPORTED for adapters that cannot sample, 422 INVALID_RANGE for a bad window; source failures are 502 with the adapter's code (e.g. PI_AUTH_FAILED).
-         */
-        get: operations["ConnectionsV2Controller_sample_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/connections/{id}/jobs": {
         parameters: {
             query?: never;
@@ -8795,8 +8775,11 @@ export interface components {
             effectiveFrom?: string;
         };
         CreateConnectionV2Dto: {
-            /** @enum {string} */
-            sourceType: "pi_web_api" | "mqtt" | "kafka" | "opc_ua" | "rest_import" | "file_import" | "db_import" | "manual";
+            /**
+             * @description Only MQTT (P8 8.1a): PI Web API connections are no longer created
+             * @enum {string}
+             */
+            sourceType: "mqtt";
             displayName: string;
             /** @description Adapter endpoint settings (URL, broker, topics ...). Keys that look like credentials (password, secret, token, apiKey) are rejected with 422 SECRET_IN_CONFIG: send credentials as `secret`. */
             endpointConfig: {
@@ -10208,8 +10191,11 @@ export interface components {
             rank: number;
             /** @enum {string} */
             sourceClass: "calibrated_primary" | "redundant_measurement" | "reconciled_record" | "approved_estimate";
-            /** @enum {string} */
-            source: "pi_output_ef" | "pi_counter" | "pi_rate" | "mqtt" | "kafka" | "manual" | "external_report";
+            /**
+             * @description mqtt or manual (P8: PI and external-report sources are no longer written)
+             * @enum {string}
+             */
+            source: "mqtt" | "manual";
             /** @description Source key (tag / topic) of the one signal this rank reads, e.g. a redundant meter */
             signalSourceKey?: Record<string, never> | null;
             /** @example reactor_outlet */
@@ -13541,37 +13527,6 @@ export interface operations {
     ConnectionsV2Controller_discover_v2: {
         parameters: {
             query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ConnectionsV2Controller_sample_v2: {
-        parameters: {
-            query: {
-                /** @description PI: search an AF database or one element */
-                scopeType: "database" | "element";
-                /** @description PI: AF database or element WebId */
-                scopeId: string;
-                /** @description Only records of this template */
-                templateName?: string;
-                /** @description Window start, ISO 8601 (inclusive) */
-                from: string;
-                /** @description Window end, ISO 8601 (exclusive); at most 31 days after from */
-                to: string;
-                limit?: number;
-            };
             header?: never;
             path: {
                 id: string;

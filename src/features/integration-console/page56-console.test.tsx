@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { ConnectionView, IngestionExceptionView } from '@/api/v2/types/integrations';
 import type { SourceMappingView } from '@/api/v2/types/integration-mappings';
 import { actAs } from '@/test/acting-user';
+import { PI_RETIRED_TEXT } from './model/source-types';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -152,10 +153,13 @@ describe('page 56 — the Connectivity console', () => {
     const endpoint = within(table).getByText('mqtt://mqtt:1885 · MQTT 5 · user proact-test · 1 topic filter');
     expect((endpoint.parentElement as HTMLElement).className).toContain('text-muted-foreground');
     expect(endpoint.closest('td')).toHaveTextContent(/^Extruder1 MQTT measurements/);
-    expect(within(table).getByText('https://pi.example/piwebapi')).toBeInTheDocument();
+    const piRow = within(table).getByText('PI archive').closest('tr') as HTMLElement;
+    expect(within(piRow).getByText('not read')).toBeInTheDocument();
+    expect(within(piRow).getByTestId('connection-source')).toHaveTextContent(PI_RETIRED_TEXT);
+    expect(within(table).queryByText('https://pi.example/piwebapi')).toBeNull();
   });
 
-  it('phone row (UI review 56.2): line 2 starts with the endpoint, wraps at spaces first; PI rows keep their source', async () => {
+  it('phone row (UI review 56.2): line 2 starts with the endpoint, wraps at spaces first; a stored PI row reads that it is no longer supported', async () => {
     wide = false;
     show('/connectivity?inactive=yes');
     const table = await screen.findByRole('table', { name: 'Connections' });
@@ -166,8 +170,8 @@ describe('page 56 — the Connectivity console', () => {
     expect(line.textContent).not.toMatch(/^MQTT/);
     expect(endpoint.className).not.toContain('break-all');
     expect(endpoint.className).toContain('[overflow-wrap:anywhere]');
-    const piLine = within(table).getByText('https://pi.example/piwebapi').closest('div') as HTMLElement;
-    expect(piLine.textContent).toMatch(/^PI Web API/);
+    const piLine = within(table).getByText(PI_RETIRED_TEXT).closest('div') as HTMLElement;
+    expect(piLine.textContent).toMatch(/^PI Web API — no longer supported/);
     expect(table.innerHTML).not.toContain('break-all');
   });
 

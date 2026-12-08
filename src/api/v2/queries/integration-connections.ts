@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ifMatchOf } from '../etag-cache';
-import type { BodyOf, QueryOf } from '../schema-types';
-import type { ConnectionTestView, ConnectionView, DiscoveryView, SourceSampleView } from '../types/integrations';
+import type { BodyOf } from '../schema-types';
+import type { ConnectionTestView, ConnectionView } from '../types/integrations';
 import { v2 } from '../v2';
 import { v2Keys } from './query-keys';
 import { STALE_TIME } from './stale-times';
@@ -13,7 +13,6 @@ import { useV2TenantId } from './use-v2-tenant';
 
 export type ConnectionCreateBody = BodyOf<'/api/v2/connections', 'post'>;
 export type ConnectionUpdateBody = BodyOf<'/api/v2/connections/{id}', 'patch'>;
-export type SampleQuery = QueryOf<'/api/v2/connections/{id}/sample', 'get'>;
 
 /**
  * Every connection of the acting tenant, secrets redacted (`hasSecret` only): a lookup list for names
@@ -88,32 +87,4 @@ export function useTestConnection() {
       (await v2.post<ConnectionTestView, '/api/v2/connections/{id}/test'>('/api/v2/connections/{id}/test', { path: { id }, idempotencyKey })).data,
     false,
   );
-}
-
-/** Asset servers and AF databases of a PI connection (writers only); fetched when the panel opens. */
-export function useDiscovery(id: string, enabled: boolean) {
-  const tenantId = useV2TenantId();
-  return useQuery({
-    queryKey: v2Keys.detail(tenantId ?? '-', 'connections', id, 'discover'),
-    enabled: Boolean(tenantId) && enabled,
-    staleTime: STALE_TIME.connections,
-    queryFn: async ({ signal }) =>
-      (await v2.get<DiscoveryView, '/api/v2/connections/{id}/discover'>('/api/v2/connections/{id}/discover', { path: { id }, signal })).data,
-  });
-}
-
-/** A bounded sample of recent source records (nothing is stored); null query = not requested yet. */
-export function useSourceSample(id: string, query: SampleQuery | null) {
-  const tenantId = useV2TenantId();
-  return useQuery({
-    queryKey: [...v2Keys.detail(tenantId ?? '-', 'connections', id, 'sample'), query] as const,
-    enabled: Boolean(tenantId && query),
-    staleTime: STALE_TIME.connections,
-    queryFn: async ({ signal }) =>
-      (await v2.get<SourceSampleView, '/api/v2/connections/{id}/sample'>('/api/v2/connections/{id}/sample', {
-        path: { id },
-        query: query as SampleQuery,
-        signal,
-      })).data,
-  });
 }

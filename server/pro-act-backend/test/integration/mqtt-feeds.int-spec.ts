@@ -5,7 +5,6 @@ import { examplePacket } from '../../src/intake/adapters/mqtt/mqtt-decode.exampl
 import { decodeMqttMessage } from '../../src/intake/adapters/mqtt/profiles';
 import { IntakeService } from '../../src/intake/intake.service';
 import { NormalizationService } from '../../src/intake/normalization/normalization.service';
-import { PiWebApiAdapter } from '../../src/integration/pi-web-api.adapter';
 import { AccountingWorld } from './support/accounting-world';
 import { resetAppConfigForTests } from '../../src/config/app-config';
 
@@ -293,7 +292,6 @@ describe('MQTT PLA and downtime feeds', () => {
   });
 
   it('runs the downtime feed with no PI module loaded (3.1)', async () => {
-    expect(() => env.app.get(PiWebApiAdapter, { strict: false })).toThrow();
     const opened = await deliver(
       'marun/hdpe/downtime',
       stop({ event_id: 'EXT1-0700' }),

@@ -6,7 +6,7 @@ import {
   parseTenantMappingRules,
   resolveEventType,
   TenantMappingConfig,
-} from '../integration/pi-event-mapper';
+} from './tenant-mapping-rules';
 import { AttributeMappingVersion } from './attribute-mapping-version.entity';
 import { defaultRulesFor, mergeRules } from './attribute-rules';
 import { FieldRule } from './field-rule';

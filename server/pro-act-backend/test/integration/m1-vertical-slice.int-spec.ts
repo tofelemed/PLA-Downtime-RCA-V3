@@ -1,76 +1,124 @@
 import { Type } from '@nestjs/common';
-import { randomUUID } from 'crypto';
-import { AttributeMappingService } from '../../src/attribute-mapping/attribute-mapping.service';
-import { IntegrationModule } from '../../src/integration/integration.module';
-import { PiEventFrame } from '../../src/intake/events/frame-types';
-import { PiIntakeBridge } from '../../src/integration/pi-intake-bridge';
-import { SourceMappingService } from '../../src/source-mapping/source-mapping.service';
+import { plantTimeZoneOf } from '../../src/intake/adapters/mqtt/gateway/gateway-profile';
+import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
+import { parseMqttConfig } from '../../src/intake/adapters/mqtt/mqtt-config';
+import { decodeMqttMessage } from '../../src/intake/adapters/mqtt/profiles';
+import { IntakeService } from '../../src/intake/intake.service';
+import { NormalizationService } from '../../src/intake/normalization/normalization.service';
+import {
+  contractSample,
+  gatewayPacket,
+  HDPE_GATEWAY_PROFILE,
+  TOPIC,
+} from '../fixtures/mqtt/gateway';
 import { A, HOUR } from './support/actuals-world';
 import { plus } from './support/accounting-world';
 import { ExportWorld } from './support/export-world';
 
-/** The export world with the PI integration (plan 1.6 adapter path) in the application. */
-class PiSliceWorld extends ExportWorld {
+const EVENT_ID = 'MRN-HDPE-M1-DT-20270301T0330Z';
+
+/** The export world with the MQTT gateway adapter (P3) in the application. */
+class GatewaySliceWorld extends ExportWorld {
   protected extraModules(): Array<Type<unknown>> {
-    return [IntegrationModule];
+    return [MqttAdapterModule];
+  }
+
+  /** A gateway connection of tenant A (contract 1.0 profile). */
+  async gatewayConnection(): Promise<string> {
+    const created = await this.post('connections', {
+      sourceType: 'mqtt',
+      displayName: 'M1 gateway',
+      endpointConfig: {
+        mqtt: { brokerUrl: 'mqtts://m1.test:8883' },
+        payloadProfile: HDPE_GATEWAY_PROFILE,
+      },
+    }).expect(201);
+    return (created.body as { id: string }).id;
+  }
+
+  /** One gateway packet decoded, accepted and normalised inline, as the subscriber does it. */
+  async deliver(
+    connectionId: string,
+    payload: Record<string, unknown>,
+    receivedAt: string,
+  ): Promise<void> {
+    const [row] = await this.rows<{ endpoint_config: Record<string, unknown> }>(
+      `SELECT endpoint_config FROM integration_connections WHERE id = $1`,
+      [connectionId],
+    );
+    const decoded = decodeMqttMessage(
+      gatewayPacket(TOPIC.downtime, payload, receivedAt, {
+        tenantId: this.world.tenantA,
+        connectionId,
+        configVersion: 1,
+        plantTimeZone: await plantTimeZoneOf(
+          this.harness.dataSource.manager,
+          this.world.tenantA,
+        ),
+        config: parseMqttConfig(row.endpoint_config),
+      }),
+    );
+    if (!decoded.ok) throw new Error(`decode failed: ${decoded.code}`);
+    const binding = { tenantId: this.world.tenantA, connectionId };
+    const accepted = await this.app
+      .get(IntakeService)
+      .accept(binding, decoded.envelope);
+    if (accepted.ticket) {
+      await this.app.get(NormalizationService).normalize(accepted.ticket);
+    }
+  }
+
+  /** The code column of a unit, asset or reason code row. */
+  async codeOf(table: string, id: string): Promise<string> {
+    const [row] = await this.rows<{ code: string }>(
+      `SELECT code FROM "${table}" WHERE id = $1`,
+      [id],
+    );
+    return row.code;
   }
 }
 
 /**
- * Milestone M1 (plans/README.md, spec §20, C2): one PI event frame → canonical event → shift period → loss
- * line → approved revision → export, end to end on real Postgres with every piece persisted: the D03
- * calendar and shift instances (2.1), an approved profile (2.2) and plan (2.3), the materialized period
- * with its actuals (2.4), the PI frame through the durable intake (1.5/1.6) into a production event, the
- * calculation run with its candidate loss line caused by that event (2.5), reconciliation, submission and
- * approval by a second person (2.8), and the CSV export of the approved revision with its delivery (2.9).
+ * Milestone M1 (plans/README.md, spec §20, C2): one gateway stop → canonical event → shift period → loss line →
+ * approved revision → export, end to end on real Postgres with every piece persisted: the D03 calendar and shift
+ * instances (2.1), an approved profile (2.2) and plan (2.3), the materialized period with its actuals (2.4), the
+ * gateway message through the durable intake (1.5, P3) into a production event, the calculation run with its
+ * candidate loss line caused by that event (2.5), reconciliation, submission and approval by a second person (2.8),
+ * and the CSV export of the approved revision with its delivery (2.9). The PI frame path went in P8 8.1a.
  */
-describe('M1 vertical slice: PI event frame → … → approved revision → export', () => {
-  const env = new PiSliceWorld();
-  const webId = `EF-${randomUUID()}`;
+describe('M1 vertical slice: gateway stop → … → approved revision → export', () => {
+  const env = new GatewaySliceWorld();
 
   beforeAll(() => env.start());
   afterAll(() => env.stop());
 
-  const frame = (): PiEventFrame => ({
-    WebId: webId,
-    Name: 'feed pump trip',
-    TemplateName: 'Production Loss',
-    StartTime: plus(A, HOUR),
-    EndTime: plus(A, 2 * HOUR),
-    PrimaryReferencedElement: { WebId: 'EL-M1', Path: '\\\\AF\\HDPE\\unit100' },
-  });
-
-  it('carries one PI frame through accounting and approval into an approved export', async () => {
-    const { tenantA, unitA1 } = env.world;
-    await env.rows(
-      `INSERT INTO af_bindings (tenant_id, web_id, local_id, bound_type, is_active) VALUES ($1, 'EL-M1', $2, 'unit', true)`,
-      [tenantA, unitA1],
-    );
-    const ingested = await env.app.get(PiIntakeBridge).ingestFrame(
+  it('carries one gateway stop through accounting and approval into an approved export', async () => {
+    const { unitA1, assetA1, reasonR1 } = env.world;
+    const connectionId = await env.gatewayConnection();
+    await env.deliver(
+      connectionId,
       {
-        context: {
-          tenantId: tenantA,
-          profile: await env.app
-            .get(AttributeMappingService)
-            .loadProfile(tenantA, null),
-          resolver: await env.app
-            .get(SourceMappingService)
-            .loadResolver(tenantA, null),
-        },
-        connectionId: env.connections.pi,
-        correlationId: 'm1-slice',
+        ...contractSample(5),
+        event_id: EVENT_ID,
+        event_revision: 1,
+        published_at: plus(A, 2 * HOUR + 20_000),
+        unit_code: await env.codeOf('units', unitA1),
+        production_date: '2027-03-01',
+        start_time: plus(A, HOUR),
+        end_time: plus(A, 2 * HOUR),
+        equipment_code: await env.codeOf('assets', assetA1),
+        reason_code: await env.codeOf('reason_codes', reasonR1),
+        description: 'feed pump trip',
       },
-      frame(),
-      {},
+      plus(A, 2 * HOUR + 21_000),
     );
-    expect(ingested.outcome).toBe('created');
     const [event] = await env.rows<{
       id: string;
       unit_id: string;
       physical_type: string;
     }>(
       `SELECT id, unit_id, physical_type FROM production_events WHERE event_id = $1`,
-      [webId],
+      [`downtime:${EVENT_ID}`],
     );
     expect(event).toMatchObject({ unit_id: unitA1, physical_type: 'downtime' });
 

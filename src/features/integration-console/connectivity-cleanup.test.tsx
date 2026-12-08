@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
-import type { ConnectionView, IngestionExceptionDetailView, IngestionJobView } from '@/api/v2/types/integrations';
+import type { ConnectionView, IngestionExceptionDetailView, IngestionJobView, JobAction } from '@/api/v2/types/integrations';
 import type { SignalView } from '@/api/v2/types/integration-mappings';
 import type { MqttHealthView } from './mqtt/model/mqtt-health';
+import { MQTT_CONNECTION } from './mqtt/mqtt-test-fixtures';
 import { actAs } from '@/test/acting-user';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -15,13 +16,12 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 
 const { ConsolePage } = await import('./pages/console-page');
 const { ConnectionEditorPage } = await import('./pages/connection-editor-page');
-const { DiagnosticsPanel } = await import('./connections/diagnostics-panel');
 const { ConnectionBand } = await import('./connections/connection-band');
 const { BindSourceDialog } = await import('./mapping/bind-source-dialog');
 const { ExceptionActions } = await import('./quarantine/exception-actions');
 const { MqttWizardBody } = await import('./mqtt/mqtt-wizard-body');
 const { MqttTestPanel } = await import('./mqtt/mqtt-test-panel');
-const { JobRow } = await import('./jobs/job-row');
+const { JobCommandDialog } = await import('./jobs/job-command-dialog');
 const { SignalsPanel } = await import('./signals/signals-panel');
 const { SubscriptionCounters } = await import('./mqtt/subscription-counters');
 const { HistorianBand } = await import('./historian/historian-band');
@@ -29,10 +29,7 @@ const { HistorianBand } = await import('./historian/historian-band');
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const EMPTY = { items: [], nextCursor: null };
 
-const CONNECTION: ConnectionView = {
-  id: 'c1', sourceType: 'pi_web_api', displayName: 'PI sim', endpointConfig: { piWebApiUrl: 'http://127.0.0.1:9/piwebapi' }, hasSecret: true, effectiveClientId: null,
-  capabilities: {}, configVersion: 1, isActive: true, rowVersion: 1, createdAt: '2026-10-10T00:00:00Z', updatedAt: null,
-};
+const CONNECTION: ConnectionView = { ...MQTT_CONNECTION, id: 'c1', displayName: 'Gateway sim', isActive: true };
 
 describe('Connectivity cleanup (25 Oct 2026)', () => {
   let client: QueryClient;
@@ -102,13 +99,6 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     expect(screen.queryByText(/Endpoint settings are stored with the connection/)).toBeNull();
   });
 
-  it('diagnostics: the accounting caution moves behind the card help; Run diagnostics stays', () => {
-    wrap(<DiagnosticsPanel connection={CONNECTION} last={null} timezone="UTC" onTested={() => undefined} />);
-    expect(screen.queryByText(/A reachable source does not mean accounting works/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Diagnostics' })).toBeInTheDocument();
-    expect(screen.getByTestId('run-diagnostics')).toBeInTheDocument();
-  });
-
   it('signals: the empty text is a next step, not the title again', async () => {
     wrap(<SignalsPanel connectionId="c1" timezone="UTC" />);
     expect(await screen.findByText('Define the measurements this connection delivers.')).toBeInTheDocument();
@@ -132,7 +122,7 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
   });
 
   it('MQTT connection test: the CONNACK note moves behind the card help', () => {
-    wrap(<MqttTestPanel connection={{ ...CONNECTION, sourceType: 'mqtt' }} last={null} timezone="UTC" onTested={() => undefined} />);
+    wrap(<MqttTestPanel connection={CONNECTION} last={null} timezone="UTC" onTested={() => undefined} />);
     expect(screen.queryByText(/A CONNACK proves the broker/)).toBeNull();
     expect(screen.getByRole('button', { name: 'About this card: Connection test' })).toBeInTheDocument();
   });
@@ -154,27 +144,32 @@ describe('Connectivity dialogs and wizard steps open and close', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  /** The stop command's dialog as its owner opens it: closing it clears the action. */
+  function StopCommand({ job }: { job: IngestionJobView }) {
+    const [action, setAction] = useState<JobAction | null>('stop');
+    return <JobCommandDialog job={job} action={action} onClose={() => setAction(null)} />;
+  }
+
   const buttonsOf = (dialog: HTMLElement) => within(dialog).getAllByRole('button').map((button) => button.textContent?.trim()).filter(Boolean);
 
   it('Deactivate: a 420 px confirm in sentence case, Cancel before the action, Esc closes', async () => {
     wrap(<ConnectionBand connectionId="c1" connection={CONNECTION} tab={null} />);
     fireEvent.click(screen.getByTestId('connection-toggle'));
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText('Deactivate PI sim?')).toBeInTheDocument();
+    expect(within(dialog).getByText('Deactivate Gateway sim?')).toBeInTheDocument();
     expect(dialog.className).toContain('sm:max-w-[420px]');
     expect(buttonsOf(dialog)).toEqual(['Cancel', 'Deactivate']);
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
-  it('Job command: opened from a job row, 560 px, Cancel before the action', async () => {
+  it('Job command: 560 px, Cancel before the action, Esc closes', async () => {
     const job = {
       id: 'j1', connectionId: 'c1', scope: { mode: 'window', purpose: 'limited' }, state: 'running', leaseOwner: null, leaseExpiry: null, heartbeatAt: null,
       committedCursor: null, lastObservationAt: null, lastSuccessAt: null, retryCount: 0, lastError: null,
       cadence: { intervalSeconds: 60, pageSize: 50 }, nextRunAt: null, health: {}, rowVersion: 1, createdAt: null, updatedAt: null,
     } as IngestionJobView;
-    wrap(<JobRow job={job} timezone="UTC" now={Date.parse('2026-10-10T08:00:00Z')} />);
-    fireEvent.click(screen.getByTestId('job-stop'));
+    wrap(<StopCommand job={job} />);
     const dialog = await screen.findByTestId('job-command-dialog');
     expect(dialog.className).toContain('sm:max-w-[560px]');
     const buttons = buttonsOf(dialog).filter((label) => label !== 'Close');

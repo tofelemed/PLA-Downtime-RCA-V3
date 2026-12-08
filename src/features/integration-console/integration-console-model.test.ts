@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { ConnectionView, IngestionExceptionDetailView, IngestionJobView, JobAction, JobState } from '@/api/v2/types/integrations';
-import { emptyPiForm, formFromConnection, piCreateBody, piFormErrors, piUpdateBody } from './model/connection-form';
-import { connectionHealth, diagnosticRows } from './model/diagnostics';
-import { sampleQuery, scopeTypeOfWebId } from './model/discovery';
+import type { IngestionExceptionDetailView, IngestionJobView, JobAction, JobState } from '@/api/v2/types/integrations';
 import { bindTargetOf, canReplayAfterDryRun, exceptionFacts, exceptionSummary, replayCounts, resolutionReducer } from './model/exception-flow';
-import { jobPurpose, presetJobBody } from './model/job-presets';
 import { allowedActions, jobAges, jobHealth } from './model/job-states';
 import { changedRules, patchRule, previewBody } from './model/mapping-draft';
 import { childPattern } from './model/mapping-form';
 import { refusalOf } from './model/refusal';
-import { isSourceSupported } from './model/source-types';
-import { ux06Stages } from './model/stages';
+import { isSourceSupported, PI_RETIRED_TEXT, sourceTypeText } from './model/source-types';
 import { V2ApiError } from '@/api/v2/errors';
 
 const NOW = Date.parse('2026-10-10T08:00:00Z');
@@ -19,11 +14,6 @@ const job = (patch: Partial<IngestionJobView> = {}): IngestionJobView => ({
   id: 'j1', connectionId: 'c1', scope: { mode: 'window' }, state: 'running', leaseOwner: 'w1', leaseExpiry: '2026-10-10T08:01:00Z',
   heartbeatAt: '2026-10-10T07:59:30Z', committedCursor: null, lastObservationAt: null, lastSuccessAt: null, retryCount: 0, lastError: null,
   cadence: { intervalSeconds: 60 }, nextRunAt: null, health: {}, rowVersion: 1, createdAt: '2026-10-10T07:00:00Z', updatedAt: null, ...patch,
-});
-
-const connection = (patch: Partial<ConnectionView> = {}): ConnectionView => ({
-  id: 'c1', sourceType: 'pi_web_api', displayName: 'PI', endpointConfig: { piWebApiUrl: 'https://pi/piwebapi', username: 'reader' }, hasSecret: true, effectiveClientId: null,
-  capabilities: {}, configVersion: 2, isActive: true, rowVersion: 4, createdAt: '2026-10-01T00:00:00Z', updatedAt: null, ...patch,
 });
 
 describe('job state machine display (ING02)', () => {
@@ -56,54 +46,16 @@ describe('job state machine display (ING02)', () => {
     expect(jobAges(job({ heartbeatAt: null, lastObservationAt: '2026-10-10T07:58:00Z' }), NOW)).toEqual({ heartbeat: null, observation: 120 });
   });
 
-  it('presets: backfill days are bounded to 90, purpose is recorded in the scope, every kind starts', () => {
-    const scope = { scopeType: 'database' as const, scopeId: 'DB', templateName: 'Production Loss' };
-    const backfill = presetJobBody({ purpose: 'backfill', ...scope, days: 400 });
-    expect(backfill.scope).toMatchObject({ mode: 'window', lookbackMinutes: 90 * 1440, purpose: 'backfill', templateName: 'Production Loss' });
-    expect(backfill.start).toBe(true);
-    expect(presetJobBody({ purpose: 'production', ...scope, templateName: null }).scope).not.toHaveProperty('templateName');
-    expect(jobPurpose(job({ scope: { purpose: 'limited' } }))).toBe('limited');
-    expect(jobPurpose(job({ scope: { purpose: 'nonsense' } }))).toBeNull();
-  });
-
-  it('upkeep jobs: open frames per connection, rescan and deletion check daily over 7 days of the scope', () => {
-    const scope = { scopeType: 'database' as const, scopeId: 'DB', templateName: 'Production Loss' };
-    expect(presetJobBody({ purpose: 'open_frames', ...scope })).toEqual({ scope: { mode: 'open_frames' }, cadence: { intervalSeconds: 60, pageSize: 500 }, start: true });
-    expect(presetJobBody({ purpose: 'rescan', ...scope })).toMatchObject({ scope: { mode: 'rescan', scopeId: 'DB', rescanDays: 7, templateName: 'Production Loss' }, cadence: { intervalSeconds: 86_400 } });
-    expect(presetJobBody({ purpose: 'inventory', ...scope, templateName: null }).scope).toEqual({ mode: 'inventory', scopeType: 'database', scopeId: 'DB', inventoryDays: 7 });
-  });
 });
 
-describe('connections: write-only secret and staged diagnostics', () => {
-  it('never pre-fills or sends an empty secret; credentials never go into endpointConfig', () => {
-    const form = formFromConnection(connection());
-    expect(form.secret).toBe('');
-    expect(piUpdateBody(form, connection())).toBeNull();
-    const rotated = piUpdateBody({ ...form, secret: 'new-one' }, connection());
-    expect(rotated).toEqual({ secret: 'new-one' });
-    const body = piCreateBody({ ...emptyPiForm(), displayName: ' PI sim ', piWebApiUrl: 'http://127.0.0.1:1/piwebapi', secret: 'x' });
-    expect(body.endpointConfig).toEqual({ piWebApiUrl: 'http://127.0.0.1:1/piwebapi' });
-    expect(JSON.stringify(body.endpointConfig)).not.toContain('x"');
-    expect(piCreateBody({ ...emptyPiForm(), displayName: 'a', piWebApiUrl: 'http://h' })).not.toHaveProperty('secret');
-    expect(piFormErrors(emptyPiForm())).toEqual({ displayName: expect.any(String), piWebApiUrl: expect.any(String) });
-  });
-
-  it('rows follow the PI01 order; auth and authz failures are named apart from unreachable', () => {
-    expect(diagnosticRows(null).map((row) => row.status)).toEqual(Array(6).fill('not_run'));
-    const failedAuth = { connected: false, message: 'auth check failed', diagnostics: { dns: { status: 'ok' as const }, tls: { status: 'not_applicable' as const }, auth: { status: 'failed' as const, detail: '401' } } };
-    expect(connectionHealth(failedAuth)).toBe('auth_failed');
-    expect(connectionHealth({ ...failedAuth, diagnostics: { dns: { status: 'failed' as const } } })).toBe('unreachable');
-    // plain http: the auth request is the first one, so a refused connection fails there
-    const refused = { status: 'failed' as const, detail: 'PI_UNREACHABLE: PI Web API unreachable: ECONNREFUSED' };
-    expect(connectionHealth({ ...failedAuth, diagnostics: { ...failedAuth.diagnostics, auth: refused } })).toBe('unreachable');
-    expect(connectionHealth({ ...failedAuth, diagnostics: { authz: { status: 'failed' as const } } })).toBe('authz_failed');
-    expect(connectionHealth({ connected: true, message: 'All PI Web API checks passed' })).toBe('connected');
-  });
-
-  it('PI and MQTT (plan 1.8) are configurable; Kafka is not available yet (D10)', () => {
-    expect(isSourceSupported('pi_web_api')).toBe(true);
+describe('connections: supported sources and refusals', () => {
+  it('only the MQTT gateway is configurable; a stored PI Web API row reads that it is no longer supported (P8 8.1a)', () => {
     expect(isSourceSupported('mqtt')).toBe(true);
+    expect(isSourceSupported('pi_web_api')).toBe(false);
     expect(isSourceSupported('kafka')).toBe(false);
+    expect(sourceTypeText('pi_web_api')).toBe(PI_RETIRED_TEXT);
+    expect(PI_RETIRED_TEXT).toBe('PI Web API — no longer supported. Traverse Forge reads the MQTT gateway only.');
+    expect(sourceTypeText('mqtt')).toBe('MQTT');
   });
 
   it('refusals: 403 is a role refusal, 412 stale, 502 a source failure with the adapter code', () => {
@@ -172,45 +124,8 @@ describe('mapping preview draft (ING04, PI02)', () => {
     expect(body).toEqual({ templateName: 'Production Loss', connectionId: 'c1', attributes: { Duration: '00:15:00' }, startTime: sample.startTime, fieldRules: [{ ...effective[0], unit: 'timespan' }] });
   });
 
-  it('sample window is bounded to 31 days and needs a scope', () => {
-    expect(sampleQuery({ scopeType: 'database', scopeId: '', templateName: null }, 24, NOW)).toBeNull();
-    const query = sampleQuery({ scopeType: 'database', scopeId: 'DB', templateName: 'T' }, 10_000, NOW);
-    expect(query).toMatchObject({ scopeId: 'DB', templateName: 'T', limit: 20, to: new Date(NOW).toISOString() });
-    expect(Date.parse(query?.to ?? '') - Date.parse(query?.from ?? '')).toBe(31 * 86_400_000);
-  });
-
-  it('reads the scope type from a PI WebId marker, otherwise keeps the choice', () => {
-    expect(scopeTypeOfWebId('F1RDAfMarunHDPE0001')).toBe('database');
-    expect(scopeTypeOfWebId(' F1EmMarunExtruder1')).toBe('element');
-    expect(scopeTypeOfWebId('DB-HDPE')).toBeNull();
-  });
-
   it('binds child elements with a pattern under the element path', () => {
     expect(childPattern('\\\\AF\\HDPE\\Line1\\Extruder1')).toBe('\\\\AF\\HDPE\\Line1\\Extruder1\\*');
     expect(childPattern('//AF/HDPE/Line1/')).toBe('//AF/HDPE/Line1\\*');
-  });
-});
-
-describe('UX06 stage tracker', () => {
-  const facts = { connection: connection(), test: null, sampledAt: null, mappingOverrides: 0, sourceMappings: 0, jobs: [], openExceptions: 0 };
-
-  it('a reachable source alone never completes the production stage', () => {
-    const stages = ux06Stages({ ...facts, test: { result: { connected: true, message: 'ok' }, at: '2026-10-10T07:00:00Z' } });
-    expect(stages.map((stage) => [stage.key, stage.status])).toEqual([
-      ['configure', 'done'], ['validate', 'done'], ['discover', 'pending'], ['map', 'pending'],
-      ['limited', 'pending'], ['quarantine', 'pending'], ['backfill', 'pending'], ['production', 'pending'],
-    ]);
-  });
-
-  it('jobs by purpose: created but unread is attention, a committed read is done; open quarantine needs attention', () => {
-    const jobs = [job({ scope: { purpose: 'production' } }), job({ id: 'j2', scope: { purpose: 'limited' }, lastSuccessAt: '2026-10-10T07:30:00Z' })];
-    const stages = ux06Stages({ ...facts, jobs, openExceptions: 2, sourceMappings: 1 });
-    const status = Object.fromEntries(stages.map((stage) => [stage.key, stage.status]));
-    expect(status).toMatchObject({ map: 'done', limited: 'done', quarantine: 'attention', production: 'attention', backfill: 'pending' });
-  });
-
-  it('says "20+" when the quarantine holds more than the first page', () => {
-    const stages = ux06Stages({ ...facts, jobs: [job()], openExceptions: 20, moreExceptions: true });
-    expect(stages.find((stage) => stage.key === 'quarantine')?.detail).toBe('20+ open items');
   });
 });

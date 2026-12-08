@@ -19,8 +19,9 @@ function subscriptionSummary(mqtt: Record<string, unknown>, profile: Record<stri
 }
 
 /**
- * One line of where a connection points (never a credential): PI URL or MQTT broker, user, and a client id
- * only when the plant set its own (QA L24: the derived `proact-<connection id>` is an internal identifier).
+ * One line of where a connection points (never a credential): MQTT broker, user, and a client id only when the
+ * plant set its own (QA L24: the derived `proact-<connection id>` is an internal identifier). A stored row of another
+ * source (a PI Web API row is history, P8 8.1a) is not read, so it names no endpoint.
  */
 export function endpointSummary(connection: ConnectionView): string {
   const config = connection.endpointConfig;
@@ -34,8 +35,5 @@ export function endpointSummary(connection: ConnectionView): string {
     parts.push(subscriptionSummary(mqtt, record(config.payloadProfile)));
     return parts.join(' · ');
   }
-  const parts = [text(config.piWebApiUrl) ?? 'no endpoint'];
-  if (text(config.username)) parts.push(`user ${text(config.username)}`);
-  if (config.allowInsecureTls === true) parts.push('TLS verification disabled');
-  return parts.join(' · ');
+  return 'not read';
 }

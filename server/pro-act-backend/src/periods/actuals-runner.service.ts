@@ -47,7 +47,8 @@ import {
 // 2.6.0: P5 phase merge — minor bump over fix/foundation's 2.4.6 for the P5 actuals changes (2.4.7–2.5.1)
 // 2.6.1: P5 review M8 — a grade transition carries in for at most CARRY_IN_HORIZON_DAYS (31); a product code shared by
 //        a plant product and an enabled organisation grade resolves to the plant's own product
-export const ACTUALS_ENGINE_VERSION = '2.6.1';
+// 2.7.0: P8 8.1a — PI signal sources removed: a signal of a stored PI connection is no candidate (pi_counter / pi_rate)
+export const ACTUALS_ENGINE_VERSION = '2.7.0';
 
 /** Finding of a run that kept the current run: past the sample horizon, the unit's signals left no summary. */
 export const SIGNAL_SUMMARIES_MISSING = 'signal_summaries_missing';

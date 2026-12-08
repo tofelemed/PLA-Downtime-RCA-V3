@@ -26,7 +26,6 @@ import { RealtimeModule } from './realtime/realtime.module';
 import { ScopedRealtimeModule } from './realtime/scoped-realtime.module';
 import { TenantSessionBinding } from './database/rls/tenant-session-binding';
 import { IntakeModule } from './intake/intake.module';
-import { legacyIntakeModules } from './intake/legacy-intake-modules';
 import { MqttAdapterModule } from './intake/adapters/mqtt/mqtt-adapter.module';
 import { HealthModule } from './health/health.module';
 import { HierarchyMappingModule } from './hierarchy-mapping/hierarchy-mapping.module';
@@ -86,8 +85,6 @@ registerPgTypeParsers();
     // MQTT source adapter (plan 1.8): config validation, duplicate-feed guard, connection test
     MqttAdapterModule,
     HealthModule,
-    // PI Web API adapter and its v1 sync scheduler, only while LEGACY_INTAKE_ENABLED is on (P3 3.2)
-    ...legacyIntakeModules(),
     HierarchyMappingModule,
     // /api/v2 resources (src/v2/CONVENTIONS.md)
     V2Module,

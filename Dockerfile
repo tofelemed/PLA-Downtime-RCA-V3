@@ -31,9 +31,8 @@ FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# Runtime settings consumed by the nginx template. PI_SERVER empty = /piwebapi answers 404 (opt-in).
+# Runtime settings consumed by the nginx template.
 ENV BACKEND_URL=http://backend:4004 \
-    PI_SERVER= \
     CLIENT_MAX_BODY_SIZE=25m
 
 # Release identity (deploy/BUILD-VARS.md), declared after the copied layers so they stay cached

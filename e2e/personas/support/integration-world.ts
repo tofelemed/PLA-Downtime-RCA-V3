@@ -183,25 +183,6 @@ export async function exceptionsOf(token: string, connectionId: string, state = 
   return itemsOf('ingestion exceptions', await call<{ items: ExceptionRow[] }>(token, 'GET', `/v2/ingestion-exceptions?connectionId=${connectionId}&state=${state}&limit=200`));
 }
 
-export interface EventRow {
-  id: string;
-  eventId: string | null;
-  unitId: string;
-  source: string | null;
-  reasonCodeId: string | null;
-  durationSeconds: number | null;
-  states: { physical: string };
-}
-
-/** Canonical events of a unit in the last 10 days (the backfill frame is 3 days old), every physical state, by source event id. */
-export async function eventsByEventId(token: string, unitId: string, eventId: string): Promise<EventRow[]> {
-  const from = new Date(Date.now() - 10 * 1440 * MINUTE).toISOString();
-  const to = new Date(Date.now() + 60 * MINUTE).toISOString();
-  const states = ['open', 'closed', 'superseded', 'retracted'].map((state) => `physicalStates=${state}`).join('&');
-  const list = await call<{ items: EventRow[] }>(token, 'GET', `/v2/production-events?unitIds=${unitId}&from=${from}&to=${to}&${states}&limit=500`);
-  return itemsOf('production events', list).filter((item) => item.eventId === eventId);
-}
-
 export async function unitByCode(token: string, code: string): Promise<{ id: string; name: string }> {
   const units = await call<{ items: Array<{ id: string; code: string; name: string }> }>(token, 'GET', '/v2/units?limit=500');
   const unit = units.body.items.find((item) => item.code === code);

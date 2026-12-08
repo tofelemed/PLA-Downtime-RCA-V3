@@ -91,7 +91,6 @@ test.describe('Integration console — MQTT panel (plan 1.8 step 5)', () => {
 
     // 1. wizard: gateway (unique topic prefix) → basics (the broker URL is checked inline) → connection (write-only password)
     await page.getByTestId('new-connection').click();
-    await page.getByTestId('source-type-mqtt').click();
     await expect(page.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', 'gateway');
     await page.fill('#gateway-topic-prefix', gateway.topicPrefix);
     await page.fill('#gateway-event-id-prefix', gateway.eventIdPrefix);

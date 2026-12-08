@@ -1,7 +1,7 @@
 import { Type } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { AttributeMappingService } from '../../src/attribute-mapping/attribute-mapping.service';
-import { IntegrationModule } from '../../src/integration/integration.module';
+import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
 import { FrameIngestService } from '../../src/intake/events/frame-ingest.service';
 import {
   FrameContext,
@@ -24,7 +24,7 @@ interface ClassifiedRow {
 
 class SourceRulesWorld extends AccountingWorld {
   protected extraModules(): Array<Type<unknown>> {
-    return [IntegrationModule];
+    return [MqttAdapterModule];
   }
 }
 

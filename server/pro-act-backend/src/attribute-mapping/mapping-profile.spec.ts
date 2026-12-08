@@ -1,4 +1,4 @@
-import { parseTenantMappingRules } from '../integration/pi-event-mapper';
+import { parseTenantMappingRules } from './tenant-mapping-rules';
 import { AttributeMappingVersion } from './attribute-mapping-version.entity';
 import { MappingProfile } from './attribute-mapping.service';
 

@@ -82,7 +82,6 @@ describe('loadAppConfig', () => {
       PERIOD_SAMPLE_MAX_TOTAL: 2000000,
       OUTBOX_BATCH_SIZE: 100,
       EXPORT_MAX_SOURCES: 50000,
-      INTAKE_READ_TIMEOUT_MS: 120000,
       STATE_ENGINE_LATE_SAMPLE_HOURS: 168,
       PROCESS_ROLE: 'all',
       NODE_ENV: 'development',

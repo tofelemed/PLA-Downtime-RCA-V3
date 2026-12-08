@@ -4,7 +4,6 @@ $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 Set-Location -LiteralPath $projectRoot
 $evidence = Join-Path $projectRoot "test-results/hdpe-audit/$RunLabel"
 New-Item -ItemType Directory -Force -Path $evidence | Out-Null
-$env:E2E_PI_SIM_HOST = 'host.docker.internal'
 $env:E2E_MQTT_PASSWORD_URL = 'mqtt://host.docker.internal:1885'
 $env:E2E_MQTT_TLS_URL = 'mqtts://host.docker.internal:8885'
 $env:E2E_MQTT_SIM_URL = 'mqtt://localhost:1885'

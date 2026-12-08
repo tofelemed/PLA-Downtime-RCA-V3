@@ -3,7 +3,7 @@
  * checked schema copy; `canonical-event.schema.spec.ts` keeps the property names of both in step.
  */
 export const SOURCE_TYPES = [
-  'pi_web_api',
+  'pi_web_api', // history only (P8): stored connections and envelopes; new connections take WRITABLE_SOURCE_TYPES
   'mqtt',
   'kafka',
   'opc_ua',

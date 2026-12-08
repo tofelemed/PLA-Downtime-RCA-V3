@@ -3,7 +3,6 @@ import { randomUUID } from 'crypto';
 import { Server } from 'http';
 import * as request from 'supertest';
 import { AttributeMappingService } from '../../src/attribute-mapping/attribute-mapping.service';
-import { IntegrationModule } from '../../src/integration/integration.module';
 import { FrameIngestService } from '../../src/intake/events/frame-ingest.service';
 import { mqttFrameOf } from '../../src/intake/adapters/mqtt/handlers/mqtt-frame';
 import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
@@ -49,12 +48,7 @@ describe('source quantity unit through MQTT normalization and replay', () => {
     await harness.start();
     world = await seedEventWorld(harness.dataSource);
     app = await createIntegrationApp(harness, {
-      modules: [
-        ProductionEventModule,
-        IntegrationModule,
-        MqttAdapterModule,
-        V2Module,
-      ],
+      modules: [ProductionEventModule, MqttAdapterModule, V2Module],
     });
     connectionId = await insertConnection(
       harness.dataSource,

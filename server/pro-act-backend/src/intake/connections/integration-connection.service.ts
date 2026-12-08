@@ -15,18 +15,14 @@ import { CredentialEncryptionService } from '../../common/services/credential-en
 import { FieldError } from '../../common/errors/api-error-body';
 import { adapterErrorOf } from '../adapters/adapter-error';
 import { AdapterRegistry } from '../adapters/adapter-registry';
-import {
-  ConnectionTest,
-  SampleRequest,
-  SourceSample,
-} from '../adapters/adapter.interface';
+import { ConnectionTest } from '../adapters/adapter.interface';
 import { SourceType } from '../envelope/canonical-envelope';
 import { canonicalJson } from '../envelope/envelope-validator';
 import { IntegrationConnection } from '../entities/integration-connection.entity';
 import { Secret } from '../entities/secret.entity';
-import { assertActivationOn, assertSourceTypeOn } from '../legacy-intake';
 import {
-  assertNotLegacyMirror,
+  assertActivationWritable,
+  assertWritableSourceType,
   ConnectionChange,
   assertSecretFollowsTarget,
   pickChange,
@@ -53,23 +49,10 @@ export interface NewConnection {
   isActive?: boolean;
 }
 
-/** The fields of a v1 `pi_connections` row the mirror copies. */
-export interface PiConnectionSource {
-  id: string;
-  connectionName: string;
-  piWebApiUrl: string;
-  username?: string | null;
-  afDatabasePath?: string | null;
-  passwordEncrypted?: string | null;
-  /** v1 JSON settings; `insecureSkipTlsVerify: true` becomes `allowInsecureTls` */
-  connectionConfig?: string | null;
-  isActive: boolean;
-}
-
 /**
  * Source-neutral connections (plan 1.5 step 7, §14.2): tenant-scoped reads, creation with the secret
  * stored encrypted in `secrets` (never in `endpoint_config`, never returned), adapter test/discovery,
- * and the expand-phase mirror of v1 PI connections (same id, refreshed on every pull).
+ * a stored connection of a removed source type (PI Web API, P8 8.1a) stays readable but is never changed.
  */
 @Injectable()
 export class IntegrationConnectionService {
@@ -172,27 +155,10 @@ export class IntegrationConnectionService {
     };
   }
 
-  /** Bounded discovery read (plan 3.7); 422 SAMPLE_UNSUPPORTED when the adapter cannot sample. */
-  async sample(
-    context: RequestContext,
-    id: string,
-    request: SampleRequest,
-  ): Promise<SourceSample> {
-    const connection = await this.get(context, id);
-    const adapter = this.adapters.get(connection.sourceType);
-    if (!adapter.sample) {
-      throw new UnprocessableEntityException({
-        code: 'SAMPLE_UNSUPPORTED',
-        message: `The ${connection.sourceType} adapter cannot sample records`,
-      });
-    }
-    return adapter.sample(connection, request).catch(sourceFailure);
-  }
-
   /**
    * Changes a v2 connection under `If-Match` (plan 3.7): a new endpoint configuration is validated like
    * on create, a new secret replaces the stored ciphertext (never returned), and either bumps
-   * `configVersion`. Mirrors of v1 PI connections are edited through v1 (409 LEGACY_CONNECTION).
+   * `configVersion`. A stored connection of a removed source type is not activated or reconfigured (422).
    */
   async update(
     context: RequestContext,
@@ -207,9 +173,8 @@ export class IntegrationConnectionService {
       });
       if (!connection) return this.forTenant(tenantId, target.id);
       assertRevision(connection.rowVersion, target.expectedRevision);
-      await assertNotLegacyMirror(manager, connection.id);
       const change = resolveProfilePatch(connection, input);
-      assertActivationOn(connection.sourceType, change);
+      assertActivationWritable(connection.sourceType, change);
       if (change.endpointConfig) {
         this.assertValidConfig(connection.sourceType, change.endpointConfig);
       }
@@ -262,68 +227,11 @@ export class IntegrationConnectionService {
     return secret ? this.encryption.decrypt(secret.ciphertext) : null;
   }
 
-  /** Upserts the `integration_connections` copy of a v1 PI connection (same id; expand step). */
-  async mirrorPiConnection(
-    tenantId: string,
-    pi: PiConnectionSource,
-  ): Promise<IntegrationConnection> {
-    return this.connections.manager.transaction(async (manager) => {
-      const existing = await manager.findOneBy(IntegrationConnection, {
-        id: pi.id,
-      });
-      const secretRef = await this.mirrorSecret(manager, tenantId, {
-        currentRef: existing?.secretRef ?? null,
-        ciphertext: pi.passwordEncrypted ?? null,
-      });
-      const fields = {
-        tenantId,
-        sourceType: 'pi_web_api' as const,
-        displayName: pi.connectionName,
-        endpointConfig: piEndpoint(pi),
-        secretRef,
-        capabilities: this.adapters.find('pi_web_api')?.capabilities() ?? {},
-        isActive: pi.isActive,
-      };
-      if (existing && sameMirror(existing, fields)) return existing;
-      return manager.save(
-        Object.assign(
-          existing ?? manager.create(IntegrationConnection, { id: pi.id }),
-          fields,
-        ),
-      );
-    });
-  }
-
-  private async mirrorSecret(
-    manager: EntityManager,
-    tenantId: string,
-    input: { currentRef: string | null; ciphertext: string | null },
-  ): Promise<string | null> {
-    if (!input.ciphertext) return null;
-    const currentId = input.currentRef?.startsWith(SECRET_REF_PREFIX)
-      ? input.currentRef.slice(SECRET_REF_PREFIX.length)
-      : null;
-    const current = currentId
-      ? await manager.findOneBy(Secret, { id: currentId, tenantId })
-      : null;
-    if (current?.ciphertext === input.ciphertext) return input.currentRef;
-    if (current) {
-      await manager.update(Secret, current.id, {
-        ciphertext: input.ciphertext,
-      });
-      return input.currentRef;
-    }
-    return this.storeSecret(manager, tenantId, {
-      kind: 'pi_password',
-      ciphertext: input.ciphertext,
-    });
-  }
-
   private assertValidConfig(
     sourceType: SourceType,
     config: Record<string, unknown>,
   ): void {
-    assertSourceTypeOn(sourceType);
+    assertWritableSourceType(sourceType);
     assertNoSecrets(config);
     const problems = this.adapters.find(sourceType)?.validateConfig(config);
     if (problems && problems.length > 0) {
@@ -469,44 +377,4 @@ function detectedFlags(
     if (typeof value === 'boolean') flags[name] = value;
   }
   return flags;
-}
-
-function piEndpoint(pi: PiConnectionSource): Record<string, unknown> {
-  const endpoint: Record<string, unknown> = { piWebApiUrl: pi.piWebApiUrl };
-  if (pi.username) endpoint.username = pi.username;
-  if (pi.afDatabasePath) endpoint.afDatabasePath = pi.afDatabasePath;
-  if (skipsTlsVerification(pi.connectionConfig))
-    endpoint.allowInsecureTls = true;
-  return endpoint;
-}
-
-/** The v1 opt-out of TLS verification (plan 0.4 proxy setting), carried into the mirror. */
-function skipsTlsVerification(connectionConfig?: string | null): boolean {
-  if (!connectionConfig) return false;
-  try {
-    const parsed: unknown = JSON.parse(connectionConfig);
-    return (
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      (parsed as Record<string, unknown>).insecureSkipTlsVerify === true
-    );
-  } catch {
-    return false;
-  }
-}
-
-function sameMirror(
-  existing: IntegrationConnection,
-  fields: Pick<
-    IntegrationConnection,
-    'displayName' | 'endpointConfig' | 'secretRef' | 'isActive'
-  >,
-): boolean {
-  return (
-    existing.displayName === fields.displayName &&
-    existing.secretRef === fields.secretRef &&
-    existing.isActive === fields.isActive &&
-    canonicalJson(existing.endpointConfig) ===
-      canonicalJson(fields.endpointConfig)
-  );
 }
