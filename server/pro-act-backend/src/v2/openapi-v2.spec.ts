@@ -141,6 +141,7 @@ import { ExternalReportsService } from '../periods/external-reports.service';
 import { PeriodMaterializerService } from '../periods/period-materializer.service';
 import { PeriodsModule } from '../periods/periods.module';
 import { CadenceModule } from '../cadence/cadence.module';
+import { CadenceRebuildJobsService } from '../cadence/cadence-rebuild-jobs.service';
 import { CadenceRequestsService } from '../cadence/cadence-requests.service';
 import { PeriodsService } from '../periods/periods.service';
 import { AccountingCommandsService } from '../accounting/accounting-commands.service';
@@ -365,8 +366,11 @@ class PeriodsModuleStub {}
 
 /** Stands in for the P4 cadence module. */
 @Module({
-  providers: [{ provide: CadenceRequestsService, useValue: {} }],
-  exports: [CadenceRequestsService],
+  providers: [
+    { provide: CadenceRequestsService, useValue: {} },
+    { provide: CadenceRebuildJobsService, useValue: {} },
+  ],
+  exports: [CadenceRequestsService, CadenceRebuildJobsService],
 })
 class CadenceModuleStub {}
 

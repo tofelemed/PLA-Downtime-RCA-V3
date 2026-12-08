@@ -2,13 +2,12 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, In, Repository } from 'typeorm';
 import { requireUnitRole } from '../auth/roles/require-unit-role';
-import { appendAudit } from '../common/audit/audit-trail';
 import {
+  anonymousContext,
   RequestContext,
   requireTenantId,
 } from '../common/context/request-context';
 import { scopedQuery } from '../common/query/scoped-query';
-import { rebuildRange } from '../domain/cadence/unit-cadence';
 import type { DayRange } from '../periods/day-blockers';
 import { PeriodRebuildService } from '../periods/period-rebuild.service';
 import {
@@ -26,23 +25,50 @@ import {
   CreateUnitCadenceV2Dto,
   UnitCadenceListQueryDto,
 } from '../v2/cadence/unit-period-grains-v2.dto';
-import { ListResponse } from '../v2/common/response';
+import { JobAccepted, ListResponse } from '../v2/common/response';
 import {
   CadenceRebuildV2View,
   toUnitCadenceRequestView,
   UnitCadenceRequestV2View,
   UnitPeriodGrainV2View,
 } from '../v2/cadence/unit-period-grains-v2.view';
+import {
+  applyApproval,
+  approvalRange,
+  auditCadence,
+  firstRow,
+} from './cadence-approval-steps';
 import { insertRequest, planRequest, runGuards } from './cadence-request-plan';
+import {
+  measureRebuild,
+  rebuildLimits,
+  rebuildRunsAsJob,
+} from './cadence-rebuild-size';
+import {
+  assertNoQueuedRebuild,
+  enqueueCadenceRebuild,
+} from './cadence-rebuild-queue';
 import { cadencePreview } from './cadence-preview';
 import {
   CadencePreview,
   UnitPeriodGrain,
 } from './entities/unit-period-grain.entity';
 import { listCadenceRows } from './unit-cadence-list';
-import { loadCadenceRows } from './unit-cadence.loader';
 
 const WHAT = 'PLA cadence';
+
+/** An approval applied in the request (200), or queued as a worker job because its rebuild is large (202). */
+export type CadenceApproval =
+  | { kind: 'done'; body: UnitCadenceRequestV2View }
+  | { kind: 'job'; body: JobAccepted };
+
+/** The job that applies a queued approval: the request, its tenant, the approver and their reason. */
+export interface QueuedApproval {
+  tenantId: string;
+  requestId: string;
+  requestedBy: string | null;
+  reason: string | null;
+}
 
 /** Serialises the cadence writes of one unit until the transaction ends. */
 async function lockUnitCadence(
@@ -62,7 +88,9 @@ async function lockUnitCadence(
  * unit's lock, the request and the approval run the guards in order: an open request of the unit (409
  * CADENCE_REQUEST_PENDING), the timeline rules (422 CADENCE_*), the range size (422 WINDOW_TOO_LARGE), the declared
  * basis of a day row (422 DAY_CADENCE_NEEDS_DECLARED) and approved days (422 CADENCE_DAY_APPROVED). Approval then
- * rebuilds the unit's periods over the request's dates (Task 4.5, `PeriodRebuildService`, refusing a blocked date).
+ * rebuilds the unit's periods over the request's dates (Task 4.5, `PeriodRebuildService`, refusing a blocked date):
+ * in the request when the rebuild is small, else in a worker job (P7 perf C, 202 + job id; the request stays proposed
+ * and cannot be decided again until the job ends).
  */
 @Injectable()
 export class CadenceRequestsService {
@@ -106,7 +134,10 @@ export class CadenceRequestsService {
         rows: plan.rows,
         preview,
       });
-      await audit(manager, context, saved, 'requested', null);
+      await auditCadence(manager, context, saved, {
+        step: 'requested',
+        reason: null,
+      });
       return toUnitCadenceRequestView(saved, preview);
     });
   }
@@ -115,36 +146,56 @@ export class CadenceRequestsService {
     context: RequestContext,
     requestId: string,
     reason?: string,
-  ): Promise<UnitCadenceRequestV2View> {
-    return this.decide(context, requestId, async (manager, rows) => {
-      const first = firstRow(rows);
-      const range: DayRange = {
-        tenantId: first.tenantId,
-        unitId: first.unitId,
-        ...rebuildRange(
-          first,
-          await loadCadenceRows(manager, {
-            tenantId: first.tenantId,
-            unitIds: [first.unitId],
-          }),
-        ),
-      };
-      await runGuards(manager, range, first.grain);
-      await this.applyApproval(manager, context, rows);
-      const rebuilt = await this.rebuild.rebuildDays(manager, {
-        ...range,
-        onApproved: 'refuse',
-        reason: `PLA cadence request ${first.requestId}`,
-        actor: actorOf(context),
+  ): Promise<CadenceApproval> {
+    return this.manager.transaction(async (manager) => {
+      const rows = await this.lockedProposed(context, manager, requestId);
+      const range = await approvalRange(manager, rows);
+      await runGuards(manager, range, firstRow(rows).grain);
+      const limits = rebuildLimits();
+      const size = await measureRebuild(manager, range, limits);
+      if (rebuildRunsAsJob(size, limits)) {
+        const body = await enqueueCadenceRebuild(manager, context, {
+          tenantId: range.tenantId,
+          requestId,
+          unitId: range.unitId,
+          reason: reason?.trim() || null,
+        });
+        return { kind: 'job', body };
+      }
+      const rebuild = await this.applyAndRebuild(manager, context, {
+        rows,
+        range,
+        reason: reason ?? null,
       });
-      await audit(manager, context, rows, 'approved', reason ?? null);
-      return {
-        fromDate: rebuilt.fromDate,
-        toDate: rebuilt.toDate,
-        retiredPeriods: rebuilt.retiredPeriods,
-        createdPeriods: rebuilt.createdPeriods,
-        keptDates: rebuilt.keptDates,
-      };
+      return { kind: 'done', body: await decidedView(manager, rows, rebuild) };
+    });
+  }
+
+  /**
+   * The worker side of a queued approval: under the unit's lock the request must still be proposed, the guards run
+   * again and the approval is applied as the approver who asked for it (scope, role and separation of duties were
+   * checked then). Returns what was rebuilt; a refusal throws its usual exception.
+   */
+  applyQueued(job: QueuedApproval): Promise<CadenceRebuildV2View> {
+    return this.manager.transaction(async (manager) => {
+      const found = await manager.findBy(UnitPeriodGrain, {
+        tenantId: job.tenantId,
+        requestId: job.requestId,
+      });
+      if (found.length === 0) throw notFound('PLA cadence request');
+      await lockUnitCadence(manager, job.tenantId, firstRow(found).unitId);
+      const rows = await manager.findBy(UnitPeriodGrain, {
+        id: In(found.map((row) => row.id)),
+      });
+      const state = firstRow(rows).state;
+      if (state !== 'proposed') throw invalidTransition(WHAT, state, 'decided');
+      const range = await approvalRange(manager, rows);
+      await runGuards(manager, range, firstRow(rows).grain);
+      return this.applyAndRebuild(manager, queuedContext(job), {
+        rows,
+        range,
+        reason: job.reason,
+      });
     });
   }
 
@@ -153,7 +204,8 @@ export class CadenceRequestsService {
     requestId: string,
     reason: string,
   ): Promise<UnitCadenceRequestV2View> {
-    return this.decide(context, requestId, async (manager, rows) => {
+    return this.manager.transaction(async (manager) => {
+      const rows = await this.lockedProposed(context, manager, requestId);
       await manager.update(
         UnitPeriodGrain,
         { id: In(rows.map((row) => row.id)) },
@@ -165,70 +217,62 @@ export class CadenceRequestsService {
           updatedBy: context.userId,
         },
       );
-      await audit(manager, context, rows, 'rejected', reason);
-      return null;
+      await auditCadence(manager, context, rows, { step: 'rejected', reason });
+      return decidedView(manager, rows, null);
     });
   }
 
-  /** Scope, state and author checks under the unit's lock, then the decision; returns the request as decided. */
-  private decide(
-    context: RequestContext,
-    requestId: string,
-    apply: (
-      manager: EntityManager,
-      rows: UnitPeriodGrain[],
-    ) => Promise<CadenceRebuildV2View | null>,
-  ): Promise<UnitCadenceRequestV2View> {
-    return this.manager.transaction(async (manager) => {
-      const found = await this.requestRowsOf(context, manager, requestId);
-      const unitId = firstRow(found).unitId;
-      await requireUnitRole(
-        manager,
-        context,
-        unitId,
-        LOSS_ACCOUNTING_APPROVERS,
-      );
-      await lockUnitCadence(manager, firstRow(found).tenantId, unitId);
-      const rows = await manager.findBy(UnitPeriodGrain, {
-        id: In(found.map((row) => row.id)),
-      });
-      const state = firstRow(rows).state;
-      if (state !== 'proposed') throw invalidTransition(WHAT, state, 'decided');
-      assertNotAuthor(
-        firstRow(rows),
-        context.userId,
-        WHAT,
-        context.isSuperAdmin,
-      );
-      const rebuild = await apply(manager, rows);
-      const decided = await manager.findBy(UnitPeriodGrain, {
-        id: In(rows.map((row) => row.id)),
-      });
-      return toUnitCadenceRequestView(decided, previewOf(decided), rebuild);
-    });
-  }
-
-  /** Each row becomes approved; an older approved row of its unit and date is superseded by it. */
-  private async applyApproval(
+  private async applyAndRebuild(
     manager: EntityManager,
     context: RequestContext,
-    rows: readonly UnitPeriodGrain[],
-  ): Promise<void> {
-    const now = new Date();
-    for (const row of rows) {
-      await manager.query(
-        `UPDATE "unit_period_grains" SET "state" = 'superseded', "superseded_by_id" = $4, "updated_by" = $5,
-                "updated_at" = now(), "row_version" = "row_version" + 1
-          WHERE "tenant_id" = $1 AND "unit_id" = $2 AND "from_date" = $3::date AND "state" = 'approved'`,
-        [row.tenantId, row.unitId, row.fromDate, row.id, context.userId],
-      );
-      await manager.update(UnitPeriodGrain, row.id, {
-        state: 'approved',
-        approvedBy: context.userId,
-        approvedAt: now,
-        updatedBy: context.userId,
-      });
-    }
+    approval: {
+      rows: UnitPeriodGrain[];
+      range: DayRange;
+      reason: string | null;
+    },
+  ): Promise<CadenceRebuildV2View> {
+    const { rows, range } = approval;
+    await applyApproval(manager, context, rows);
+    const rebuilt = await this.rebuild.rebuildDays(manager, {
+      ...range,
+      onApproved: 'refuse',
+      reason: `PLA cadence request ${firstRow(rows).requestId}`,
+      actor: actorOf(context),
+    });
+    await auditCadence(manager, context, rows, {
+      step: 'approved',
+      reason: approval.reason,
+    });
+    return {
+      fromDate: rebuilt.fromDate,
+      toDate: rebuilt.toDate,
+      retiredPeriods: rebuilt.retiredPeriods,
+      createdPeriods: rebuilt.createdPeriods,
+      keptDates: rebuilt.keptDates,
+    };
+  }
+
+  /**
+   * Scope, role, state and author checks under the unit's lock (one decision at a time; none while a queued approval
+   * of the request is applied); returns the request's rows as read under the lock.
+   */
+  private async lockedProposed(
+    context: RequestContext,
+    manager: EntityManager,
+    requestId: string,
+  ): Promise<UnitPeriodGrain[]> {
+    const found = await this.requestRowsOf(context, manager, requestId);
+    const { unitId, tenantId } = firstRow(found);
+    await requireUnitRole(manager, context, unitId, LOSS_ACCOUNTING_APPROVERS);
+    await lockUnitCadence(manager, tenantId, unitId);
+    await assertNoQueuedRebuild(manager, tenantId, requestId);
+    const rows = await manager.findBy(UnitPeriodGrain, {
+      id: In(found.map((row) => row.id)),
+    });
+    const state = firstRow(rows).state;
+    if (state !== 'proposed') throw invalidTransition(WHAT, state, 'decided');
+    assertNotAuthor(firstRow(rows), context.userId, WHAT, context.isSuperAdmin);
+    return rows;
   }
 
   private async requestRowsOf(
@@ -291,39 +335,29 @@ export class CadenceRequestsService {
   }
 }
 
-/** A request's first row: its own date (a return row starts on the until date). */
-function firstRow(rows: readonly UnitPeriodGrain[]): UnitPeriodGrain {
-  return [...rows].sort((a, b) => a.fromDate.localeCompare(b.fromDate))[0];
-}
-
 function previewOf(rows: readonly UnitPeriodGrain[]): CadencePreview {
   const preview = firstRow(rows).preview;
   if (!preview) throw new Error('a cadence request has no stored preview');
   return preview;
 }
 
-async function audit(
+/** The request as decided, read back in the same transaction. */
+async function decidedView(
   manager: EntityManager,
-  context: RequestContext,
   rows: readonly UnitPeriodGrain[],
-  step: 'requested' | 'approved' | 'rejected',
-  reason: string | null,
-): Promise<void> {
-  const first = firstRow(rows);
-  await appendAudit(manager, [
-    {
-      tenantId: first.tenantId,
-      actorId: context.userId,
-      action: `unit_cadence.${step}`,
-      entityType: 'unit_period_grain',
-      entityId: first.requestId,
-      reason: reason?.trim() || null,
-      correlationId: context.correlationId || null,
-      detail: {
-        unitId: first.unitId,
-        rows: rows.map((row) => ({ fromDate: row.fromDate, grain: row.grain })),
-        untilDate: first.untilDate,
-      },
-    },
-  ]);
+  rebuild: CadenceRebuildV2View | null,
+): Promise<UnitCadenceRequestV2View> {
+  const decided = await manager.findBy(UnitPeriodGrain, {
+    id: In(rows.map((row) => row.id)),
+  });
+  return toUnitCadenceRequestView(decided, previewOf(decided), rebuild);
+}
+
+/** The job acts as the approver who asked, inside the request's tenant. */
+function queuedContext(job: QueuedApproval): RequestContext {
+  return {
+    ...anonymousContext(`cadence-rebuild:${job.requestId}`),
+    userId: job.requestedBy,
+    tenantId: job.tenantId,
+  };
 }

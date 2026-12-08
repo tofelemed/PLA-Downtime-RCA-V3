@@ -176,4 +176,40 @@ describe('ProductionEventDay migration backfill (4.1, A03)', () => {
     await env.harness.runMigrations();
     expect(await indexDef()).toHaveLength(1);
   });
+
+  it('PlantClockFunctionsPlanCache: up makes the plant clock functions PL/pgSQL with the same answers, down restores SQL (P7 perf C)', async () => {
+    const languages = async () =>
+      (
+        await q<{ proname: string; lanname: string }>(
+          `SELECT p.proname, l.lanname FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang
+            WHERE p.proname IN ('plant_day_start_on', 'plant_operational_date') ORDER BY p.proname`,
+        )
+      ).map((row) => `${row.proname}:${row.lanname}`);
+    const answers = () =>
+      q(
+        `SELECT t.id, plant_operational_date(t.id, at) AS d, plant_day_start_on(t.id, at::date) AS s
+           FROM tenants t
+          CROSS JOIN unnest(ARRAY['2026-11-03T02:29:59Z', '2026-11-03T02:30:00Z', '2026-12-01T03:00:00Z']::timestamptz[]) at
+          ORDER BY t.id, at`,
+      );
+    expect(await languages()).toEqual([
+      'plant_day_start_on:plpgsql',
+      'plant_operational_date:plpgsql',
+    ]);
+    const withPlpgsql = await answers();
+    await revertThrough(
+      env.harness,
+      'PlantClockFunctionsPlanCache1795470100000',
+    );
+    expect(await languages()).toEqual([
+      'plant_day_start_on:sql',
+      'plant_operational_date:sql',
+    ]);
+    expect(await answers()).toEqual(withPlpgsql);
+    await env.harness.runMigrations();
+    expect(await languages()).toEqual([
+      'plant_day_start_on:plpgsql',
+      'plant_operational_date:plpgsql',
+    ]);
+  });
 });

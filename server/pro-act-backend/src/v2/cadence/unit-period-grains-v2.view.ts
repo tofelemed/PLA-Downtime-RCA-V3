@@ -3,6 +3,10 @@ import type {
   CadenceRowState,
   UnitPeriodGrain,
 } from '../../cadence/entities/unit-period-grain.entity';
+import type {
+  CadenceRebuildJob,
+  CadenceRebuildJobState,
+} from '../../cadence/entities/cadence-rebuild-job.entity';
 import type { PeriodGrain } from '../../domain/cadence/period-grain';
 
 export type CadencePreviewV2View = CadencePreview;
@@ -14,6 +18,19 @@ export interface CadenceRebuildV2View {
   retiredPeriods: number;
   createdPeriods: number;
   keptDates: string[];
+}
+
+/** A queued cadence approval (P7 perf C): its state, then what it rebuilt or why it was refused. */
+export interface CadenceRebuildJobV2View {
+  id: string;
+  requestId: string;
+  unitId: string;
+  state: CadenceRebuildJobState;
+  result: CadenceRebuildV2View | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  createdAt: string;
+  finishedAt: string | null;
 }
 
 export interface UnitPeriodGrainV2View {
@@ -90,5 +107,21 @@ export function toUnitCadenceRequestView(
     rows: ordered.map(toUnitPeriodGrainView),
     preview,
     rebuild,
+  };
+}
+
+export function toCadenceRebuildJobView(
+  job: CadenceRebuildJob,
+): CadenceRebuildJobV2View {
+  return {
+    id: job.id,
+    requestId: job.requestId,
+    unitId: job.unitId,
+    state: job.state,
+    result: job.result,
+    errorCode: job.errorCode,
+    errorMessage: job.errorMessage,
+    createdAt: new Date(job.createdAt).toISOString(),
+    finishedAt: iso(job.finishedAt),
   };
 }

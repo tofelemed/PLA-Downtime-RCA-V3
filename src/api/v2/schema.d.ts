@@ -3118,9 +3118,29 @@ export interface paths {
         put?: never;
         /**
          * Approve a cadence request (another approver than the author): its rows come in force, an older approved row of the same date is superseded
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE / SEPARATION_OF_DUTIES; 404 for a foreign or out-of-scope request; 409 INVALID_TRANSITION when not proposed; the guards are repeated: 422 WINDOW_TOO_LARGE / DAY_CADENCE_NEEDS_DECLARED / CADENCE_DAY_APPROVED.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 FORBIDDEN_ROLE / SEPARATION_OF_DUTIES; 404 for a foreign or out-of-scope request; 409 INVALID_TRANSITION when not proposed; the guards are repeated: 422 WINDOW_TOO_LARGE / DAY_CADENCE_NEEDS_DECLARED / CADENCE_DAY_APPROVED; 409 CADENCE_REBUILD_QUEUED while a queued approval of the request is applied. A rebuild above CADENCE_REBUILD_SYNC_MAX_DAYS dates or CADENCE_REBUILD_SYNC_MAX_EVENTS events answers 202 with a job: the request stays proposed until the job approves it.
          */
         post: operations["UnitPeriodGrainsV2Controller_approve_v2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v2/unit-period-grains/rebuild-jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Status of a queued cadence approval (its rebuild)
+         * @description state queued → running → completed | failed; `result` is what was rebuilt, `errorCode` the refusal (CADENCE_DAY_APPROVED, INVALID_TRANSITION, ...). Foreign or out-of-scope ids are 404.
+         */
+        get: operations["UnitPeriodGrainsV2Controller_rebuildJob_v2"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17051,6 +17071,33 @@ export interface operations {
                 "application/json": components["schemas"]["ApproveUnitCadenceV2Dto"];
             };
         };
+        responses: {
+            /** @description Approved and rebuilt in the request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Job accepted (`GET /unit-period-grains/rebuild-jobs/{id}`): the rebuild is large */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UnitPeriodGrainsV2Controller_rebuildJob_v2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

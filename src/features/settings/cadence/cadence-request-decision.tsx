@@ -9,13 +9,20 @@ import { useCurrentUserId } from '@/features/auth/use-current-user-id';
 import { CommandError } from '@/features/event-hub/components/command-error';
 import { useCalendarPreference } from '@/lib/dates';
 import { cadenceTimeline, previewText, timelineText } from './cadence-model';
+import { CadenceRebuildProgress } from './cadence-rebuild-progress';
 
 /** Approve, or Reject with its required reason; the server checks the roles and separation of duties again. */
 function Decide({ requestId }: { requestId: string }) {
   const decide = useDecideCadence();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
-  const send = (action: 'approve' | 'reject') => void decide.submit({ requestId, action, ...(action === 'reject' ? { reason } : {}) }).catch(() => undefined);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const send = (action: 'approve' | 'reject') =>
+    void decide
+      .submit({ requestId, action, ...(action === 'reject' ? { reason } : {}) })
+      .then((outcome) => setJobId(outcome?.kind === 'queued' ? outcome.jobId : null))
+      .catch(() => undefined);
+  if (jobId) return <CadenceRebuildProgress jobId={jobId} />;
   return (
     <div className="space-y-2">
       <CommandError error={decide.error} />
