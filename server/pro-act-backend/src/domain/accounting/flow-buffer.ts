@@ -53,26 +53,51 @@ const msFor = (quantity: Dec, perHour: Dec) =>
     .toDecimalPlaces(0, Dec.ROUND_FLOOR)
     .toNumber();
 
-/** Stored routes without a refill rate (today's rule): each outage first uses the full cover at its start. */
+interface Tank {
+  level: Dec;
+  cap: Dec | null;
+}
+
+/** Continuous outage groups (touching parts joined), whatever their causes. */
+function continuousGroups(outages: readonly SupplyOutage[]): SupplyOutage[][] {
+  const sorted = [...outages].sort(
+    (a, b) => a.start - b.start || a.end - b.end,
+  );
+  const groups: SupplyOutage[][] = [];
+  let groupEnd = Number.NEGATIVE_INFINITY;
+  for (const o of sorted) {
+    if (o.start <= groupEnd) groups[groups.length - 1].push(o);
+    else groups.push([o]);
+    groupEnd = Math.max(groupEnd, o.end);
+  }
+  return groups;
+}
+
+/**
+ * Stored routes without a refill rate (today's rule): each continuous upstream outage starts from the full cover at
+ * its start and drains once over the whole outage, whatever its reason split or cause mix (P7 review I1); each
+ * cause keeps its pieces inside the starved part.
+ */
 function fullCoverEach(
   route: FlowRoute,
   outages: readonly SupplyOutage[],
   ctx: BufferContext,
   draw: Dec,
 ): SupplyOutage[] {
-  return outages.flatMap((o) => {
-    const start =
-      o.start + msFor(usableAt(route, ctx, o.start), draw.mul(o.fraction));
-    if (start >= o.end) return [];
-    return [
-      { ...o, start, flags: [...(o.flags ?? []), BUFFER_REFILL_UNKNOWN] },
-    ];
+  return continuousGroups(outages).flatMap((group) => {
+    const start = group[0].start;
+    const tank: Tank = { level: usableAt(route, ctx, start), cap: null };
+    const points = pointsOf(group, [], start);
+    const pieces: SupplyOutage[] = [];
+    for (let i = 0; i < points.length - 1; i++) {
+      const span = { t0: points[i], t1: points[i + 1], refill: ZERO, draw };
+      pieces.push(...step(tank, span, group));
+    }
+    return pieces.map((o) => ({
+      ...o,
+      flags: [...(o.flags ?? []), BUFFER_REFILL_UNKNOWN],
+    }));
   });
-}
-
-interface Tank {
-  level: Dec;
-  cap: Dec | null;
 }
 
 /** Cut points of the simulation: outage edges and recorded levels from the start on. */

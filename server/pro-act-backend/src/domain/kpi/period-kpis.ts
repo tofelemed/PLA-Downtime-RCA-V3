@@ -56,7 +56,8 @@ import { StandbyExposure } from './standby-mtbf';
 //         micro-stops; one MTBF exposure (scheduled − stop seconds; micro-stops and derates are operating time)
 // 2.12.0: P7 7.7a (F06) — OEE availability from per-cause starvation (derived occurrence spans, first-out)
 // 2.13.0: P7 7.7b (F04, F05) — OEE availability from fractional and buffered starvation
-export const KPI_ENGINE_VERSION = '2.13.0';
+// 2.13.1: P7 review I1 — buffered starvation spans from one cover per continuous upstream outage
+export const KPI_ENGINE_VERSION = '2.13.1';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */

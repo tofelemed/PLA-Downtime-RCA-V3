@@ -69,7 +69,7 @@ export interface DerivedStarvation {
 
 /**
  * SME E2 / F06 (7.7a) / F04 / F05 (7.7b): derived starvation stops of the period's unit, pieces per upstream cause
- * (no union across causes), as availability causes charged to the upstream event (`starvedFrom` = its unit, schedule
+ * (a buffer drains once over the continuous outage across causes, P7 review I1), as availability causes charged to the upstream event (`starvedFrom` = its unit, schedule
  * class external): full stops where the starved fraction is 1, fractional downtime below it (`flow-supply.ts`). An
  * upstream outage first drains the route's buffer (`flow-buffer.ts`: 100 t at 20 t/h = 5 h of cover). The unit's own recorded stops are not cut out: they compete with the
  * derived pieces in the segment allocator, first-out by onset at the unit, ties to the recorded stop (D-P7-6).

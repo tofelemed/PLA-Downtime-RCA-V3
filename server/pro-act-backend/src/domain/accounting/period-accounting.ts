@@ -55,7 +55,8 @@ import { segmentSlice } from './segmentation';
 //         compete, ties to recorded stops
 // 2.14.0: P7 7.7b (F04, F05) — feed shares, upstream derates, buffer draw-down and refill
 // 2.15.0: P7 7.7c (F09) — uncovered stream time flagged
-export const ACCOUNTING_ENGINE_VERSION = '2.15.0';
+// 2.15.1: P7 review I1 — a buffer drains once over a continuous upstream outage, whatever its cause split
+export const ACCOUNTING_ENGINE_VERSION = '2.15.1';
 
 function computeSlices(
   input: PeriodAccountingInput,
