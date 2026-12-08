@@ -50,7 +50,8 @@ import { StandbyExposure } from './standby-mtbf';
 //        derived starvation in OEE availability, downtime analysis on recorded stops; planned overrun unplanned
 // 2.9.1: P5 5.9 (T04, T9.1) — state coverage follows the schedule spans only, never the stored period exclusion flag
 // 2.10.0: P5 phase merge — minor bump over fix/foundation's 2.7.11 for the P5 KPI changes (2.8.0–2.9.1)
-export const KPI_ENGINE_VERSION = '2.10.0';
+// 2.10.1: P5 review M1 — net of unknown time, stopped time is capped at S − U (run time never below 0)
+export const KPI_ENGINE_VERSION = '2.10.1';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */

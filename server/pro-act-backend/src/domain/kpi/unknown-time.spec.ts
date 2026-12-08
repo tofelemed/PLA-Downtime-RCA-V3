@@ -46,4 +46,12 @@ describe('unknown time (5.12, D08)', () => {
     });
     expect(netOfUnknown(terms, new Dec(50000)).scheduled.toString()).toBe('0');
   });
+
+  it('M1: a stop recorded inside unknown time never makes run time negative (stopped clamped at S − U)', () => {
+    // S 10 h, D 4 h, U 8 h: S′ = 2 h; D′ = 2 h, so R′ = 0, not −2 h
+    const terms = { scheduled: new Dec(36000), stopped: new Dec(14400) };
+    const net = netOfUnknown(terms, new Dec(28800));
+    expect(net.scheduled.toString()).toBe('7200');
+    expect(net.stopped.toString()).toBe('7200');
+  });
 });

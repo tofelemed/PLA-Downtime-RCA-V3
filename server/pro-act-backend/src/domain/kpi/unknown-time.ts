@@ -48,12 +48,14 @@ export function unknownSecondsOf(
   return new Dec(seconds);
 }
 
-/** S − U clamped at 0, D unchanged, so R − U as `unknown-time-sql.ts` (unknown time is never available time). */
+/**
+ * S − U clamped at 0, so R − U as `unknown-time-sql.ts` (unknown time is never available time). M1 (P5 review): D is
+ * capped at S − U, so a stop recorded inside unknown time never makes run time negative (R′ ≥ 0, the SQL's
+ * GREATEST(R − U, 0)); a stop inside unknown time still counts once as a stop and once as unknown (O3).
+ */
 export function netOfUnknown(terms: TimeTerms, unknown: Dec): TimeTerms {
-  return {
-    scheduled: Dec.max(ZERO, terms.scheduled.minus(unknown)),
-    stopped: terms.stopped,
-  };
+  const scheduled = Dec.max(ZERO, terms.scheduled.minus(unknown));
+  return { scheduled, stopped: Dec.min(scheduled, terms.stopped) };
 }
 
 /** Marks a period or slice row of the netted metrics `unknownTimeExcluded` (the state timeline was applied). */
