@@ -126,7 +126,9 @@ hashes: handle them like a backup, keep them owner-only, and delete the copied b
    ```
 
    Last line: `verify ok <version>`. When it stops earlier (health check timeout, backend restarting),
-   read the backend's last lines: `docker logs traverse-forge-backend --tail 50`.
+   read the backend's last lines: `docker logs traverse-forge-backend --tail 50`. The API runs as two
+   processes, `traverse-forge-backend` and `traverse-forge-backend-2` (owner decision 8 Dec 2026); the frontend
+   starts once both are healthy, so check `docker logs traverse-forge-backend-2 --tail 50` too.
 
 9. Connect the plant's data feeds. Sign in as `admin@hdpe-train.mpc` and open **Connectivity**
    (`http://<VM address>:8095/connectivity`; the seeded connections arrive inactive and without secrets):
@@ -213,7 +215,7 @@ content of `/opt/traverse-forge/current-version`, `<dump>` a `traverse-forge-tra
 
 ```bash
 R=/opt/traverse-forge/releases/<current>
-docker stop traverse-forge-frontend traverse-forge-worker traverse-forge-backend
+docker stop traverse-forge-frontend traverse-forge-worker traverse-forge-backend-2 traverse-forge-backend
 bash $R/deploy/db/00-create-db-and-roles.sh --env /opt/traverse-forge/.env
 set -a && . /opt/traverse-forge/.env && set +a
 PGPASSWORD="$DB_PASSWORD" docker exec -i -e PGPASSWORD "$DB_CONTAINER" \

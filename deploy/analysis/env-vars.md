@@ -111,7 +111,7 @@ Uploads have no variable: `join(process.cwd(), 'uploads')`, limit 25 MiB (`BE/sr
 | VITE_PI_SERVER | dev server only | `https://87.107.103.198:7443` | vite.config.ts:41 |
 | import.meta.env.DEV | build | Vite mode | dev-only UI hints |
 | PROACT_API_INTEGRATION | test | off | vitest.config.ts:7 |
-| BACKEND_URL | nginx runtime | `http://backend:4004` | docker/nginx/default.conf.template |
+| BACKEND_UPSTREAM | nginx runtime | `backend:4004` (host:port; was `BACKEND_URL` until the multi-process API, 8 Dec 2026) | docker/nginx/default.conf.template |
 | PI_SERVER | nginx runtime | `https://87.107.103.198:7443` | same |
 | CLIENT_MAX_BODY_SIZE | nginx runtime | `25m` | same |
 

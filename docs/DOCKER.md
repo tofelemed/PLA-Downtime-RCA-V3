@@ -8,7 +8,7 @@ Everything needed to run the platform in containers lives at the repo root:
 | `docker/nginx/default.conf.template` | nginx config (SPA fallback + proxy for `/api`, `/uploads`, `/socket.io`, `/piwebapi`) |
 | `server/pro-act-backend/Dockerfile` | Backend image: NestJS compiled to `dist/`, production dependencies only; `PROCESS_ROLE=api\|worker\|all` selects the entrypoint |
 | `docker/mosquitto/mosquitto.conf` | Dev MQTT broker config: anonymous MQTT + WebSockets listeners, a password-protected listener and a TLS listener (plan 1.8 step 4); `passwd` / `acl` hold the dev-only users, `certs/` the dev CA + server certificate from `gen-dev-certs.sh` |
-| `docker-compose.yml` | `frontend` + `backend` (API) + `worker` + bundled `postgres`, `kafka`, `mqtt`; `kafka-ui` behind the `tools` profile |
+| `docker-compose.yml` | `frontend` + `backend` and `backend-2` (two API processes, see [Scaling the API](#scaling-the-api)) + `worker` + bundled `postgres`, `kafka`, `mqtt`; `kafka-ui` behind the `tools` profile |
 | `docker-compose.external-db.yml` | Override that points backend and worker at the shared `instrumental-postgres` container instead |
 | `docker-compose.shared-infra.yml` | Override that reuses the host's `instrumental-kafka-*` cluster and `mosquitto` broker instead of the bundled ones |
 | `.env.example` | Compose settings; copy to `.env` (git-ignored) |
@@ -27,7 +27,8 @@ Then open http://localhost:8070 and log in with `test@example.com` / `Test123!@#
 | Service | URL on the host | Notes |
 |---------|-----------------|-------|
 | frontend | http://localhost:8070 | nginx; API, uploads and Socket.IO are reachable on this same origin |
-| backend | http://localhost:4004/api/health | API process (`PROCESS_ROLE=api`); Swagger UI at http://localhost:4004/api |
+| backend | http://localhost:4004/api/health | first API process (`PROCESS_ROLE=api`); Swagger UI at http://localhost:4004/api |
+| backend-2 | http://127.0.0.1:4024/api/health | second API process, published on loopback only for diagnostics; users reach both processes through the frontend |
 | worker | (no host port) | Schedulers/connectors (`PROCESS_ROLE=worker`); probes on `:4005/health/live` and `/health/ready` inside the container |
 | postgres | `localhost:5433` | database `proact`; 5433 because the shared container already uses 5432 |
 | kafka | `localhost:9092` | single-node KRaft broker (cp-kafka 7.5.0); other containers use `kafka:29092` |
@@ -53,8 +54,8 @@ database. The backend and worker do not wait for Kafka/MQTT; connectors retry un
 browser ──► frontend (nginx :8080 → host :8070)
               ├─ /            static Vite build (SPA fallback to index.html)
               ├─ /api         ─┐
-              ├─ /uploads      ├──► backend (NestJS API :4004 → host :4004) ──► postgres :5432
-              ├─ /socket.io   ─┘                                            ├──► kafka :29092 (host :9092)
+              ├─ /uploads      ├──► backend, backend-2 (NestJS API :4004) ──► postgres :5432
+              ├─ /socket.io   ─┘     alias backend-api                    ├──► kafka :29092 (host :9092)
               └─ /piwebapi    ──► PI_SERVER (AVEVA PI Web API)              └──► mqtt :1883   (host :1884)
                                                                              ▲
             worker (same image, PROCESS_ROLE=worker; schedulers + connectors) ─┘  probes :4005 (container only)
@@ -67,8 +68,48 @@ The frontend image is built with `VITE_API_BASE_URL=/api`, so the browser talks 
 the page's own origin. That removes CORS from the picture and means the same image works whatever hostname or IP
 the users type. `src/services/api/apiBaseUrl.ts` resolves the REST base URL and derives the Socket.IO URL from it.
 
-nginx resolves `BACKEND_URL` at request time via Docker's DNS, so it starts even if the backend is still booting
-and follows the backend container across restarts.
+nginx re-resolves `BACKEND_UPSTREAM` (host:port) at run time through Docker's DNS (`server … resolve` in an
+`upstream`), so it starts even if no API process is up yet and follows the API containers across restarts. Every
+address the name resolves to is one API process.
+
+## Scaling the API
+
+The API runs as two processes, `backend` and `backend-2`: same image, same settings, `PROCESS_ROLE=api` (owner
+decision 8 Dec 2026, `plans/DECISIONS.md`). One Node process saturates one core under concurrent sessions while
+SQL stays at 16 ms or less per request (P7 profiling), so the second process roughly doubles the CPU available to
+requests. The worker stays a single process (`PROCESS_ROLE=worker`): schedulers, the outbox relay, connectors and
+the MQTT subscriber run only there.
+
+- **Routing (docker/nginx).** Both API services answer to the network alias `backend-api`. The frontend's nginx has
+  two upstreams over it:
+  - `/api` goes `least_conn` to the less busy process. A failed GET or HEAD moves on to the other process; POST,
+    PATCH and DELETE are never retried.
+  - `/socket.io` is sticky per client address (`hash $remote_addr consistent`). A Socket.IO long-polling session is
+    several requests with one `sid`, so they must all reach the same process. Clients behind one NAT address share
+    a process; that only concerns sockets, which are cheap.
+- **Realtime needs no Socket.IO adapter.** The SPA uses only the scoped `/realtime` namespace. Every API process
+  tails the committed `outbox` rows itself (`RealtimeFeedService`), so every process delivers every event to its
+  own sockets. An adapter would deliver each message twice. A socket that reconnects to the other process and
+  asks for a `sinceSeq` that process did not buffer gets `resync` and refetches its snapshot, as after a restart.
+  The legacy `/socket.io` namespace (v1 entity broadcasts) is emitted only by the process that served the write.
+  No client in the codebase uses it. If one ever returns, add `@socket.io/redis-adapter` for that namespace only.
+- **Migrations.** Only `backend` applies them at boot (`DB_MIGRATIONS_RUN=true`). `backend-2` and the worker wait
+  for it to be healthy. The boot run also holds a Postgres advisory lock (`src/database/migration-lock.ts`), so
+  two processes started together (`--scale`, a second host) apply them one at a time.
+- **Per-process state.**
+  - The global rate limit (`THROTTLE_LIMIT` per `THROTTLE_TTL_MS`, per user or anonymous IP) is counted by each
+    process, so a client spread over both can make up to 2 × `THROTTLE_LIMIT` requests per window.
+  - The 60 s master-data code cache and the realtime replay buffer are per process, with the same bounds as before.
+  - Idempotency keys, job leases, advisory locks and refresh tokens are in the database.
+- **Shared volumes.** Both API processes mount `uploads` and `exports`.
+- **Connections.** Each process has its own pool (`DB_POOL_MAX`, default 10): 2 × 10 for the API plus 10 for the
+  worker, within Postgres's default `max_connections` of 100.
+- **Checks.** `docker compose ps` shows `backend` and `backend-2` healthy (each container's image `HEALTHCHECK`
+  probes its own `/api/health`). `node scripts/realtime-two-process-check.mjs` (see its header) proves that a
+  client through nginx and a client on each process all receive every event.
+- **A third process.** Copy the `backend-2` service as `backend-3` with the same `x-api-env`, `x-api-networks`,
+  volumes and `DB_MIGRATIONS_RUN: "false"`, and add it to the devdb or external-db override in use. nginx picks it up
+  through the alias without a change.
 
 ## Configuration
 
@@ -77,7 +118,8 @@ All settings are read by `docker compose` from `.env` (or the shell environment)
 | Variable | Default | Used by | Meaning |
 |----------|---------|---------|---------|
 | `FRONTEND_PORT` | `8070` | compose | Host port for nginx (container port 8080) |
-| `BACKEND_PORT` | `4004` | compose | Host port for the API (direct access, Swagger) |
+| `BACKEND_PORT` | `4004` | compose | Host port for the first API process (direct access, Swagger) |
+| `BACKEND_2_PORT` | `4024` | compose | Loopback host port of the second API process (diagnostics only) |
 | `POSTGRES_PORT` | `5433` | compose | Host port for the bundled Postgres |
 | `KAFKA_PORT` | `9092` | compose, kafka | Host port of the bundled broker (also its advertised `localhost:` listener) |
 | `KAFKA_UI_PORT` | `8085` | compose | Host port of `kafka-ui` (`tools` profile) |
@@ -87,10 +129,10 @@ All settings are read by `docker compose` from `.env` (or the shell environment)
 | `POSTGRES_PASSWORD` | required | postgres, backend, worker | Database password |
 | `POSTGRES_DB` | `proact` | postgres, backend, worker | Database name |
 | `DB_HOST` / `DB_PORT` | `postgres` / `5432` | backend, worker | Database address as seen from inside the containers |
-| `DB_MIGRATIONS_RUN` | `true` | backend | Apply pending TypeORM migrations on boot (the worker is always `false`) |
+| `DB_MIGRATIONS_RUN` | `true` | backend | Apply pending TypeORM migrations on boot, under an advisory lock (`backend-2` and the worker are always `false`) |
 | `KAFKA_BROKERS` | `kafka:29092` | backend, worker | Kafka bootstrap servers as seen from inside the containers |
 | `MQTT_URL` | `mqtt://mqtt:1883` | backend, worker | MQTT broker URL as seen from inside the containers |
-| `PROCESS_ROLE` | fixed per service | backend (`api`), worker (`worker`) | Which half of the backend a container runs; not read from `.env` |
+| `PROCESS_ROLE` | fixed per service | backend and backend-2 (`api`), worker (`worker`) | Which half of the backend a container runs; not read from `.env` |
 | `JWT_SECRET` | required | backend, worker | Signs access tokens (32+ random characters) |
 | `CREDENTIAL_ENCRYPTION_KEY` | empty → `JWT_SECRET` | backend, worker | Encrypts PI/connector credentials at rest |
 | `CORS_ORIGIN` | `http://localhost:8070` | backend | Browser origins allowed to call the backend port directly |
@@ -110,7 +152,7 @@ instead:
 VITE_API_BASE_URL=https://api.example.com/api docker compose build frontend
 ```
 
-Runtime settings of the frontend container (`BACKEND_URL`, `PI_SERVER`, `CLIENT_MAX_BODY_SIZE`) are rendered into
+Runtime settings of the frontend container (`BACKEND_UPSTREAM`, `PI_SERVER`, `CLIENT_MAX_BODY_SIZE`) are rendered into
 the nginx config by the image entrypoint on every start, so they can be changed without rebuilding. Every response carries
 `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN` and `Referrer-Policy: strict-origin-when-cross-origin`.
 
@@ -124,7 +166,7 @@ containers against that same data instead of the bundled Postgres:
 docker compose -f docker-compose.yml -f docker-compose.external-db.yml up -d --build
 ```
 
-The override attaches the backend and worker to the external `instrumental-network`, sets
+The override attaches the API processes and the worker to the external `instrumental-network`, sets
 `DB_HOST=instrumental-postgres`, and parks the bundled `postgres` service behind a profile so it is not started. Use
 the same `-f` flags for `ps`, `logs`, `down`, etc.
 
@@ -142,7 +184,7 @@ docker compose -f docker-compose.yml -f docker-compose.shared-infra.yml up -d --
 docker compose -f docker-compose.yml -f docker-compose.external-db.yml -f docker-compose.shared-infra.yml up -d --build
 ```
 
-The override parks `kafka` and `mqtt` behind the `bundled-infra` profile, attaches backend, worker and `kafka-ui`
+The override parks `kafka` and `mqtt` behind the `bundled-infra` profile, attaches backend, backend-2, worker and `kafka-ui`
 to `instrumental-network`, and sets `KAFKA_BROKERS=instrumental-kafka-1:9092` and `MQTT_URL=mqtt://mosquitto:1883`
 (override either in `.env`). The shared brokers advertise themselves as `kafka-1:9092` etc., which resolves on that
 network. Both `kafka` services cannot listen on host port 9092 at the same time; the bundled one is the one to
@@ -152,7 +194,7 @@ re-map (`KAFKA_PORT`).
 
 | Profile | Services | Enabled by |
 |---------|----------|------------|
-| (none) | frontend, backend, worker, postgres, kafka, mqtt | `docker compose up -d` |
+| (none) | frontend, backend, backend-2, worker, postgres, kafka, mqtt | `docker compose up -d` |
 | `tools` | kafka-ui | `docker compose --profile tools up -d kafka-ui` |
 | `bundled-db` | postgres | only used by `docker-compose.external-db.yml` to park the bundled database |
 | `bundled-infra` | kafka, mqtt | only used by `docker-compose.shared-infra.yml` to park the bundled brokers |
@@ -186,7 +228,7 @@ re-map (`KAFKA_PORT`).
   ```
 * After code changes: `docker compose up -d --build` rebuilds only what changed (dependency layers are cached as
   long as the lockfiles are untouched).
-* Logs: `docker compose logs -f backend` (or `worker`, `frontend`, `postgres`, `kafka`, `mqtt`).
+* Logs: `docker compose logs -f backend backend-2` (or `worker`, `frontend`, `postgres`, `kafka`, `mqtt`).
 * Kafka from the host: `kafka-topics --bootstrap-server localhost:9092 --list` (or `docker compose exec kafka kafka-topics --bootstrap-server kafka:29092 --list`).
   MQTT from the host: `mosquitto_sub -h localhost -p 1884 -t 'proact/#'`.
 
@@ -226,7 +268,7 @@ mosquitto_pub -h localhost -p 8885 --cafile docker/mosquitto/certs/dev-ca.crt -u
 |---------|-------|
 | `docker compose up` refuses to start with `Set POSTGRES_PASSWORD in .env` | `.env` is missing or incomplete; copy `.env.example` |
 | Backend restarts in a loop | `docker compose logs backend`; usually wrong `DB_*` values or the database is not reachable |
-| Frontend loads but API calls fail with 502 | Backend not healthy yet (`docker compose ps`), or `BACKEND_URL` points elsewhere |
+| Frontend loads but API calls fail with 502 | No API process healthy yet (`docker compose ps`), or `BACKEND_UPSTREAM` points elsewhere |
 | 401 after rebuilding | `JWT_SECRET` changed; log in again |
 | Uploads return 404 | Uploads are stored in the `proact_uploads` volume; it is removed by `down -v` |
 | Port already allocated | Local dev servers (8070/4004), another Postgres (5433) or the host's `instrumental-kafka-1` (9092) are running; change the `*_PORT` values |

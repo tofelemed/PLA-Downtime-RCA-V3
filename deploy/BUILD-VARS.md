@@ -38,9 +38,9 @@ The compose file fixes these per service, overriding the env file:
 
 | Service | Fixed variables |
 |---|---|
-| backend | `PROCESS_ROLE=api`, `PORT=3000`, `DB_MIGRATIONS_RUN=false` |
+| backend, backend-2 | `PROCESS_ROLE=api`, `PORT=3000`, `DB_MIGRATIONS_RUN=false`; two API processes (owner decision 8 Dec 2026), both on the network alias `traverse-forge-api` |
 | worker | `PROCESS_ROLE=worker`, `WORKER_PORT=4005`, `DB_MIGRATIONS_RUN=false` |
-| frontend | `BACKEND_URL=http://traverse-forge-backend:3000`, `PI_SERVER=${PI_SERVER:-}` (empty: `/piwebapi` answers 404), `CLIENT_MAX_BODY_SIZE=${CLIENT_MAX_BODY_SIZE:-26m}` |
+| frontend | `BACKEND_UPSTREAM=traverse-forge-api:3000` (host:port; nginx balances over every address of the alias: REST `least_conn`, Socket.IO sticky per client address), `PI_SERVER=${PI_SERVER:-}` (empty: `/piwebapi` answers 404), `CLIENT_MAX_BODY_SIZE=${CLIENT_MAX_BODY_SIZE:-26m}` |
 
 The frontend container gets no env file (it needs no secrets). Images report `APP_VERSION` and `GIT_COMMIT`
 in their environment.
