@@ -28,7 +28,12 @@ async function openGrid(page: Page): Promise<void> {
   await page.goto(`/plans/${world.planId}`);
   await expect(page.getByTestId('period-grid')).toBeVisible({ timeout: 60_000 });
 }
-const figure = (page: Page, key: string) => page.getByTestId('reconciliation-summary').getByTestId(`figure-${key}`);
+/** The period statement's unaccounted loss (`data-value` = the server's decimal string), polled as a number. */
+async function expectUnaccounted(page: Page, expected: number): Promise<void> {
+  const unaccounted = page.getByTestId('reconciliation-summary').locator('[data-testid="statement-row"][data-key="unaccounted"]');
+  await expect(unaccounted).toBeVisible({ timeout: 60_000 });
+  await expect.poll(async () => Number(await unaccounted.getAttribute('data-value')), { timeout: 30_000 }).toBe(expected);
+}
 
 async function openPeriod(page: Page, periodId: string): Promise<void> {
   await page.goto(`/plans/${world.planId}/periods/${periodId}`);
@@ -66,11 +71,11 @@ test.describe('Engineer — period accounting (UX05), adjustments and shared vis
     });
     await openGrid(page);
     await expect(marker(page, world.periods.a)).toHaveAttribute('data-residual-state', 'unaccounted');
-    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150.00 t');
-    await expect(row(page, world.periods.a).getByTestId('cell-attributed')).toHaveText('140.00 t');
+    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150.00');
+    await expect(row(page, world.periods.a).getByTestId('cell-attributed')).toHaveText('140.00');
     await row(page, world.periods.a).click();
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', /.+/, { timeout: 60_000 });
-    await expect(figure(page, 'residual')).toHaveAttribute('data-value', '10');
+    await expectUnaccounted(page, 10);
     await expect(page.getByTestId('waterfall')).toHaveAttribute('data-closes', 'true');
     await openPeriodSection(page, 'Actuals & quality');
     await page.getByTestId('actuals-provenance').locator('summary').click();
@@ -84,7 +89,7 @@ test.describe('Engineer — period accounting (UX05), adjustments and shared vis
     await page.locator(`[data-testid="evidence-event"][data-event-id="${world.stops.a}"]`).click();
     await page.getByTestId('manual-line-add').click();
     await page.getByTestId('save-lines').click();
-    await expect(figure(page, 'residual')).toHaveAttribute('data-value', '0');
+    await expectUnaccounted(page, 0);
 
     // a stale tab of the same engineer still shows the draft after this tab submits
     const stale = await staleTab(browser, NOAH, world.periods.a);
@@ -145,7 +150,7 @@ test.describe('Engineer — period accounting (UX05), adjustments and shared vis
     await openPeriod(page, world.periods.b);
     await openPeriodSection(page, 'Actuals & quality');
     const proposed = page.getByTestId('adjustments').locator('tr', { has: page.locator('[data-testid="adjustment-row"][data-state="proposed"]') });
-    await expect(proposed).toContainText('-5', { timeout: 60_000 });
+    await expect(proposed).toContainText('−5.00', { timeout: 60_000 }); // typographic minus, quantity digits
     await expect(proposed).toContainText('Waiting for approval');
     // an engineer proposes (the button leads to the form) but is never offered the decision controls
     await expect(page.getByTestId('adjustment-propose')).toBeVisible();
@@ -156,7 +161,7 @@ test.describe('Engineer — period accounting (UX05), adjustments and shared vis
   test('J7 Mateo (another engineer of the plant) sees the submitted accounting and the proposal after his own login', async ({ page }) => {
     await loginViaUI(page, MATEO.email, MATEO.password);
     await openGrid(page);
-    await expect(row(page, world.periods.a).getByTestId('cell-attributed')).toHaveText('150.00 t');
+    await expect(row(page, world.periods.a).getByTestId('cell-attributed')).toHaveText('150.00');
     await expect(marker(page, world.periods.a)).toHaveAttribute('data-residual-state', 'balanced');
     await openPeriod(page, world.periods.a);
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'in_review');
