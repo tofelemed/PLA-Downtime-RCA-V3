@@ -96,6 +96,19 @@ export async function assertNoRotationOverlap(
   }
 }
 
+/** The rotation row locked for the write; one another request deleted meanwhile is 404 NOT_FOUND, not a 500. */
+export async function lockedRotation(
+  manager: Pick<EntityManager, 'findOne'>,
+  id: string,
+): Promise<CrewRotation> {
+  const row = await manager.findOne(CrewRotation, {
+    where: { id },
+    lock: { mode: 'pessimistic_write' },
+  });
+  if (!row) throw notFound('Crew rotation');
+  return row;
+}
+
 /**
  * Changing and deleting crew rotations (7.2b, T10, D-P7-2). The end date may move at any time to the next
  * operational date or later; pattern and start change, and a rotation is deleted, only before it starts.
@@ -208,10 +221,7 @@ export class CrewRotationCommands {
   }
 
   private locked(manager: EntityManager, id: string): Promise<CrewRotation> {
-    return manager.findOneOrFail(CrewRotation, {
-      where: { id },
-      lock: { mode: 'pessimistic_write' },
-    });
+    return lockedRotation(manager, id);
   }
 }
 
