@@ -22,6 +22,7 @@ import {
   SHOWN,
   TIME_GROUPS,
 } from '../reports/report-sql';
+import { oeeReadingsBasis } from '../reports/oee-readings-basis';
 import { ReportScope } from '../reports/report-scope';
 import {
   PlantTotalV2View,
@@ -73,6 +74,13 @@ export interface MonthlyScorecardView {
   calculationRunIds: string[];
   /** F01 (5.7b): the months sum the units that count in the plant total */
   plantTotal: PlantTotalV2View;
+  /**
+   * Owner decision 2026-12-08: units of the shown runs that declare their losses; their OEE components come from the
+   * meter readings (losses stay declared). A declared unit without readings has no figure (null with its reason).
+   */
+  declaredUnitIds: string[];
+  /** "from meter readings" when `declaredUnitIds` is not empty, else null */
+  readingsLabel: string | null;
 }
 
 export interface OutputRow {
@@ -188,6 +196,7 @@ export async function monthlyScorecard(
     valueMetric: metric,
     calculationRunIds: stats.runIds,
     plantTotal: plantTotalOf(scope),
+    ...(await oeeReadingsBasis(manager, scope.tenantId, stats.runIds)),
   };
   const unvalued = data.months.some((m) =>
     m.lossValue.some((v) => v.amount === null),

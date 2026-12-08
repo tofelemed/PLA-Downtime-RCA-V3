@@ -10,7 +10,7 @@ import { ApprovalStateBadge } from './approval-state-cell';
 import { approvalRecordLine } from './model/approval-titles';
 import { outcomeLabel, outcomeTone } from './model/outcome-words';
 import { approvalStateLook } from './model/state-look';
-import { workspaceLinkOf } from './model/workspace-links';
+import { useWorkspaceLink } from './use-workspace-link';
 
 /** The state once: the pending state's badge, or a decided record's outcome (page 42 ruling 2, Ask 42.1). */
 function StateOrOutcome({ item }: { item: ApprovalItem }) {
@@ -23,12 +23,15 @@ function StateOrOutcome({ item }: { item: ApprovalItem }) {
   );
 }
 
-/** The record's own page (main exit, outlined with ↗), then the inbox as it was left (flat with ↗). */
+/**
+ * The record's own page (main exit, outlined with ↗), then the inbox as it was left (flat with ↗). No exit to a unit page
+ * the reader may not open: the band already names the unit (P5 follow-up).
+ */
 function BandExits({ item, backTo }: { item: ApprovalItem; backTo: string }) {
-  const workspace = workspaceLinkOf(item);
+  const workspace = useWorkspaceLink(item);
   return (
     <>
-      {workspace && (
+      {workspace?.href && (
         <Button variant="outline" asChild>
           <Link to={workspace.href}>
             {workspace.label}

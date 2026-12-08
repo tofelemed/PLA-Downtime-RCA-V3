@@ -47,16 +47,29 @@ const FALLBACK_LABELS: Readonly<Record<string, string>> = {
 
 export interface WorkspaceLink {
   label: string;
-  href: string;
+  /** null: the reader may not open the page, so the label (the unit's name) stands as plain text */
+  href: string | null;
 }
+
+/** What the reader may open among the record pages the server links (the pages' own access gates). */
+export interface WorkspaceAccess {
+  /** the Production unit page (`MasterDataGate`: master-data administrators) */
+  canOpenUnits: boolean;
+}
+
+const UNIT_PAGES = '/master-data/units/';
+
+type LinkedItem = Pick<ApprovalItem, 'kind' | 'reviewHref'> & Partial<Pick<ApprovalItem, 'unitName'>>;
 
 /**
  * Where a record's own page is (the server's `reviewHref`, anchor kept) and its name. None when the server's link is
- * the approval page itself (loss accounting), so no link leads back to where the reader already is.
+ * the approval page itself (loss accounting), so no link leads back to where the reader already is. A unit page the
+ * reader may not open (a Manager deciding a unit plant total) names the unit without a link (P5 follow-up).
  */
-export function workspaceLinkOf(item: Pick<ApprovalItem, 'kind' | 'reviewHref'>): WorkspaceLink | null {
+export function workspaceLinkOf(item: LinkedItem, access: WorkspaceAccess): WorkspaceLink | null {
   const href = item.reviewHref;
   if (!href || href.startsWith('/approvals/')) return null;
   const label = FALLBACK_LABELS[href] ?? WORKSPACE_LABELS[item.kind] ?? 'Record';
+  if (href.startsWith(UNIT_PAGES) && !access.canOpenUnits) return { label: item.unitName ?? label, href: null };
   return { label, href };
 }

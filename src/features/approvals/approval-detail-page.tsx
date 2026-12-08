@@ -14,9 +14,9 @@ import { ApprovalNotice } from './approval-notice';
 import { ApprovalOutcomeCard } from './approval-outcome-card';
 import { ApprovalChangesCard } from './changes/approval-changes-panel';
 import { approvalTitleText } from './model/approval-titles';
-import { workspaceLinkOf } from './model/workspace-links';
 import { useApprovalDates } from './use-approval-dates';
 import { useApprovalItem } from './use-approval-item';
+import { useWorkspaceLink } from './use-workspace-link';
 
 const INBOX = '/approvals';
 const GONE = 'This record is not waiting for your approval any more: it was decided, withdrawn or is outside your approval roles.';
@@ -58,9 +58,10 @@ function ApprovalDetail({ item }: { item: ApprovalItem }) {
 function ApprovalDetailScreen({ kind, id }: { kind: string; id: string }) {
   const item = useApprovalItem(kind, id);
   const backTo = useInboxAddress();
+  const workspace = useWorkspaceLink(item.data);
   if (item.isLoading) return <DataState state="loading" />;
   // a record read earlier in this session keeps its last answer in the cache: its own page stays one click away
-  if (item.isGone) return <ApprovalNotice title="No longer pending" detail={GONE} backTo={backTo} workspace={item.data ? workspaceLinkOf(item.data) : null} />;
+  if (item.isGone) return <ApprovalNotice title="No longer pending" detail={GONE} backTo={backTo} workspace={workspace} />;
   if (item.isError || !item.data) return <DataState state="error" error={item.error} onRetry={() => void item.refetch()} />;
   return <ApprovalDetail item={item.data} />;
 }

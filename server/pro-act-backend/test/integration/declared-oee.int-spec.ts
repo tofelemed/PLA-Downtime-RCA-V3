@@ -69,4 +69,26 @@ describe('declared unit with meter readings shows OEE (owner 2026-12-08)', () =>
     expect(body.declaredUnitIds).toEqual([]);
     expect(body.readingsLabel).toBeNull();
   });
+
+  it.each(['monthly-scorecard', 'rate-loss'])(
+    '%s names the declared unit and carries the readings label (P5 follow-up)',
+    async (report) => {
+      const read = async (unit: string) =>
+        (
+          (
+            await env
+              .get(`reports/${report}?${window}&unitIds=${unit}`)
+              .expect(200)
+          ).body as {
+            data: Pick<OeeBody['data'], 'declaredUnitIds' | 'readingsLabel'>;
+          }
+        ).data;
+      const declared = await read(env.world.unitA1);
+      expect(declared.declaredUnitIds).toEqual([env.world.unitA1]);
+      expect(declared.readingsLabel).toBe('from meter readings');
+      const computed = await read(env.world.unitA2);
+      expect(computed.declaredUnitIds).toEqual([]);
+      expect(computed.readingsLabel).toBeNull();
+    },
+  );
 });
