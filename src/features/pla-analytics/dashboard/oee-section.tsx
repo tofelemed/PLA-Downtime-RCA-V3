@@ -55,7 +55,7 @@ export function OeeSection({ scope, node }: { scope: AnalyticsScope; node: Dashb
   return (
     <Section framed title="OEE" actions={link} help={oeeHelp({ labels, basis, declared: mode.declared })} className="overflow-x-clip">
       <div className="space-y-4" data-testid="dashboard-oee">
-        {mode.isLoading ? <Skeleton className="h-24 w-full" /> : mode.declared ? <DeclaredUnavailable /> : <OeeBody scope={scope} response={lead.data} />}
+        {mode.isLoading ? <Skeleton className="h-24 w-full" /> : mode.declared ? <DeclaredUnavailable unitScope={Boolean(node.unitId)} /> : <OeeBody scope={scope} response={lead.data} />}
       </div>
     </Section>
   );

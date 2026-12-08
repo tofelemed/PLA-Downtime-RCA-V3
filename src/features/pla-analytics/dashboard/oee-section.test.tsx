@@ -97,6 +97,13 @@ describe('OeeSection', () => {
     state.declared = false;
   });
 
+  it('declared unit chosen: the line names the unit, not the plant (P4 follow-up 5)', () => {
+    state.declared = true;
+    renderSection(<OeeSection scope={SCOPE} node={{ unitId: 'u1' }} />);
+    expect(screen.getByText('Not available: this unit declares its losses, so capacity figures are not computed')).toBeInTheDocument();
+    state.declared = false;
+  });
+
   it('offers the report link only with canViewAnalysis', () => {
     state.canViewAnalysis = true;
     const { unmount } = renderSection();

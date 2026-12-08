@@ -172,7 +172,7 @@ describe('focused analysis pages and their server reads', () => {
   it('declared plant: the OEE page shows the declared note and sends no OEE request (page 5 ruling 13)', async () => {
     accounting.declared = true;
     open(`/pla-analytics/oee?${WINDOW}`);
-    expect(await screen.findByTestId('declared-unavailable')).toHaveTextContent('Not available: this plant declares its losses, so capacity figures are not computed');
+    expect(await screen.findByTestId('declared-unavailable')).toHaveTextContent('Not available: this unit declares its losses, so capacity figures are not computed');
     expect(screen.queryByTestId('pla-oee-operational')).not.toBeInTheDocument();
     expect(screen.queryByTestId('analytics-filters')).not.toBeInTheDocument();
     expect(reads().some((url) => url.pathname.endsWith('/oee'))).toBe(false);

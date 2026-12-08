@@ -3,6 +3,11 @@ import type { PlaView } from '@/features/analysis-navigation/analysis-pages';
 /** Why OEE and Capacity gap are empty on a declared plant, in plain words (UI review 5.3, 8.6). */
 export const DECLARED_NOT_AVAILABLE = 'Not available: this plant declares its losses, so capacity figures are not computed';
 
+/** The note in the scope's words (P4 follow-up 5): "this unit" when the one chosen unit declares, else the plant's. */
+export function declaredNotAvailable(unitScope: boolean): string {
+  return unitScope ? 'Not available: this unit declares its losses, so capacity figures are not computed' : DECLARED_NOT_AVAILABLE;
+}
+
 /** Pages built on the capacity ledger and the sustained rate, which declared mode does not compute. */
 const CAPACITY_BASED: ReadonlySet<PlaView> = new Set(['oee', 'capacity']);
 

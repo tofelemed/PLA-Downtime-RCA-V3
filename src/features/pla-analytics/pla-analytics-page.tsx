@@ -126,7 +126,7 @@ function PlaAnalyticsScreen({ view, scopeState, isDeclared }: PlaAnalyticsScreen
         <AnalysisSnapshotContext.Provider value={view === 'overview' ? null : { scopeLabel: `${unitsLabel(scope.unitIds, env.unitName)} · ${scope.windowLabel}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }}>
           <ReportChrome approvedOnly={scope.approvedOnly} ownEmpty>
             {/* an unavailable page has no band: its exit sits at the end of the note's row (UI review X11) */}
-            {unavailable ? <DeclaredUnavailable end={<ScopeActions scope={scope} view={view} />} /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
+            {unavailable ? <DeclaredUnavailable end={<ScopeActions scope={scope} view={view} />} unitScope={scope.unitIds.length === 1} /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
           </ReportChrome>
         </AnalysisSnapshotContext.Provider>
         {footed && <PlaFootStrip scope={scope} timeZone={env.timezone} pages={tabs} views={views} withWindow={!unavailable} />}

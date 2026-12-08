@@ -93,7 +93,7 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     mode.isDeclared = true;
     open();
     const note = await screen.findByTestId('declared-unavailable');
-    expect(note).toHaveTextContent('Not available: this plant declares its losses, so capacity figures are not computed');
+    expect(note).toHaveTextContent('Not available: this unit declares its losses, so capacity figures are not computed');
     expect(screen.queryByTestId('capacity-gap-filters')).toBeNull();
     expect(screen.queryByTestId('capacity-foot-strip')).toBeNull();
     expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
