@@ -194,10 +194,10 @@ docker exec proact-postgres pg_dump -U postgres -Fc proact > D:/HMI_Project_Usam
 # the connection the seeder saves is used by the containers: the broker's password listener on the Compose network
 PROACT_API_URL=http://127.0.0.1:4004 MARUN_TRAIN_MQTT_URL=mqtt://mqtt:1885 npx ts-node scripts/marun-train/seed-marun-train.ts
 # the publisher runs on this host: the same listener through its host port
-PROACT_API_URL=http://127.0.0.1:4004 MARUN_TRAIN_MQTT_URL=mqtt://127.0.0.1:1885 npx ts-node scripts/marun-train/seed-test-weeks.ts --dev-db
+PROACT_API_URL=http://127.0.0.1:4004 MARUN_TRAIN_MQTT_URL=mqtt://127.0.0.1:1885 MARUN_TRAIN_MQTT_USER=proact-sim MARUN_TRAIN_MQTT_PASSWORD=proact-sim-dev npx ts-node scripts/marun-train/seed-test-weeks.ts --dev-db
 ```
 
-`MARUN_TRAIN_MQTT_USER` / `_PASSWORD` default to the dev password listener's `proact-test` account (`docker/mosquitto/passwd`). Export with `BASELINE_API=http://127.0.0.1:4004/api` and the export line below.
+The configuration seeder stores the connection with the dev password listener's read-only `proact-test` account; the test-weeks publisher has no default user and must publish as the read-write simulated gateway `proact-sim` (public dev passwords in `docker/mosquitto/passwd`) — `proact-test` is refused ("Not authorized"), 4.11b. Export with `BASELINE_API=http://127.0.0.1:4004/api` and the export line below.
 
 ### Determinism rerun: the throwaway pair (plan 4.11b Steps 2 and 5)
 

@@ -10,13 +10,21 @@ import { INVESTIGATIONS, ScheduledInvestigation } from './investigations';
 import { stopEventId } from './messages';
 import {
   actionBody,
+  actionOwner,
   caseBody,
   fiveWhyBody,
   fmeaBody,
   isGateRefusal,
 } from './week-rca-gates';
 import { LOTS, ScheduledLot, STOPS } from './schedule';
-import { assetId, unitId, Week, WeekEvent, windowEvents } from './week-context';
+import {
+  assetId,
+  isSourceId,
+  unitId,
+  Week,
+  WeekEvent,
+  windowEvents,
+} from './week-context';
 
 interface Row {
   id: string;
@@ -85,7 +93,7 @@ function caseEvents(
   return STOPS.filter((s) => spec.stopKeys.includes(s.key)).flatMap((s) => {
     const found = events.find((e) =>
       s.via === 'gateway'
-        ? e.eventId === stopEventId(s)
+        ? isSourceId(e.eventId, stopEventId(s))
         : Date.parse(e.startTime) === Date.parse(s.start) && e.eventId === null,
     );
     return found ? [found] : [];
@@ -166,8 +174,8 @@ async function writeActions(
   spec: ScheduledInvestigation,
 ): Promise<void> {
   const farid = week.ctx.as('farid');
-  const ownerId = week.ctx.ids.users.get('farid') ?? null;
   for (const action of spec.actions) {
+    const ownerId = week.ctx.ids.users.get(actionOwner(action)) ?? null;
     const row = await farid.post<{ id: string; rowVersion: number }>(
       `/v2/rcas/${id}/actions`,
       actionBody(action, ownerId),

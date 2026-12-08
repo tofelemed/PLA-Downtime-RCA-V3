@@ -6,6 +6,14 @@
  */
 import { setTimeout as sleep } from 'timers/promises';
 import {
+  ConnectionListRow,
+  mappingEffectiveFrom,
+  nonAuthorityVersion,
+  overlappingConnections,
+  SignalListRow,
+  staleAuthorities,
+} from './integration-supersede';
+import {
   brokerSettings,
   CONNECTION_NAME,
   connectionBody,
@@ -15,11 +23,10 @@ import {
 } from './train-catalog-setup';
 import { known, TrainContext } from './train-context';
 
-interface ConnectionRow {
-  id: string;
-  displayName: string;
-  isActive: boolean;
-}
+type ConnectionRow = ConnectionListRow;
+
+const SUPERSEDED_REASON =
+  'Superseded by the HDPE-TRAIN MQTT gateway (P4 4.11b)';
 
 interface SignalRow {
   id: string;
@@ -33,11 +40,36 @@ interface JobRow {
 
 const JOB_WAIT_SECONDS = 60;
 
+/** An older active connection on the gateway topics would store each message twice: Mina switches it off. */
+async function retireOverlapping(
+  ctx: TrainContext,
+  rows: readonly ConnectionRow[],
+): Promise<void> {
+  for (const row of overlappingConnections(rows, CONNECTION_NAME)) {
+    ctx.tally.add(
+      'older gateway-topic connections switched off',
+      1,
+      0,
+      row.displayName,
+    );
+    if (ctx.dryRun) continue;
+    await ctx
+      .as('mina')
+      .call(
+        'PATCH',
+        `/v2/connections/${row.id}`,
+        { isActive: false },
+        { command: `${SUPERSEDED_REASON}: ${row.id}`, ifMatch: row.rowVersion },
+      );
+  }
+}
+
 async function ensureConnection(ctx: TrainContext): Promise<void> {
   const mina = ctx.as('mina');
   const rows = await mina.listAll<ConnectionRow>('/v2/connections', {
     sourceType: 'mqtt',
   });
+  await retireOverlapping(ctx, rows);
   const found = rows.find((row) => row.displayName === CONNECTION_NAME);
   if (found) {
     ctx.ids.connectionId = found.id;
@@ -84,15 +116,38 @@ async function ensureSignals(ctx: TrainContext): Promise<void> {
   }
 }
 
+/** Older authoritative signals of Extruder1 get a next version that is not authoritative (one authority per source). */
+async function retireStaleAuthorities(ctx: TrainContext): Promise<void> {
+  const connectionId = ctx.ids.connectionId;
+  const unitId = ctx.ids.unitId;
+  if (!connectionId || !unitId) return;
+  const mina = ctx.as('mina');
+  const rows = await mina.listAll<SignalListRow>('/v2/signals', { unitId });
+  for (const row of staleAuthorities(rows, { connectionId, unitId })) {
+    ctx.tally.add(
+      'older authoritative signals superseded',
+      1,
+      0,
+      row.sourceKey,
+    );
+    if (ctx.dryRun) continue;
+    await mina.post(
+      '/v2/signals',
+      nonAuthorityVersion(row, STATE_MAPPING.effectiveFrom),
+      `signal ${row.sourceKey} not authoritative`,
+    );
+  }
+}
+
 async function ensureStateMapping(ctx: TrainContext): Promise<void> {
   const signalId = ctx.ids.signals.get(STATE_POINT);
   if (!known(ctx, signalId, 'signal EXT1-State')) return;
   const mina = ctx.as('mina');
   const unitId = ctx.ids.unitId;
-  const versions = await mina.listAll<{ signalId: string }>(
-    '/v2/unit-state-mappings',
-    { unitId },
-  );
+  const versions = await mina.listAll<{
+    signalId: string;
+    effectiveFrom: string;
+  }>('/v2/unit-state-mappings', { unitId });
   if (versions.some((v) => v.signalId === signalId)) {
     ctx.tally.kept('unit state mapping');
     return;
@@ -104,6 +159,7 @@ async function ensureStateMapping(ctx: TrainContext): Promise<void> {
     rules: STATE_MAPPING.rules.map((r) => ({ ...r })),
     unitId,
     signalId,
+    effectiveFrom: mappingEffectiveFrom(versions, STATE_MAPPING.effectiveFrom),
   };
   await mina.post('/v2/unit-state-mappings', body, 'state mapping Extruder1');
 }
@@ -156,6 +212,7 @@ export async function seedIntegration(ctx: TrainContext): Promise<void> {
   if (!known(ctx, ctx.ids.unitId, 'unit Extruder1')) return;
   await ensureConnection(ctx);
   await ensureSignals(ctx);
+  await retireStaleAuthorities(ctx);
   await ensureStateMapping(ctx);
   await ensureSubscription(ctx);
 }

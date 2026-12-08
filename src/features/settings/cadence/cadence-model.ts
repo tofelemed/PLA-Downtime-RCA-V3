@@ -14,9 +14,13 @@ export interface CadenceSegment {
 
 const byFromDate = (a: UnitPeriodGrainView, b: UnitPeriodGrainView) => a.fromDate.localeCompare(b.fromDate) || a.createdAt.localeCompare(b.createdAt);
 
-/** The row's end for display: its own until date, else the next approved row's start, whichever comes first. */
+/**
+ * The row's end for display: its own until date, else the next approved row's start, whichever comes first. A request's
+ * return row starts on the until date it shares with the first row (the server stores both so), so that date is no end.
+ */
 function endOf(row: UnitPeriodGrainView, next: UnitPeriodGrainView | undefined): string | null {
-  const candidates = [row.untilDate, next?.fromDate].filter((date): date is string => Boolean(date));
+  const until = row.untilDate !== null && row.untilDate > row.fromDate ? row.untilDate : null;
+  const candidates = [until, next?.fromDate].filter((date): date is string => Boolean(date));
   return candidates.length > 0 ? candidates.sort()[0] : null;
 }
 

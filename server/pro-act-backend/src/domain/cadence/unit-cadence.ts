@@ -84,7 +84,8 @@ export function requestRows(
       'the until date must be after the first date',
     );
   }
-  if (grainOn(approved, unitId, fromDate) === grain) {
+  // Compared with the row in force, not the shift default: a unit without a row is computed, and its first row makes it declared
+  if (cadenceOn(approved, unitId, fromDate)?.grain === grain) {
     throw new CadenceRuleError(
       'CADENCE_SAME_GRAIN',
       `the unit is already accounted per ${grain} on ${fromDate}`,

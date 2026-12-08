@@ -21,6 +21,21 @@ describe('cadence model (4.10b, F10)', () => {
     expect(timelineText([], GREGORIAN)).toBe('Per shift (no PLA cadence set)');
   });
 
+  it('a request’s return row shares its until date (the server stores both rows so); it runs to the next row, never "5 – 4 Nov"', () => {
+    const day = (id: string, from: string, until: string) => ({ ...EXT1_CADENCE_VIEWS[1], id, requestId: `r-${from}`, fromDate: from, untilDate: until });
+    const back = (id: string, from: string) => ({ ...EXT1_CADENCE_VIEWS[0], id, requestId: `r-${from}`, fromDate: from, untilDate: from });
+    const rows = [EXT1_CADENCE_VIEWS[2], day('d4', '2026-11-04', '2026-11-05'), { ...back('s5', '2026-11-05'), requestId: 'r-2026-11-04' }, day('d11', '2026-11-11', '2026-11-12'), { ...back('s12', '2026-11-12'), requestId: 'r-2026-11-11' }];
+    const segments = cadenceTimeline(rows, 's12');
+    expect(segments.map((s) => [s.fromDate, s.toDate])).toEqual([
+      ['2026-11-01', '2026-11-04'],
+      ['2026-11-04', '2026-11-05'],
+      ['2026-11-05', '2026-11-11'],
+      ['2026-11-11', '2026-11-12'],
+      ['2026-11-12', null],
+    ]);
+    expect(timelineText(segments, GREGORIAN)).toBe('Per shift from 1 Nov 2026 · per day 4 Nov 2026 · per shift from 5 Nov 2026 · per day 11 Nov 2026 · per shift from 12 Nov 2026');
+  });
+
   it('labels a unit from the server’s unit block only', () => {
     expect(modeLabel({ lossBasis: 'declared', grain: 'day' })).toBe('Declared · per day');
     expect(modeLabel({ lossBasis: 'declared', grain: 'shift' })).toBe('Declared · per shift');
