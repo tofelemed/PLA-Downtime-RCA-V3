@@ -69,6 +69,10 @@ export interface TriggerContext {
   criticalAsset?: boolean;
   /** CA8: an open case about the same problem; same-problem firings link to it instead of a new case */
   openCaseId?: string | null;
+  /** D05: seconds of the whole stop occurrence (all its live parts, open parts to now) */
+  occurrenceSeconds?: number;
+  /** D05: some part of the occurrence is still open */
+  occurrenceOpen?: boolean;
 }
 
 export interface TriggerCandidate {
@@ -137,12 +141,20 @@ function durationCandidate(
     policy.durationThresholdSeconds,
     Boolean(context.criticalAsset),
   );
-  const seconds = triggerSeconds(event, context.now);
+  const seconds = Math.max(
+    triggerSeconds(event, context.now),
+    context.occurrenceSeconds ?? 0,
+  );
   if (seconds < threshold) return null;
   return policyCandidate(event, context, {
     trigger: 'duration',
-    provisional: event.end === null,
-    detail: { seconds, thresholdSeconds: threshold },
+    provisional: event.end === null || Boolean(context.occurrenceOpen),
+    detail: {
+      seconds,
+      thresholdSeconds: threshold,
+      occurrenceSeconds: context.occurrenceSeconds ?? null,
+      scheduleClass: event.scheduleClass,
+    },
   });
 }
 

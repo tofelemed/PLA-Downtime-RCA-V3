@@ -1,13 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
-import { evaluateTriggers } from '../../domain/rca/rca-triggers';
+import { RcaPolicy } from '../../domain/rca/rca-policy';
+import {
+  evaluateTriggers,
+  TriggerContext,
+} from '../../domain/rca/rca-triggers';
 import { AccountingPoliciesService } from '../../periods/accounting-policies.service';
 import { ProductionEvent } from '../../production-event/production-event.entity';
 import {
   activeHintRules,
   criticalAssetOf,
   cumulativeSecondsOf,
+  occurrenceSecondsOf,
   openCaseOf,
   recentFailuresOf,
   triggerEventOf,
@@ -58,34 +63,56 @@ export class RcaTriggerService {
       { tenantId: input.tenantId, unitId: event.unitId },
       event.start,
     );
-    const { policy } = resolved;
-    const modeInput = { tenantId: input.tenantId, stored, event, policy };
-    const candidates = evaluateTriggers(event, {
+    const context = await this.contextOf(manager, {
+      tenantId: input.tenantId,
       now: input.now,
-      policy,
-      policyRef: { id: resolved.id, version: resolved.version },
-      rules: await activeHintRules(manager, input.tenantId),
-      recentFailures: await recentFailuresOf(manager, modeInput),
-      cumulativeSeconds: await cumulativeSecondsOf(manager, {
-        ...modeInput,
-        now: input.now,
-      }),
-      criticalAsset: await criticalAssetOf(manager, {
-        tenantId: input.tenantId,
-        assetId: event.assetId,
-        policy,
-      }),
-      openCaseId: await openCaseOf(manager, {
-        tenantId: input.tenantId,
-        stored,
-        policy,
-      }),
+      stored,
+      resolved,
     });
     return recordCandidates(manager, {
       stored,
-      candidates,
-      policy,
+      candidates: evaluateTriggers(event, context),
+      policy: resolved.policy,
       now: input.now,
     });
+  }
+
+  private async contextOf(
+    manager: EntityManager,
+    input: {
+      tenantId: string;
+      now: Date;
+      stored: ProductionEvent;
+      resolved: { id: string; version: number; policy: RcaPolicy };
+    },
+  ): Promise<TriggerContext> {
+    const { tenantId, now, stored, resolved } = input;
+    const { policy } = resolved;
+    const event = triggerEventOf(stored);
+    const modeInput = { tenantId, stored, event, policy };
+    const occurrence = await occurrenceSecondsOf(manager, {
+      tenantId,
+      occurrenceId: stored.occurrenceId,
+      now,
+    });
+    return {
+      now,
+      policy,
+      policyRef: { id: resolved.id, version: resolved.version },
+      rules: await activeHintRules(manager, tenantId),
+      recentFailures: await recentFailuresOf(manager, modeInput),
+      cumulativeSeconds: await cumulativeSecondsOf(manager, {
+        ...modeInput,
+        now,
+      }),
+      criticalAsset: await criticalAssetOf(manager, {
+        tenantId,
+        assetId: event.assetId,
+        policy,
+      }),
+      openCaseId: await openCaseOf(manager, { tenantId, stored, policy }),
+      occurrenceSeconds: occurrence.seconds,
+      occurrenceOpen: occurrence.open,
+    };
   }
 }

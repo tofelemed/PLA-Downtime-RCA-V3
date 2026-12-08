@@ -34,10 +34,17 @@ const text = (detail: Detail, key: string): string | null => {
 };
 const duration = (seconds: number | null, digits?: DigitSystem) => (seconds === null ? null : formatDuration(seconds, 'long', digits));
 
+/** D05: the duration trigger reads the whole stop occurrence; a stop not classified yet is named so. */
+export function durationLabel(detail: Detail): string {
+  return detail.scheduleClass === 'unknown' ? 'Long stop (not classified yet)' : (TRIGGER_LABELS.duration ?? 'duration');
+}
+
 function durationText(detail: Detail, digits?: DigitSystem): string | null {
   const seconds = duration(num(detail, 'seconds'), digits);
   const limit = duration(num(detail, 'thresholdSeconds'), digits);
-  return seconds && limit ? `${seconds} (limit ${limit})` : null;
+  if (!seconds || !limit) return null;
+  const occurrence = duration(num(detail, 'occurrenceSeconds'), digits);
+  return occurrence ? `${seconds} (limit ${limit}) · all parts of the stop: ${occurrence}` : `${seconds} (limit ${limit})`;
 }
 
 function repeatText(detail: Detail, digits?: DigitSystem): string | null {

@@ -151,6 +151,29 @@ export async function cumulativeSecondsOf(
   return Math.floor(Number(rows[0]?.seconds ?? 0));
 }
 
+/**
+ * D05 (7.4): seconds of the whole stop occurrence — Σ over its live unplanned or not-classified stop parts
+ * of (end, or now while open) − start — and whether any part is still open.
+ */
+export async function occurrenceSecondsOf(
+  manager: EntityManager,
+  input: { tenantId: string; occurrenceId: string; now: Date },
+): Promise<{ seconds: number; open: boolean }> {
+  const rows: Array<{ seconds: string | null; open: boolean | null }> =
+    await manager.query(
+      `SELECT sum(EXTRACT(EPOCH FROM (COALESCE(e."end_time", $3) - e."start_time")))::text AS "seconds",
+              bool_or(e."end_time" IS NULL) AS "open"
+         FROM "production_events" e
+        WHERE e."tenant_id" = $1 AND e."occurrence_id" = $2
+          AND e."physical_state" IN ('open', 'closed') AND ${UNPLANNED_STOP_SQL('e')}`,
+      [input.tenantId, input.occurrenceId, input.now],
+    );
+  return {
+    seconds: Math.max(0, Math.floor(Number(rows[0]?.seconds ?? 0))),
+    open: rows[0]?.open === true,
+  };
+}
+
 /** D17: whether the asset's criticality is one the policy names critical. */
 export async function criticalAssetOf(
   manager: EntityManager,

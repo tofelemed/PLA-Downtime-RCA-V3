@@ -18,7 +18,7 @@ const HOW_TRIGGERS_FIRE: HelpSection = {
 };
 
 const TRIGGER_TERMS: readonly HelpTerm[] = [
-  { term: 'Long unplanned stop', text: 'One unplanned or not-classified stop reaches the length.' },
+  { term: 'Long unplanned stop', text: 'One unplanned or not-classified stop (all its parts) reaches the length.' },
   { term: 'Large lost quantity', text: 'The approved lost quantity of one stop reaches the share of the unit’s daily plan.' },
   { term: 'Same failure repeating', text: 'Incidents (unplanned or not-classified stops and failure work orders, a repeat counted once) of the same asset and failure mode within the days.' },
   {
