@@ -178,7 +178,7 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 | 5.10 | Output de-dup | I04 (I05 dropped) | ☑ | ☑ | ☑ | 3286b66e | |
 | 5.11 | First-out, derate consistency and cap | D01, D06, D07 | ☑ | ☑ | ☑ | b5af175d | |
 | 5.12 | One rule for overrun, unknown time, starvation | D04, D08, D09 | ☑ | ☑ | ☑ | cff6e83e, bde945a7, 822604a1, 4db48bc5 | 5.15 fixes: downtime in schedule not capped by U (KPI 2.10.2); no_known_time on P/OEE |
-| 5.13a | Signals have no sample cap | I08 | ☑ | ☑ | ◐ | dccb8a77, 0f045e50 | paged quantification (5.13a-b) deferred to P8; F2 bound stays |
+| 5.13a | Signals have no sample cap | I08 | ☑ | ☑ | ☑ | dccb8a77, 0f045e50, d451cd66, 51547595 | 5.13a-b built 8 Dec (ruling: coalesced provenance): paged quantification, run-length provenance, ACTUALS 2.8.0; bound raised to 10 000 000 samples plus 100 000 provenance entries a window; recalculate HDPE-TRAIN periods after deploy |
 | 5.13b | Late-data window | I12 | ☑ | ☑ | ☑ | 752de61a, 65f39441 | sweep queued 0 after deploy (I6) |
 | 5.14 | Partial reason split prefill (P3-6 follow-up) | decision 15 | ☑ | ☑ | ☑ | 9b71f60f | |
 | 5.15 | Phase 5 exit (dev stack) | — | ☑ | ☑ | ☑ | cb0e60db, 822604a1, 4db48bc5 | compare 640 diffs all explained; **Extruder1 OEE null (D08, no state samples): owner decision**; role check 6 roles; INT/e2e not run; reviewed and tested again at the combined 8.4 exit (8 Dec) |
