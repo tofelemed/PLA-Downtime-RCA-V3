@@ -5,11 +5,11 @@ use agents, subagents skills where required
 ## Project
 Pro-Act: industrial production-loss accounting, downtime analytics and RCA. Two npm projects in one repo.
 - Frontend (repo root): React 18, Vite 5, TypeScript, Tailwind, shadcn/ui, TanStack Query, Recharts. Dev server `:8070`.
-- Backend (`server/pro-act-backend/`): NestJS 11, TypeORM 0.3, PostgreSQL 15 (`proact` DB in Docker `instrumental-postgres`, port 5432), Socket.IO. API `:4004`, prefix `/api`. Must run on 4004 (`PORT=4004` in its `.env`).
-- Plan of record: `plans/README.md` (phase checklist), `plans/SPEC_ANALYSIS.md`, `plans/ENGINEERING_STANDARDS.md`. Business logic: `docs/PROACT_APPLICATION_GUIDE.md`. Verified gaps: `docs/DOWNTIME_AND_LOSS_ACCOUNTING_GAP_ANALYSIS.md`. Other `*.md` under `server/pro-act-backend/` are stale.
+- Backend (`server/pro-act-backend/`): NestJS 11, TypeORM 0.3, PostgreSQL 15 (`proact` DB in Docker `proact-postgres`, port 5432), Socket.IO. API `:4004`, prefix `/api`. Must run on 4004 (`PORT=4004` in its `.env`).
+- Plan of record: `plans/README.md` (phase checklist), `plans/SPEC_ANALYSIS.md`, `plans/ENGINEERING_STANDARDS.md`. Business logic: `docs/PROACT_APPLICATION_GUIDE.md`. Domain rules and fault IDs with their fix status: `docs/foundation/01_PLA_DA_PHILOSOPHY.md`, `docs/foundation/02_CURRENT_STATE.md` (§12). MQTT gateway contract: `docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md`.
 
 ### Layout
-- `src/pages/` routes · `src/components/` feature UIs (`ui/` = generated shadcn) · `src/services/api/*Api.ts` REST clients over `httpClient.ts` · `src/services/MasterDataService.ts` facade · `src/contexts/` Auth + PlantSelection · `e2e/` Playwright · alias `@/` → `src/`.
+- `src/app/routes/` routes · `src/features/<area>/` feature UIs, models and hooks · `src/components/ui/` generated shadcn · `src/api/v2/` typed v2 client and queries over `src/services/api/httpClient.ts` · `src/contexts/` Auth + PlantSelection · `e2e/` Playwright · alias `@/` → `src/`.
 - Backend: one folder per feature under `src/` (`*.module/controller/service/entity.ts`, `dto/`); `src/common/` filters/middleware; `src/auth/` guards; `scripts/` maintenance CLIs; `test/` fixtures and e2e.
 
 ### Commands
@@ -33,7 +33,7 @@ Docker: `cp .env.example .env` → `docker compose up -d --build` (see `docs/DOC
 - Files ≤ 400 lines (hard stop 500). Split by responsibility.
 - Functions ≤ 40 lines, ≤ 4 parameters. React components ≤ 150 lines; extract hooks/subcomponents.
 - One main export per file; one responsibility per module; nesting depth ≤ 3; prefer early returns.
-- Existing oversized files (`EventHub.tsx`, `PlanDashboard.tsx`, `RCAModule.tsx`): don't grow them; move new code into `features/<area>/` modules.
+- Existing oversized files (`server/pro-act-backend/src/production-event/production-event.entity.ts`, `server/pro-act-backend/src/intake/connections/integration-connection.service.ts`): don't grow them; move new code into `features/<area>/` modules.
 
 ## Code style
 - TypeScript strict; no `any` — use `unknown` and narrow. Named exports. camelCase vars, PascalCase components/classes, kebab-case files.
@@ -49,7 +49,6 @@ Docker: `cp .env.example .env` → `docker compose up -d --build` (see `docs/DOC
 - Database: Postgres column types only (`varchar`, `text`, `timestamptz`, `boolean`, `numeric`); `numeric` is parsed to JS number by `app.module.ts`. Schema comes from migrations (`src/database/migrations`, conventions in `src/database/MIGRATIONS.md`); `synchronize` is off. Every schema change is a migration with `down`.
 - Time: store UTC `timestamptz`, half-open intervals, durations in seconds; tenant timezone for display.
 - Audit: a global interceptor logs mutating requests; send `X-Client-Audited: true` if the client already logged the action.
-- `src/services/StorageService.ts` (IndexedDB) is legacy — never use it for new features.
 
 ## Performance rules (full list: `plans/ENGINEERING_STANDARDS.md`)
 - Index every filtered/joined/sorted column and FK; check `EXPLAIN ANALYZE` for new query shapes.
@@ -73,12 +72,12 @@ Docker: `cp .env.example .env` → `docker compose up -d --build` (see `docs/DOC
 
 <!-- claude-reflect: learned rules (saved from the band; edit freely) -->
 ## Learned rules
-- When changing a plant setting such as date or time format, apply the change everywhere that setting is displayed in the app.
+- When changing a plant setting such as time zone, calendar, digits, week start or weekend days, apply the change everywhere that setting is displayed in the app.
 - Treat the MQTT feed as owned by the data engineering team; Pro-Act only subscribes to it and does not handle the PI-to-MQTT publishing.
-- Default the plant week start to Saturday, since Iran's weekend is Thursday and Friday, not Monday.
-- Display monetary amounts in USD by default, with a user option to switch the display to IRR.
+- Default the plant week start to Saturday, since Iran's weekend is Thursday and Friday, not Monday. Week start and weekend days are explicit plant settings chosen when the plant is created (Saturday and Thursday + Friday pre-selected); never derive them from the time zone or calendar.
+- Money is USD only: no IRR, no exchange rates and no display switch (owner decision 9, 29 Nov 2026).
 - Before seeding data or running full plant end-to-end tests, check with the user first and wait for their go-ahead.
-- Use the single proact-postgres container (port 5432) for all dev data; do not use the other Postgres instance. Integration tests run only on the throwaway `proact-test-postgres` container (`npm run test:int`, 127.0.0.1:5434), never on proact-postgres.
+- Use the single proact-postgres container (port 5432) for all dev data; do not use the other Postgres instance. Integration tests run only on the throwaway `proact-test-postgres` container (127.0.0.1:5434, database `proact_test`), never on proact-postgres: from `server/pro-act-backend` run `npx cross-env TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=5434 TEST_DB_USERNAME=postgres TEST_DB_PASSWORD=postgres npx jest <files> --selectProjects integration --runInBand`, not `npm run test:int` or `testdb:*` (they can recreate the container and wipe its data while other runs use it).
 - Use only the @hdpe-train.mpc database as the main database; do not target other databases in future sessions.
 - Use relevant industry-standard colors for graphs, charts, and trends, not brand colors.
 - Refer to this project as Traverse Forge, not ProAct.
@@ -92,3 +91,8 @@ Reza = Manager
 The 13 persona accounts use the same password, at <first name>@hdpe-train.mpc: leila, omid, sara, reza, neda, farid, mina, arman, darya, kamran, maryam, bahram, shirin.
 
 remember: When checking application pages, verify them under each user role, not only the default role.for sub agents use opus 5.5
+
+remember: Keep two-person approval for normal users, but super admins must be able to set up everything without approval and have all access.
+
+
+use only one database for all work in the project , do not create seperate dbs for phases , tasks m, or tests 
