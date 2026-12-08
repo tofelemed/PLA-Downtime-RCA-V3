@@ -151,7 +151,7 @@ HAVING count(*) > 1
  ORDER BY t.code, 2;
 
 \echo '== (i) stops by schedule_class that carry a failure mode or a critical / degraded severity =='
-SELECT coalesce(t.code, '(no tenant)') AS tenant_code, coalesce(e.schedule_class, '(none)') AS schedule_class,
+SELECT coalesce(t.code, '(no tenant)') AS tenant_code, coalesce(e.schedule_class::text, '(none)') AS schedule_class,
        count(*) FILTER (WHERE e.failure_mode IS NOT NULL) AS with_failure_mode,
        count(*) FILTER (WHERE e.failure_severity IN ('critical', 'degraded')) AS functional_failures
   FROM production_events e
