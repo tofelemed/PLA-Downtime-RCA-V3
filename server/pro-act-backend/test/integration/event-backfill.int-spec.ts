@@ -142,6 +142,11 @@ const ADDED_AFTER_BACKFILL: ReadonlySet<string> = new Set([
   'lotCode',
   'investigationPending',
   'quantityUom', // source metadata tracking added after the immutable backfill
+  'reasonWeights', // tonnes reason split (20 Oct 2026)
+  'declaredFigures', // production_loss declared figures (27 Oct 2026)
+  'codingNote', // free-text coding note (30 Oct 2026)
+  'productionDate', // gateway PLA source identity (P3 3.3b, 30 Nov 2026)
+  'shiftName',
 ]);
 const atBackfill = (fields: readonly string[]) =>
   fields.filter((field) => !ADDED_AFTER_BACKFILL.has(field));
@@ -149,6 +154,11 @@ const atBackfill = (fields: readonly string[]) =>
 /**
  * Plan 1.1 step 4: the migration's SQL backfill gives the same answers as the TypeScript rules.
  * Plan 1.2 step 2: EventRevisions then snapshots the same rows exactly as `factsOf()` would.
+ * Every legacy row carries a uuid tenant. The pre-DB-05 case (a `tenant_id` that is not a uuid) is
+ * retired: CoreTenantUuid1794070000000 then leaves `production_events.tenant_id` varchar, and the applied
+ * RecordUncodedStopRepairRevision1794222400000 copies it into the uuid `event_revisions.tenant_id`, so the
+ * migration chain cannot run past it. On any migrated database tenant ids are uuids and the column is uuid
+ * (DB-05), so the case no longer exists outside this spec, and applied migrations are not edited.
  */
 async function migrationExecuted(
   harness: IntegrationHarness,
@@ -165,7 +175,6 @@ describe('EventIntervalModel + EventRevisions backfill', () => {
   const harness = new IntegrationHarness();
   let world: EventWorld;
   const ids: string[] = [];
-  const legacyTenantId = randomUUID();
 
   beforeAll(async () => {
     await harness.start();
@@ -174,11 +183,6 @@ describe('EventIntervalModel + EventRevisions backfill', () => {
     while (await migrationExecuted(harness, INTERVAL_MODEL_MIGRATION)) {
       await harness.dataSource.undoLastMigration({ transaction: 'all' });
     }
-    await harness.dataSource.query(
-      `INSERT INTO production_events (id, unit_id, start_time, event_type, status, source, tenant_id)
-       VALUES ($1, $2, $3, 'ProductionLoss', 'Open', 'PI', 'legacy-tenant')`,
-      [legacyTenantId, world.unitA1, at('08:00')],
-    );
     for (const row of LEGACY_ROWS) {
       const id = randomUUID();
       ids.push(id);
@@ -236,7 +240,7 @@ describe('EventIntervalModel + EventRevisions backfill', () => {
         coding_state: states.codingState,
         rca_state: states.rcaState,
         canonical_id: ids[index],
-        tenant_uuid: world.tenantA,
+        tenant_id: world.tenantA,
         // legacy label untouched; the adapter rewrites it on the next write
         status: row.status,
       });
@@ -303,28 +307,13 @@ describe('EventIntervalModel + EventRevisions backfill', () => {
     },
   );
 
-  it('keeps no revisions for an event without a uuid tenant (plan 1.2)', async () => {
-    expect(await rowsOf('event_revisions', legacyTenantId)).toEqual([]);
-    expect(await rowsOf('event_coding', legacyTenantId)).toEqual([]);
-    expect((await migrated(legacyTenantId)).current_coding_revision).toBe(0);
-  });
-
-  it('keeps tenant_id varchar and tenant_uuid in sync while a tenant id is not a uuid (DB-05 guard)', async () => {
-    const [column]: Array<{ data_type: string }> =
+  it('converts production_events.tenant_id to uuid and drops the tenant_uuid shadow (DB-05)', async () => {
+    const columns: Array<{ column_name: string; data_type: string }> =
       await harness.dataSource.query(
-        `SELECT data_type FROM information_schema.columns WHERE table_name = 'production_events' AND column_name = 'tenant_id'`,
+        `SELECT column_name, data_type FROM information_schema.columns
+          WHERE table_name = 'production_events' AND column_name IN ('tenant_id', 'tenant_uuid')`,
       );
-    expect(column).toEqual({ data_type: 'character varying' });
-    await harness.dataSource.query(
-      `UPDATE production_events SET tenant_id = $1 WHERE id = $2`,
-      [world.tenantB, ids[1]],
-    );
-    expect((await migrated(ids[1])).tenant_uuid).toBe(world.tenantB);
-    await harness.dataSource.query(
-      `UPDATE production_events SET tenant_id = 'not-a-uuid' WHERE id = $1`,
-      [ids[1]],
-    );
-    expect((await migrated(ids[1])).tenant_uuid).toBeNull();
+    expect(columns).toEqual([{ column_name: 'tenant_id', data_type: 'uuid' }]);
   });
 
   function rowsOf(
