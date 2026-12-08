@@ -73,8 +73,8 @@ interface CellRow {
   amount: string | null;
   valued: number;
   unvalued: number;
-  /** totals with valued lines but no amount (a valued line without a USD amount) */
-  missing: number;
+  /** count of totals rows (not lines) with valued lines but no amount (a valued line without a USD amount) */
+  totals_without_amount: number;
   unvalued_quantity: string;
   unvalued_seconds: string;
   /** the `reasons` arrays of the contributing totals */
@@ -123,7 +123,7 @@ async function cells(
     `${SHOWN} SELECT ${spec.groupSql} AS "group_key", t."currency", t."uom",
             sum(t."amount")::text AS "amount",
             sum(t."valued_lines")::int AS "valued", sum(t."unvalued_lines")::int AS "unvalued",
-            count(*) FILTER (WHERE t."valued_lines" > 0 AND t."amount" IS NULL)::int AS "missing",
+            count(*) FILTER (WHERE t."valued_lines" > 0 AND t."amount" IS NULL)::int AS "totals_without_amount",
             sum(t."unvalued_quantity")::text AS "unvalued_quantity", sum(t."unvalued_seconds")::text AS "unvalued_seconds",
             jsonb_agg(t."reasons") AS "reasons"
        FROM shown s
@@ -143,15 +143,19 @@ function currencyView(
   rows: readonly CellRow[],
 ): CurrencyValueView {
   const valued = rows.reduce((n, r) => n + r.valued, 0);
-  const missing = rows.reduce((n, r) => n + r.unvalued + r.missing, 0);
-  const noAmount = rows.some((r) => r.missing > 0);
+  // unvalued lines plus totals rows without an amount: only tested against 0 (review part 2 M7), never shown as a count
+  const incomplete = rows.reduce(
+    (n, r) => n + r.unvalued + r.totals_without_amount,
+    0,
+  );
+  const noAmount = rows.some((r) => r.totals_without_amount > 0);
   return {
     currency,
     amount:
       valued === 0 || noAmount
         ? null
         : formatDec(sum(rows.map((r) => r.amount))),
-    status: valued === 0 ? 'unvalued' : missing === 0 ? 'valued' : 'mixed',
+    status: valued === 0 ? 'unvalued' : incomplete === 0 ? 'valued' : 'mixed',
     reasons: [...new Set(rows.flatMap((r) => (r.reasons ?? []).flat()))].sort(),
   };
 }
