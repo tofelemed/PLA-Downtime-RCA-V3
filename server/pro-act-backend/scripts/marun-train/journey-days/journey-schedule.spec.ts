@@ -1,4 +1,5 @@
 import { productionDateOf } from '../test-weeks/schedule';
+import { REASONS } from '../train-catalog-codes';
 import {
   crossCheckMinutes,
   extruderIdleStops,
@@ -8,6 +9,8 @@ import {
   JOURNEY_WINDOW,
   journeyStop,
   journeyWindowOf,
+  OPERATOR_CODES,
+  WORKED_SOURCE_RECODE,
 } from './journey-schedule';
 
 const minutes = (from: string, to: string) =>
@@ -63,7 +66,7 @@ describe('journey days 28 and 29 Oct 2026 (owner, 8 Dec: re-seed the October jou
     ).toEqual([
       ['GRADE', 'Extruder1', 'GRADE-CHANGE', 'planned'],
       ['GEARBOX', 'Extruder1', 'MECH-GEARBOX', 'unplanned'],
-      ['DRYER', 'DRY1', 'PROC-BLOCKAGE', 'unplanned'],
+      ['DRYER', 'DRY1', 'ELEC-TRIP', 'unplanned'],
       ['TRIP', 'Extruder1', 'ELEC-TRIP', 'unplanned'],
     ]);
     expect(JOURNEY_STOPS.some((s) => s.reasonCode === 'FEED-STARVED')).toBe(
@@ -98,5 +101,25 @@ describe('journey days 28 and 29 Oct 2026 (owner, 8 Dec: re-seed the October jou
     expect(crossCheckMinutes('2026-10-29', ['GEARBOX'])).toBe(35);
     expect(crossCheckMinutes('2026-10-28')).toBe(75);
     expect((89 * 28) / 60).toBeCloseTo(41.533, 3);
+  });
+
+  it('every reason sent or coded is a commissioning code (in force on 28–29 Oct; the line codes start 31 Oct on the dev plant), SCREEN-CHANGE apart, which is unknown on purpose', () => {
+    const library = new Set(
+      REASONS.filter((r) => r.parent !== null || r.code !== 'MECHANICAL').map(
+        (r) => r.code,
+      ),
+    );
+    const used = [
+      ...JOURNEY_STOPS.map((s) => s.reasonCode).filter(
+        (c): c is string => c !== null && c !== 'SCREEN-CHANGE',
+      ),
+      ...Object.values(OPERATOR_CODES),
+      WORKED_SOURCE_RECODE,
+      ...JOURNEY_DAYS.flatMap((d) =>
+        JOURNEY_PLA[d].split.map((r) => r.reasonCode),
+      ),
+    ];
+    used.forEach((code) => expect(library).toContain(code));
+    expect(library.has('SCREEN-CHANGE')).toBe(false);
   });
 });

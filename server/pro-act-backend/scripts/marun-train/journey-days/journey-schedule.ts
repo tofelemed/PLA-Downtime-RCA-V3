@@ -129,7 +129,7 @@ const OCT_28: readonly JourneyStop[] = [
   }),
 ];
 
-/** 29 Oct, plant time: 06:00 grade change, 06:12 gearbox, 08:00 DRY1 dryer blockage, 09:30 electrical trip. */
+/** 29 Oct, plant time: 06:00 grade change, 06:12 gearbox, 08:00 DRY1 dryer fan trip, 09:30 electrical trip. */
 const OCT_29: readonly JourneyStop[] = [
   stop({
     key: 'GRADE',
@@ -160,9 +160,9 @@ const OCT_29: readonly JourneyStop[] = [
     equipmentCode: 'DRY1-DRYER',
     start: '2026-10-29T04:30:00Z',
     end: '2026-10-29T05:00:00Z',
-    reasonCode: 'PROC-BLOCKAGE',
+    reasonCode: 'ELEC-TRIP',
     scheduleClass: 'unplanned',
-    description: 'Powder conveying blockage at the dryer outlet',
+    description: 'Dryer fan motor electrical trip',
   }),
   stop({
     key: 'TRIP',
