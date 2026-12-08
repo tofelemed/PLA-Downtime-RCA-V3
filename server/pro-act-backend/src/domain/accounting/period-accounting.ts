@@ -57,7 +57,9 @@ import { segmentSlice } from './segmentation';
 // 2.15.0: P7 7.7c (F09) — uncovered stream time flagged
 // 2.15.1: P7 review I1 — a buffer drains once over a continuous upstream outage, whatever its cause split
 // 2.16.0: P7 7.7d (D-P7-9) — declared stops cross-check includes derived starvation (each second once)
-export const ACCOUNTING_ENGINE_VERSION = '2.16.0';
+// 2.16.1: P7 review part 2 I1 — within one feed only causes fully out on their own take full-stop pieces (a
+//         supplier's trip, not its earlier derate); partial causes stay fractional
+export const ACCOUNTING_ENGINE_VERSION = '2.16.1';
 
 function computeSlices(
   input: PeriodAccountingInput,

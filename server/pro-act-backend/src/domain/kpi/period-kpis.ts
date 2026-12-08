@@ -53,7 +53,9 @@ import { StandbyExposure } from './standby-mtbf';
 // 2.14.0: P7 7.7d (D-P7-9) — O5 ended: derived starvation in DA measures with origin rows; not in coded ratio;
 //         controllable availability = run ÷ (scheduled − external stop time) (01 §19, T7d.1)
 // 2.14.1: P7+P8 merge — both sides bumped from 2.10.1 (P5 exit 2.10.2, P7 2.11.0–2.14.0); one patch past both
-export const KPI_ENGINE_VERSION = '2.14.1';
+// 2.14.2: P7 review part 2 I1 — OEE availability and DA measures from starvation where a supplier's trip, not its
+//         earlier derate, takes the full-stop pieces
+export const KPI_ENGINE_VERSION = '2.14.2';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */

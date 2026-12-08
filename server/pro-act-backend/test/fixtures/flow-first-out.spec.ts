@@ -14,6 +14,7 @@ import {
 } from './support/hdpe-engine';
 import {
   DRY1,
+  EXT1,
   flowInput,
   POLY1,
   quantityByCause,
@@ -115,6 +116,47 @@ describe('starvation per upstream cause, first-out across causes (7.7a, F06)', (
       { A: '84.00000000' },
     );
     expect(kpiValue(kpisOf(input), 'availability')).toBe('0.75000000');
+  });
+
+  describe('a supplier derate followed by its own trip (review part 2 I1: within one feed only full causes get full pieces)', () => {
+    const derate = (id: string) =>
+      upstream(POLY1, id, '06:00', '11:00', {
+        physicalType: 'slowdown',
+        oeeComponent: 'performance',
+        impactMode: 'fractional',
+        impactFraction: '0.3',
+      });
+    // the derate pieces claim the performance gap: the shift makes 336 − 33.6 − 28 = 274.4 t
+    const shift = (unitId: string, trip: { unitId: string; id: string }) =>
+      computePeriodAccounting(
+        hdpeShift({
+          good: '274.4',
+          policy: FIRST_OUT,
+          flow: flowInput({
+            unitId,
+            stops: [
+              derate('D'),
+              upstream(trip.unitId, trip.id, '10:00', '11:00'),
+            ],
+          }),
+        }),
+      );
+
+    it('POLY1 derate 0.3 06:00–11:00 and POLY1 trip 10:00–11:00: 10:00–11:00 to the trip at DRY1 and Extruder1, 06:00–10:00 0.3 to the derate', () => {
+      const expected = { D: '33.60000000', T: '28.00000000' };
+      expect(
+        quantityByCause(shift(DRY1, { unitId: POLY1, id: 'T' }), 'capacity'),
+      ).toEqual(expected);
+      expect(
+        quantityByCause(shift(EXT1, { unitId: POLY1, id: 'T' }), 'capacity'),
+      ).toEqual(expected);
+    });
+
+    it('DRY1 partly starved by the POLY1 derate, then its own trip 10:00–11:00: the trip takes Extruder1 10:00–11:00', () => {
+      expect(
+        quantityByCause(shift(EXT1, { unitId: DRY1, id: 'T2' }), 'capacity'),
+      ).toEqual({ D: '33.60000000', T2: '28.00000000' });
+    });
   });
 
   it('since 7.7d (O5 ended) the DA measures add the derived stop: stop_count +1, downtime_total +7 200 s', () => {

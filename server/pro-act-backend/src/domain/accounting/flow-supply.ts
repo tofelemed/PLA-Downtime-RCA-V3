@@ -108,9 +108,19 @@ function edgesOf(groups: ReadonlyArray<readonly SupplyOutage[]>): number[] {
 }
 
 /**
- * OD5 pieces of one elementary span: starved 1 → a full-stop piece (fraction 1) for every cause on the feeds that
- * make it 1 (required feeds fully out, else the partial feeds); below 1 → a fractional piece of share × f per cause
- * (a required feed: f). One piece per cause event (the larger fraction wins on a diamond).
+ * The causes of one feed that take a full-stop piece (review part 2 I1): the causes fully out on their own when the
+ * feed has any (a supplier's trip, not its earlier derate), else every cause (partial causes that together reach 1).
+ */
+function fullCauses(on: readonly SupplyOutage[]): readonly SupplyOutage[] {
+  const whole = on.filter((o) => o.fraction.gte(ONE));
+  return whole.length ? whole : on;
+}
+
+/**
+ * OD5 pieces of one elementary span: starved 1 → a full-stop piece (fraction 1) for the causes on the feeds that
+ * make it 1 (required feeds fully out, else the partial feeds), within each feed the causes fully out on their own
+ * when there are any (`fullCauses`); below 1 → a fractional piece of share × f per cause (a required feed: f). One
+ * piece per cause event (the larger fraction wins on a diamond).
  */
 function piecesIn(feeds: readonly Feed[], t0: number, t1: number) {
   const active = feeds.map((f) => ({ ...f, on: activeIn(f.outages, t0, t1) }));
@@ -131,7 +141,7 @@ function piecesIn(feeds: readonly Feed[], t0: number, t1: number) {
     : active;
   const byCause = new Map<string, SupplyOutage>();
   for (const feed of sources) {
-    for (const o of feed.on) {
+    for (const o of full ? fullCauses(feed.on) : feed.on) {
       const fraction = full ? ONE : (feed.share ?? ONE).mul(o.fraction);
       const held = byCause.get(o.cause.eventId);
       if (!held || fraction.gt(held.fraction))
