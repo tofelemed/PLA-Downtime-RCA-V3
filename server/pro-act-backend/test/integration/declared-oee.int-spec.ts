@@ -10,6 +10,7 @@ import { ReconciliationWorld } from './support/reconciliation-world';
 interface AggregateBody {
   metric: string;
   value: string | null;
+  reason: string | null;
 }
 
 interface OeeBody {
@@ -62,6 +63,36 @@ describe('declared unit with meter readings shows OEE (owner 2026-12-08)', () =>
     expect(body.readingsLabel).toBe('from meter readings');
     expect(valueOf(body, 'oee')).not.toBeNull();
     expect(valueOf(body, 'availability')).not.toBeNull();
+  });
+
+  it('its reconciled PLA OEE says the declared basis keeps the capacity figures out, also on a run stored before KPI 2.14.5 (fix wave 9)', async () => {
+    const reconciled = async () =>
+      (await oee(`&unitIds=${env.world.unitA1}&policy=reconciled`)).total.find(
+        (t) => t.metric === 'reconciled_oee',
+      );
+    expect(await reconciled()).toMatchObject({
+      value: null,
+      reason: 'declared_basis',
+    });
+    // a run stored before 2.14.5 holds capacity_ledger_missing (kpi_results are immutable: test data only)
+    await env.rows(
+      `ALTER TABLE "kpi_results" DISABLE TRIGGER "trg_kpi_results_immutable"`,
+    );
+    try {
+      await env.rows(
+        `UPDATE "kpi_results" k SET "reason" = 'capacity_ledger_missing' FROM "accounting_revisions" ar
+          WHERE ar."period_id" = $1 AND k."run_id" = ar."current_run_id" AND k."reason" = 'declared_basis'`,
+        [env.periodA1],
+      );
+    } finally {
+      await env.rows(
+        `ALTER TABLE "kpi_results" ENABLE TRIGGER "trg_kpi_results_immutable"`,
+      );
+    }
+    expect(await reconciled()).toMatchObject({
+      value: null,
+      reason: 'declared_basis',
+    });
   });
 
   it('a computed unit carries no readings label', async () => {

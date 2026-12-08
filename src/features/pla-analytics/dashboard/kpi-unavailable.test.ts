@@ -13,6 +13,10 @@ describe('unavailable KPI reasons', () => {
     expect(unavailableReason(kpi({ value: '0.875', quality: 'ok', reason: null }))).toBeNull();
   });
 
+  it('the reconciled PLA OEE of a declared unit says the declared basis keeps the capacity figures out, not that data is missing (fix wave 9)', () => {
+    expect(unavailableReason(kpi({ metric: 'reconciled_oee', reason: 'declared_basis' }))).toBe('The declared basis keeps the capacity figures out');
+  });
+
   it('says a reason once for the group only when every tile shares it', () => {
     expect(sharedUnavailableReason([kpi({}), kpi({ metric: 'availability' }), kpi({ metric: 'quality' })])).toBe('No scheduled time');
     expect(sharedUnavailableReason([kpi({}), kpi({ reason: 'no_output' })])).toBeNull();

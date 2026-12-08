@@ -219,6 +219,17 @@ describe('the declared stops cross-check counts derived starvation once (7.7d, D
   const crossCheckOf = (input: PeriodAccountingInput) =>
     readStopsCrossCheck(computePeriodAccounting(input).totals[0].flags);
 
+  it('the reconciled PLA OEE of a declared unit names the declared basis, not a missing capacity ledger (fix wave 9, owner OEE decision 2026-12-08)', () => {
+    const reconciled = kpis(declared()).filter(
+      (d) => d.metric === 'reconciled_oee',
+    );
+    expect(reconciled.length).toBeGreaterThan(0);
+    expect(reconciled.every((d) => d.value === null)).toBe(true);
+    expect(new Set(reconciled.map((d) => d.reason))).toEqual(
+      new Set(['declared_basis']),
+    );
+  });
+
   it("POLY1's 2 h priced once: 56 t; with an as-is twin of the starvation recorded on Extruder1 still 56 t (today: 0 t without the twin)", () => {
     expect(crossCheckOf(declared())).toEqual({
       stops_cross_check: { quantity: '56', uom: 't' },

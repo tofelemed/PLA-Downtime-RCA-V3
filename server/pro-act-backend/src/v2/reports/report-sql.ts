@@ -2,6 +2,7 @@ import { EntityManager } from 'typeorm';
 import { Dec, toDec } from '../../domain/actuals/decimal';
 import { aggregateKindOf, GroupTerms } from '../../domain/kpi/aggregate';
 import { KpiLevel, KpiMetric } from '../../domain/kpi/kpi.types';
+import { DECLARED_BASIS } from '../../domain/kpi/reconciled-terms';
 import { weekKeySql } from '../../domain/calendar/week-start';
 import { ReportScope } from './report-scope';
 import {
@@ -199,6 +200,15 @@ const COMPLETE = `(k."numerator" IS NOT NULL AND (k."denominator" IS NOT NULL OR
 const UNAPPROVED = `s."run_id" IS NULL AND EXISTS (SELECT 1 FROM "accounting_revisions" ua
   WHERE ua."period_id" = s."period_id" AND ua."current_run_id" IS NOT NULL AND ua."lifecycle" IN ('draft', 'in_review'))`;
 
+/**
+ * A stored KPI row's reason as reports show it. Fix wave 9: a declared run stored before KPI 2.14.5 says
+ * `capacity_ledger_missing` for its reconciled PLA OEE; its run's loss basis makes that `declared_basis` (the declared
+ * basis keeps the capacity figures out). The run is looked up only for that reason (primary key).
+ */
+const SHOWN_REASON = `CASE WHEN k."reason" = 'capacity_ledger_missing' AND EXISTS (
+      SELECT 1 FROM "calculation_runs" r WHERE r."id" = s."run_id" AND r."loss_basis" = 'declared')
+    THEN '${DECLARED_BASIS}' ELSE k."reason" END`;
+
 export interface KpiGroupSpec {
   /** SQL group key (a `TIME_GROUPS` entry, or the product of the slice rows) */
   groupSql: string;
@@ -235,7 +245,7 @@ export async function kpiGroups(
             min(k."value")::text AS "min_value",
             count(*) FILTER (WHERE k."quality" = 'provisional')::int AS "provisional_rows",
             count(DISTINCT k."policy_id")::int AS "policies",
-            array_remove(array_agg(DISTINCT k."reason") FILTER (WHERE k."value" IS NULL), NULL) AS "reasons",
+            array_remove(array_agg(DISTINCT ${SHOWN_REASON}) FILTER (WHERE k."value" IS NULL), NULL) AS "reasons",
             count(*) FILTER (WHERE ${UNAPPROVED})::int AS "unapproved"
        FROM shown s LEFT JOIN LATERAL ${PERIOD_UNKNOWN} ON true
        CROSS JOIN unnest($6::kpi_metric[]) AS m("metric")

@@ -115,6 +115,8 @@ const REASONS: Readonly<Record<string, string>> = {
   no_downtime: 'No downtime in the window',
   // approved only: the periods are calculated drafts, so not "no calculated periods" (UI review 39.3 / 40.4)
   no_approved_periods: 'No approved period',
+  // owner OEE decision 2026-12-08: a declared unit's reconciled PLA OEE has no capacity ledger by design (fix wave 9)
+  declared_basis: 'The declared basis keeps the capacity figures out',
 };
 
 /** Human text of a server reason code (unknown codes are shown as they are). */

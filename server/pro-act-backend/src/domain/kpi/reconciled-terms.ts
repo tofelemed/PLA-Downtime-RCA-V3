@@ -4,6 +4,11 @@ import { LedgerTotals, SliceInput } from '../accounting/accounting.types';
 import { ReconciledTerms } from './reconciled-oee';
 
 const LEDGER_UNAVAILABLE = ['no_profile', 'no_sustained_rate'];
+/**
+ * Fix wave 9 (owner OEE decision 2026-12-08): a unit that declares its losses keeps the capacity figures out (no
+ * capacity ledger by design), so its reconciled PLA OEE is not available for that reason, not for missing data.
+ */
+export const DECLARED_BASIS = 'declared_basis';
 const ACTUALS_FLAGS = ['actuals_missing', 'uom_mismatch', 'gross_unknown'];
 
 function incomplete(
@@ -45,12 +50,13 @@ function basisGap(totals: LedgerTotals, epsilon: Dec): string | null {
 /**
  * KPI04 terms of one slice from its capacity-ledger totals (G = good, LA / LP / LQ = availability,
  * performance and quality losses at the sustained rate); the basis is complete only when the residual is
- * within the tolerance epsilon, i.e. every capacity loss is classified.
+ * within the tolerance epsilon, i.e. every capacity loss is classified. Without a capacity ledger the reason is
+ * `declared_basis` on a declared run, else `capacity_ledger_missing`.
  */
 export function reconciledFromTotals(
   slice: SliceInput,
   totals: readonly LedgerTotals[],
-  epsilon: Dec,
+  basis: { epsilon: Dec; declared: boolean },
 ): ReconciledTerms {
   const capacity = totals.find(
     (t) => t.sliceId === slice.sliceId && t.ledger === 'capacity',
@@ -58,9 +64,11 @@ export function reconciledFromTotals(
   const state = slice.actuals?.qualityState;
   const provisional =
     state && state !== 'complete' ? 'actuals_incomplete' : null;
-  if (!capacity)
-    return incomplete('capacity_ledger_missing', slice.uom, provisional);
-  const gap = basisGap(capacity, epsilon);
+  if (!capacity) {
+    const reason = basis.declared ? DECLARED_BASIS : 'capacity_ledger_missing';
+    return incomplete(reason, slice.uom, provisional);
+  }
+  const gap = basisGap(capacity, basis.epsilon);
   if (gap) return incomplete(gap, capacity.uom, provisional);
   return {
     good: capacity.good,

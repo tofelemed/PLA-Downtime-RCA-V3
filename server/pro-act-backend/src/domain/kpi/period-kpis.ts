@@ -58,7 +58,9 @@ import { StandbyExposure } from './standby-mtbf';
 // 2.14.3: P7 review part 2 I2 — controllable availability takes the external stop time from the first-out
 //         allocation that downtime_external uses (an own stop inside external time stays external)
 // 2.14.4: P7 review part 2 M3 — derived stop onset, duration and micro-stop test over full-stop pieces only
-export const KPI_ENGINE_VERSION = '2.14.4';
+// 2.14.5: fix wave 9 — a declared run's reconciled PLA OEE gives the reason declared_basis (owner OEE decision
+//         2026-12-08: the declared basis keeps the capacity figures out), not capacity_ledger_missing
+export const KPI_ENGINE_VERSION = '2.14.5';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */
@@ -184,10 +186,13 @@ function sliceScope(slice: SliceInput): KpiScope {
 }
 
 function reconciledKpis(input: PeriodKpiInput): KpiDraft[] {
-  const epsilon = new Dec(input.accounting.policy.epsilon);
+  const basis = {
+    epsilon: new Dec(input.accounting.policy.epsilon),
+    declared: input.accounting.policy.lossBasis === 'declared',
+  };
   const perSlice = input.accounting.slices.map((slice) => ({
     slice,
-    terms: reconciledFromTotals(slice, input.totals, epsilon),
+    terms: reconciledFromTotals(slice, input.totals, basis),
   }));
   return [
     ...reconciledOee(sumReconciled(perSlice), PERIOD),
