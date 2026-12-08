@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { MemoryRouter, useLocation, useSearchParams } from 'react-router-dom';
+import { applyParamChange, useLatestSearchParams } from './use-latest-search-params';
+
+const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={['/page?keep=1']}>{children}</MemoryRouter>;
+
+const withKey = (name: string, value: string) => (current: URLSearchParams) => {
+  const next = new URLSearchParams(current);
+  next.set(name, value);
+  return next;
+};
+
+describe('useLatestSearchParams', () => {
+  it("react-router's own functional updater starts from the last render, so the first of two quick writes is lost", () => {
+    const { result } = renderHook(() => ({ set: useSearchParams()[1], location: useLocation() }), { wrapper });
+    act(() => {
+      result.current.set(withKey('unit', 'u1'));
+      result.current.set(withKey('window', '7d'));
+    });
+    expect(result.current.location.search).toBe('?keep=1&window=7d');
+  });
+
+  it('two writes made before the router shows the first keep both, and every other key', () => {
+    const { result } = renderHook(() => ({ set: useLatestSearchParams()[1], location: useLocation() }), { wrapper });
+    act(() => {
+      result.current.set(withKey('unit', 'u1'));
+      result.current.set(withKey('window', '7d'));
+    });
+    expect(result.current.location.search).toBe('?keep=1&unit=u1&window=7d');
+  });
+
+  it('two hooks of one page see each other’s pending write', () => {
+    const { result } = renderHook(() => ({ a: useLatestSearchParams()[1], b: useLatestSearchParams()[1], location: useLocation() }), { wrapper });
+    act(() => {
+      result.current.a(withKey('unit', 'u1'));
+      result.current.b(withKey('mode', 'pareto'));
+    });
+    expect(result.current.location.search).toBe('?keep=1&unit=u1&mode=pareto');
+  });
+
+  it('after the address shows, a write starts from it', () => {
+    const { result } = renderHook(() => ({ set: useLatestSearchParams()[1], location: useLocation() }), { wrapper });
+    act(() => result.current.set(withKey('unit', 'u1')));
+    act(() => result.current.set(withKey('unit', 'u2')));
+    expect(result.current.location.search).toBe('?keep=1&unit=u2');
+  });
+});
+
+describe('applyParamChange', () => {
+  it('takes only the keys the control changed (set, replaced, removed; repeated keys too)', () => {
+    const latest = new URLSearchParams('unit=u1&window=24h&signal=a&signal=b&drop=x');
+    const before = new URLSearchParams('window=24h&signal=a&drop=x');
+    const after = new URLSearchParams('window=7d&signal=c&signal=d');
+    expect(applyParamChange(latest, before, after).toString()).toBe('unit=u1&window=7d&signal=c&signal=d');
+  });
+});

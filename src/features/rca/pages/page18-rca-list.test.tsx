@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { actAs } from '@/test/acting-user';
 import { CAUSE_ID, CLOSED_ID, DRAFT_ID, NOW, REVIEW_ID } from './page18-test-fixtures';
 import { renderList, stubList, tooWide, viewportMatcher, where } from './page18-test-render';
@@ -86,6 +86,18 @@ describe('page 18: the Investigations band (ruling 3)', () => {
     renderList('/rca');
     fireEvent.change(within(band()).getByRole('combobox', { name: 'Status' }), { target: { value: 'Analysis' } });
     expect(where.current).toBe('/rca?status=Analysis');
+  });
+
+  it('filter race: a status and a priority chosen before the router shows the first (a transition) both reach the URL', () => {
+    stubList();
+    renderList('/rca');
+    act(() => {
+      fireEvent.change(within(band()).getByRole('combobox', { name: 'Status' }), { target: { value: 'Analysis' } });
+      fireEvent.change(within(band()).getByRole('combobox', { name: 'Priority' }), { target: { value: 'High' } });
+    });
+    const params = new URLSearchParams(where.current.split('?')[1]);
+    expect(params.get('status')).toBe('Analysis');
+    expect(params.get('priority')).toBe('High');
   });
 
   it('on a phone the search and New investigation stay; line 2 is one button reading the filters', () => {

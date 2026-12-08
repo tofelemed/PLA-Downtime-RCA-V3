@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import type { MonthSelection } from '@/api/v2/queries/month-close';
 import { useShiftOptions } from '@/features/downtime-analysis/model/use-shift-options';
@@ -11,7 +12,7 @@ import type { AnalyticsScope } from '../model/analytics-scope';
  * shared link keep them. Absent or unreadable keys take the old defaults; nothing is written on render.
  */
 function useOwnParams() {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const write = (key: string, value: string) =>
     setParams(
       (current) => {

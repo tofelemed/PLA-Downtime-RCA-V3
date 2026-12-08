@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
@@ -150,6 +150,19 @@ describe('page 24: header, views and band', () => {
     await waitFor(() => expect(listCalls().some((url) => url.searchParams.get('assetId') === 'a1')).toBe(true));
     fireEvent.change(screen.getByRole('combobox', { name: 'Unit' }), { target: { value: 'u2' } });
     await waitFor(() => expect(location().getAttribute('data-search')).toBe('?unitId=u2'));
+  });
+
+  it('filter race: an asset and the state chosen before the router shows the first (a transition) both reach the URL', async () => {
+    renderAt();
+    await screen.findByRole('option', { name: 'Main drive and gearbox' });
+    const state = screen.getByRole('combobox', { name: 'State' }) as HTMLSelectElement;
+    const published = Array.from(state.options).map((option) => option.value).find((value) => value !== state.value) ?? '';
+    act(() => {
+      fireEvent.change(screen.getByRole('combobox', { name: 'Asset' }), { target: { value: 'a1' } });
+      fireEvent.change(state, { target: { value: published } });
+    });
+    await waitFor(() => expect(location().getAttribute('data-search')).toContain(`published=${published}`));
+    expect(location().getAttribute('data-search')).toContain('assetId=a1');
   });
 });
 

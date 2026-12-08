@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { useImportWorkOrderOperations } from '@/api/v2/queries/reliability-work-orders';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Section } from '@/features/ux-kit/page-layout';
@@ -9,20 +8,7 @@ import { WORK_ORDER_CSV_EXAMPLE, WORK_ORDER_CSV_COLUMNS, workOrderImportSummary,
 import { WorkOrderBand } from './work-order-band';
 import { importHelp, operationsHelp } from './work-order-help';
 import { WorkOrderTable } from './work-order-table';
-
-/** Filters in the URL (`?assetId=`, `?eventId=` from a stop's page), so Back and links keep them. */
-function useOperationFilters() {
-  const [params, setParams] = useSearchParams();
-  const assetId = params.get('assetId') ?? '';
-  const eventId = params.get('eventId') ?? '';
-  const set = (key: 'assetId' | 'eventId', value: string) => {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setParams(next, { replace: true });
-  };
-  return { assetId, eventId, set };
-}
+import { useOperationFilters } from './use-operation-filters';
 
 /**
  * `/master-data/work-orders` (SME D10, page 26): CMMS work-order operations — the actual diagnosis, repair and test

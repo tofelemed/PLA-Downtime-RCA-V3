@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import { useWindowClock } from '@/features/event-hub/hooks/use-window-clock';
+import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { useProductionDayParams } from '@/features/ux-kit/use-url-plant-days';
 import { hasAbsoluteWindow, hasWindowParams, parseFilters, toSearchParams, type DowntimeFilters } from '../model/downtime-filters';
 import { DRILL_PARAM } from '../model/reason-drill';
@@ -28,7 +28,7 @@ const DRILL_KEEPING: ReadonlyArray<keyof DowntimeFilters> = ['metric', 'trendBy'
  * chosen dates stay explicit bounds. A missing window is written once as the default key.
  */
 export function useDowntimeFilters(): DowntimeFiltersState {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const [now, refreshWindow] = useWindowClock(!hasAbsoluteWindow(params));
   const timeZone = usePlantClock().clock?.timeZone;
   // date-only bounds read as whole production days, cut by the server (1.9 review fix 11)
@@ -44,7 +44,12 @@ export function useDowntimeFilters(): DowntimeFiltersState {
       const keepsDrill = Object.keys(patch).every((key) => DRILL_KEEPING.includes(key as keyof DowntimeFilters));
       const next = { ...filters, ...(keepsDrill ? {} : { reasonPath: [] }), ...patch };
       if (next.relativeWindow && next.relativeWindow !== filters.relativeWindow) refreshWindow();
-      setParams((current) => withOthers(next, current, [DRILL_PARAM]));
+      // only what this change sets is laid onto the address written last (filter race: a transition may not show it yet)
+      setParams((latest) => {
+        const updated = applyParamChange(latest, toSearchParams(filters), toSearchParams(next));
+        updated.delete(DRILL_PARAM);
+        return updated;
+      });
     },
     [filters, setParams, refreshWindow],
   );

@@ -1,7 +1,7 @@
-import { useSearchParams } from 'react-router-dom';
 import { useRcaCauseReport } from '@/api/v2/queries/rca-cause-report';
 import type { RcaCauseReportSort } from '@/api/v2/types/rca-cause-report';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { ReportCard } from '@/features/pla-analytics/components/report-card';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
@@ -20,12 +20,14 @@ const SORT_OPTIONS = (Object.keys(SORT_LABELS) as RcaCauseReportSort[]).map((val
 
 /** The ranking's choices from the URL and its request; without money the ranking is by investigations only. */
 function useCauseReportScreen() {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const { canViewMoney } = useCapabilities();
   const filters = filtersFromParams(params);
   const effective = canViewMoney ? filters : { ...filters, sort: 'cases' as const };
   const query = useRcaCauseReport(causeReportQuery(effective));
-  const change = (patch: Partial<CauseReportFilters>) => setParams(paramsFromFilters({ ...filters, ...patch }), { replace: true });
+  // only the keys this choice changes are laid onto the address written last (filter race: a transition may not show it yet)
+  const change = (patch: Partial<CauseReportFilters>) =>
+    setParams((latest) => applyParamChange(latest, new URLSearchParams(paramsFromFilters(filters)), new URLSearchParams(paramsFromFilters({ ...filters, ...patch }))), { replace: true });
   return { filters: effective, withMoney: canViewMoney, query, report: query.data, change };
 }
 

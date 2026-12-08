@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import type { ExceptionFilters } from '@/api/v2/queries/ingestion-exceptions';
 import type { ExceptionState, IngestionErrorCode } from '@/api/v2/types/integrations';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { ERROR_CODES } from '../model/exception-flow';
 
 const STATES: readonly ExceptionState[] = ['open', 'resolved', 'irrecoverable'];
@@ -12,7 +12,7 @@ const ANY = 'any';
  * defaults to open; `fixedConnectionId` pins the connection (a connection's own quarantine tab).
  */
 export function useQuarantineFilters(fixedConnectionId?: string): [ExceptionFilters, (next: ExceptionFilters) => void] {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const rawState = params.get('state');
   const rawCode = params.get('code');
   const filters = useMemo<ExceptionFilters>(() => {

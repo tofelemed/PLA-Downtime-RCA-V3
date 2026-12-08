@@ -1,10 +1,10 @@
-import { useSearchParams } from 'react-router-dom';
 import { useStandbyMetrics, type StandbyWindow } from '@/api/v2/queries/reliability-standby';
 import { plantDaysText } from '@/features/rca/reliability/window-text';
 import { PageBand } from '@/features/ux-kit/band';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { DateRangeInput } from '@/features/ux-kit/date-inputs';
 import { Section } from '@/features/ux-kit/page-layout';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useCalendarPreference } from '@/lib/dates';
 import { useAssetLookup } from '../shared/use-asset-lookup';
@@ -16,7 +16,7 @@ import { StandbyLogCard } from './standby-log-card';
 
 /** The log's asset (Ask 47.3) in the URL (`?assetId=`), so reload and Back keep the drill. */
 function useLogAsset(): [string, (assetId: string) => void] {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const set = (assetId: string) =>
     setParams((current) => {
       const next = new URLSearchParams(current);

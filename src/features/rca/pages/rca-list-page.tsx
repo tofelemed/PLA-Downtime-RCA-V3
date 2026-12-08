@@ -5,6 +5,7 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
+import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { ActionQueueTab } from '../actions/action-queue-tab';
 import { OwnerActionsScreen } from '../actions/owner-actions-screen';
 import { actionFiltersFromParams, paramsFromActionFilters, type ActionQueueFilters } from '../model/action-queue-filters';
@@ -18,9 +19,12 @@ const tabOf = (value: string | null): RcaListTab => (value === 'actions' || valu
 
 /** The tab's band, card and foot strip; the URL holds every filter (page 18 rulings 2–8, 19). */
 function TabBody({ tab }: { tab: RcaListTab }) {
-  const [params, setParams] = useSearchParams();
-  const setFilters = (next: CaseListFilters) => setParams(paramsFromFilters(next), { replace: true });
-  const setActionFilters = (next: ActionQueueFilters) => setParams(paramsFromActionFilters(next), { replace: true });
+  const [params, setParams] = useLatestSearchParams();
+  // only the keys a choice changes are laid onto the address written last (filter race: a transition may not show it yet)
+  const changed = (before: Record<string, string>, after: Record<string, string>) =>
+    setParams((latest) => applyParamChange(latest, new URLSearchParams(before), new URLSearchParams(after)), { replace: true });
+  const setFilters = (next: CaseListFilters) => changed(paramsFromFilters(filtersFromParams(params)), paramsFromFilters(next));
+  const setActionFilters = (next: ActionQueueFilters) => changed(paramsFromActionFilters(actionFiltersFromParams(params)), paramsFromActionFilters(next));
   if (tab === 'recommended') return <RecommendedTab />;
   if (tab === 'actions') {
     return (

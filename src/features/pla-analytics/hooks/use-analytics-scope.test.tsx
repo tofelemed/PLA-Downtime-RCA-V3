@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 
 const { useAnalyticsScope } = await import('./use-analytics-scope');
+const { useChronicGroup } = await import('../reports/use-report-own-params');
 type AnalyticsScopeDefaults = import('./use-analytics-scope').AnalyticsScopeDefaults;
 
 const WINDOW = 'from=2026-10-01T02:30:00.000Z&to=2026-10-08T02:30:00.000Z';
@@ -43,5 +44,22 @@ describe('useAnalyticsScope and the header unit (owner D16, 0.4)', () => {
     const { result } = scopeAt('', {});
     expect(result.current.state.scope.unitIds).toEqual([]);
     expect(new URLSearchParams(result.current.location.search).get('from')).not.toBeNull();
+  });
+});
+
+describe('useAnalyticsScope and the filter race', () => {
+  it('two scope changes made before the router shows the first (a transition) both stay, with a report view chosen between', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[`/pla-analytics?${WINDOW}&view=chronic`]}>{children}</MemoryRouter>;
+    const { result } = renderHook(() => ({ state: useAnalyticsScope({}), own: useChronicGroup(), location: useLocation() }), { wrapper });
+    act(() => {
+      result.current.state.change({ unitIds: ['u1'] });
+      result.current.own.setGroupBy('asset');
+      result.current.state.change({ approvedOnly: true });
+    });
+    const params = new URLSearchParams(result.current.location.search);
+    expect(params.get('units')).toBe('u1');
+    expect(params.get('groupBy')).toBe('asset');
+    expect(params.get('approved')).toBe('1');
+    expect(params.get('view')).toBe('chronic');
   });
 });

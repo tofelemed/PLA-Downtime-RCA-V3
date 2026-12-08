@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * One search parameter of the page URL restricted to `allowed` values (tabs, the chosen library, list
@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router-dom';
  * writing the fallback removes the parameter. Other parameters are kept; history entries are replaced.
  */
 export function useUrlParam<T extends string>(name: string, allowed: readonly T[], fallback: T): [T, (next: T) => void] {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const raw = params.get(name);
   const value = raw !== null && (allowed as readonly string[]).includes(raw) ? (raw as T) : fallback;
   const set = useCallback(

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { RcaPortfolioRowView, RcaPortfolioView } from '@/api/v2/types/rca-portfolio';
@@ -125,6 +125,19 @@ describe('page 23: frame and band (rulings 23.1, 23.12)', () => {
     for (const label of Array.from(band.querySelectorAll('label'))) expect(label).toHaveClass('sr-only');
     fireEvent.change(kind, { target: { value: 'direct' } });
     await waitFor(() => expect(calls.some((call) => call.url.searchParams.get('causeKind') === 'direct')).toBe(true));
+  });
+
+  it('filter race: the window and the grouping chosen before the router shows the first (a transition) both reach the request', async () => {
+    await loaded();
+    const band = screen.getByRole('group', { name: 'Reliability scope' });
+    const before = calls.length;
+    act(() => {
+      fireEvent.change(within(band).getByRole('combobox', { name: 'Investigations opened' }), { target: { value: '30' } });
+      fireEvent.change(within(band).getByRole('combobox', { name: 'Group by' }), { target: { value: 'direct' } });
+    });
+    await waitFor(() => expect(within(band).getByRole('combobox', { name: 'Group by' })).toHaveValue('direct'));
+    expect(within(band).getByRole('combobox', { name: 'Investigations opened' })).toHaveValue('30');
+    await waitFor(() => expect(calls.slice(before).some((call) => call.url.searchParams.get('causeKind') === 'direct')).toBe(true));
   });
 });
 

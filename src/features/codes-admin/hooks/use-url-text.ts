@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /** A free-text search parameter of the page URL (empty text removes it; history entries are replaced). */
 export function useUrlText(name: string): [string, (next: string) => void] {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const value = params.get(name) ?? '';
   const set = useCallback(
     (next: string) =>

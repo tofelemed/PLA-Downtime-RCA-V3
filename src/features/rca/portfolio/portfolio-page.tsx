@@ -1,8 +1,8 @@
-import { useSearchParams } from 'react-router-dom';
 import { useRcaPortfolio } from '@/api/v2/queries/rca-portfolio';
 import type { RcaPortfolioCauseKind } from '@/api/v2/types/rca-portfolio';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';
 import { ReportCard } from '@/features/pla-analytics/components/report-card';
 import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
@@ -53,7 +53,7 @@ function PortfolioBody({ query, withMoney, currency, kind }: PortfolioBodyProps)
 
 /** The portfolio's choices from the URL, its paged request (a minute-stable rolling window) and the window it covers. */
 function usePortfolioScreen() {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const { canViewMoney } = useCapabilities();
   const dates = usePlantDates();
   const preference = useCalendarPreference();
@@ -61,7 +61,12 @@ function usePortfolioScreen() {
   const query = useRcaPortfolio(portfolioQuery(filters));
   const first = query.data?.pages[0];
   const opts = { timeZone: dates.timezone, ...preference };
-  const change = (patch: Partial<PortfolioFilters>) => setParams(paramsFromPortfolioFilters({ ...filters, ...patch }), { replace: true });
+  // only the keys this choice changes are laid onto the address written last (filter race: a transition may not show it yet)
+  const change = (patch: Partial<PortfolioFilters>) =>
+    setParams(
+      (latest) => applyParamChange(latest, new URLSearchParams(paramsFromPortfolioFilters(filters)), new URLSearchParams(paramsFromPortfolioFilters({ ...filters, ...patch }))),
+      { replace: true },
+    );
   return { filters, query, first, withMoney: canViewMoney, currency: REPORTING_CURRENCY, opts, change };
 }
 
