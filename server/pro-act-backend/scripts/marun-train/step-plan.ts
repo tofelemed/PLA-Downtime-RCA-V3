@@ -32,16 +32,22 @@ interface Preview {
 
 const JOB_WAIT_SECONDS = 120;
 
+/** The plant's two shifts of 336 t. */
+export function isGuidePeriods(
+  periods: ReadonlyArray<Pick<PeriodRow, 'target'>>,
+): boolean {
+  return (
+    periods.length === PLAN.shifts &&
+    periods.every((p) => Number(p.target) === PLAN.shiftTarget)
+  );
+}
+
 /** Throws unless the periods are the plant's two shifts of 336 t. */
 export function assertGuidePeriods(
   periods: readonly PeriodRow[],
   what: string,
 ): void {
-  const targets = periods.map((p) => Number(p.target));
-  const ok =
-    periods.length === PLAN.shifts &&
-    targets.every((t) => t === PLAN.shiftTarget);
-  if (!ok)
+  if (!isGuidePeriods(periods))
     throw new Error(
       `${what}: expected ${PLAN.shifts} shifts of ${PLAN.shiftTarget} t, got ${periods
         .map((p) => `${p.localDate} ${p.shiftName} ${p.target}`)
@@ -122,6 +128,35 @@ async function advance(ctx: TrainContext, plan: PlanRow): Promise<void> {
     );
 }
 
+const SUPERSEDE_REASON =
+  'Corrected HDPE-TRAIN clock: two 12-hour shifts of 336 t from 06:00 (P4 4.11b)';
+
+/**
+ * An approved plan of an older clock (3 × 224 t) is superseded by a new version on the corrected calendar, never
+ * edited (P4 review #2); the guide plan is kept.
+ */
+async function supersedeOlderShape(
+  ctx: TrainContext,
+  plan: PlanRow,
+): Promise<void> {
+  const leila = ctx.as('leila');
+  const periods = await leila.listAll<PeriodRow>(
+    `/v2/production-plans/${plan.id}/versions/${plan.version.version}/periods`,
+  );
+  if (isGuidePeriods(periods)) {
+    ctx.tally.kept('production plan');
+    return;
+  }
+  ctx.tally.add('production plan versions', 1, 0, SUPERSEDE_REASON);
+  if (ctx.dryRun) return;
+  const version = await leila.post<PlanVersion>(
+    `/v2/production-plans/${plan.id}/versions`,
+    { changeReason: SUPERSEDE_REASON },
+    `new version ${plan.id}`,
+  );
+  await advance(ctx, { ...plan, version });
+}
+
 export async function seedPlan(ctx: TrainContext): Promise<void> {
   if (!known(ctx, ctx.ids.unitId, 'unit Extruder1')) return;
   const plans = await ctx
@@ -129,7 +164,7 @@ export async function seedPlan(ctx: TrainContext): Promise<void> {
     .listAll<PlanRow>('/v2/production-plans', { unitId: ctx.ids.unitId });
   const found = plans.find((p) => p.name === PLAN.name);
   if (found?.version.approvalState === 'approved') {
-    ctx.tally.kept('production plan');
+    await supersedeOlderShape(ctx, found);
     return;
   }
   ctx.tally.created('production plan');
