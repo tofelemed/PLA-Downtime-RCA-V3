@@ -122,7 +122,7 @@ describe('CalendarPublishService.publish: the window of a unit version that ends
     unitId: 'u1',
     effectiveFrom: '2026-12-01',
   });
-  const publishWith = async (version: CalendarVersion) => {
+  const publishWith = async (version: CalendarVersion, retired = false) => {
     const materialize = jest.fn(() => Promise.resolve([]));
     const service = new CalendarPublishService(
       {} as Repository<CalendarVersion>,
@@ -132,6 +132,8 @@ describe('CalendarPublishService.publish: the window of a unit version that ends
       {
         resolve: () => Promise.resolve({ id: 's1', tenantId: 't1' }),
         unitIdsOf: () => Promise.resolve(['u1']),
+        unretiredUnitIds: (_tenantId: string, unitIds: string[]) =>
+          Promise.resolve(retired ? [] : unitIds),
       } as unknown as SitesService,
       {
         today: () => '2026-12-07',
@@ -139,19 +141,27 @@ describe('CalendarPublishService.publish: the window of a unit version that ends
       } as unknown as CalendarMaterializerService,
     );
     await service.publish(context, 'v1', {}, recordingManager(version));
-    return materialize.mock.calls[0] as unknown as [{ to: string }];
+    return materialize.mock.calls[0] as unknown as
+      | [{ to: string; unitIds: string[] }]
+      | undefined;
   };
 
   it('regenerates the unit up to the horizon: after the end date the site calendar applies again', async () => {
-    const [request] = await publishWith(unitDraft());
-    expect(request.to).toBe('2027-03-07');
+    const [request] = (await publishWith(unitDraft())) ?? [];
+    expect(request?.to).toBe('2027-03-07');
+    expect(request?.unitIds).toEqual(['u1']);
   });
 
   it('guard: a site version that ends regenerates only its own dates', async () => {
-    const [request] = await publishWith({
-      ...unitDraft(),
-      unitId: null,
-    });
-    expect(request.to).toBe('2026-12-09');
+    const [request] =
+      (await publishWith({
+        ...unitDraft(),
+        unitId: null,
+      })) ?? [];
+    expect(request?.to).toBe('2026-12-09');
+  });
+
+  it('a unit version of a retired unit is published but writes no shift instances (P7 review M2, F08)', async () => {
+    expect(await publishWith(unitDraft(), true)).toBeUndefined();
   });
 });

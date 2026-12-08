@@ -182,4 +182,28 @@ describe('retired units get no instances or periods (7.1, F08)', () => {
     await env.post(`units/${unit()}/retire`, {}).expect(200);
     expect(await retiredAt()).not.toBeNull();
   });
+
+  it('publishing a unit calendar version for the retired unit writes no instances after its retirement (P7 review M2)', async () => {
+    await retireAt(DAY_10NOV);
+    const draft = await env
+      .post('calendar-versions', {
+        unitId: unit(),
+        timezone: 'Asia/Tehran',
+        operationalDayStart: '06:00',
+        shiftTemplates: [
+          { name: 'Day', startLocal: '06:00', endLocal: '18:00' },
+          { name: 'Night', startLocal: '18:00', endLocal: '06:00' },
+        ],
+        effectiveFrom: '2026-11-01',
+      })
+      .expect(201);
+    await env
+      .post(
+        `calendar-versions/${(draft.body as { id: string }).id}/publish`,
+        { reason: 'POLY1 own calendar', regenerateFrom: '2026-11-10' },
+        env.approver,
+      )
+      .expect(200);
+    expect(await instanceStarts({ from: DAY_10NOV })).toEqual([]);
+  });
 });
