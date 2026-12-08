@@ -6,7 +6,8 @@ const MIGRATION = 'CoreTenantUuid1794070000000';
 
 // the v1 analysis tables (fmea_analyses … change_analyses, rca_analysis_configs) are converted here too, but
 // `DropV1RcaTables1794240500000` drops them afterwards (and `DropV1LegacyTables1794240600000` drops
-// rca_trigger_configs), so after a full run they are not checked
+// rca_trigger_configs), so after a full run they are not checked; pi_connections likewise, dropped by
+// `DropPiTables1795800000000` (P8 8.1a)
 const RCA_CHILDREN = [
   'rca_fmea_analyses',
   'rca_five_why_analyses',
@@ -21,7 +22,6 @@ const CONVERTED = [
   'audit_logs',
   'production_plans',
   'assets',
-  'pi_connections',
   'rcas',
   ...RCA_CHILDREN,
 ];
