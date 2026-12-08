@@ -31,7 +31,7 @@ describe('runMigrationsOnBoot (TF-PREP-001 §4.6: migrations are an explicit rel
       connect: () => Promise.resolve(),
       query: (sql: string) => {
         order.push(sql.includes('unlock') ? 'unlock' : 'lock');
-        return Promise.resolve([]);
+        return Promise.resolve([{ locked: true }]);
       },
       release: () => Promise.resolve(),
     };
@@ -47,7 +47,10 @@ describe('runMigrationsOnBoot (TF-PREP-001 §4.6: migrations are an explicit rel
     const destroy = jest
       .spyOn(DataSource.prototype, 'destroy')
       .mockResolvedValue(undefined);
-    await runMigrationsOnBoot({ DB_MIGRATIONS_RUN: true });
+    await runMigrationsOnBoot({
+      DB_MIGRATIONS_RUN: true,
+      DB_MIGRATION_LOCK_TIMEOUT_MS: 600_000,
+    });
     expect(run).toHaveBeenCalledWith({ transaction: 'all' });
     // two API processes never apply migrations at once: the run happens under the boot lock
     expect(order).toEqual(['lock', 'run', 'unlock']);

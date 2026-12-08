@@ -1,3 +1,4 @@
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { DataSource } from 'typeorm';
 import { ThrottlerRecord } from './shared-rate-limit';
@@ -36,20 +37,33 @@ RETURNING "hits",
 
 /** Throttler store shared by every API process: the `throttle_buckets` table. */
 export class PostgresThrottlerStorage implements ThrottlerStorage {
+  private readonly logger = new Logger(PostgresThrottlerStorage.name);
+
   constructor(private readonly dataSource: DataSource) {}
 
+  /** A database failure answers 503 (the sign-in route is unavailable), never a 500 or an unthrottled pass. */
   async increment(
     key: string,
     ttl: number,
     limit: number,
     blockDuration: number,
   ): Promise<ThrottlerRecord> {
-    const [row] = await this.dataSource.query<BucketRow[]>(INCREMENT_SQL, [
-      key,
-      ttl,
-      limit,
-      blockDuration,
-    ]);
+    let row: BucketRow;
+    try {
+      [row] = await this.dataSource.query<BucketRow[]>(INCREMENT_SQL, [
+        key,
+        ttl,
+        limit,
+        blockDuration,
+      ]);
+    } catch (error: unknown) {
+      this.logger.error(
+        `Shared rate-limit bucket unavailable: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw new ServiceUnavailableException(
+        'The sign-in service is temporarily unavailable; try again shortly',
+      );
+    }
     return {
       totalHits: row.hits,
       timeToExpire: row.expires_in,

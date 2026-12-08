@@ -32,8 +32,10 @@ export function isSharedRateLimitRoute(
 }
 
 /**
- * The share of the configured limit one process enforces for the routes counted in process memory: the
- * processes together never allow more than the configured limit (rounded down, at least 1 each).
+ * The share of the configured limit one process enforces for the routes counted in process memory:
+ * floor(limit / replicas), so the processes together never allow more than the configured limit. The
+ * configuration refuses API_REPLICAS > THROTTLE_LIMIT, so the share is at least 1; the floor of 1 only
+ * guards direct calls.
  */
 export function perProcessLimit(limit: number, replicas: number): number {
   return Math.max(1, Math.floor(limit / Math.max(1, replicas)));

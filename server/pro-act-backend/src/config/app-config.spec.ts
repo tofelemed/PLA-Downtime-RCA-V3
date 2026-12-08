@@ -81,6 +81,14 @@ describe('loadAppConfig', () => {
     expect(keysOf({ NODE_ENV: 'development' })).not.toContain('JWT_SECRET'); // outside production: fallback + logged warning
   });
 
+  it('refuses an API_REPLICAS above THROTTLE_LIMIT: every process must keep at least one request per window', () => {
+    expect(keysOf({ THROTTLE_LIMIT: '2', API_REPLICAS: '3' })).toContain(
+      'API_REPLICAS',
+    );
+    expect(keysOf({ THROTTLE_LIMIT: '3', API_REPLICAS: '3' })).toEqual([]);
+    expect(keysOf({ API_REPLICAS: '2' })).toEqual([]);
+  });
+
   it('keeps the pinned spec values and the existing envInt defaults', () => {
     const config = loadAppConfig({});
     expect(config).toMatchObject({

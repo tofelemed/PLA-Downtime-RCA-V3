@@ -77,6 +77,12 @@ export class DatabaseConfig {
   @IsBoolean()
   DB_MIGRATIONS_RUN = false;
 
+  /** how long a boot migration run waits for another process's run (advisory lock) before failing */
+  @EnvInt()
+  @IsInt()
+  @Min(1)
+  DB_MIGRATION_LOCK_TIMEOUT_MS = 600_000;
+
   /** another migrations folder (baseline exporter); null = src/database/migrations */
   @IsOptional()
   @IsString()

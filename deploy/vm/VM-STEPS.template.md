@@ -29,6 +29,22 @@ hashes: handle them like a backup, keep them owner-only, and delete the copied b
 - `.env` values are unquoted and must not contain `$`, `"`, `'`, `#` or spaces (the scripts refuse them,
   naming the variable).
 
+## Before the first production release (in the repository, not on the VM)
+
+`db/migrations` holds V001 (the TypeORM migrations through `1794241400000`) and V002 (`1794242000000`
+FkIndexes). Every TypeORM migration after `1794242000000` is still pending as SQL: 65 files on 8 Dec 2026,
+including `ThrottleBuckets1795910000000`. Without that table the shared sign-in rate limit of the two API
+processes cannot count, and sign-in answers 503. Before building the bundle, export them all, oldest first,
+following the release recipe in `db/README.md` (the exporter takes one pending migration per run):
+
+```bash
+bash deploy/db/export-migration.sh --name <MigrationClassName> --version <nnn> --slug <slug>   # once per migration, V003, V004, ...
+bash deploy/db/checksums.sh
+```
+
+Read each generated `db/migrations/V<nnn>__<slug>.sql` and commit them with `db/CHECKSUMS.sha256`. After
+start-up, `verify.sh` fails with `table forge.throttle_buckets is missing` if the export was skipped.
+
 ## A. First install
 
 1. Copy the bundle from the build workstation:

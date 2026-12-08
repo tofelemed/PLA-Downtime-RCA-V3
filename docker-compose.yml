@@ -64,7 +64,8 @@ x-backend-env: &backend-env
   KAFKA_BROKERS: ${KAFKA_BROKERS:-kafka:29092}
   MQTT_URL: ${MQTT_URL:-mqtt://mqtt:1883}
   # nginx on the private Docker network is the only proxy in front of the API: client IPs come from
-  # X-Forwarded-For (per-IP rate limits of login / refresh; perf audit P11)
+  # X-Forwarded-For (per-IP rate limits of login / refresh; perf audit P11), which nginx sets to the
+  # connecting address and never takes from the client (docker/nginx/default.conf.template)
   TRUST_PROXY: ${TRUST_PROXY:-loopback, uniquelocal}
   # Prometheus metrics of the API on this port inside the network (GET /metrics); empty = off. Never
   # publish it on the host or route it through nginx (perf audit P13).

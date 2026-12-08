@@ -138,6 +138,13 @@ function productionSecretProblems(config: AppConfig): ConfigProblem[] {
   return [{ key: 'JWT_SECRET', reason }];
 }
 
+/** The in-memory rate limit is split over the API processes: each one needs at least one request per window. */
+function replicaProblems(config: AppConfig): ConfigProblem[] {
+  if (config.API_REPLICAS <= config.THROTTLE_LIMIT) return [];
+  const reason = `must not exceed THROTTLE_LIMIT (${config.THROTTLE_LIMIT}): each API process enforces THROTTLE_LIMIT / API_REPLICAS`;
+  return [{ key: 'API_REPLICAS', reason }];
+}
+
 const byKey = (a: ConfigProblem, b: ConfigProblem): number =>
   a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
 
@@ -147,6 +154,7 @@ export function loadAppConfig(env: NodeJS.ProcessEnv): AppConfig {
   const sections = SCHEMA.map((schema) => loadSection(schema, env, problems));
   const config = Object.assign({}, ...sections) as AppConfig;
   problems.push(...productionSecretProblems(config));
+  problems.push(...replicaProblems(config));
   if (problems.length > 0) throw new AppConfigError(problems.sort(byKey));
   return Object.freeze(config);
 }

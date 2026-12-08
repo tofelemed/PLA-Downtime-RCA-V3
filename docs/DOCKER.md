@@ -106,6 +106,8 @@ the MQTT subscriber run only there.
       (`API_REPLICAS: "2"` in the compose files), with no database write per request.
   - The 60 s master-data code cache and the realtime replay buffer are per process, with the same bounds as before.
   - Idempotency keys, job leases, advisory locks and refresh tokens are in the database.
+- **Client address.** nginx is the edge: it sets `X-Forwarded-For` and `X-Real-IP` to the connecting address
+  and never appends to a client-supplied header, so per-IP limits cannot be dodged with a forged address.
 - **Shared volumes.** Both API processes mount `uploads` and `exports`.
 - **Connections.** Each process has its own pool (`DB_POOL_MAX`, default 10): 2 × 10 for the API plus 10 for the
   worker, within Postgres's default `max_connections` of 100.

@@ -8,6 +8,7 @@ import {
 import { IntegrationHarness } from './harness';
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = { timeoutMs: 10_000, pollMs: 50 };
 
 /**
  * Multi-process API (8 Dec 2026): the boot-migration lock is a real Postgres session advisory lock, so a
@@ -40,10 +41,14 @@ describe('boot-migration advisory lock on Postgres', () => {
       MIGRATION_LOCK_KEY,
     ]);
     let ran = false;
-    const waiting = withMigrationLock(harness.dataSource, () => {
-      ran = true;
-      return Promise.resolve('done');
-    });
+    const waiting = withMigrationLock(
+      harness.dataSource,
+      () => {
+        ran = true;
+        return Promise.resolve('done');
+      },
+      wait,
+    );
     await pause(500);
     expect(ran).toBe(false);
     await other.query('SELECT pg_advisory_unlock(hashtext($1))', [
@@ -57,12 +62,16 @@ describe('boot-migration advisory lock on Postgres', () => {
     let active = 0;
     let peak = 0;
     const runner = () =>
-      withMigrationLock(harness.dataSource, async () => {
-        active += 1;
-        peak = Math.max(peak, active);
-        await pause(200);
-        active -= 1;
-      });
+      withMigrationLock(
+        harness.dataSource,
+        async () => {
+          active += 1;
+          peak = Math.max(peak, active);
+          await pause(200);
+          active -= 1;
+        },
+        wait,
+      );
     await Promise.all([runner(), runner(), runner()]);
     expect(peak).toBe(1);
     const [row] = (
@@ -72,6 +81,23 @@ describe('boot-migration advisory lock on Postgres', () => {
       )
     ).rows;
     expect(row.free).toBe(true);
+    await other.query('SELECT pg_advisory_unlock(hashtext($1))', [
+      MIGRATION_LOCK_KEY,
+    ]);
+  });
+
+  it('fails with a clear error when the lock stays held past the bounded wait', async () => {
+    await other.query('SELECT pg_advisory_lock(hashtext($1))', [
+      MIGRATION_LOCK_KEY,
+    ]);
+    const work = jest.fn(() => Promise.resolve());
+    await expect(
+      withMigrationLock(harness.dataSource, work, {
+        timeoutMs: 300,
+        pollMs: 50,
+      }),
+    ).rejects.toThrow(/not acquired within 300 ms/);
+    expect(work).not.toHaveBeenCalled();
     await other.query('SELECT pg_advisory_unlock(hashtext($1))', [
       MIGRATION_LOCK_KEY,
     ]);

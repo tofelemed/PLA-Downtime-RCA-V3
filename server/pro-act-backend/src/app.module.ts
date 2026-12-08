@@ -6,6 +6,7 @@ import { DataSource } from 'typeorm';
 import { CommonModule } from './common/common.module';
 import { CorrelationIdMiddleware } from './common/http/correlation-id.middleware';
 import { throttlerModuleOptions } from './common/throttling/throttler.config';
+import { ThrottleBucketsModule } from './common/throttling/throttle-buckets.module';
 import { UserIpThrottlerGuard } from './common/throttling/user-ip-throttler.guard';
 import { V2Module } from './v2/v2.module';
 import { SchedulerModule } from './common/scheduling/scheduler.module';
@@ -55,6 +56,9 @@ registerPgTypeParsers();
     IdempotencyModule,
     // Audit-table and raw/sample-partition retention (DB-07), windows from the configuration
     RetentionModule,
+    // Hourly purge of the shared sign-in rate-limit buckets; like retention, its cron runs only where the
+    // scheduler does (PROCESS_ROLE=all here; the worker imports it too), never in an API-only process
+    ThrottleBucketsModule,
     // Global rate limit (429 + Retry-After); per user when authenticated, per IP otherwise. Sign-in routes
     // count in Postgres, shared by every API process; the rest in memory at THROTTLE_LIMIT / API_REPLICAS
     ThrottlerModule.forRootAsync({
