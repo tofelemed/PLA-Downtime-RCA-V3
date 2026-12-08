@@ -2324,3 +2324,12 @@ On `077d346a` (branch `fix/foundation-p6-config`, template-database harness `c05
 - **Step 4, start delta: not run in the lane** (lane rules: no folder suites, no integration). Controller runs it at a quiet point.
 - **Step 5:** `server/pro-act-backend/scripts/foundation/accounting-facts.sql` written (SELECT only), items (a)–(k); (d) is split into (d1) units with an approved profile and (d2) approved feed routes in force; (e) into (e1) declared uom, (e2) event `quantity_uom`, (e3) standard `offgrade_uom`; (j) into (j1) slices and (j2) actuals results.
 - **Step 6: not run in the lane** (no database access). The controller runs the read-only command in the script header and writes `docs/foundation/accounting-facts-2026-11-29.txt`. If (b) has rows, STOP before deploying 5.2's migration.
+
+## Phase 5 — exit fix wave (2026-12-08)
+
+- **Inputs:** `.superpowers/sdd/2026-11-29-p5-accounting/phase-review.md` (C1, I1–I7, M1–M13), `phase-exit-tests.md` concerns, the controller's 8 Dec rulings (owner OEE decision, P7 restatement ruling).
+- **Fixed:** C1 (`db58e41f`), I1 (`afb37db6`), owner OEE decision (`34bfd428`, `99f1c83c`), I2/I4 (`9c78939a`), I7 (`45f92c69`, migration 1795500100000), I3 (`a12b7843`), I6 (`65f39441`), P7 ruling (`c6196c14`, migration 1795500200000), concern 2 boolean body fields (`15d01960`), M1 (`bde945a7`), M5 (`4c7d02e0`), M7 (`803a6c3e`), M8 (`4d96e612`), M9 (`e20a44c1`, test only), M10 (`de2db2bc`), M12 (`47d8389e`), M4 (`d606994c`), M3 (`9075987e`). M6: `npx tsc --noEmit -p tsconfig.json` clean on the merged tree.
+- **Recorded, not changed in code (DECISIONS, Phase 5 section):** M2 (product-grouped OEE across the deploy; P8 recalculation note), M11 (exclusion constraint without `tenant_id` first), M13 / I5 deviations: I05 dropped; 5.9 does not queue `calendar_republished`; 5.7a/5.7b migration timestamps below applied P6 migrations (P8 deploy note); 5.10 manual-output check at the baseline compare; 5.13a-b deferred to P8; T8.1 exact figures not pinned.
+- **Engines after:** ACCOUNTING 2.12.1, KPI 2.10.1, ACTUALS 2.6.1, VALUATION 2.9.0.
+- **Contract changes (OpenAPI + `schema.d.ts` regenerated):** `productFilterBasis` on loss tree / bad actors / loss value; `unit-plant-total-versions` routes; `UnitV2ChangeDto` no longer takes `countsInPlantTotal` (422); `PRODUCT_IN_USE` `details.uses` gains `signal`, `demand_status`, `loss_accounting`.
+- **Tests:** see `.superpowers/sdd/2026-11-29-p5-accounting/fix-wave-report.md`.
