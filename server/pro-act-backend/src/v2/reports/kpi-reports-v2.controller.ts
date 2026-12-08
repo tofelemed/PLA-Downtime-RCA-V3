@@ -1,5 +1,12 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiExtraModels,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  getSchemaPath,
+} from '@nestjs/swagger';
 import { Ctx } from '../../common/context/ctx.decorator';
 import { RequestContext } from '../../common/context/request-context';
 import { AnalyticsResponse } from '../common/response';
@@ -13,11 +20,13 @@ import {
 import { KpiReportsV2Service } from './kpi-reports-v2.service';
 import {
   DowntimeBundleView,
+  DowntimeGroupView,
   DowntimeReportView,
   OeeReportView,
   ReliabilityReportView,
 } from './kpi-reports-v2.view';
 import { ApiPlantClockResponses } from '../common/plant-clock-responses';
+import { StarvationAtOriginView } from './starvation-origin';
 
 const SCOPE_NOTE =
   'Reads stored KPI terms of the shown runs (approved revision, else the open draft — provisional); never ' +
@@ -31,7 +40,25 @@ const STARVATION_NOTE =
   'unit too, the summary downtime_total and downtime_external count those seconds once, at the upstream stop, and ' +
   '`starvationAtOrigin` lists them per upstream unit (empty otherwise).';
 
+const arrayOf = (model: new () => object) => ({
+  type: 'array',
+  items: { $ref: getSchemaPath(model) },
+});
+/**
+ * P7 review part 2 M5: the downtime answers' envelope, abbreviated to the breakdown groups and the OD9 rows (Swagger
+ * classes), so the OpenAPI snapshot sees the 7.7d `origin` and `starvationAtOrigin` fields.
+ */
+const downtimeResponse = (data: Record<string, object>) => ({
+  description:
+    'AnalyticsResponse envelope, abbreviated: only the breakdown groups and `starvationAtOrigin` are described here; the other fields are in the operation description.',
+  schema: {
+    type: 'object',
+    properties: { data: { type: 'object', properties: data } },
+  },
+});
+
 /** KPI reports of plan 2.7 (KPI01–KPI08, AN03, API03): OEE, downtime and reliability read models. */
+@ApiExtraModels(DowntimeGroupView, StarvationAtOriginView)
 @ApiPlantClockResponses()
 @ApiTags('v2 · KPI reports')
 @ApiBearerAuth()
@@ -61,6 +88,12 @@ export class KpiReportsV2Controller {
       `${SCOPE_NOTE} ${STARVATION_NOTE}` +
       ' 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.',
   })
+  @ApiOkResponse(
+    downtimeResponse({
+      groups: arrayOf(DowntimeGroupView),
+      starvationAtOrigin: arrayOf(StarvationAtOriginView),
+    }),
+  )
   downtime(
     @Ctx() ctx: RequestContext,
     @Query() query: DowntimeReportQueryDto,
@@ -79,6 +112,18 @@ export class KpiReportsV2Controller {
       STARVATION_NOTE +
       ' 422 POLICY_NOT_APPROVED (details.kind) when no approved OEE / tolerance policy is in force.',
   })
+  @ApiOkResponse(
+    downtimeResponse({
+      starvationAtOrigin: arrayOf(StarvationAtOriginView),
+      views: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { groups: arrayOf(DowntimeGroupView) },
+        },
+      },
+    }),
+  )
   downtimeBundle(
     @Ctx() ctx: RequestContext,
     @Query() query: DowntimeBundleQueryDto,

@@ -9925,6 +9925,62 @@ export interface components {
             lotCode?: Record<string, never> | null;
             notes?: Record<string, never> | null;
         };
+        FlowRouteV2View: {
+            version: number;
+            /** @example approved */
+            state: string;
+            /** Format: date-time */
+            effectiveFrom: string;
+            /**
+             * Format: date-time
+             * @description exclusive end; null = open-ended
+             */
+            effectiveTo: string | null;
+            /**
+             * Format: uuid
+             * @description the draft's author: requires another approver unless SuperAdmin (403 SEPARATION_OF_DUTIES)
+             */
+            createdBy: string | null;
+            /** Format: uuid */
+            approvedBy: string | null;
+            /** Format: date-time */
+            approvedAt: string | null;
+            /** @description approved by its own author: a SuperAdmin self-approval */
+            selfDecided: boolean;
+            /** @description the approved version whose validity contains now; at most one per family */
+            inForce: boolean;
+            rowVersion: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            fromUnitId: string;
+            /** Format: uuid */
+            toUnitId: string;
+            /** @enum {string} */
+            routeRole: "feed" | "alternate";
+            bufferName: string | null;
+            /** @description decimal string; null = not set */
+            usableInventory: string | null;
+            /** @description decimal string; null = not set */
+            minOperatingLevel: string | null;
+            /** @description decimal string; null = not set */
+            maxOperatingLevel: string | null;
+            inventoryUom: string | null;
+            /** @description decimal string; null = not set */
+            drawRatePerHour: string | null;
+            /**
+             * @description share of the downstream unit's supply, (0, 1]; null = a required feed
+             * @example 0.5
+             */
+            feedShare: string | null;
+            /** @description buffer refill rate per hour; null = not set (stored routes keep the full cover per stop) */
+            refillRatePerHour: string | null;
+            notes: string | null;
+        };
         FlowRouteCreateDto: {
             /**
              * Format: date-time
@@ -10550,6 +10606,46 @@ export interface components {
             revisionIds?: string[];
             /** @description The RCA case to export (reportType rca_case only) */
             rcaId?: string;
+        };
+        StarvationOriginView: {
+            /** @enum {string} */
+            kind: "upstream_starvation";
+            /** Format: uuid */
+            unitId: string;
+            /** @example POLY1 */
+            unitCode: string;
+            /** @description the upstream unit's stop is still open at a shown run's instant */
+            ongoing: boolean;
+        };
+        DowntimeGroupView: {
+            /** @description the group's code / asset / component id; null = not coded, or derived starvation when `origin` is set */
+            key: string | null;
+            label: string | null;
+            /** @description derived starvation (key null): time this unit was starved by the named upstream unit (flow map), charged to that unit's stop; null for every other group */
+            origin: components["schemas"]["StarvationOriginView"] | null;
+            /** @description seconds (duration) or stop occurrences (frequency), decimal string */
+            value: string;
+            /** @description share of the total, 0..1; null when the total is 0 */
+            share: string | null;
+            /** @description share of this group and every larger one before it (Pareto line), 0..1; null when the total is 0 */
+            cumulativeShare: string | null;
+            periods: number;
+        };
+        StarvationAtOriginView: {
+            /** Format: uuid */
+            originUnitId: string;
+            /** @example POLY1 */
+            originUnitCode: string;
+            /**
+             * @description derived starvation seconds of the scope charged to the origin unit (decimal string)
+             * @example 3600
+             */
+            seconds: string;
+            /**
+             * @description of `seconds`, the derived stops shorter than the micro-stop threshold (micro-stops, not availability stops)
+             * @example 0
+             */
+            microSeconds: string;
         };
         DemandStatusCreateDto: {
             /**
@@ -15994,7 +16090,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FlowRouteV2View"];
+                };
             };
         };
     };
@@ -16013,7 +16111,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FlowRouteV2View"];
+                };
             };
         };
     };
@@ -16038,7 +16138,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FlowRouteV2View"];
+                };
             };
         };
     };
@@ -16059,7 +16161,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FlowRouteV2View"];
+                };
             };
         };
     };
@@ -17873,11 +17977,19 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description AnalyticsResponse envelope, abbreviated: only the breakdown groups and `starvationAtOrigin` are described here; the other fields are in the operation description. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data?: {
+                            groups?: components["schemas"]["DowntimeGroupView"][];
+                            starvationAtOrigin?: components["schemas"]["StarvationAtOriginView"][];
+                        };
+                    };
+                };
             };
             /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
             422: {
@@ -17918,11 +18030,21 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description AnalyticsResponse envelope, abbreviated: only the breakdown groups and `starvationAtOrigin` are described here; the other fields are in the operation description. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        data?: {
+                            starvationAtOrigin?: components["schemas"]["StarvationAtOriginView"][];
+                            views?: {
+                                groups?: components["schemas"]["DowntimeGroupView"][];
+                            }[];
+                        };
+                    };
+                };
             };
             /** @description PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description. */
             422: {

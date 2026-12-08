@@ -1,24 +1,37 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { EntityManager } from 'typeorm';
 import { Dec, formatDec, ZERO } from '../../domain/actuals/decimal';
 import { KpiMetric } from '../../domain/kpi/kpi.types';
 import { params, SHOWN } from './report-sql';
 import { ReportScope } from './report-scope';
 
-/** D-P7-9 (7.7d): a downtime group of derived starvation — the upstream unit it is charged to. */
-export interface StarvationOriginView {
-  kind: 'upstream_starvation';
-  unitId: string;
-  unitCode: string;
-  /** the upstream unit's stop is still open at a shown run's instant */
+/** D-P7-9 (7.7d): a downtime group of derived starvation — the upstream unit it is charged to; a Swagger class (review part 2 M5). */
+export class StarvationOriginView {
+  @ApiProperty({ enum: ['upstream_starvation'] }) kind: 'upstream_starvation';
+  @ApiProperty({ format: 'uuid' }) unitId: string;
+  @ApiProperty({ example: 'POLY1' }) unitCode: string;
+  @ApiProperty({
+    description:
+      "the upstream unit's stop is still open at a shown run's instant",
+  })
   ongoing: boolean;
 }
 
 /** OD9: derived starvation whose origin unit is in the scope too — counted at that unit, listed apart. */
-export interface StarvationAtOriginView {
-  originUnitId: string;
-  originUnitCode: string;
+export class StarvationAtOriginView {
+  @ApiProperty({ format: 'uuid' }) originUnitId: string;
+  @ApiProperty({ example: 'POLY1' }) originUnitCode: string;
+  @ApiProperty({
+    example: '3600',
+    description:
+      'derived starvation seconds of the scope charged to the origin unit (decimal string)',
+  })
   seconds: string;
-  /** of `seconds`, the derived stops shorter than the micro-stop threshold (micro-stops, not availability stops) */
+  @ApiProperty({
+    example: '0',
+    description:
+      'of `seconds`, the derived stops shorter than the micro-stop threshold (micro-stops, not availability stops)',
+  })
   microSeconds: string;
 }
 

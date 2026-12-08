@@ -12,7 +12,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCreatedResponse,
   ApiHeader,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -58,6 +60,7 @@ export class FlowRoutesV2Controller {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get one flow route version; foreign ids are 404' })
+  @ApiOkResponse({ type: FlowRouteV2View })
   async get(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -76,6 +79,7 @@ export class FlowRoutesV2Controller {
       '(422 BUFFER_REFILL_REQUIRED); max above min level (422 INVALID_LIMITS).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiCreatedResponse({ type: FlowRouteV2View })
   async create(
     @Ctx() ctx: RequestContext,
     @Body() body: FlowRouteCreateDto,
@@ -92,6 +96,7 @@ export class FlowRoutesV2Controller {
     description: `${APPROVE_DESCRIPTION} 422 FLOW_CYCLE when an approved path leads back from its to-unit to its from-unit; 422 FEED_SHARES_EXCEED_ONE when the partial feed shares into the to-unit would add up to more than 1.`,
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiOkResponse({ type: FlowRouteV2View })
   async approve(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -108,6 +113,7 @@ export class FlowRoutesV2Controller {
   @Roles(...PROFILE_APPROVERS)
   @ApiOperation({ summary: 'Retire a flow route version (draft or approved)' })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiOkResponse({ type: FlowRouteV2View })
   async retire(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,

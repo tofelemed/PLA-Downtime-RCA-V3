@@ -1,5 +1,9 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { BufferLevelRecord } from '../../plant-model/entities/buffer-level.entity';
-import { PlantFlowRoute } from '../../plant-model/entities/plant-flow-route.entity';
+import {
+  FLOW_ROUTE_ROLES,
+  PlantFlowRoute,
+} from '../../plant-model/entities/plant-flow-route.entity';
 import {
   decimalText,
   VersionFields,
@@ -9,23 +13,40 @@ import {
 const decimalOrNull = (value: string | null) =>
   value === null ? null : decimalText(value);
 
-/** One version of a material-flow route (SME E2); decimals as strings (API03). */
-export interface FlowRouteV2View extends VersionFields {
-  id: string;
-  fromUnitId: string;
-  toUnitId: string;
-  routeRole: string;
-  bufferName: string | null;
-  usableInventory: string | null;
-  minOperatingLevel: string | null;
-  maxOperatingLevel: string | null;
-  inventoryUom: string | null;
-  drawRatePerHour: string | null;
-  /** F04: share of the downstream unit's supply, (0, 1]; null = a required feed */
+const TEXT_OR_NULL = { type: String, nullable: true } as const;
+const DECIMAL_OR_NULL = {
+  ...TEXT_OR_NULL,
+  description: 'decimal string; null = not set',
+} as const;
+
+/** One version of a material-flow route (SME E2); decimals as strings (API03); a Swagger class (P7 review part 2 M5). */
+export class FlowRouteV2View extends VersionFields {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ format: 'uuid' }) fromUnitId: string;
+  @ApiProperty({ format: 'uuid' }) toUnitId: string;
+  @ApiProperty({ enum: FLOW_ROUTE_ROLES }) routeRole: string;
+  @ApiProperty(TEXT_OR_NULL) bufferName: string | null;
+  @ApiProperty(DECIMAL_OR_NULL) usableInventory: string | null;
+  @ApiProperty(DECIMAL_OR_NULL) minOperatingLevel: string | null;
+  @ApiProperty(DECIMAL_OR_NULL) maxOperatingLevel: string | null;
+  @ApiProperty(TEXT_OR_NULL) inventoryUom: string | null;
+  @ApiProperty(DECIMAL_OR_NULL) drawRatePerHour: string | null;
+  // F04 (7.7b)
+  @ApiProperty({
+    ...TEXT_OR_NULL,
+    example: '0.5',
+    description:
+      "share of the downstream unit's supply, (0, 1]; null = a required feed",
+  })
   feedShare: string | null;
-  /** F05: buffer refill rate per hour; null = not set (stored routes keep the full cover per stop) */
+  // F05 (7.7b)
+  @ApiProperty({
+    ...TEXT_OR_NULL,
+    description:
+      'buffer refill rate per hour; null = not set (stored routes keep the full cover per stop)',
+  })
   refillRatePerHour: string | null;
-  notes: string | null;
+  @ApiProperty(TEXT_OR_NULL) notes: string | null;
 }
 
 export function toFlowRouteView(row: PlantFlowRoute): FlowRouteV2View {

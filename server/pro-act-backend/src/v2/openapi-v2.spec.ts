@@ -730,4 +730,21 @@ describe('OpenAPI v2 snapshot', () => {
     );
     expect(schemas.CarriedRateV2View?.properties).toHaveProperty('rateId');
   });
+
+  it('describes the 7.7b flow route fields and the 7.7d downtime origin views (P7 review part 2 M5)', () => {
+    const doc = JSON.parse(readFileSync(SNAPSHOT, 'utf8')) as {
+      components: {
+        schemas: Record<string, { properties?: Record<string, unknown> }>;
+      };
+    };
+    const { schemas } = doc.components;
+    expect(Object.keys(schemas.FlowRouteV2View?.properties ?? {})).toEqual(
+      expect.arrayContaining(['feedShare', 'refillRatePerHour', 'version']),
+    );
+    expect(schemas.DowntimeGroupView?.properties).toHaveProperty('origin');
+    expect(schemas.StarvationOriginView?.properties).toHaveProperty('ongoing');
+    expect(
+      Object.keys(schemas.StarvationAtOriginView?.properties ?? {}),
+    ).toEqual(expect.arrayContaining(['seconds', 'microSeconds']));
+  });
 });

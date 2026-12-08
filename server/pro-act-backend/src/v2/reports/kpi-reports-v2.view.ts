@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { formatDec } from '../../domain/actuals/decimal';
 import { combine, GroupTerms, unitOf } from '../../domain/kpi/aggregate';
 import { KpiMetric, KpiQuality, KpiUnit } from '../../domain/kpi/kpi.types';
@@ -99,22 +100,42 @@ export interface OeeReportView {
   readingsLabel: string | null;
 }
 
-export interface DowntimeGroupView {
-  /** the group's code / asset / component id; null = not coded, or derived starvation when `origin` is set */
+const TEXT_OR_NULL = { type: String, nullable: true } as const;
+
+/** One group of a downtime breakdown; a Swagger class (P7 review part 2 M5). */
+export class DowntimeGroupView {
+  @ApiProperty({
+    ...TEXT_OR_NULL,
+    description:
+      "the group's code / asset / component id; null = not coded, or derived starvation when `origin` is set",
+  })
   key: string | null;
-  label: string | null;
-  /**
-   * D-P7-9 (7.7d): derived starvation (key null) — time this unit was starved by the named upstream unit (flow map),
-   * charged to that unit's stop; null for every other group
-   */
+  @ApiProperty(TEXT_OR_NULL) label: string | null;
+  // D-P7-9 (7.7d)
+  @ApiProperty({
+    type: StarvationOriginView,
+    nullable: true,
+    description:
+      "derived starvation (key null): time this unit was starved by the named upstream unit (flow map), charged to that unit's stop; null for every other group",
+  })
   origin: StarvationOriginView | null;
-  /** seconds (duration) or stop occurrences (frequency), decimal string */
+  @ApiProperty({
+    description:
+      'seconds (duration) or stop occurrences (frequency), decimal string',
+  })
   value: string;
-  /** share of the total, 0..1 (decimal string); null when the total is 0 */
+  @ApiProperty({
+    ...TEXT_OR_NULL,
+    description: 'share of the total, 0..1; null when the total is 0',
+  })
   share: string | null;
-  /** share of this group and every larger one before it (Pareto line), 0..1; null when the total is 0 */
+  @ApiProperty({
+    ...TEXT_OR_NULL,
+    description:
+      'share of this group and every larger one before it (Pareto line), 0..1; null when the total is 0',
+  })
   cumulativeShare: string | null;
-  periods: number;
+  @ApiProperty() periods: number;
 }
 
 export interface DowntimeReportView {

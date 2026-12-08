@@ -9047,7 +9047,14 @@
         },
         "responses": {
           "201": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowRouteV2View"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -9076,7 +9083,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowRouteV2View"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -9124,7 +9138,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowRouteV2View"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -9161,7 +9182,14 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowRouteV2View"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -13173,7 +13201,33 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "AnalyticsResponse envelope, abbreviated: only the breakdown groups and `starvationAtOrigin` are described here; the other fields are in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/DowntimeGroupView"
+                          }
+                        },
+                        "starvationAtOrigin": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/StarvationAtOriginView"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "422": {
             "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
@@ -13320,7 +13374,41 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "AnalyticsResponse envelope, abbreviated: only the breakdown groups and `starvationAtOrigin` are described here; the other fields are in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "starvationAtOrigin": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/StarvationAtOriginView"
+                          }
+                        },
+                        "views": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "groups": {
+                                "type": "array",
+                                "items": {
+                                  "$ref": "#/components/schemas/DowntimeGroupView"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "422": {
             "description": "PLANT_TIMEZONE_MISSING: the plant has no time zone. NO_PUBLISHED_CALENDAR: the plant has no published site calendar, so no production day can be named. Other 422 codes are listed in the route description."
@@ -31055,6 +31143,152 @@
           }
         }
       },
+      "FlowRouteV2View": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string",
+            "example": "approved"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "exclusive end; null = open-ended"
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "the draft's author: requires another approver unless SuperAdmin (403 SEPARATION_OF_DUTIES)"
+          },
+          "approvedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "selfDecided": {
+            "type": "boolean",
+            "description": "approved by its own author: a SuperAdmin self-approval"
+          },
+          "inForce": {
+            "type": "boolean",
+            "description": "the approved version whose validity contains now; at most one per family"
+          },
+          "rowVersion": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fromUnitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toUnitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "routeRole": {
+            "type": "string",
+            "enum": [
+              "feed",
+              "alternate"
+            ]
+          },
+          "bufferName": {
+            "type": "string",
+            "nullable": true
+          },
+          "usableInventory": {
+            "type": "string",
+            "nullable": true,
+            "description": "decimal string; null = not set"
+          },
+          "minOperatingLevel": {
+            "type": "string",
+            "nullable": true,
+            "description": "decimal string; null = not set"
+          },
+          "maxOperatingLevel": {
+            "type": "string",
+            "nullable": true,
+            "description": "decimal string; null = not set"
+          },
+          "inventoryUom": {
+            "type": "string",
+            "nullable": true
+          },
+          "drawRatePerHour": {
+            "type": "string",
+            "nullable": true,
+            "description": "decimal string; null = not set"
+          },
+          "feedShare": {
+            "type": "string",
+            "nullable": true,
+            "example": "0.5",
+            "description": "share of the downstream unit's supply, (0, 1]; null = a required feed"
+          },
+          "refillRatePerHour": {
+            "type": "string",
+            "nullable": true,
+            "description": "buffer refill rate per hour; null = not set (stored routes keep the full cover per stop)"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "version",
+          "state",
+          "effectiveFrom",
+          "effectiveTo",
+          "createdBy",
+          "approvedBy",
+          "approvedAt",
+          "selfDecided",
+          "inForce",
+          "rowVersion",
+          "createdAt",
+          "updatedAt",
+          "id",
+          "fromUnitId",
+          "toUnitId",
+          "routeRole",
+          "bufferName",
+          "usableInventory",
+          "minOperatingLevel",
+          "maxOperatingLevel",
+          "inventoryUom",
+          "drawRatePerHour",
+          "feedShare",
+          "refillRatePerHour",
+          "notes"
+        ]
+      },
       "FlowRouteCreateDto": {
         "type": "object",
         "properties": {
@@ -32443,6 +32677,113 @@
           "reportType",
           "format",
           "revisionSelector"
+        ]
+      },
+      "StarvationOriginView": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "upstream_starvation"
+            ]
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitCode": {
+            "type": "string",
+            "example": "POLY1"
+          },
+          "ongoing": {
+            "type": "boolean",
+            "description": "the upstream unit's stop is still open at a shown run's instant"
+          }
+        },
+        "required": [
+          "kind",
+          "unitId",
+          "unitCode",
+          "ongoing"
+        ]
+      },
+      "DowntimeGroupView": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "nullable": true,
+            "description": "the group's code / asset / component id; null = not coded, or derived starvation when `origin` is set"
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "origin": {
+            "nullable": true,
+            "description": "derived starvation (key null): time this unit was starved by the named upstream unit (flow map), charged to that unit's stop; null for every other group",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StarvationOriginView"
+              }
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "seconds (duration) or stop occurrences (frequency), decimal string"
+          },
+          "share": {
+            "type": "string",
+            "nullable": true,
+            "description": "share of the total, 0..1; null when the total is 0"
+          },
+          "cumulativeShare": {
+            "type": "string",
+            "nullable": true,
+            "description": "share of this group and every larger one before it (Pareto line), 0..1; null when the total is 0"
+          },
+          "periods": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "origin",
+          "value",
+          "share",
+          "cumulativeShare",
+          "periods"
+        ]
+      },
+      "StarvationAtOriginView": {
+        "type": "object",
+        "properties": {
+          "originUnitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originUnitCode": {
+            "type": "string",
+            "example": "POLY1"
+          },
+          "seconds": {
+            "type": "string",
+            "example": "3600",
+            "description": "derived starvation seconds of the scope charged to the origin unit (decimal string)"
+          },
+          "microSeconds": {
+            "type": "string",
+            "example": "0",
+            "description": "of `seconds`, the derived stops shorter than the micro-stop threshold (micro-stops, not availability stops)"
+          }
+        },
+        "required": [
+          "originUnitId",
+          "originUnitCode",
+          "seconds",
+          "microSeconds"
         ]
       },
       "DemandStatusCreateDto": {
