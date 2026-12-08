@@ -57,7 +57,8 @@ const NOT_MARKED = `NOT COALESCE(k."cohort" ? '${UNKNOWN_TIME_EXCLUDED_COHORT}',
 /** $11 = metrics whose numerator loses U, $12 = metrics whose denominator loses U. */
 export const UNKNOWN_NUMERATOR = `CASE WHEN m."metric" = ANY($11::kpi_metric[]) AND ${NOT_MARKED} THEN GREATEST(k."numerator" - ${U}, 0) ELSE k."numerator" END`;
 export const UNKNOWN_DENOMINATOR = `CASE WHEN m."metric" = ANY($12::kpi_metric[]) AND ${NOT_MARKED} THEN GREATEST(k."denominator" - ${U}, 0) ELSE k."denominator" END`;
-export const UNKNOWN_EXCLUDED = `CASE WHEN m."metric" = ANY($11::kpi_metric[]) THEN ${U} ELSE 0 END`;
+/** U of every netted metric, numerator or denominator only (P and OEE too), so an all-unknown window says no_known_time (T12.2). */
+export const UNKNOWN_EXCLUDED = `CASE WHEN m."metric" = ANY($11::kpi_metric[]) OR m."metric" = ANY($12::kpi_metric[]) THEN ${U} ELSE 0 END`;
 
 /** The metric lists of $11 / $12 (empty = stored terms unchanged). */
 export function unknownTimeTerms(exclude: boolean): {
