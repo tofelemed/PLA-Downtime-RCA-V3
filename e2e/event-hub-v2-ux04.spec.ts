@@ -91,7 +91,9 @@ test.describe('Event Hub v2 — UX04 operator journey (plan 3.2)', () => {
     world.unitName = `E2E UX04 ${suffix}`;
     const unit = await call<{ id: string }>(world.manager, 'POST', '/units', { name: world.unitName, code: `E2E-UX04-${suffix}`, tenantId });
     world.unitId = unit.body.id;
-    const reason = (code: string, name: string) => command<{ id: string }>(world.manager, '/v2/reason-codes', { code: `${code}-${suffix}`, name });
+    // in force from a day back: the picker lists only codes in force at the stop start (P7 7.6, D-P7-5)
+    const reason = (code: string, name: string) =>
+      command<{ id: string }>(world.manager, '/v2/reason-codes', { code: `${code}-${suffix}`, name, effectiveFrom: iso(-24 * 60 * MINUTE) });
     world.reasonA = (await reason('E2E-JAM', 'Conveyor jam')).body.id;
     world.reasonB = (await reason('E2E-MOT', 'Motor trip')).body.id;
   });

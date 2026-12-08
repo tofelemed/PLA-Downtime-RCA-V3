@@ -77,9 +77,11 @@ async function unitWithCalendar(token: string, tenantId: string, suffix: string)
   return { unitId, unitName };
 }
 
+/** The codes are in force from before the stops of two days ago: an event takes only a code in force at its start (P7 7.6, D-P7-5). */
 async function reasonTree(token: string, suffix: string) {
+  const effectiveFrom = `${localDate(-5)}T00:00:00Z`;
   const reason = (code: string, name: string, parentId?: string) =>
-    created(command<{ id: string }>(token, '/v2/reason-codes', { code: `E2E-${code}-${suffix}`, name, parentId }), `reason ${code}`);
+    created(command<{ id: string }>(token, '/v2/reason-codes', { code: `E2E-${code}-${suffix}`, name, parentId, effectiveFrom }), `reason ${code}`);
   const mechanical = await reason('MECH', `Mechanical ${suffix}`);
   return {
     mechanical,

@@ -4,7 +4,7 @@ import { authenticate } from './test-utils/api-helpers';
 import { loginViaUI } from './test-utils/auth-helpers';
 import { call, command } from './test-utils/downtime-world';
 import { ensureApprover } from './test-utils/dashboard-world';
-import { downtime, findCode, findRule, retireRule, seedCodesWorld, type CodesWorld } from './test-utils/codes-world';
+import { downtime, downtimeSinceCodeStart, findCode, findRule, retireRule, seedCodesWorld, type CodesWorld } from './test-utils/codes-world';
 import { adminRefusal, viewSaved, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openLibrary, openRule, openView, pickSearchOption } from './personas/support/codes-finance-ui';
 
 /**
@@ -112,8 +112,13 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
     await expect(page.getByTestId('refusal-references')).toContainText('1 active sub-code,');
     await page.keyboard.press('Escape');
 
+    // an event coded with the leaf before its mapping versions start keeps the event-type default (unknown); only an
+    // active leaf in force at the stop start can be set (P7 7.6), so the mappings and their preview are on the leaf
+    const coded = await downtimeSinceCodeStart(manager, world, ids[LEAF]);
+    expect(coded.classification.scheduleClass).toBe('unknown');
+
     // a new mapping version leaves the historical one unchanged
-    await openCode(page, 'reason-codes', CHILD);
+    await openCode(page, 'reason-codes', LEAF);
     await openView(page, 'Views of this code', 'Default mappings');
     await page.getByTestId('mapping-new').click(); // the form is a dialog opened from "Add mapping"
     await page.getByTestId('mr-kind').selectOption('reason_to_schedule_class');
@@ -127,10 +132,8 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
     await expect(page.locator('[data-testid="mr-row"][data-version="2"]')).toHaveAttribute('data-target', 'unplanned');
     await expect(page.locator('[data-testid="mr-row"][data-version="1"]')).toHaveAttribute('data-target', 'planned');
 
-    // versions of a node and the default mapping preview (an event coded with the reason)
-    // the mapping versions start now, so this earlier event keeps the event-type default (unknown)
-    const coded = await downtime(manager, world, 3, 0.5, ids[CHILD]);
-    expect(coded.classification.scheduleClass).toBe('unknown');
+    // versions of a node, then the leaf's default mapping preview (the event coded with it above)
+    await openCode(page, 'reason-codes', CHILD);
     await openView(page, 'Views of this code', 'Details');
     await page.fill('#code-name', 'E2E child renamed');
     await page.getByTestId('code-save').click();
@@ -138,6 +141,7 @@ test.describe('Codes & rules — T18 UI and T22 (plan 3.8)', () => {
     await openView(page, 'Views of this code', 'Versions');
     const version2 = page.getByRole('row').filter({ has: page.locator('[data-testid="code-version"][data-version="2"]') });
     await expect(version2.locator('[data-testid="version-change"][data-key="name"]')).toContainText('E2E child renamed');
+    await openCode(page, 'reason-codes', LEAF);
     await openView(page, 'Views of this code', 'Default mappings');
     // page 50: the "Effect on the last 30 days" card is open (no button to press)
     await expect(page.getByTestId('mapping-preview-card')).toBeVisible();

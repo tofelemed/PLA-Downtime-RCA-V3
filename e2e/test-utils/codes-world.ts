@@ -57,6 +57,19 @@ export async function downtime(token: string, world: CodesWorld, startHoursAgo: 
   return result.body;
 }
 
+/**
+ * A closed manual downtime coded with a leaf reason code, from 1 s after the code came into force until 1 s ago: an event
+ * takes only an active leaf code in force at its start (P7 7.6, D-P7-5), and a code made on screen starts now.
+ */
+export async function downtimeSinceCodeStart(token: string, world: CodesWorld, reasonCodeId: string): Promise<EventView> {
+  const code = await call<{ effectiveFrom: string | null }>(token, 'GET', `/v2/reason-codes/${reasonCodeId}`);
+  if (code.status !== 200 || !code.body.effectiveFrom) throw new Error(`code: ${code.status} ${JSON.stringify(code.body)}`);
+  const start = new Date(code.body.effectiveFrom).getTime() + 1000;
+  const end = Date.now() - 1000;
+  if (end <= start) throw new Error('the code came into force less than 2 s ago');
+  return downtime(token, world, (Date.now() - start) / HOUR, (end - start) / HOUR, reasonCodeId);
+}
+
 export async function reasonCode(token: string, code: string, name: string, parentId?: string): Promise<{ id: string; version: number }> {
   const result = await command<{ id: string; version: number }>(token, '/v2/reason-codes', { code, name, ...(parentId ? { parentId } : {}) });
   if (result.status !== 201) throw new Error(`reason ${code}: ${result.status} ${JSON.stringify(result.body)}`);

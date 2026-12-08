@@ -114,7 +114,7 @@ test('source priority uses maker-checker and publishes the approved hierarchy', 
   await version.getByTestId('authority-approve').click();
   await expect(version).toHaveAttribute('data-in-force', 'true');
   await expect(page.getByTestId('authority-in-force')).toContainText(/: version \d+ of this unit, since /);
-  await expect(version.getByTestId('authority-sources').getByRole('listitem')).toHaveText([/^PI output events — Reconciled production/, /^Manual entry — Approved estimate \(manual\)/]); // redesign: verify on run
+  await expect(version.getByTestId('authority-sources').getByRole('listitem')).toHaveText([/^MQTT — Reconciled production/, /^Manual entry — Approved estimate \(manual\)/]); // rank 1 is the unit's MQTT source (8.1b: PI no longer written)
   await expect(version.getByTestId('authority-sources')).not.toContainText('Daily production report');
   await expect(version.getByTestId('authority-approve')).toHaveCount(0);
 });

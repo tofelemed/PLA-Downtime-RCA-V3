@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { loginViaUI } from '../test-utils/auth-helpers';
-import { downtime, findCode, findRule, type CodesWorld } from '../test-utils/codes-world';
+import { downtime, downtimeSinceCodeStart, findCode, findRule, type CodesWorld } from '../test-utils/codes-world';
 import { adminRefusal, viewSaved, confirmDialog, ruleVersionRow, createCode, expectUnder, moveCode, openCode, openLibrary, openRule, openView, pickSearchOption } from './support/codes-finance-ui';
 import { api, itemsOf, post } from './support/manager-api';
 import { asUser, MANAGERS, PREFIX, sessionOf, type Session } from './support/manager-users';
@@ -82,8 +82,13 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('code-detail')).toHaveAttribute('data-active', 'true');
 
+    // an event coded with the leaf before its mapping versions start keeps the event-type default (unknown); only an
+    // active leaf in force at the stop start can be set (P7 7.6), so the mappings and their preview are on the leaf
+    const coded = await downtimeSinceCodeStart(erik.token, world, ids[LEAF]);
+    expect(coded.classification.scheduleClass).toBe('unknown');
+
     // a new mapping version leaves the historical one unchanged (the reason code's "Default mappings" tab)
-    await openCode(page, 'reason-codes', CHILD);
+    await openCode(page, 'reason-codes', LEAF);
     await openView(page, 'Views of this code', 'Default mappings');
     await page.getByTestId('mapping-new').click(); // the form is a dialog opened from "Add mapping"
     await page.getByTestId('mr-kind').selectOption('reason_to_schedule_class');
@@ -97,9 +102,8 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
     await expect(page.locator('[data-testid="mr-row"][data-version="2"]')).toHaveAttribute('data-target', 'unplanned');
     await expect(page.locator('[data-testid="mr-row"][data-version="1"]')).toHaveAttribute('data-target', 'planned');
 
-    // versions of a node and the mapping preview of an event coded with the reason
-    const coded = await downtime(erik.token, world, 3, 0.5, ids[CHILD]);
-    expect(coded.classification.scheduleClass).toBe('unknown');
+    // versions of a node, then the leaf's default mapping preview (the event coded with it above)
+    await openCode(page, 'reason-codes', CHILD);
     await openView(page, 'Views of this code', 'Details');
     await page.fill('#code-name', `${PREFIX}child renamed`);
     await page.getByTestId('code-save').click();
@@ -107,6 +111,7 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
     await openView(page, 'Views of this code', 'Versions');
     const version2 = page.getByRole('row').filter({ has: page.locator('[data-testid="code-version"][data-version="2"]') });
     await expect(version2.locator('[data-testid="version-change"][data-key="name"]')).toContainText('child renamed');
+    await openCode(page, 'reason-codes', LEAF);
     await openView(page, 'Views of this code', 'Default mappings');
     // page 50: the "Effect on the last 30 days" card is open (no button to press)
     await expect(page.getByTestId('mapping-preview-card')).toBeVisible();
@@ -134,7 +139,7 @@ test.describe('Manager persona — codes and declarative rules (/codes-admin)', 
     await condition(1).getByTestId('rule-field').selectOption('durationSeconds');
     await condition(1).getByTestId('rule-op').selectOption('in');
     await condition(1).getByTestId('rule-value').fill('one hour'); // the server validates live: not a number
-    await expect(condition(1).getByTestId('row-error')).toContainText('must be a number', { timeout: 20_000 });
+    await expect(condition(1).getByTestId('row-error')).toContainText('Enter a number.', { timeout: 20_000 });
     await expect(page.getByTestId('rule-validation')).toHaveAttribute('data-state', 'invalid');
     await condition(1).getByTestId('rule-op').selectOption('gte');
     await condition(1).getByTestId('rule-value').fill('3600');

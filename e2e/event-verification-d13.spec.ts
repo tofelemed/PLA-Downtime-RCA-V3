@@ -35,7 +35,8 @@ test.describe('Stop coding verification (SME D13, integrity item 1)', () => {
     const suffix = randomUUID().slice(0, 8);
     const unit = await call<{ id: string }>(manager.accessToken, 'POST', '/units', { name: `E2E D13 ${suffix}`, code: `E2E-D13-${suffix}`, tenantId });
     expect(unit.status, JSON.stringify(unit.body)).toBe(201);
-    const reason = await command<{ id: string }>(manager.accessToken, '/v2/reason-codes', { code: `E2E-D13-${suffix}`, name: 'Feeder blockage' });
+    // in force before the stop starts: an event takes only a code in force at its start (P7 7.6, D-P7-5)
+    const reason = await command<{ id: string }>(manager.accessToken, '/v2/reason-codes', { code: `E2E-D13-${suffix}`, name: 'Feeder blockage', effectiveFrom: iso(-24 * 60 * MINUTE) });
     expect(reason.status, JSON.stringify(reason.body)).toBe(201);
     const stop = await command<{ id: string }>(operator, '/v2/production-events', {
       unitId: unit.body.id,
@@ -54,9 +55,10 @@ test.describe('Stop coding verification (SME D13, integrity item 1)', () => {
     await page.goto(`/events/${stopId}`);
     const panel = page.getByTestId('event-verification');
     await expect(panel).toContainText('not verified yet', { timeout: 60_000 });
-    await panel.getByTestId('verify-stop').click();
+    // page 30: "Verify coding" sits in the Coding verification card's head, outside the panel body
+    await page.getByTestId('verify-stop').click();
     await expect(panel).toContainText('verified by');
-    await expect(panel.getByTestId('verify-stop')).toHaveCount(0);
+    await expect(page.getByTestId('verify-stop')).toHaveCount(0);
 
     const history = await call<{ revisions: Revision[] }>(operator, 'GET', `/v2/production-events/${stopId}/revisions`);
     expect(history.status).toBe(200);

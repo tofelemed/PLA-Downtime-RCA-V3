@@ -73,7 +73,7 @@ test.describe('Operator — Event Hub v2', () => {
     await expect(split.getByTestId('split-preview')).toContainText('Part 2');
     await split.locator('#split-reason').fill(`${label} cause changed`);
     const splitResponse = page.waitForResponse((r) => r.url().includes(`/production-events/${id}/split`));
-    await split.getByRole('button', { name: 'Split' }).click();
+    await split.getByRole('button', { name: 'Split', exact: true }).click();
     const result = (await (await splitResponse).json()) as { events: Array<{ id: string; isOpen: boolean }> };
     const running = result.events.find((event) => event.isOpen);
     const ended = result.events.find((event) => !event.isOpen);
