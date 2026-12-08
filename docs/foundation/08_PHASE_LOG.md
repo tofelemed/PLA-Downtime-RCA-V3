@@ -2442,3 +2442,38 @@ On `077d346a` (branch `fix/foundation-p6-config`, template-database harness `c05
   - `planned` appears only in the parser type;
   - the oee_policy default JSON has no `planned`.
 - **Not run:** INT sweep, e2e (Step 7), Step 9 merge check (P6 merged before P5).
+
+## P8 start (8.0, lane P8-A, 2026-12-08)
+
+- **Lane:** P8-A, worktree `wt/proact-p8a`, branch `fix/foundation-p8-delete` off `fix/foundation`. Started before the P7 exit by the owner's 8 Dec "start p8" ruling (ledger `2026-11-30-p8-delete-verify/progress.md`).
+- **P8_START:** `2af93e61db2197fb8b766d5d3041401850c5db2c`. 8.4f reviews `c562158b..HEAD` (green start) and `2af93e61..HEAD`.
+- **Step 1, phases landed:** exit commits for P1, P2, P4, P5 match the brief's grep; P3 (`6a887bd1`) and P6 (`202aeb68`) exits carry other wording. P7: **after P7** (still in progress in `wt/proact-p3`). Merged into `fix/foundation`: `fix/foundation-p2-usd`, `fix/foundation-p3-mqtt`, `fix/foundation-p6-config` (also p4, p5).
+- **Step 3, containers:** `proact-test-postgres` up; `proact-mqtt-test` **not running**. `proact_p8_test` not created: this lane does not touch the test DB (lane rule). The integration run uses the harness's own database per the lane-rules "Integration concurrency" slot lock.
+- **Step 4, start delta:** not run (owner rule 7 Dec: per task only the task's own specs; full suites at phase exit).
+- **Step 5, engine versions at P8 start (before P7):** ACCOUNTING `2.12.1`, KPI `2.10.2`, VALUATION `2.9.0`, ACTUALS `2.6.1`. **After P7:** re-read at merge.
+- **Step 6, inventory** (files matching each hygiene pattern; `grep -rlE` over `*.ts,*.tsx,*.js,*.json,*.mjs`):
+
+  | Pattern | backend src | src | e2e | backend scripts | backend test |
+  |---|---|---|---|---|---|
+  | 8.1a backend | 33 | 0 | 0 | 0 | 16 |
+  | 8.1a frontend (`-i`) | 14 | 10 | 2 | 0 | 18 |
+  | 8.1b backend | 30 | 14 | 1 | 1 | 2 |
+  | 8.1b frontend | 0 | 6 | 1 | 1 | 3 |
+  | 8.1c backend | 37 | 7 | 1 | 2 | 17 |
+  | 8.1d backend | 69 | 33 | 8 | 0 | 39 |
+  | 8.1d frontend | 7 | 12 | 4 | 0 | 1 |
+
+  - P3 real paths: `src/intake/legacy-intake.ts`, `src/intake/legacy-intake-modules.ts`, `src/intake/legacy-intake.guard.ts`; capabilities `src/v2/intake/intake-capabilities-v2.controller.ts` + `intake-capabilities-v2.view.ts`; gateway `src/intake/adapters/mqtt/gateway/`.
+  - Seeders already on the gateway profile: `scripts/demo-mqtt/demo-gateway-plan.ts`, `scripts/marun-train/publish-production-day.ts`, `scripts/marun-train/train-catalog-setup.ts` (8.1c verifies).
+  - Moved paths and P7 moves: **after P7**.
+- **Step 7–8, facts:** `server/pro-act-backend/scripts/foundation/p8-delete-facts.sql` run read-only on `proact` (dev DB at migration `DismissEqualFigureProposals1795500200000`) → `docs/foundation/p8-delete-facts-2026-12-08.txt`. Every queried column exists on `proact`, so no throwaway DB was read.
+  - (a) rows lost: `pi_open_frames` 1, `pi_page_manifests` 22,710 (HDPE-TRAIN); `source_hierarchy_mappings` 2, `source_mappings` 3 + 3, `source_status_mappings` 2 approved (demo-plant / HDPE-TRAIN); every other dropped table is empty.
+  - (b) connections: HDPE-TRAIN `pi_web_api` 1 (inactive), `mqtt` feeds 2 (inactive), `mqtt` measurement_json 1 (**active**: parked `profile_kind_removed` after 8.1c), gateway 1; demo tenants gateway only.
+  - (c) signals: one on the HDPE-TRAIN PI connection.
+  - (d) approved source-authority versions in force naming a PI or external-report source: tenant defaults `pi_output_ef` on HDPE-TRAIN (fallback `pi_counter`), demo-plant, demo-plant-2, partner-plant; two demo-plant unit versions `pi_output_ef` (hierarchy with `external_report` / `manual`); the HDPE unit `da0560f4…` v2 is primary `mqtt` with fallback `pi_counter`.
+  - (e) `actuals_jobs`: 2,616 `recompute` completed; no `report_import`.
+  - (f) 8.2a (lane P8-B): 0 FX reasons; `loss_line_valuations.native = false` 1,594; `native_amount <> amount` 1,480 draft totals and 83 approved totals (demo-plant).
+  - (g) no valuation_basis body holds FX or currency keys. (h) no `declared_window_mismatch` items. (i) approved `oee_policy` with `transitionAllowanceInPlan = planned`: 7 versions over 5 tenants (8.2d keeps the `planned` branch). (j) application-wide branding stored, no logo. (k) 0 tenants without a default site. (l) 0 raw observations in 30 days on a removed profile kind. (m) HDPE site `operational_day_start` 06:00, zones equal the tenant zone. (n) `test@example.com` and 8 `@acme.com` users on demo-plant / E2E-TENANT-FINANCE.
+- **Step 9, STOP conditions:** (k) = 0. (d) lists tenant-default versions with primary `pi_output_ef` and no `mqtt` / `manual` fallback.
+  - Ruling: continue — no PI connection is active and P3 switched legacy intake off, so `pi_output_ef` / `pi_counter` / `external_report` already find no new input; 8.1a / 8.1b change no selection for a day with only MQTT or manual data; the dev data is disposable (owner 7 Dec) and 8.0 is no longer an owner STOP (8 Dec ruling) — cost if wrong: draft days on units without their own `mqtt` version show actuals missing until a plant admin approves a source-authority version naming `mqtt`.
+  - `pi_output_ef` stays a readable stored source (not in the plan's write list); `WRITABLE_ACTUALS_SOURCES` refuses it for new versions.

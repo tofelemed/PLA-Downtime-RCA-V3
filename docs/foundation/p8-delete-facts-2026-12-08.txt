@@ -1,0 +1,122 @@
+Pager usage is off.
+(a) rows of every table P8 drops, by tenant code
+               tbl               |   tenant   |   n   
+---------------------------------+------------+-------
+ pi_open_frames                  | HDPE-TRAIN |     1
+ pi_page_manifests               | HDPE-TRAIN | 22710
+ source_hierarchy_mappings       | demo-plant |     2
+ source_mappings                 | HDPE-TRAIN |     3
+ source_mappings                 | demo-plant |     3
+ source_status_mappings:approved | demo-plant |     2
+
+(b) integration_connections by source_type, is_active and payload profile kind
+    tenant    | source_type | is_active |   profile_kind   | n 
+--------------+-------------+-----------+------------------+---
+ HDPE-TRAIN   | pi_web_api  | f         | (none)           | 1
+ HDPE-TRAIN   | mqtt        | f         | feeds            | 2
+ HDPE-TRAIN   | mqtt        | t         | gateway          | 1
+ HDPE-TRAIN   | mqtt        | t         | measurement_json | 1
+ demo-plant   | mqtt        | f         | gateway          | 2
+ demo-plant   | mqtt        | t         | gateway          | 8
+ demo-plant-2 | mqtt        | t         | gateway          | 2
+
+(c) signals per connection source_type
+   tenant   | source_type | n 
+------------+-------------+---
+ HDPE-TRAIN | mqtt        | 5
+ HDPE-TRAIN | pi_web_api  | 1
+ demo-plant | mqtt        | 3
+
+(d) approved source_authority versions in force naming a source outside (mqtt, manual)
+    tenant     |               unit_id                | version |       effective_from       | effective_to | primary_source | fallback_source |          hierarchy_sources          
+---------------+--------------------------------------+---------+----------------------------+--------------+----------------+-----------------+-------------------------------------
+ HDPE-TRAIN    | da0560f4-2916-450d-9d30-4012e86fa17e |       2 | 2026-10-17 02:01:00+00     |              | mqtt           | pi_counter      | mqtt
+ HDPE-TRAIN    |                                      |       1 | 1970-01-01 00:00:00+00     |              | pi_output_ef   | pi_counter      | 
+ demo-plant    | 186564e1-2538-47d6-8042-9204242a1c31 |       1 | 2026-12-07 17:21:22.468+00 |              | pi_output_ef   |                 | external_report,manual,pi_output_ef
+ demo-plant    | bc05afb4-2cf7-469d-b361-28e3fc0f29d3 |       2 | 2026-12-07 18:58:28.677+00 |              | pi_output_ef   |                 | manual,pi_output_ef
+ demo-plant    |                                      |       2 | 2000-01-01 00:00:00+00     |              | pi_output_ef   |                 | 
+ demo-plant-2  |                                      |       2 | 2000-01-01 00:00:00+00     |              | pi_output_ef   |                 | 
+ partner-plant |                                      |       2 | 2000-01-01 00:00:00+00     |              | pi_output_ef   |                 | 
+
+(d2) every approved source_authority version in force (for context)
+       tenant       | in_force |  primary_sources  | fallback_sources 
+--------------------+----------+-------------------+------------------
+ E2E-TENANT-FINANCE |        1 | mqtt              | (none)
+ HDPE-TRAIN         |        2 | mqtt,pi_output_ef | pi_counter
+ demo-plant         |        4 | mqtt,pi_output_ef | (none)
+ demo-plant-2       |        2 | mqtt,pi_output_ef | (none)
+ partner-plant      |        2 | mqtt,pi_output_ef | (none)
+
+(e) actuals_jobs by kind and state
+   tenant   |   kind    |   state   |  n   
+------------+-----------+-----------+------
+ demo-plant | recompute | completed | 2616
+
+(f1) loss_line_valuations: FX reasons and the fields 8.2a drops
+   tenant   | fx_reason | not_native | provisional | with_fx_rate_ids | total 
+------------+-----------+------------+-------------+------------------+-------
+ demo-plant |         0 |       1594 |           0 |                0 | 14401
+
+(f2) approved_loss_line_valuations: FX reasons and provisional
+   tenant   | fx_reason | provisional | total 
+------------+-----------+-------------+-------
+ demo-plant |         0 |           0 |  2266
+
+(f3) period_valuation_totals and approved_valuation_totals: fx_missing_lines > 0, native_amount <> amount
+            tbl            |   tenant   | fx_missing | native_differs | total 
+---------------------------+------------+------------+----------------+-------
+ approved_valuation_totals | demo-plant |          0 |             83 |  1732
+ period_valuation_totals   | demo-plant |          0 |           1480 | 10556
+
+(g) valuation_basis bodies that still hold FX or currency keys
+ tenant | version | approved | fx_policy | fx_rate_type | fx_date_rule | fx_avg_dev | currency 
+--------+---------+----------+-----------+--------------+--------------+------------+----------
+
+(h) event_review_items of kind declared_window_mismatch by state
+ tenant | state | n 
+--------+-------+---
+
+(i) approved oee_policy versions with transitionAllowanceInPlan = planned
+       tenant       | policy_kind | n 
+--------------------+-------------+---
+ E2E-TENANT-FINANCE | oee_policy  | 1
+ HDPE-TRAIN         | oee_policy  | 3
+ demo-plant         | oee_policy  | 1
+ demo-plant-2       | oee_policy  | 1
+ partner-plant      | oee_policy  | 1
+
+(j) stored branding (application-wide app_settings key branding; export-brand.ts reads tenant_id IS NULL)
+       tenant       | logo_present 
+--------------------+--------------
+ (application-wide) | f
+
+(k) tenants without a default site
+ tenant 
+--------
+
+(l) raw_observations of the last 30 days on a connection whose profile kind P8 removes
+ tenant | profile_kind | kind | n 
+--------+--------------+------+---
+
+(m1) sites: timezone differing from the tenant zone, timezone_fallback (boolean) set, operational_day_start set
+   tenant   | tenant_zone |    name    |  timezone   | timezone_fallback | operational_day_start 
+------------+-------------+------------+-------------+-------------------+-----------------------
+ HDPE-TRAIN | Asia/Tehran | HDPE plant | Asia/Tehran | f                 | 06:00:00
+
+(m2) calendar_versions whose timezone differs from the tenant zone
+ tenant | tenant_zone | timezone | state | n 
+--------+-------------+----------+-------+---
+
+(n) users test@example.com and %@acme.com (for 8.3b)
+              email              |    role     | is_active |       tenant       
+---------------------------------+-------------+-----------+--------------------
+ admin@acme.com                  | SuperAdmin  | t         | demo-plant
+ e2e-finance-approver@acme.com   | Analyst     | t         | demo-plant
+ e2e-finance-author@acme.com     | TenantAdmin | t         | E2E-TENANT-FINANCE
+ e2e-finance-maintainer@acme.com | Analyst     | t         | demo-plant
+ e2e-pd-approver@acme.com        | TenantAdmin | t         | demo-plant
+ engineer@acme.com               | Engineer    | t         | demo-plant
+ manager@acme.com                | TenantAdmin | t         | demo-plant
+ operator@acme.com               | Operator    | t         | demo-plant
+ test@example.com                | SuperAdmin  | t         | demo-plant
+
