@@ -11,6 +11,7 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
+import { useLatestLinkClick } from '@/features/ux-kit/use-latest-link-click';
 import { EventHubFrame } from '../event-hub-frame';
 import { useEventHubEnv, type EventHubEnv } from '../use-event-hub-env';
 import { useCurrentRcaPolicy } from './rca-policy-api';
@@ -79,9 +80,11 @@ function usePolicyScreen() {
 /** "Next: …" to the view after this one; nothing on the last (ruling 3). */
 function ViewFootStrip({ view, canWrite }: { view: string; canWrite: boolean }) {
   const location = useLocation();
+  const latestClick = useLatestLinkClick();
   const next = nextOf(view, canWrite);
   if (!next) return null;
-  return <PageFootStrip next={{ to: viewHref(location, viewChoice(canWrite), next.value), label: next.label }} />;
+  const target = (address: { pathname: string; search: string }) => viewHref(address, viewChoice(canWrite), next.value);
+  return <PageFootStrip next={{ to: target(location), label: next.label, onClick: latestClick(target) }} />;
 }
 
 function RcaPolicyScreen() {

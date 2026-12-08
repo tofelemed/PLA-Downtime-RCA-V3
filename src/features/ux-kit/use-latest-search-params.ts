@@ -1,4 +1,5 @@
 import { useCallback, useContext } from 'react';
+// UNSAFE_NavigationContext + navigator.location checked against react-router 7.18.4; guarded by use-latest-search-params.test.tsx ("Back pressed before a push shows")
 import {
   createSearchParams,
   UNSAFE_NavigationContext,

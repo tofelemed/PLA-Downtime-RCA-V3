@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { EquipmentReadinessView } from '@/api/v2/types/equipment-readiness';
 import { actAs } from '@/test/acting-user';
@@ -136,6 +136,19 @@ describe('page 43 setup guide', () => {
     expect(document.getElementById('setup-step-plant')).toBeNull();
     const next = screen.getByRole('link', { name: 'Next: Connect the data →' });
     expect(next.getAttribute('href')).toBe(`/equipment-setup?unitId=${unitId}&phase=connection`);
+  });
+
+  it('filter race review: a unit chosen just before "Next" is clicked is kept on the next phase', () => {
+    show('/equipment-setup?phase=rules');
+    fireEvent.click(within(band()).getByRole('button', { name: 'Open the production unit list' }));
+    const option = screen.getByRole('option', { name: 'Extruder1 — HDPE Extruder 1' });
+    act(() => {
+      fireEvent.click(option);
+      fireEvent.click(screen.getByRole('link', { name: 'Next: Connect the data →' }));
+    });
+    const address = new URL(screen.getByTestId('location').textContent ?? '', 'http://x');
+    expect(address.searchParams.get('phase')).toBe('connection');
+    expect(address.searchParams.get('unitId')).toBe(unitId);
   });
 
   it('the first phase is the default; the last has no foot strip', () => {
