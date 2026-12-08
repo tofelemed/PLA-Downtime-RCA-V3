@@ -1,5 +1,5 @@
 import { UnprocessableEntityException } from '@nestjs/common';
-import { exampleMqttConfig } from '../adapters/mqtt/mqtt-config.example';
+import { exampleMqttConfig } from '../../../test/fixtures/mqtt/gateway';
 import { mergePatch, resolveProfilePatch } from './profile-merge-patch';
 
 describe('mergePatch (RFC 7396)', () => {
@@ -41,23 +41,24 @@ describe('resolveProfilePatch', () => {
     const resolved = resolveProfilePatch(connection, {
       displayName: 'renamed',
       payloadProfilePatch: {
-        valueMaps: { state: { RUN: 'running', STOP: 'stopped' } },
-        fields: { bootId: null },
+        monitoring: { plaDueMinutes: 45 },
+        schemaVersion: null,
       },
     });
     expect(resolved).not.toHaveProperty('payloadProfilePatch');
     expect(resolved.displayName).toBe('renamed');
     const config = resolved.endpointConfig as Record<string, unknown>;
     expect(config.mqtt).toEqual(exampleMqttConfig().mqtt);
-    expect(config.payloadProfile).toMatchObject({
-      kind: 'interval_event_json',
-      topicTemplate: 'proact/v1/{site}/{area}/{line}/{unit}/events',
-      fields: { eventTime: 'ts', sequence: 'seq' },
-      valueMaps: { state: { RUN: 'running', STOP: 'stopped' } },
+    expect(config.payloadProfile).toEqual({
+      kind: 'gateway',
+      topicPrefix: 'proact/marun/hdpe',
+      eventIdPrefix: 'MRN-HDPE-',
+      monitoring: {
+        plaUnits: ['Extruder1'],
+        plaDueMinutes: 45,
+        confirmDueMinutes: 120,
+      },
     });
-    expect(
-      (config.payloadProfile as { fields: Record<string, string> }).fields,
-    ).not.toHaveProperty('bootId');
   });
 
   it('refuses the patch for other source types and alongside endpointConfig', () => {

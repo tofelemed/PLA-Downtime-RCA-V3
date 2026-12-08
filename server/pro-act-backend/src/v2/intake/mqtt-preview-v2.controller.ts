@@ -28,9 +28,9 @@ export class MqttPreviewV2Controller {
   @Roles(...INTEGRATION_WRITERS)
   @ApiOperation({
     summary:
-      'Decode a supplied MQTT packet and check effective signal binding; no broker I/O or writes',
+      'Decode a supplied MQTT gateway packet and name its message type; no broker I/O or writes',
     description:
-      'Uses the saved payload profile, timestamp/quality/identity validation and tenant/unit-scoped signal lookup. Does not prove actual ingestion, event mapping, output authority or period accounting readiness.',
+      'Uses the saved gateway payload profile (contract 1.0): schema, topic prefix, time rules and identity. `bindingStatus` names how the message type is read. Does not prove actual ingestion, unit or code resolution, output authority or period accounting readiness.',
   })
   preview(
     @Ctx() context: RequestContext,

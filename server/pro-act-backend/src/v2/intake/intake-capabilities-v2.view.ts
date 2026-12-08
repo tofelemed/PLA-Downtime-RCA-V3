@@ -34,8 +34,8 @@ export class GatewayCapabilitiesV2View {
 export class IntakeCapabilitiesV2View {
   @ApiProperty({
     description:
-      'LEGACY_INTAKE_ENABLED: PI Web API connections, external reports, attribute mappings and the legacy MQTT ' +
-      'profile kinds are available. False (the default): the MQTT gateway is the only plant-data source.',
+      'LEGACY_INTAKE_ENABLED: attribute mappings and the field catalog are available. The MQTT gateway is the ' +
+      'only plant-data source either way.',
   })
   legacyIntakeEnabled: boolean;
 

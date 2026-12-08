@@ -1,12 +1,9 @@
-import { resetAppConfigForTests } from '../../../config/app-config';
-import { HDPE_GATEWAY_PROFILE } from '../../../../test/fixtures/mqtt/gateway';
+import {
+  exampleMqttConfig,
+  HDPE_GATEWAY_PROFILE,
+} from '../../../../test/fixtures/mqtt/gateway';
 import { AdapterError } from '../adapter-error';
 import { assertNoDuplicateFeed, findDuplicateFeed } from './duplicate-feed';
-import { exampleMqttConfig } from './mqtt-config.example';
-
-// P3 3.2: the rule cases drive the legacy MQTT profile kinds, switched off by default (the last block turns it off)
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 const peer = (
   id: string,
@@ -31,7 +28,7 @@ describe('duplicate-feed guard (design §3, CHG-062)', () => {
   });
 
   it('flags the same normalised endpoint with an overlapping topic filter', () => {
-    const peers = [peer('p1', { topics: ['proact/v1/HDPE/#'] })];
+    const peers = [peer('p1', { topics: ['proact/marun/#'] })];
     expect(
       findDuplicateFeed(
         candidate({ brokerUrl: 'mqtts://BROKER.plant.local' }),
@@ -40,7 +37,7 @@ describe('duplicate-feed guard (design §3, CHG-062)', () => {
     ).toMatchObject({
       peerId: 'p1',
       reason: 'overlapping_topics',
-      detail: 'proact/v1/+/+/+/+/events overlaps proact/v1/HDPE/#',
+      detail: 'proact/marun/hdpe/# overlaps proact/marun/#',
     });
   });
 
@@ -113,7 +110,7 @@ describe('duplicate-feed guard (design §3, CHG-062)', () => {
   });
 });
 
-describe('duplicate-feed guard with LEGACY_INTAKE_ENABLED off (P3 3.3a)', () => {
+describe('duplicate-feed guard and removed profile kinds (P3 3.3a, P8 8.1c)', () => {
   const broker = 'mqtts://broker.test:8883';
   const gateway = (id: string | null, mqtt: Record<string, unknown> = {}) => ({
     id: id ?? 'candidate',
@@ -124,21 +121,16 @@ describe('duplicate-feed guard with LEGACY_INTAKE_ENABLED off (P3 3.3a)', () => 
       payloadProfile: { ...HDPE_GATEWAY_PROFILE },
     },
   });
-  const legacy = peer('legacy', {
-    brokerUrl: broker,
-    topics: ['proact/marun/hdpe/#'],
-  });
+  const legacy = {
+    id: 'legacy',
+    displayName: 'Stored feeds profile',
+    endpointConfig: exampleMqttConfig({
+      mqtt: { brokerUrl: broker, topics: ['proact/marun/hdpe/#'] },
+      payloadProfile: { kind: 'feeds' },
+    }),
+  };
 
-  beforeAll(() => {
-    delete process.env.LEGACY_INTAKE_ENABLED;
-    resetAppConfigForTests();
-  });
-  afterAll(() => {
-    process.env.LEGACY_INTAKE_ENABLED = 'true';
-    resetAppConfigForTests();
-  });
-
-  it('a stored peer of a switched-off legacy kind never counts', () => {
+  it('a stored peer of a removed profile kind never counts', () => {
     const sameTopics = gateway(null, { topics: ['proact/marun/hdpe/#'] });
     expect(findDuplicateFeed(sameTopics, [legacy])).toBeNull();
     expect(findDuplicateFeed(gateway(null), [legacy])).toBeNull();

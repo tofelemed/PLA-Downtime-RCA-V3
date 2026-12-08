@@ -52,8 +52,6 @@
     "deploy:extract-reference": "ts-node scripts/deploy/extract-reference.ts",
     "deploy:seed-users": "ts-node scripts/deploy/seed-users.ts",
     "db:seed-marun-train": "ts-node scripts/marun-train/seed-marun-train.ts",
-    "db:publish-marun-day": "ts-node scripts/marun-train/publish-production-day.ts",
-    "mqtt:sim": "ts-node scripts/mqtt/publish-sim.ts",
     "api:audit": "ts-node --transpile-only scripts/api-audit/run-audit.ts"
   },
   "dependencies": {

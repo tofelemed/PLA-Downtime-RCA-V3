@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { appConfig } from '../../../../config/app-config';
 import { CanonicalEnvelope } from '../../../envelope/canonical-envelope';
-import { describeViolations } from '../contracts/mqtt-message-validator';
+import { describeViolations } from './contract/violations';
 import {
   decodeFailure,
   DecodeFailure,

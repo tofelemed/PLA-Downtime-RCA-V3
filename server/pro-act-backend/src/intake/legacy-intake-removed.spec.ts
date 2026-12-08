@@ -48,6 +48,15 @@ describe('legacy intake removed (P8)', () => {
     ).toEqual([]);
   });
 
+  it('no contract-v1 profile code is left (8.1c)', () => {
+    expect(
+      grepSources(
+        /interval_event_json|measurement_json|state_json|kind === 'feeds'|feeds\.decoder|MqttPlaFeedHandler|MqttDowntimeFeedHandler|MqttIntervalEventHandler|MqttStateHandler|(availability|interval-event|measurement|state)\.v1\.schema|LEGACY_PROFILE_KINDS|legacy_profile_switched_off/,
+        { except: ['src/database/migrations/'] },
+      ),
+    ).toEqual([]);
+  });
+
   it('a new source-authority rank names mqtt or manual only (8.1a)', async () => {
     const entry = {
       rank: 1,

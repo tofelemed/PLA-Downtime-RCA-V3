@@ -40,13 +40,13 @@ describe('feedStatusOf (page 56 B1, the console rules of mqtt-health.ts)', () =>
     });
   });
 
-  it('reads Parked for a legacy profile kind while LEGACY_INTAKE_ENABLED is off (P3 3.2)', () => {
+  it('reads Parked for a stored connection of a removed profile kind (P8 8.1c)', () => {
     const parked = job({
-      health: { connected: false, parkedReason: 'legacy_profile_switched_off' },
+      health: { connected: false, parkedReason: 'profile_kind_removed' },
     });
     expect(feedStatusOf(parked, NOW)).toMatchObject({
       status: 'parked',
-      label: 'Parked: legacy profile switched off',
+      label: 'Parked: message profile no longer supported',
     });
   });
 

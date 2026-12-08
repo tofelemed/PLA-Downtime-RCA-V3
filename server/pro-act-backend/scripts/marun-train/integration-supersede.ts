@@ -26,14 +26,9 @@ const strings = (value: unknown): string[] =>
     ? value.filter((item): item is string => typeof item === 'string')
     : [];
 
-/** The topic filters of a connection: its subscription topics and the topics of its feeds. */
+/** The subscription topic filters of a connection (a stored contract-v1 feeds connection is parked, P8 8.1c). */
 function topicsOf(endpointConfig: Record<string, unknown> | null): string[] {
-  const config = asRecord(endpointConfig);
-  const feeds = asRecord(config.payloadProfile).feeds;
-  const feedTopics = Array.isArray(feeds)
-    ? feeds.flatMap((feed) => strings([asRecord(feed).topic]))
-    : [];
-  return [...strings(asRecord(config.mqtt).topics), ...feedTopics];
+  return strings(asRecord(asRecord(endpointConfig).mqtt).topics);
 }
 
 /** A filter that matches some gateway topic: inside the root, or a wildcard above it. */

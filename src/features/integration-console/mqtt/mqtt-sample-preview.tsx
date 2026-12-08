@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';
-import { labelOf, SIGNAL_TYPE_LABELS } from '@/features/ux-kit/labels';
 import { ConsoleRefusal } from '../components/console-refusal';
 import { IntegrationCard } from '../components/integration-card';
 import { bindingStatusLabel, messageTypeLabel } from './model/gateway-labels';
@@ -21,12 +20,10 @@ interface SampleResult {
   detail?: string;
   kind?: string;
   observedAt?: string;
-  sourceKey?: string | null;
-  /** the contract 1.0 message type, null for a legacy profile kind */
+  /** the contract 1.0 message type */
   messageType?: string | null;
   gateway?: GatewayFacts | null;
   bindingStatus?: string;
-  binding?: { signalId: string; name: string; unitId: string; semanticType: string; canonicalUom: string | null } | null;
   quality?: unknown;
   values?: unknown;
 }
@@ -55,8 +52,6 @@ function SampleResultView({ data }: { data: SampleResult }) {
   return <div className="space-y-1 text-sm" aria-live="polite" data-testid="sample-result">
     <p>{resultLine(data)}</p>
     {data.gateway && <GatewayFactsLine facts={data.gateway} />}
-    {data.sourceKey && <p className="break-all">Source key: {data.sourceKey}</p>}
-    {data.binding && <p>Signal: {data.binding.name} ({labelOf(SIGNAL_TYPE_LABELS, data.binding.semanticType)}, {data.binding.canonicalUom ?? 'no quantity unit'})</p>}
     {data.ok && <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 text-xs">{JSON.stringify({ observedAt: data.observedAt, quality: data.quality, values: data.values }, null, 2)}</pre>}
   </div>;
 }

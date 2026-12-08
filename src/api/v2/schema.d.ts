@@ -959,8 +959,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Decode a supplied MQTT packet and check effective signal binding; no broker I/O or writes
-         * @description Uses the saved payload profile, timestamp/quality/identity validation and tenant/unit-scoped signal lookup. Does not prove actual ingestion, event mapping, output authority or period accounting readiness.
+         * Decode a supplied MQTT gateway packet and name its message type; no broker I/O or writes
+         * @description Uses the saved gateway payload profile (contract 1.0): schema, topic prefix, time rules and identity. `bindingStatus` names how the message type is read. Does not prove actual ingestion, unit or code resolution, output authority or period accounting readiness.
          */
         post: operations["MqttPreviewV2Controller_preview_v2"];
         delete?: never;
@@ -978,7 +978,7 @@ export interface paths {
         };
         /**
          * Which intake paths this deployment runs (any plant member)
-         * @description `legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, `sourceType pi_web_api` is refused (422 SOURCE_TYPE_SWITCHED_OFF), the legacy MQTT profile kinds are refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_SWITCHED_OFF) and external-production-reports, attribute-mappings and field-catalog answer 404 LEGACY_INTAKE_OFF. `gateway` lists the message types of the MQTT gateway contract (payload profile kind `gateway`).
+         * @description `legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, attribute-mappings and field-catalog answer 404 LEGACY_INTAKE_OFF. `sourceType pi_web_api` is refused (422 SOURCE_TYPE_REMOVED) and any MQTT payload profile kind other than `gateway` is refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_REMOVED) whatever the flag. `gateway` lists the message types of the MQTT gateway contract (payload profile kind `gateway`).
          */
         get: operations["IntakeCapabilitiesV2Controller_capabilities_v2"];
         put?: never;
@@ -8854,7 +8854,7 @@ export interface components {
             messageTypes: components["schemas"]["GatewayMessageTypeV2View"][];
         };
         IntakeCapabilitiesV2View: {
-            /** @description LEGACY_INTAKE_ENABLED: PI Web API connections, external reports, attribute mappings and the legacy MQTT profile kinds are available. False (the default): the MQTT gateway is the only plant-data source. */
+            /** @description LEGACY_INTAKE_ENABLED: attribute mappings and the field catalog are available. The MQTT gateway is the only plant-data source either way. */
             legacyIntakeEnabled: boolean;
             gateway: components["schemas"]["GatewayCapabilitiesV2View"];
         };
@@ -8881,7 +8881,7 @@ export interface components {
             connectionId: string;
             /** @description Display name */
             name: string;
-            /** @description Source stream id: PI WebId, MQTT measurement payload signal field, or full MQTT state_json topic */
+            /** @description Source stream id: the point of a gateway measurement message (contract 1.0), or the signal ref of an intake API sample */
             sourceKey: string;
             /** @description PI path of the stream (documentation only) */
             sourcePath?: string;

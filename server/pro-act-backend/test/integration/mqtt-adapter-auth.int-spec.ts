@@ -5,16 +5,11 @@ import * as mqtt from 'mqtt';
 import * as path from 'path';
 import * as request from 'supertest';
 import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
-import { exampleMqttConfig } from '../../src/intake/adapters/mqtt/mqtt-config.example';
 import { IntakeModule } from '../../src/intake/intake.module';
 import { V2Module } from '../../src/v2/v2.module';
+import { exampleMqttConfig } from '../fixtures/mqtt/gateway';
 import { IntegrationHarness } from './harness';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
-import { resetAppConfigForTests } from '../../src/config/app-config';
-
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 /**
  * Plan 1.8 WP3 step 4: `POST /v2/connections/{id}/test` against the authenticated listeners of the
@@ -34,7 +29,7 @@ const USERNAME = process.env.MQTT_TEST_USERNAME ?? 'proact-test';
 const PASSWORD = process.env.MQTT_TEST_PASSWORD ?? 'proact-test-dev';
 const WRONG_PASSWORD = `${PASSWORD}-wrong`;
 
-type Overrides = Parameters<typeof exampleMqttConfig>[0];
+type Overrides = NonNullable<Parameters<typeof exampleMqttConfig>[0]>;
 
 interface ConnectionBody {
   id: string;
@@ -51,7 +46,8 @@ describe('MQTT adapter test() on the authenticated Compose listeners (plan 1.8 s
   const caPem = readFileSync(CA_PATH, 'utf8');
   let app: INestApplication;
   let admin: string;
-  const http = () => request(app.getHttpServer());
+  const http = () =>
+    request(app.getHttpServer() as Parameters<typeof request>[0]);
   const authConfig = (overrides: Overrides = {}) =>
     exampleMqttConfig({
       ...overrides,

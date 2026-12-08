@@ -5,17 +5,13 @@ import {
   RequestContext,
   requireTenantId,
 } from '../../common/context/request-context';
-import { scopedQuery } from '../../common/query/scoped-query';
 import { IntegrationConnectionService } from '../../intake/connections/integration-connection.service';
 import { IntegrationConnection } from '../../intake/entities/integration-connection.entity';
 import { CanonicalEnvelope } from '../../intake/envelope/canonical-envelope';
 import { parseMqttConfig } from '../../intake/adapters/mqtt/mqtt-config';
 import { decodeMqttMessage } from '../../intake/adapters/mqtt/profiles';
 import { plantTimeZoneOf } from '../../intake/adapters/mqtt/gateway/gateway-profile';
-import { declaredIdentityGap } from '../../domain/events/declared-figures';
-import { declaredFiguresOf } from '../../intake/adapters/mqtt/handlers/pla-declared-figures';
 import { Signal } from '../../signals/entities/signal.entity';
-import { sameUnit } from '../../signals/measurement-value';
 import { MqttPreviewV2Dto } from './mqtt-preview-v2.dto';
 import {
   GATEWAY_BINDING_STATUS,
@@ -44,32 +40,7 @@ export class MqttPreviewV2Service {
     const decoded = decodePacket(connection, context, body, zone);
     if (!decoded.ok)
       return { ok: false, code: decoded.code, detail: decoded.detail };
-    const envelope = decoded.envelope;
-    const sourceKey =
-      envelope.values?.sample?.signalRef ?? envelope.values?.state?.stateRef;
-    const binding =
-      sourceKey && !boundElsewhere(envelope)
-        ? await this.binding(context, {
-            id,
-            sourceKey,
-            at: envelope.observedAt,
-          })
-        : null;
-    return previewView(envelope, binding);
-  }
-
-  private binding(
-    context: RequestContext,
-    key: { id: string; sourceKey: string; at: string },
-  ) {
-    return scopedQuery(this.signals, 's', { context, unitProperty: 'unitId' })
-      .andWhere('s.connectionId = :id AND s.sourceKey = :sourceKey', key)
-      .andWhere(
-        's.effectiveFrom <= :at AND (s.effectiveTo IS NULL OR s.effectiveTo > :at)',
-        key,
-      )
-      .orderBy('s.effectiveFrom', 'DESC')
-      .getOne();
+    return previewView(decoded.envelope);
   }
 }
 
@@ -96,111 +67,22 @@ function decodePacket(
     dup: false,
   });
 }
-/** The feed a feeds-profile message belongs to (plans/MQTT_FEEDS.md), or null. */
-function feedOf(
-  envelope: CanonicalEnvelope,
-): { id: string; purpose: string } | null {
-  const controls = envelope.sourceControls?.mqtt;
-  return typeof controls?.feed === 'string' &&
-    typeof controls.feedId === 'string'
-    ? { id: controls.feedId, purpose: controls.feed }
-    : null;
-}
-
-/** Availability and gateway messages are not read through a signal binding of their source key. */
-function boundElsewhere(envelope: CanonicalEnvelope): boolean {
-  return (
-    envelope.sourceControls?.mqtt?.availability === true ||
-    messageTypeOf(envelope) !== null
-  );
-}
-
-function bindingStatus(envelope: CanonicalEnvelope, binding: Signal | null) {
+/**
+ * Every MQTT message is a gateway message (P8 8.1c): read by its message type and handler, never through a signal
+ * binding of a source key.
+ */
+function previewView(envelope: CanonicalEnvelope) {
   const messageType = messageTypeOf(envelope);
-  if (messageType) return GATEWAY_BINDING_STATUS[messageType];
-  if (envelope.sourceControls?.mqtt?.availability) return 'source_health_only';
-  const feed = feedOf(envelope);
-  if (feed)
-    return feed.purpose === 'pla' ? 'production_loss_event' : 'downtime_event';
-  if (!envelope.values?.sample?.signalRef && !envelope.values?.state?.stateRef)
-    return 'event_mapping_required';
-  if (!binding) return 'unknown_signal_or_out_of_scope';
-  if (envelope.kind === 'state' && binding.semanticType !== 'state')
-    return 'state_signal_required';
-  const unit = envelope.values?.sample?.unit;
-  if (binding.canonicalUom && unit && !sameUnit(binding.canonicalUom, unit))
-    return 'unit_conflict';
-  return 'bound';
-}
-function previewView(envelope: CanonicalEnvelope, binding: Signal | null) {
   return {
     ok: true,
     kind: envelope.kind,
     observedAt: envelope.observedAt,
     quality: envelope.quality,
     values: envelope.values,
-    sourceKey:
-      envelope.values?.sample?.signalRef ??
-      envelope.values?.state?.stateRef ??
-      null,
-    availability: envelope.sourceControls?.mqtt?.availability === true,
-    messageType: messageTypeOf(envelope),
+    messageType,
     gateway: gatewayFactsOf(envelope),
-    feed: feedOf(envelope),
-    /** what a feed read from the message (PLA: declared figures; downtime: unit, equipment, status) */
-    feedFacts: feedOf(envelope) ? feedFactsOf(envelope) : null,
     startTime: envelope.startTime ?? null,
     endTime: envelope.endTime ?? null,
-    binding: binding
-      ? {
-          signalId: binding.id,
-          name: binding.name,
-          unitId: binding.unitId,
-          semanticType: binding.semanticType,
-          canonicalUom: binding.canonicalUom,
-        }
-      : null,
-    bindingStatus: bindingStatus(envelope, binding),
-  };
-}
-
-function feedFactsOf(envelope: CanonicalEnvelope): Record<string, unknown> {
-  const facts: Record<string, unknown> = {
-    ...(envelope.sourceControls?.mqtt ?? {}),
-  };
-  for (const key of [
-    'feed',
-    'feedId',
-    'topic',
-    'retained',
-    'duplicate',
-    'qos',
-    'packetId',
-    'bootId',
-    'sequence',
-    'source',
-  ])
-    delete facts[key];
-  const declared = declaredFactsOf(envelope);
-  return {
-    ...facts,
-    ...(declared ? { declared } : {}),
-    unitId: envelope.location.unitId ?? null,
-  };
-}
-
-/** PLA feed: the declared figures with the identity gap (planned - actual - shortfall), as the event will keep them. */
-function declaredFactsOf(envelope: CanonicalEnvelope) {
-  if (envelope.sourceControls?.mqtt?.feed !== 'pla') return null;
-  const result = declaredFiguresOf(envelope);
-  if ('reason' in result) return null;
-  const { figures } = result;
-  return {
-    planned: figures.planned,
-    actual: figures.actual,
-    shortfall: figures.shortfall,
-    uom: figures.uom,
-    status: figures.sourceStatus,
-    identityGap: declaredIdentityGap(figures),
+    bindingStatus: messageType ? GATEWAY_BINDING_STATUS[messageType] : null,
   };
 }

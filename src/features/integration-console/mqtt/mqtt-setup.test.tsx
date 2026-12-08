@@ -20,8 +20,8 @@ describe('MQTT setup navigation and sample validation', () => {
     expect(screen.getByRole('link', { name: 'Setup readiness' })).toBeInTheDocument();
     expect(calls.some((call) => call.method !== 'GET')).toBe(false);
   });
-  it('sends the entered packet to a read-only validation endpoint and displays an unknown binding honestly', async () => {
-    const calls = stubV2Fetch(() => jsonResponse(200, { ok: true, kind: 'measurement', sourceKey: 'EXT1-Total', bindingStatus: 'unknown_signal_or_out_of_scope', binding: null }));
+  it('sends the entered packet to a read-only validation endpoint and names how its message type is read', async () => {
+    const calls = stubV2Fetch(() => jsonResponse(200, { ok: true, kind: 'measurement_batch', messageType: 'measurement', bindingStatus: 'measurement_batch', gateway: { eventId: 'MRN-HDPE-EXT1-MEAS-1', revision: '1', contentHash: 'x' }, values: {} }));
     show(<MqttSamplePreview connectionId="c1" timezone="Asia/Dubai" />);
     const validate = screen.getByRole('button', { name: 'Validate sample (no writes)' });
     expect(validate).toBeDisabled();
@@ -29,7 +29,7 @@ describe('MQTT setup navigation and sample validation', () => {
     fireEvent.change(screen.getByLabelText('Message JSON'), { target: { value: '{"signal":"EXT1-Total"}' } });
     fireEvent.change(screen.getByLabelText('Sample receive time'), { target: { value: '2026-10-17T02:01:00Z' } });
     fireEvent.click(validate);
-    await waitFor(() => expect(screen.getByText(/Decoded measurement: unknown signal or out of scope/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Decoded Measurement batch: Read as a measurement batch')).toBeInTheDocument());
     expect(calls).toHaveLength(1);
     expect(calls[0].url.pathname).toBe('/api/v2/connections/c1/mqtt-preview');
     expect(calls[0].body).toEqual({ topic: 'source/topic', payload: '{"signal":"EXT1-Total"}', receivedAt: '2026-10-17T02:01:00Z', retained: false });
@@ -38,7 +38,7 @@ describe('MQTT setup navigation and sample validation', () => {
     expect(screen.getByRole('button', { name: 'About this card: Validate a sample message' })).toBeInTheDocument();
   });
   it('shows the message type and what the gateway decoder identified, with no quarantine warning for a PLA declaration', async () => {
-    stubV2Fetch(() => jsonResponse(200, { ok: true, kind: 'interval_event', messageType: 'pla_declared', bindingStatus: 'pla_declaration', gateway: { eventId: 'MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY', revision: '1', contentHash: 'abc' }, feed: null, feedFacts: null, values: {} }));
+    stubV2Fetch(() => jsonResponse(200, { ok: true, kind: 'interval_event', messageType: 'pla_declared', bindingStatus: 'pla_declaration', gateway: { eventId: 'MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY', revision: '1', contentHash: 'abc' }, values: {} }));
     show(<MqttSamplePreview connectionId="c1" timezone="Asia/Tehran" />);
     fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'proact/marun/hdpe/pla' } });
     fireEvent.change(screen.getByLabelText('Message JSON'), { target: { value: '{}' } });

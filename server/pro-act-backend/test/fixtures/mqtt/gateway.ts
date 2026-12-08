@@ -58,6 +58,43 @@ export function withPublishedAt(
   return { ...sample, published_at: at.toISOString() };
 }
 
+/**
+ * The reference MQTT endpoint configuration (design §3): the full transport block on the HDPE-TRAIN gateway profile.
+ * `overrides` are merged into each block; a fresh copy on every call. It replaces the contract-v1 example (P8 8.1c).
+ */
+export function exampleMqttConfig(
+  overrides: {
+    mqtt?: Record<string, unknown>;
+    payloadProfile?: Record<string, unknown>;
+  } = {},
+): Record<string, unknown> {
+  return {
+    mqtt: {
+      brokerUrl: 'mqtts://broker.plant.local:8883',
+      protocolVersion: 5,
+      clientId: '',
+      username: 'proact-ingest',
+      qos: 1,
+      cleanStart: false,
+      keepaliveSeconds: 60,
+      connectTimeoutSeconds: 30,
+      reconnect: { minSeconds: 1, maxSeconds: 60 },
+      tls: { mode: 'system' },
+      topics: ['proact/marun/hdpe/#'],
+      maxMessageBytes: 65_536,
+      ...overrides.mqtt,
+    },
+    payloadProfile: {
+      ...HDPE_GATEWAY_PROFILE,
+      monitoring: {
+        ...HDPE_GATEWAY_PROFILE.monitoring,
+        plaUnits: [...HDPE_GATEWAY_PROFILE.monitoring.plaUnits],
+      },
+      ...overrides.payloadProfile,
+    },
+  };
+}
+
 /** The decode binding of the HDPE-TRAIN gateway connection; `overrides` replace single fields. */
 export function gatewayConnection(
   overrides: Partial<DecodeConnection> = {},

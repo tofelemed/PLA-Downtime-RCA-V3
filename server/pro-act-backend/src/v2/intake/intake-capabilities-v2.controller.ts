@@ -25,11 +25,11 @@ export class IntakeCapabilitiesV2Controller {
   @ApiOperation({
     summary: 'Which intake paths this deployment runs (any plant member)',
     description:
-      '`legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, `sourceType pi_web_api` ' +
-      'is refused (422 SOURCE_TYPE_SWITCHED_OFF), the legacy MQTT profile kinds are refused (422 ' +
-      'INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_SWITCHED_OFF) and external-production-reports, ' +
-      'attribute-mappings and field-catalog answer 404 LEGACY_INTAKE_OFF. `gateway` lists the message types of ' +
-      'the MQTT gateway contract (payload profile kind `gateway`).',
+      '`legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, attribute-mappings and ' +
+      'field-catalog answer 404 LEGACY_INTAKE_OFF. `sourceType pi_web_api` is refused (422 SOURCE_TYPE_REMOVED) and ' +
+      'any MQTT payload profile kind other than `gateway` is refused (422 INVALID_ENDPOINT_CONFIG, problem ' +
+      'PROFILE_KIND_REMOVED) whatever the flag. `gateway` lists the message types of the MQTT gateway contract ' +
+      '(payload profile kind `gateway`).',
   })
   @ApiOkResponse({ type: IntakeCapabilitiesV2View })
   capabilities(): IntakeCapabilitiesV2View {

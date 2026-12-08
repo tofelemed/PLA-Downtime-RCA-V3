@@ -1,32 +1,26 @@
-import { randomUUID } from 'crypto';
 import {
-  eventMessage,
   MqttSubscriberWorld,
   recentIso,
+  StopInput,
+  stopEventId,
+  stopKey,
   waitFor,
 } from './support/mqtt-subscriber-world';
-import { resetAppConfigForTests } from '../../src/config/app-config';
-
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 /**
- * INT-04c (integration admin persona): a whole event lifecycle delivered in one burst — the broker
+ * INT-04c (integration admin persona): a whole stop lifecycle delivered in one burst — the broker
  * drains the queue of a paused subscription within milliseconds on resume — must end exactly like the
  * same messages spaced out: one production event with one revision per message. Every accepted
  * revision is normalised in order; an older revision is never skipped because a newer one exists
- * (`NormalizationService`, design §4.2 stage 13).
+ * (`NormalizationService`, design §4.2 stage 13). On a contract 1.0 gateway connection since P8 8.1c.
  */
 describe('MQTT subscriber: a burst-delivered lifecycle materialises every revision (INT-04c)', () => {
   const w = new MqttSubscriberWorld();
-  const elementPath = `\\\\PIAF\\HDPE\\Polymer\\Line1\\Extruder1`;
   let events: string;
-  const topic = () => `${w.prefix}/Polymer/Line1/Extruder1/events`;
-  const eventRows = (eventId: string) =>
+  const eventRows = (objectId: string) =>
     w.rows<{ id: string; end_time: Date | null; physical_state: string }>(
       `SELECT id, end_time, physical_state FROM production_events WHERE event_id = $1`,
-      [eventId],
+      [objectId],
     );
   const revisionKinds = async (eventRowId: string): Promise<string[]> =>
     (
@@ -44,13 +38,15 @@ describe('MQTT subscriber: a burst-delivered lifecycle materialises every revisi
   /** Pauses the subscription, publishes `messages` while it is paused, resumes and waits for them all. */
   const burst = async (
     objectId: string,
-    messages: Record<string, unknown>[],
+    messages: StopInput[],
   ): Promise<void> => {
     const job = await w.job(events);
     await w.post(`ingestion-jobs/${job.id}/pause`).expect(200);
     await w.host.reconcile();
     expect(w.health(events)?.connected).toBe(false);
-    for (const message of messages) await w.publish(topic(), message);
+    for (const message of messages) {
+      await w.publish(w.topic('downtime'), w.stopMessage(message));
+    }
     await w.post(`ingestion-jobs/${job.id}/resume`).expect(200);
     await w.startSubscription(events);
     await waitFor(
@@ -62,8 +58,7 @@ describe('MQTT subscriber: a burst-delivered lifecycle materialises every revisi
 
   beforeAll(async () => {
     await w.start();
-    await w.mapElement(elementPath, w.world.unitA1);
-    events = await w.createConnection('Line 1 events', w.eventsConfig());
+    events = await w.createConnection('Line 1 gateway', w.gatewayConfig());
     await w.startSubscription(events);
   });
 
@@ -71,35 +66,22 @@ describe('MQTT subscriber: a burst-delivered lifecycle materialises every revisi
     await w.stop();
   });
 
-  it('open → close → attribute update → delete in one burst: one event, four revisions, retracted', async () => {
-    const eventId = `EF-${randomUUID().slice(0, 8)}`;
-    const objectId = `Extruder1:${eventId}`;
+  it('open → close → description update → cancel in one burst: one event, four revisions, retracted', async () => {
+    const eventId = stopEventId();
+    const objectId = stopKey(eventId);
     const start = recentIso(40);
     const end = recentIso(20);
-    const base = { eventId, elementPath, start };
+    const base = { eventId, start };
     await burst(objectId, [
-      eventMessage({ ...base, revision: recentIso(39), end: null, seq: 1 }),
-      eventMessage({ ...base, revision: recentIso(19), end, seq: 2 }),
-      eventMessage({
-        ...base,
-        revision: recentIso(15),
-        end,
-        seq: 3,
-        attributes: {
-          ReasonCode: 'Mechanical',
-          Quantity: 15,
-          Description: 'Conveyor belt tripped on overload (corrected)',
-        },
-      }),
+      { ...base, revision: 1 },
+      { ...base, revision: 2, end },
       {
-        schema_version: '1.0',
-        event_id: eventId,
-        revision: recentIso(10),
-        operation: 'delete',
-        ts: recentIso(10),
-        seq: 4,
-        boot_id: 'gw-01-test',
+        ...base,
+        revision: 3,
+        end,
+        description: 'Conveyor belt tripped on overload (corrected)',
       },
+      { ...base, revision: 4, end, status: 'CANCELLED' },
     ]);
 
     expect(await w.rawOutcomes(objectId)).toEqual([
@@ -108,7 +90,7 @@ describe('MQTT subscriber: a burst-delivered lifecycle materialises every revisi
       'revision',
       'revision',
     ]);
-    const rows = await eventRows(eventId);
+    const rows = await eventRows(objectId);
     expect(rows).toHaveLength(1);
     expect(rows[0].physical_state).toBe('retracted');
     expect(rows[0].end_time?.toISOString()).toBe(end);
@@ -125,18 +107,18 @@ describe('MQTT subscriber: a burst-delivered lifecycle materialises every revisi
   });
 
   it('open → close in one burst: one closed event with two revisions', async () => {
-    const eventId = `EF-${randomUUID().slice(0, 8)}`;
-    const objectId = `Extruder1:${eventId}`;
+    const eventId = stopEventId();
+    const objectId = stopKey(eventId);
     const start = recentIso(30);
     const end = recentIso(5);
-    const base = { eventId, elementPath, start };
+    const base = { eventId, start };
     await burst(objectId, [
-      eventMessage({ ...base, revision: recentIso(29), end: null, seq: 10 }),
-      eventMessage({ ...base, revision: recentIso(4), end, seq: 11 }),
+      { ...base, revision: 1 },
+      { ...base, revision: 2, end },
     ]);
 
     expect(await w.rawOutcomes(objectId)).toEqual(['accepted', 'revision']);
-    const rows = await eventRows(eventId);
+    const rows = await eventRows(objectId);
     expect(rows).toHaveLength(1);
     expect(rows[0].physical_state).toBe('closed');
     expect(rows[0].end_time?.toISOString()).toBe(end);

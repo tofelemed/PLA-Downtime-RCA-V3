@@ -1,5 +1,4 @@
-import { spawn } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -12,7 +11,7 @@ import { call, command } from '../../test-utils/downtime-world';
  * Shared world of the INTEGRATION ADMIN persona journeys (docs/DEMO_PERSONAS.md): the four
  * `integration_admin` users of Demo Plant (Diego also in Demo Plant 2), the plain Engineer used for the
  * negative cases, the Compose broker's authenticated listeners (docs/DOCKER.md, docs/MQTT_LAB_TESTING.md),
- * API helpers, the console UI steps every journey repeats, the publisher simulator (`npm run mqtt:sim`)
+ * API helpers, the console UI steps every journey repeats (the gateway publisher is `gateway-world.ts`)
  * and a state file handing the MQTT connection from the wizard spec to the later specs. Everything
  * created is prefixed `P-INT-` and is never deleted, deactivated or stopped (owner requirement).
  */
@@ -33,14 +32,13 @@ export const CONSOLE_ADMIN = 'helena.fischer@demo.acme.com';
 export const DEMO_PLANT = '5f011848-1cb5-4b7c-b75a-8938b46260a9';
 export const DEMO_PLANT_2 = '1c19bda6-1c5e-42ac-af59-e1bda46b804f';
 export const PREFIX = 'P-INT-';
-/** the demo MQTT placement (`db:seed-demo-mqtt`): `\\PIAF\HDPE\Polymer\Line1\Extruder1` → this unit */
+/** the demo unit of `db:seed-demo-mqtt`: the `unit_code` of the demo gateway's messages */
 export const DEMO_UNIT_CODE = 'unit100';
-export const DEMO_EVENTS_CONNECTION = 'Demo: MQTT events (simulator)';
 export const MINUTE = 60_000;
 
 /**
  * Compose broker `proact-mqtt-1` (docker/mosquitto): dev-only users and CA, overridable by env. `plain` /
- * `tls` are what the API and worker connect to; `simUrl` is where the publisher simulator on this machine
+ * `tls` are what the API and worker connect to; `simUrl` is where the gateway publisher on this machine
  * connects. They differ when the API runs in Docker: e.g. E2E_MQTT_PASSWORD_URL=mqtt://host.docker.internal:1885,
  * E2E_MQTT_TLS_URL=mqtts://host.docker.internal:8885 (both in the dev certificate), E2E_MQTT_SIM_URL=mqtt://localhost:1885.
  */
@@ -53,8 +51,6 @@ export const BROKER = {
   caPath: join(process.cwd(), 'docker', 'mosquitto', 'certs', 'dev-ca.crt'),
 } as const;
 export const caPem = (): string => readFileSync(BROKER.caPath, 'utf8');
-
-const BACKEND = join(process.cwd(), 'server', 'pro-act-backend');
 
 export interface IntSession {
   email: string;
@@ -188,55 +184,6 @@ export async function unitByCode(token: string, code: string): Promise<{ id: str
   const unit = units.body.items.find((item) => item.code === code);
   if (!unit) throw new Error(`unit ${code} not found in the tenant`);
   return unit;
-}
-
-/**
- * Runs `npm run mqtt:sim` (scripts/mqtt/publish-sim.ts) against the password listener as the simulated
- * gateway `proact-sim` (read-write on `test/#` by the dev ACL), inside the journey's own namespace so the
- * topics match only the connection under test. Resolves with the simulator's log once it exited cleanly.
- */
-export function runSim(scenario: string, namespace: string, extra: string[] = []): Promise<string> {
-  const args = ['-T', 'scripts/mqtt/publish-sim.ts', scenario, '--url', BROKER.simUrl, '--username', BROKER.username, '--namespace', namespace, ...extra];
-  const child = spawn('npx', ['ts-node', ...args], {
-    cwd: BACKEND,
-    env: { ...process.env, MQTT_SIM_PASSWORD: BROKER.password },
-    shell: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  return new Promise((resolve, reject) => {
-    let output = '';
-    const timer = setTimeout(() => {
-      child.kill();
-      reject(new Error(`simulator ${scenario} did not finish: ${output}`));
-    }, 180_000);
-    child.stdout?.on('data', (chunk: Buffer) => (output += chunk.toString()));
-    child.stderr?.on('data', (chunk: Buffer) => (output += chunk.toString()));
-    child.on('exit', (code) => {
-      clearTimeout(timer);
-      if (code === 0) resolve(output);
-      else reject(new Error(`simulator ${scenario} exited ${code}: ${output}`));
-    });
-  });
-}
-
-/**
- * The event ids a seeded scenario produces: publish-sim seeds `SimIdentity` with `<seed>:<scenario>` and
- * `nextEventId` is `EF-sim-` + the first 12 hex of sha256(`<seed>:<scenario>:event:<n>`).
- */
-export function seededEventIds(seed: string, scenario: string, count: number): string[] {
-  return Array.from({ length: count }, (_, index) => `EF-sim-${createHash('sha256').update(`${seed}:${scenario}:event:${index + 1}`).digest('hex').slice(0, 12)}`);
-}
-
-/** The distinct seeded event ids a scenario printed (`EF-sim-…`), in order of appearance. */
-export function simEventIds(log: string): string[] {
-  return [...new Set(log.match(/EF-sim-[0-9a-f]{12}/g) ?? [])];
-}
-
-/** The source event id the open-close scenario printed. */
-export function simEventId(log: string): string {
-  const [first] = simEventIds(log);
-  if (!first) throw new Error(`no event id in the simulator log: ${log}`);
-  return first;
 }
 
 /**

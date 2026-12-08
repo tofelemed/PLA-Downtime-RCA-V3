@@ -6,23 +6,15 @@ import { OutboxRelayService } from '../../../src/common/outbox/outbox-relay.serv
 import { MqttSubscriberHost } from '../../../src/intake/adapters/mqtt/host/mqtt-subscriber-host';
 import { SubscriptionHealth } from '../../../src/intake/adapters/mqtt/host/subscription-health';
 import { MqttAdapterModule } from '../../../src/intake/adapters/mqtt/mqtt-adapter.module';
-import { exampleMqttConfig } from '../../../src/intake/adapters/mqtt/mqtt-config.example';
 import { ProductionEventModule } from '../../../src/production-event/production-event.module';
-import { normalizeMatchValue } from '../../../src/source-mapping/mapping-rule';
 import { V2Module } from '../../../src/v2/v2.module';
+import { exampleMqttConfig } from '../../fixtures/mqtt/gateway';
 import { IntegrationHarness } from '../harness';
 import { EventWorld, seedEventWorld } from './seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './test-app';
 
 /** The Compose `mqtt` service (anonymous dev broker); `MQTT_TEST_URL` overrides it. */
 export const BROKER_URL = process.env.MQTT_TEST_URL ?? 'mqtt://localhost:1884';
-
-/**
- * Topic root of the test feeds. The Compose broker is shared with a running dev API whose demo
- * connections subscribe `proact/v1/+/+/+/+/events` and place the Extruder1 element on a demo unit:
- * test topics under `proact/v1/<site>/...` matched that filter and leaked test stops into the demo tenant.
- */
-export const TOPIC_ROOT = 'test/proact-int';
 
 export interface SubscribeJobRow {
   id: string;
@@ -33,7 +25,19 @@ export interface SubscribeJobRow {
   last_observation_at: Date | null;
 }
 
-type ConfigOverrides = Parameters<typeof exampleMqttConfig>[0];
+type ConfigOverrides = NonNullable<Parameters<typeof exampleMqttConfig>[0]>;
+
+export interface StopInput {
+  eventId: string;
+  revision: number;
+  start: string;
+  end?: string;
+  status?: 'OPEN' | 'CLOSED' | 'CANCELLED';
+  reasonCode?: string;
+  description?: string;
+  unitCode?: string;
+  publishedAt?: string;
+}
 
 export function waitFor(
   predicate: () => Promise<boolean> | boolean,
@@ -59,19 +63,22 @@ export function sleep(ms: number): Promise<void> {
 
 /**
  * Plan 1.8 step 3 test world: the event world (tenant, units, reason codes), an app with the intake
- * core, the PI frame path, signals, the v2 API and the MQTT host (role `all`, timers inert: the tests
- * drive `reconcile()` / `heartbeat()` / the outbox relay themselves), and a QoS 1 publisher on the
- * Compose broker. Topics carry a per-run site so retained messages of earlier runs never interfere.
+ * core, signals, the v2 API and the MQTT host (role `all`, timers inert: the tests drive `reconcile()` /
+ * `heartbeat()` / the outbox relay themselves), and a QoS 1 publisher on the Compose broker. Since P8 8.1c
+ * every connection is a contract 1.0 gateway connection under a per-run topic prefix, so retained messages
+ * of earlier runs and a live API's `proact/marun/hdpe/#` connection never interfere.
  */
 export class MqttSubscriberWorld {
   readonly harness = new IntegrationHarness();
-  readonly site = `S${randomUUID().slice(0, 8)}`;
-  /** `test/proact-int/<site>`: outside `proact/v1/...`, so a live API's demo connection never sees it */
-  readonly prefix = `${TOPIC_ROOT}/${this.site}`;
+  readonly site = `s${randomUUID().slice(0, 8)}`;
+  /** the gateway topic prefix of this run, `proact/<site>/hdpe` (06 §1.1) */
+  readonly prefix = `proact/${this.site}/hdpe`;
   app!: INestApplication;
   world!: EventWorld;
   host!: MqttSubscriberHost;
   admin!: string;
+  /** the code of unit A1, the `unit_code` of the messages this world builds */
+  unitCode = '';
   /** unset when `start()` failed before the publisher connected (no broker) */
   private publisher?: mqtt.MqttClient;
   private readonly retainedTopics = new Set<string>();
@@ -79,6 +86,11 @@ export class MqttSubscriberWorld {
   async start(): Promise<void> {
     await this.harness.start();
     this.world = await seedEventWorld(this.harness.dataSource);
+    const [unit] = await this.rows<{ code: string }>(
+      `SELECT code FROM units WHERE id = $1`,
+      [this.world.unitA1],
+    );
+    this.unitCode = unit.code;
     this.app = await createIntegrationApp(this.harness, {
       modules: [ProductionEventModule, MqttAdapterModule, V2Module],
     });
@@ -96,8 +108,11 @@ export class MqttSubscriberWorld {
     try {
       await this.stopPublisher();
     } finally {
-      await this.app?.close();
-      await this.harness.stop();
+      try {
+        await this.app?.close();
+      } finally {
+        await this.harness.stop();
+      }
     }
   }
 
@@ -115,7 +130,7 @@ export class MqttSubscriberWorld {
   }
 
   http(): request.Agent {
-    return request(this.app.getHttpServer());
+    return request(this.app.getHttpServer() as Parameters<typeof request>[0]);
   }
 
   post(path: string, body: object = {}, token = this.admin): request.Test {
@@ -130,38 +145,42 @@ export class MqttSubscriberWorld {
     return this.http().get(`/api/v2/${path}`).set(bearer(token));
   }
 
-  /** The reference configuration on the Compose broker, scoped to this run's site. */
-  eventsConfig(overrides: ConfigOverrides = {}): Record<string, unknown> {
+  /** The topic of a message type under this run's prefix (`downtime`, `pla`, `status`, `measurement/<unit>`). */
+  topic(suffix: string): string {
+    return `${this.prefix}/${suffix}`;
+  }
+
+  /** The reference gateway configuration on the Compose broker, scoped to this run's prefix. */
+  gatewayConfig(overrides: ConfigOverrides = {}): Record<string, unknown> {
     return exampleMqttConfig({
-      ...overrides,
       mqtt: {
         brokerUrl: BROKER_URL,
         tls: undefined,
         username: 'lab',
         sessionExpirySeconds: 300,
-        topics: [`${this.prefix}/+/+/+/events`],
-        availabilityTopic: `${this.prefix}/gateway/availability`,
+        topics: [`${this.prefix}/#`],
         ...overrides.mqtt,
       },
-      payloadProfile: {
-        topicTemplate: `${TOPIC_ROOT}/{site}/{area}/{line}/{unit}/events`,
-        ...overrides.payloadProfile,
-      },
+      payloadProfile: { topicPrefix: this.prefix, ...overrides.payloadProfile },
     });
   }
 
-  measurementsConfig(): Record<string, unknown> {
-    return this.eventsConfig({
-      mqtt: {
-        topics: [`${this.prefix}/+/+/+/measurements/#`],
-        availabilityTopic: undefined,
-      },
-      payloadProfile: {
-        kind: 'measurement_json',
-        topicTemplate: `${TOPIC_ROOT}/{site}/{area}/{line}/{unit}/measurements/{attribute}`,
-        identityStrategy: 'seq_boot',
-      },
-    });
+  /** A contract 1.0 `downtime_stop` of unit A1 (06 §3.2): OPEN while `end` is absent, else CLOSED. */
+  stopMessage(input: StopInput): Record<string, unknown> {
+    return {
+      schema_version: '1.0',
+      message_type: 'downtime_stop',
+      event_id: input.eventId,
+      event_revision: input.revision,
+      published_at: input.publishedAt ?? new Date().toISOString(),
+      unit_code: input.unitCode ?? this.unitCode,
+      production_date: input.start.slice(0, 10),
+      status: input.status ?? (input.end ? 'CLOSED' : 'OPEN'),
+      start_time: input.start,
+      ...(input.end ? { end_time: input.end } : {}),
+      ...(input.reasonCode ? { reason_code: input.reasonCode } : {}),
+      description: input.description ?? 'Conveyor belt tripped on overload',
+    };
   }
 
   async createConnection(
@@ -250,21 +269,6 @@ export class MqttSubscriberWorld {
     while ((await relay.relayBatch()).published > 0);
   }
 
-  /** `source_mappings` row placing an element path on a unit for the MQTT source system. */
-  async mapElement(path: string, unitId: string): Promise<void> {
-    await this.rows(
-      `INSERT INTO source_mappings (tenant_id, connection_id, source_system, match_kind, match_value, normalized_value,
-              target_type, target_id, row_version)
-       VALUES ($1, NULL, 'MQTT', 'exact_path', $2, $3, 'unit', $4, 1)`,
-      [
-        this.world.tenantA,
-        path,
-        normalizeMatchValue('exact_path', path),
-        unitId,
-      ],
-    );
-  }
-
   /** A rate signal in tonnes bound to `sourceKey` on the connection. */
   async registerSignal(
     connectionId: string,
@@ -306,40 +310,17 @@ export class MqttSubscriberWorld {
   }
 }
 
-/** Contract §3.1 upsert message for `eventId` at `revision`; `end` null while open. */
-export function eventMessage(input: {
-  eventId: string;
-  revision: string;
-  elementPath: string;
-  start: string;
-  end: string | null;
-  seq: number;
-  attributes?: Record<string, unknown>;
-  ts?: string;
-}): Record<string, unknown> {
-  return {
-    schema_version: '1.0',
-    event_id: input.eventId,
-    revision: input.revision,
-    operation: 'upsert',
-    template: 'Production Loss',
-    element_path: input.elementPath,
-    start_ts: input.start,
-    end_ts: input.end,
-    attributes: input.attributes ?? {
-      ReasonCode: 'Mechanical',
-      Quantity: 12.5,
-      Description: 'Conveyor belt tripped on overload',
-    },
-    attribute_units: { Quantity: 't' },
-    ts: input.ts ?? input.revision,
-    seq: input.seq,
-    boot_id: 'gw-01-test',
-    source: 'pi-mqtt-gw-01',
-  };
+/** A fresh gateway stop id under the profile's `MRN-HDPE-` prefix (06 §2.2). */
+export function stopEventId(): string {
+  return `MRN-HDPE-EXT1-DT-${randomUUID().slice(0, 8).toUpperCase()}`;
 }
 
-/** A timestamp shortly before "now" (the profile rejects events older than 7 days or in the future). */
+/** The raw and event key of a gateway stop: `downtime:<event_id>`. */
+export function stopKey(eventId: string): string {
+  return `downtime:${eventId}`;
+}
+
+/** A timestamp shortly before "now" (the gateway refuses a stop older than its time rules or in the future). */
 export function recentIso(minutesAgo: number): string {
   return new Date(Date.now() - minutesAgo * 60_000).toISOString();
 }

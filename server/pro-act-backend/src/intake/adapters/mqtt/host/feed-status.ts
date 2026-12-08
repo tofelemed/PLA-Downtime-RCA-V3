@@ -57,7 +57,7 @@ const BY_STATE: Partial<Record<IngestionJobState, FeedState>> = {
 
 const PARKED_LABELS: Readonly<Record<ParkedReason, string>> = {
   duplicate_feed: 'Parked: duplicate feed',
-  legacy_profile_switched_off: 'Parked: legacy profile switched off',
+  profile_kind_removed: 'Parked: message profile no longer supported',
 };
 
 /** The label of a stored park reason; an unknown one reads as plain "Parked". */

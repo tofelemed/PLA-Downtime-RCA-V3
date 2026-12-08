@@ -1,13 +1,8 @@
 import { appConfig } from '../../../config/app-config';
 import { AdapterError } from '../adapter-error';
 import { BrokerUrl, parseBrokerUrl } from './broker-url';
-import {
-  PayloadProfile,
-  payloadProfileProblems,
-  validatePayloadProfile,
-} from './payload-profile';
+import { PayloadProfile, validatePayloadProfile } from './payload-profile';
 import { validateTopicFilter } from './topic-filter';
-import { feedTopics } from './feeds/feed-profile';
 import {
   gatewayTransportProblems,
   transportBlockOf,
@@ -53,7 +48,6 @@ export interface MqttTransportConfig {
   reconnect: MqttReconnectConfig;
   tls: MqttTlsConfig;
   topics: string[];
-  availabilityTopic?: string;
   maxMessageBytes: number;
 }
 
@@ -246,11 +240,9 @@ function validatePem(pem: unknown, problems: Problems): void {
 function validateTopics(
   block: Record<string, unknown>,
   problems: Problems,
-  feedsMode = false,
 ): string[] {
-  const topics = block.topics ?? (feedsMode ? [] : undefined);
-  // a feeds profile subscribes its feed topics; extra filters are optional then
-  if (!Array.isArray(topics) || (topics.length === 0 && !feedsMode)) {
+  const topics = block.topics;
+  if (!Array.isArray(topics) || topics.length === 0) {
     problems.push('mqtt.topics: at least one topic filter is required');
     return [];
   }
@@ -276,17 +268,13 @@ function validateTopics(
   return valid;
 }
 
-/** The payload-profile check: `validatePayloadProfile` (saving) or `payloadProfileProblems` (parsing). */
-type ProfileRules = (profile: unknown, topics: readonly string[]) => string[];
-
 /**
  * Every rule of design §3 as `<path>: <message>` problems (empty = valid). Used by
- * `MqttAdapter.validateConfig` (422 INVALID_ENDPOINT_CONFIG with field errors), which refuses a legacy profile
- * kind while `LEGACY_INTAKE_ENABLED` is off (P3 3.2).
+ * `MqttAdapter.validateConfig` (422 INVALID_ENDPOINT_CONFIG with field errors), which refuses a removed profile
+ * kind (`PROFILE_KIND_REMOVED`, P8 8.1c).
  */
 export function validateMqttConfig(
   config: Readonly<Record<string, unknown>>,
-  profileRules: ProfileRules = validatePayloadProfile,
 ): string[] {
   const problems: Problems = [];
   for (const key of Object.keys(config)) {
@@ -295,7 +283,7 @@ export function validateMqttConfig(
   const block = transportBlockOf(config);
   if (!isRecord(block)) {
     problems.push('mqtt: required object');
-    problems.push(...profileRules(config.payloadProfile, []));
+    problems.push(...validatePayloadProfile(config.payloadProfile, []));
     return problems;
   }
   for (const key of Object.keys(block)) {
@@ -310,11 +298,9 @@ export function validateMqttConfig(
   validateIdentity(block, problems);
   validateSession(block, problems);
   validateTls(block.tls, broker, problems);
-  const feedsMode =
-    isRecord(config.payloadProfile) && config.payloadProfile.kind === 'feeds';
-  const topics = validateTopics(block, problems, feedsMode);
+  const topics = validateTopics(block, problems);
   problems.push(...gatewayTransportProblems(config));
-  problems.push(...profileRules(config.payloadProfile, topics));
+  problems.push(...validatePayloadProfile(config.payloadProfile, topics));
   return problems;
 }
 
@@ -329,13 +315,13 @@ export function effectiveClientId(
 
 /**
  * The typed configuration with defaults applied; throws a non-retryable `AdapterError`
- * (`INVALID_ENDPOINT_CONFIG`) when `validateMqttConfig` reports problems. A stored connection of a legacy profile
- * kind parses whatever `LEGACY_INTAKE_ENABLED` says, so the subscriber host can hold its job and park it.
+ * (`INVALID_ENDPOINT_CONFIG`) when `validateMqttConfig` reports problems, a removed profile kind included (the
+ * subscriber host parks such a stored connection before it parses, `profile_kind_removed`).
  */
 export function parseMqttConfig(
   config: Readonly<Record<string, unknown>>,
 ): MqttConnectionConfig {
-  const problems = validateMqttConfig(config, payloadProfileProblems);
+  const problems = validateMqttConfig(config);
   if (problems.length > 0) {
     throw new AdapterError(
       `Invalid MQTT endpoint configuration: ${problems.join('; ')}`,
@@ -372,14 +358,7 @@ export function parseMqttConfig(
       ...MQTT_DEFAULTS.reconnect,
     },
     tls,
-    // feeds mode: the feed topics are subscribed as well (plans/MQTT_FEEDS.md)
-    topics: [
-      ...new Set([
-        ...((block.topics as string[] | undefined) ?? []),
-        ...feedTopics((config.payloadProfile as PayloadProfile).feeds),
-      ]),
-    ],
-    availabilityTopic: block.availabilityTopic as string | undefined,
+    topics: [...new Set(block.topics as string[])],
     maxMessageBytes:
       (block.maxMessageBytes as number | undefined) ??
       MQTT_DEFAULTS.maxMessageBytes,

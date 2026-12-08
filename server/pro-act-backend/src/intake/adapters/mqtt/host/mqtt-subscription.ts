@@ -41,7 +41,7 @@ export interface SubscriptionDeps {
 export interface SubscriptionView {
   connection: IntegrationConnection;
   job: SubscribeJobRow;
-  /** why this connection may not run: a duplicate-feed loser or a switched-off legacy kind (null = it may run) */
+  /** why this connection may not run: a duplicate-feed loser or a removed profile kind (null = it may run) */
   parked: Parking | null;
 }
 
@@ -386,14 +386,10 @@ export class MqttSubscription {
   }
 }
 
-/** The topic allowlist at the configured QoS plus the availability topic (design §4.2 stage 1). */
+/** The topic allowlist at the configured QoS (design §4.2 stage 1). */
 function subscriptionsOf(
   config: MqttConnectionConfig,
 ): Array<{ topic: string; qos: 0 | 1 | 2 }> {
-  const { topics, qos, availabilityTopic } = config.mqtt;
-  const list = topics.map((topic) => ({ topic, qos }));
-  if (availabilityTopic && !topics.includes(availabilityTopic)) {
-    list.push({ topic: availabilityTopic, qos: 1 });
-  }
-  return list;
+  const { topics, qos } = config.mqtt;
+  return topics.map((topic) => ({ topic, qos }));
 }

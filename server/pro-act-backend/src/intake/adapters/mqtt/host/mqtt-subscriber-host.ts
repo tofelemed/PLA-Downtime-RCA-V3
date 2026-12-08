@@ -21,7 +21,7 @@ import { SUBSCRIBE_MODE } from '../../../jobs/job-lease';
 import { assertNoDuplicateFeed, FeedPeer } from '../duplicate-feed';
 import { GatewayArrivals } from '../gateway/monitoring/gateway-arrivals';
 import { parseMqttConfig } from '../mqtt-config';
-import { switchedOffKindOf } from '../payload-profile';
+import { removedProfileKindOf } from '../payload-profile';
 import { MqttAdapter } from '../mqtt.adapter';
 import { recoversAfterConfigChange } from './failed-job-recovery';
 import { MqttSubscription } from './mqtt-subscription';
@@ -41,7 +41,7 @@ const FAST_PATH_EVENTS = ['ConnectionChanged', 'IngestionJobChanged'];
  * Worker-side host of the MQTT subscriptions (design §6, plan 1.8 WP3 step 3). Every sweep (10 s, and
  * on `ConnectionChanged` / `IngestionJobChanged`) it makes sure each active MQTT connection has ONE
  * `ingestion_jobs` row with `scope.mode = 'subscribe'` (never due, never claimed by the pull runner),
- * parks a connection of a legacy profile kind while LEGACY_INTAKE_ENABLED is off (P3 3.2), decides
+ * parks a stored connection of a removed profile kind (P8 8.1c), decides
  * duplicate-feed losers among the rest (oldest connection wins, the others park), restarts a job that failed at
  * an older configuration version (the connection was corrected; audited `config_changed`), and hands
  * each connection to its `MqttSubscription` which follows the job state. Active only where schedulers
@@ -224,6 +224,11 @@ export class MqttSubscriberHost
 function scopeOf(
   connection: IntegrationConnection,
 ): Record<string, unknown> | null {
+  const removed = removedProfileKindOf(
+    connection.endpointConfig.payloadProfile,
+  );
+  // a stored connection of a removed kind no longer parses: its job is held, without topics, and parked
+  if (removed) return { mode: SUBSCRIBE_MODE, topics: [], profile: removed };
   try {
     const config = parseMqttConfig(connection.endpointConfig);
     return {
@@ -237,9 +242,9 @@ function scopeOf(
 }
 
 /**
- * Who may not run on this sweep: a connection of a legacy profile kind while LEGACY_INTAKE_ENABLED is off (P3 3.2),
- * then the duplicate-feed losers among the others (a parked legacy connection holds no broker session, so it never
- * wins a duplicate-feed race). Returns connection id → park.
+ * Who may not run on this sweep: a stored connection of a removed profile kind (P8 8.1c), then the duplicate-feed
+ * losers among the others (a parked connection holds no broker session, so it never wins a duplicate-feed race).
+ * Returns connection id → park.
  */
 function parkingOf(
   active: readonly IntegrationConnection[],
@@ -247,14 +252,14 @@ function parkingOf(
   const parked = new Map<string, Parking>();
   const runnable: IntegrationConnection[] = [];
   for (const connection of active) {
-    const kind = switchedOffKindOf(connection.endpointConfig.payloadProfile);
+    const kind = removedProfileKindOf(connection.endpointConfig.payloadProfile);
     if (!kind) {
       runnable.push(connection);
       continue;
     }
     parked.set(connection.id, {
-      reason: 'legacy_profile_switched_off',
-      detail: `Payload profile ${kind} is switched off (LEGACY_INTAKE_ENABLED)`,
+      reason: 'profile_kind_removed',
+      detail: `Payload profile ${kind} is no longer supported; re-save the connection as a gateway connection`,
     });
   }
   for (const [id, detail] of duplicateFeedLosers(runnable)) {

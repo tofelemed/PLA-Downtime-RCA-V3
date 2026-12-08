@@ -3,7 +3,20 @@
  * codes its stops name and the two measurement points bound as signals. The feed itself speaks contract 1.0
  * through one gateway-profile connection (`demo-gateway-plan.ts`); legacy intake is off since P3.
  */
-import { Equipment, SIM_CODE_VALUES } from '../mqtt/sim-messages';
+
+/** Where a piece of demo equipment sits in the plant hierarchy. */
+export interface Equipment {
+  site: string;
+  area: string;
+  line: string;
+  unit: string;
+}
+
+/** The reason and impact codes the demo stops name (kept from the contract-v1 simulator removed in P8 8.1c). */
+const DEMO_CODE_VALUES = {
+  reasons: ['MECH-01', 'ELEC-01'],
+  impact: 'IC001',
+} as const;
 
 /** The simulated equipment; its `unit` is the code of the unit the demo feed reports on. */
 export const SIM_EQUIPMENT: Equipment = {
@@ -32,10 +45,10 @@ export const SIM_CODES: {
   impact: CodePlan;
 } = {
   reason: [
-    { code: SIM_CODE_VALUES.reasons[0], name: 'Mechanical' },
-    { code: SIM_CODE_VALUES.reasons[1], name: 'Electrical' },
+    { code: DEMO_CODE_VALUES.reasons[0], name: 'Mechanical' },
+    { code: DEMO_CODE_VALUES.reasons[1], name: 'Electrical' },
   ],
-  impact: { code: SIM_CODE_VALUES.impact, name: 'Equipment Failure' },
+  impact: { code: DEMO_CODE_VALUES.impact, name: 'Equipment Failure' },
 };
 
 export interface SignalPlan {

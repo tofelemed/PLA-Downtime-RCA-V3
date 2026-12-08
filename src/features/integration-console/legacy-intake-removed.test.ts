@@ -8,6 +8,8 @@ import { offenders, sourceFiles } from '@/test/source-scan';
 const PI_CONNECTOR = /pi-connection-fields|integration-console\/discovery\/|job-create-form|source-type-picker|useConnectionSample|useSourceSample|piwebapi/i;
 /** P8 8.1b: external reports, their CSV import and source status rules are deleted (I17 moot). */
 const EXTERNAL_REPORTS = /status-mappings\/|useExternalReports|useStatusMappings|external-reports|STATUS_MAPPINGS_PATH|canReviewSourceStatusRules/;
+/** P8 8.1c: the contract-v1 MQTT profile kinds are deleted; `gateway` is the only payload profile kind. */
+const V1_PROFILE_KINDS = /interval_event_json|measurement_json|state_json|kind === 'feeds'|topicTemplate|availabilityTopic|legacy_profile_switched_off|mqtt-legacy-parked/;
 
 describe('legacy intake removed (P8)', () => {
   it('the scan reads the frontend sources', () => {
@@ -20,5 +22,9 @@ describe('legacy intake removed (P8)', () => {
 
   it('8.1b: nothing of external reports or source status rules is left in the frontend', () => {
     expect(offenders([EXTERNAL_REPORTS])).toEqual([]);
+  });
+
+  it('8.1c: nothing of the contract-v1 MQTT profile kinds is left in the frontend', () => {
+    expect(offenders([V1_PROFILE_KINDS])).toEqual([]);
   });
 });

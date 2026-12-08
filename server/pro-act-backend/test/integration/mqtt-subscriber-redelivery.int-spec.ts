@@ -1,28 +1,22 @@
-import { randomUUID } from 'crypto';
 import { IntakeService } from '../../src/intake/intake.service';
 import { countRows } from './support/intake-fixtures';
 import {
-  eventMessage,
   MqttSubscriberWorld,
   recentIso,
   sleep,
+  stopEventId,
+  stopKey,
   waitFor,
 } from './support/mqtt-subscriber-world';
-import { resetAppConfigForTests } from '../../src/config/app-config';
-
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 /**
- * Plan 1.8 WP3 step 3 (b) durable before ack, (c) redelivery / retained re-send / stale revision,
- * (d) poison payloads (R1, R2, R3, R4, R9, R10 of the integration plan on the Compose broker).
+ * Plan 1.8 WP3 step 3 (b) durable before ack, (c) restart re-send / stale revision, (d) poison payloads (R1, R2,
+ * R3, R4, R9, R10 of the integration plan on the Compose broker), on a contract 1.0 gateway connection (P8 8.1c).
  */
 describe('MQTT subscriber: durable-before-ack, redelivery and poison messages (plan 1.8 step 3)', () => {
   const w = new MqttSubscriberWorld();
-  const elementPath = `\\\\PIAF\\HDPE\\Polymer\\Line1\\Extruder1`;
   let events: string;
-  const topic = () => `${w.prefix}/Polymer/Line1/Extruder1/events`;
+  const topic = () => w.topic('downtime');
   const identities = (objectId: string) =>
     w.rows<{ message_id: string; duplicate_count: number }>(
       `SELECT ri.message_id, ri.duplicate_count FROM raw_identities ri
@@ -32,8 +26,7 @@ describe('MQTT subscriber: durable-before-ack, redelivery and poison messages (p
 
   beforeAll(async () => {
     await w.start();
-    await w.mapElement(elementPath, w.world.unitA1);
-    events = await w.createConnection('Line 1 events', w.eventsConfig());
+    events = await w.createConnection('Line 1 gateway', w.gatewayConfig());
     await w.startSubscription(events);
   });
 
@@ -46,20 +39,13 @@ describe('MQTT subscriber: durable-before-ack, redelivery and poison messages (p
     const spy = jest
       .spyOn(intake, 'accept')
       .mockRejectedValueOnce(new Error('database unavailable'));
-    const eventId = `EF-${randomUUID().slice(0, 8)}`;
-    const objectId = `Extruder1:${eventId}`;
+    const eventId = stopEventId();
+    const objectId = stopKey(eventId);
     const reconnectsBefore = w.health(events)?.reconnects ?? 0;
 
     await w.publish(
       topic(),
-      eventMessage({
-        eventId,
-        revision: recentIso(5),
-        elementPath,
-        start: recentIso(6),
-        end: null,
-        seq: 1,
-      }),
+      w.stopMessage({ eventId, revision: 1, start: recentIso(6) }),
     );
     await waitFor(
       () => w.health(events)?.persistFailed !== null,
@@ -94,61 +80,45 @@ describe('MQTT subscriber: durable-before-ack, redelivery and poison messages (p
         w.harness.dataSource,
         'production_events',
         'event_id = $1',
-        [eventId],
+        [objectId],
       ),
     ).toBe(1);
   });
 
-  it('(c) a retained re-send is a duplicate and a late older revision is stale: one event, end time kept', async () => {
-    const eventId = `EF-${randomUUID().slice(0, 8)}`;
-    const objectId = `Extruder1:${eventId}`;
+  it('(c) a restart re-send is a duplicate and a late lower revision is stale: one event, end time kept', async () => {
+    const eventId = stopEventId();
+    const objectId = stopKey(eventId);
     const start = recentIso(60);
-    const open = eventMessage({
+    const open = w.stopMessage({
       eventId,
-      revision: recentIso(59),
-      elementPath,
+      revision: 1,
       start,
-      end: null,
-      seq: 20,
+      publishedAt: recentIso(59),
     });
     await w.publish(topic(), open);
     await waitFor(
       async () => (await w.rawOutcomes(objectId)).length === 1,
       'open',
     );
-    // the gateway re-publishes the open event retained on restart (contract §4): same revision
-    await w.publish(topic(), { ...open, seq: 21 }, { retain: true });
+    // the gateway re-sends the open stop after a restart (06 §4.3): same content, a new published_at
+    await w.publish(topic(), { ...open, published_at: recentIso(30) });
     await waitFor(
       async () => (await identities(objectId))[0]?.duplicate_count === 1,
-      'the retained re-send to be counted as a duplicate',
+      'the re-send to be counted as a duplicate',
     );
     const end = recentIso(20);
     await w.publish(
       topic(),
-      eventMessage({
-        eventId,
-        revision: recentIso(19),
-        elementPath,
-        start,
-        end,
-        seq: 22,
-      }),
+      w.stopMessage({ eventId, revision: 3, start, end }),
     );
     await waitFor(
       async () => (await w.rawOutcomes(objectId)).length === 2,
       'end revision',
     );
-    // an intermediate revision (still open) arrives after the closing one: ordered by ts, it is stale
+    // revision 2 (another end) arrives after revision 3: ordered by revision, it is stale
     await w.publish(
       topic(),
-      eventMessage({
-        eventId,
-        revision: recentIso(40),
-        elementPath,
-        start,
-        end: null,
-        seq: 23,
-      }),
+      w.stopMessage({ eventId, revision: 2, start, end: recentIso(40) }),
     );
     await waitFor(
       async () => (await w.rawOutcomes(objectId)).length === 3,
@@ -163,7 +133,7 @@ describe('MQTT subscriber: durable-before-ack, redelivery and poison messages (p
     ]);
     const rows = await w.rows<{ end_time: Date | null }>(
       `SELECT end_time FROM production_events WHERE event_id = $1`,
-      [eventId],
+      [objectId],
     );
     expect(rows).toHaveLength(1);
     expect(rows[0].end_time?.toISOString()).toBe(end);
@@ -180,29 +150,20 @@ describe('MQTT subscriber: durable-before-ack, redelivery and poison messages (p
     await w.publish(topic(), Buffer.alloc(70 * 1024, 0x20));
     await w.publish(
       topic(),
-      eventMessage({
-        eventId: 'EF-future',
-        revision: new Date(Date.now() + 3_600_000).toISOString(),
-        elementPath,
+      w.stopMessage({
+        eventId: stopEventId(),
+        revision: 1,
         start: recentIso(1),
-        end: null,
-        seq: 30,
+        publishedAt: new Date(Date.now() + 3_600_000).toISOString(),
       }),
     );
-    const eventId = `EF-${randomUUID().slice(0, 8)}`;
+    const eventId = stopEventId();
     await w.publish(
       topic(),
-      eventMessage({
-        eventId,
-        revision: recentIso(2),
-        elementPath,
-        start: recentIso(3),
-        end: null,
-        seq: 31,
-      }),
+      w.stopMessage({ eventId, revision: 1, start: recentIso(3) }),
     );
     await waitFor(
-      async () => (await w.rawOutcomes(`Extruder1:${eventId}`)).length === 1,
+      async () => (await w.rawOutcomes(stopKey(eventId))).length === 1,
       'the message after the poison ones to flow',
     );
     const exceptions = (await w.openExceptions(events)).slice(before.length);

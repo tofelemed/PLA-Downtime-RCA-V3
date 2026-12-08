@@ -97,6 +97,25 @@ export function measurement(input: { topicPrefix: string; eventIdPrefix: string;
   };
 }
 
+/** A `downtime_stop` (06 §3.2) of `unitCode`, OPEN since `start`, published at `publishedAt` (default now). */
+export function openStop(input: { topicPrefix: string; eventIdPrefix: string; unitCode: string; key: string; start: Date; publishedAt?: Date }): GatewayMessage {
+  const unit = input.unitCode.toUpperCase().replace(/[^A-Z0-9]+/g, '');
+  return {
+    topic: `${input.topicPrefix}/downtime`,
+    payload: {
+      schema_version: '1.0',
+      message_type: 'downtime_stop',
+      event_id: `${input.eventIdPrefix}${unit}-DT-${input.key}`,
+      event_revision: 1,
+      published_at: (input.publishedAt ?? new Date()).toISOString(),
+      unit_code: input.unitCode,
+      production_date: input.start.toISOString().slice(0, 10),
+      status: 'OPEN',
+      start_time: input.start.toISOString(),
+    },
+  };
+}
+
 /** Publishes the messages in order at QoS 1 as the simulated gateway user; resolves with the publisher's log. */
 export function publishGateway(messages: readonly GatewayMessage[], broker: { url: string; username: string; password: string }): Promise<string> {
   const dir = join(tmpdir(), 'proact-personas');

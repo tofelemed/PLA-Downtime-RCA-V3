@@ -5,8 +5,8 @@ export const MQTT_CONNECTION: ConnectionView = {
   sourceType: 'mqtt',
   displayName: 'Lab',
   endpointConfig: {
-    mqtt: { brokerUrl: 'mqtt://mqtt:1883', protocolVersion: 5, username: 'lab', qos: 1, cleanStart: false, sessionExpirySeconds: 86400, keepaliveSeconds: 60, connectTimeoutSeconds: 30, reconnect: { minSeconds: 1, maxSeconds: 60 }, tls: { mode: 'system' }, topics: ['proact/v1/+/+/+/+/events'], maxMessageBytes: 65536 },
-    payloadProfile: { kind: 'interval_event_json', schemaVersion: '1.0', topicTemplate: 'proact/v1/{site}/{area}/{line}/{unit}/events', identityStrategy: 'event_id', time: { unit: 'iso', maxFutureSkewSeconds: 300, maxPastSeconds: 604800 }, quality: { protocol: 'PI' } },
+    mqtt: { brokerUrl: 'mqtt://mqtt:1883', protocolVersion: 5, username: 'lab', qos: 1, cleanStart: false, sessionExpirySeconds: 86400, keepaliveSeconds: 60, connectTimeoutSeconds: 30, reconnect: { minSeconds: 1, maxSeconds: 60 }, tls: { mode: 'system' }, topics: ['proact/marun/hdpe/#'], maxMessageBytes: 65536 },
+    payloadProfile: { kind: 'gateway', schemaVersion: '1.0', topicPrefix: 'proact/marun/hdpe', eventIdPrefix: 'MRN-HDPE-', monitoring: { plaUnits: ['Extruder1'], plaDueMinutes: 30, confirmDueMinutes: 120 } },
   },
   hasSecret: true,
   effectiveClientId: 'proact-c1',
@@ -18,3 +18,12 @@ export const MQTT_CONNECTION: ConnectionView = {
   updatedAt: null,
 };
 
+/** A stored connection of a profile kind removed in P8 8.1c (contract-v1 feeds): parked, re-saved as a gateway. */
+export const REMOVED_PROFILE_CONNECTION: ConnectionView = {
+  ...MQTT_CONNECTION,
+  id: 'c-removed',
+  endpointConfig: {
+    mqtt: { brokerUrl: 'mqtt://mqtt:1883', username: 'lab', topics: [] },
+    payloadProfile: { kind: 'feeds', feeds: [{ topic: 'proact/marun/hdpe/downtime', purpose: 'downtime' }] },
+  },
+};

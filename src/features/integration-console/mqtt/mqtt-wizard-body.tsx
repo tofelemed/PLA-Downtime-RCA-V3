@@ -24,13 +24,13 @@ export interface MqttWizardBodyProps {
   onSaved: (connection: ConnectionView) => void;
 }
 
-/** A connection stored with a legacy profile kind (parked by P3 3.2): saving the gateway form replaces its profile. */
-function LegacyParkedNotice({ connection }: { connection: ConnectionView | null }) {
+/** A connection stored with a profile kind removed in P8 8.1c (parked): saving the gateway form replaces its profile. */
+function RemovedProfileNotice({ connection }: { connection: ConnectionView | null }) {
   if (!connection || isGatewayConnection(connection)) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="mqtt-legacy-parked">
-      <StatusBadge tone="warning">{PARKED_LABELS.legacy_profile_switched_off}</StatusBadge>
-      <span className="text-muted-foreground">This connection reads no data until it is saved as a gateway connection.</span>
+    <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="mqtt-removed-profile">
+      <StatusBadge tone="warning">{PARKED_LABELS.profile_kind_removed}</StatusBadge>
+      <span className="text-muted-foreground">Re-save the connection as a gateway connection: it reads no data until then.</span>
     </div>
   );
 }
@@ -54,7 +54,7 @@ export function MqttWizardBody({ connection, onClose, onSaved }: MqttWizardBodyP
   };
   return (
     <div className="space-y-4" data-testid="mqtt-wizard" data-step={wizard.step}>
-      <LegacyParkedNotice connection={connection} />
+      <RemovedProfileNotice connection={connection} />
       <ol className="flex flex-wrap gap-1 border-b pb-2" aria-label="Wizard steps">
         {WIZARD_STEPS.map((step, index) => (
           <li key={step.key}>

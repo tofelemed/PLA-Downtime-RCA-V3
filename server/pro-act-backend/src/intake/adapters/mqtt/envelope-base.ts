@@ -3,21 +3,13 @@ import {
   EnvelopeQuality,
 } from '../../envelope/canonical-envelope';
 import { DecodeInput } from './decode-result';
-import { PickedMessage } from './decode-stages';
+import { ParsedPacket } from './decode-stages';
 
 /** The delivery fields every contract message carries (contract §3 common rules). */
 export interface CommonFields {
   bootId: string | null;
   seq: number | null;
   source: string | null;
-}
-
-export function commonFieldsOf(picked: PickedMessage): CommonFields {
-  return {
-    bootId: picked.fields.string('bootId'),
-    seq: picked.fields.integer('sequence'),
-    source: picked.fields.string('source'),
-  };
 }
 
 /** What a profile decoder decided; everything else of the envelope is the same for every profile. */
@@ -46,7 +38,7 @@ export interface EnvelopeParts {
  */
 export function buildEnvelope(
   input: DecodeInput,
-  picked: Pick<PickedMessage, 'json' | 'hash'>,
+  picked: Pick<ParsedPacket, 'json' | 'hash'>,
   common: CommonFields,
   parts: EnvelopeParts,
 ): CanonicalEnvelope {

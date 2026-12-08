@@ -1,14 +1,34 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import * as request from 'supertest';
+import { gatewayDecoder } from '../../src/intake/adapters/mqtt/gateway/gateway.decoder';
+import { MqttSubscriberHost } from '../../src/intake/adapters/mqtt/host/mqtt-subscriber-host';
 import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
+import { IntakeService } from '../../src/intake/intake.service';
+import { NormalizationService } from '../../src/intake/normalization/normalization.service';
 import { ProductionEventModule } from '../../src/production-event/production-event.module';
 import { V2Module } from '../../src/v2/v2.module';
+import {
+  contractSample,
+  gatewayPacket,
+  HDPE_GATEWAY_PROFILE,
+  TOPIC,
+} from '../fixtures/mqtt/gateway';
 import { IntegrationHarness } from './harness';
 import { revertThrough } from './support/migration-steps';
 import { schemaProbe } from './support/schema-probe';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
+
+/** A contract-v1 `feeds` profile as a pre-P8 release stored it (8.1c: the kind is removed, the row stays). */
+const STORED_FEEDS_CONFIG = {
+  mqtt: { brokerUrl: 'mqtts://broker.removed.test:8883', topics: [] },
+  payloadProfile: {
+    kind: 'feeds',
+    feeds: [{ id: 'pla', purpose: 'pla', topic: 'proact/marun/hdpe/pla' }],
+  },
+};
+const PARKED_LABEL = 'Parked: message profile no longer supported';
 
 /** `pi_sync_jobs` columns as DropPiTables' down recreates them (captured before P8). */
 const PI_SYNC_JOBS_COLUMNS = [
@@ -40,7 +60,8 @@ describe('legacy intake removed (P8)', () => {
   let admin: string;
   const probe = schemaProbe(harness);
 
-  const http = () => request(app.getHttpServer());
+  const http = () =>
+    request(app.getHttpServer() as Parameters<typeof request>[0]);
   const get = (path: string) =>
     http().get(`/api/v2/${path}`).set(bearer(admin));
   const post = (path: string, body: object) =>
@@ -170,6 +191,128 @@ describe('legacy intake removed (P8)', () => {
       }).expect(404);
       await get('source-status-mappings').expect(404);
       await get('approval-inbox?kind=source-status').expect(400);
+    });
+  });
+
+  describe('8.1c: the contract-v1 MQTT profile kinds', () => {
+    it('a new connection with a removed profile kind is 422 PROFILE_KIND_REMOVED', async () => {
+      const response = await post('connections', {
+        sourceType: 'mqtt',
+        displayName: 'Removed feeds',
+        endpointConfig: STORED_FEEDS_CONFIG,
+      }).expect(422);
+      expect(response.body).toMatchObject({
+        code: 'INVALID_ENDPOINT_CONFIG',
+        fieldErrors: [
+          {
+            field: 'endpointConfig.payloadProfile.kind',
+            message: 'PROFILE_KIND_REMOVED (feeds)',
+          },
+        ],
+      });
+    });
+
+    it('a stored feeds-profile connection is parked profile_kind_removed; list and page answer 200', async () => {
+      const id = await insertStoredConnection({
+        sourceType: 'mqtt',
+        isActive: true,
+        endpointConfig: STORED_FEEDS_CONFIG,
+      });
+      const host = app.get(MqttSubscriberHost);
+      try {
+        await host.reconcile();
+        await host.heartbeat();
+        expect(host.healthOf(id)).toMatchObject({
+          connected: false,
+          reconnects: 0,
+          parkedReason: 'profile_kind_removed',
+        });
+        await get(`connections/${id}`).expect(200);
+        const list = await get('connections').expect(200);
+        const item = (
+          list.body as {
+            items: Array<{
+              id: string;
+              feed: { status: string; label: string } | null;
+            }>;
+          }
+        ).items.find((candidate) => candidate.id === id);
+        expect(item?.feed).toMatchObject({
+          status: 'parked',
+          label: PARKED_LABEL,
+        });
+        // no duplicate-feed peer: a gateway connection on its broker saves
+        await post('connections', {
+          sourceType: 'mqtt',
+          displayName: 'Gateway on the stored broker',
+          endpointConfig: {
+            mqtt: {
+              brokerUrl: STORED_FEEDS_CONFIG.mqtt.brokerUrl,
+              topics: ['proact/marun/hdpe/#'],
+            },
+            payloadProfile: HDPE_GATEWAY_PROFILE,
+          },
+        }).expect(201);
+      } finally {
+        await host.beforeApplicationShutdown();
+      }
+    });
+
+    it('a raw row that only a removed handler read is quarantined once as no_handler', async () => {
+      const connectionId = await insertStoredConnection({
+        sourceType: 'mqtt',
+        isActive: false,
+        endpointConfig: {
+          mqtt: {
+            brokerUrl: 'mqtts://broker.replay.test:8883',
+            topics: ['proact/marun/hdpe/#'],
+          },
+          payloadProfile: HDPE_GATEWAY_PROFILE,
+        },
+      });
+      const decoded = gatewayDecoder.decode(
+        gatewayPacket(
+          TOPIC.downtime,
+          contractSample(4),
+          '2026-11-03T03:20:01Z',
+          {
+            tenantId: world.tenantA,
+            connectionId,
+          },
+        ),
+      );
+      if (!decoded.ok) throw new Error(`${decoded.code}: ${decoded.detail}`);
+      // an interval event without sourceControls.mqtt.messageType: only the deleted contract-v1 handler read it
+      const controls = { ...decoded.envelope.sourceControls?.mqtt };
+      delete controls.messageType;
+      const legacy = {
+        ...decoded.envelope,
+        sourceControls: { mqtt: controls },
+      };
+      const eventCount = async () =>
+        (
+          await probe.query<{ n: number }>(
+            `SELECT count(*)::int AS n FROM production_events WHERE tenant_id = $1`,
+            [world.tenantA],
+          )
+        )[0].n;
+      const before = await eventCount();
+      const accepted = await app
+        .get(IntakeService)
+        .accept({ tenantId: world.tenantA, connectionId }, legacy);
+      const normalization = app.get(NormalizationService);
+      expect(await normalization.normalize(accepted.ticket!)).toMatchObject({
+        result: { status: 'quarantined', errorCode: 'no_handler' },
+      });
+      expect(await normalization.normalize(accepted.ticket!)).toEqual({
+        status: 'duplicate',
+      });
+      const exceptions = await probe.query<{ error_code: string }>(
+        `SELECT error_code FROM ingestion_exceptions WHERE connection_id = $1`,
+        [connectionId],
+      );
+      expect(exceptions).toEqual([{ error_code: 'no_handler' }]);
+      expect(await eventCount()).toBe(before);
     });
   });
 

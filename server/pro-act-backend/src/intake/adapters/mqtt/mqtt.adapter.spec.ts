@@ -2,12 +2,8 @@ import { resetAppConfigForTests } from '../../../config/app-config';
 import { AdapterRegistry } from '../adapter-registry';
 import { IntegrationConnectionService } from '../../connections/integration-connection.service';
 import { IntegrationConnection } from '../../entities/integration-connection.entity';
-import { exampleMqttConfig } from './mqtt-config.example';
+import { exampleMqttConfig } from '../../../../test/fixtures/mqtt/gateway';
 import { MqttAdapter } from './mqtt.adapter';
-
-// P3 3.2: these cases drive the legacy MQTT profile kinds, switched off by default
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 function connection(
   endpointConfig: Record<string, unknown>,
@@ -64,10 +60,9 @@ describe('MqttAdapter (plan 1.8 step 1 skeleton)', () => {
     ).resolves.toEqual({
       broker: 'mqtts://broker.plant.local:8883',
       protocolVersion: 5,
-      topics: [{ filter: 'proact/v1/+/+/+/+/events', qos: 1 }],
-      availabilityTopic: 'proact/v1/+/gateway/availability',
-      payloadProfile: 'interval_event_json',
-      topicTemplate: 'proact/v1/{site}/{area}/{line}/{unit}/events',
+      topics: [{ filter: 'proact/marun/hdpe/#', qos: 1 }],
+      payloadProfile: 'gateway',
+      topicPrefix: 'proact/marun/hdpe',
     });
   });
 

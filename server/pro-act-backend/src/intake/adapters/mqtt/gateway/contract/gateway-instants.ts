@@ -1,4 +1,4 @@
-import { MessageViolation } from '../../contracts/mqtt-message-validator';
+import { MessageViolation } from './violations';
 import {
   GATEWAY_MESSAGE_TYPE_NAMES,
   GatewayMessageTypeName,

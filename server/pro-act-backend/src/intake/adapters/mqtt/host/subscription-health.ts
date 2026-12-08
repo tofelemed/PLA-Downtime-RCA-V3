@@ -15,10 +15,10 @@ export interface SubscriptionCounters {
 }
 
 /**
- * Why the host keeps a connection's subscription without a client: a duplicate-feed loser or, while
- * LEGACY_INTAKE_ENABLED is off, a connection of a legacy profile kind (P3 3.2).
+ * Why the host keeps a connection's subscription without a client: a duplicate-feed loser, or a stored connection of
+ * a removed profile kind (P8 8.1c; it replaces P3's switched-off legacy park).
  */
-export type ParkedReason = 'duplicate_feed' | 'legacy_profile_switched_off';
+export type ParkedReason = 'duplicate_feed' | 'profile_kind_removed';
 
 /** A park the host decided on one sweep. */
 export interface Parking {

@@ -5,15 +5,9 @@ const text = (value: unknown): string | null => (typeof value === 'string' && va
 const record = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
-/** What the connection subscribes: the gateway prefix, the legacy feeds, or a count of topic filters. */
+/** What the connection subscribes: the gateway prefix, else (a stored profile of a removed kind) a count of filters. */
 function subscriptionSummary(mqtt: Record<string, unknown>, profile: Record<string, unknown>): string {
   if (profile.kind === 'gateway') return `gateway ${text(profile.topicPrefix) ?? 'without topic prefix'}`;
-  const feeds = profile.kind === 'feeds' && Array.isArray(profile.feeds) ? profile.feeds.map(record) : null;
-  if (feeds) {
-    // feeds mode: the feed topics are subscribed (PLA / downtime per topic)
-    const purposes = feeds.map((feed) => (feed.purpose === 'pla' ? 'PLA' : 'downtime'));
-    return `${plural(feeds.length, 'feed', 'feeds')} (${purposes.join(', ')})`;
-  }
   const topics = Array.isArray(mqtt.topics) ? mqtt.topics.length : 0;
   return plural(topics, 'topic filter', 'topic filters');
 }

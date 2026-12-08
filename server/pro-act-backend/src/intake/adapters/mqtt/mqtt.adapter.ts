@@ -105,9 +105,8 @@ export class MqttAdapter implements SourceAdapter, OnModuleInit {
         filter,
         qos: config.mqtt.qos,
       })),
-      availabilityTopic: config.mqtt.availabilityTopic ?? null,
       payloadProfile: config.payloadProfile.kind,
-      topicTemplate: config.payloadProfile.topicTemplate,
+      topicPrefix: config.payloadProfile.topicPrefix ?? null,
     });
   }
 

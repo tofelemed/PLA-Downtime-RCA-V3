@@ -71,7 +71,7 @@ interface ExceptionView {
 interface JobView {
   state: string;
   scope: { mode?: string };
-  health: { counters: Record<string, number>; subscribedTopics: string[] };
+  health: { counters: Record<string, number>; parkedReason?: string | null };
 }
 
 async function apiSession(name: string): Promise<Session> {
@@ -210,7 +210,7 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
     await expect(page.getByRole('link', { name: 'Pelletizer1' }).first()).toBeVisible({ timeout: 60_000 });
   });
 
-  test('admin: the subscribe job is on the downtime topic, reports every counter and is parked (legacy profile)', async ({ page }) => {
+  test('admin: the subscribe job reports every counter and is parked (removed profile kind)', async ({ page }) => {
     const admin = await apiSession('admin');
     const jobs = await getJson<{ items: JobView[] }>(admin, `/v2/ingestion-jobs?connectionId=${CONNECTION}&limit=100`);
     const job = jobs.items.find((item) => item.scope.mode === 'subscribe' && item.state !== 'stopped');
@@ -220,13 +220,13 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
     for (const key of ['received', 'accepted', 'duplicate', 'stale', 'conflict', 'quarantined', 'quarantined_open', 'parked']) {
       expect(job!.health.counters[key], key).toBeGreaterThanOrEqual(0);
     }
-    expect(job!.health.subscribedTopics).toContain('proact/marun/hdpe/downtime');
+    // P8 8.1c: HDPE's downtime connection is a stored contract-v1 `feeds` profile: parked, it subscribes nothing
+    expect(job!.health.parkedReason).toBe('profile_kind_removed');
 
     await signInReadOnly(page, 'admin');
     await page.goto(`/connectivity/connections/${CONNECTION}`);
-    // P3 (3.2): HDPE's downtime connection is a legacy `feeds` profile, which the host parks while
-    // LEGACY_INTAKE_ENABLED is off; it reads Connected again once it moves to the gateway profile.
-    await expect(page.getByText('Parked: legacy profile switched off').first()).toBeVisible({ timeout: 60_000 });
+    // it reads Connected again once it is re-saved as a gateway connection
+    await expect(page.getByText('Parked: message profile no longer supported').first()).toBeVisible({ timeout: 60_000 });
   });
 
   test('manager: the 29 Oct accounting is unchanged at 240 / 208 / 32 / 0 and the period shows the stops cross-check', async ({ page }) => {

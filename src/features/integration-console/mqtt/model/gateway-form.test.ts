@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ConnectionView } from '@/api/v2/types/integrations';
-import { MQTT_CONNECTION } from '../mqtt-test-fixtures';
+import { MQTT_CONNECTION, REMOVED_PROFILE_CONNECTION } from '../mqtt-test-fixtures';
 import { emptyGatewayForm, gatewayCreateBody, gatewayEndpointConfig, gatewayFormFromConnection, gatewayUpdateBody, isGatewayConnection } from './gateway-form';
 
 const HDPE_FORM = { ...emptyGatewayForm(), displayName: 'HDPE gateway', brokerUrl: 'mqtts://broker.marun.local:8883', topicPrefix: 'proact/marun/hdpe', eventIdPrefix: 'MRN-HDPE-', plaUnits: ['Extruder1'] };
@@ -27,9 +27,10 @@ describe('gateway connection form (P3 3.10, contract 1.0)', () => {
     expect(gatewayUpdateBody({ ...form, plaDueMinutes: '45' }, connection)?.endpointConfig).toMatchObject({ payloadProfile: { monitoring: { plaDueMinutes: 45 } } });
   });
 
-  it('opens a legacy-kind connection with its transport and an empty gateway part', () => {
-    expect(isGatewayConnection(MQTT_CONNECTION)).toBe(false);
-    expect(gatewayFormFromConnection(MQTT_CONNECTION)).toMatchObject({ displayName: 'Lab', brokerUrl: 'mqtt://mqtt:1883', username: 'lab', topicPrefix: '', eventIdPrefix: '', plaUnits: [] });
+  it('opens a connection of a removed profile kind with its transport and an empty gateway part', () => {
+    expect(isGatewayConnection(MQTT_CONNECTION)).toBe(true);
+    expect(isGatewayConnection(REMOVED_PROFILE_CONNECTION)).toBe(false);
+    expect(gatewayFormFromConnection(REMOVED_PROFILE_CONNECTION)).toMatchObject({ displayName: 'Lab', brokerUrl: 'mqtt://mqtt:1883', username: 'lab', topicPrefix: '', eventIdPrefix: '', plaUnits: [] });
   });
 
   it('create body: the password travels once, never inside the endpoint config', () => {

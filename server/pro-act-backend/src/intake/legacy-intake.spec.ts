@@ -3,17 +3,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { resetAppConfigForTests } from '../config/app-config';
-import {
-  parseMqttConfig,
-  validateMqttConfig,
-} from './adapters/mqtt/mqtt-config';
-import { exampleMqttConfig } from './adapters/mqtt/mqtt-config.example';
-import { validatePayloadProfile } from './adapters/mqtt/payload-profile';
 import { legacyIntakeEnabled } from './legacy-intake';
 import { LegacyIntakeGuard } from './legacy-intake.guard';
-
-const SWITCHED_OFF =
-  'payloadProfile.kind: PROFILE_KIND_SWITCHED_OFF (feeds; LEGACY_INTAKE_ENABLED is off)';
 
 function withFlag(value: string | undefined): void {
   if (value === undefined) delete process.env.LEGACY_INTAKE_ENABLED;
@@ -40,36 +31,8 @@ describe('LEGACY_INTAKE_ENABLED (P3 3.2)', () => {
   describe('off (the default)', () => {
     beforeEach(() => withFlag(undefined));
 
-    it('refuses legacy kinds when the flag is off', () => {
-      expect(
-        validatePayloadProfile({ kind: 'feeds', feeds: [] }, []),
-      ).toContain(SWITCHED_OFF);
-    });
-
     it('is off when the key is unset', () => {
       expect(legacyIntakeEnabled()).toBe(false);
-    });
-
-    it('refuses every legacy MQTT kind with only the switched-off problem', () => {
-      for (const kind of [
-        'interval_event_json',
-        'measurement_json',
-        'state_json',
-        'availability',
-      ]) {
-        expect(validatePayloadProfile({ kind }, [])).toEqual([
-          `payloadProfile.kind: PROFILE_KIND_SWITCHED_OFF (${kind}; LEGACY_INTAKE_ENABLED is off)`,
-        ]);
-      }
-    });
-
-    it('saving a legacy-kind MQTT configuration is refused, yet a stored one still parses (the host parks it)', () => {
-      expect(validateMqttConfig(exampleMqttConfig())).toEqual([
-        'payloadProfile.kind: PROFILE_KIND_SWITCHED_OFF (interval_event_json; LEGACY_INTAKE_ENABLED is off)',
-      ]);
-      expect(parseMqttConfig(exampleMqttConfig()).payloadProfile.kind).toBe(
-        'interval_event_json',
-      );
     });
 
     it('the guard answers 404 LEGACY_INTAKE_OFF', () => {
@@ -85,13 +48,9 @@ describe('LEGACY_INTAKE_ENABLED (P3 3.2)', () => {
   describe('on', () => {
     beforeEach(() => withFlag('true'));
 
-    it('accepts the legacy kinds and the guarded routes', () => {
+    it('opens the guarded routes (the MQTT profile kinds went in P8 8.1c, payload-profile.spec.ts)', () => {
       expect(legacyIntakeEnabled()).toBe(true);
-      expect(
-        validatePayloadProfile({ kind: 'feeds', feeds: [] }, []),
-      ).not.toContain(SWITCHED_OFF);
       expect(new LegacyIntakeGuard().canActivate()).toBe(true);
-      expect(validateMqttConfig(exampleMqttConfig())).toEqual([]);
     });
   });
 });

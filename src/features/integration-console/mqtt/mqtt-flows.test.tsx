@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
-import { MQTT_CONNECTION as CONNECTION } from './mqtt-test-fixtures';
+import { MQTT_CONNECTION as CONNECTION, REMOVED_PROFILE_CONNECTION } from './mqtt-test-fixtures';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -115,10 +115,12 @@ describe('MQTT console flows (plan 1.8 step 5)', () => {
     expect(screen.getByTestId('refusal')).toHaveAttribute('data-code', 'INVALID_ENDPOINT_CONFIG');
   });
 
-  it('a legacy-kind connection opens the gateway form empty with the parked status', () => {
+  it('a connection of a removed profile kind opens the gateway form empty with the parked status (P8 8.1c)', () => {
     reply = () => json(200, { items: [], nextCursor: null });
-    wrap(<MqttWizardBody connection={CONNECTION} onClose={() => undefined} onSaved={() => undefined} />);
-    expect(screen.getByTestId('mqtt-legacy-parked')).toHaveTextContent('Parked: legacy profile switched off');
+    wrap(<MqttWizardBody connection={REMOVED_PROFILE_CONNECTION} onClose={() => undefined} onSaved={() => undefined} />);
+    const notice = screen.getByTestId('mqtt-removed-profile');
+    expect(notice).toHaveTextContent('Parked: message profile no longer supported');
+    expect(notice).toHaveTextContent('Re-save the connection as a gateway connection: it reads no data until then.');
     expect(screen.getByLabelText('Topic prefix')).toHaveValue('');
     expect(screen.getByLabelText('Event id prefix')).toHaveValue('');
   });

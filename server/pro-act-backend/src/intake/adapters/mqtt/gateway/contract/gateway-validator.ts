@@ -1,5 +1,5 @@
 import Ajv2020, { ErrorObject, ValidateFunction } from 'ajv/dist/2020';
-import { MessageViolation } from '../../contracts/mqtt-message-validator';
+import { MessageViolation } from './violations';
 import { GatewayMessageTypeName } from '../message-types/message-type';
 import { GATEWAY_COMMON_SCHEMA, GATEWAY_SCHEMAS } from './gateway-schemas';
 

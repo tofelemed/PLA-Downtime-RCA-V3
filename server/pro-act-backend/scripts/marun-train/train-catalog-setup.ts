@@ -108,8 +108,8 @@ export function brokerSettings(): BrokerSettings {
 export const CONNECTION_NAME = 'HDPE-TRAIN MQTT gateway';
 
 /**
- * A `gateway` profile connection (a legacy `measurement_json` profile is refused since P3,
- * `PROFILE_KIND_SWITCHED_OFF`): subscribes to `<topicPrefix>/#` on the broker of `MARUN_TRAIN_MQTT_URL`.
+ * A `gateway` profile connection (the only payload profile kind since P8 8.1c): subscribes to `<topicPrefix>/#` on
+ * the broker of `MARUN_TRAIN_MQTT_URL`.
  */
 export function connectionBody(
   broker: BrokerSettings,

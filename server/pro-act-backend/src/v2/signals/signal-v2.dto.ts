@@ -56,7 +56,7 @@ export class SignalV2WriteDto {
 
   @ApiProperty({
     description:
-      'Source stream id: PI WebId, MQTT measurement payload signal field, or full MQTT state_json topic',
+      'Source stream id: the point of a gateway measurement message (contract 1.0), or the signal ref of an intake API sample',
   })
   @IsString()
   @IsNotEmpty()

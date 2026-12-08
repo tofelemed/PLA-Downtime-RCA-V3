@@ -82,12 +82,12 @@ export interface SubscriptionStatusView {
 const idle = (status: SubscriptionStatus, label: string, detail: string | null = null): SubscriptionStatusView => ({ status, tone: 'idle', label, detail });
 
 /** Why the data intake parks a subscription (backend `subscription-health.ts` `ParkedReason`). */
-export type ParkedReason = 'duplicate_feed' | 'legacy_profile_switched_off';
+export type ParkedReason = 'duplicate_feed' | 'profile_kind_removed';
 
 /** The park labels of the backend's `feed-status.ts` `PARKED_LABELS`, word for word (mqtt-model.test.ts keeps them equal). */
 export const PARKED_LABELS: Readonly<Record<ParkedReason, string>> = {
   duplicate_feed: 'Parked: duplicate feed',
-  legacy_profile_switched_off: 'Parked: legacy profile switched off',
+  profile_kind_removed: 'Parked: message profile no longer supported',
 };
 
 /** The label of a stored park reason; an unknown one reads as plain "Parked", as on the Connectivity list. */
@@ -98,7 +98,7 @@ export function parkedLabelOf(reason: string): string {
 
 /**
  * One status from the job state and its health (design §8 "health must not lie"): a client that
- * receives but cannot persist is an error, a park (duplicate feed, switched-off legacy profile) and a disconnect are warnings.
+ * receives but cannot persist is an error, a park (duplicate feed, removed message profile) and a disconnect are warnings.
  */
 export function subscriptionStatus(job: IngestionJobView | null, health: MqttHealthView, now: number): SubscriptionStatusView {
   if (!job) return idle('no_job', 'No subscription yet', 'The subscription starts within 10 s of activating the connection.');
