@@ -48,6 +48,55 @@ describe('sameFigures (P5 review P7 ruling: hash-only differences raise no resta
     ).toBe(false);
   });
 
+  describe('valued amounts (ruling 8 Dec: a money-only change after approval restates)', () => {
+    const values = (amount: string | null, status = 'valued') => ({
+      view: 'contribution_margin',
+      policyVersion: 2,
+      amounts: [{ currency: 'USD', amount, status }],
+    });
+    const priced = { ...before, values: values('300') };
+
+    it('equal quantities with a changed USD amount are a restatement', () => {
+      expect(
+        sameFigures(priced, {
+          ledgers: before.ledgers,
+          slices: before.slices,
+          values: values('120'),
+        }),
+      ).toBe(false);
+      expect(
+        sameFigures(priced, {
+          ledgers: before.ledgers,
+          slices: before.slices,
+          values: values(null, 'mixed'),
+        }),
+      ).toBe(false);
+    });
+
+    it('equal figures including money raise none, whatever the policy version', () => {
+      expect(
+        sameFigures(priced, {
+          ledgers: before.ledgers,
+          slices: before.slices,
+          values: { ...values('300'), policyVersion: 3 },
+        }),
+      ).toBe(true);
+    });
+
+    it('a side without valued amounts (a run before plan 2.6, a preview without valuation) compares quantities only', () => {
+      expect(
+        sameFigures(before, {
+          ledgers: before.ledgers,
+          slices: before.slices,
+          values: values('120'),
+        }),
+      ).toBe(true);
+      expect(
+        sameFigures(priced, { ledgers: before.ledgers, slices: before.slices }),
+      ).toBe(true);
+    });
+  });
+
   it('a re-coded approved line is a restatement even with equal totals', () => {
     expect(
       sameFigures(before, {

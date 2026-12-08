@@ -201,7 +201,7 @@ function claimedSpans(
 /** SME V4 (policy v3 `manualLineHours`): verified hours of the manual / replacing downtime lines. */
 function hoursOf(
   state: RevisionState,
-  candidates: readonly ReconciledCandidate[],
+  claimed: readonly Span[],
 ): Map<string, ManualHours> {
   const windows = new Map(
     state.slices.map((s) => [
@@ -217,7 +217,16 @@ function hoursOf(
     );
     return [{ id: l.id, kind: l.kind, window, eventSpans }];
   });
-  return manualLineHours(lines, claimedSpans(state, candidates));
+  return manualLineHours(lines, claimed);
+}
+
+/**
+ * The plan candidates a reconciled valuation values, and the hours their kept downtime lines already charge (read only
+ * under policy v3 `manualLineHours`).
+ */
+export interface ValuedCandidates {
+  candidates: readonly ReconciledCandidate[];
+  claimed: () => readonly Span[];
 }
 
 /** The run's candidates with their decisions, the own-quantity lines and the slices, valued (2.6 × 2.8). */
@@ -226,8 +235,27 @@ function reconcile(
   context: ValuationContext,
 ): ReconciledValuation {
   const candidates = candidatesOf(state);
+  return valuedReconciliation(state, context, {
+    candidates,
+    claimed: () => claimedSpans(state, candidates),
+  });
+}
+
+/**
+ * The given candidates with their decisions, the revision's own-quantity lines and its slices, valued in `context`:
+ * the approved run's candidates (`reconcile`), or a preview's re-decided candidates in a new run's context (the
+ * change proposal's after side, `preview-values.ts`).
+ */
+export function valuedReconciliation(
+  state: RevisionState,
+  context: ValuationContext,
+  valued: ValuedCandidates,
+): ReconciledValuation {
+  const { candidates } = valued;
   const economic = context.policy.economic;
-  const hours = economic?.manualLineHours ? hoursOf(state, candidates) : null;
+  const hours = economic?.manualLineHours
+    ? hoursOf(state, valued.claimed())
+    : null;
   return reconciledValuation({
     context,
     candidates,

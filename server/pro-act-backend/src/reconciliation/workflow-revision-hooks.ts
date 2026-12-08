@@ -98,12 +98,12 @@ export class WorkflowRevisionHooks extends AccountingRevisionHooks {
       this.policies,
     );
     const before = beforeOf(state);
-    const after = afterOf(
-      state,
-      change.preview(),
-      change.inputHash,
-      await approvedCauseCoding(manager, state),
-    );
+    const after = afterOf(state, {
+      preview: change.preview(),
+      inputHash: change.inputHash,
+      causeCoding: await approvedCauseCoding(manager, state),
+      valuation: change.valuation,
+    });
     // an approved revision without a calculation (an excluded day approved as such) has no figures to keep
     if (approved.inputHash !== null && sameFigures(before, after)) {
       await dismissEqualFigures(manager, approved, serviceActor(SERVICE));

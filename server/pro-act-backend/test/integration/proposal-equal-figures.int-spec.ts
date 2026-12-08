@@ -1,4 +1,5 @@
 import { DismissEqualFigureProposals1795500200000 } from '../../src/database/migrations/1795500200000-DismissEqualFigureProposals';
+import { ReopenMoneyChangedProposals1795900000000 } from '../../src/database/migrations/1795900000000-ReopenMoneyChangedProposals';
 import { FIGURES_UNCHANGED } from '../../src/reconciliation/proposal-dismissal';
 import { A, B, HOUR } from './support/actuals-world';
 import { plus } from './support/accounting-world';
@@ -117,6 +118,68 @@ describe('a change after approval raises a proposal only when the figures differ
       expect(await stateOf()).toBe('open');
       await migration.up(runner);
       expect(await stateOf()).toBe('dismissed');
+    } finally {
+      await runner.release();
+    }
+  });
+
+  it('ruling 8 Dec: 1795900000000 re-opens a 1795500200000 dismissal whose valued amounts differ or were never compared, keeps one with equal amounts, and down restores the dismissal', async () => {
+    const [proposal] = await proposals();
+    const read = async () =>
+      (
+        await env.rows<{
+          state: string;
+          resolved_at: Date | null;
+          resolution_reason: string | null;
+          dismissed_by: string | null;
+        }>(
+          `SELECT "state", "resolved_at", "resolution_reason", "detail"->>'dismissedBy' AS "dismissed_by"
+             FROM "period_change_proposals" WHERE "id" = $1`,
+          [proposal.id],
+        )
+      )[0];
+    // test data: a 1795500200000 dismissal of a proposal whose approved side carries a valued amount
+    const dismissedAt = '2026-12-08T06:00:00.000Z';
+    const dismissedAs = async (after: string) =>
+      env.rows(
+        `UPDATE "period_change_proposals"
+            SET "state" = 'dismissed', "resolved_at" = $2, "resolution_reason" = $3,
+                "before" = "before" || '{"values": {"view": "contribution_margin", "policyVersion": 2, "amounts": [{"currency": "USD", "amount": "300", "status": "valued"}]}}'::jsonb,
+                "after" = ${after},
+                "detail" = "detail" || '{"dismissedBy": "DismissEqualFigureProposals1795500200000"}'::jsonb
+          WHERE "id" = $1`,
+        [proposal.id, dismissedAt, FIGURES_UNCHANGED],
+      );
+    const migration = new ReopenMoneyChangedProposals1795900000000();
+    const runner = env.harness.dataSource.createQueryRunner();
+    try {
+      await dismissedAs(
+        `"before" - 'values' || '{"codingChanges": []}'::jsonb`,
+      );
+      await migration.up(runner);
+      expect(await read()).toMatchObject({
+        state: 'open',
+        resolved_at: null,
+        resolution_reason: null,
+      });
+      await migration.down(runner);
+      const restored = await read();
+      expect(restored.state).toBe('dismissed');
+      expect(restored.resolved_at?.toISOString()).toBe(dismissedAt);
+      expect(restored.resolution_reason).toBe(FIGURES_UNCHANGED);
+      expect(restored.dismissed_by).toBe(
+        'DismissEqualFigureProposals1795500200000',
+      );
+      // a valued after side with other amounts re-opens too; equal amounts stay dismissed
+      await dismissedAs(
+        `jsonb_set("before", '{values,amounts,0,amount}', '"120"')`,
+      );
+      await migration.up(runner);
+      expect((await read()).state).toBe('open');
+      await migration.down(runner);
+      await dismissedAs(`"before" || '{"codingChanges": []}'::jsonb`);
+      await migration.up(runner);
+      expect((await read()).state).toBe('dismissed');
     } finally {
       await runner.release();
     }

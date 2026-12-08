@@ -127,6 +127,10 @@ export class AccountingRunService implements OnModuleInit {
         inputHash: prepared.inputHash,
         trigger,
         preview: () => computePeriodAccounting(engineInput(prepared)),
+        valuation: {
+          context: prepared.valuation.context,
+          profiles: prepared.profiles,
+        },
       });
       return outcome(revision.currentRunId, 'revision_locked');
     }

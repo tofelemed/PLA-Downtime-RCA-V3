@@ -20,6 +20,7 @@ import {
 } from './entities/period-change-proposal.entity';
 import { CauseCoding, codingChangesOf } from './proposal-coding';
 import { approvedValuesPart } from './proposal-values';
+import { PreviewValuation, previewValuesPart } from './preview-values';
 import { decisionLinesOf, RevisionState } from './revision-state';
 import { canon, ledgersPart, sliceView } from './reviewed-content';
 import {
@@ -111,16 +112,25 @@ function previewSlices(preview: PeriodAccounting): SliceBasis[] {
     });
 }
 
+/** What the after side of a change proposal is built from. */
+export interface AfterInput {
+  preview: PeriodAccounting;
+  inputHash: string;
+  causeCoding?: ReadonlyMap<string, CauseCoding>;
+  /** the new run's frozen valuation; absent = no valued amounts on the after side */
+  valuation?: PreviewValuation;
+}
+
 /**
  * The preview (never written as a run): both ledgers from the new inputs, and the approved decisions
- * re-applied to the new candidates so the reconciled residual before and after can be compared.
+ * re-applied to the new candidates so the reconciled residual before and after can be compared; with a
+ * valuation, the loss value of the same reconciled lines (ruling 8 Dec: a money-only change restates).
  */
 export function afterOf(
   state: RevisionState,
-  preview: PeriodAccounting,
-  inputHash: string,
-  causeCoding?: ReadonlyMap<string, CauseCoding>,
+  input: AfterInput,
 ): Record<string, unknown> {
+  const { preview } = input;
   const reconciliation = reconcile({
     candidates: preview.lines
       .filter((l) => l.ledger === 'plan' && CANDIDATE_KINDS.has(l.kind))
@@ -135,11 +145,17 @@ export function afterOf(
     rule: state.tolerance.rule,
   });
   return {
-    inputHash,
+    inputHash: input.inputHash,
     issues: preview.issues,
     ledgers: preview.totals.map(ledgerView),
     slices: reconciliation.slices.map(sliceView),
-    codingChanges: codingChangesOf(state, preview, causeCoding),
+    codingChanges: codingChangesOf(state, preview, input.causeCoding),
+    ...previewValuesPart(
+      state,
+      preview,
+      reconciliation.candidates,
+      input.valuation,
+    ),
   };
 }
 

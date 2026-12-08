@@ -17,15 +17,16 @@ export interface ProposalValues {
   amounts: ProposalValue[];
 }
 
-function statusOf(
-  totals: readonly ReviewedValueTotal[],
-): ProposalValue['status'] {
+/** One slice total of the default view, as the reviewed content holds it (decimal string amount). */
+type ValueTotal = Pick<ReviewedValueTotal, 'currency' | 'amount' | 'status'>;
+
+function statusOf(totals: readonly ValueTotal[]): ProposalValue['status'] {
   if (totals.every((t) => t.status === 'valued')) return 'valued';
   if (totals.every((t) => t.status === 'unvalued')) return 'unvalued';
   return 'mixed';
 }
 
-function amountOf(totals: readonly ReviewedValueTotal[]): string | null {
+function amountOf(totals: readonly ValueTotal[]): string | null {
   if (totals.some((t) => t.amount === null)) return null;
   return formatDec(
     totals.reduce((sum, t) => sum.add(new Dec(t.amount ?? '0')), new Dec(0)),
@@ -42,17 +43,29 @@ export function approvedValuesPart(state: RevisionState): {
 } {
   const valuation = reviewedValuation(state);
   if (!valuation) return {};
-  const shown = valuation.slices.filter(
-    (s) => s.view === valuation.defaultView,
-  );
   return {
-    values: {
-      view: valuation.defaultView,
-      policyVersion: valuation.policyVersion,
-      amounts: valuation.currencies.map((currency) => {
-        const totals = shown.filter((s) => s.currency === currency);
-        return { currency, amount: amountOf(totals), status: statusOf(totals) };
-      }),
-    },
+    values: valuesOf(
+      {
+        view: valuation.defaultView,
+        policyVersion: valuation.policyVersion,
+        currencies: valuation.currencies,
+      },
+      valuation.slices.filter((s) => s.view === valuation.defaultView),
+    ),
+  };
+}
+
+/** The loss value per currency of a policy's default view, from that view's slice totals (both proposal sides). */
+export function valuesOf(
+  policy: { view: string; policyVersion: number | null; currencies: string[] },
+  shown: readonly ValueTotal[],
+): ProposalValues {
+  return {
+    view: policy.view,
+    policyVersion: policy.policyVersion,
+    amounts: policy.currencies.map((currency) => {
+      const totals = shown.filter((s) => s.currency === currency);
+      return { currency, amount: amountOf(totals), status: statusOf(totals) };
+    }),
   };
 }
