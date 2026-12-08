@@ -21,6 +21,8 @@ export interface SetupStep {
   /** how to reach the exact record from that page when the guide cannot link it directly */
   hint?: string;
   optional?: boolean;
+  /** what the step's action needs when it is narrower than opening its page (Go live: marking the unit live) */
+  doneWith?: CapabilityKey;
   to: (selection: SetupSelection) => string;
   related?: ReadonlyArray<{ label: string; to: string }>;
 }
@@ -44,7 +46,7 @@ export const SETUP_STEPS: readonly SetupStep[] = [
   { id: 'authority', phase: 'connection', title: pageNameOf('/connectivity/source-authority'), capability: 'canReviewSourcePriority', page: pageNameOf('/connectivity/source-authority'), to: (s) => unitPath('/connectivity/source-authority', s), action: 'Propose the intended MQTT output source/signal and measurement boundary, then approve the source-priority version. Inspect the version in force.', verify: 'The approved priority names the MQTT gateway output for this unit. A connected broker alone does not make it the source.' },
   { id: 'finance', phase: 'validation', title: 'Valuation', capability: 'canViewAnalysis', page: pageNameOf('/finance'), to: () => '/finance', action: 'Approve the valuation policy (USD), then add and approve the product margin or other valuation rates on the profile. Match their units and effective dates.', verify: 'The policy and the profile valuation rates cover the production window. A missing margin shows as not valued, never invented.', related: [{ label: 'Profile valuation rates', to: '/setup/profiles' }] },
   { id: 'telemetry', phase: 'validation', title: 'Validate real telemetry and derived events', capability: 'canReachIntegration', page: pageNameOf('/connectivity'), hint: 'Open the saved connection, then its Setup readiness, Signals and Quarantine tabs.', to: () => '/connectivity', action: 'Validate a real packet without writes, inspect stored state coverage and preview derived stops/slowdowns. Use Signals to inspect stored output samples and quantity.', verify: 'Actual stored samples have usable quality, source times and coverage. A broker connection and a valid pasted packet do not prove a complete production period.' },
-  { id: 'go-live', phase: 'validation', title: 'Go live', capability: 'canReachMasterData', page: pageNameOf('/equipment-setup'), to: (s) => unitPath('/equipment-setup', s), action: 'Mark the unit live once every gate check passes. The Go live card below this phase lists the checks still missing or needing attention; Mark unit live stays disabled until none is left.', verify: 'The unit shows "Live since" with the date and time. A unit live before the go-live gate reads "Live before the go-live gate (checks not run)" and still lists its failing checks.' },
+  { id: 'go-live', phase: 'validation', title: 'Go live', capability: 'canReachMasterData', doneWith: 'canMarkUnitLive', page: pageNameOf('/equipment-setup'), to: (s) => unitPath('/equipment-setup', s), action: 'Mark the unit live once every gate check passes. The Go live card below this phase lists the checks still missing or needing attention; Mark unit live stays disabled until none is left.', verify: 'The unit shows "Live since" with the date and time. A unit live before the go-live gate reads "Live before the go-live gate (checks not run)" and still lists its failing checks.' },
   { id: 'plan', phase: 'first-run', title: 'Production plan and generated periods', capability: 'canViewAnalysis', page: pageNameOf('/planning'), to: () => '/planning', action: 'Create the unit plan with scenario, time window, products and quantity/manual targets. Preview and generate periods, submit, then approve the plan version.', verify: 'The approved plan has generated periods for the expected shifts/products with resolved calendar, profile and rates.' },
   { id: 'events', phase: 'first-run', title: 'Code and verify the events', capability: 'canViewOperations', page: pageNameOf('/events'), to: () => '/events', action: 'Filter Event Hub to the selected unit and interval. Code derived stops with leaf reasons and failure detail; verify/validate coding as required. Add quality/disposition evidence where applicable.', verify: 'Events explain the actual occurrence without duplicating source/derived evidence. The period coding gate reports the remaining requirements.' },
   { id: 'period', phase: 'first-run', title: 'First period through approval and day certification', capability: 'canViewAnalysis', page: pageNameOf('/planning'), hint: 'Open the approved plan, then one of its generated periods.', to: () => '/planning', action: 'Open the saved plan and one generated period. Recompute, inspect actuals provenance, both ledgers, loss candidates, residuals, valuation and coding gate. Save evidence/lines, submit and approve; certify the production day after every shift is ready.', verify: 'A completed calculation and approval history support the displayed results. A super administrator may perform every role personally; mandatory data/evidence/lifecycle checks still apply.' },
@@ -71,6 +73,11 @@ function canOpenPath(path: string, capability: CapabilityKey, capabilities: Capa
 /** Whether the user can open a step's page: the guide follows the pages, it never decides who opens what (X-2). */
 export function canOpenStep(step: SetupStep, capabilities: Capabilities): boolean {
   return canOpenPath(step.to(noUnit), step.capability, capabilities);
+}
+
+/** Whether the user can do the step: open its page and, when the step names one, hold its action's capability. */
+export function canDoStep(step: SetupStep, capabilities: Capabilities): boolean {
+  return canOpenStep(step, capabilities) && (!step.doneWith || capabilities[step.doneWith]);
 }
 
 /** The step's related links the user can open; the others are left out. */

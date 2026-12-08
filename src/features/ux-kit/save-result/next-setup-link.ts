@@ -1,12 +1,12 @@
 import type { Capabilities } from '@/features/auth/capabilities';
-import { SETUP_STEPS, canOpenStep, type SetupStep } from '@/features/equipment-setup/setup-steps';
+import { SETUP_STEPS, canDoStep, type SetupStep } from '@/features/equipment-setup/setup-steps';
 import { MASTER_DATA_SECTIONS, type MasterDataSection } from '@/features/master-data/components/master-data-sections';
 import type { SaveLink } from './save-result';
 
 export interface NextSetupLinkOptions {
   /** the production unit the user works on: unit-scoped pages open it (`?unitId=`) */
   unitId?: string;
-  /** skip pages the user cannot open */
+  /** skip steps the user cannot do (a page they cannot open, or an action their roles do not allow) */
   capabilities?: Capabilities;
 }
 
@@ -35,7 +35,7 @@ function stepIndexOf(path: string): number {
 function nextStep(index: number, options: NextSetupLinkOptions): SaveLink | null {
   const current = basePathOf(SETUP_STEPS[index]);
   const step = SETUP_STEPS.slice(index + 1).find(
-    (candidate) => basePathOf(candidate) !== current && (!options.capabilities || canOpenStep(candidate, options.capabilities)),
+    (candidate) => basePathOf(candidate) !== current && (!options.capabilities || canDoStep(candidate, options.capabilities)),
   );
   return step ? { label: step.page, path: step.to({ unitId: options.unitId ?? '' }) } : null;
 }
@@ -53,7 +53,8 @@ function nextSection(path: string, capabilities: Capabilities | undefined): Save
 /**
  * The "Next: <page>" link of the result dialog: the Setup guide step after the one the current page belongs
  * to (Organizations & plants → Production units → Assets → Products → Codes & rules → …), skipping steps on
- * the same page and, with `capabilities`, pages the user cannot open. Pages outside the guide fall back to
+ * the same page and, with `capabilities`, steps the user cannot do (a suggested next step must be reachable by the
+ * reader: Go live only for the go-live roles). Pages outside the guide fall back to
  * the next tab of their master-data group. Null when there is no next page.
  *
  * @example nextSetupLink('/master-data/units/new') // { label: 'Assets', path: '/master-data/assets' }

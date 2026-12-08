@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { capabilitiesOf } from '@/features/auth/capabilities';
-import { canOpenStep, openRelatedLinks, setupStep, SETUP_STEPS } from './setup-steps';
+import { canDoStep, canOpenStep, openRelatedLinks, setupStep, SETUP_STEPS } from './setup-steps';
 
 const opens = (role: string, ids: string[]) => ids.map((id) => canOpenStep(setupStep(id), capabilitiesOf([role])));
 const relatedOf = (role: string, id: string) => openRelatedLinks(setupStep(id), capabilitiesOf([role])).map((link) => link.label);
@@ -58,6 +58,19 @@ describe('setup steps (page 43 ruling 13)', () => {
     expect(setupStep('signals').action).toContain('Use New signal for state and output.');
     expect(setupStep('connection').related?.map((link) => link.label)).toEqual(['New connection']);
     expect(setupStep('telemetry').hint).toBe('Open the saved connection, then its Setup readiness, Signals and Quarantine tabs.');
+  });
+});
+
+describe('who can do a step (fix wave 7): a suggested next step must be reachable by the reader', () => {
+  it('Go live needs a go-live role, not only the guide page: an operator opens the page but cannot mark the unit live', () => {
+    const goLive = setupStep('go-live');
+    expect(canOpenStep(goLive, capabilitiesOf(['operator']))).toBe(true);
+    expect(canDoStep(goLive, capabilitiesOf(['operator']))).toBe(false);
+    expect(['TenantAdmin', 'manager_approver'].map((role) => canDoStep(goLive, capabilitiesOf([role])))).toEqual([true, true]);
+  });
+
+  it('a step without its own action gate is done by whoever opens its page', () => {
+    expect(canDoStep(setupStep('events'), capabilitiesOf(['operator']))).toBe(canOpenStep(setupStep('events'), capabilitiesOf(['operator'])));
   });
 });
 
