@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
@@ -93,6 +95,7 @@ export class LotDispositionCreateDto {
       'recovered only: the reprocessed material passed this unit’s production meter again (it is then no new output)',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   remeasured?: boolean;
 

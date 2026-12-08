@@ -1,5 +1,6 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -58,6 +59,7 @@ export class MaterialityDto {
     description:
       'Route the month to an extra reviewer when a threshold is reached',
   })
+  @Transform(toBooleanParam)
   @IsBoolean()
   enabled: boolean;
 
@@ -112,6 +114,7 @@ export class MonthClosePolicyCreateDto extends CommissioningBackdateDto {
   @ApiProperty({
     description: 'An open change proposal of the month blocks the close',
   })
+  @Transform(toBooleanParam)
   @IsBoolean()
   blockOnOpenProposals: boolean;
 
@@ -119,6 +122,7 @@ export class MonthClosePolicyCreateDto extends CommissioningBackdateDto {
     description:
       'Every production day of every unit must be certified before the close',
   })
+  @Transform(toBooleanParam)
   @IsBoolean()
   requireCertifiedDays: boolean;
 
@@ -231,12 +235,14 @@ export class CoverageGatePolicyCreateDto extends CommissioningBackdateDto {
   @ApiProperty({
     description: 'Below the ratio, estimate the uncovered part proportionally',
   })
+  @Transform(toBooleanParam)
   @IsBoolean()
   allowProportionalEstimate: boolean;
 
   @ApiProperty({
     description: 'Approved substitutions count as accepted measurement',
   })
+  @Transform(toBooleanParam)
   @IsBoolean()
   countApprovedSubstitutionsAsAccepted: boolean;
 

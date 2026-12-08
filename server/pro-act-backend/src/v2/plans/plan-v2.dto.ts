@@ -1,10 +1,11 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import {
   ApiProperty,
   ApiPropertyOptional,
   OmitType,
   PartialType,
 } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -281,6 +282,7 @@ export class GeneratePeriodsDto {
     description: 'true = return the periods without storing them',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   preview?: boolean;
 }

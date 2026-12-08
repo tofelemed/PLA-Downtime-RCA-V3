@@ -1,5 +1,6 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -134,6 +135,7 @@ export class DraftLineDto {
 
   @ApiPropertyOptional({ description: 'The cause is known to be uncoded' })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   missingCode?: boolean;
 
@@ -142,6 +144,7 @@ export class DraftLineDto {
       'A cause without an event (needs a reason code or missingCode)',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   missingEvent?: boolean;
 

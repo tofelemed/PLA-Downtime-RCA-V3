@@ -1,3 +1,4 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { versionSelfApproved } from '../../domain/approvals/self-decision';
 import {
   Body,
@@ -19,7 +20,7 @@ import {
   ApiPropertyOptional,
   ApiTags,
 } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -58,6 +59,7 @@ export class SourceStatusEntryDto {
     description:
       'The status is the source’s authorised final (released) record',
   })
+  @Transform(toBooleanParam)
   @IsBoolean()
   released: boolean;
 }

@@ -113,6 +113,7 @@ export class RcaBaselineCorrectionDto {
 /** CA3: the independent decision on a proposed correction. */
 export class RcaBaselineDecisionDto {
   @ApiProperty()
+  @Transform(toBooleanParam)
   @IsBoolean()
   approve: boolean;
 

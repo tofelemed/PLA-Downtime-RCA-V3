@@ -46,6 +46,7 @@ export class BoundaryAdjustmentDto {
     description:
       'The record already includes the stock change between the boundaries (e.g. silo level-to-mass); false = known but never a substitute',
   })
+  @Transform(toBooleanParam)
   @IsBoolean()
   inventoryChangeAccounted: boolean;
 

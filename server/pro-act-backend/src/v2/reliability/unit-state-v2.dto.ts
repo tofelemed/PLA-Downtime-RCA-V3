@@ -1,5 +1,6 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -168,6 +169,7 @@ export class UnitStateMappingCreateDto {
       'false = exception-based source: a quiet signal is not lost communication (no staleness)',
   })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   isHeartbeat?: boolean;
 

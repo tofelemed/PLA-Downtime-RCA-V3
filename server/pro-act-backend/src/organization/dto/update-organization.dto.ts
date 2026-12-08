@@ -1,3 +1,5 @@
+import { Transform } from 'class-transformer';
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsString,
@@ -31,6 +33,7 @@ export class UpdateOrganizationDto {
   // Note: These fields don't exist in database schema, but frontend may send them
   // Accept them in DTO but ignore them in service
   @ApiProperty({ required: false })
+  @Transform(toBooleanParam)
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;

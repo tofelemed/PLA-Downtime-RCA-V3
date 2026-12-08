@@ -1,5 +1,6 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsInt,
@@ -40,6 +41,7 @@ export class DeclaredPlanDto {
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
+  @Transform(toBooleanParam)
   @IsBoolean()
   approved?: boolean | null;
 }
@@ -112,6 +114,7 @@ export class DeclaredFiguresDto {
   })
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
+  @Transform(toBooleanParam)
   @IsBoolean()
   weigherFault?: boolean | null;
 

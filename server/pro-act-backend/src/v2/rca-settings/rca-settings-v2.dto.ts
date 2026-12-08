@@ -74,6 +74,7 @@ export class LogicTreeNodeDto {
 
   @ApiPropertyOptional({ description: 'Kept from v1 templates' })
   @IsOptional()
+  @Transform(toBooleanParam)
   @IsBoolean()
   finding?: boolean;
 

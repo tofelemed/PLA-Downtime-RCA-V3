@@ -1,5 +1,6 @@
+import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsDefined,
@@ -127,6 +128,7 @@ export class ToleranceCreateDto extends CommissioningBackdateDto {
     description:
       'Unexplained loss may be classified as unaccounted at approval',
   })
+  @Transform(toBooleanParam)
   @IsBoolean()
   allowUnaccountedClassification: boolean;
 
@@ -185,6 +187,7 @@ export class OeeCoreCreateDto extends CommissioningBackdateDto {
   @ApiProperty({
     description: 'Planned stops inside the schedule reduce availability',
   })
+  @Transform(toBooleanParam)
   @IsBoolean()
   plannedStopsInsideScheduleReduceAvailability: boolean;
 
