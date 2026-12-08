@@ -5,6 +5,10 @@ Tracks every task of [04_FIX_PLAN.md](04_FIX_PLAN.md) on branch `fix/foundation`
 Legend: ☐ not started · ◐ in progress · ☑ done · ⏸ parked (reason in Notes) · — not applicable.
 Detailed plans: P0 + P1 [2026-11-29-p0-p1-time-foundation.md](../superpowers/plans/2026-11-29-p0-p1-time-foundation.md); later phases get their own plan file before building.
 
+## Status — 8 Dec 2026
+
+Work resumed on 7 Dec. Merged into `fix/foundation`: P0, P1, P2, P3, P4, P5 (`8b248a33` and the 5.15 exit commits) and P6. Still in lanes: P7 (`fix/foundation-p7-hygiene`) and P8 (`fix/foundation-p8-delete`, `fix/foundation-p8-columns`, `fix/foundation-p8-docs`). Rows marked `<!-- pending P7 -->` or `<!-- pending P8 -->` are checked again when that lane merges. Fault status per ID: [02_CURRENT_STATE.md](02_CURRENT_STATE.md) §12. The pause record below is history.
+
 ## Paused — 30 Nov 2026 (owner)
 
 The owner paused the work. Every agent is stopped. The two throwaway ProAct containers (`proact-test-postgres`, `proact-mqtt-test`) are stopped too; the dev database `proact-postgres` is still up and idle. Nothing is lost: each lane's half-done task sits uncommitted in its own worktree.
@@ -70,7 +74,7 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 | P6 | `docs/superpowers/plans/2026-11-29-p6-config-cleanup.md` | ☑ written (16 tasks), 52 pre-flight rulings applied; owner N2–N5 decided 30 Nov and applied |
 | P5 | `docs/superpowers/plans/2026-11-29-p5-accounting.md` | ☑ written (19 tasks), 91 pre-flight findings applied; O1–O5 ruled on standards |
 | P7 | `docs/superpowers/plans/2026-11-30-p7-hygiene-flow.md` | ☑ written (16 tasks), 88 pre-flight findings applied; OD1 decided by owner 30 Nov (deferred) |
-| P8 | `docs/superpowers/plans/2026-11-30-p8-delete-verify.md` | ☑ written (18 tasks); pre-flight runs just before P8 starts |
+| P8 | `docs/superpowers/plans/2026-11-30-p8-delete-verify.md` | ☑ written (18 tasks: 8.0, 8.1a–8.1d, 8.2a–8.2e, 8.3a, 8.3b, 8.4a–8.4f); no separate pre-flight scan, 8.0 re-checks every path (ruling 8 Dec) |
 
 ## P0 — Safety net
 
@@ -92,11 +96,11 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 | 1.3 | Plant clock + `GET /v2/plant-clock` | — | ☑ | ☑ | ☑ | 3f7de7a1 | contract change; plant clock, weekend days, SQL plant_operational_date |
 | 1.4 | Time zone single owner = plant | T13 | ☑ | ☑ | ☑ | 4d824264, fb7b953a | contract change; sites and calendars follow the plant zone |
 | 1.5 | Day start single owner = calendar version | T05, T06 | ☑ | ☑ | ☑ | 33531f8f..034b733c | contract change; day start on a shift start; override needs a site calendar |
-| 1.6 | Week start, weekend, month calendar = plant settings | T12, Tehran rules | ◐ | ☐ | ☐ | | |
-| 1.7 | Operational-day fixes | T14 | ☐ | ☐ | ☐ | | |
-| 1.8a | Frontend plant-clock hook, duplicates deleted | — | ☐ | ☐ | ☐ | | |
-| 1.8b | Frontend windows from the server | — | ☐ | ☐ | ☐ | | |
-| 1.9 | Phase exit (baseline diffs, roles) | — | ☐ | ☐ | ☐ | | |
+| 1.6 | Week start, weekend, month calendar = plant settings | T12, Tehran rules | ☑ | ☑ | ☑ | 39921da7 | contract change; no default week start or weekend anywhere |
+| 1.7 | Operational-day fixes | T14 | ☑ | ☑ | ☑ | 9b6a150a | |
+| 1.8a | Frontend plant-clock hook, duplicates deleted | — | ☑ | ☑ | ☑ | 72fcdaeb | `usePlantClock` in `src/api/v2/queries/` |
+| 1.8b | Frontend windows from the server | — | ☑ | ☑ | ☑ | 12ee483f | |
+| 1.9 | Phase exit (baseline diffs, roles) | — | ☑ | ☑ | ☑ | 8e2a0d6b, 266dd779, b4dafe1e, 0c4dc2cd, 0a101f48, 0c8ff3cc, d9fd5a97, 56639d94, 5f0643bb | Part A, B-1, B-2/B-3 on 7 Dec; see 08 log "P1 exit" |
 
 ## P2 — USD only (Lane B · worktree `wt/proact-p2`, branch `fix/foundation-p2-usd`)
 
@@ -108,11 +112,11 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 | 2.4a | Remove FX API, service, entity, screens | P09, P10, T11 | ☑ | ☑ | ☑ | 48fb1ae9 | contract change; FX routes removed (404) |
 | 2.4b | Valuation engine without FX; history readers USD only | P09, P10 | ☑ | ☑ | ☑ | 5a3a5a9e | VALUATION_ENGINE_VERSION 2.9.0; approved history read in USD only |
 | 2.6 | Delete IRR data, drop `fx_rates` (runs before 2.5) | — | ☑ | ☑ | ☑ | 2ffec0e1 | migration proven on a seeded test DB; not yet run on dev (owner go at stack rebuild) |
-| 2.5 | USD CHECK constraints | — | ☑ | ☑ | ☑ | | d6967ac7..7d9cbdc4; review fix 1 clean. Unit/typecheck/lint green; its integration specs run at the P2 exit. Three neighbouring integration files passed only with a 900 s setup limit (load) |
-| 2.7 | Exports USD only | — | ☑ | ☑ | ☑ | | also fixes write-access-coverage (parked from 0.4) |
-| 2.8 | Frontend: remove currency switch and FX | — | ◐ | ☐ | ☐ | | |
-| 2.9 | Seeders and e2e | — | ☐ | ☐ | ☐ | | e2e after owner go |
-| 2.10 | Phase 2 exit | — | ☐ | ☐ | ☐ | | |
+| 2.5 | USD CHECK constraints | — | ☑ | ☑ | ☑ | d6967ac7, 7d9cbdc4 | review fix 1 clean. Unit/typecheck/lint green; its integration specs run at the P2 exit. Three neighbouring integration files passed only with a 900 s setup limit (load) |
+| 2.7 | Exports USD only | — | ☑ | ☑ | ☑ | b1ff7d0a | also fixes write-access-coverage (parked from 0.4) |
+| 2.8 | Frontend: remove currency switch and FX | — | ☑ | ☑ | ☑ | 61f16dee, 83db8ed5 | display-currency switch removed |
+| 2.9 | Seeders and e2e | — | ☑ | ☑ | ☑ | 5e086a48 | |
+| 2.10 | Phase 2 exit | — | ☑ | ☑ | ☑ | 15f36fce, dba10a90, 9936d6af, 027bd209, 58bf308c | Steps 5–6 not run (owner 7 Dec: baseline only); merged b3564a96 |
 
 ## P3 — MQTT gateway (Lane C · worktree `wt/proact-p3`, branch `fix/foundation-p3-mqtt`)
 
@@ -124,15 +128,15 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 | 3.3a | Contract schemas, message-type registry, decoder | — | ☑ | ☑ | ☑ | 9376b51e, ff2463b9 | contract change; 06 schemas, registry, gateway decoder |
 | 3.3b | Gateway event handlers (PLA, downtime) | — | ☑ | ☑ | ☑ | | f7eccfd7; review approved (0 Critical/Important); carries to 3.3c/3.4/3.5/3.7/3.11 in the P3 ledger. Contract: `DeclaredFiguresDto` + `weigherFault`, `qualityNote` (OpenAPI regenerated). month-close-declared passed only with a longer setup timeout (load) |
 | 3.3c | Measurement batches, gateway status | — | ☑ | ☑ | ☑ | | 4d77735a; review approved; unit/typecheck/lint green; its integration specs run at the P3 exit |
-| 3.4 | Code mapping + alias table (N1 re-coding) | — | ☑ | ☑ | ☑ | | |
-| 3.5 | Ingestion correctness | I01, I02, I03, I09, I11 | ◐ | ☐ | ☐ | | |
-| 3.6 | Unmapped message never a loss | D13 | ☐ | ☐ | ☐ | | |
-| 3.7 | Gateway health + feed monitoring | I15 | ☐ | ☐ | ☐ | | |
-| 3.8a | Raw MQTT 30 days, daily partitions | I16 | ☐ | ☐ | ☐ | | |
-| 3.8b | Period actuals survive expired samples | I13 | ☐ | ☐ | ☐ | | |
-| 3.9 | One source per unit | I06, I07 | ☐ | ☐ | ☐ | | |
-| 3.10 | Connectivity UI slimmed | I18 | ☐ | ☐ | ☐ | | |
-| 3.11 | Phase 3 exit | — | ☐ | ☐ | ☐ | | |
+| 3.4 | Code mapping + alias table (N1 re-coding) | — | ☑ | ☑ | ☑ | 1e504b6a, cad81773 | contract change |
+| 3.5 | Ingestion correctness | I01, I02, I03, I09, I11 | ☑ | ☑ | ☑ | f138dc6f | |
+| 3.6 | Unmapped message never a loss | D13 | ☑ | ☑ | ☑ | 2e7e1ab4 | |
+| 3.7 | Gateway health + feed monitoring | I15 | ☑ | ☑ | ☑ | dd15043d, 827c6df3 | contract change |
+| 3.8a | Raw MQTT 30 days, daily partitions | I16 | ☑ | ☑ | ☑ | 2afb4cea | |
+| 3.8b | Period actuals survive expired samples | I13 | ☑ | ☑ | ☑ | cbfbacf1 | |
+| 3.9 | One source per unit | I06, I07 | ☑ | ☑ | ☑ | 959e7b20 | contract change |
+| 3.10 | Connectivity UI slimmed | — | ☑ | ☑ | ☑ | 3868f1c9, 796091d9 | I18 was fixed in 3.3b (`f7eccfd7`) |
+| 3.11 | Phase 3 exit | — | ☑ | ☑ | ☑ | 08d3574b, 7dd7a0a5, 11f3d779, 14607dc5, b4ca5687, 5e3fa52e, 7ea19ee4, 1f0e8dd4, 41a785ea, d1c8dcd8, a7328f2b, f2f37340, 6a887bd1 | Part A + Part B; merged 8185149e |
 
 ## P4 — Shift / day cadence
 
@@ -183,32 +187,58 @@ The template harness replaces that per-file rebuild with a database copy of a fe
 
 | Task | What | Faults | Built | Reviewed | Tested | Commits | Notes |
 |---|---|---|---|---|---|---|---|
-| 6.1 | Write paths for every policy | C01 | ☐ | ☐ | ☐ | | |
-| 6.2 | Two-person sign-off | C02 | ☐ | ☐ | ☐ | | |
-| 6.3 | Readiness, no writes on GET, draft seeds | C03, C04, C05 | ☐ | ☐ | ☐ | | |
-| 6.4 | Delete unused config objects | C07 | ☐ | ☐ | ☐ | | |
-| 6.5 | Impact code → cost code | — | ☐ | ☐ | ☐ | | |
-| 6.6 | Reminders, concurrent products per plant/unit | C08 | ☐ | ☐ | ☐ | | |
-| 6.7 | Remove flags, v1 route, v1 folder | — | ☐ | ☐ | ☐ | | |
+| 6.0 | Lane start, read-only configuration data check | — | ☑ | ☑ | ☑ | 52c9ccb4, 15c98374 | STOP (a)(b)(c) zero |
+| 6.1 | Write paths for every policy (6.1a–6.1c) | C01 | ☑ | ☑ | ☑ | 0daa82f7, af4f2c9d, 6d327b60 | contract change; Plant rules section |
+| 6.2 | Two-person sign-off | C02 | ☑ | ☑ | ☑ | c6b4c432 | contract change; SuperAdmin may approve alone, audit-marked (N3 revised) |
+| 6.3 | Readiness, no writes on GET, draft seeds (6.3a, 6.3b) | C03, C04, C05 | ☑ | ☑ | ☑ | bb37e993, 60c28869 | contract change; N4 no code-default fallbacks |
+| 6.4 | Delete unused config objects (6.4a–6.4d) | C07 | ☑ | ☑ | ☑ | 7b58f516, 0ddd5c4f, 01b41c88, b869e8c1 | contract change |
+| 6.5 | Impact code → cost code | — | ☑ | ☑ | ☑ | c70cf159 | contract change; screen word only, identifiers keep `impact_code` |
+| 6.6 | Reminders, concurrent products per plant/unit | C08 | ☑ | ☑ | ☑ | c923ab79 | contract change |
+| 6.7 | Remove flags, v1 route, v1 folder (6.7a, 6.7b) | — | ☑ | ☑ | ☑ | a0da1460, 85070421 | contract change |
+| 6.8 | Phase 6 exit | — | ☑ | ☑ | ☑ | 6.8 fix wave and integration commits (08 log "P6 exit"), 202aeb68 | merged a9439d00 |
 
 ## P7 — Hygiene and flow
 
+Lane `fix/foundation-p7-hygiene` (worktree `wt/proact-p3`); the commits below are lane commits, not on `fix/foundation` yet. Reviewed and Tested are ticked at the combined P7 + P8 exit. <!-- pending P7 -->
+
 | Task | What | Faults | Built | Reviewed | Tested | Commits | Notes |
 |---|---|---|---|---|---|---|---|
-| 7.1 | Retired units, asset FK | F08, F12 | ☐ | ☐ | ☐ | | |
-| 7.2 | Unit override end, crews editable | T09, T10 | ☐ | ☐ | ☐ | | |
-| 7.3 | Rates carried forward, default product | P07, P08 | ☐ | ☐ | ☐ | | |
-| 7.4 | RCA trigger per occurrence | D05 | ☐ | ☐ | ☐ | | |
-| 7.5 | One stop / failure definition | D10, D14 | ☐ | ☐ | ☐ | | |
-| 7.6 | Code validation, checklist codes per tenant | D11, D12 | ☐ | ☐ | ☐ | | |
-| 7.7 | Flow fixes (automatic starvation) | F03–F06, F09 | ☐ | ☐ | ☐ | | |
-| 7.8 | Setup guide as go-live gate | — | ☐ | ☐ | ☐ | | |
+| 7.0 | Start check, read-only hygiene facts | — | ☑ | — | — | 0e897c70 | lane <!-- pending P7 --> |
+| 7.1 | Retired units, asset FK | F08, F12 | ☑ | ☐ | ☐ | 6324508b | lane <!-- pending P7 --> |
+| 7.2a | Unit override can end | T09 | ☑ | ☐ | ☐ | 85813d95 | lane <!-- pending P7 --> |
+| 7.2b | Crew rotations editable, overlap check | T10 | ☑ | ☐ | ☐ | a2c0ad3d | lane; contract change <!-- pending P7 --> |
+| 7.3a | Rates carried to a superseding profile version | P07 | ☑ | ☐ | ☐ | 2d44f33a | lane <!-- pending P7 --> |
+| 7.3b | Default product from any approved mode | P08 | ☑ | ☐ | ☐ | 964cdd19 | lane <!-- pending P7 --> |
+| 7.4 | RCA trigger per occurrence | D05 | ☑ | ☐ | ☐ | d07196f2 | lane <!-- pending P7 --> |
+| 7.5 | One stop / failure definition | D10, D14 | ☑ | ☐ | ☐ | e9ca8c33 | lane <!-- pending P7 --> |
+| 7.6 | Code validation, checklist codes per tenant | D11, D12 | ☑ | ☐ | ☐ | 4b074c6c | lane; contract change <!-- pending P7 --> |
+| 7.7a | Derived starvation per cause, first-out across upstream stops | F06 | ☑ | ☐ | ☐ | ba0ed1ec | lane <!-- pending P7 --> |
+| 7.7b | Feed shares, upstream derates, buffer draw-down | F04, F05 | ☐ | ☐ | ☐ | | blocked downstream deferred (OD1) <!-- pending P7 --> |
+| 7.7c | Whole-downstream recalculation; uncovered stream time flagged | F03, F09 | ☐ | ☐ | ☐ | | <!-- pending P7 --> |
+| 7.7d | Derived starvation in downtime analysis and the stops cross-check | — | ☐ | ☐ | ☐ | | <!-- pending P7 --> |
+| 7.7e | Seeder stops publishing the "No powder feed" twins | — | ☐ | ☐ | ☐ | | branch `fix/foundation-p7-7e` <!-- pending P7 --> |
+| 7.8 | Setup guide as go-live gate | — | ☑ | ☐ | ☐ | e9685ecb | lane; contract change <!-- pending P7 --> |
+| 7.9 | Phase 7 exit | — | ☐ | ☐ | ☐ | | combined with the P8 exit (ruling 8 Dec) <!-- pending P7 --> |
 
 ## P8 — Delete and verify
 
 | Task | What | Faults | Built | Reviewed | Tested | Commits | Notes |
 |---|---|---|---|---|---|---|---|
-| 8.1 | Delete PI and other non-MQTT code | I14, I17 | ☐ | ☐ | ☐ | | |
-| 8.2 | Remove leftover FX paths; drop duplicated time columns | — | ☐ | ☐ | ☐ | | |
-| 8.3 | Docs, CLAUDE.md, skills | — | ☐ | ☐ | ☐ | | |
-| 8.4 | Final compare, full suites, e2e, roles | — | ☐ | ☐ | ☐ | | e2e after owner go |
+| 8.0 | Start check, read-only deletion facts | — | ☑ | — | — | e41f9661 | lane P8-A (`fix/foundation-p8-delete`); facts in `p8-delete-facts-2026-12-08.txt` <!-- pending P8 --> |
+| 8.1a | PI connector deleted | I14 | ☐ | ☐ | ☐ | | lane P8-A <!-- pending P8 --> |
+| 8.1b | External reports, CSV import, source status rules deleted | I17 | ☐ | ☐ | ☐ | | lane P8-A <!-- pending P8 --> |
+| 8.1c | Contract-v1 MQTT profile kinds deleted | — | ☐ | ☐ | ☐ | | lane P8-A <!-- pending P8 --> |
+| 8.1d | Attribute, source and hierarchy mappings deleted; `LEGACY_INTAKE_ENABLED` removed | I05 | ☐ | ☐ | ☐ | | lane P8-A <!-- pending P8 --> |
+| 8.2a | FX columns and fields dropped (D-P2-2) | — | ☐ | ☐ | ☐ | | lane P8-B (`fix/foundation-p8-columns`) <!-- pending P8 --> |
+| 8.2b | Currency leftovers: one reporting-currency list | — | ☐ | ☐ | ☐ | | lane P8-B <!-- pending P8 --> |
+| 8.2c | Duplicated time columns dropped (P1 C09) | — | ☐ | ☐ | ☐ | | lane P8-B <!-- pending P8 --> |
+| 8.2d | P4, P5, P7 compatibility paths | — | ☐ | ☐ | ☐ | | after P7 merges <!-- pending P8 --> |
+| 8.2e | Pilot leftovers in product code (02 §9) | — | ☐ | ☐ | ☐ | | lane P8-B <!-- pending P8 --> |
+| 8.3a | Docs say what the code does | — | ◐ | ☐ | ☐ | | drafted on `fix/foundation-p8-docs` for P0–P6; P7/P8 paragraphs marked pending <!-- pending P8 --> |
+| 8.3b | CLAUDE.md drift (owner STOP) | — | ◐ | — | — | | proposal in the ledger folder (`claude-md-proposal.diff`), waiting for the owner <!-- pending P8 --> |
+| 8.4a | Full static checks, unit, fixtures, Vitest, whole-branch greps | — | ☐ | ☐ | ☐ | | combined P7 + P8 exit <!-- pending P8 --> |
+| 8.4b | Test container on UTC; full integration suite once | — | ☐ | ☐ | ☐ | | integration only on `proact_test` <!-- pending P8 --> |
+| 8.4c | Final baseline compares | — | ☐ | ☐ | ☐ | | pre-approved (owner 7 Dec) <!-- pending P8 --> |
+| 8.4d | e2e on a named stack | — | ☐ | ☐ | ☐ | | pre-approved (owner 7 Dec) <!-- pending P8 --> |
+| 8.4e | Dev stack rebuilt; pages checked by role | — | ☐ | ☐ | ☐ | | pre-approved (owner 7 Dec) <!-- pending P8 --> |
+| 8.4f | Final whole-branch review and Phase 8 exit | — | ☐ | ☐ | ☐ | | <!-- pending P8 --> |

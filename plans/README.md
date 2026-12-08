@@ -101,6 +101,22 @@ Status legend: ⬜ not started · 🔄 in progress · 🧪 implemented, tests pe
 
 ---
 
+## Foundation fix (29 Nov 2026 →)
+
+Audit of 22 Nov 2026 and its fix on branch `fix/foundation`. Task boxes and commits: [../docs/foundation/07_BUILD_CHECKLIST.md](../docs/foundation/07_BUILD_CHECKLIST.md); phase evidence: [../docs/foundation/08_PHASE_LOG.md](../docs/foundation/08_PHASE_LOG.md); every fault ID with its status, commits and pinning test: [../docs/foundation/02_CURRENT_STATE.md](../docs/foundation/02_CURRENT_STATE.md) §12.
+
+- [x] P0 Safety net (baseline, regression compares)
+- [x] P1 Time foundation (plant clock, week start and weekend as plant settings, calendar owns the day start)
+- [x] P2 USD only (no exchange rates, no currency switch)
+- [x] P3 MQTT gateway (message types, code aliases, revision-first ordering, legacy intake off)
+- [x] P4 Per-unit PLA cadence
+- [x] P5 Accounting (transition loss, plant total, first-out by occurrence, OEE from meter readings)
+- [x] P6 Plant rules with two-person sign-off, cost codes, per-plant reminders
+- [ ] P7 Hygiene and flow (stop / failure definition, derived starvation, feed shares, route recalculation, go-live gate, crew rotations, calendar override end) <!-- pending P7 -->
+- [ ] P8 Delete and verify (PI connector, external reports and CSV import, contract-v1 MQTT kinds, mappings, legacy-intake flag, FX columns, docs) <!-- pending P8 -->
+
+---
+
 ## Decision register status (spec §21)
 
 | ID | Decision | Owner | Proposed default | Status |

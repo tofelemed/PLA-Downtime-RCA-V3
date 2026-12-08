@@ -1,6 +1,6 @@
 # Where docs, code and standards disagree (RCA)
 
-Checked 12 Nov 2026. **The code is the behaviour.** When a page proposal depends on one of these,
+Checked 12 Nov 2026; G6 and the doc references re-checked 8 Dec 2026. **The code is the behaviour.** When a page proposal depends on one of these,
 raise it as an "ask" with a recommendation; do not fix it silently inside a move-only phase.
 
 ## 1. Docs vs code
@@ -12,7 +12,7 @@ raise it as an "ask" with a recommendation; do not fix it silently inside a move
 | G3 | Guide §8.4: "Each action has an owner, due date, evidence and a verification window" | Owner, due date and window are optional; the UI shows "No owner" / "No due date"; the action queue lists undated actions last | `v2/rca/rca-actions-v2.dto.ts` (`@IsOptional` on `ownerId`, `dueDate`); `features/rca/actions/action-meta.tsx` |
 | G4 | DECISIONS 2026-10-20 Tier 2 2.2: a `reevaluate` recommendation is dismissed by a manager approver | `POST /v2/rca-recommendations/:id/dismiss` is open to every RCA writer (reliability engineer too), with no reevaluate-specific check | `v2/rca/rca-actions-v2.controller.ts`; `rca-case/rca-recommendations.service.ts` `dismiss` |
 | G5 | Guide §8.5 and the event chip "Investigation recommended" suggest a trigger marks the event | No live code sets event RCA state `required` (`markRcaRequired` has no caller; only a legacy migration wrote it). Open trigger recommendations live in `rca_trigger_evaluations` and never change the event's RCA state | `production-event/event-write-model.ts`; DECISIONS 2026-10-10 "3.9 RCA trigger policy"; `features/rca/components/event-rca-chip.tsx` |
-| G6 | `docs/PLA_RCA_TESTING_GUIDE.md` seeds RCA data in IndexedDB (`seedPLARCAData()`), "Create New RCA", "Initiate RCA" | The app is v2 and server-only; IndexedDB `StorageService` is legacy; buttons say "Start investigation" / "Create or link investigation". The guide is stale | DECISIONS 2026-10-12 "RCA is v2 only", 2026-10-19 words; `CLAUDE.md` |
+| G6 | `docs/PLA_RCA_TESTING_GUIDE.md` seeds RCA data in IndexedDB (`seedPLARCAData()`), "Create New RCA", "Initiate RCA" | The app is v2 and server-only; the IndexedDB `StorageService` is removed from the code; buttons say "Start investigation" / "Create or link investigation". The guide is stale | DECISIONS 2026-10-12 "RCA is v2 only", 2026-10-19 words; `CLAUDE.md` |
 | G7 | `analysis-tools.ts` / logic-tree tool: "Failure, modes, hypotheses and verified causes" | Node categories are Equipment, Process, Material, Personnel, Environment, Method, Cause; there is no failure / mode / hypothesis level | `features/rca/model/analysis-tools.ts`, `model/analysis-settings.ts` `LOGIC_NODE_KINDS` |
 | G8 | Guide §8.2: "A closed case can be reopened with a note" (no role named) | Reopen is Closed → Analysis and needs an independent manager approver as well as the note | `domain/rca/case-workflow.ts`, `rca-case/case-transition-rules.ts` |
 

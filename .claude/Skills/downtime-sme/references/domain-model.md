@@ -36,7 +36,7 @@ Source of the loss rules: `docs/PLA_DOWNTIME_CURRENT_MODEL.md` §3 and §10 (doc
 - Stop count = occurrences **starting** in the window. Carry-in = started earlier, still running into it. Mean completed stop = full duration of occurrences **ending** in the window; open stops are censored (code: `BE:domain/kpi/downtime-measures.ts`, `countKpis`).
 - A split stop keeps one `occurrence_id`, so it counts once.
 - A stop across a shift or day boundary is clipped into each period (doc: PLA model §3).
-- Overlapping stops: each second is charged once to one cause. Default first-out (SME D7, `oee_policy` v2), one `CauseAllocator` for ledgers and KPI breakdowns, so every breakdown adds up to the union (EXPERT_REVIEW DT-06; code `BE:domain/kpi/downtime-allocation.ts`).
+- Overlapping stops: each second is charged once to one cause. Default first-out (SME D7, `oee_policy` v2), ranked by the start of the whole occurrence so a split stop keeps its allocation (P5 5.11, 02 D01 fixed; `BE:domain/accounting/occurrence-starts.ts`), one `CauseAllocator` for ledgers and KPI breakdowns, so every breakdown adds up to the union (EXPERT_REVIEW DT-06; code `BE:domain/kpi/downtime-allocation.ts`).
 - Weighted multi-reason stops (`reason_weights`, ≤ 10 reasons): the duration breakdown splits by weight; the stop count stays under the primary (largest) reason (DECISIONS "2.8 Weighted multi-reason stops").
 - Display: plant time zone through `FE:features/ux-kit/plant-time.tsx` and `usePlantFormat`. Durations only through `FE:features/ux-kit/duration-text.tsx` / `format/duration.ts`: "42 min", "3 h 25 min", "2 d 11 h", exact seconds in the tooltip. A bare h:mm is not used (UX audit C-3).
 - Production days: date picks map to the plant's operational day start (06:00 on HDPE-TRAIN), `FE:features/downtime-analysis/model/production-day-range.ts`.
@@ -63,8 +63,8 @@ States, each its own chip (`FE:features/event-hub/model/event-states.ts`):
 | Accounting | `accountingState` chip "Accounting: in review" etc., shown beside coding, never instead (DECISIONS 2026-10-18 finding 2) |
 
 - Only `full_stop` downtime is stopped time. `fractional` is a rate loss reported as **equivalent downtime**. `none` = equipment event without production loss, e.g. standby took over (guide §4.2).
-- A reason code **proposes** schedule class, OEE component and impact code; a value the user sends wins and is flagged `overridesDefault` (DECISIONS 2026-10-08 "1.3 Code-driven classification").
-- Active `coding_default` rules fill open axes when MQTT, PI and state-engine events are created. Precedence: stated value > reason-code default > rule > event-type default (DECISIONS 2026-10-18 item 8).
+- A reason code **proposes** schedule class, OEE component and cost code (decision 23, P6 6.5: the old "impact code"; table `impact_codes` and column `default_impact_code_id` keep the name; a cost code carries no cost); a value the user sends wins and is flagged `overridesDefault` (DECISIONS 2026-10-08 "1.3 Code-driven classification").
+- Active `coding_default` rules fill open axes when MQTT gateway and state-engine events are created (PI frames are removed in P8 <!-- pending P8 -->). Precedence: stated value > reason-code default > rule > event-type default (DECISIONS 2026-10-18 item 8).
 - Clearing a reason uncodes the stop, clears verification and gives back the axes the code had filled (DECISIONS 2026-10-18 "clearing a stop's reason", R1).
 
 ## 4. Micro-stops, impact rules, slowdowns
@@ -92,25 +92,25 @@ States, each its own chip (`FE:features/event-hub/model/event-states.ts`):
 - Any later coding change clears verification. A changed reason split clears it too.
 - Each stamp is an event revision (DECISIONS 2026-10-18 item 1).
 - "Verify this shift's stops" is disabled with "Code the N uncoded stops first" while any stop is uncoded (DECISIONS 2026-10-19 N8).
-- **Coding gate** on shift submission: coded share of stop time, `warn` default at 95 %, `block` → 422 `CODING_INCOMPLETE`. **Day gate** at 99 % on day certification (SME D12; code `BE:domain/reconciliation/coding-gate.ts`). Verification counts are shown with the gate as information, never part of it.
+- **Coding gate** on shift submission: coded share of stop time, `warn` default at 95 %, `block` → 422 `CODING_INCOMPLETE`. **Day gate** at 99 % on day certification (SME D12; code `BE:domain/reconciliation/coding-gate.ts`). The targets are the `reconciliation_tolerance` plant rule, writable since P6 6.1 (`POST /v2/reconciliation-tolerance-policies`, `BE:v2/plant-policies/engine-policies-v2.controller.ts`): a new version needs a second person's sign-off, a SuperAdmin may approve alone and it is recorded (02 C01, C02 fixed). Verification counts are shown with the gate as information, never part of it.
 - Declared basis: the gate counts production loss events (coded share of the shortfall, `LOSS_EVENT_UNCODED`) (guide §6.1).
 
 ## 7. Sources
 
-- Sources: PI event frames, MQTT, state engine (`source_kind = derived`), imports, manual (guide §4.3).
+- Sources: the MQTT gateway, the state engine (`source_kind = derived`) and manual entry (guide §4.3). PI event frames, external reports and CSV import are removed in P8 <!-- pending P8 -->.
 - **Source layer and user layer:** the effective value is the source overlaid by people's coding. A re-sync keeps user work. Non-manual events own their interval: PATCH answers 409 `SOURCE_OWNED`; overriding is recorded (DECISIONS 2026-10-18 E-5).
-- **MQTT downtime topic** (`docs/MQTT_FEEDS_PAYLOADS.md`): `event_id` (identity), `event_revision`, `unit` or `equipment`, `start_time`, `end_time` (absent = ongoing), `duration_min`, `reason_code`, `description`, `status`. Handler: `BE:intake/adapters/mqtt/handlers/mqtt-downtime-feed.handler.ts`.
-  - Open message → ongoing stop; a higher revision with `end_time` closes it; a duplicate delivery is counted and ignored.
-  - Unknown reason → stop created **uncoded** + quarantine item `unknown_code` (advisory). Unknown unit → no stop, quarantine `unknown_unit`, bind then replay.
-  - Codes are taken **on create only**. A later different `reason_code` opens review item `source_reason_changed` ("Source now reports a different reason"), dismiss-only, never blocks submission.
+- **Gateway message type `downtime_stop`** (`docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md` §5): `event_id` (identity), `event_revision`, unit and equipment, `start_time`, `end_time` (null = ongoing), reason, stated schedule class, status. Handler: `BE:intake/adapters/mqtt/gateway/handlers/downtime-stop.handler.ts` (P3 3.6).
+  - Open message → ongoing stop; a higher revision closes or corrects it; `CANCELLED` retracts it; a duplicate delivery is counted and ignored; the same revision with other content is an `order_conflict` (02 I01).
+  - Codes go through the connection's **code aliases** (06 §4.2). Unknown reason → stop created **uncoded** + quarantine item `unknown_code`. Unknown equipment → the stop stays on its unit (`unknown_equipment`). Unknown unit → no stop, quarantine, bind then replay.
+  - The classification is taken on create. A later revision re-codes only coding the source itself set, or a stop nobody has coded (owner decision N1); people's coding is never overwritten.
   - A revision of a stop people merged lands on the superseded original and opens `late_correction`.
   - Evidence: `docs/DOWNTIME_MQTT_E2E_REPORT.md` §2.
-- The feed belongs to the data engineering team; Forge only subscribes (CLAUDE.md, guide §9).
+- The gateway belongs to the data engineering team; Forge only subscribes and parses the contract's payloads (guide §9).
 - **Derived stops** (state engine): internal stop → unplanned, planned stop / changeover → planned, starved / blocked → external, standby → planned; running and not scheduled give nothing; **unknown time is never a stop** (DECISIONS 2026-10-15 "State engine").
 
 ## 8. Duplicates, repeats, incidents, split, merge
 
-- Duplicate = one stop recorded twice (manual / PI / MQTT / state engine), same unit and asset, start within 120 s (pilot). Unique cross-source pairs merge automatically; others are suggestions. Filter "Possible duplicate stops only" (code: `BE:stop-events/duplicate-merge.ts`).
+- Duplicate = one stop recorded twice (manual / MQTT / state engine), same unit and asset, start within 120 s (pilot). Unique cross-source pairs merge automatically; others are suggestions. Filter "Possible duplicate stops only" (code: `BE:stop-events/duplicate-merge.ts`).
 - Repeat incident = stops of one unit, asset and reason starting ≤ 120 s after the previous one ended. They stay separate stops with their own durations; **MTBF counts the incident once**. Badge "Repeat incident"; filter "Possible repeat stops only"; a person's "new failure" mark breaks a chain (code: `BE:stop-events/incident-grouping.service.ts`).
 - Split cuts a stop in time; merge joins stops of one unit; both keep the originals as superseded evidence and need a reason (MQTT e2e §3).
 
@@ -123,7 +123,7 @@ States, each its own chip (`FE:features/event-hub/model/event-states.ts`):
 ## 10. Lost quantity on stops
 
 - **Computed basis** (default): lost tonnes = stopped time × planned rate (plan ledger; planned rate = shift target ÷ scheduled time). Full stop ≥ micro threshold → availability line; fractional or micro → performance. Uncoded stops still get their loss line, without a reason. Coding moves tonnes between reasons; it never changes them. OT's `lost_production_t` is stored, not used (doc: PLA model §3).
-- **Declared basis** (accounting unit only; HDPE-TRAIN Extruder1 runs it): stops create **no** loss lines. "Stops cross-check" = stop time × planned rate, shown beside the declared shortfall, never a line (guide §5.7, GLOSSARY).
+- **Declared basis** (a unit whose loss policy says declared and a PLA cadence row applies, P4; HDPE-TRAIN Extruder1 runs it): stops create **no** loss lines. "Stops cross-check" = stop time × planned rate, shown beside the declared shortfall, never a line (guide §5.7, GLOSSARY).
 - A stop's lost quantity on screen is **"Lost quantity (attributed)"**: the loss lines of the periods (approved, else draft), never the event's own quantity (DECISIONS 2026-10-19 M2).
 - "Lost production by stop reason" (Causes page) = loss tree `kinds=availability`, plan ledger, quantity or contribution margin; micro-stop and derate losses are not in it (DECISIONS 2026-10-13 FE-08). On a declared plant it holds the availability loss lines of the production loss events the OT system declares (the declared shortfall split by each reason's share, `declared-ledger.ts`); stops add no loss line of their own, and the page opens on "Downtime reasons" (MQTT e2e F3; code `use-causes-mode.ts`). Corrected 2026-11-13 (page 15 UI review): HDPE-TRAIN lists 121 t by three reasons, so it is not empty by construction.
 - Every event page has **View accounting** → the Accounting statement on the event's period; disabled with "No accounting period covers this event yet" (guide §5.6).
@@ -172,7 +172,7 @@ Code: `BE:domain/kpi/reliability.ts`; failure view `failure_events_v` (migration
 
 ## 14. RCA links
 
-- `rca_policy` any-of triggers (SME D17 pilot): stop ≥ 2 h, OR ≥ 1 % of daily planned tonnes, OR 3 same-mode incidents in 30 days, OR a bad-actor or cost limit; halved for critical assets; safety overrides; **recommends** by default (guide §8.5). Page `/events/rca-triggers`.
+- `rca_policy` any-of triggers (SME D17 pilot): stop ≥ 2 h, OR ≥ 1 % of daily planned tonnes, OR 3 same-mode incidents in 30 days, OR a bad-actor or cost limit (USD); halved for critical assets; safety overrides; **recommends** by default (guide §8.5). Page `/events/rca-triggers`. The policy is a two-person plant rule (P6 6.2; a SuperAdmin may approve alone, recorded). The duration trigger is judged per occurrence and not-classified stops are evaluated (02 D05, P7 7.4) <!-- pending P7 -->.
 - The event page shows "Investigation recommended: <rule> · RCA policy vN …" with "Create or link investigation" and similar past investigations (MQTT e2e §3, farid).
 - "Start investigation" links: downtime Pareto reasons, downtime asset bad actors, PLA loss events, loss candidates, reliability bad actors. RCA writers only. "Not coded" bars and asset-less groups get none (DECISIONS 2026-10-18 item 4).
 
@@ -192,7 +192,7 @@ Personas: `BE:../scripts/marun-train/train-catalog.ts` (`PEOPLE`), i.e. `server/
 | bahram | master_data_admin | Reason codes, assets, calendars | no | no | — |
 | mina | integration_admin | Source intake (Integration UI is SuperAdmin-only) | no | no | — |
 | neda, arman, darya, kamran | quality / metrology / finance | Not downtime users; read only | no | no | — |
-| admin | SuperAdmin | Quarantine bind / replay, mappings; holds every role | yes | yes | yes |
+| admin | SuperAdmin | Quarantine bind / replay, code aliases; holds every role | yes | yes | yes |
 
 - SuperAdmin bypasses independence checks (DECISIONS 2026-10-16), so test separation of duties as reza / leila / shirin, not admin.
 - Every role with any grant sees the Downtime pages and the Event Hub (`canViewOperations`, `FE:features/auth/navigation-items.ts`).
@@ -202,4 +202,4 @@ Personas: `BE:../scripts/marun-train/train-catalog.ts` (`PEOPLE`), i.e. `server/
 
 - `uncoded_backlog`: closed unplanned or unknown-class stops still uncoded 4 h after they ended (level 2 at 24 h) → operator and production engineer.
 - `long_open_stop`: an open unplanned stop running 2 h (level 2 at 8 h) → production engineer and manager approver.
-- Thresholds are env settings (`NOTIFY_UNCODED_AGE_HOURS` …). Source: DECISIONS 2026-10-18 item 6.
+- The hours above are the defaults of the per-plant `work_reminders` plant rule (decision 26, P6 6.6, 02 C08 fixed), signed off by a second person (`BE:domain/notifications/work-reminder-policy.ts`, `POST /v2/work-reminder-policies`). They were environment keys before P6. Source: DECISIONS 2026-10-18 item 6.

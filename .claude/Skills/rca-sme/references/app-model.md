@@ -1,6 +1,6 @@
 # RCA as built in Traverse Forge: detailed model
 
-Read with `SKILL.md` §2. Every line names its source. Verified against the code on 12 Nov 2026.
+Read with `SKILL.md` §2. Every line names its source. Verified against the code on 12 Nov 2026; trigger policy, approvals and currency re-checked 8 Dec 2026 (foundation fix).
 Backend paths are under `server/pro-act-backend/src/`; frontend paths under `src/`.
 
 ## 1. The case record
@@ -102,16 +102,17 @@ closed). Closed: every write 409 `CASE_CLOSED` (`rca-case/case-closed.ts`); UI r
 | Policy `autoCreate: create` | off by default (`recommend`) | `domain/rca/rca-policy.ts` |
 
 Trigger policy `rca_policy` (`domain/rca/rca-policy.ts`, screen `/events/rca-triggers`, writer
-`manager_approver`, plant-wide or per unit, applies from now). Defaults (SME D17 pilot values):
+`manager_approver`, plant-wide or per unit, applies from now). A new version is drafted, then signed off
+by a second person (P6 6.2, 02 C02 fixed); a SuperAdmin may approve alone and it is recorded. Defaults (SME D17 pilot values):
 
 | Kind (screen words, `model/trigger-detail.ts`) | Default |
 |---|---|
-| duration "Long unplanned stop" | unplanned downtime ≥ 7,200 s; open events fire as provisional, confirmed on close |
+| duration "Long unplanned stop" | unplanned or not-classified downtime ≥ 7,200 s, measured per occurrence (P7 7.4, 02 D05) <!-- pending P7 -->; open events fire as provisional, confirmed on close |
 | quantity "Large lost quantity" | ≥ 1 % of the unit's daily planned quantity |
 | repeat "Same failure repeating" | 3 incidents in 30 days, match `asset_and_mode` |
 | cumulative "Bad-actor trigger" | 28,800 s in 90 days (same asset and mode) |
 | consequence "Safety or critical consequence" | `sol_type` Safety or severity Critical, whatever the loss |
-| cost "High valued loss" | null = off; a provisional FX value never fires it |
+| cost "High valued loss" | null = off; the limit is in USD only (owner decision 9); fires on approved impact |
 | rule "RCA trigger rule" | every active `rca_trigger_hint` rule |
 | reevaluate "Recurred after closure" | recurrence watch, 180 days after closure |
 

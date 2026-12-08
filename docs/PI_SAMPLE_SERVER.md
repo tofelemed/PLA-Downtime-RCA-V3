@@ -1,3 +1,5 @@
+> Superseded (Phase 8, 2026-11-30): PI removed; the MQTT gateway is the only OT source (owner, 29 Nov 2026), contract [docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md](foundation/06_MQTT_PAYLOAD_CONTRACT.md). Kept as history. <!-- pending P8 -->
+
 # Sample PI Web API (Marun HDPE)
 
 A runnable PI Web API you can connect Pro-Act to when the plant PI server is not available. It answers like a real PI Web API and serves days of history plus a live feed. It is sample data only: it never touches a real PI system, and it lives with the test simulator (`server/pro-act-backend/test/simulators/pi-web-api/`), not in product code.

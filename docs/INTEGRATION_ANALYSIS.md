@@ -1,3 +1,5 @@
+> Superseded (Phase 8, 2026-11-30): PI removed; the MQTT gateway is the only OT source (owner, 29 Nov 2026), contract [docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md](foundation/06_MQTT_PAYLOAD_CONTRACT.md). Kept as history. <!-- pending P8 -->
+
 # Pro-Act Integration: End-to-End Analysis (PI Web API and MQTT)
 
 Status: code-verified analysis, 19 Oct 2026, branch `feat/downtime-area2-b`.

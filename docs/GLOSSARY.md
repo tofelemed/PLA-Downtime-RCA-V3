@@ -20,7 +20,17 @@ Reused words live in `src/features/ux-kit/labels/`: `GLOSSARY` (`glossary.ts`) a
 | **Net accounted loss** | Gross attributed loss − Verified recovery. Shortfall − Net accounted − tolerance adjustment = Unaccounted. | Attributed (on the statement) |
 | **Declared loss** | The production loss OT declares for a unit and day (planned, actual, shortfall). Under the declared basis the shortfall, split by reason, is the loss; stops do not create loss lines. | — |
 | **Production loss event** | The event that holds one declared loss: one per unit per day, covering the accounting period, with the shortfall as its quantity. Coded in the Event Hub. | PLA report |
-| **Loss accounting policy** | The approved plant setting for grain (shift / day), loss basis (computed / declared), target source, accounting unit, stops cross-check and identity tolerance. | — |
+| **Loss accounting policy** | The approved plant setting for loss basis (computed / declared), target source, accounting product, stops cross-check and identity tolerance. It holds no grain and no accounting unit: the PLA cadence says which units are declared and how their periods are cut. | — |
+| **PLA cadence** | Per unit and dated: whether declared figures arrive and are accounted per **shift** or per **day** (a day period is the union of that day's shifts). Two-person approval. | daily calendar |
+| **Plant clock** | The plant's time zone, production-day start, week start, weekend days and month calendar in force at an instant, from the server (`GET /v2/plant-clock`). Every production day, week and month on screen comes from it. | — |
+| **Production day** | The plant's operational day, from the day start of the calendar version in force to the next one. | — |
+| **Gateway** | The MQTT gateway of the data engineering team that publishes PI data; the only OT source. | PI connection |
+| **Message type** | One payload kind of the gateway contract: `pla_declared`, `downtime_stop`, `measurement`, `gateway_status`. | — |
+| **Code alias** | A gateway code mapped to a Traverse Forge code (unit, asset, reason, shift, product) where the two differ; one alias table per gateway connection. | — |
+| **Cost code** | A cost per hour used for valuation, set on a reason code. Formerly "impact code"; it does not set the impact mode (full stop, fractional, none). | impact code |
+| **Starved by upstream (derived)** | Loss on a unit whose feeding unit stopped, created from the flow map and charged to the upstream stop as its cause; counted once in plant totals. <!-- pending P7 --> | "No powder feed" stop (for a derived starvation) |
+| **Go-live** | The point from which a unit counts as live; a unit with a failing setup-guide check cannot be marked live. <!-- pending P7 --> | — |
+| **Plant rule** | A versioned plant setting that changes figures or workflow (month close, deadlines, tolerance, coding gates, OEE core rules, RCA triggers, reminders); a draft needs a second person's approval, except a SuperAdmin's own. | — |
 | **Stops cross-check** | Stop time times the planned rate, shown beside the declared shortfall to compare. It never becomes a loss line. | — |
 | **Identity** | The rule planned − actual = shortfall, within the plant's tolerance. A break raises a review item and blocks submission. | — |
 | **Investigation** | An RCA case. The module and the nav item keep the name "RCA". | case, RCA case |
