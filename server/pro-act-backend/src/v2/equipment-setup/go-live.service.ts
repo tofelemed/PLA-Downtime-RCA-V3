@@ -124,6 +124,9 @@ export class GoLiveService {
         message: 'A unit cannot be marked live from a future instant',
       });
     }
+    // P7 review M9: the gate's readiness reads run before the transaction, so no pool connection waits while one holds
+    // the unit row lock; under the lock only the unit's own state is checked again (retired, already live)
+    const gate = await this.check(context, unitId, from);
     return this.store.manager.transaction(async (manager) => {
       await manager.query(`SELECT 1 FROM "units" WHERE "id" = $1 FOR UPDATE`, [
         unitId,
@@ -131,7 +134,6 @@ export class GoLiveService {
       const unit = await this.units.find(context, unitId, manager);
       if (unit.retiredAt) throw recordRetired('unit');
       if (unit.liveFrom) throw alreadyLive(unit.liveFrom);
-      const gate = await this.check(context, unitId, from);
       if (!gate.passed) throw readinessFailed(gate.failing);
       await manager.getRepository(Unit).update(unitId, {
         liveFrom: from,

@@ -1,4 +1,7 @@
 import { randomUUID } from 'crypto';
+import { GoLiveService } from '../../src/v2/equipment-setup/go-live.service';
+import { GoLiveCheckV2View } from '../../src/v2/equipment-setup/go-live-v2.view';
+import { check } from '../../src/v2/equipment-setup/readiness-checks';
 import { TOPIC } from '../fixtures/mqtt/gateway';
 import { approvedCadence } from './support/cadence-world';
 import { GatewayWorld } from './support/gateway-world';
@@ -25,8 +28,9 @@ const AFTER_TEST_NOW = new Date(
  * P7 7.8 (R9, N18): a unit with a failing go-live check cannot be marked live. HDPE-TRAIN gateway world: connection A
  * names Extruder1 in its `plaUnits` and Extruder1 has no PLA cadence row, so `cadence` needs attention; POLY1's 4 Nov
  * stop with an unknown reason (PROC-KILL) leaves an open unknown_code item, so `code_mapping` needs attention. The
- * clock is WORLD_NOW (6 Nov). The 200 path (every gate check ready) is covered by the unit specs of the gate and the
- * service, not here: the world does not carry every approval the gate reads. Test data only.
+ * clock is WORLD_NOW (6 Nov). The world does not carry every approval the gate reads (codes, valuation policy and
+ * margin, plant-rule sign-off, signals, state mapping, message types stay open), so the 200 path takes a passing
+ * verdict from the gate (its rules are covered by go-live-gate.spec) and checks what is stored. Test data only.
  */
 describe('the go-live gate (7.8, R9)', () => {
   const env = new GatewayWorld();
@@ -143,6 +147,66 @@ describe('the go-live gate (7.8, R9)', () => {
         env.poly1,
       ]);
     }
+  });
+
+  it('the 200 path stores live_from, live_by and the gate checks; the gate is read without holding the unit row lock (P7 review M9)', async () => {
+    const service = env.app.get(GoLiveService);
+    let lockFree: boolean | null = null;
+    const passing = jest
+      .spyOn(service, 'check')
+      .mockImplementationOnce(
+        async (_context, unitId, from): Promise<GoLiveCheckV2View> => {
+          // another connection takes the unit row at once: nobody holds it while the gate reads
+          lockFree = await env
+            .rows(`SELECT 1 FROM units WHERE id = $1 FOR UPDATE NOWAIT`, [
+              unitId,
+            ])
+            .then(() => true)
+            .catch(() => false);
+          return {
+            unitId,
+            from: (from ?? new Date()).toISOString(),
+            live: null,
+            passed: true,
+            failing: [],
+            checks: [check('unit', 'ready', 'The unit is active')],
+          };
+        },
+      );
+    try {
+      const response = await env
+        .post(`units/${env.extruder1}/go-live`, { from: FROM_4NOV }, manager)
+        .expect(200);
+      expect(response.body).toMatchObject({
+        id: env.extruder1,
+        liveFrom: FROM_4NOV,
+        liveBasis: 'gate',
+      });
+    } finally {
+      passing.mockRestore();
+    }
+    expect(lockFree).toBe(true);
+    const [stored] = await env.rows<{
+      live_from: Date;
+      live_by: string | null;
+      live_readiness: { basis: string; checks: CheckBody[] };
+    }>(`SELECT live_from, live_by, live_readiness FROM units WHERE id = $1`, [
+      env.extruder1,
+    ]);
+    expect(stored.live_from.toISOString()).toBe(FROM_4NOV);
+    expect(stored.live_by).not.toBeNull();
+    expect(stored.live_readiness).toMatchObject({
+      basis: 'gate',
+      checks: [{ id: 'unit', status: 'ready' }],
+    });
+    const again = await env
+      .post(`units/${env.extruder1}/go-live`, {}, manager)
+      .expect(409);
+    expect((again.body as { code: string }).code).toBe('UNIT_ALREADY_LIVE');
+    await env.rows(
+      `UPDATE units SET live_from = NULL, live_by = NULL, live_readiness = NULL WHERE id = $1`,
+      [env.extruder1],
+    );
   });
 
   it('GET go-live never writes (live units and audit entries unchanged)', async () => {
