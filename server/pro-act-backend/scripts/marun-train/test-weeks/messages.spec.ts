@@ -80,4 +80,17 @@ describe('test-weeks gateway messages (P4 4.11a)', () => {
       1,
     );
   });
+
+  it('the counter stays flat while POLY1 or DRY1 is stopped: Extruder1 has no powder, with no stop of its own (7.7e)', () => {
+    const samples = counterSamples(WINDOW);
+    const reading = (instant: string) =>
+      samples.find((s) => s.timestamp === new Date(instant).toISOString())
+        ?.value ?? NaN;
+    const upstream = STOPS.filter(
+      (s) => s.unitCode === 'POLY1' || s.unitCode === 'DRY1',
+    );
+    expect(upstream).toHaveLength(6);
+    upstream.forEach((u) => expect(reading(u.end)).toBe(reading(u.start)));
+    expect(STOPS.filter((s) => s.via === 'gateway')).toHaveLength(27);
+  });
 });

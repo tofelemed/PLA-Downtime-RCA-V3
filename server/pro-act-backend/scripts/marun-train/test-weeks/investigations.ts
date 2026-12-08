@@ -65,7 +65,7 @@ export const INVESTIGATIONS: readonly ScheduledInvestigation[] = [
     unitCode: 'POLY1',
     equipmentCode: 'POLY1-R1',
     priority: 'High',
-    stopKeys: ['R1-1', 'R1-1-FEED'],
+    stopKeys: ['R1-1'],
     target: 'Closed',
     rootCause: {
       causeCode: 'ME-CONTROL-TUNING',

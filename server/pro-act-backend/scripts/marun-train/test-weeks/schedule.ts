@@ -90,20 +90,6 @@ function stop(
   };
 }
 
-/** An upstream stop and its Extruder1 "No powder feed" twin (same start and length, on the gateway). */
-function upstream(
-  key: string,
-  where: [LineUnitCode, string],
-  start: string,
-  minutes: number,
-  reasonCode: string,
-): ScheduledStop[] {
-  return [
-    stop(key, where, start, minutes, reasonCode),
-    stop(`${key}-FEED`, ['Extruder1', null], start, minutes, 'FEED-STARVED'),
-  ];
-}
-
 const EXT1 = (equipment: string | null): [LineUnitCode, string | null] => [
   'Extruder1',
   equipment,
@@ -116,62 +102,35 @@ const bag = (
   reason: string | null,
 ) => stop(key, ['BAG1', equipment], start, minutes, reason, 'omid');
 
-/** Repeat failures: gear pump × 5, pelletizer knife × 4, screen changer × 3, compressor × 2 (upstream). */
+/**
+ * Repeat failures: gear pump × 5, pelletizer knife × 4, screen changer × 3, compressor × 2 (upstream). A POLY1 or DRY1
+ * stop has no Extruder1 "No powder feed" twin since P7 7.7e: the app derives that starvation (7.7a).
+ */
 export const STOPS: readonly ScheduledStop[] = [
   stop('GP-1', EXT1('EXT1-GP'), '2026-11-01T05:10', 27, 'MECH-VIBRATION'),
   stop('INSTR-1', EXT1(null), '2026-11-01T20:15', 18, 'INSTR-FAULT'),
   stop('KN-1', EXT1('Pelletizer1'), '2026-11-02T09:40', 24, 'MECH-KNIFE'),
-  ...upstream(
-    'CMP-1',
-    ['POLY1', 'POLY1-CMP'],
-    '2026-11-02T16:20',
-    46,
-    'MECH-SEAL',
-  ),
+  stop('CMP-1', ['POLY1', 'POLY1-CMP'], '2026-11-02T16:20', 46, 'MECH-SEAL'),
   stop('GP-2', EXT1('EXT1-GP'), '2026-11-03T12:05', 27, 'MECH-VIBRATION'),
   stop('SC-1', EXT1('EXT1-SC'), '2026-11-03T21:30', 33, 'PROC-SCREEN'),
   stop('KN-2', EXT1('Pelletizer1'), '2026-11-04T07:15', 21, 'MECH-KNIFE'),
-  ...upstream(
-    'DRY-1',
-    ['DRY1', 'DRY1-CF'],
-    '2026-11-04T17:50',
-    38,
-    'MECH-BEARING',
-  ),
+  stop('DRY-1', ['DRY1', 'DRY1-CF'], '2026-11-04T17:50', 38, 'MECH-BEARING'),
   stop('PWR-1', EXT1(null), '2026-11-05T04:05', 14, 'UTIL-POWER'),
   stop('GP-3', EXT1('EXT1-GP'), '2026-11-05T16:40', 35, 'MECH-VIBRATION'),
   stop('SC-2', EXT1('EXT1-SC'), '2026-11-06T10:10', 29, 'PROC-SCREEN'),
   stop('JAM-1', EXT1('Pelletizer1'), '2026-11-06T22:35', 16, 'MECH-JAM'),
   stop('KN-3', EXT1('Pelletizer1'), '2026-11-07T06:50', 26, 'MECH-KNIFE'),
-  ...upstream(
-    'CMP-2',
-    ['POLY1', 'POLY1-CMP'],
-    '2026-11-07T18:25',
-    52,
-    'MECH-SEAL',
-  ),
-  ...upstream(
-    'R1-1',
-    ['POLY1', 'POLY1-R1'],
-    '2026-11-08T08:30',
-    64,
-    'PROC-REACTOR',
-  ),
+  stop('CMP-2', ['POLY1', 'POLY1-CMP'], '2026-11-07T18:25', 52, 'MECH-SEAL'),
+  stop('R1-1', ['POLY1', 'POLY1-R1'], '2026-11-08T08:30', 64, 'PROC-REACTOR'),
   stop('GP-4', EXT1('EXT1-GP'), '2026-11-08T20:40', 22, 'MECH-VIBRATION'),
   stop('MAINT-1', EXT1(null), '2026-11-09T03:00', 40, 'PLANNED-MAINT'),
   stop('SC-3', EXT1('EXT1-SC'), '2026-11-09T11:15', 31, 'PROC-SCREEN'),
-  ...upstream(
-    'R2-1',
-    ['POLY1', 'POLY1-R2'],
-    '2026-11-09T15:40',
-    28,
-    'PROC-REACTOR',
-  ),
+  stop('R2-1', ['POLY1', 'POLY1-R2'], '2026-11-09T15:40', 28, 'PROC-REACTOR'),
   stop('SEAL-1', EXT1(null), '2026-11-10T05:30', 19, 'MECH-SEAL'),
   stop('GP-5', EXT1('EXT1-GP'), '2026-11-10T19:05', 31, 'MECH-VIBRATION'),
   stop('INSTR-2', EXT1(null), '2026-11-11T08:20', 15, 'INSTR-FAULT'),
   stop('KN-4', EXT1('Pelletizer1'), '2026-11-11T13:10', 23, 'MECH-KNIFE'),
-  ...upstream(
+  stop(
     'DRY-2',
     ['DRY1', 'DRY1-DRYER'],
     '2026-11-11T23:00',
@@ -231,10 +190,34 @@ export function minutesIn(
   return Math.max(0, (to - from) / MINUTE_MS);
 }
 
-/** Extruder1's stop minutes in the window by reason ('' = uncoded). */
+const isUpstream = (s: ScheduledStop) =>
+  s.unitCode === 'POLY1' || s.unitCode === 'DRY1';
+const EXTRUDER_OWN_STOPS = STOPS.filter((s) => s.unitCode === 'Extruder1');
+const UPSTREAM_STOPS = STOPS.filter(isUpstream);
+
+/** The stops during which Extruder1 makes nothing: its own and every POLY1 / DRY1 stop (no powder reaches it). */
+export const EXTRUDER_IDLE_STOPS: readonly ScheduledStop[] = [
+  ...EXTRUDER_OWN_STOPS,
+  ...UPSTREAM_STOPS,
+];
+
+const covers = (stops: readonly ScheduledStop[], ms: number) =>
+  stops.some((s) => Date.parse(s.start) <= ms && ms < Date.parse(s.end));
+
+/** Extruder1's starvation in the window: POLY1 ∪ DRY1 stop minutes, minus Extruder1's own stop minutes there (7.7a). */
+export function starvedMinutes(date: string, shift: ShiftName | null): number {
+  const { from, to } = windowOf(date, shift);
+  let minutes = 0;
+  for (let ms = Date.parse(from); ms < Date.parse(to); ms += MINUTE_MS)
+    if (covers(UPSTREAM_STOPS, ms) && !covers(EXTRUDER_OWN_STOPS, ms))
+      minutes += 1;
+  return minutes;
+}
+
+/** Extruder1's own stop minutes in the window by reason ('' = uncoded). */
 export function extruderMinutes(window: Window): Map<string, number> {
   const byReason = new Map<string, number>();
-  for (const s of STOPS.filter((entry) => entry.unitCode === 'Extruder1')) {
+  for (const s of EXTRUDER_OWN_STOPS) {
     const minutes = minutesIn(s, window);
     if (minutes > 0)
       byReason.set(
@@ -264,6 +247,13 @@ function lossReasons(
     if (code) reasons.push({ reasonCode: code, quantity });
     else uncoded += quantity;
   }
+  // The declared figures keep the starvation the twins carried (P4); the app now derives it (7.7a)
+  const starved = starvedMinutes(date, shift);
+  if (starved > 0)
+    reasons.push({
+      reasonCode: 'FEED-STARVED',
+      quantity: round3((starved * HDPE_RATE_T_PER_H) / 60),
+    });
   reasons.push({
     reasonCode: 'SPEED-LOSS',
     quantity: shift ? SPEED_LOSS_PER_SHIFT_T : 2 * SPEED_LOSS_PER_SHIFT_T,
@@ -281,9 +271,10 @@ function lossReasons(
 }
 
 /**
- * OT's declared figures of a shift (or of the day when `shift` is null): shortfall = Extruder1 stop minutes × 28 / 60
- * + 2.9 t speed loss per shift (5.8 t on a day message) + 8 t transition off-grade on 6 Nov Day; actual = planned −
- * shortfall, except 10 Nov Night where OT's actual is 4 t lower (the identity gap).
+ * OT's declared figures of a shift (or of the day when `shift` is null): shortfall = (Extruder1's own stop minutes +
+ * its starved minutes under POLY1 / DRY1 stops, as FEED-STARVED) × 28 / 60 + 2.9 t speed loss per shift (5.8 t on a
+ * day message) + 8 t transition off-grade on 6 Nov Day; actual = planned − shortfall, except 10 Nov Night where OT's
+ * actual is 4 t lower (the identity gap).
  */
 export function plaFigures(date: string, shift: ShiftName | null): PlaFigures {
   const planned = shift ? HDPE_PLANNED_PER_SHIFT_T : HDPE_PLANNED_PER_DAY_T;
