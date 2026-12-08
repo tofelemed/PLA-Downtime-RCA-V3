@@ -5,6 +5,7 @@ import { V2ApiError } from '@/api/v2/errors';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf, type DataStateKind } from '@/features/ux-kit/data-state-of';
 import { usePeriodDraftOwner } from '../hooks/use-period-draft-owner';
+import { usePeriodReadsAhead } from '../hooks/use-period-reads-ahead';
 import { usePeriodRegime } from '../hooks/use-period-regime';
 import { usePeriodSelection } from '../hooks/use-period-selection';
 import { periodPath, type PeriodSection } from '../model/period-navigation';
@@ -57,6 +58,7 @@ export function PeriodDetail({ planId, periodId, section, timezone, plan, planSt
   const draftOwner = usePeriodDraftOwner();
   const selection = usePeriodSelection();
   const shown = useShownRevision(periodId, selection.view, plan?.unitId ?? '');
+  usePeriodReadsAhead({ periodId, ledger: selection.ledger, view: selection.view, onReconciliation: section === '' });
   const { ready } = shown;
   const nav = <PeriodSectionNav basePath={periodPath(planId, periodId)} search={selection.query} />;
   return (
