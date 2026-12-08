@@ -18,7 +18,7 @@ import { ApprovedLossLine } from './approved-loss-line.entity';
 
 /**
  * Value of an approved plan line per view and reporting currency (VA-01b), same columns as
- * `loss_line_valuations`: amount null = unvalued or no approved FX rate (never zero). Immutable.
+ * `loss_line_valuations`: amount null = unvalued or no USD amount (never zero). Immutable.
  */
 @Entity('approved_loss_line_valuations')
 @Unique('UQ_approved_loss_line_valuations_cell', [
@@ -69,10 +69,6 @@ export class ApprovedLossLineValuation extends TenantScopedEntity {
 
   @Column({ name: 'reason', type: 'varchar', length: 64, nullable: true })
   reason: string | null;
-
-  /** SME V7: the amount was converted with an authorised provisional FX rate */
-  @Column({ name: 'provisional', type: 'boolean', default: false })
-  provisional: boolean;
 
   /** VA-04: economic view only — its components in this currency (null before valuation 2.8.0 / other views) */
   @Column({ name: 'components', type: 'jsonb', nullable: true })

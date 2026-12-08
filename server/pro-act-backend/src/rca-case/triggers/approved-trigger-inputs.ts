@@ -31,7 +31,6 @@ export async function approvedEventFigures(
   values: Array<{
     currency: string;
     amount: string | null;
-    provisional: boolean;
   }>;
   lost: Array<{ uom: string | null; quantity: string }>;
   valueView: string;
@@ -50,7 +49,6 @@ export async function approvedEventFigures(
     values: impact.values.map((value) => ({
       currency: value.currency,
       amount: value.amount,
-      provisional: value.fxProvisional,
     })),
     lost: [...byUom.entries()].map(([uom, quantity]) => ({
       uom,

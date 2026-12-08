@@ -18,7 +18,7 @@ const LINES = `lines AS (
   SELECT x.* FROM shown s
   JOIN LATERAL (
     SELECT al."uom", al."quantity", v."currency", v."amount", v."status"::text AS "status", v."reason",
-           v."provisional", v."components"
+           v."components"
       FROM "approved_loss_lines" al
       JOIN "approved_loss_line_valuations" v ON v."approved_line_id" = al."id" AND v."tenant_id" = $1
      WHERE $7::text = 'plan' AND s."lifecycle" = 'approved' AND al."revision_id" = s."revision_id"
@@ -26,7 +26,7 @@ const LINES = `lines AS (
        AND ${productLines('al')}
     UNION ALL
     SELECT l."uom", l."quantity", v."currency", v."amount", v."status"::text, v."reason",
-           v."provisional", v."components"
+           v."components"
       FROM "loss_line_valuations" v
       JOIN "loss_lines" l ON l."id" = v."loss_line_id"
      WHERE v."run_id" = s."run_id" AND v."tenant_id" = $1 AND v."ledger" = $7::loss_ledger
@@ -36,24 +36,23 @@ const LINES = `lines AS (
   ) x ON true
 )`;
 
-/** Per component, currency and unit: Σ amount, lines, lines without an FX rate, provisional lines, Σ tonnes. */
+/** Per component, currency and unit: Σ amount, lines, lines without a USD amount, Σ tonnes. */
 const COMPONENTS_SQL = `${SHOWN}, ${LINES}
 SELECT c.e->>'component' AS "component", l."currency", l."uom",
        sum((c.e->>'amount')::numeric)::text AS "amount", count(*)::int AS "lines",
        count(*) FILTER (WHERE c.e->>'amount' IS NULL)::int AS "fx_missing",
-       count(*) FILTER (WHERE (c.e->>'provisional')::boolean IS TRUE)::int AS "fx_provisional",
        sum((c.e->>'quantity')::numeric)::text AS "quantity", NULL::text[] AS "reasons"
   FROM lines l CROSS JOIN LATERAL jsonb_array_elements(l."components") c(e)
  WHERE l."status" = 'valued' AND l."components" IS NOT NULL
  GROUP BY 1, 2, 3
 UNION ALL
 SELECT '${NOT_BROKEN_DOWN}', l."currency", l."uom", sum(l."amount")::text, count(*)::int,
-       count(*) FILTER (WHERE l."amount" IS NULL)::int, count(*) FILTER (WHERE l."provisional")::int,
+       count(*) FILTER (WHERE l."amount" IS NULL)::int,
        sum(l."quantity")::text, NULL::text[]
   FROM lines l WHERE l."status" = 'valued' AND l."components" IS NULL
  GROUP BY 2, 3
 UNION ALL
-SELECT '${UNVALUED}', l."currency", l."uom", NULL, count(*)::int, 0, 0, sum(l."quantity")::text,
+SELECT '${UNVALUED}', l."currency", l."uom", NULL, count(*)::int, 0, sum(l."quantity")::text,
        array_agg(DISTINCT l."reason") FILTER (WHERE l."reason" IS NOT NULL)
   FROM lines l WHERE l."status" = 'unvalued'
  GROUP BY 2, 3
@@ -66,7 +65,6 @@ interface ComponentRow {
   amount: string | null;
   lines: number;
   fx_missing: number;
-  fx_provisional: number;
   quantity: string | null;
   reasons: string[] | null;
 }
@@ -74,11 +72,9 @@ interface ComponentRow {
 /** One component in one reporting currency. */
 export interface ComponentValueView {
   currency: string;
-  /** decimal string; null when unvalued or a line lacks an approved FX rate (never estimated) */
+  /** decimal string; null when unvalued or a line has no USD amount (never estimated) */
   amount: string | null;
   status: 'valued' | 'unvalued' | 'mixed';
-  /** SME V7: some part was converted with an authorised provisional FX rate */
-  fxProvisional: boolean;
   reasons: string[];
   /** lines carrying this component */
   lines: number;
@@ -113,8 +109,6 @@ function currencyOf(
   const unvalued = key === UNVALUED;
   const reasons = rows.flatMap((r) => r.reasons ?? []);
   if (missing > 0) reasons.push('fx_rate_missing');
-  if (rows.some((r) => r.fx_provisional > 0))
-    reasons.push('fx_rate_provisional');
   return {
     currency,
     amount:
@@ -122,7 +116,6 @@ function currencyOf(
         ? null
         : formatDec(sum(rows.map((r) => r.amount))),
     status: statusOf(key, lines, missing),
-    fxProvisional: rows.some((r) => r.fx_provisional > 0),
     reasons: [...new Set(reasons)].sort(),
     lines,
   };

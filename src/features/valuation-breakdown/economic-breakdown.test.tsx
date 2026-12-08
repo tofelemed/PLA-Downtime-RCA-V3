@@ -9,7 +9,6 @@ const value = (currency: string, amount: string | null, over: Record<string, unk
   currency,
   amount,
   status: 'valued' as const,
-  fxProvisional: false,
   reasons: [],
   lines: 1,
   ...over,
@@ -19,7 +18,7 @@ const GROUPS: EconomicComponentGroupView[] = [
   { key: 'rework_cost', currencies: [value('IRR', '360000000'), value('USD', '600')], quantities: [{ uom: 't', quantity: '10' }] },
   {
     key: 'displaced_contribution',
-    currencies: [value('IRR', null, { status: 'mixed', reasons: ['fx_rate_missing'] }), value('USD', '3000', { fxProvisional: true, reasons: ['fx_rate_provisional'] })],
+    currencies: [value('IRR', null, { status: 'mixed', reasons: ['fx_rate_missing'] }), value('USD', '3000', { reasons: ['fx_rate_provisional'] })],
     quantities: [{ uom: 't', quantity: '10' }],
   },
   { key: 'unvalued', currencies: [value('USD', null, { status: 'unvalued', reasons: ['demand_status_missing'] })], quantities: [{ uom: 't', quantity: '4' }] },
@@ -63,7 +62,7 @@ describe('VA-04 economic breakdown (display only: the server sums)', () => {
 
 const total = (amount: string | null, over: Record<string, unknown> = {}): LossValueGroupView => ({
   key: 'total',
-  currencies: [{ currency: 'USD', amount, nativeAmount: '0', status: 'mixed', fxProvisional: true, reasons: ['fx_rate_provisional'], ...over }],
+  currencies: [{ currency: 'USD', amount, status: 'mixed', reasons: ['fx_rate_provisional'], ...over }],
   unvalued: [],
 });
 const rowOf = (key: string) => screen.getAllByTestId('breakdown-row').find((el) => el.dataset.key === key)?.closest('tr') as HTMLElement;

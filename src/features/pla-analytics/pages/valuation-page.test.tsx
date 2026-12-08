@@ -23,7 +23,7 @@ const FROM = '2026-10-11T02:30:00.000Z';
 const TO = '2026-11-10T02:30:00.000Z';
 const WINDOW = `from=${FROM}&to=${TO}&window=Last 30 days`;
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
-const usd = (amount: string) => ({ currency: 'USD', amount, nativeAmount: amount, status: 'valued', fxProvisional: false, reasons: [] });
+const usd = (amount: string) => ({ currency: 'USD', amount, status: 'valued', reasons: [] });
 const part = (key: string, amount: string) => ({ key, currencies: [{ ...usd(amount), lines: 1 }], quantities: [{ uom: 't', quantity: '1' }] });
 
 function lossValue(url: URL): object {

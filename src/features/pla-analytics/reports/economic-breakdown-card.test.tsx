@@ -17,11 +17,11 @@ const { ReportChrome } = await import('../components/report-chrome');
 const { EconomicBreakdownCard } = await import('./economic-breakdown-card');
 
 const SCOPE = parseScope(new URLSearchParams('from=2026-10-11T00:00:00.000Z&to=2026-11-10T00:00:00.000Z'), 0);
-const part = (key: string, amount: string): EconomicComponentGroupView => ({ key, currencies: [{ currency: 'USD', amount, status: 'valued', fxProvisional: false, reasons: [], lines: 1 }], quantities: [{ uom: 't', quantity: '1' }] });
+const part = (key: string, amount: string): EconomicComponentGroupView => ({ key, currencies: [{ currency: 'USD', amount, status: 'valued', reasons: [], lines: 1 }], quantities: [{ uom: 't', quantity: '1' }] });
 const PARTS = [part('lost_contribution', '12400'), part('rework_cost', '300')];
 
 function respond(components: EconomicComponentGroupView[], valuationStatus: 'approved' | 'provisional' = 'approved', isProvisional = true) {
-  const total = { key: 'total', currencies: [{ currency: 'USD', amount: '12700', nativeAmount: '0', status: 'valued', fxProvisional: false, reasons: [] }], unvalued: [] };
+  const total = { key: 'total', currencies: [{ currency: 'USD', amount: '12700', status: 'valued', reasons: [] }], unvalued: [] };
   fixture.response = { data: { label: 'Economic impact', valuationStatus, groups: [], total, components, calculationRunIds: ['run-1'] }, isProvisional, coverage: { from: '', to: '', ratio: 1 } };
 }
 

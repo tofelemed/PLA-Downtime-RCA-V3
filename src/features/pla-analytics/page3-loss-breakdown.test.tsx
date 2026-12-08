@@ -24,7 +24,7 @@ const WINDOW = `from=${FROM}&to=${TO}&units=u1`;
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const envelope = (data: unknown) => ({ data, asOf: TO, calculationRunId: null, policyVersion: null, scope: { tenantId: 'tenant-a' }, coverage: { from: FROM, to: TO, ratio: 0.98 }, dataQuality: { missingCount: 3, provisionalCount: 1 }, isProvisional: true });
 
-const group = (key: string | null, label: string | null, amount: string, unit = 't') => ({ key, label, unit, amount, share: '0.5', cumulativeShare: '0.5', lines: 3, eventLines: 3, status: 'valued', fxProvisional: false });
+const group = (key: string | null, label: string | null, amount: string, unit = 't') => ({ key, label, unit, amount, share: '0.5', cumulativeShare: '0.5', lines: 3, eventLines: 3, status: 'valued' });
 
 function reportData(url: URL): object {
   const base = { calculationRunIds: ['run-1'], groups: [], totals: [] };
@@ -35,7 +35,7 @@ function reportData(url: URL): object {
     return {
       ...base, groupBy: url.searchParams.get('groupBy') ?? 'reason', metric: value ? 'margin' : 'qty', view: value ? 'margin' : null, defaultView: false, valuationStatus: 'provisional', approvedPeriods: 0, periods: 7, ledger: 'plan', truncated: 2,
       groups: [group('MECH', 'MECH-GEARBOX Gearbox failure', '68', unit), group(null, null, '14', unit)],
-      totals: [{ unit, amount: '140', lines: 12, groups: 6, status: 'valued', fxProvisional: false, reasons: [] }],
+      totals: [{ unit, amount: '140', lines: 12, groups: 6, status: 'valued', reasons: [] }],
     };
   }
   if (url.pathname.endsWith('/downtime')) {
@@ -188,7 +188,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
   });
 
   it('loss tree, value: USD and the not-valued lines are offered, a legacy IRR total never; no USD: the not-valued lines with their reasons', async () => {
-    const notValuedTotal = { unit: null, amount: null, lines: 2, groups: 1, status: 'unvalued', fxProvisional: false, reasons: ['not_valued'] };
+    const notValuedTotal = { unit: null, amount: null, lines: 2, groups: 1, status: 'unvalued', reasons: ['not_valued'] };
     const notValued = { ...group('R2', 'R2 Two', '5', null as unknown as string), amount: null, status: 'unvalued', reasons: ['not_valued'] };
     const answer = (totals: unknown[], groups: unknown[]) =>
       vi.stubGlobal('fetch', vi.fn(async (input: string) => {
@@ -199,7 +199,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
         if (!url.pathname.endsWith('/loss-tree') || url.searchParams.get('metric') === 'qty') return json(envelope(data));
         return json(envelope({ ...data, totals, groups }));
       }));
-    const usdTotal = { unit: 'USD', amount: '140', lines: 12, groups: 1, status: 'valued', fxProvisional: false, reasons: [] };
+    const usdTotal = { unit: 'USD', amount: '140', lines: 12, groups: 1, status: 'valued', reasons: [] };
     answer([{ ...usdTotal, unit: 'IRR' }, notValuedTotal, usdTotal], [group('R1', 'R1 One', '140', 'USD'), group('R3', 'R3 Rial', '9', 'IRR'), notValued]);
     const { unmount } = open(`/pla-analytics/losses?${WINDOW}&metric=margin`);
     const radios = await within(await screen.findByTestId('pla-loss-tree')).findByRole('radiogroup', { name: 'Unit or currency' });

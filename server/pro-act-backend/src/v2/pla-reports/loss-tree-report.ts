@@ -31,8 +31,6 @@ export interface LossTreeGroupView {
   /** lines of the group that explain an event (a cause event); 0 = manual or disposition lines only (no event to open) */
   eventLines: number;
   status: 'valued' | 'unvalued' | 'mixed' | 'quantity';
-  /** SME V7: some amount was converted with an authorised provisional FX rate (reason fx_rate_provisional) */
-  fxProvisional: boolean;
   reasons: string[];
 }
 
@@ -42,7 +40,6 @@ export interface LossTreeTotalView {
   lines: number;
   groups: number;
   status: LossTreeGroupView['status'];
-  fxProvisional: boolean;
   reasons: string[];
 }
 
@@ -81,7 +78,6 @@ interface CellRow {
   valued: number;
   unvalued: number;
   fx_missing: number;
-  fx_provisional: number;
   reasons: string[] | null;
 }
 
@@ -171,7 +167,7 @@ async function quantityCells(
 ): Promise<CellRow[]> {
   return manager.query<CellRow[]>(
     `${SHOWN} SELECT ${spec.groupSql} AS "group_key", l."uom" AS "unit", sum(l."quantity")::text AS "amount",
-            count(*)::int AS "lines", count(l."cause_event_id")::int AS "event_lines", 0 AS "valued", 0 AS "unvalued", 0 AS "fx_missing", 0 AS "fx_provisional",
+            count(*)::int AS "lines", count(l."cause_event_id")::int AS "event_lines", 0 AS "valued", 0 AS "unvalued", 0 AS "fx_missing",
             NULL AS "reasons"
        ${lines(spec.withClass)}
       GROUP BY 1, 2`,
@@ -197,16 +193,15 @@ async function valueCells(
             count(*) FILTER (WHERE v."status" = 'valued')::int AS "valued",
             count(*) FILTER (WHERE v."status" IS DISTINCT FROM 'valued')::int AS "unvalued",
             count(*) FILTER (WHERE v."status" = 'valued' AND v."amount" IS NULL)::int AS "fx_missing",
-            count(*) FILTER (WHERE v."status" = 'valued' AND v."amount" IS NOT NULL AND v."provisional")::int AS "fx_provisional",
             array_remove(array_agg(DISTINCT COALESCE(v."reason",
-              CASE WHEN v."id" IS NULL THEN 'not_valued' WHEN v."provisional" THEN 'fx_rate_provisional' END)), NULL) AS "reasons"
+              CASE WHEN v."id" IS NULL THEN 'not_valued' END)), NULL) AS "reasons"
        ${lines(spec.withClass)}
        LEFT JOIN LATERAL (
-         SELECT lv."id", lv."currency", lv."amount", lv."status"::text AS "status", lv."reason", lv."provisional"
+         SELECT lv."id", lv."currency", lv."amount", lv."status"::text AS "status", lv."reason"
            FROM "loss_line_valuations" lv
           WHERE l."origin" = 'run' AND lv."loss_line_id" = l."line_id" AND lv."view" = $8::valuation_view
          UNION ALL
-         SELECT av."id", av."currency", av."amount", av."status", av."reason", av."provisional"
+         SELECT av."id", av."currency", av."amount", av."status", av."reason"
            FROM "approved_loss_line_valuations" av
           WHERE l."origin" = 'approved' AND av."approved_line_id" = l."line_id" AND av."view" = $8::valuation_view
        ) v ON true

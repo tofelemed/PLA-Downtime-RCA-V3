@@ -119,16 +119,13 @@ function lineRows(
         view: view.view,
         currency: amount.currency,
         amount: amount.amount === null ? null : formatDec(amount.amount),
-        native: amount.native,
         status: view.status,
         reason: amount.reason ?? view.reason,
         // owner D30: a valued zero says why (set by the economic view where the zero is decided)
         zeroReason: view.zeroReason ?? null,
-        provisional: amount.provisional === true,
         rateVersionIds: [
           ...new Set(view.components.map((c) => c.rateVersionId)),
         ],
-        fxRateIds: amount.fxRateIds,
         valuationDate: valuation.valuationDate,
         // VA-04: the economic parts in this currency (reports break the view down in SQL)
         components: componentAmounts(view, amount.currency),
@@ -152,16 +149,12 @@ function totalRow(
     currency: total.currency,
     uom: total.uom,
     amount: total.amount === null ? null : formatDec(total.amount),
-    nativeAmount: formatDec(total.nativeAmount),
     valuedLines: total.valuedLines,
     unvaluedLines: total.unvaluedLines,
-    fxMissingLines: total.fxMissingLines,
-    fxProvisionalLines: total.fxProvisionalLines,
     unvaluedQuantity: formatDec(total.unvaluedQuantity),
     unvaluedSeconds: formatDec(total.unvaluedSeconds),
     status: total.status,
     reasons: total.reasons,
-    fxRateIds: total.fxRateIds,
   };
 }
 

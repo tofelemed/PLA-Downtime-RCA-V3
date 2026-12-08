@@ -14,6 +14,12 @@ import {
 } from './valuation-snapshot';
 import { valuationTotals } from './valuation-totals';
 
+/** An amount as snapshots stored before valuation 2.10.0 hold it, with the FX keys nothing reads (8.2a). */
+type LegacyStoredAmount = StoredAmount & {
+  fxRateIds: string[];
+  native: boolean;
+};
+
 /** A `loss_lines.valuation` snapshot of the 56 t Extruder1 stop as valuation 2.8.1 stored it (one margin view). */
 function storedLine(view: { amounts: StoredAmount[] }): StoredLineValuation {
   return {
@@ -49,24 +55,23 @@ function storedLine(view: { amounts: StoredAmount[] }): StoredLineValuation {
 
 describe('stored line valuations are read in USD only (D-P2-6, review focus 1)', () => {
   it('a stored IRR-first line valuation totals 8400 USD, never the IRR figure', () => {
-    const stored = storedLine({
-      amounts: [
-        {
-          currency: 'IRR',
-          amount: EXTRUDER1_STOP_MARGIN_IRR_LEGACY,
-          reason: null,
-          fxRateIds: ['fx-hdpe-oct'],
-          native: false,
-        },
-        {
-          currency: 'USD',
-          amount: EXTRUDER1_STOP_MARGIN_USD,
-          reason: null,
-          fxRateIds: [],
-          native: true,
-        },
-      ],
-    });
+    const amounts: LegacyStoredAmount[] = [
+      {
+        currency: 'IRR',
+        amount: EXTRUDER1_STOP_MARGIN_IRR_LEGACY,
+        reason: null,
+        fxRateIds: ['fx-hdpe-oct'],
+        native: false,
+      },
+      {
+        currency: 'USD',
+        amount: EXTRUDER1_STOP_MARGIN_USD,
+        reason: null,
+        fxRateIds: [],
+        native: true,
+      },
+    ];
+    const stored = storedLine({ amounts });
     const valuation = loadLineValuation(stored)!;
     expect(valuation.views[0].amounts.map((a) => a.currency)).toEqual(['USD']);
     const [total] = valuationTotals(
@@ -87,15 +92,15 @@ describe('stored line valuations are read in USD only (D-P2-6, review focus 1)',
     expect(reportedLineValuation(stored)!.views[0].amounts).toHaveLength(1);
   });
 
-  it('the reported snapshot keeps every other field and the stored object as it was; null stays null', () => {
-    const usd: StoredAmount = {
+  it('the reported snapshot keeps every other field without the FX keys, and the stored object as it was; null stays null', () => {
+    const usd: LegacyStoredAmount = {
       currency: 'USD',
       amount: EXTRUDER1_STOP_MARGIN_USD,
       reason: null,
       fxRateIds: [],
       native: true,
     };
-    const irr: StoredAmount = {
+    const irr: LegacyStoredAmount = {
       ...usd,
       currency: 'IRR',
       amount: EXTRUDER1_STOP_MARGIN_IRR_LEGACY,
@@ -105,7 +110,11 @@ describe('stored line valuations are read in USD only (D-P2-6, review focus 1)',
     const stored = storedLine({ amounts: [irr, usd] });
     const before = JSON.stringify(stored);
     expect(reportedLineValuation(stored)).toEqual(
-      storedLine({ amounts: [usd] }),
+      storedLine({
+        amounts: [
+          { currency: 'USD', amount: EXTRUDER1_STOP_MARGIN_USD, reason: null },
+        ],
+      }),
     );
     expect(JSON.stringify(stored)).toBe(before);
     expect(reportedLineValuation(null)).toBeNull();
@@ -118,8 +127,6 @@ describe('stored line valuations are read in USD only (D-P2-6, review focus 1)',
           currency: 'IRR',
           amount: EXTRUDER1_STOP_MARGIN_IRR_LEGACY,
           reason: null,
-          fxRateIds: [],
-          native: true,
         },
       ],
     });

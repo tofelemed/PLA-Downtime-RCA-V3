@@ -6,14 +6,11 @@ import {
 /** One reporting currency of the attributed value (status semantics of the RCA approved impact). */
 export interface AttributedValueV2View {
   currency: string;
-  /** decimal string; null when any line is not valued or lacks an FX rate (never estimated, D08) */
+  /** decimal string; null when any line is not valued or has no USD amount (never estimated, D08) */
   amount: string | null;
   valuedLines: number;
   unvaluedLines: number;
-  /** SME V7: valued lines converted with an authorised provisional FX rate */
-  provisionalLines: number;
   status: 'valued' | 'unvalued' | 'mixed';
-  fxProvisional: boolean;
   /**
    * owner D30 (additive): why the amount is exactly zero, when every line is a valued zero stating one reason —
    * `demand_not_constrained` (no sale was lost, SME V3); null otherwise and for zeros stored before the reason was.
@@ -92,7 +89,6 @@ export interface ValueRow {
   amount: string | null;
   valued: number;
   unvalued: number;
-  provisional: number;
   zero_reason: string | null;
 }
 
@@ -102,10 +98,8 @@ function valueView(row: ValueRow): AttributedValueV2View {
     amount: row.amount,
     valuedLines: row.valued,
     unvaluedLines: row.unvalued,
-    provisionalLines: row.provisional,
     status:
       row.valued === 0 ? 'unvalued' : row.unvalued === 0 ? 'valued' : 'mixed',
-    fxProvisional: row.provisional > 0,
     zeroReason: row.zero_reason ?? null,
   };
 }

@@ -15,7 +15,7 @@ const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200
 
 const item = (key: string, failureMode: string): BadActorItemView => ({
   rank: 1, key, assetId: 'a1', assetCode: 'EXT1-Main', assetName: 'Main drive and gearbox', unitId: 'u1', failureMode, stops: 1, downtimeSeconds: '3600',
-  quantities: [{ uom: 't', quantity: '28' }], quantity: '28', value: { currency: 'USD', amount: '4200', status: 'valued', fxProvisional: false },
+  quantities: [{ uom: 't', quantity: '28' }], quantity: '28', value: { currency: 'USD', amount: '4200', status: 'valued' },
   trigger: { state: 'below', seconds: 3600, thresholdSeconds: 28800, windowDays: 90, criticalAsset: false, firedAt: null, rcaId: 'c1', outcome: null },
 });
 

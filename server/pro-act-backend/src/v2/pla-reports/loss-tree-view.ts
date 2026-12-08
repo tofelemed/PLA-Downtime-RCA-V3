@@ -40,7 +40,6 @@ function totalOf(
       lines: sum((r) => r.lines),
       groups: rows.length,
       status: statusOf(counts, quantity),
-      fxProvisional: rows.some((r) => r.fx_provisional > 0),
       reasons: [...new Set(rows.flatMap((r) => r.reasons ?? []))].sort(),
     },
   };
@@ -76,7 +75,6 @@ function paretoOf(
       lines: row.lines,
       eventLines: row.event_lines,
       status: statusOf(row, input.quantity),
-      fxProvisional: row.fx_provisional > 0,
       reasons: [...(row.reasons ?? [])].sort(),
     };
   });

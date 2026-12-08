@@ -97,19 +97,14 @@ export interface ValuationTotalV2View {
   view: string;
   currency: string;
   uom: string | null;
-  /** null when nothing is valued or an approved FX rate is missing (`fx_rate_missing`) — never zero */
+  /** null when nothing is valued or a valued line has no USD amount — never zero */
   amount: string | null;
-  nativeAmount: string | null;
   status: string;
   reasons: string[];
   valuedLines: number;
   unvaluedLines: number;
-  fxMissingLines: number;
-  /** SME V7: valued lines converted with a provisional FX rate */
-  fxProvisionalLines: number;
   unvaluedQuantity: string | null;
   unvaluedSeconds: string | null;
-  fxRateIds: string[];
 }
 
 export interface LedgerTotalsV2View {
@@ -264,15 +259,11 @@ export function toValuationTotalView(
     currency: total.currency,
     uom: total.uom,
     amount: toDecimalString(total.amount),
-    nativeAmount: toDecimalString(total.nativeAmount),
     status: total.status,
     reasons: total.reasons,
     valuedLines: total.valuedLines,
     unvaluedLines: total.unvaluedLines,
-    fxMissingLines: total.fxMissingLines,
-    fxProvisionalLines: total.fxProvisionalLines,
     unvaluedQuantity: toDecimalString(total.unvaluedQuantity),
     unvaluedSeconds: toDecimalString(total.unvaluedSeconds),
-    fxRateIds: total.fxRateIds,
   };
 }

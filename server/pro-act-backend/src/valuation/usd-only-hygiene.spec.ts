@@ -16,4 +16,22 @@ describe('USD-only valuation hygiene', () => {
       }),
     ).toEqual([]);
   });
+
+  it('no FX column or field is left (8.2a); only the reviewed content of runs valued before 2.10.0 names them (D-P8-6)', () => {
+    expect(
+      grepSources(
+        /fxRateIds|fxMissingLines|fxProvisionalLines|fxProvisional|nativeAmount|\bnative\b|fx_rate_ids|fx_missing_lines|fx_provisional_lines|native_amount/,
+        {
+          except: [
+            'src/database/migrations/',
+            // the D-P8-6 legacy shape and the domain sum it needs (nothing stores or serves them)
+            'src/reconciliation/reviewed-valuation.ts',
+            'src/domain/valuation/valuation.types.ts',
+            'src/domain/valuation/valuation-totals.ts',
+            'src/domain/valuation/reconciled-valuation.ts',
+          ],
+        },
+      ),
+    ).toEqual([]);
+  });
 });

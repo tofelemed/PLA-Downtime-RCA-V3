@@ -139,9 +139,9 @@ describe('valuation (plan 2.6, VAL01–VAL03)', () => {
     const margin = valueLine(input, ctx).views.find(
       (v) => v.view === 'contribution_margin',
     )!;
-    expect(
-      margin.amounts.map((a) => [a.currency, str(a.amount), a.fxRateIds]),
-    ).toEqual([['USD', EXTRUDER1_STOP_MARGIN_USD, []]]);
+    expect(margin.amounts.map((a) => [a.currency, str(a.amount)])).toEqual([
+      ['USD', EXTRUDER1_STOP_MARGIN_USD],
+    ]);
     const [total] = valuationTotals(
       [totalsLine(input, ctx)],
       ctx.policy,
@@ -149,8 +149,7 @@ describe('valuation (plan 2.6, VAL01–VAL03)', () => {
     expect(total).toMatchObject({
       currency: 'USD',
       status: 'valued',
-      fxMissingLines: 0,
-      fxRateIds: [],
+      missingLines: 0,
     });
     expect(str(total.amount)).toBe('8400');
   });

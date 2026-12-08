@@ -14,8 +14,8 @@ describe('money format (USD only, owner decision 9)', () => {
   });
 
   it('formats valuation totals the same way and never shows a missing amount as 0', () => {
-    const usd: CurrencyValueView = { currency: 'USD', amount: '8400', nativeAmount: '0', status: 'valued', reasons: [] };
-    const missing: CurrencyValueView = { currency: 'USD', amount: null, nativeAmount: '0', status: 'unvalued', reasons: ['rate_missing'] };
+    const usd: CurrencyValueView = { currency: 'USD', amount: '8400', status: 'valued', reasons: [] };
+    const missing: CurrencyValueView = { currency: 'USD', amount: null, status: 'unvalued', reasons: ['rate_missing'] };
     expect(formatMoney(usd)).toBe('8,400.00 USD');
     expect(formatMoney(missing)).toBe('— USD (not valued)');
     expect(VALUATION_REASON_LABELS.currency_not_usd).toBe('Priced in a currency other than USD');

@@ -184,7 +184,7 @@ export class BadActorReportV2Service {
       scope,
       stats,
       policyVersions: [],
-      provisionalData: items.some((i) => i.value?.fxProvisional === true),
+      provisionalData: false,
       notes: [],
     });
   }

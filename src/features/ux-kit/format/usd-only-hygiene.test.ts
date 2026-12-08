@@ -37,4 +37,9 @@ describe('USD-only hygiene (2.8)', () => {
       offenders(/['"]IRR['"]|display-currency|useDisplayCurrency|DisplayCurrencyToggle/, { except: ['src/api/v2/schema.d.ts'], skipTests: true }),
     ).toEqual([]);
   });
+
+  it('no FX field is left in types, cells, tests or fixtures (8.2a: the server sends none)', () => {
+    const self = 'src/features/ux-kit/format/usd-only-hygiene.test.ts';
+    expect(offenders(/fxRateIds|fxMissingLines|fxProvisional|nativeAmount/, { except: ['src/api/v2/schema.d.ts', self], skipTests: false })).toEqual([]);
+  });
 });

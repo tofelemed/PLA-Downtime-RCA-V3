@@ -202,11 +202,8 @@ export interface ApprovedImpactValueView {
   amount: string | null;
   valuedLines: number;
   unvaluedLines: number;
-  /** absent on evidence packages frozen before SME V7 / V8 */
-  provisionalLines?: number;
+  /** absent on evidence packages frozen before SME V8 */
   status?: 'valued' | 'unvalued' | 'mixed';
-  /** frozen false since USD only (D-P2-2; dropped in Phase 8); never rendered */
-  fxProvisional?: boolean;
 }
 
 export interface ApprovedImpactView {

@@ -16,7 +16,7 @@ const { CauseReportPage } = await import('./cause-report-page');
 const UNIT = '11111111-1111-4111-8111-111111111111';
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const value = (currency: string, amount: string | null) => ({
-  currency, amount, valuedLines: amount === null ? 0 : 2, unvaluedLines: amount === null ? 2 : 0, provisionalLines: 0, status: amount === null ? 'unvalued' : 'valued', fxProvisional: false,
+  currency, amount, valuedLines: amount === null ? 0 : 2, unvaluedLines: amount === null ? 2 : 0, status: amount === null ? 'unvalued' : 'valued',
 }) as const;
 
 // the server's order: fewer cases first on purpose, so a client re-sort by cases would be visible

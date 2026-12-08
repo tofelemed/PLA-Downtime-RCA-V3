@@ -26,13 +26,9 @@ import { PlantTotalV2View, plantTotalOf, totalScopeOf } from './plant-total';
 
 export interface CurrencyValueView {
   currency: string;
-  /** decimal string; null when nothing is valued or an approved FX rate is missing (never estimated) */
+  /** decimal string; null when nothing is valued or a valued line has no USD amount (never estimated) */
   amount: string | null;
-  /** Σ of what was priced in this currency itself (no conversion) */
-  nativeAmount: string;
   status: 'valued' | 'unvalued' | 'mixed';
-  /** SME V7: some amount was converted with an authorised provisional FX rate (reason fx_rate_provisional) */
-  fxProvisional: boolean;
   reasons: string[];
 }
 
@@ -75,11 +71,10 @@ interface CellRow {
   currency: string;
   uom: string | null;
   amount: string | null;
-  native: string;
   valued: number;
   unvalued: number;
-  fx_missing: number;
-  fx_provisional: number;
+  /** totals with valued lines but no amount (a valued line without a USD amount) */
+  missing: number;
   unvalued_quantity: string;
   unvalued_seconds: string;
   /** the `reasons` arrays of the contributing totals */
@@ -98,14 +93,14 @@ const BASIS =
 
 /** Valuation columns of one shown period: the approved reconciled totals (plan ledger), else the run's (VA-01). */
 const VALUATION_SOURCE = `JOIN LATERAL (
-         SELECT a."kind", a."view", a."currency", a."uom", a."amount", a."native_amount", a."valued_lines",
-                a."unvalued_lines", a."fx_missing_lines", a."fx_provisional_lines", a."unvalued_quantity", a."unvalued_seconds", a."reasons"
+         SELECT a."kind", a."view", a."currency", a."uom", a."amount", a."valued_lines",
+                a."unvalued_lines", a."unvalued_quantity", a."unvalued_seconds", a."reasons"
            FROM "approved_valuation_totals" a
           WHERE $7::text = 'plan' AND s."lifecycle" = 'approved' AND a."revision_id" = s."revision_id"
             AND a."tenant_id" = $1 AND ${productLines('a')}
          UNION ALL
-         SELECT r."kind", r."view", r."currency", r."uom", r."amount", r."native_amount", r."valued_lines",
-                r."unvalued_lines", r."fx_missing_lines", r."fx_provisional_lines", r."unvalued_quantity", r."unvalued_seconds", r."reasons"
+         SELECT r."kind", r."view", r."currency", r."uom", r."amount", r."valued_lines",
+                r."unvalued_lines", r."unvalued_quantity", r."unvalued_seconds", r."reasons"
            FROM "period_valuation_totals" r
           WHERE r."run_id" = s."run_id" AND r."tenant_id" = $1 AND r."ledger" = $7::loss_ledger
             AND ${productLines('r')}
@@ -126,9 +121,9 @@ async function cells(
 ): Promise<CellRow[]> {
   return manager.query<CellRow[]>(
     `${SHOWN} SELECT ${spec.groupSql} AS "group_key", t."currency", t."uom",
-            sum(t."amount")::text AS "amount", sum(t."native_amount")::text AS "native",
+            sum(t."amount")::text AS "amount",
             sum(t."valued_lines")::int AS "valued", sum(t."unvalued_lines")::int AS "unvalued",
-            sum(t."fx_missing_lines")::int AS "fx_missing", sum(t."fx_provisional_lines")::int AS "fx_provisional",
+            count(*) FILTER (WHERE t."valued_lines" > 0 AND t."amount" IS NULL)::int AS "missing",
             sum(t."unvalued_quantity")::text AS "unvalued_quantity", sum(t."unvalued_seconds")::text AS "unvalued_seconds",
             jsonb_agg(t."reasons") AS "reasons"
        FROM shown s
@@ -148,17 +143,15 @@ function currencyView(
   rows: readonly CellRow[],
 ): CurrencyValueView {
   const valued = rows.reduce((n, r) => n + r.valued, 0);
-  const missing = rows.reduce((n, r) => n + r.unvalued + r.fx_missing, 0);
-  const fxMissing = rows.some((r) => r.fx_missing > 0);
+  const missing = rows.reduce((n, r) => n + r.unvalued + r.missing, 0);
+  const noAmount = rows.some((r) => r.missing > 0);
   return {
     currency,
     amount:
-      valued === 0 || fxMissing
+      valued === 0 || noAmount
         ? null
         : formatDec(sum(rows.map((r) => r.amount))),
-    nativeAmount: formatDec(sum(rows.map((r) => r.native))),
     status: valued === 0 ? 'unvalued' : missing === 0 ? 'valued' : 'mixed',
-    fxProvisional: rows.some((r) => r.fx_provisional > 0),
     reasons: [...new Set(rows.flatMap((r) => (r.reasons ?? []).flat()))].sort(),
   };
 }
@@ -276,9 +269,7 @@ export async function lossValueReport(
     scope,
     stats,
     policyVersions: await valuationPolicyVersions(manager, stats.runIds),
-    provisionalData: total.currencies.some(
-      (c) => c.status !== 'valued' || c.fxProvisional,
-    ),
+    provisionalData: total.currencies.some((c) => c.status !== 'valued'),
     notes: [...new Set(total.currencies.flatMap((c) => c.reasons))],
   });
 }

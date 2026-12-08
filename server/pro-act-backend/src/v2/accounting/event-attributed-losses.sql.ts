@@ -62,7 +62,7 @@ export const ATTRIBUTED_QUANTITIES_SQL = `${ATTRIBUTED}
 
 /**
  * Value of one valuation view ($6) per period, revision and currency — the status semantics of the RCA
- * approved impact: the amount is null when any line is unvalued or lacks an FX rate (never estimated, D08).
+ * approved impact: the amount is null when any line is unvalued or has no USD amount (never estimated, D08).
  * `zero_reason` (owner D30): the one stored reason when every line is a valued zero that states it, else null.
  */
 export const ATTRIBUTED_VALUES_SQL = `${ATTRIBUTED}
@@ -70,17 +70,16 @@ export const ATTRIBUTED_VALUES_SQL = `${ATTRIBUTED}
          CASE WHEN bool_and(v."status" = 'valued' AND v."amount" IS NOT NULL) THEN sum(v."amount")::text END AS "amount",
          count(*) FILTER (WHERE v."status" = 'valued' AND v."amount" IS NOT NULL)::int AS "valued",
          count(*) FILTER (WHERE NOT (v."status" = 'valued' AND v."amount" IS NOT NULL))::int AS "unvalued",
-         count(*) FILTER (WHERE v."status" = 'valued' AND v."amount" IS NOT NULL AND v."provisional")::int AS "provisional",
          CASE WHEN bool_and(v."status" = 'valued' AND v."amount" = 0 AND v."zero_reason" IS NOT NULL)
                    AND count(DISTINCT v."zero_reason") = 1
               THEN min(v."zero_reason") END AS "zero_reason"
     FROM attributed t
     JOIN LATERAL (
-      SELECT lv."currency", lv."amount", lv."status"::text AS "status", lv."provisional", lv."zero_reason"
+      SELECT lv."currency", lv."amount", lv."status"::text AS "status", lv."zero_reason"
         FROM "loss_line_valuations" lv
        WHERE t."origin" = 'run' AND lv."tenant_id" = $1 AND lv."loss_line_id" = t."id" AND lv."view" = $6::valuation_view
       UNION ALL
-      SELECT av."currency", av."amount", av."status", av."provisional", av."zero_reason"
+      SELECT av."currency", av."amount", av."status", av."zero_reason"
         FROM "approved_loss_line_valuations" av
        WHERE t."origin" = 'approved' AND av."tenant_id" = $1 AND av."approved_line_id" = t."id"
          AND av."view" = $6::valuation_view

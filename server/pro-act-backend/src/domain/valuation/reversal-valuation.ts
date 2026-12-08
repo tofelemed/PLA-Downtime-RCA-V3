@@ -55,21 +55,13 @@ function amountIn(
 ): CurrencyAmount {
   const cell = cells.find((c) => c.currency === currency);
   if (!cell) {
-    return {
-      currency,
-      amount: null,
-      reason: REVERSED_CURRENCY_MISSING,
-      fxRateIds: [],
-      native: false,
-    };
+    return { currency, amount: null, reason: REVERSED_CURRENCY_MISSING };
   }
   return {
     currency,
     amount: cell.amount === null ? null : cell.amount.mul(ratio),
     reason:
       cell.amount === null ? (cell.reason ?? REVERSED_CURRENCY_MISSING) : null,
-    fxRateIds: [],
-    native: false,
   };
 }
 
@@ -92,8 +84,6 @@ function viewOf(
         currency,
         amount: null,
         reason,
-        fxRateIds: [],
-        native: false,
       })),
       notes: [REVERSAL_NOTE],
     };

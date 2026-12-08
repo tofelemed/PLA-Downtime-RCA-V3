@@ -257,11 +257,7 @@ export interface AttributedValueView {
   amount: string | null;
   valuedLines: number;
   unvaluedLines: number;
-  /** 0 since USD only (D-P2-2; dropped in Phase 8); never rendered */
-  provisionalLines: number;
   status: 'valued' | 'unvalued' | 'mixed';
-  /** frozen false since USD only (D-P2-2; dropped in Phase 8); never rendered */
-  fxProvisional: boolean;
   /**
    * owner D30: why the amount is exactly zero, as a stored code (`demand_not_constrained`); null otherwise and for
    * zeros stored before the reason was. Shown in words (`VALUED_ZERO_REASON_LABELS`).

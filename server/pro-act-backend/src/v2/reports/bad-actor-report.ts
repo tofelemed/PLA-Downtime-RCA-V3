@@ -21,11 +21,9 @@ import {
 
 export interface BadActorValueView {
   currency: string;
-  /** decimal string; null when nothing is valued or an approved FX rate is missing (never zero) */
+  /** decimal string; null when nothing is valued or a valued line has no USD amount (never zero) */
   amount: string | null;
   status: 'valued' | 'unvalued' | 'mixed';
-  /** SME V7: includes provisional-rate conversions */
-  fxProvisional: boolean;
 }
 
 export interface BadActorItemView {
@@ -144,7 +142,6 @@ export function valueView(row: ValueRow | null): BadActorValueView | null {
         : row.unvalued + row.fx_missing === 0
           ? 'valued'
           : 'mixed',
-    fxProvisional: row.fx_provisional > 0,
   };
 }
 

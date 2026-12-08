@@ -126,9 +126,11 @@ describe('run valuation rows: a valued zero stores its reason (owner D30)', () =
       status: 'valued',
       amount: '6000',
       zeroReason: null,
-      fxRateIds: [],
-      provisional: false,
     });
     expect(rows.every((r) => r.currency === 'USD')).toBe(true);
+    // 8.2a: the FX columns are gone, so no row names them
+    expect(
+      rows.some((r) => 'fxRateIds' in r || 'provisional' in r || 'native' in r),
+    ).toBe(false);
   });
 });

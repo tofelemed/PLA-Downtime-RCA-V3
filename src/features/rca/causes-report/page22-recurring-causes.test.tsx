@@ -12,7 +12,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 const { CauseReportPage } = await import('./cause-report-page');
 
 const value = (currency: string, amount: string | null) => ({
-  currency, amount, valuedLines: amount === null ? 0 : 2, unvaluedLines: amount === null ? 2 : 0, provisionalLines: 0, status: amount === null ? 'unvalued' : 'valued', fxProvisional: false,
+  currency, amount, valuedLines: amount === null ? 0 : 2, unvaluedLines: amount === null ? 2 : 0, status: amount === null ? 'unvalued' : 'valued',
 }) as const;
 
 /** Page 22 fixture: MIS-01 2 investigations · 3 causes · 1,500.50 USD; LUB-02 retired · 5 · 5 · not valued; OPS-03 · 1 · 1 · no approved loss. */

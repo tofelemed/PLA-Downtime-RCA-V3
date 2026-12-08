@@ -23,12 +23,12 @@ const REPORT: BadActorReportView = {
   items: [
     {
       rank: 1, key: 'a1', assetId: 'a1', assetCode: 'EXT-1', assetName: 'Extruder', unitId: 'u1', failureMode: null, stops: 10, downtimeSeconds: '9000',
-      quantities: [{ uom: 't', quantity: '100' }], quantity: '100', value: { currency: 'USD', amount: '30000', status: 'valued', fxProvisional: true },
+      quantities: [{ uom: 't', quantity: '100' }], quantity: '100', value: { currency: 'USD', amount: '30000', status: 'valued' },
       trigger: { state: 'over_threshold', seconds: 32400, thresholdSeconds: 28800, windowDays: 90, criticalAsset: false, firedAt: null, rcaId: null, outcome: null },
     },
     {
       rank: 2, key: 'p1', assetId: 'p1', assetCode: 'P-101', assetName: 'Feed pump', unitId: 'u1', failureMode: null, stops: 2, downtimeSeconds: '19800',
-      quantities: [{ uom: 't', quantity: '60' }], quantity: '60', value: { currency: 'USD', amount: null, status: 'unvalued', fxProvisional: false },
+      quantities: [{ uom: 't', quantity: '60' }], quantity: '60', value: { currency: 'USD', amount: null, status: 'unvalued' },
       trigger: { state: 'fired', seconds: 19800, thresholdSeconds: 14400, windowDays: 90, criticalAsset: true, firedAt: '2027-03-21T13:00:00.000Z', rcaId: 'c9', outcome: 'recommended' },
     },
   ],

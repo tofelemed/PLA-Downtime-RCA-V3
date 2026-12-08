@@ -27,16 +27,12 @@ function approvedRow(
     currency: total.currency,
     uom: total.uom,
     amount: total.amount === null ? null : formatDec(total.amount),
-    nativeAmount: formatDec(total.nativeAmount),
     valuedLines: total.valuedLines,
     unvaluedLines: total.unvaluedLines,
-    fxMissingLines: total.fxMissingLines,
-    fxProvisionalLines: total.fxProvisionalLines,
     unvaluedQuantity: formatDec(total.unvaluedQuantity),
     unvaluedSeconds: formatDec(total.unvaluedSeconds),
     status: total.status,
     reasons: total.reasons,
-    fxRateIds: total.fxRateIds,
     createdBy: scope.approver,
   };
 }

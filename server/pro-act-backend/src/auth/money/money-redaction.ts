@@ -2,7 +2,7 @@
  * Server-side money redaction (QA re-test decision 2026-10-19): what a response looks like for a caller
  * without the money capability. One rule for every route, applied by `MoneyRedactionInterceptor`:
  *
- * - a **money row** — an object with a `currency` and a figure (`amount`, `nativeAmount`, `value`, `delta`),
+ * - a **money row** — an object with a `currency` and a figure (`amount`, `value`, `delta`),
  *   or a change-set field formatted as money — is left out (from an array, or as a property);
  * - an array that held only money rows is left out as a whole (`values: [...]` disappears, not `[]`);
  * - the **money keys** below (claims, cost estimates, valuation snapshots and bases) are left out wherever
@@ -21,14 +21,11 @@ export const MONEY_KEYS: readonly string[] = [
   'approvedValuation',
   'valueAfter',
   'valuationView',
-  'nativeAmount',
-  'fxRateIds',
-  'fxProvisional',
   'costThreshold',
   'costCurrency',
 ];
 
-const FIGURE_KEYS = ['amount', 'nativeAmount', 'value', 'delta'] as const;
+const FIGURE_KEYS = ['amount', 'value', 'delta'] as const;
 
 type Plain = Record<string, unknown>;
 

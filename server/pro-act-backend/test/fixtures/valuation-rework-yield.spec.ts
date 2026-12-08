@@ -166,8 +166,8 @@ const parts = (view: LineViewValuation) =>
   view.components.map((c) => [c.component, str(c.quantity), str(c.amount)]);
 
 describe('SME V2 yield loss on rework (engine 2.8.0)', () => {
-  it('engine version is 2.9.0 (2.8.0 yield loss, 2.8.1 SME R9 reversals, 2.9.0 USD only: no FX conversion)', () => {
-    expect(VALUATION_ENGINE_VERSION).toBe('2.9.0');
+  it('engine version is 2.10.0 (2.8.0 yield loss, 2.8.1 SME R9 reversals, 2.9.0 USD only, 2.10.0 FX fields removed)', () => {
+    expect(VALUATION_ENGINE_VERSION).toBe('2.10.0');
   });
 
   it('no recovery recorded: the approved 0.9 yield loses 1 t valued like scrap; rework time displaces 10 t: $4,570', () => {

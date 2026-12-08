@@ -281,13 +281,7 @@ describe('USD only (owner decision 9): nothing is converted', () => {
     impactCodeId: SCRAP_CODE,
   });
   const amounts = (view: LineViewValuation) =>
-    view.amounts.map((a) => [
-      a.currency,
-      str(a.amount),
-      a.reason,
-      a.fxRateIds,
-      a.native,
-    ]);
+    view.amounts.map((a) => [a.currency, str(a.amount), a.reason]);
 
   it('a value priced in IRR (a legacy rate) leaves the economic view without a USD amount: currency_not_usd, no FX id', () => {
     const irr = context({
@@ -297,12 +291,17 @@ describe('USD only (owner decision 9): nothing is converted', () => {
       ],
     });
     expect(amounts(economic(loss, irr))).toEqual([
-      ['USD', null, 'currency_not_usd', [], false],
+      ['USD', null, 'currency_not_usd'],
     ]);
   });
 
-  it('the same 1 t scrapped, priced in USD, is $300 + $700 − $50 = $950: one native USD amount naming no FX rate', () => {
-    expect(amounts(economic(loss))).toEqual([['USD', '950', null, [], true]]);
+  it('the same 1 t scrapped, priced in USD, is $300 + $700 − $50 = $950: one USD amount with no FX field (8.2a)', () => {
+    expect(amounts(economic(loss))).toEqual([['USD', '950', null]]);
+    expect(Object.keys(economic(loss).amounts[0]).sort()).toEqual([
+      'amount',
+      'currency',
+      'reason',
+    ]);
   });
 });
 

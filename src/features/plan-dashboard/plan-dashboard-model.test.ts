@@ -121,11 +121,11 @@ describe('workflow problems (conflict handling)', () => {
 
 describe('display formatting and gates', () => {
   it('formats money in USD with two decimals and names why an amount is missing', () => {
-    expect(formatMoney({ currency: 'USD', amount: '1234.565', nativeAmount: '0', status: 'valued', reasons: [] })).toBe('1,234.57 USD');
-    expect(formatMoney({ currency: 'USD', amount: '52000000.4', nativeAmount: '0', status: 'valued', reasons: [] })).toBe('52,000,000.40 USD');
-    expect(formatMoney({ currency: 'USD', amount: null, nativeAmount: '0', status: 'unvalued', reasons: ['fx_rate_missing'] })).toBe('— USD (FX rate missing)');
-    expect(formatMoney({ currency: 'USD', amount: null, nativeAmount: '0', status: 'unvalued', reasons: ['policy_unapproved'] })).toBe('— USD (policy not approved)');
-    expect(formatMoney({ currency: 'USD', amount: null, nativeAmount: '0', status: 'unvalued', reasons: ['currency_not_usd'] })).toBe('— USD (not valued)');
+    expect(formatMoney({ currency: 'USD', amount: '1234.565', status: 'valued', reasons: [] })).toBe('1,234.57 USD');
+    expect(formatMoney({ currency: 'USD', amount: '52000000.4', status: 'valued', reasons: [] })).toBe('52,000,000.40 USD');
+    expect(formatMoney({ currency: 'USD', amount: null, status: 'unvalued', reasons: ['fx_rate_missing'] })).toBe('— USD (FX rate missing)');
+    expect(formatMoney({ currency: 'USD', amount: null, status: 'unvalued', reasons: ['policy_unapproved'] })).toBe('— USD (policy not approved)');
+    expect(formatMoney({ currency: 'USD', amount: null, status: 'unvalued', reasons: ['currency_not_usd'] })).toBe('— USD (not valued)');
     expect(valuationReasonLabel('currency_not_usd')).toBe('Priced in a currency other than USD');
   });
 

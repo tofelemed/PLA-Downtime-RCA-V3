@@ -22,15 +22,12 @@ function total(
     view: 'contribution_margin',
     currency,
     amount,
-    nativeAmount: amount ?? '0',
     status: 'valued',
     reasons: [],
     unvaluedQuantity: '0',
     unvaluedSeconds: '0',
     valuedLines: 1,
     unvaluedLines: 0,
-    fxMissingLines: 0,
-    fxRateIds: [],
     ...extra,
   };
 }
@@ -48,7 +45,6 @@ function reviewed(input: {
     defaultView: 'contribution_margin',
     currencies: input.currencies,
     timeBasisRule: 'exclusive',
-    fxPolicy: 'none',
     lines: input.lines ?? [],
     slices: input.slices,
   };

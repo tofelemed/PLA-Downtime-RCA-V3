@@ -29,7 +29,7 @@ const periodOf = (lifecycle: string, approvedValuation: ApprovedValuationView | 
 const report = (metric: string, view: string, label: string) => ({
   data: {
     metric, view, label, defaultView: false, valuationStatus: 'approved', approvedPeriods: 1, periods: 1, ledger: 'plan', groupBy: 'kind', basis: '', groups: [], components: null, calculationRunIds: [],
-    total: { key: 'total', currencies: [{ currency: 'USD', amount: metric === 'margin' ? '7650' : '9100', nativeAmount: '0', status: 'valued', fxProvisional: false, reasons: [] }], unvalued: [] },
+    total: { key: 'total', currencies: [{ currency: 'USD', amount: metric === 'margin' ? '7650' : '9100', status: 'valued', reasons: [] }], unvalued: [] },
   },
   isProvisional: false,
 });
@@ -123,8 +123,8 @@ describe('Value section of an approved revision', () => {
   it('USD only (2.8): the tile shows 8,400.00 USD, never a stored IRR total, and there is no Display currency switch', async () => {
     const legacy = report('margin', 'contribution_margin', 'Commercial opportunity (contribution margin)');
     legacy.data.total.currencies = [
-      { currency: 'IRR', amount: '5040000000', nativeAmount: '0', status: 'valued', fxProvisional: false, reasons: [] },
-      { currency: 'USD', amount: '8400', nativeAmount: '0', status: 'valued', fxProvisional: false, reasons: [] },
+      { currency: 'IRR', amount: '5040000000', status: 'valued', reasons: [] },
+      { currency: 'USD', amount: '8400', status: 'valued', reasons: [] },
     ];
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(legacy), { status: 200, headers: { 'Content-Type': 'application/json' } })));
     wrap(periodOf('draft', null));

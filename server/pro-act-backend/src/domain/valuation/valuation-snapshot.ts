@@ -1,5 +1,4 @@
 import { Dec, formatDec } from '../actuals/decimal';
-import { provisionalMark } from './currency-amounts';
 import { onlyReported } from './reporting-currency';
 import {
   EconomicComponent,
@@ -26,14 +25,11 @@ export interface StoredComponent {
   component?: EconomicComponent;
 }
 
+/** One amount of a stored view. Snapshots stored before valuation 2.10.0 also carry FX keys nothing reads (8.2a). */
 export interface StoredAmount {
   currency: string;
   amount: string | null;
   reason: string | null;
-  fxRateIds: string[];
-  native: boolean;
-  /** stored history only (SME V7, before valuation 2.9.0): converted with a provisional FX rate */
-  provisional?: true;
 }
 
 export interface StoredView {
@@ -87,9 +83,6 @@ export function storeView(view: LineViewValuation): StoredView {
       currency: a.currency,
       amount: str(a.amount),
       reason: a.reason,
-      fxRateIds: a.fxRateIds,
-      native: a.native,
-      ...provisionalMark(a.provisional === true),
     })),
     ...extrasOf(view),
   };
@@ -143,9 +136,6 @@ function loadView(view: StoredView): LineViewValuation {
       currency: a.currency,
       amount: dec(a.amount),
       reason: a.reason,
-      fxRateIds: a.fxRateIds,
-      native: a.native,
-      ...provisionalMark(a.provisional === true),
     })),
     ...extrasOf(view),
   };
@@ -168,7 +158,10 @@ export function loadLineValuation(stored: unknown): LineValuation | null {
   };
 }
 
-/** A stored snapshot as the API shows it (D-P2-6): every view's amounts in USD only, every other field as stored. */
+/**
+ * A stored snapshot as the API shows it: every view's amounts in USD only (D-P2-6) with their currency, amount and
+ * reason only (8.2a: the FX keys of snapshots stored before 2.10.0 are not served), every other field as stored.
+ */
 export function reportedLineValuation(
   stored: StoredLineValuation | null,
 ): StoredLineValuation | null {
@@ -177,7 +170,11 @@ export function reportedLineValuation(
     ...stored,
     views: stored.views.map((view) => ({
       ...view,
-      amounts: onlyReported(view.amounts),
+      amounts: onlyReported(view.amounts).map((a) => ({
+        currency: a.currency,
+        amount: a.amount,
+        reason: a.reason,
+      })),
     })),
   };
 }

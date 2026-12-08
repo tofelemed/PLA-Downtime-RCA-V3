@@ -13,7 +13,7 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 const { PortfolioPage } = await import('./portfolio-page');
 
 const value = (currency: string, amount: string | null) =>
-  ({ currency, amount, valuedLines: 2, unvaluedLines: 0, provisionalLines: 0, status: amount === null ? 'unvalued' : 'valued', fxProvisional: false }) as const;
+  ({ currency, amount, valuedLines: 2, unvaluedLines: 0, status: amount === null ? 'unvalued' : 'valued' }) as const;
 
 const row = (key: string, overrides: Partial<RcaPortfolioRowView> = {}): RcaPortfolioRowView => ({
   key,

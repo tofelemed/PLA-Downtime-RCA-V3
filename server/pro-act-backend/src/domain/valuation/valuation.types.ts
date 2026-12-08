@@ -32,6 +32,7 @@ export const VIEW_LABELS: Readonly<Record<TotalsView, string>> = {
 };
 
 /**
+ * 2.10.0: FX fields and columns removed; reviewed content without FX keys from this version (P8 8.2a).
  * 2.9.0: USD only: no FX conversion (owner decision 9). Contexts carry no FX snapshot; a component priced in another
  * currency is unvalued with `currency_not_usd`; stored contexts and line snapshots are read in USD only.
  * 2.8.1: SME R9 — a reversal line carries the reversed line's approved value with the opposite sign (same
@@ -41,7 +42,13 @@ export const VIEW_LABELS: Readonly<Record<TotalsView, string>> = {
  * displaced at a demand-constrained unit by rework time. 2.7.0: SME V7 provisional FX rates and the E3
  * line quality-class disposition.
  */
-export const VALUATION_ENGINE_VERSION = '2.9.0';
+export const VALUATION_ENGINE_VERSION = '2.10.0';
+
+/**
+ * D-P8-6: runs valued from this engine version have reviewed content without FX keys; runs valued before keep
+ * `fxPolicy`, `fxRateIds`, `nativeAmount` and `fxMissingLines` there, so their content hash never moves.
+ */
+export const FX_FREE_REVIEW_FROM = VALUATION_ENGINE_VERSION;
 
 /** SME V2 / E3: what happened to quality-loss tonnes. */
 export const QUALITY_DISPOSITIONS = ['scrap', 'downgrade', 'rework'] as const;
@@ -231,12 +238,6 @@ export interface CurrencyAmount {
   /** null when unvalued or a component is priced in another currency (`currency_not_usd`; never converted) */
   amount: Dec | null;
   reason: string | null;
-  /** always empty from 2.9.0 (D-P2-2: kept for stored shapes until Phase 8) */
-  fxRateIds: string[];
-  /** true when every component was priced in this currency (no conversion) */
-  native: boolean;
-  /** stored history only (SME V7, before 2.9.0): converted with a provisional FX rate (present only when true) */
-  provisional?: true;
 }
 
 export interface LineViewValuation {

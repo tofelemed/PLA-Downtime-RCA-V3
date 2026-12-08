@@ -63,7 +63,7 @@ export const CLOSED_OUTCOME: RcaOutcomeView = {
   rcaId: CLOSED_ID,
   approvedHistoricalLoss: {
     lines: 1, quantities: [{ kind: 'availability', uom: 't', quantity: '28' }], view: 'contribution_margin',
-    values: [{ currency: 'USD', amount: '4200', valuedLines: 1, unvaluedLines: 0, fxProvisional: false }], basis: 'approved plan lines of approved periods.',
+    values: [{ currency: 'USD', amount: '4200', valuedLines: 1, unvaluedLines: 0 }], basis: 'approved plan lines of approved periods.',
   },
   claimedAvoided: [], realized: [], note: NOTE,
 };
