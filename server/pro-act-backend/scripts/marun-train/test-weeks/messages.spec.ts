@@ -60,6 +60,23 @@ describe('test-weeks gateway messages (P4 4.11a)', () => {
     });
   });
 
+  it('stop schedule classes follow the reason (planned maintenance planned, power external, else unplanned); no stop carries a description since 7.7e', () => {
+    const bodies = STOPS.filter((s) => s.via === 'gateway').map(
+      (s) => stopMessages(s, at)[0],
+    );
+    const expected: Record<string, string> = {
+      'PLANNED-MAINT': 'planned',
+      'UTIL-POWER': 'external',
+    };
+    bodies.forEach((b) => {
+      expect(b.schedule_class).toBe(
+        expected[typeof b.reason_code === 'string' ? b.reason_code : ''] ??
+          'unplanned',
+      );
+      expect(b).not.toHaveProperty('description');
+    });
+  });
+
   it('the measurement messages are valid and the counter rises by each window’s declared actual', () => {
     const samples = counterSamples(WINDOW);
     const messages = measurementMessages(samples, at);

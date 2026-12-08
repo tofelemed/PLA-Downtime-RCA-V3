@@ -83,7 +83,6 @@ export function plaMessage(
 const SCHEDULE_CLASS: Record<string, string> = {
   'PLANNED-MAINT': 'planned',
   'UTIL-POWER': 'external',
-  'FEED-STARVED': 'external',
 };
 
 function stopBody(stop: ScheduledStop): Record<string, unknown> {
@@ -96,8 +95,6 @@ function stopBody(stop: ScheduledStop): Record<string, unknown> {
   };
   if (stop.equipmentCode) body.equipment_code = stop.equipmentCode;
   if (stop.reasonCode) body.reason_code = stop.reasonCode;
-  if (stop.reasonCode === 'FEED-STARVED')
-    body.description = 'No powder feed from the dryer';
   return body;
 }
 

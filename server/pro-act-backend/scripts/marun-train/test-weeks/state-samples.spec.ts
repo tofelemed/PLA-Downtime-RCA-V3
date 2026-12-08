@@ -3,12 +3,24 @@ import { stateTimeline } from '../../../src/domain/reliability/unit-state';
 import { STATE_MAPPING, STATE_POINT } from '../train-catalog-setup';
 import { counterSamples, measurementMessages } from './measurements';
 import { TOPICS } from './publisher';
-import { STOPS, WINDOW } from './schedule';
+import { EXTRUDER_IDLE_STOPS, WINDOW } from './schedule';
 import { stateMessages, stateSamples } from './state-samples';
 import { weekMessages } from './week-intake';
 
 const at = new Date('2026-12-08T00:00:00Z');
-const EXTRUDER_STOPS = STOPS.filter((s) => s.unitCode === 'Extruder1');
+/** Extruder1 makes nothing during its own stops and every POLY1 / DRY1 stop (7.7e): their union, merged and sorted. */
+const IDLE_SPANS = EXTRUDER_IDLE_STOPS.map((s) => ({
+  start: Date.parse(s.start),
+  end: Date.parse(s.end),
+}))
+  .sort((a, b) => a.start - b.start)
+  .reduce<Array<{ start: number; end: number }>>((spans, s) => {
+    const last = spans[spans.length - 1];
+    if (last && s.start <= last.end) last.end = Math.max(last.end, s.end);
+    else spans.push({ ...s });
+    return spans;
+  }, []);
+const iso = (ms: number) => new Date(ms).toISOString();
 
 describe('test-weeks Extruder1 run state (P5 5.15 seed ruling)', () => {
   const samples = stateSamples(WINDOW);
@@ -25,16 +37,17 @@ describe('test-weeks Extruder1 run state (P5 5.15 seed ruling)', () => {
     );
   });
 
-  it('is STOP from each Extruder1 stop start to its end and RUN at the end instant and between stops', () => {
-    for (const stop of EXTRUDER_STOPS) {
+  it('is STOP during every Extruder1 stop and every POLY1 / DRY1 stop (its counter is flat then) and RUN between them (7.7e)', () => {
+    expect(EXTRUDER_IDLE_STOPS.some((s) => s.unitCode !== 'Extruder1')).toBe(
+      true,
+    );
+    for (const stop of EXTRUDER_IDLE_STOPS) {
       expect(valueAt(stop.start)).toBe('STOP');
-      expect(
-        valueAt(new Date(Date.parse(stop.end) - 60_000).toISOString()),
-      ).toBe('STOP');
-      expect(valueAt(stop.end)).toBe('RUN');
+      expect(valueAt(iso(Date.parse(stop.end) - 60_000))).toBe('STOP');
     }
-    const stopMinutes = EXTRUDER_STOPS.reduce(
-      (sum, s) => sum + (Date.parse(s.end) - Date.parse(s.start)) / 60_000,
+    for (const span of IDLE_SPANS) expect(valueAt(iso(span.end))).toBe('RUN');
+    const stopMinutes = IDLE_SPANS.reduce(
+      (sum, s) => sum + (s.end - s.start) / 60_000,
       0,
     );
     expect(samples.filter((s) => s.value === 'STOP')).toHaveLength(stopMinutes);
@@ -81,14 +94,10 @@ describe('test-weeks Extruder1 run state (P5 5.15 seed ruling)', () => {
     );
     expect(timeline.filter((s) => s.state === 'unknown')).toEqual([]);
     const stopped = timeline.filter((s) => s.state === 'internal_stop');
-    expect(stopped).toHaveLength(EXTRUDER_STOPS.length);
+    expect(stopped).toHaveLength(IDLE_SPANS.length);
     stopped.forEach((segment, i) => {
-      expect(segment.start.toISOString()).toBe(
-        new Date(EXTRUDER_STOPS[i].start).toISOString(),
-      );
-      expect(segment.end.toISOString()).toBe(
-        new Date(EXTRUDER_STOPS[i].end).toISOString(),
-      );
+      expect(segment.start.toISOString()).toBe(iso(IDLE_SPANS[i].start));
+      expect(segment.end.toISOString()).toBe(iso(IDLE_SPANS[i].end));
     });
   });
 

@@ -2,12 +2,13 @@
  * P5 5.15 seed ruling (controller, 8 Dec): Extruder1's run state over the test weeks as `measurement` messages
  * (06 §3.3, digital set RUNSTOP), so its state mapping sees known time and OEE is not all unknown (D08). One heartbeat
  * sample per minute on the same minute boundaries as the totaliser: STOP from each Extruder1 gateway stop's start to
- * its end, RUN otherwise. The stop events keep their reasons and classes; the state only says whether the unit ran.
+ * its end and during every POLY1 / DRY1 stop (no powder reaches it, its counter is flat; 7.7e), RUN otherwise. The
+ * stop events keep their reasons and classes; the state only says whether the unit ran.
  */
 import { STATE_POINT } from '../train-catalog-setup';
 import { SAMPLES_PER_MESSAGE } from './measurements';
 import { SCHEMA_VERSION } from './messages';
-import { STOPS, Window } from './schedule';
+import { EXTRUDER_IDLE_STOPS, Window } from './schedule';
 
 const MINUTE_MS = 60_000;
 
@@ -18,10 +19,8 @@ export interface StateSample {
   value: RunState;
 }
 
-const EXTRUDER_STOPS = STOPS.filter((s) => s.unitCode === 'Extruder1');
-
 function stoppedAt(ms: number): boolean {
-  return EXTRUDER_STOPS.some(
+  return EXTRUDER_IDLE_STOPS.some(
     (s) => Date.parse(s.start) <= ms && ms < Date.parse(s.end),
   );
 }
