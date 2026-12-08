@@ -42,16 +42,17 @@ export function useDowntimeFilters(): DowntimeFiltersState {
   const change = useCallback(
     (patch: Partial<DowntimeFilters>) => {
       const keepsDrill = Object.keys(patch).every((key) => DRILL_KEEPING.includes(key as keyof DowntimeFilters));
-      const next = { ...filters, ...(keepsDrill ? {} : { reasonPath: [] }), ...patch };
-      if (next.relativeWindow && next.relativeWindow !== filters.relativeWindow) refreshWindow();
-      // only what this change sets is laid onto the address written last (filter race: a transition may not show it yet)
+      const reset: Partial<DowntimeFilters> = keepsDrill ? {} : { reasonPath: [] };
+      if (patch.relativeWindow && patch.relativeWindow !== filters.relativeWindow) refreshWindow();
+      // only what this change sets is laid onto the latest address (filter race); built from the latest address itself, so a reset this change makes is not skipped while an earlier write is on its way
       setParams((latest) => {
-        const updated = applyParamChange(latest, toSearchParams(filters), toSearchParams(next));
+        const base = parseFilters(latest, now, timeZone);
+        const updated = applyParamChange(latest, toSearchParams(base), toSearchParams({ ...base, ...reset, ...patch }));
         updated.delete(DRILL_PARAM);
         return updated;
       });
     },
-    [filters, setParams, refreshWindow],
+    [filters.relativeWindow, setParams, refreshWindow, now, timeZone],
   );
 
   return { filters, change };

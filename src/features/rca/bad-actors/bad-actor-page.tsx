@@ -46,9 +46,12 @@ function useBadActorScreen(latestMonth: string) {
   const query = useBadActorReport(badActorQuery(filters));
   const report = query.data?.data;
   const windowText = report ? reviewWindowText(report, { timeZone: dates.timezone, ...preference }) : undefined;
-  // only the keys this choice changes are laid onto the address written last (filter race: a transition may not show it yet)
+  // only the keys this choice changes are laid onto the latest address, read from it (filter race)
   const change = (patch: Partial<BadActorFilters>) =>
-    setParams((latest) => applyParamChange(latest, paramsFromFilters(filters), paramsFromFilters({ ...filters, ...patch })), { replace: true });
+    setParams((latest) => {
+      const base = filtersFromParams(latest, latestMonth);
+      return applyParamChange(latest, paramsFromFilters(base), paramsFromFilters({ ...base, ...patch }));
+    }, { replace: true });
   return { filters, query, report, windowText, digits: preference.digits, change };
 }
 

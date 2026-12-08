@@ -80,7 +80,9 @@ describe('RCA U3 flows', () => {
     expect(screen.getByTestId('action-overdue')).toHaveAttribute('data-tone', 'warning');
     await waitFor(() => expect(screen.getByText('Sara Karimi')).toBeInTheDocument());
     fireEvent.click(screen.getByLabelText('Mine'));
-    expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_ACTION_FILTERS, mine: false });
+    // the tab hands an updater of the latest filters (filter race review)
+    const update = onChange.mock.calls[0]?.[0] as (current: typeof DEFAULT_ACTION_FILTERS) => typeof DEFAULT_ACTION_FILTERS;
+    expect(update(DEFAULT_ACTION_FILTERS)).toEqual({ ...DEFAULT_ACTION_FILTERS, mine: false });
   });
 
   it('F-7: MyRcaActionsList pages overdue actions and links the full tab', async () => {

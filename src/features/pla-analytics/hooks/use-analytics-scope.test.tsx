@@ -62,4 +62,17 @@ describe('useAnalyticsScope and the filter race', () => {
     expect(params.get('approved')).toBe('1');
     expect(params.get('view')).toBe('chronic');
   });
+
+  it('review: Approved only switched on and off again in one transition ends off', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[`/pla-analytics?${WINDOW}`]}>{children}</MemoryRouter>;
+    const { result } = renderHook(() => ({ state: useAnalyticsScope({}), location: useLocation() }), { wrapper });
+    act(() => {
+      result.current.state.change({ unitIds: ['u1'] });
+      result.current.state.change({ approvedOnly: true });
+      result.current.state.change({ approvedOnly: false });
+    });
+    const params = new URLSearchParams(result.current.location.search);
+    expect(params.get('approved')).toBeNull();
+    expect(params.get('units')).toBe('u1');
+  });
 });

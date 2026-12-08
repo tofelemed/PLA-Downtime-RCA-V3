@@ -5,7 +5,7 @@ import { resolveView } from '@/features/pla-analytics/model/view-modes';
 import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
+import { applyFilterUpdate, useLatestSearchParams, type FilterUpdate } from '@/features/ux-kit/use-latest-search-params';
 import { EntriesCard, SharedCard } from './components/knowledge-cards';
 import { KnowledgeBand } from './components/knowledge-filters-bar';
 import { KnowledgeTable } from './components/knowledge-table';
@@ -15,9 +15,9 @@ import { filtersFromParams, KNOWLEDGE_VIEWS, paramsFromFilters, type KnowledgeFi
 function EntriesView() {
   const [params, setParams] = useLatestSearchParams();
   const filters = filtersFromParams(params);
-  // only the keys a choice changes are laid onto the address written last (filter race: a transition may not show it yet)
-  const setFilters = (next: KnowledgeFilterState) =>
-    setParams((latest) => applyParamChange(latest, new URLSearchParams(paramsFromFilters(filters)), new URLSearchParams(paramsFromFilters(next))), { replace: true });
+  // the filters are read from the latest address and only the keys a choice changes are written (filter race)
+  const setFilters = (next: FilterUpdate<KnowledgeFilterState>) =>
+    setParams((latest) => applyFilterUpdate(latest, filtersFromParams, paramsFromFilters, next), { replace: true });
   return (
     <>
       <KnowledgeBand value={filters} onChange={setFilters} />

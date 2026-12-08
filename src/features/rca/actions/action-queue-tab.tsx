@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { PageBand } from '@/features/ux-kit/band';
 import { Section } from '@/features/ux-kit/page-layout';
+import type { FilterUpdate } from '@/features/ux-kit/use-latest-search-params';
 import { ANY, DEFAULT_ACTION_FILTERS, toActionQuery, type ActionQueueFilters } from '../model/action-queue-filters';
 import { ACTION_STATUS_VALUES, actionFilterSummary, actionStatusWord, unitSummary } from '../model/list-band-summary';
 import { actionsHelp } from '../model/list-help';
@@ -22,7 +23,8 @@ function Toggle({ id, label, checked, onChange }: { id: string; label: string; c
 
 export interface ActionQueueTabProps {
   filters: ActionQueueFilters;
-  onChange: (next: ActionQueueFilters) => void;
+  /** the whole next filters, or an updater of the latest ones (filter race) */
+  onChange: (next: FilterUpdate<ActionQueueFilters>) => void;
 }
 
 /**
@@ -31,7 +33,7 @@ export interface ActionQueueTabProps {
  */
 export function ActionQueueTab({ filters, onChange }: ActionQueueTabProps) {
   const { units, unitName } = useUnitNames();
-  const set = (patch: Partial<ActionQueueFilters>) => onChange({ ...filters, ...patch });
+  const set = (patch: Partial<ActionQueueFilters>) => onChange((current) => ({ ...current, ...patch }));
   return (
     <div className="space-y-6" data-testid="action-queue">
       <PageBand label="Action filters" testId="action-filters" summary={actionFilterSummary(filters, unitName)} end={<ListBandEnd />}>

@@ -103,6 +103,19 @@ describe('page 21: band and rank toggle (rulings 21.1, 21.2, S3, S5)', () => {
     await waitFor(() => expect(calls.some(both)).toBe(true));
   });
 
+  it('filter race review: Top 10 and back to Top 5 after a grouping, in one transition, asks for Top 5', async () => {
+    await loaded();
+    const band = screen.getByTestId('reliability-band');
+    const top = within(band).getByRole('combobox', { name: 'Top' });
+    act(() => {
+      fireEvent.change(within(band).getByRole('combobox', { name: 'Group by' }), { target: { value: 'failure_mode' } });
+      fireEvent.change(top, { target: { value: '10' } });
+      fireEvent.change(top, { target: { value: '5' } });
+    });
+    const back = (call: V2Call) => call.url.searchParams.get('groupBy') === 'failure_mode' && call.url.searchParams.get('limit') === '5';
+    await waitFor(() => expect(calls.some(back)).toBe(true));
+  });
+
   it('band below 640 px: one summary button "Review month · grouping · top"; the three fields open in its sheet', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('min-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
     await loaded();
