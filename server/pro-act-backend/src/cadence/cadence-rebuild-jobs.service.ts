@@ -14,10 +14,18 @@ type Outcome =
   | { state: 'completed'; result: CadenceRebuildV2View }
   | { state: 'failed'; code: string; message: string };
 
+/** A job claimed more often than this (its worker kept dying) is failed, not applied again. */
+const MAX_ATTEMPTS = 3;
+/** An abandoned job is reclaimed this long after its lease expired, doubled per attempt. */
+const RETRY_BACKOFF_SECONDS = 60;
+/** The lease is renewed this many times per lease length while the rebuild runs. */
+const RENEWALS_PER_LEASE = 3;
+
 /**
  * Large PLA cadence approvals as worker jobs (P7 perf C, API04: 202 + job). Status reads in the caller's tenant and
- * unit scope; the worker claims a queued job (or one whose lease expired) with `FOR UPDATE SKIP LOCKED`, applies the
- * approval in one transaction (`CadenceRequestsService.applyQueued`) and records the rebuild or the refusal code.
+ * unit scope; the worker claims a queued job (or one whose lease expired, after a back-off) with
+ * `FOR UPDATE SKIP LOCKED`, applies the approval in one transaction (`CadenceRequestsService.applyQueued`) while it
+ * renews the lease, and records the rebuild or the refusal code. A job claimed more than `MAX_ATTEMPTS` times fails.
  */
 @Injectable()
 export class CadenceRebuildJobsService {
@@ -66,24 +74,65 @@ export class CadenceRebuildJobsService {
               "updated_at" = now(), "row_version" = "row_version" + 1
           WHERE "id" = (SELECT "id" FROM "cadence_rebuild_jobs"
                          WHERE "state" = 'queued'
-                            OR ("state" = 'running' AND ("lease_expiry" IS NULL OR "lease_expiry" < now()))
+                            OR ("state" = 'running' AND ("lease_expiry" IS NULL
+                                OR "lease_expiry" + make_interval(secs => $3 * power(2, greatest("attempts" - 1, 0))) < now()))
                          ORDER BY "created_at" LIMIT 1 FOR UPDATE SKIP LOCKED)
           RETURNING "id"`,
-      [owner, appConfig().CADENCE_REBUILD_LEASE_SECONDS],
+      [owner, appConfig().CADENCE_REBUILD_LEASE_SECONDS, RETRY_BACKOFF_SECONDS],
     );
     return rows[0]?.id ?? null;
   }
 
   private async process(jobId: string, owner: string): Promise<void> {
     const job = await this.jobs.findOneByOrFail({ id: jobId });
+    if (job.attempts > MAX_ATTEMPTS) {
+      await this.finish(jobId, owner, {
+        state: 'failed',
+        code: 'ATTEMPTS_EXHAUSTED',
+        message: 'the rebuild was attempted too often',
+      });
+      return;
+    }
+    const stopRenewing = this.renewWhileRunning(jobId, owner);
     let outcome: Outcome;
     try {
       const result = await this.requests.applyQueued(job);
       outcome = { state: 'completed', result };
     } catch (error: unknown) {
       outcome = this.describe(jobId, error);
+    } finally {
+      stopRenewing();
     }
     await this.finish(jobId, owner, outcome);
+  }
+
+  /** Extends the lease while the rebuild transaction runs, so no other worker reclaims a live job. */
+  private renewWhileRunning(jobId: string, owner: string): () => void {
+    const seconds = appConfig().CADENCE_REBUILD_LEASE_SECONDS;
+    const timer = setInterval(
+      () => void this.renewLease(jobId, owner, seconds),
+      (seconds * 1000) / RENEWALS_PER_LEASE,
+    );
+    timer.unref();
+    return () => clearInterval(timer);
+  }
+
+  private async renewLease(
+    jobId: string,
+    owner: string,
+    seconds: number,
+  ): Promise<void> {
+    try {
+      await this.jobs.query(
+        `UPDATE "cadence_rebuild_jobs" SET "lease_expiry" = now() + make_interval(secs => $3), "updated_at" = now()
+          WHERE "id" = $1 AND "lease_owner" = $2`,
+        [jobId, owner, seconds],
+      );
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Cadence rebuild job ${jobId}: lease renewal failed (${error instanceof Error ? error.message : String(error)})`,
+      );
+    }
   }
 
   private async finish(
