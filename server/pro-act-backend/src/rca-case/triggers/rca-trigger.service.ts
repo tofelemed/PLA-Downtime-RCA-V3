@@ -11,6 +11,7 @@ import { ProductionEvent } from '../../production-event/production-event.entity'
 import {
   activeHintRules,
   criticalAssetOf,
+  lockEventShared,
   cumulativeSecondsOf,
   occurrenceSecondsOf,
   openCaseOf,
@@ -53,10 +54,11 @@ export class RcaTriggerService {
   }
 
   /** A retracted event's open recommendations are withdrawn (system mark `event-retraction`). */
-  withdrawRetractedIn(
+  async withdrawRetractedIn(
     manager: EntityManager,
     input: { tenantId: string; eventId: string; now: Date },
   ): Promise<string[]> {
+    await lockEventShared(manager, input);
     return withdrawRetracted(manager, input);
   }
 
@@ -64,9 +66,7 @@ export class RcaTriggerService {
     manager: EntityManager,
     input: { tenantId: string; eventId: string; now: Date },
   ): Promise<TriggerResult[]> {
-    const stored = await manager
-      .getRepository(ProductionEvent)
-      .findOneBy({ id: input.eventId, tenantId: input.tenantId });
+    const stored = await lockEventShared(manager, input);
     if (!stored) return [];
     const event = triggerEventOf(stored);
     const resolved = await this.policies.resolveRca(

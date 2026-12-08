@@ -130,13 +130,12 @@ export async function recordCandidate(
     };
   }
   if (decision.action === 'reopen' && existing) {
-    await reopenWithdrawn(manager, { existing, candidate, now: input.now });
-    return {
-      ...base,
+    const rcaId = await reopenWithdrawn(manager, {
+      ...input,
+      existing,
       outcome: decision.outcome,
-      confirmed: false,
-      rcaId: null,
-    };
+    });
+    return { ...base, outcome: decision.outcome, confirmed: false, rcaId };
   }
   if (decision.action === 'skip') {
     return {
@@ -175,20 +174,26 @@ export async function recordCandidate(
 
 /**
  * A recommendation the re-evaluation withdrew meets the policy again (a later revision): it is reopened
- * under its key with the new facts and announced again.
+ * under its key with the new facts and the case policy of a new firing (CA8 link, `create`, or an open
+ * recommendation announced again). Returns the case it created or linked.
  */
 async function reopenWithdrawn(
   manager: EntityManager,
   input: {
+    stored: ProductionEvent;
     existing: RcaTriggerEvaluation;
     candidate: TriggerCandidate;
+    outcome: TriggerOutcome;
     now: Date;
   },
-): Promise<void> {
+): Promise<string | null> {
   const { existing, candidate, now } = input;
+  const rcaId = await caseFor(manager, input, input.outcome);
   const reopened = await manager.getRepository(RcaTriggerEvaluation).save({
     ...existing,
-    state: 'open',
+    outcome: input.outcome,
+    state: rcaId ? ('accepted' as const) : ('open' as const),
+    rcaId,
     firedOn: candidate.firedOn,
     provisional: candidate.provisional,
     detail: { ...candidate.detail, recommendOnly: candidate.recommendOnly },
@@ -197,8 +202,11 @@ async function reopenWithdrawn(
     resolvedBy: null,
     resolvedAt: null,
   });
-  await announce(manager, reopened);
-  logger.log(`RCA trigger ${candidate.idempotencyKey}: reopened`);
+  if (!rcaId) await announce(manager, reopened);
+  logger.log(
+    `RCA trigger ${candidate.idempotencyKey}: reopened (${input.outcome})`,
+  );
+  return rcaId;
 }
 
 /** `RCARecommended` (spec §15.4) on the outbox: badges refresh through the realtime feed. */

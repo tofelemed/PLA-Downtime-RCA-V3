@@ -149,4 +149,50 @@ describe('RCA trigger re-evaluation withdraws stale provisional firings', () => 
     });
     expect(isWithdrawn({ state: 'dismissed', detail })).toBe(true);
   });
+
+  it('final review b: a retraction withdrawal is final — a later firing never reopens it', () => {
+    const candidate = evaluateTriggers(
+      stop(new Date(START.getTime() + 3 * 3_600_000)),
+      context,
+    )[0];
+    const retracted = stored({
+      state: 'dismissed',
+      detail: withdrawnDetail({}, 'retraction'),
+    });
+    expect(decideTrigger(candidate, context.policy, retracted).action).not.toBe(
+      'reopen',
+    );
+  });
+
+  it('final review M2: a reopened firing follows the case policy — link to the open case, or create', () => {
+    const base = evaluateTriggers(
+      stop(new Date(START.getTime() + 3 * 3_600_000)),
+      context,
+    )[0];
+    const withdrawn = stored({
+      state: 'dismissed',
+      detail: withdrawnDetail({}),
+    });
+    expect(
+      decideTrigger(
+        { ...base, linkToCaseId: 'rca-1' },
+        context.policy,
+        withdrawn,
+      ),
+    ).toEqual({ action: 'reopen', outcome: 'linked_to_case' });
+    expect(
+      decideTrigger(
+        base,
+        { ...context.policy, autoCreate: 'create' },
+        withdrawn,
+      ),
+    ).toEqual({ action: 'reopen', outcome: 'case_created' });
+    expect(
+      decideTrigger(
+        { ...base, recommendOnly: true },
+        { ...context.policy, autoCreate: 'create' },
+        withdrawn,
+      ),
+    ).toEqual({ action: 'reopen', outcome: 'recommended' });
+  });
 });

@@ -5,7 +5,7 @@ import {
   isFunctionalFailure,
   isUnplannedStop,
 } from '../reliability/stop-definition';
-import { isWithdrawn } from './trigger-withdrawal';
+import { isReopenable } from './trigger-withdrawal';
 
 /** D-P7-4: the one unplanned-stop and failure rule (`stop-definition.ts`), as the triggers read it. */
 export { isFunctionalFailure, isUnplannedStop };
@@ -297,12 +297,11 @@ export interface StoredEvaluation {
   detail?: Record<string, unknown> | null;
 }
 
+type FiringOutcome = 'recommended' | 'case_created' | 'linked_to_case';
+
 export type TriggerDecision =
-  | {
-      action: 'insert';
-      outcome: 'recommended' | 'case_created' | 'linked_to_case';
-    }
-  | { action: 'reopen'; outcome: 'recommended' }
+  | { action: 'insert'; outcome: FiringOutcome }
+  | { action: 'reopen'; outcome: FiringOutcome }
   | { action: 'confirm'; outcome: 'suppressed_duplicate' }
   | { action: 'skip'; outcome: 'suppressed_duplicate' };
 
@@ -310,27 +309,31 @@ export type TriggerDecision =
  * What to do with a candidate given the evaluation already stored under its key: a new key links the
  * event to the open same-problem case (CA8), else records a recommendation, or a case when the policy
  * says `create` (never for advisory events); a provisional evaluation becoming confirmed is confirmed in
- * place; a recommendation a re-evaluation withdrew (`trigger-withdrawal.ts`) that fires again is reopened;
- * anything else is a suppressed duplicate.
+ * place; a recommendation a re-evaluation withdrew (`trigger-withdrawal.ts`) that fires again is reopened
+ * under the same case policy as a new firing (a retraction withdrawal is final); anything else is a
+ * suppressed duplicate.
  */
 export function decideTrigger(
   candidate: TriggerCandidate,
   policy: RcaPolicy,
   existing: StoredEvaluation | null,
 ): TriggerDecision {
-  if (existing && isWithdrawn(existing))
-    return { action: 'reopen', outcome: 'recommended' };
-  if (!existing) {
-    if (candidate.linkToCaseId)
-      return { action: 'insert', outcome: 'linked_to_case' };
-    const create = policy.autoCreate === 'create' && !candidate.recommendOnly;
-    return {
-      action: 'insert',
-      outcome: create ? 'case_created' : 'recommended',
-    };
-  }
+  if (!existing)
+    return { action: 'insert', outcome: firingOutcome(candidate, policy) };
+  if (isReopenable(existing))
+    return { action: 'reopen', outcome: firingOutcome(candidate, policy) };
   if (existing.provisional && !candidate.provisional) {
     return { action: 'confirm', outcome: 'suppressed_duplicate' };
   }
   return { action: 'skip', outcome: 'suppressed_duplicate' };
+}
+
+/** CA8: link to the open same-problem case, else a case when the policy says `create` (never advisory), else recommend. */
+function firingOutcome(
+  candidate: TriggerCandidate,
+  policy: RcaPolicy,
+): FiringOutcome {
+  if (candidate.linkToCaseId) return 'linked_to_case';
+  const create = policy.autoCreate === 'create' && !candidate.recommendOnly;
+  return create ? 'case_created' : 'recommended';
 }
