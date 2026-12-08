@@ -10,8 +10,8 @@ const FALLBACK: BackTarget = { to: '/events', label: 'Event Hub' };
 const SAFE_ID = '[a-zA-Z0-9_-]+';
 const EVENT_PATH = new RegExp(`^/events/${SAFE_ID}$`);
 const RCA_PATH = new RegExp(`^/rca/${SAFE_ID}$`);
-/** Period workspace and its sub-pages (`/plans/:planId/periods/:periodId/adjustments/new`, …). */
-const PERIOD_PATH = new RegExp(`^/plans/${SAFE_ID}/periods/${SAFE_ID}(?:/${SAFE_ID})*$`);
+/** Period workspace and its sub-pages (`/plans/:planId/periods/:periodId/adjustments/new`, …; `/periods/:periodId/…` without a plan). */
+const PERIOD_PATH = new RegExp(`^(?:/plans/${SAFE_ID})?/periods/${SAFE_ID}(?:/${SAFE_ID})*$`);
 const PLAN_PATH = new RegExp(`^/plans/${SAFE_ID}$`);
 /** Analysis pages a stop can be opened from (B-4), labelled with their page titles. */
 const ANALYSIS_LABELS: ReadonlyMap<string, string> = new Map([...DOWNTIME_PAGES, ...PLA_PAGES].map((page) => [page.path, page.name]));

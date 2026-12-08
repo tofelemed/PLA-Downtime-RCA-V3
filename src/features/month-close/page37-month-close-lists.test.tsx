@@ -140,14 +140,14 @@ describe('page 37 — list tabs', () => {
     expect(within(card).getByText('Not calculated')).toBeInTheDocument();
   });
 
-  it('Proposals: "System proposal", the shared no-plan words, Created in the short form', async () => {
+  it('Proposals: "System proposal", a period without a plan opens /periods/:id, Created in the short form', async () => {
     view.prerequisites = { ...view.prerequisites, openProposalCount: 1, openProposals: [
       { proposalId: 'cp1', periodId: 'p1', unitId: 'u1', localDate: '2026-10-20', trigger: 'event_change', planId: null, manualReason: null, createdAt: '2026-10-25T08:00:00Z' },
     ] };
     renderClose('?month=1405-07&section=proposals'); const card = await screen.findByTestId('open-proposals');
     expect(within(card).getByRole('heading', { name: 'Open change proposals' })).toBeInTheDocument();
     expect(within(card).getByText('System proposal')).toBeInTheDocument();
-    expect(within(card).getByTestId('no-plan')).toHaveTextContent(/^This unit has no plan to open the period from · Plans$/);
+    expect(within(card).getByRole('link', { name: 'Open period' })).toHaveAttribute('href', '/periods/p1');
     expect(within(card).getByRole('cell', { name: '25 Oct 11:30' })).toBeInTheDocument();
   });
 

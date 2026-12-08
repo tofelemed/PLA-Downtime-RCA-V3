@@ -46,7 +46,7 @@ function DispositionPageBody({ page, timezone }: { page: DispositionPage; timezo
   const { route, period, corrected } = page;
   const detail = period.data?.data;
   if (!page.canWriteDispositions) return <DataState state="no-permission" detail={NO_ACCESS} />;
-  if (page.state !== 'ready' || !detail) return <DataState state={page.state} error={period.error} onRetry={() => void period.refetch()} back={{ to: `/plans/${route.planId}`, label: 'Period accounting' }} />;
+  if (page.state !== 'ready' || !detail) return <DataState state={page.state} error={period.error} onRetry={() => void period.refetch()} back={{ to: route.planId ? `/plans/${route.planId}` : '/period-accounting', label: 'Period accounting' }} />;
   if (corrected.status === 'blocked') return <DataState state="empty" detail={CANNOT_CORRECT} />;
   if (!page.form) return <DataState state={corrected.status === 'error' ? 'error' : 'loading'} error={corrected.error} onRetry={corrected.refetch} />;
   const initial = corrected.row ? correctionOf(corrected.row) : undefined;
@@ -54,7 +54,7 @@ function DispositionPageBody({ page, timezone }: { page: DispositionPage; timezo
 }
 
 /**
- * `/plans/:planId/periods/:periodId/dispositions/new` (page 12): record a lot disposition or a recovery movement; with
+ * `/plans/:planId/periods/:periodId/dispositions/new` (`/periods/:periodId/…` without a plan) (page 12): record a lot disposition or a recovery movement; with
  * `?supersedes=<id>` a correction of that approved disposition. The eyebrow and title, the band with the period it was
  * opened from, the declared-basis note, then the form — or the no-access, cannot-be-corrected or load state. A record
  * returns to Actuals & quality at its new row when its interval overlaps the period, with the navigation state.

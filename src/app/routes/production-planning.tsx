@@ -74,6 +74,10 @@ const planningRoutes: readonly AppRoute[] = [
   { path: '/plans/:planId/periods/:periodId/*', element: <PeriodPage />, preload: PeriodPage.preload, requires: 'canReachPeriodQuality', gateTitle: 'Production period', gateEyebrow: 'Production loss analysis' },
   { path: '/plans/:planId/periods/:periodId/adjustments/new', element: <ProposeAdjustment />, preload: ProposeAdjustment.preload, requires: 'canReachPeriodQuality', gateTitle: 'Propose an actuals adjustment', gateEyebrow: 'Production loss analysis' },
   { path: '/plans/:planId/periods/:periodId/dispositions/new', element: <RecordDisposition />, preload: RecordDisposition.preload, requires: 'canReachPeriodQuality', gateTitle: 'Record a product disposition', gateEyebrow: 'Production loss analysis' },
+  // owner 8 Dec 2026: a period without a plan (a declared day, target from the OT feed) has its own page; same page and gates
+  { path: '/periods/:periodId/*', element: <PeriodPage />, preload: PeriodPage.preload, requires: 'canReachPeriodQuality', gateTitle: 'Production period', gateEyebrow: 'Production loss analysis' },
+  { path: '/periods/:periodId/adjustments/new', element: <ProposeAdjustment />, preload: ProposeAdjustment.preload, requires: 'canReachPeriodQuality', gateTitle: 'Propose an actuals adjustment', gateEyebrow: 'Production loss analysis' },
+  { path: '/periods/:periodId/dispositions/new', element: <RecordDisposition />, preload: RecordDisposition.preload, requires: 'canReachPeriodQuality', gateTitle: 'Record a product disposition', gateEyebrow: 'Production loss analysis' },
   { path: '/month-close', element: <MonthClose />, preload: MonthClose.preload, ...PLANS_GATE },
   { path: '/my-queue', element: <MyQueue />, preload: MyQueue.preload },
   { path: '/measurement-uncertainty', element: <MeasurementUncertainty />, preload: MeasurementUncertainty.preload, ...PLANS_GATE },

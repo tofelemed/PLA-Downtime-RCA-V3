@@ -1,5 +1,6 @@
 import type { NotificationView, SlaEscalationDetail, SlaReminderDetail, SourceFallbackDetail } from '@/api/v2/types/notifications';
 import { formatOperationalDate, toDigits, type CalendarDisplayOptions } from '@/lib/dates';
+import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 import { roleLabel } from '@/features/ux-kit/labels/role-labels';
 import { isWorkReminder, workReminderText } from './work-reminder-text';
 
@@ -24,7 +25,8 @@ type PeriodNamed = Pick<SlaReminderDetail, 'unitName' | 'localDate' | 'shiftName
 const whereOf = (d: PeriodNamed, pref: CalendarDisplayOptions) =>
   [d.unitName ?? 'Unit', formatOperationalDate(d.localDate, pref), d.shiftName].filter(Boolean).join(' · ');
 
-const periodHref = (d: Pick<SlaReminderDetail, 'planId' | 'periodId'>) => (d.planId ? `/plans/${d.planId}/periods/${d.periodId}` : null);
+/** The period's page: under its plan, or `/periods/:periodId` without one (owner, 8 Dec 2026). */
+const periodHref = (d: Pick<SlaReminderDetail, 'planId' | 'periodId'>) => periodPath(d.planId, d.periodId);
 
 /** SME R3: the preparer is told when submission falls due, the checker when approval does. */
 function reminderText(d: SlaReminderDetail, pref: CalendarDisplayOptions): NotificationText {

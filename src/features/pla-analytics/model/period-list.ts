@@ -1,5 +1,6 @@
 import type { PeriodSummaryListQuery } from '@/api/v2/queries/period-summaries';
 import type { GridWorkflowState, ResidualState } from '@/api/v2/types/period-overview';
+import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 import { GRID_WORKFLOW_LABELS, RESIDUAL_LABELS } from '@/features/ux-kit/labels';
 import type { AnalyticsScope } from './analytics-scope';
 
@@ -58,7 +59,6 @@ export function periodListTitle(filter: PeriodListFilter): string {
 }
 
 /** The period's page a row opens: Actuals & quality for the dispositions list, else the period itself. */
-export function periodRowHref(filter: PeriodListFilter, planId: string, periodId: string): string {
-  const base = `/plans/${encodeURIComponent(planId)}/periods/${encodeURIComponent(periodId)}`;
-  return filter.kind === 'quality' ? `${base}/actuals` : base;
+export function periodRowHref(filter: PeriodListFilter, planId: string | null, periodId: string): string {
+  return periodPath(planId ? encodeURIComponent(planId) : null, encodeURIComponent(periodId), filter.kind === 'quality' ? 'actuals' : '');
 }

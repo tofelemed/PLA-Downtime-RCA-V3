@@ -203,7 +203,8 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     expect(notes[0]).toHaveTextContent(/No approved plan covers these periods · Plans$/);
     expect(notes[0].closest('table')).toBeNull();
     expect(within(card).queryByText('no plan')).toBeNull();
-    expect(within(card).queryAllByTestId('overdue-link')).toHaveLength(0);
+    // owner 8 Dec 2026: each period links to its own page /periods/:id
+    expect(within(card).queryAllByTestId('overdue-link').map((link) => link.getAttribute('href'))).toEqual(expect.arrayContaining([expect.stringMatching(/^\/periods\//)]));
     all.unmount();
     client.clear();
     Object.assign(fixture, { overdue: [{ periodId: 'p1', planId: null }, { periodId: 'p2', planId: 'plan-a' }] });
@@ -344,7 +345,7 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     await userEvent.click(drill);
     const list = await screen.findByTestId('pla-period-list');
     expect(within(list).getByRole('heading', { level: 2 })).toHaveTextContent('Periods · Actuals & quality');
-    expect(href(await within(list).findByTestId('period-list-link'))).toMatch(/\/actuals$/);
+    for (const link of await within(list).findAllByTestId('period-list-link')) expect(href(link)).toMatch(/\/actuals$/);
   });
 
   it('13 · period list: help instead of ⓘ, back link kept, Show more kept', async () => {

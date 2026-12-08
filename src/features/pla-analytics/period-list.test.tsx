@@ -82,7 +82,10 @@ describe('cross-plan period list behind the reconciliation counts (UX D-6)', () 
     expect(urls[0].searchParams.getAll('residualStates')).toEqual(['unaccounted']);
     expect(urls[0].searchParams.get('sort')).toBe('-utcStart');
     expect(urls[0].searchParams.get('planId')).toBeNull();
-    expect(screen.getByTestId('period-list-link')).toHaveAttribute('href', '/plans/plan-a/periods/p1');
+    const links = screen.getAllByTestId('period-list-link').map((link) => link.getAttribute('href'));
+    expect(links[0]).toBe('/plans/plan-a/periods/p1');
+    // owner 8 Dec 2026: a period without a plan links to its own page, the no-plan note stays under it
+    expect(links[1]).toMatch(/^\/periods\/[^/]+$/);
     // QA re-test N7: the shared no-plan wording, not a terse "no plan"
     expect(screen.getByTestId('no-plan')).toHaveTextContent('No approved plan covers this period');
     expect(screen.queryByText('no plan')).toBeNull();

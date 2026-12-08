@@ -76,8 +76,8 @@ describe('month-close contracts retained during section restructuring', () => {
     await userEvent.click(sectionLink('Periods'));
     const pending = await screen.findByTestId('pending-periods');
     expect(pending.querySelectorAll('tbody tr')).toHaveLength(50); expect(pending.querySelector('table a[href^="/plans/"]')).toBeNull();
-    // a row whose unit has no plan to open the period from says so and leads to Plans, never to an invented period link (37.2)
-    expect(within(pending).getAllByTestId('no-plan')[0]).toHaveTextContent('This unit has no plan to open the period from');
+    // owner 8 Dec 2026: a row of a period without a plan opens the period's own page, never an invented plan link
+    expect(pending.querySelector('table a[href^="/periods/"]')).not.toBeNull();
     expect(screen.getByText('The first 50 of 70 are listed.')).toBeVisible();
     expect(within(pending).getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/my-queue');
     await userEvent.click(sectionLink('Days'));
@@ -89,7 +89,7 @@ describe('month-close contracts retained during section restructuring', () => {
     expect(screen.getByText('The first 50 of 56 are listed.')).toBeVisible();
     expect(screen.getByTestId('open-proposals').querySelectorAll('tbody tr')).toHaveLength(50);
     expect(screen.getByTestId('open-proposals').querySelectorAll('a[href^="/plans/"]')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Open period' })).toHaveAttribute('href', '/plans/plan-a/periods/period-0');
+    expect(screen.getAllByRole('link', { name: 'Open period' })[0]).toHaveAttribute('href', '/plans/plan-a/periods/period-0');
   });
 
   it.each<MonthCloseState>(['open', 'quantities_closed', 'finance_signed_off', 'locked'])('viewer has no mutation controls in %s', async (state) => {
@@ -178,7 +178,7 @@ describe('month-close contracts retained during section restructuring', () => {
     await userEvent.click(sectionLink('Proposals'));
     expect(screen.getByTestId('open-proposals')).not.toHaveTextContent('after-close correction workflow');
     expect(screen.queryByText(/before closing/)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open period' })).toHaveAttribute('href', '/plans/plan-a/periods/period-0');
+    expect(screen.getAllByRole('link', { name: 'Open period' })[0]).toHaveAttribute('href', '/plans/plan-a/periods/period-0');
     expect(calls.every((call) => call.method === 'GET')).toBe(true);
   });
 

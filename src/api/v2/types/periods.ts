@@ -158,7 +158,23 @@ export interface PeriodAdjustmentView {
 }
 
 /** `GET /production-periods/{id}` (data of the analytics envelope): slices with actuals provenance. */
+/**
+ * The planned figure of a period without a plan, as the OT feed declared it (backend `period-declared-target.ts`,
+ * owner 8 Dec 2026): the period page's notice says where the target comes from.
+ */
+export interface DeclaredTargetView {
+  /** the OT planned figure, decimal string; null when the source declared none */
+  value: string | null;
+  uom: string | null;
+  /** the declared event's start (the PI event frame start), UTC */
+  sourceTime: string;
+  eventId: string;
+  grain: 'day' | 'shift';
+}
+
 export interface PeriodDetailView extends Omit<ProductionPeriodView, 'slices'> {
+  /** a period without a plan whose run takes its target from the OT feed; null otherwise; absent on older servers */
+  declaredTarget?: DeclaredTargetView | null;
   slices: Array<Omit<PeriodSliceView, 'actuals'> & { actuals: SliceActualsDetailView | null }>;
   adjustments: PeriodAdjustmentView[];
 }

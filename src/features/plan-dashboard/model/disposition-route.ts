@@ -1,5 +1,6 @@
 import type { LotDispositionView } from '@/api/v2/types/periods';
 import { SUPERSEDES_PARAM } from './disposition-form';
+import { periodPath } from './period-navigation';
 
 /** Where the disposition form returns: the period's Actuals & quality tab and the period page's query. */
 export interface DispositionReturn {
@@ -9,10 +10,10 @@ export interface DispositionReturn {
 }
 
 /** The way back to Actuals & quality, the period page's query kept and `supersedes` dropped. */
-export function dispositionReturn(planId: string, periodId: string, search: string): DispositionReturn {
+export function dispositionReturn(planId: string | null, periodId: string, search: string): DispositionReturn {
   const params = new URLSearchParams(search);
   params.delete(SUPERSEDES_PARAM);
-  return { path: `/plans/${planId}/periods/${periodId}/actuals`, query: params.toString() };
+  return { path: periodPath(planId, periodId, 'actuals'), query: params.toString() };
 }
 
 export function returnPath({ path, query }: DispositionReturn): string {

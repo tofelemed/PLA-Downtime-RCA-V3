@@ -3,24 +3,20 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { PageBand } from '@/features/ux-kit/band';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { LEDGER_LABELS, REVISION_SELECTOR_LABELS } from '@/features/ux-kit/labels';
-import type { PeriodOptionsScope } from '../hooks/use-period-options';
 import { usePeriodSelection } from '../hooks/use-period-selection';
 import { periodExits } from '../model/period-exits';
 import { BAND_CHOICES, type PeriodSection } from '../model/period-navigation';
+import type { PeriodScope } from '../model/period-plan';
 import { DetailToolbar } from './detail-toolbar';
 import { PeriodSelect } from './period-select';
 
-/** The plan the period is opened under: its unit and window (the selector's list) and the unit's name. */
-export interface PeriodBandPlan extends PeriodOptionsScope {
-  unitName: string;
-}
-
 export interface PeriodBandProps {
-  planId: string;
+  /** null at `/periods/:periodId` (a period without a plan) */
+  planId: string | null;
   periodId: string;
   section: PeriodSection;
-  /** null while the plan loads or failed: the selector shows the period, without its list, steps or unit */
-  plan: PeriodBandPlan | null;
+  /** the period's unit and plan; null while they load or failed: the selector shows the period, without its list, steps or unit */
+  scope: PeriodScope | null;
   timezone: string;
   /** what the shown revision allows in the second line; unknown while it loads (both offered) */
   choices?: { canShowApproved: boolean; declared: boolean };
@@ -30,7 +26,7 @@ const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm fo
 const EXIT = 'text-sm font-medium text-primary hover:underline';
 
 /** The exits the header held, at the band's far end (ruling 6): the main one outlined, the others flat, one exit glyph. */
-function PeriodExits({ planId }: { planId: string }) {
+function PeriodExits({ planId }: { planId: string | null }) {
   const { state } = useLocation();
   const { canViewAnalysis } = useCapabilities();
   return (
@@ -68,13 +64,13 @@ function secondLineOf(section: PeriodSection, selection: Selection, choices: Non
  * one button and a sheet below 640 px. It renders while the plan or the period loads or fails, so another period can be
  * chosen.
  */
-export function PeriodBand({ planId, periodId, section, plan, timezone, choices = { canShowApproved: true, declared: false } }: PeriodBandProps) {
+export function PeriodBand({ planId, periodId, section, scope, timezone, choices = { canShowApproved: true, declared: false } }: PeriodBandProps) {
   const selection = usePeriodSelection();
   const second = secondLineOf(section, selection, choices);
   return (
     <PageBand label="Period" testId="period-band" end={<PeriodExits planId={planId} />} second={second}>
-      <PeriodSelect planId={planId} periodId={periodId} section={section} scope={plan} timezone={timezone} />
-      {plan && <span className="inline-flex h-9 items-center whitespace-nowrap text-sm text-muted-foreground">{plan.unitName}</span>}
+      <PeriodSelect planId={planId} periodId={periodId} section={section} scope={scope} timezone={timezone} />
+      {scope && <span className="inline-flex h-9 items-center whitespace-nowrap text-sm text-muted-foreground">{scope.unitName}</span>}
     </PageBand>
   );
 }

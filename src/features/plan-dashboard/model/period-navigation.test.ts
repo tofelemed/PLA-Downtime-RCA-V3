@@ -8,6 +8,12 @@ describe('period section URL contract', () => {
     expect(isPeriodSection('adjustments/new')).toBe(false);
     expect(isPeriodSection('unknown')).toBe(false);
   });
+  it('link builder (owner, 8 Dec 2026): a period with a plan opens the plan route, one without /periods/:id', () => {
+    expect(periodPath('plan-1', 'p1', 'review')).toBe('/plans/plan-1/periods/p1/review');
+    expect(periodPath(null, 'p1')).toBe('/periods/p1');
+    expect(periodPath(undefined, 'p1', 'actuals')).toBe('/periods/p1/actuals');
+    expect(periodPath('', 'p1')).toBe('/periods/p1');
+  });
   it('defaults missing or invalid selectors to the existing current / plan view', () => {
     expect(periodSelection(new URLSearchParams())).toEqual({ view: 'current', ledger: 'plan' });
     expect(periodSelection(new URLSearchParams('view=wrong&ledger=wrong'))).toEqual({ view: 'current', ledger: 'plan' });

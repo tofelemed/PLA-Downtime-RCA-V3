@@ -13,10 +13,12 @@ export type ExceptionWorkflow = 'none' | 'draft' | 'in_review' | 'stale';
 
 /** Where a row is fixed (the server picks it; the browser only turns it into a link). */
 export type ExceptionTarget =
-  | { screen: 'period'; planId: string; periodId: string; section: 'reconciliation' | 'actuals' | 'review' }
+  /** planId null: a period without a plan, whose page is `/periods/:periodId` (owner, 8 Dec 2026) */
+  | { screen: 'period'; planId: string | null; periodId: string; section: 'reconciliation' | 'actuals' | 'review' }
   | { screen: 'events'; unitId: string; from: string; to: string; filter: 'uncoded' }
   | { screen: 'stop_merge'; eventId: string; reconciliationId: string }
   | { screen: 'stop_merges'; unitId: string; from: string; to: string }
+  /** older servers only: a period without a plan had no page */
   | { screen: 'none' };
 
 export interface ReconciliationExceptionView {

@@ -16,6 +16,7 @@ import { canCorrect, SUPERSEDES_PARAM } from '../model/disposition-form';
 import { dispositionsHelp } from '../model/period-card-help';
 import { producedText, productColumnOf } from '../model/period-rows';
 import { FigureCell } from '../components/figure-cell';
+import { periodPath } from '../model/period-navigation';
 import { DispositionActions } from './disposition-actions';
 import { FocusedListNotice } from '@/features/ux-kit/focused-list-notice';
 import { useAnchorFocus } from '@/features/ux-kit/use-anchor-focus';
@@ -31,7 +32,8 @@ function correctionPath(path: string, search: string, id: string): string {
 const EMPTY = 'No dispositions recorded for this period.';
 
 export interface DispositionsSectionProps {
-  planId: string;
+  /** null at `/periods/:periodId` (a period without a plan) */
+  planId: string | null;
   periodId: string;
   timezone: string;
 }
@@ -125,7 +127,7 @@ export function DispositionsSection({ planId, periodId, timezone }: Dispositions
   const { canWriteDispositions, canApproveDispositions } = useCapabilities();
   const { anchor, list, rows, product, names } = useDispositionRows(periodId);
   const pref = useCalendarPreference();
-  const newPath = `/plans/${planId}/periods/${periodId}/dispositions/new`;
+  const newPath = `${periodPath(planId, periodId)}/dispositions/new`;
   const correctLink = canWriteDispositions ? (id: string) => correctionPath(newPath, search, id) : null;
   const title = product.title ? `Product dispositions · ${product.title}` : 'Product dispositions';
   return (

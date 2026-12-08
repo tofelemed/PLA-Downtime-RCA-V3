@@ -4,7 +4,7 @@ import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 
 export interface PeriodLinkProps {
   periodId: string;
-  /** plan of the period's selected plan version; null = no plan, so no workspace to open (plain text) */
+  /** plan of the period's selected plan version; null = no plan: the period's own page `/periods/:periodId` */
   planId: string | null | undefined;
   /** G-2(b): open the approved revision (`?view=approved`) instead of the current one */
   approved?: boolean;
@@ -13,12 +13,11 @@ export interface PeriodLinkProps {
 }
 
 /**
- * G-2: a period of an event as a link to its workspace (`/plans/:planId/periods/:periodId`), carrying this
- * page as the back target (`listSearch`) so Back returns to the event. Without a plan it stays text.
+ * G-2: a period of an event as a link to its workspace (`/plans/:planId/periods/:periodId`, or `/periods/:periodId`
+ * without a plan, owner 8 Dec 2026), carrying this page as the back target (`listSearch`) so Back returns to the event.
  */
 export function PeriodLink({ periodId, planId, approved = false, children, testId = 'period-link' }: PeriodLinkProps) {
   const location = useLocation();
-  if (!planId) return <span className="font-medium">{children}</span>;
   return (
     <Link
       to={`${periodPath(planId, periodId)}${approved ? '?view=approved' : ''}`}

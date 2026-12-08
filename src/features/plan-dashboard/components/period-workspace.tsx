@@ -30,10 +30,12 @@ const WaterfallPanel = lazy(() => import('./waterfall-panel').then((m) => ({ def
 const PeriodHistory = lazy(() => import('../workflow/period-history').then((m) => ({ default: m.PeriodHistory })));
 
 interface Props {
-  planId: string;
+  /** null at `/periods/:periodId` (a period without a plan) */
+  planId: string | null;
   periodId: string;
   section: PeriodSection;
-  plan: PeriodPlan;
+  /** the plan the period is opened under; null for a period without a plan */
+  plan: PeriodPlan | null;
   timezone: string;
   data: ReconciliationView;
   accounting: AnalyticsResponse<PeriodAccountingView> | null;

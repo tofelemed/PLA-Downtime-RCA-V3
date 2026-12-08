@@ -1,20 +1,25 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useProductionPeriod } from '@/api/v2/queries/production-periods';
 import { ObjectSearchSelect } from '@/features/ux-kit/band';
-import { usePeriodOptions, type PeriodOptionsScope } from '../hooks/use-period-options';
+import { usePeriodOptions } from '../hooks/use-period-options';
 import { gridSearchOf } from '../model/period-exits';
 import type { PeriodSection } from '../model/period-navigation';
+import type { PeriodScope } from '../model/period-plan';
 import { periodListWindow, periodSwitchHref } from '../model/period-options';
 import { PeriodNeighbourNav } from './period-neighbour-nav';
 
 export interface PeriodSelectProps {
-  planId: string;
+  /** null at `/periods/:periodId` (a period without a plan) */
+  planId: string | null;
   periodId: string;
   section: PeriodSection;
-  /** the plan's unit and window; null while the plan loads or failed (no list, no steps yet) */
-  scope: PeriodOptionsScope | null;
+  /** the period's unit and plan (window); null while they load or failed (no list, no steps yet) */
+  scope: PeriodScope | null;
   timezone: string;
 }
+
+/** A period without a plan: the unit's periods by date, as for a period outside its plan's window. */
+const NO_PLAN_BOUND = { from: null, to: null } as const;
 
 /** The shown period's label: its row in the list, else from the period record ("29 Oct · Day"); "Period" until known. */
 function useCurrentLabel(periodId: string, options: ReturnType<typeof usePeriodOptions>): string {
@@ -35,8 +40,8 @@ export function PeriodSelect({ planId, periodId, section, scope, timezone }: Per
   const navigate = useNavigate();
   const location = useLocation();
   const detail = useProductionPeriod(periodId).data?.data;
-  // read once the period is known: the plan window, or no bound for a period outside it (owner 10.10)
-  const listWindow = scope && detail ? { unitId: scope.unitId, ...periodListWindow(scope, detail) } : null;
+  // read once the period is known: the plan window, or no bound for a period outside it (owner 10.10) or without a plan
+  const listWindow = scope && detail ? { unitId: scope.unitId, ...(scope.plan ? periodListWindow(scope.plan, detail) : NO_PLAN_BOUND) } : null;
   const options = usePeriodOptions(listWindow, timezone);
   const label = useCurrentLabel(periodId, options);
   const gridSearch = gridSearchOf(location.state);
