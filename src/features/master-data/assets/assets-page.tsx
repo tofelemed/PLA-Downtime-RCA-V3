@@ -1,8 +1,9 @@
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { useUnitNames } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
 import type { MasterAssetView } from '../api/master-data-types';
@@ -19,7 +20,7 @@ import { assetListHelp } from './asset-help';
 
 /** The unit scope in the URL (`?unitId=`), so reload, Back and "Add asset" keep it. */
 function useUnitParam(): [string, (next: string) => void] {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const set = (next: string) =>
     setParams((current) => {
       const copy = new URLSearchParams(current);

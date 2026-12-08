@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import type { MasterDataSort, RecordStatusFilter } from '../api/master-data-types';
 
 export interface ListFilters {
@@ -19,7 +19,7 @@ const pick = <T extends string>(value: string | null, allowed: readonly T[], fal
  * them. Defaults: active records, by code. Changing one resets nothing else.
  */
 export function useListFilters(defaultSort: MasterDataSort = 'code') {
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useLatestSearchParams();
   const filters = useMemo<ListFilters>(
     () => ({
       q: params.get('q') ?? '',
