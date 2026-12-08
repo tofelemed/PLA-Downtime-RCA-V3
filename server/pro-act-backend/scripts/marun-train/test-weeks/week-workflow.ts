@@ -47,7 +47,7 @@ async function windowPeriods(week: Week): Promise<PeriodRow[]> {
     .sort((a, b) => a.localDate.localeCompare(b.localDate));
 }
 
-async function awaitJob(week: Week, jobId: string): Promise<void> {
+export async function awaitJob(week: Week, jobId: string): Promise<void> {
   const deadline = Date.now() + JOB_LIMIT_MS;
   for (;;) {
     const job = await week.ctx
