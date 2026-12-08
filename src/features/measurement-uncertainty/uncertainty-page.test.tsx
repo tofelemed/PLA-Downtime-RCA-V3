@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
 import { actAs } from '@/test/acting-user';
+import { toleranceVersion } from './page38-test-kit';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -76,6 +77,11 @@ describe('measurement uncertainty screen (SME E4)', () => {
         calls.push(call);
         if (call.method === 'POST') return json(200, { ...PROPOSED, state: 'approved', inForce: true });
         if (call.url.pathname.endsWith('/units')) return json(200, { items: [{ id: 'unit-1', name: 'HDPE line 1' }], nextCursor: null });
+        // the tolerance card's rule versions: a budget handed to it as a draft has no policy kind (pending-version.tsx)
+        if (call.url.pathname.endsWith('/policy-versions/current')) {
+          return json(200, { kind: 'reconciliation_tolerance', unitId: 'unit-1', inForce: toleranceVersion(), drafts: [] });
+        }
+        if (call.url.pathname.includes('/policy-versions')) return json(200, { items: [], nextCursor: null });
         return json(200, { items: [PROPOSED], nextCursor: null });
       }),
     );
