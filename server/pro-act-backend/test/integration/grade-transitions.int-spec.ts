@@ -3,7 +3,11 @@ import { A, B, HOUR } from './support/actuals-world';
 import { AccountingWorld, LineBody, plus } from './support/accounting-world';
 import { ApiError } from './support/plan-world';
 
-type Line = LineBody & { flags: string[]; oeeComponent: string | null };
+type Line = LineBody & {
+  flags: string[];
+  oeeComponent: string | null;
+  sliceId: string;
+};
 
 /**
  * LA-08 / SME Q9, Q10, E1 on real Postgres: the transition matrix through `/v2/transition-standards`
@@ -131,8 +135,14 @@ describe('grade transitions (LA-08)', () => {
     const plan = (body.data.lines as Line[]).filter(
       (l) => l.ledger === 'plan' && l.causeEventId === transitionId,
     );
+    // 5.3b: the transition cuts the slices (P1, then P2 from its start); its lines sit in the P2 slice
+    const slice = plan[0]?.sliceId;
+    const totals =
+      body.data.totals.find(
+        (t) => t.ledger === 'plan' && t.sliceId === slice,
+      ) ?? env.totals(body, 'plan');
     return {
-      totals: env.totals(body, 'plan'),
+      totals,
       allowance: plan.filter((l) => l.kind === 'transition_allowance'),
       excess: sum(plan.filter((l) => l.kind === 'transition_excess')),
     };
