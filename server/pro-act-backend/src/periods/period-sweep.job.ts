@@ -28,13 +28,22 @@ const LATE_STATE_SAMPLES = `EXISTS (
                                            WHERE j."period_id" = p."id" AND j."kind" = 'recompute' AND j."state" = 'completed'))`;
 
 /**
+ * When the period's inputs were last read (P5 review I6): its current run, or a later completed recompute that found
+ * the same input hash and kept the run. The job's queue time is used (its read started after it), so a sample stored
+ * while that recompute ran queues one more check, and a re-delivered sample that leaves the hash unchanged queues the
+ * period once, not on every sweep. Uses IDX_actuals_jobs_period.
+ */
+const INPUTS_READ_AT = `GREATEST(r."computed_at", COALESCE((SELECT max(j."created_at") FROM "actuals_jobs" j
+                   WHERE j."period_id" = p."id" AND j."kind" = 'recompute' AND j."state" = 'completed'), r."computed_at"))`;
+
+/**
  * Worker sweep of plan 2.4 (every 5 min, worker/all roles): materializes periods for shift instances that
  * have started in the last `PERIOD_MATERIALIZE_LOOKBACK_HOURS` (default 48) for every tenant with an
  * approved profile, then queues a recompute for each period that ended at least
  * `ACTUALS_SETTLE_SECONDS` (default 900 = the default max gap) and at most its unit's late data window
  * ago (I12: `lateDataWindowDays` of the approved output `source_authority` version in force, else 45 days;
  * approved days included — their recompute opens a proposal) and either has no actuals run yet, received samples after its
- * current run (late or corrected archive values), or whose current calculation run measured an open
+ * inputs were last read (late or corrected archive values; I6: a recompute that kept the run counts as a read), or whose current calculation run measured an open
  * event up to the run instant while the period was running (DT-08: once settled, the stop is measured
  * to the period end), or received state samples of its unit's state mapping after its last recompute
  * (SME D1 / D2). Output-event changes and reliability imports arrive through the outbox instead.
@@ -123,7 +132,7 @@ export class PeriodSweepJob {
                    AND s."tenant_id" = p."tenant_id"
                    AND s."observed_at" >= p."utc_start" - make_interval(secs => g."max_gap_seconds")
                    AND s."observed_at" < p."utc_end" + make_interval(secs => g."max_gap_seconds")
-                   AND s."inserted_at" > r."computed_at")
+                   AND s."inserted_at" > ${INPUTS_READ_AT})
                OR EXISTS (
                 SELECT 1 FROM "accounting_revisions" ar
                   JOIN "calculation_runs" cr ON cr."id" = ar."current_run_id"

@@ -1,10 +1,13 @@
+import { randomUUID } from 'crypto';
 import { PeriodSweepJob } from '../../src/periods/period-sweep.job';
+import { SampleStore } from '../../src/signals/sample-store';
 import {
   A,
   ActualsWorld,
   B,
   C,
   HOUR,
+  MINUTE,
   NEXT_DAY,
   PeriodDetailBody,
   SliceActualsBody,
@@ -307,5 +310,50 @@ describe('production periods and actuals results (plan 2.4)', () => {
       await env.periodId(unitA3, B),
     );
     await env.runActuals();
+  });
+
+  it('I6: a re-delivered sample that leaves the inputs unchanged queues the period once, not on every sweep', async () => {
+    const { unitA3 } = env.world;
+    const periodId = await env.periodId(unitA3, A);
+    const [signal] = await env.rows<{ id: string }>(
+      `SELECT id FROM signals WHERE unit_id = $1 AND effective_from = $2`,
+      [unitA3, A],
+    );
+    const runOf = async () =>
+      (
+        await env.rows<{ run: string }>(
+          `SELECT "current_actuals_run_id" AS "run" FROM "current_production_periods" WHERE "id" = $1`,
+          [periodId],
+        )
+      )[0].run;
+    const queuedSettled = async () =>
+      (
+        await env.rows<{ period_id: string }>(
+          `SELECT period_id FROM actuals_jobs WHERE state = 'queued' AND request->>'trigger' = 'period_settled'`,
+        )
+      ).map((row) => row.period_id);
+    const before = await runOf();
+    // the archive sends the 240-minute value again as a new revision: same value, so the same input hash
+    await env.app.get(SampleStore).insertSample({
+      tenantId: env.world.tenantA,
+      signalId: signal.id,
+      observedAt: new Date(Date.parse(A) + 240 * MINUTE),
+      value: '0',
+      stateName: null,
+      stateValue: null,
+      quality: 'good',
+      qualityFlags: null,
+      rawId: randomUUID(),
+      rawReceivedAt: new Date(),
+      sourceRevision: '2',
+    });
+    const now = new Date(plus(NEXT_DAY, 12 * HOUR));
+    const sweep = env.app.get(PeriodSweepJob);
+    await sweep.sweep(now);
+    expect(await queuedSettled()).toContain(periodId);
+    await env.runActuals();
+    expect(await runOf()).toBe(before);
+    await sweep.sweep(now);
+    expect(await queuedSettled()).not.toContain(periodId);
   });
 });
