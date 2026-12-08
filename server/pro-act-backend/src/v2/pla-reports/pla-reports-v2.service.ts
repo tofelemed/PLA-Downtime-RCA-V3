@@ -119,20 +119,27 @@ export class PlaReportsV2Service {
       ledger: query.ledger ?? 'plan',
       kinds: query.kinds,
     };
-    // F01 (5.7a): the tree sums the units that count in the plant total (the others are named in plantTotal)
-    const [cells, stats] = await Promise.all([
-      lossTreeCells(manager, totalScopeOf(scope), request),
+    // F01 (5.7a): the tree sums the units that count in the plant total (the others are named in plantTotal);
+    // M5: grouped by unit it lists every unit, as loss value does, and the totals still sum the counted units
+    const counted = totalScopeOf(scope);
+    const byUnit = request.groupBy === 'unit';
+    const [cells, totalCells, stats] = await Promise.all([
+      lossTreeCells(manager, byUnit ? scope : counted, request),
+      byUnit ? lossTreeCells(manager, counted, request) : null,
       periodStats(manager, scope),
     ]);
-    const data = lossTreeView(cells, {
-      ...request,
-      limit: query.limit,
-      calculationRunIds: stats.runIds,
-      defaultView: asked === 'value',
-      periods: stats.periods,
-      approvedPeriods: stats.approved,
-      productFilterBasis: lineFilterBasisOf(scope),
-    });
+    const data = lossTreeView(
+      { ...cells, totalRows: totalCells?.rows },
+      {
+        ...request,
+        limit: query.limit,
+        calculationRunIds: stats.runIds,
+        defaultView: asked === 'value',
+        periods: stats.periods,
+        approvedPeriods: stats.approved,
+        productFilterBasis: lineFilterBasisOf(scope),
+      },
+    );
     const unvalued = data.totals.some(
       (t) => t.status === 'unvalued' || t.status === 'mixed' || t.fxProvisional,
     );

@@ -103,15 +103,30 @@ describe('plant totals count each loss once (5.7a, F01)', () => {
     expect(two.total?.plantTotal.basis).toBe('all_selected');
   });
 
-  it('the loss tree, the reconciliation trend, the waterfall and the OEE total follow the same units; the unit rows still list both', async () => {
+  it('the loss tree, the reconciliation trend, the waterfall and the OEE total follow the same units; the unit rows still list both (M5: the tree too)', async () => {
     const { unitA1, unitA2 } = env.world;
-    const tree = (
-      await env.get(`reports/loss-tree?${WINDOW}&groupBy=unit`).expect(200)
-    ).body as {
-      data: { groups?: Array<{ key: string }>; plantTotal: PlantTotalBody };
+    type Tree = {
+      data: {
+        groups: Array<{ key: string }>;
+        totals: Array<{ amount: string | null }>;
+        plantTotal: PlantTotalBody;
+      };
     };
-    expect(tree.data.plantTotal.countedUnitIds).toEqual([unitA2]);
-    expect(JSON.stringify(tree.data)).not.toContain(`"key":"${unitA1}"`);
+    const tree = async (query: string) =>
+      (
+        (await env.get(`reports/loss-tree?${WINDOW}${query}`).expect(200))
+          .body as Tree
+      ).data;
+    // M5: grouped by unit the tree lists every unit (as loss value), its totals still sum the counted units
+    const byUnit = await tree('&groupBy=unit');
+    expect(byUnit.plantTotal.countedUnitIds).toEqual([unitA2]);
+    expect(byUnit.groups.map((g) => g.key).sort()).toEqual(
+      [unitA1, unitA2].sort(),
+    );
+    const byReason = await tree('&groupBy=reason');
+    expect(byUnit.totals.map((t) => t.amount)).toEqual(
+      byReason.totals.map((t) => t.amount),
+    );
     for (const path of ['reconciliation-trend', 'scope-waterfall', 'oee']) {
       const body = (await env.get(`reports/${path}?${WINDOW}`).expect(200))
         .body as { data: { plantTotal: PlantTotalBody } };
