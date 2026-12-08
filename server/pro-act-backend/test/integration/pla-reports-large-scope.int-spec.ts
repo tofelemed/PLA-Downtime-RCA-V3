@@ -54,12 +54,15 @@ describe('PLA analytics over more than 1,500 periods (no period cap)', () => {
     await env.start();
     const { tenantA, unitA1 } = env.world;
     scope = `unitIds=${unitA1}&${window}`;
+    // the status report counts plan-covered periods only (owner D22): these carry the world's approved plan version
     await env.rows(
-      `INSERT INTO "production_periods" ("tenant_id", "row_version", "unit_id", "utc_start", "utc_end", "local_date")
+      `INSERT INTO "production_periods" ("tenant_id", "row_version", "unit_id", "utc_start", "utc_end", "local_date",
+              "selected_plan_version_id")
        SELECT $1, 1, $2, $3::timestamptz + make_interval(hours => i), $3::timestamptz + make_interval(hours => i + 1),
-              ($3::timestamptz + make_interval(hours => i))::date
+              ($3::timestamptz + make_interval(hours => i))::date,
+              (SELECT "selected_plan_version_id" FROM "production_periods" WHERE "id" = $5)
          FROM generate_series(0, $4 - 1) AS i`,
-      [tenantA, unitA1, START, PERIODS],
+      [tenantA, unitA1, START, PERIODS, env.periodA1],
     );
     for (const r of REVISIONS) {
       await env.rows(
