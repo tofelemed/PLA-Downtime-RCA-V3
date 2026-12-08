@@ -3,7 +3,12 @@ import { LossEvent } from '../accounting/accounting.types';
 import { splitAmountByReason } from '../accounting/reason-split';
 import { CauseSeconds } from './downtime-allocation';
 import { DowntimeInput, stopKindOf } from './downtime-measures';
-import { BreakdownDimension, KpiDraft, KpiScope } from './kpi.types';
+import {
+  BreakdownDimension,
+  KpiDraft,
+  KpiScope,
+  StarvationOrigin,
+} from './kpi.types';
 import { amountKpi } from './kpi-values';
 
 const DIMENSIONS: readonly BreakdownDimension[] = [
@@ -14,7 +19,15 @@ const DIMENSIONS: readonly BreakdownDimension[] = [
   'asset',
 ];
 
+/** D-P7-9 (T7d.2): dimensions whose derived-starvation cells carry the origin; `none` keeps the undimensioned total. */
+const ORIGIN_DIMENSIONS: ReadonlySet<BreakdownDimension> = new Set([
+  'reason',
+  'impact',
+  'asset',
+]);
+
 function keyOf(event: LossEvent, dimension: BreakdownDimension): string | null {
+  if (event.starvedFrom && ORIGIN_DIMENSIONS.has(dimension)) return null;
   switch (dimension) {
     case 'reason':
       return event.reasonCodeId;
@@ -34,18 +47,37 @@ interface Cell {
   amount: Dec;
 }
 
+/** D-P7-9: the upstream unit a derived stop is charged to, ongoing while its occurrence is open at `asOf`. */
+function originOf(
+  input: DowntimeInput,
+  event: LossEvent,
+  dimension: BreakdownDimension,
+): StarvationOrigin | null {
+  if (!event.starvedFrom || !ORIGIN_DIMENSIONS.has(dimension)) return null;
+  const span = input.occurrences.find(
+    (o) => o.occurrenceId === event.occurrenceId,
+  );
+  return {
+    kind: 'upstream_starvation',
+    unitId: event.starvedFrom,
+    ongoing: span !== undefined && span.end === null,
+  };
+}
+
 function scopeOf(
   input: DowntimeInput,
   event: LossEvent,
   dimension: BreakdownDimension,
   scheduleClass: string = event.scheduleClass,
 ): KpiScope {
+  const origin = originOf(input, event, dimension);
   return {
     level: 'breakdown',
     dimension,
     key: keyOf(event, dimension),
     scheduleClass,
     stopKind: stopKindOf(input, event.occurrenceId),
+    ...(origin ? { origin } : {}),
   };
 }
 
@@ -58,13 +90,14 @@ function addTo(cells: Map<string, Cell>, scope: KpiScope, amount: Dec): void {
 
 /**
  * D-T5: by reason, a weighted stop's allocated seconds go to each of its reasons by weight (the parts add
- * up exactly); every other dimension, and an unweighted stop, keeps the whole amount.
+ * up exactly); every other dimension, an unweighted stop and a derived starvation stop (its origin row, T7d.2)
+ * keep the whole amount.
  */
 function piecesOf(
   part: CauseSeconds,
   dimension: BreakdownDimension,
 ): Array<{ event: LossEvent; amount: Dec }> {
-  if (dimension !== 'reason')
+  if (dimension !== 'reason' || part.event.starvedFrom)
     return [{ event: part.event, amount: part.seconds }];
   return splitAmountByReason(part.event, part.seconds);
 }

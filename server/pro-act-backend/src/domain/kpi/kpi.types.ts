@@ -71,6 +71,19 @@ export interface KpiScope {
   key?: string | null;
   scheduleClass?: string;
   stopKind?: StopKind;
+  /**
+   * D-P7-9 (7.7d): a breakdown cell of derived starvation (key null): the upstream unit it is charged to and whether
+   * that unit's stop is still open at the run's `asOf`; absent on every other cell and in the oee_component / none
+   * dimensions
+   */
+  origin?: StarvationOrigin;
+}
+
+/** D-P7-9: where a derived starvation cell comes from. */
+export interface StarvationOrigin {
+  kind: 'upstream_starvation';
+  unitId: string;
+  ongoing: boolean;
 }
 
 export type KpiCohort = Record<string, string | number | boolean | null>;

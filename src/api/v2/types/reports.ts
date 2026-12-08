@@ -79,9 +79,28 @@ export interface OeeReportView {
   readingsLabel?: string | null;
 }
 
+/** D-P7-9 (7.7d): a group of derived starvation — the upstream unit its time is charged to. */
+export interface StarvationOriginView {
+  kind: 'upstream_starvation';
+  unitId: string;
+  unitCode: string;
+  /** the upstream unit's stop is still open */
+  ongoing: boolean;
+}
+
+/** OD9 (7.7d): derived starvation whose origin unit is in a multi-unit scope, counted at that unit. */
+export interface StarvationAtOriginView {
+  originUnitId: string;
+  originUnitCode: string;
+  seconds: string;
+}
+
 export interface DowntimeGroupView {
+  /** null = not coded, or derived starvation when `origin` is set */
   key: string | null;
   label: string | null;
+  /** D-P7-9: set on a derived starvation group, null otherwise (absent from older servers) */
+  origin?: StarvationOriginView | null;
   /** seconds (duration) or stop count (frequency) */
   value: string;
   share: string | null;
@@ -118,6 +137,8 @@ export interface DowntimeReportView {
   total: string;
   /** period KPIs of the whole scope (KPI05 / KPI06), independent of groupBy, metric, class and reason */
   summary: KpiAggregateView[];
+  /** OD9: derived starvation counted at an origin unit in the scope, left out of `summary` (absent from older servers) */
+  starvationAtOrigin?: StarvationAtOriginView[];
   dataCoverage?: DataCoverageView;
   calculationRunIds: string[];
   /** plan 2.3 (absent from older servers) */

@@ -1,4 +1,4 @@
-import type { CalendarBasisView, DataCoverageView, DayAccountedV2View, DowntimeGroupView, KpiAggregateView } from '@/api/v2/types/reports';
+import type { CalendarBasisView, DataCoverageView, DayAccountedV2View, DowntimeGroupView, KpiAggregateView, StarvationAtOriginView } from '@/api/v2/types/reports';
 import { periodSelection, reportBase, SCHEDULE_CLASSES, type DowntimeFilters, type DowntimeMetric, type PeriodSelection, type ReportBase, type ScheduleClass } from './downtime-filters';
 
 /** One breakdown of `GET /reports/downtime-bundle` (backend `DowntimeBundleItemView`). */
@@ -18,6 +18,8 @@ export interface DowntimeBundleData {
   /** the schedule class the summary is for (null = every class; owner decision 2026-10-19) */
   scheduleClass?: string | null;
   summary: KpiAggregateView[];
+  /** OD9 (7.7d): derived starvation counted at an origin unit in the scope, left out of `summary` (absent from older servers) */
+  starvationAtOrigin?: StarvationAtOriginView[];
   views: DowntimeBundleItem[];
   /** state data coverage and no-plan periods of the window (owner decision 2026-10-19) */
   dataCoverage?: DataCoverageView;

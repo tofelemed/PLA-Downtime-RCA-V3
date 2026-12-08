@@ -277,20 +277,37 @@ export interface BreakdownSpec {
   extraParams?: readonly unknown[];
 }
 
-/** Σ downtime breakdown cells per group (seconds or occurrences), largest first (Pareto). */
+/** One breakdown group: its key, and for derived starvation (key null) the origin unit (D-P7-9). */
+export interface BreakdownCell {
+  key: string | null;
+  amount: Dec;
+  periods: number;
+  /** derived starvation: the upstream unit it is charged to; null for every other group (7.7d) */
+  originUnitId: string | null;
+  /** derived starvation: the upstream stop is still open in a shown run */
+  ongoing: boolean;
+}
+
+/**
+ * Σ downtime breakdown cells per group (seconds or occurrences), largest first (Pareto). Null-key cells of derived
+ * starvation group by their origin unit, apart from "Not coded" (D-P7-9).
+ */
 export async function breakdownGroups(
   manager: EntityManager,
   scope: ReportScope,
   spec: BreakdownSpec,
-): Promise<Array<{ key: string | null; amount: Dec; periods: number }>> {
+): Promise<BreakdownCell[]> {
   const rows: Array<{
     group_key: string | null;
+    origin_unit_id: string | null;
+    ongoing: boolean;
     amount: string;
     periods: number;
   }> = await manager.query(
     `${SHOWN}
-     SELECT ${spec.groupSql} AS "group_key", sum(k."numerator")::text AS "amount",
-            count(DISTINCT s."period_id")::int AS "periods"
+     SELECT ${spec.groupSql} AS "group_key", k."scope"->'origin'->>'unitId' AS "origin_unit_id",
+            COALESCE(bool_or((k."scope"->'origin'->>'ongoing')::boolean), false) AS "ongoing",
+            sum(k."numerator")::text AS "amount", count(DISTINCT s."period_id")::int AS "periods"
        FROM shown s
        JOIN "kpi_results" k ON k."run_id" = s."run_id" AND k."tenant_id" = $1 AND k."metric" = $6::kpi_metric
                            AND k."scope"->>'level' = 'breakdown' AND k."scope"->>'dimension' = $7
@@ -298,7 +315,7 @@ export async function breakdownGroups(
                            AND ($9 OR k."scope"->>'stopKind' = 'availability')
        ${spec.join ?? ''}
        ${whereOf([grainFilterOf(spec.groupSql), spec.where])}
-      GROUP BY 1 ORDER BY sum(k."numerator") DESC, 1`,
+      GROUP BY 1, 2 ORDER BY sum(k."numerator") DESC, 1, 2`,
     [
       ...params(scope),
       spec.metric,
@@ -312,5 +329,7 @@ export async function breakdownGroups(
     key: r.group_key,
     amount: new Dec(r.amount),
     periods: r.periods,
+    originUnitId: r.origin_unit_id,
+    ongoing: r.ongoing,
   }));
 }

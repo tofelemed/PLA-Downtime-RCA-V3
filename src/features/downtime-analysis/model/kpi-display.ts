@@ -16,7 +16,7 @@ export interface TileSpec {
 
 /** Summary tiles in display order; titles and notes follow KPI05–KPI06 and the 2.7 decisions. */
 export const SUMMARY_TILES: readonly TileSpec[] = [
-  { metric: 'downtime_total', title: 'Total downtime', kind: 'duration', note: 'Union of stop time in the calendar window, including time outside the schedule' },
+  { metric: 'downtime_total', title: 'Total downtime', kind: 'duration', note: 'Union of stop time in the calendar window, including time outside the schedule and time starved by an upstream stop (derived from the flow map)' },
   { metric: 'downtime_in_schedule', title: 'Downtime in schedule', kind: 'duration', note: 'Stop time inside the schedule: scheduled time minus this is the run time of scheduled availability' },
   { metric: 'downtime_planned', title: 'Planned', kind: 'duration', note: 'Stops classed planned' },
   { metric: 'downtime_unplanned', title: 'Unplanned', kind: 'duration', note: 'Stops classed unplanned' },
@@ -34,7 +34,7 @@ export const SUMMARY_TILES: readonly TileSpec[] = [
     metric: 'coded_downtime_ratio',
     title: 'Stop time coded',
     kind: 'ratio',
-    note: 'Share of stop time with a reason code. Micro-stops are not coded by hand and are not counted (pilot targets: 95 % by shift end, 99 % at daily approval)',
+    note: 'Share of stop time with a reason code. Micro-stops are not coded by hand and are not counted, nor is time starved by an upstream stop (coded at that stop) (pilot targets: 95 % by shift end, 99 % at daily approval)',
   },
   { metric: 'stop_count', title: 'Stops', kind: 'count', note: 'Stop occurrences starting in the window' },
   { metric: 'carry_in_count', title: 'Carry-in stops', kind: 'count', note: 'Started before the window, still counted separately' },
@@ -51,7 +51,7 @@ export const CONTROLLABLE_TILE: TileSpec = {
   metric: 'controllable_availability',
   title: 'Controllable availability',
   kind: 'ratio',
-  note: 'Supplemental view: run time ÷ scheduled time with stops classed external not counted as stops',
+  note: 'Supplemental view: run time ÷ (scheduled time − stop time classed external)',
 };
 
 /**

@@ -22,6 +22,7 @@ import { calendarBasisOf } from './calendar-basis-report';
 import { calculatedBasis } from './downtime-report';
 import { dayAccountedFor } from './day-accounted';
 import { productFilterBasisOf } from './product-lines-sql';
+import { starvationAtOrigin } from './starvation-origin';
 
 type Metric = (typeof DOWNTIME_METRICS)[number];
 type ScheduleClass = (typeof SCHEDULE_CLASSES)[number];
@@ -101,9 +102,13 @@ export async function downtimeBundleReport(
   const includeMicroStops = query.includeMicroStops ?? false;
   const stats = await periodStats(manager, scope);
   const scheduleClass = query.scheduleClass ?? null;
+  // OD9: the class summary is one class's figures; only the whole-scope summary leaves out starvation at its origin
+  const atOrigin = scheduleClass
+    ? []
+    : await starvationAtOrigin(manager, scope);
   const summary = scheduleClass
     ? await classSummary(manager, scope, { scheduleClass, includeMicroStops })
-    : await summaryOf(manager, scope);
+    : await summaryOf(manager, scope, atOrigin);
   const views: DowntimeBundleItemView[] = [];
   for (const spec of specs) {
     views.push(await bundleItem(manager, scope, spec, includeMicroStops));
@@ -112,6 +117,7 @@ export async function downtimeBundleReport(
     includeMicroStops,
     scheduleClass,
     summary: calculatedBasis(summary),
+    starvationAtOrigin: atOrigin,
     views,
     dataCoverage: await dataCoverage(manager, scope),
     calculationRunIds: stats.runIds,

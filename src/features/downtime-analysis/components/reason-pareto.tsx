@@ -1,12 +1,14 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useDowntimeReport } from '@/api/v2/queries/reports';
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { useCausesBasis } from '../hooks/use-causes-basis';
+import { breakdownLabel, originDrillNote, originStopsHref } from '../model/breakdown-label';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import { noPeriodText } from '../model/empty-text';
-import { barAction, paretoQuery, reasonBarLabel, type DrillSelection } from '../model/reason-drill';
+import { barAction, paretoQuery, reasonCodeName, type DrillSelection } from '../model/reason-drill';
 import { reasonCardTitle, reasonHelp } from '../model/reason-help';
 import { MetricToggle } from './metric-toggle';
 import { ProductBasisNote } from './product-basis-note';
@@ -23,15 +25,21 @@ export interface ReasonParetoProps {
   onEvents: (selection: DrillSelection) => void;
 }
 
-/** The ranking of the band's scope at the current level, and what a bar or row does when chosen. */
+/**
+ * The ranking of the band's scope at the current level, and what a bar or row does when chosen. A derived starvation
+ * row (D-P7-9) opens the origin unit's stops in Event Hub.
+ */
 function useReasonRanking({ filters, onChange, onEvents }: ReasonParetoProps) {
   const env = useEventHubEnv();
+  const navigate = useNavigate();
   const query = useDowntimeReport(paretoQuery(filters), env.timezone);
   const report = query.data?.data;
   const unit = report?.unit ?? 's';
-  const labelOf = (group: DowntimeGroupView) => reasonBarLabel(group, env.allReasonCodes);
+  const names = useMemo(() => new Map(env.allReasonCodes.map((code) => [code.id, reasonCodeName(code)])), [env.allReasonCodes]);
+  const labelOf = (group: DowntimeGroupView) => breakdownLabel(group, names);
   const actionOf = (group: DowntimeGroupView) => barAction(group, filters.reasonPath, env.allReasonCodes);
   const choose = (group: DowntimeGroupView) => {
+    if (group.origin) return navigate(originStopsHref(filters, group.origin));
     const action = actionOf(group);
     if (action.kind === 'drill') onChange({ reasonPath: [...filters.reasonPath, action.reasonId] });
     else onEvents({ reasonId: action.reasonId, label: labelOf(group), group, unit });
@@ -68,6 +76,11 @@ export function ReasonPareto(props: ReasonParetoProps) {
         <ParetoChart groups={groups} unit={unit} labelOf={labelOf} onBar={choose} />
       </Suspense>
       <ReasonTable groups={groups} unit={unit} filters={filters} labelOf={labelOf} drills={drills} onChoose={choose} />
+      {groups.flatMap((group) => (group.origin ? [group.origin] : [])).map((origin) => (
+        <p key={origin.unitId} className="text-xs text-muted-foreground" data-testid="origin-drill-note">
+          {originDrillNote(origin)}
+        </p>
+      ))}
     </ReportCard>
   );
 }

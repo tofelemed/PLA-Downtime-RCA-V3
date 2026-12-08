@@ -4,15 +4,11 @@ import {
   PeriodAccountingInput,
   SliceInput,
 } from '../accounting/accounting.types';
-import {
-  classifyEvents,
-  isPartialImpact,
-  isStoppingDowntime,
-  segmentSlice,
-} from '../accounting/segmentation';
+import { isPartialImpact, segmentSlice } from '../accounting/segmentation';
 import { occurrenceThresholds } from '../accounting/micro-stop-threshold';
 import { BoundedInterval } from '../time/interval-algebra';
 import { downtimeBreakdown } from './downtime-breakdown';
+import { downtimeInputOf, periodSlice } from './downtime-inputs';
 import {
   DowntimeInput,
   downtimeMeasures,
@@ -20,12 +16,7 @@ import {
   OccurrenceSpan,
 } from './downtime-measures';
 import { idealTimes, IdealTimes, TimeTerms, timeTerms } from './ideal-time';
-import {
-  KnownTimeTerms,
-  knownTimeTerms,
-  recordedEvents,
-  Timeline,
-} from './known-time';
+import { KnownTimeTerms, knownTimeTerms, Timeline } from './known-time';
 import { markUnknownExcluded, unknownSecondsOf } from './unknown-time';
 import { mtbfExposure } from '../reliability/stop-definition';
 import { KpiDraft, KpiScope } from './kpi.types';
@@ -57,7 +48,9 @@ import { StandbyExposure } from './standby-mtbf';
 // 2.12.0: P7 7.7a (F06) — OEE availability from per-cause starvation (derived occurrence spans, first-out)
 // 2.13.0: P7 7.7b (F04, F05) — OEE availability from fractional and buffered starvation
 // 2.13.1: P7 review I1 — buffered starvation spans from one cover per continuous upstream outage
-export const KPI_ENGINE_VERSION = '2.13.1';
+// 2.14.0: P7 7.7d (D-P7-9) — O5 ended: derived starvation in DA measures with origin rows; not in coded ratio;
+//         controllable availability = run ÷ (scheduled − external stop time) (01 §19, T7d.1)
+export const KPI_ENGINE_VERSION = '2.14.0';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */
@@ -83,19 +76,6 @@ interface SliceTerms {
 }
 
 const PERIOD: KpiScope = { level: 'period' };
-
-function periodSlice(window: BoundedInterval): SliceInput {
-  return {
-    sliceId: 'period',
-    window,
-    uom: null,
-    sustainedRates: null,
-    planningRates: [],
-    target: null,
-    actuals: null,
-    concurrent: false,
-  };
-}
 
 function actualsIncomplete(slice: SliceInput): boolean {
   const state = slice.actuals?.qualityState;
@@ -236,62 +216,6 @@ function coverageKpi(slices: readonly SliceInput[]): KpiDraft {
   };
 }
 
-/** S and D counting every stop inside the schedule (scheduled availability is not policy-dependent). */
-function scheduledTerms(
-  input: PeriodAccountingInput,
-  window: BoundedInterval,
-  timeline: Timeline,
-): TimeTerms {
-  const everyStop = {
-    ...input,
-    policy: {
-      ...input.policy,
-      plannedStopsInsideScheduleReduceAvailability: true,
-    },
-  };
-  return knownTimeTerms(
-    segmentSlice(everyStop, periodSlice(window)),
-    input.policy.derateComponent,
-    timeline,
-  ).time;
-}
-
-/**
- * SME D15: S and D of the controllable view, counting every stop inside the schedule except stops classed
- * external (feed, utilities, blocking); external time stays in S, so the denominator is the same.
- */
-function controllableTerms(
-  input: PeriodAccountingInput,
-  window: BoundedInterval,
-  timeline: Timeline,
-): TimeTerms {
-  return scheduledTerms(
-    {
-      ...input,
-      events: input.events.filter((e) => e.scheduleClass !== 'external'),
-    },
-    window,
-    timeline,
-  );
-}
-
-/** Occurrences of stops only: those seen in the window only through no-impact or partial events drop out (SME Q5). */
-function stoppingOccurrences(input: PeriodKpiInput): OccurrenceSpan[] {
-  const downtime = input.accounting.events.filter(
-    (e) => e.physicalType === 'downtime',
-  );
-  const stopping = new Set(
-    downtime.filter(isStoppingDowntime).map((e) => e.occurrenceId),
-  );
-  const notStopping = new Set(
-    downtime
-      .filter((e) => !isStoppingDowntime(e))
-      .map((e) => e.occurrenceId)
-      .filter((id) => !stopping.has(id)),
-  );
-  return input.occurrences.filter((o) => !notStopping.has(o.occurrenceId));
-}
-
 /**
  * All KPIs of one period and calculation run (plan 2.7; pure, decimal): operational OEE for the period and
  * each product slice, the reconciled PLA OEE from the capacity ledger, downtime measures and breakdowns,
@@ -302,9 +226,8 @@ export function computePeriodKpis(input: PeriodKpiInput): KpiDraft[] {
   const accounting = input.accounting;
   const timeline = input.stateTimeline ?? null;
   const period = periodTerms(accounting, timeline);
-  // O5: the downtime analysis measures keep the recorded stops; OEE availability takes the derived ones too
-  const recorded = { ...accounting, events: [...recordedEvents(input)] };
-  const downtimeInput = downtimeInputOf(input, recorded, timeline, period);
+  // D-P7-9 (7.7d, ends O5): the downtime analysis takes every stopping event, derived starvation included
+  const downtimeInput = downtimeInputOf(input, timeline, period);
   const downtime = downtimeMeasures(downtimeInput);
   const drafts = [
     ...oeeKpis(period, sliceTerms(accounting, accounting.window, timeline)),
@@ -316,7 +239,11 @@ export function computePeriodKpis(input: PeriodKpiInput): KpiDraft[] {
       accounting.events.filter(isPartialImpact),
     ),
     ...downtimeBreakdown(downtimeInput, downtime.allocated),
-    ...reliabilityOf(input, downtimeInput, mtbfExposureOf(recorded, timeline)),
+    ...reliabilityOf(
+      input,
+      downtimeInput,
+      mtbfExposureOf(accounting, timeline),
+    ),
     coverageKpi(accounting.slices),
     ...(timeline ? stateKpis(accounting, timeline) : []),
   ];
@@ -325,11 +252,12 @@ export function computePeriodKpis(input: PeriodKpiInput): KpiDraft[] {
 }
 
 /**
- * D10 (7.5): the one MTBF exposure of the recorded stops (O5) — scheduled seconds minus stop seconds, net of unknown
- * state time (D08). Derates stay operating time whatever `derateComponent` says (stops only, as `performance`).
+ * D10 (7.5): the one MTBF exposure — scheduled seconds minus stop seconds (derived starvation is stopped time, D-P7-9),
+ * net of unknown state time (D08). Derates stay operating time whatever `derateComponent` says (stops only, as
+ * `performance`).
  */
-function mtbfExposureOf(recorded: PeriodAccountingInput, timeline: Timeline) {
-  const segments = segmentSlice(recorded, periodSlice(recorded.window));
+function mtbfExposureOf(input: PeriodAccountingInput, timeline: Timeline) {
+  const segments = segmentSlice(input, periodSlice(input.window));
   const terms = timeTerms(segments, 'performance');
   return mtbfExposure({
     scheduledSeconds: terms.scheduled,
@@ -338,7 +266,7 @@ function mtbfExposureOf(recorded: PeriodAccountingInput, timeline: Timeline) {
   });
 }
 
-/** MTBF / MTTR on the recorded stops (O5) over the one MTBF exposure (D10). */
+/** MTBF / MTTR over the one MTBF exposure (D10); failures are the unit's own (derived time never is one). */
 function reliabilityOf(
   input: PeriodKpiInput,
   downtimeInput: DowntimeInput,
@@ -369,26 +297,4 @@ function periodTerms(
     input.policy.derateComponent,
     timeline,
   );
-}
-
-/** The downtime analysis input from the recorded events (O5), its availability terms net of unknown time. */
-function downtimeInputOf(
-  input: PeriodKpiInput,
-  recorded: PeriodAccountingInput,
-  timeline: Timeline,
-  period: KnownTimeTerms,
-): DowntimeInput {
-  const window = recorded.window;
-  const classified = classifyEvents(recorded);
-  return {
-    window,
-    asOf: recorded.asOf,
-    events: recorded.events.filter(isStoppingDowntime),
-    microOccurrences: new Set(classified.microStops.map((e) => e.occurrenceId)),
-    occurrences: stoppingOccurrences(input),
-    scheduled: scheduledTerms(recorded, window, timeline),
-    controllable: controllableTerms(recorded, window, timeline),
-    overlapAllocation: recorded.policy.overlapAllocation,
-    unknownSeconds: period.unknown,
-  };
 }

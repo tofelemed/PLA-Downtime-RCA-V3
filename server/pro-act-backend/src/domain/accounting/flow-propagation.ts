@@ -100,6 +100,29 @@ export function deriveStarvation(
   return { events, occurrences: derivedOccurrences(starved, inWindow) };
 }
 
+/**
+ * SME E2 / D09: the input with the derived starvation stops added — upstream stops that outlast the buffer starve
+ * this unit (external availability causes). Deterministic, so the ledgers, the declared stops cross-check (7.7d) and
+ * the KPIs see the same derived stops; the input itself when there are none. F06 (7.7a): their occurrence spans
+ * (onset at the unit to the end there, OD4) join `occurrences`, so first-out and the micro-stop rule read the derived
+ * occurrence.
+ */
+export function withStarvation(
+  given: PeriodAccountingInput,
+): PeriodAccountingInput {
+  const derived = deriveStarvation(given);
+  if (derived.events.length === 0) return given;
+  const ids = new Set(derived.occurrences.map((o) => o.occurrenceId));
+  const kept = (given.occurrences ?? []).filter(
+    (o) => !ids.has(o.occurrenceId),
+  );
+  return {
+    ...given,
+    events: [...given.events, ...derived.events],
+    occurrences: [...kept, ...derived.occurrences],
+  };
+}
+
 /** The derived starvation stops of the period's unit (`deriveStarvation(input).events`). */
 export function starvationStops(input: PeriodAccountingInput): LossEvent[] {
   return deriveStarvation(input).events;

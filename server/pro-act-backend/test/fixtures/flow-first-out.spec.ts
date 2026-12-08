@@ -117,7 +117,7 @@ describe('starvation per upstream cause, first-out across causes (7.7a, F06)', (
     expect(kpiValue(kpisOf(input), 'availability')).toBe('0.75000000');
   });
 
-  it('DA measures untouched until 7.7d (O5): stop_count and downtime_total equal those without the POLY1 stop', () => {
+  it('since 7.7d (O5 ended) the DA measures add the derived stop: stop_count +1, downtime_total +7 200 s', () => {
     const own = [stop('OWN', '12:00', '13:00')];
     const measures = (withFlow: boolean) => {
       const kpis = kpisOf(
@@ -131,6 +131,8 @@ describe('starvation per upstream cause, first-out across causes (7.7a, F06)', (
       );
       return [kpiValue(kpis, 'stop_count'), kpiValue(kpis, 'downtime_total')];
     };
-    expect(measures(true)).toEqual(measures(false));
+    // the fixture's KPI input carries no recorded occurrences (`kpiInput`), so the own stop adds no count here
+    expect(measures(false)).toEqual(['0.00000000', '3600.00000000']);
+    expect(measures(true)).toEqual(['1.00000000', '10800.00000000']);
   });
 });
