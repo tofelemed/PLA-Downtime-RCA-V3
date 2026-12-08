@@ -271,9 +271,10 @@ function lossReasons(
   const transition =
     TRANSITION_OFFGRADE.date === date &&
     (shift ?? 'Day') === TRANSITION_OFFGRADE.shift;
+  // Declared transition off-grade is a quality loss (DECISIONS 2026-10-14); GRADE-CHANGE has no OEE component
   if (transition)
     reasons.push({
-      reasonCode: 'GRADE-CHANGE',
+      reasonCode: 'QUALITY-DOWNGRADE',
       quantity: TRANSITION_OFFGRADE.quantity,
     });
   return { reasons, uncoded };
