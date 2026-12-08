@@ -154,6 +154,55 @@ describe('derived starvation in the downtime analysis (7.7d, D-P7-9, ends O5)', 
     ).toEqual(['0.00000000', '0.00000000', '2880.00000000']);
   });
 
+  it('final wave 9 (OD9 for equivalent downtime): the 2 880 s of a POLY1 slowdown at Extruder1 are also an origin cell (reason, origin POLY1), so a scope holding POLY1 counts it once; the period figure is unchanged', () => {
+    const slowdown = upstream(POLY1, 'D', '08:00', '10:00', {
+      physicalType: 'slowdown',
+      oeeComponent: 'performance',
+      impactMode: 'fractional',
+      impactFraction: '0.4',
+    });
+    const drafts = kpis(
+      shift({ good: '313.6', flow: flowInput({ stops: [slowdown] }) }),
+    );
+    expect(kpiValue(drafts, 'downtime_equivalent')).toBe('2880.00000000');
+    const origin = drafts.filter(
+      (d) =>
+        d.metric === 'downtime_equivalent' && d.scope.level === 'breakdown',
+    );
+    expect(origin.map((d) => [d.scope, formatDec(d.value!)])).toEqual([
+      [
+        {
+          level: 'breakdown',
+          dimension: 'reason',
+          key: null,
+          origin: {
+            kind: 'upstream_starvation',
+            unitId: POLY1,
+            ongoing: false,
+          },
+        },
+        '2880',
+      ],
+    ]);
+  });
+
+  it('final wave 9: an own derate of the unit is no origin cell (its equivalent downtime is its own)', () => {
+    const own = stop('SLOW', '08:00', '10:00', {
+      physicalType: 'slowdown',
+      oeeComponent: 'performance',
+      impactMode: 'fractional',
+      impactFraction: '0.4',
+    });
+    const drafts = kpis(shift({ good: '313.6', events: [own] }));
+    expect(kpiValue(drafts, 'downtime_equivalent')).toBe('2880.00000000');
+    expect(
+      drafts.filter(
+        (d) =>
+          d.metric === 'downtime_equivalent' && d.scope.level === 'breakdown',
+      ),
+    ).toEqual([]);
+  });
+
   it('review focus 2: POLY1 open since 08:00, asOf 11:00 → origin row POLY1 10 800 s with ongoing true; closed at 10:30 → 9 000 s, ongoing false', () => {
     const open = kpis({
       ...shift({ flow: poly1('08:00', null) }),

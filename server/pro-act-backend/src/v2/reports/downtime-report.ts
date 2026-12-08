@@ -26,10 +26,12 @@ import {
   TIME_GROUPS,
 } from './report-sql';
 import {
+  equivalentAtOrigin,
   originView,
   starvationAtOrigin,
   unitCodesOf,
   withoutCountedAtOrigin,
+  withoutEquivalentAtOrigin,
 } from './starvation-origin';
 import { ReportScope } from './report-scope';
 import { dataCoverage } from './data-coverage';
@@ -198,7 +200,7 @@ export function calculatedBasis(
 
 /**
  * The period KPIs of the scope; OD9 (7.7d): in a multi-unit scope the durations leave out the derived starvation whose
- * origin unit is in the scope (`atOrigin`, counted at that unit).
+ * origin unit is in the scope (`atOrigin`, counted at that unit), and so does the equivalent downtime (final wave 9).
  */
 export async function summaryOf(
   manager: EntityManager,
@@ -212,9 +214,13 @@ export async function summaryOf(
     excludeUnknownTime: true,
   });
   const total = terms.get('total');
-  return withoutCountedAtOrigin(
-    SUMMARY_METRICS.map((m) => aggregateView(m, total?.get(m))),
-    atOrigin,
+  const equivalent = await equivalentAtOrigin(manager, scope);
+  return withoutEquivalentAtOrigin(
+    withoutCountedAtOrigin(
+      SUMMARY_METRICS.map((m) => aggregateView(m, total?.get(m))),
+      atOrigin,
+    ),
+    equivalent.get('total'),
   );
 }
 

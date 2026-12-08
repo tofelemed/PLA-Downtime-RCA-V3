@@ -12,6 +12,7 @@ import { downtimeInputOf, periodSlice } from './downtime-inputs';
 import {
   DowntimeInput,
   downtimeMeasures,
+  equivalentAtOriginKpis,
   equivalentDowntimeKpi,
   OccurrenceSpan,
 } from './downtime-measures';
@@ -62,7 +63,9 @@ import { StandbyExposure } from './standby-mtbf';
 //         2026-12-08: the declared basis keeps the capacity figures out), not capacity_ledger_missing
 // 2.14.6: final wave 1 (D-P7-9) — a derived stop inside one of the unit's own recorded stops (a recorded twin) is
 //         counted once, as the recorded stop: stop_count, carry_in_count and mean_stop_duration no longer take both
-export const KPI_ENGINE_VERSION = '2.14.6';
+// 2.14.7: final wave 9 (OD9 for equivalent downtime) — the derived starvation part of downtime_equivalent per origin
+//         unit as reason cells with their origin, so a multi-unit scope holding the origin counts it there only
+export const KPI_ENGINE_VERSION = '2.14.7';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */
@@ -248,11 +251,7 @@ export function computePeriodKpis(input: PeriodKpiInput): KpiDraft[] {
     ...oeeKpis(period, sliceTerms(accounting, accounting.window, timeline)),
     ...reconciledKpis(input),
     ...downtime.kpis,
-    equivalentDowntimeKpi(
-      accounting.window,
-      accounting.asOf,
-      accounting.events.filter(isPartialImpact),
-    ),
+    ...equivalentKpis(accounting),
     ...downtimeBreakdown(downtimeInput, downtime.allocated),
     ...reliabilityOf(
       input,
@@ -264,6 +263,15 @@ export function computePeriodKpis(input: PeriodKpiInput): KpiDraft[] {
   ];
   // D08 / T12.4: these rows are net of unknown time already; report SQL must not take it off again
   return timeline ? drafts.map(markUnknownExcluded) : drafts;
+}
+
+/** Equivalent downtime of the period and its derived starvation part per origin unit (final wave 9, OD9). */
+function equivalentKpis(accounting: PeriodAccountingInput): KpiDraft[] {
+  const partial = accounting.events.filter(isPartialImpact);
+  return [
+    equivalentDowntimeKpi(accounting.window, accounting.asOf, partial),
+    ...equivalentAtOriginKpis(accounting.window, accounting.asOf, partial),
+  ];
 }
 
 /**

@@ -1,4 +1,5 @@
 import { EntityManager } from 'typeorm';
+import { Dec } from '../../domain/actuals/decimal';
 import { KpiMetric } from '../../domain/kpi/kpi.types';
 import { AnalyticsResponse } from '../common/response';
 import {
@@ -14,6 +15,10 @@ import {
 } from '../reports/report-sql';
 import { oeeReadingsBasis } from '../reports/oee-readings-basis';
 import { ReportScope } from '../reports/report-scope';
+import {
+  equivalentAtOrigin,
+  withoutEquivalentAtOrigin,
+} from '../reports/starvation-origin';
 
 /** Equivalent downtime (SME Q5) beside the performance component it lowers. */
 const METRICS: readonly KpiMetric[] = ['downtime_equivalent', 'performance'];
@@ -42,17 +47,30 @@ export interface RateLossView {
   readingsLabel: string | null;
 }
 
+/** Final wave 9 (OD9): a multi-unit scope counts derived starvation's equivalent downtime at its origin unit only. */
+function equivalentView(
+  terms: Parameters<typeof aggregateView>[1],
+  atOrigin: Dec | undefined,
+): KpiAggregateView {
+  const [view] = withoutEquivalentAtOrigin(
+    [aggregateView('downtime_equivalent', terms)],
+    atOrigin,
+  );
+  return view;
+}
+
 /**
  * `GET /reports/rate-loss` (R8): the hidden loss of running below rate — equivalent downtime (fraction ×
  * duration of partial-impact events) and the operational performance component, per plant month and in
- * total, Σ of the stored terms of the shown runs. The loss by cause comes from `/reports/loss-tree` with
+ * total, Σ of the stored terms of the shown runs (a multi-unit scope counts derived starvation at its origin unit,
+ * OD9). The loss by cause comes from `/reports/loss-tree` with
  * `kinds=performance`.
  */
 export async function rateLoss(
   manager: EntityManager,
   scope: ReportScope,
 ): Promise<AnalyticsResponse<RateLossView>> {
-  const [months, total, stats] = await Promise.all([
+  const [months, total, stats, atOriginByMonth, atOrigin] = await Promise.all([
     kpiGroups(manager, scope, {
       groupSql: TIME_GROUPS.month,
       metrics: METRICS,
@@ -64,6 +82,8 @@ export async function rateLoss(
       level: 'period',
     }),
     periodStats(manager, scope),
+    equivalentAtOrigin(manager, scope, TIME_GROUPS.month),
+    equivalentAtOrigin(manager, scope),
   ]);
   const totals = total.get('total');
   const data: RateLossView = {
@@ -72,16 +92,16 @@ export async function rateLoss(
       .sort((a, b) => a.month.localeCompare(b.month))
       .map(({ month, terms }) => ({
         month,
-        equivalentDowntime: aggregateView(
-          'downtime_equivalent',
+        equivalentDowntime: equivalentView(
           terms.get('downtime_equivalent'),
+          atOriginByMonth.get(month),
         ),
         performance: aggregateView('performance', terms.get('performance')),
       })),
     total: {
-      equivalentDowntime: aggregateView(
-        'downtime_equivalent',
+      equivalentDowntime: equivalentView(
         totals?.get('downtime_equivalent'),
+        atOrigin.get('total'),
       ),
       performance: aggregateView('performance', totals?.get('performance')),
     },
