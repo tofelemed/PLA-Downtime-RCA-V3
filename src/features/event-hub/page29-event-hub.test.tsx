@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { actAs } from '@/test/acting-user';
@@ -148,6 +148,39 @@ describe('page 29: header and band', () => {
       fireEvent.change(within(band()).getByRole('combobox', { name: 'Window' }), { target: { value: 'preset:7d' } });
     });
     await waitFor(() => expect(hrefOf(screen.getByRole('link', { name: /New event/ })).search).toBe('?unitId=u1'));
+  });
+
+  it('final review M5: Back pressed before a written address shows: the next change starts from the address Back shows', async () => {
+    actAs('manager_approver');
+    const Back = () => {
+      const navigate = useNavigate();
+      return <button type="button" onClick={() => navigate(-1)}>Back</button>;
+    };
+    render(
+      <QueryClientProvider client={client}>
+        <TooltipProvider>
+          <MemoryRouter initialEntries={['/events?window=7d', '/events?window=30d']} initialIndex={1}>
+            <Back />
+            <Routes>
+              <Route path="/events" element={<EventHubPage />} />
+            </Routes>
+          </MemoryRouter>
+        </TooltipProvider>
+      </QueryClientProvider>,
+    );
+    const units = await screen.findByTestId('filter-units');
+    fireEvent.click(within(units).getByRole('button', { name: 'Show all units' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'HDPE Extruder 1' }));
+    act(() => {
+      fireEvent.keyDown(within(units).getByRole('button', { name: 'Show all units' }), { key: 'Escape' });
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    });
+    await waitFor(() => expect(within(band()).getByRole('combobox', { name: 'Window' })).toHaveValue('preset:30d'));
+    expect(hrefOf(screen.getByRole('link', { name: /New event/ })).search).toBe('');
+    fireEvent.change(within(band()).getByRole('combobox', { name: 'Window' }), { target: { value: 'preset:7d' } });
+    await waitFor(() => expect(within(band()).getByRole('combobox', { name: 'Window' })).toHaveValue('preset:7d'));
+    // the unit written before Back stays undone
+    expect(hrefOf(screen.getByRole('link', { name: /New event/ })).search).toBe('');
   });
 
   it('phone band: one summary button; To code adds its words', async () => {
