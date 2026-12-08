@@ -13,7 +13,7 @@ import { usePlanningRefs, type PlanningRefs } from '../hooks/use-planning-refs';
 import { CALENDARS_LIST, calendarVersionPath } from '../model/calendar-paths';
 import { calendarScopeText } from '../model/calendar-words';
 import { draftOf, newCalendarDraft } from '../model/calendar-draft';
-import { earliestEndDate, endOverrideDraft } from '../model/end-override';
+import { newVersionSeed } from '../model/end-override';
 import { plantToday } from '@/lib/dates/zoned-time';
 import { calendarPublishedResult } from './calendar-published-result';
 import { CalendarVersionBand } from './calendar-version-band';
@@ -120,14 +120,8 @@ function useNewVersionStart(refs: PlanningRefs) {
     unitId,
     scope: unitId ? { unitId } : siteScope,
     waiting: Boolean(fromId && !from.data) || refs.loading || fresh.loading,
-    seed: from.data ? seedFrom(from.data, params.get('endOverride') === '1', refs.timezone) : fresh.draft,
+    seed: from.data ? newVersionSeed(from.data, params.get('endOverride') === '1', plantToday(refs.timezone)) : fresh.draft,
   };
-}
-
-/** A copy of the version with its days cleared, or, to end a unit override (7.2a), its days kept and ending on the next production day. */
-function seedFrom(version: CalendarVersionView, endOverride: boolean, plantZone: string) {
-  if (endOverride && version.unitId) return endOverrideDraft(version, earliestEndDate(plantToday(plantZone)));
-  return { ...draftOf(version), effectiveFrom: '' };
 }
 
 /** A blank draft with the plant clock's day start (empty, not configured, when the plant has none); `needed` waits for it. */

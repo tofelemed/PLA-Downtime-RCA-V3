@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EXT_V2 } from '../page52-fixtures';
-import { earliestEndDate, endOverrideDraft } from './end-override';
+import { earliestEndDate, endOverrideDraft, newVersionSeed } from './end-override';
 import { draftOf } from './calendar-draft';
 
 describe('end this override (7.2a, T09)', () => {
@@ -15,5 +15,12 @@ describe('end this override (7.2a, T09)', () => {
 
   it('the earliest end is the next operational date', () => {
     expect(earliestEndDate('2026-11-30')).toBe('2026-12-01');
+  });
+
+  it('a new version seed clears the days of a copy, or keeps them and ends a unit override on the next production day', () => {
+    expect(newVersionSeed(EXT_V2, false, '2026-11-30')).toEqual({ ...draftOf(EXT_V2), effectiveFrom: '' });
+    expect(newVersionSeed(EXT_V2, true, '2026-11-30')).toEqual(endOverrideDraft(EXT_V2, '2026-12-01'));
+    const site = { ...EXT_V2, unitId: null };
+    expect(newVersionSeed(site, true, '2026-11-30')).toEqual({ ...draftOf(site), effectiveFrom: '' });
   });
 });

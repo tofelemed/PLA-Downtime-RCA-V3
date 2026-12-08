@@ -14,3 +14,9 @@ export function endOverrideDraft(version: CalendarVersionView, endDate: string):
 export function earliestEndDate(plantToday: string): string {
   return addCalendarDays(plantToday, 1);
 }
+
+/** A copy of the version with its days cleared, or, to end a unit override (7.2a), its days kept and ending on the next production day. */
+export function newVersionSeed(version: CalendarVersionView, endOverride: boolean, plantToday: string): CalendarDraft {
+  if (endOverride && version.unitId) return endOverrideDraft(version, earliestEndDate(plantToday));
+  return { ...draftOf(version), effectiveFrom: '' };
+}
