@@ -33,6 +33,16 @@ const shift = (over: ShiftOptions = {}) =>
   hdpeShift({ policy: FIRST_OUT, ...over });
 const kpis = (input: PeriodAccountingInput) =>
   computePeriodKpis(kpiInput(withStarvation(input)));
+/** as the calculation run: the loader gives the recorded stops' occurrence spans */
+const kpisWithSpans = (input: PeriodAccountingInput) =>
+  computePeriodKpis({
+    ...kpiInput(withStarvation(input)),
+    occurrences: input.events.map((e) => ({
+      occurrenceId: e.occurrenceId,
+      start: e.start,
+      end: e.end,
+    })),
+  });
 const poly1 = (from = '08:00', to: string | null = '10:00') =>
   flowInput({ stops: [upstream(POLY1, 'A', from, to)] });
 
@@ -185,6 +195,36 @@ describe('derived starvation in the downtime analysis (7.7d, D-P7-9, ends O5)', 
       ]),
     );
     expect(kpiValue(drafts, 'downtime_total')).toBe('10800.00000000');
+  });
+
+  it('final wave 1: a twin of the starvation recorded on Extruder1 08:00–10:00 is the same stop: stop_count 1, mean 7 200 s, the POLY1 origin row counts none (run A counted 2)', () => {
+    const twin = stop('TWIN', '08:00', '10:00', { scheduleClass: 'external' });
+    const drafts = kpisWithSpans(shift({ events: [twin], flow: poly1() }));
+    expect(values(drafts, ['stop_count', 'mean_stop_duration'])).toEqual([
+      '1.00000000',
+      '7200.00000000',
+    ]);
+    const originCounts = drafts.filter(
+      (d) => d.metric === 'stop_count' && d.scope.origin?.unitId === POLY1,
+    );
+    expect(originCounts).toEqual([]);
+  });
+
+  it('final wave 1: an own stop 08:00–10:30 holding the derived 08:00–10:00 counts once, mean 9 000 s; an own stop 07:00–09:00 only overlapping POLY1 08:00–12:00 stays two stops', () => {
+    const holding = kpisWithSpans(
+      shift({ events: [stop('OWN', '08:00', '10:30')], flow: poly1() }),
+    );
+    expect(values(holding, ['stop_count', 'mean_stop_duration'])).toEqual([
+      '1.00000000',
+      '9000.00000000',
+    ]);
+    const overlapping = kpisWithSpans(
+      shift({
+        events: [stop('OWN', '07:00', '09:00')],
+        flow: poly1('08:00', '12:00'),
+      }),
+    );
+    expect(kpiValue(overlapping, 'stop_count')).toBe('2.00000000');
   });
 
   it('MTBF exposure 36 000 s, failures 0 (derived time is stopped time, never a failure)', () => {

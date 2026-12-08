@@ -25,6 +25,11 @@ export interface DowntimeInput {
   /** occurrences shorter than the micro-stop threshold (D04, KPI02) */
   microOccurrences: ReadonlySet<string>;
   occurrences: readonly OccurrenceSpan[];
+  /**
+   * D-P7-9 (final wave 1): derived occurrences lying inside one of the unit's own recorded stops (a twin recorded at
+   * the unit) — the same stop, left out of the counts and the mean duration; absent = none
+   */
+  twinOccurrences?: ReadonlySet<string>;
   /** S and D with every stop inside the schedule counted (scheduled availability) */
   scheduled: TimeTerms;
   /**
@@ -132,6 +137,14 @@ function durationKpis(
 const inWindow = (time: Date, window: BoundedInterval) =>
   time >= window.start && time < window.end;
 
+/** The occurrences the stop counts take: every one but a recorded twin's derived stop (D-P7-9, final wave 1). */
+export function countedOccurrences(input: DowntimeInput): OccurrenceSpan[] {
+  const twins = input.twinOccurrences;
+  return twins
+    ? input.occurrences.filter((o) => !twins.has(o.occurrenceId))
+    : [...input.occurrences];
+}
+
 /**
  * KPI06 over availability-stop occurrences: `stop_count` = occurrences starting in the window (split
  * fragments never count twice), `carry_in_count` = started earlier and still running into it, and
@@ -140,7 +153,7 @@ const inWindow = (time: Date, window: BoundedInterval) =>
  */
 function countKpis(input: DowntimeInput): KpiDraft[] {
   const { window } = input;
-  const stops = input.occurrences.filter(
+  const stops = countedOccurrences(input).filter(
     (o) => stopKindOf(input, o.occurrenceId) === 'availability',
   );
   const started = stops.filter((o) => inWindow(o.start, window));

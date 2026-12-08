@@ -60,7 +60,9 @@ import { StandbyExposure } from './standby-mtbf';
 // 2.14.4: P7 review part 2 M3 — derived stop onset, duration and micro-stop test over full-stop pieces only
 // 2.14.5: fix wave 9 — a declared run's reconciled PLA OEE gives the reason declared_basis (owner OEE decision
 //         2026-12-08: the declared basis keeps the capacity figures out), not capacity_ledger_missing
-export const KPI_ENGINE_VERSION = '2.14.5';
+// 2.14.6: final wave 1 (D-P7-9) — a derived stop inside one of the unit's own recorded stops (a recorded twin) is
+//         counted once, as the recorded stop: stop_count, carry_in_count and mean_stop_duration no longer take both
+export const KPI_ENGINE_VERSION = '2.14.6';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */
