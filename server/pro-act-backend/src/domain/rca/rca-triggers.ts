@@ -5,6 +5,7 @@ import {
   isFunctionalFailure,
   isUnplannedStop,
 } from '../reliability/stop-definition';
+import { isWithdrawn } from './trigger-withdrawal';
 
 /** D-P7-4: the one unplanned-stop and failure rule (`stop-definition.ts`), as the triggers read it. */
 export { isFunctionalFailure, isUnplannedStop };
@@ -292,6 +293,8 @@ export function evaluateTriggers(
 export interface StoredEvaluation {
   outcome: TriggerOutcome;
   provisional: boolean;
+  state?: string;
+  detail?: Record<string, unknown> | null;
 }
 
 export type TriggerDecision =
@@ -299,6 +302,7 @@ export type TriggerDecision =
       action: 'insert';
       outcome: 'recommended' | 'case_created' | 'linked_to_case';
     }
+  | { action: 'reopen'; outcome: 'recommended' }
   | { action: 'confirm'; outcome: 'suppressed_duplicate' }
   | { action: 'skip'; outcome: 'suppressed_duplicate' };
 
@@ -306,13 +310,16 @@ export type TriggerDecision =
  * What to do with a candidate given the evaluation already stored under its key: a new key links the
  * event to the open same-problem case (CA8), else records a recommendation, or a case when the policy
  * says `create` (never for advisory events); a provisional evaluation becoming confirmed is confirmed in
- * place; anything else is a suppressed duplicate.
+ * place; a recommendation a re-evaluation withdrew (`trigger-withdrawal.ts`) that fires again is reopened;
+ * anything else is a suppressed duplicate.
  */
 export function decideTrigger(
   candidate: TriggerCandidate,
   policy: RcaPolicy,
   existing: StoredEvaluation | null,
 ): TriggerDecision {
+  if (existing && isWithdrawn(existing))
+    return { action: 'reopen', outcome: 'recommended' };
   if (!existing) {
     if (candidate.linkToCaseId)
       return { action: 'insert', outcome: 'linked_to_case' };
