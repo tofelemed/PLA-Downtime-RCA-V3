@@ -1,13 +1,10 @@
-import { Fragment, useId, useState } from 'react';
+import { Fragment } from 'react';
 import type { IngestionExceptionDetailView } from '@/api/v2/types/integrations';
-import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { IntegrationCard } from '../components/integration-card';
 import { SourceRef } from '../components/source-ref';
-import { BindSourceDialog } from '../mapping/bind-source-dialog';
-import { bindTargetOf, ERROR_CODE_INFO, exceptionFacts, type BindTarget } from '../model/exception-flow';
+import { ERROR_CODE_INFO, exceptionFacts } from '../model/exception-flow';
 import { ExceptionActions } from './exception-actions';
 import { RESOLVE_HELP, TECHNICAL_HELP, WHAT_HAPPENED_HELP } from './exception-help';
 
@@ -65,45 +62,23 @@ function WhatHappened({ exception, connectionName, timezone }: ExceptionDetailPr
   );
 }
 
-function BindButton({ exception, onBind }: { exception: IngestionExceptionDetailView; onBind: (target: BindTarget | null) => void }) {
-  const reasonId = useId();
-  const target = bindTargetOf(exception);
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <Button variant="outline" disabled={!target} aria-describedby={target ? undefined : reasonId} onClick={() => onBind(target)} data-testid="exception-bind">
-        Bind source to a unit
-      </Button>
-      <DisabledReason id={reasonId} reason={target ? null : 'No source path was recorded for this item.'} />
-    </div>
-  );
-}
-
 /**
  * One quarantined delivery (page 56 ruling 17): What happened (the usual fix first, then what was recorded), Resolve for
- * writers (bind the source, dry-run replay, replay, irrecoverable) and the technical detail, closed.
+ * writers (dry-run replay, replay, irrecoverable) and the technical detail, closed. Binding a source to a unit went
+ * with source mappings (P8 8.1d): a gateway names its unit by code, fixed with a unit alias on the connection.
  */
 export function ExceptionDetail(props: ExceptionDetailProps) {
   const { exception } = props;
   const { canWriteIntegration } = useCapabilities();
-  const [bindTarget, setBindTarget] = useState<BindTarget | null>(null);
-  const [bound, setBound] = useState<string | null>(null);
-  const canBind = exception.errorCode === 'unknown_unit' && exception.state === 'open' && canWriteIntegration;
   return (
     <div className="space-y-4" data-testid="exception-detail" data-state={exception.state} data-code={exception.errorCode}>
       <WhatHappened {...props} />
       {canWriteIntegration && (
         <IntegrationCard title="Resolve" help={RESOLVE_HELP}>
-          {canBind && <BindButton exception={exception} onBind={setBindTarget} />}
-          {bound && (
-            <p role="status" className="text-sm" data-testid="exception-bound">
-              {bound}
-            </p>
-          )}
           <ExceptionActions key={exception.id} exception={exception} />
         </IntegrationCard>
       )}
       <TechnicalDetail exception={exception} />
-      <BindSourceDialog connectionId={exception.connectionId} target={bindTarget} onClose={() => setBindTarget(null)} onBound={(mapping) => setBound(`Bound ${mapping.matchValue}; dry-run and replay to apply it.`)} />
     </div>
   );
 }

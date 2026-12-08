@@ -17,7 +17,7 @@ import { JONAS, MDA, PREFIX, listMdaUnits, seedPlanWorld, sessionOf, shortId, ut
  *    plan approval (Charlotte), RCA case (Hiro), valuation policy draft (Felix; finance maintainers
  *    only, SME V1), a connection on Connectivity; period approval through the API (403).
  * 7. Persistence: Felix (another master_data_admin) sees the unit, codes, rule and crew of the earlier
- *    specs after a re-login (hierarchy mappings: masterdata-5). Nothing is deleted or retired.
+ *    specs after a re-login. Nothing is deleted or retired.
  */
 let charlotte: Session;
 let zara: Session;

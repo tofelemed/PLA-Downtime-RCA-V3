@@ -26,8 +26,6 @@ export const STALE_TIME: Readonly<Record<V2Resource, number>> = {
   'ingestion-jobs': 0,
   'ingestion-exceptions': 30_000,
   'replay-runs': 0,
-  'source-mappings': 30_000,
-  'attribute-mappings': 30_000,
   signals: 30_000,
   // codes and admin rules (plan 3.8): configuration, refreshed by the writes that change it
   'code-mapping-rules': 30_000,
@@ -52,8 +50,6 @@ export const STALE_TIME: Readonly<Record<V2Resource, number>> = {
   reliability: 5 * MINUTE,
   // month close and reconciliation SLA (EXPERT_REVIEW Area 3): refreshed by their steps and period changes
   close: 30_000,
-  // SME R13 source status mappings: refreshed by their writes
-  'status-mappings': 30_000,
   // SME E4 uncertainty budgets: refreshed by their writes
   'uncertainty-budgets': 30_000,
   // source authority versions (maker-checker): refreshed by their drafts and decisions

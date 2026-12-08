@@ -8,6 +8,7 @@ import { ToneBadge } from '../components/tone-badge';
 import { secondsSince } from '../mqtt/model/mqtt-health';
 import { endpointSummary } from '../model/endpoint-summary';
 import { feedCellOf } from '../model/feed-status';
+import { sourceTypeText } from '../model/source-types';
 import { connectionPath } from '../paths';
 
 export function ConnectionNameLink({ connection }: { connection: ConnectionView }) {
@@ -32,6 +33,15 @@ export function NameWithEndpoint({ connection }: { connection: ConnectionView })
         <EndpointText connection={connection} />
       </div>
     </div>
+  );
+}
+
+/** The Source cell; a stored PI Web API row reads that it is no longer supported, wrapped (P8 8.1a). */
+export function SourceCell({ connection }: { connection: ConnectionView }) {
+  return (
+    <span className={connection.sourceType === 'pi_web_api' ? 'whitespace-normal' : undefined} data-testid="connection-source">
+      {sourceTypeText(connection.sourceType)}
+    </span>
   );
 }
 

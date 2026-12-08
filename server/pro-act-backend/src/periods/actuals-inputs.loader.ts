@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import { EngineSample } from '../domain/actuals/actuals.types';
-import { ExternalLineInput } from '../domain/actuals/period/external-line-candidate';
-import { ExternalReportLine } from '../domain/actuals/period/external-report';
 import {
   PeriodOutputEvent,
   StoppedSpan,
@@ -78,7 +76,6 @@ export interface PeriodInputs {
   /** past the horizon, the unit has counter / rate signals but no summary was stored (P3 fix wave, I-1) */
   signalSummariesMissing?: boolean;
   adjustments: ActualsAdjustment[];
-  reportLines: Array<ExternalLineInput & { unitId: string; productId: string }>;
   /** SME E3: approved lot dispositions of the unit overlapping the period; absent = none */
   dispositions?: PeriodLotDisposition[];
 }
@@ -86,9 +83,9 @@ export interface PeriodInputs {
 /**
  * Everything the actuals of one period depend on (plan 2.4 step 2), loaded once per run: production
  * output events of the unit overlapping the period (not retracted or superseded; latest state per event),
- * counter and rate signals of the unit (PI, MQTT or Kafka connections) with their latest sample
- * revisions in `[start − maxGap, end + maxGap]`, approved adjustments of the period, and lines of current
- * certified external reports overlapping the period.
+ * counter and rate signals of the unit (MQTT or Kafka connections) with their latest sample
+ * revisions in `[start − maxGap, end + maxGap]` and approved adjustments of the period (external report lines are
+ * no longer an input: P8 8.1b, I17 moot).
  */
 @Injectable()
 export class ActualsInputsLoader {
@@ -101,17 +98,15 @@ export class ActualsInputsLoader {
     lagSeconds = 0,
     now = new Date(),
   ): Promise<PeriodInputs> {
-    const [events, signals, adjustments, reportLines, dispositions] =
-      await Promise.all([
-        this.events(manager, period),
-        loadSignalInputs(manager, this.samples, { period, lagSeconds, now }),
-        manager.find(ActualsAdjustment, {
-          where: { periodId: period.id, state: 'approved' },
-          order: { decidedAt: 'ASC', id: 'ASC' },
-        }),
-        this.reportLines(manager, period),
-        this.dispositions(manager, period),
-      ]);
+    const [events, signals, adjustments, dispositions] = await Promise.all([
+      this.events(manager, period),
+      loadSignalInputs(manager, this.samples, { period, lagSeconds, now }),
+      manager.find(ActualsAdjustment, {
+        where: { periodId: period.id, state: 'approved' },
+        order: { decidedAt: 'ASC', id: 'ASC' },
+      }),
+      this.dispositions(manager, period),
+    ]);
     const stops = await this.stopsUnder(manager, period, events);
     const streamed = await this.streamed(manager, period, events);
     return {
@@ -122,7 +117,6 @@ export class ActualsInputsLoader {
       signalsFrom: signals.from,
       signalSummariesMissing: signals.summariesMissing,
       adjustments,
-      reportLines,
       dispositions,
     };
   }
@@ -231,40 +225,5 @@ export class ActualsInputsLoader {
       [period.tenantId, period.unitId, period.utcStart, period.utcEnd],
     );
     return rows.map(toOutputEvent);
-  }
-
-  private async reportLines(
-    manager: EntityManager,
-    period: ProductionPeriod,
-  ): Promise<PeriodInputs['reportLines']> {
-    const rows: Array<Record<string, unknown>> = await manager.query(
-      `SELECT "id", "external_report_id", "external_revision", "utc_start", "utc_end", "basis", "lines"
-         FROM "external_production_reports"
-        WHERE "tenant_id" = $1 AND "state" = 'current' AND "certified_eligible"
-          AND "utc_start" < $3 AND "utc_end" > $2
-          AND "lines" @> jsonb_build_array(jsonb_build_object('unitId', $4::text))
-        ORDER BY "utc_start", "id"`,
-      [period.tenantId, period.utcStart, period.utcEnd, period.unitId],
-    );
-    return rows.flatMap((row) =>
-      (row.lines as ExternalReportLine[])
-        .filter((line) => line.unitId === period.unitId)
-        .map((line) => ({
-          reportId: row.id as string,
-          externalReportId: row.external_report_id as string,
-          externalRevision: row.external_revision as string,
-          window: {
-            from: new Date(row.utc_start as string),
-            to: new Date(row.utc_end as string),
-          },
-          basis: row.basis as 'gross' | 'good',
-          gross: line.gross,
-          good: line.good,
-          reject: line.reject,
-          uom: line.uom,
-          unitId: line.unitId,
-          productId: line.productId,
-        })),
-    );
   }
 }

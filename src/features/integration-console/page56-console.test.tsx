@@ -3,8 +3,8 @@ import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { ConnectionView, IngestionExceptionView } from '@/api/v2/types/integrations';
-import type { SourceMappingView } from '@/api/v2/types/integration-mappings';
 import { actAs } from '@/test/acting-user';
+import { PI_RETIRED_TEXT } from './model/source-types';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -30,15 +30,11 @@ const exception = (id: string, errorCode: IngestionExceptionView['errorCode'], s
   id, connectionId: 'c1', sourceObjectId, rawId: 'r', errorCode, detail, state: 'open', ownerId: null, firstSeen: '2026-10-28T13:00:00Z', lastSeen: '2026-10-28T13:00:00Z', occurrences: 3, resolution: null, replayRunId: null, rowVersion: 1,
 });
 const ITEMS = [exception('e1', 'unknown_unit', 'Pelletizer1', { sourcePath: 'HDPE/Pelletizer1' }), exception('e2', 'unknown_code', 'MARUN-1', { delivered: 'SCREEN-CHANGE' })];
-const RULE = { id: 'm1', matchKind: 'exact_path', matchValue: 'Pelletizer1', connectionId: 'c1', targetType: 'unit', targetId: 'u1', precedence: 0, version: 3, isActive: true } as unknown as SourceMappingView;
 
 function reply(call: V2Call) {
   const path = call.url.pathname;
   if (path.endsWith('/connections')) return jsonResponse(200, listPage([FEED_MQTT, MEASURE_MQTT, OLD_PI]));
   if (path.endsWith('/ingestion-exceptions')) return jsonResponse(200, listPage(ITEMS));
-  if (path.endsWith('/source-mappings')) return jsonResponse(200, listPage([RULE]));
-  // the legacy intake paths are on, so the Source mappings tab shows (P3 3.2)
-  if (path.endsWith('/intake/capabilities')) return jsonResponse(200, { legacyIntakeEnabled: true });
   return undefined;
 }
 
@@ -70,15 +66,13 @@ describe('page 56 — the Connectivity console', () => {
     expect(document.title).toMatch(/^Integration · Connectivity/);
   });
 
-  it('tab row: three links, the current one marked; each link carries only its own tab', async () => {
+  it('tab row: two links (no Source mappings since P8 8.1d), the current one marked; each link carries only its own tab', () => {
     show('/connectivity?inactive=yes');
     const nav = screen.getByRole('navigation', { name: 'Connectivity tabs' });
-    await within(nav).findByRole('link', { name: 'Source mappings' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Connections', 'Quarantine', 'Source mappings']);
+    expect(links.map((link) => link.textContent)).toEqual(['Connections', 'Quarantine']);
     expect(links[0]).toHaveAttribute('aria-current', 'page');
-    expect(links[2].getAttribute('href')).toContain('tab=mappings');
-    expect(links[2].getAttribute('href')).not.toContain('inactive');
+    expect(links[1].getAttribute('href')).toContain('tab=quarantine');
     expect(links[1].getAttribute('href')).not.toContain('inactive');
   });
 
@@ -152,10 +146,13 @@ describe('page 56 — the Connectivity console', () => {
     const endpoint = within(table).getByText('mqtt://mqtt:1885 · MQTT 5 · user proact-test · 1 topic filter');
     expect((endpoint.parentElement as HTMLElement).className).toContain('text-muted-foreground');
     expect(endpoint.closest('td')).toHaveTextContent(/^Extruder1 MQTT measurements/);
-    expect(within(table).getByText('https://pi.example/piwebapi')).toBeInTheDocument();
+    const piRow = within(table).getByText('PI archive').closest('tr') as HTMLElement;
+    expect(within(piRow).getByText('not read')).toBeInTheDocument();
+    expect(within(piRow).getByTestId('connection-source')).toHaveTextContent(PI_RETIRED_TEXT);
+    expect(within(table).queryByText('https://pi.example/piwebapi')).toBeNull();
   });
 
-  it('phone row (UI review 56.2): line 2 starts with the endpoint, wraps at spaces first; PI rows keep their source', async () => {
+  it('phone row (UI review 56.2): line 2 starts with the endpoint, wraps at spaces first; a stored PI row reads that it is no longer supported', async () => {
     wide = false;
     show('/connectivity?inactive=yes');
     const table = await screen.findByRole('table', { name: 'Connections' });
@@ -166,8 +163,8 @@ describe('page 56 — the Connectivity console', () => {
     expect(line.textContent).not.toMatch(/^MQTT/);
     expect(endpoint.className).not.toContain('break-all');
     expect(endpoint.className).toContain('[overflow-wrap:anywhere]');
-    const piLine = within(table).getByText('https://pi.example/piwebapi').closest('div') as HTMLElement;
-    expect(piLine.textContent).toMatch(/^PI Web API/);
+    const piLine = within(table).getByText(PI_RETIRED_TEXT).closest('div') as HTMLElement;
+    expect(piLine.textContent).toMatch(/^PI Web API — no longer supported/);
     expect(table.innerHTML).not.toContain('break-all');
   });
 
@@ -192,14 +189,11 @@ describe('page 56 — the Connectivity console', () => {
     for (const text of ['Marun OT feeds (UI e2e)', 'Pelletizer1', 'HDPE/Pelletizer1', '3 occurrences · last 28 Oct 16:30']) expect(row).toHaveTextContent(text);
   });
 
-  it('foot strip: Next: Quarantine →, Next: Source mappings →, none on the last tab', async () => {
+  it('foot strip: Next: Quarantine →, none on the last tab', () => {
     const one = show();
     expect(screen.getByRole('link', { name: 'Next: Quarantine →' })).toBeInTheDocument();
     one.unmount();
-    const two = show('/connectivity?tab=quarantine');
-    expect(await screen.findByRole('link', { name: 'Next: Source mappings →' })).toBeInTheDocument();
-    two.unmount();
-    show('/connectivity?tab=mappings');
+    show('/connectivity?tab=quarantine');
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 });

@@ -195,7 +195,7 @@ export async function plantTimeZoneOf(
 
 /**
  * Why a connection may not start, read from its stored endpoint configuration (so it is known before any secret is
- * revealed): only a gateway profile needs the plant time zone; legacy kinds ignore it.
+ * revealed): a gateway profile needs the plant time zone (a stored removed kind never starts, P8 8.1c).
  */
 export function plantZoneProblem(
   endpointConfig: Readonly<Record<string, unknown>>,

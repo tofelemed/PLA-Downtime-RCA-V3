@@ -95,7 +95,6 @@ const inputs = (
   stops: [],
   signals: [],
   adjustments: [],
-  reportLines: [],
 });
 
 describe('SME E6: output attributed by stream run and lot', () => {

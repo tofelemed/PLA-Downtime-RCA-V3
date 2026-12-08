@@ -125,9 +125,8 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { name: 'RCA library', href: '/master-data/rca/templates', icon: EntityIcon.rcaLibrary, section: 'setup', capability: 'canReachRcaLibrary', activeAlso: ['/master-data/rca/'], description: 'Investigation templates, the cause library and verification checklists' },
   { name: 'Valuation', href: '/finance', icon: EntityIcon.finance, section: 'setup', capability: 'canViewAnalysis', description: 'Valuation policy and demand statuses' },
   // owner 18 Oct 2026: the whole Integration section is SuperAdmin-only (menu and routes); approvers of Source
-  // Priority / Source Status Rules reach those two review pages from the approvals inbox (route gates below)
+  // Priority reach that review page from the approvals inbox (route gates below)
   { name: 'Connectivity', href: '/connectivity', icon: EntityIcon.connection, section: 'integration', capability: 'canReachIntegration', description: 'Connections, ingestion jobs and mappings' },
-  { name: 'Source status rules', href: '/connectivity/source-status', icon: EntityIcon.rule, section: 'integration', capability: 'canReachIntegration', description: 'Which source statuses count as the released record, per source system' },
   { name: 'Source priority', href: '/connectivity/source-authority', icon: EntityIcon.library, section: 'integration', capability: 'canReachIntegration', description: 'Which measurement source counts for each unit, and the versions waiting for approval' },
   { name: 'Enhanced historian', href: '/enhanced-historian', icon: EntityIcon.historian, section: 'integration', capability: 'canReachIntegration', description: 'Time series of plant signals' },
   { name: 'User management', href: '/users', icon: EntityIcon.team, section: 'administration', capability: 'canUseUserManagement', activeAlso: ['/permissions'], description: 'Users, permissions and approval delegations' },
@@ -216,7 +215,7 @@ export function isNavItemActive(item: Pick<NavigationItem, 'href' | 'activeAlso'
 
 /**
  * The one item the menu highlights for `pathname`: the longest match wins, so
- * `/connectivity/source-status` is Source Status Rules, not also Connectivity.
+ * `/connectivity/source-authority` is Source Priority, not also Connectivity.
  */
 export function activeNavItem<T extends Pick<NavigationItem, 'href' | 'activeAlso' | 'exact'>>(items: readonly T[], pathname: string): T | undefined {
   let best: T | undefined;

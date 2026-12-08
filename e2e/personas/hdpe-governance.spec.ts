@@ -98,7 +98,7 @@ test('source priority uses maker-checker and publishes the approved hierarchy', 
   const unitId = units.find((row) => row.code === 'unit200')!.id;
   const created = await command<{ id: string }>(author.token, '/v2/source-authority/versions', {
     unitId, notes: NOTE, measurementHierarchy: { boundary: 'pellet_outlet', conditions: ['primary_missing'], entries: [
-      { rank: 1, sourceClass: 'reconciled_record', source: 'pi_output_ef', boundary: 'pellet_outlet' },
+      { rank: 1, sourceClass: 'reconciled_record', source: 'mqtt', boundary: 'pellet_outlet' },
       { rank: 2, sourceClass: 'approved_estimate', source: 'manual', boundary: 'pellet_outlet' },
     ] },
   });

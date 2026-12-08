@@ -8,7 +8,6 @@ import { SchedulerModule } from './common/scheduling/scheduler.module';
 import { runtimeDataSourceOptions } from './database/data-source';
 import { EventOperationsModule } from './event-operations/event-operations.module';
 import { IntakeModule } from './intake/intake.module';
-import { legacyIntakeModules } from './intake/legacy-intake-modules';
 import { MqttAdapterModule } from './intake/adapters/mqtt/mqtt-adapter.module';
 import { registerPgTypeParsers } from './database/pg-type-parsers';
 import { WorkerHealthServer } from './health/worker-health.server';
@@ -51,8 +50,6 @@ registerPgTypeParsers();
     EventOperationsModule,
     // durable intake (plan 1.5): job runner, replay runner, outbox relay, partition maintenance
     IntakeModule,
-    // PI adapter, normaliser and v1 sync scheduler, only while LEGACY_INTAKE_ENABLED is on (P3 3.2)
-    ...legacyIntakeModules(),
     // MQTT adapter (plan 1.8); the subscriber host joins with WP3 step 3
     MqttAdapterModule,
     // shift instances kept generated 90 days ahead (plan 2.1)

@@ -24,7 +24,6 @@ export const PUBLIC_ROUTE_ALLOWLIST: ReadonlySet<string> = new Set([
 export const READ_ONLY_ALLOWED_ROUTES: ReadonlySet<string> = new Set([
   'AuditLogController.create',
   'AppSettingsController.setValue',
-  'AttributeMappingsV2Controller.preview',
   'CalendarScheduleV2Controller.preview',
   'ExportsV2Controller.create',
   'ExportsV2Controller.cancel',
@@ -32,5 +31,4 @@ export const READ_ONLY_ALLOWED_ROUTES: ReadonlySet<string> = new Set([
   'ReportExportsV2Controller.create',
   'RulesV2Controller.validate',
   'SignalsV2Controller.preview',
-  'SourceMappingsV2Controller.preview',
 ]);

@@ -12,11 +12,7 @@ import { Product } from '../product/product.entity';
 import { EventCoding } from '../production-event/revisions/event-coding.entity';
 import { EventReviewItem } from '../production-event/revisions/event-review-item.entity';
 import { EventRevision } from '../production-event/revisions/event-revision.entity';
-import { AttributeMappingVersion } from '../attribute-mapping/attribute-mapping-version.entity';
-import { AttributeMappingModule } from '../attribute-mapping/attribute-mapping.module';
 import { CodeLibraryModule } from '../code-library/code-library.module';
-import { SourceMapping } from '../source-mapping/source-mapping.entity';
-import { SourceMappingModule } from '../source-mapping/source-mapping.module';
 import { EventRelation } from '../event-operations/event-relation.entity';
 import { EventOperationsModule } from '../event-operations/event-operations.module';
 import { IntakeModule } from '../intake/intake.module';
@@ -86,8 +82,6 @@ import { V2_PROVIDERS } from './v2-providers';
       EventRevision,
       EventCoding,
       EventReviewItem,
-      SourceMapping,
-      AttributeMappingVersion,
       EventRelation,
       IntegrationConnection,
       IngestionJob,
@@ -114,8 +108,6 @@ import { V2_PROVIDERS } from './v2-providers';
     ]),
     ProductionEventModule,
     CodeLibraryModule,
-    SourceMappingModule,
-    AttributeMappingModule,
     EventOperationsModule,
     IntakeModule,
     CodeAliasesModule,

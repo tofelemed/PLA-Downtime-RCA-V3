@@ -14,7 +14,7 @@ const minutesAfterNow = (minutes: number) =>
   new Date(GatewayWorld.WORLD_NOW.getTime() + minutes * 60_000);
 
 /**
- * P3 3.3b, isolated proact_p3_test, `LEGACY_INTAKE_ENABLED` at its default (off): `pla_declared` and `downtime_stop`
+ * P3 3.3b, isolated proact_p3_test: `pla_declared` and `downtime_stop`
  * messages of contract 1.0 (06 §3.1, §3.2) become declared production losses and stops on the HDPE-TRAIN units,
  * revised by higher revisions, retracted by `CANCELLED`, scoped by connection (I03), and judged against the revision
  * and content stored on the event (P3-2). The cases build on each other in order.

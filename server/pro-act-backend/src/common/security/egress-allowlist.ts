@@ -2,8 +2,8 @@ import { AppConfig, appConfig } from '../../config/app-config';
 
 /**
  * Connector egress allowlist (plan 3.11 step 3, NFR02): `CONNECTOR_EGRESS_ALLOWLIST` lists the hosts
- * outbound connector calls may reach — `pi.plant.local`, `*.corp.example` (any subdomain), optionally
- * with a port (`pi.plant.local:8443`). Unset or empty = no restriction (development); production sets it.
+ * outbound connector calls may reach — `broker.plant.local`, `*.corp.example` (any subdomain), optionally
+ * with a port (`broker.plant.local:8883`). Unset or empty = no restriction (development); production sets it.
  */
 export function parseEgressAllowlist(raw: string | null | undefined): string[] {
   return (raw ?? '')

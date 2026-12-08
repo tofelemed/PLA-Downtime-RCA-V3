@@ -24,18 +24,6 @@ export const MONTH_REOPENERS = [
 export const POSTING_DECIDERS = ['finance_approver'] as const;
 
 /**
- * SME R13: source status mappings are drafted by integration admins or production accounting and approved
- * by the source owner — production accounting for production reports (engineering default) — never the
- * author.
- */
-export const STATUS_MAPPING_AUTHORS = [
-  'integration_admin',
-  'production_accountant',
-] as const;
-
-export const SOURCE_OWNERS = ['production_accountant'] as const;
-
-/**
  * Owner decision 14 Oct 2026 (SME R2): plant management certifies a production day — never a submitter of
  * one of its shifts (checked in the service).
  */

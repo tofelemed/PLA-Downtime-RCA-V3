@@ -2,21 +2,20 @@ import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import * as request from 'supertest';
 import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
-import { exampleMqttConfig } from '../../src/intake/adapters/mqtt/mqtt-config.example';
 import { IntakeModule } from '../../src/intake/intake.module';
 import { V2Module } from '../../src/v2/v2.module';
+import {
+  exampleMqttConfig,
+  HDPE_GATEWAY_PROFILE,
+} from '../fixtures/mqtt/gateway';
 import { IntegrationHarness } from './harness';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
 import { resetAppConfigForTests } from '../../src/config/app-config';
 
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
-
 /** The Compose `mqtt` service (anonymous dev broker); `MQTT_TEST_URL` overrides it. */
 const BROKER_URL = process.env.MQTT_TEST_URL ?? 'mqtt://localhost:1884';
 
-type Overrides = Parameters<typeof exampleMqttConfig>[0];
+type Overrides = NonNullable<Parameters<typeof exampleMqttConfig>[0]>;
 
 interface ErrorBody {
   code: string;
@@ -43,7 +42,8 @@ interface TestBody {
 /**
  * Plan 1.8 WP3 step 1: `POST /v2/connections` for `source_type = mqtt` (validation with field errors,
  * duplicate-feed guard, credential-neutral edits), `GET /discover` and `POST /test` against the Compose
- * broker. The persist-before-ack spike lives in `mqtt-persist-before-ack-spike.int-spec.ts`.
+ * broker. The persist-before-ack spike lives in `mqtt-persist-before-ack-spike.int-spec.ts`. On the contract 1.0
+ * gateway profile since P8 8.1c.
  */
 describe('MQTT adapter API (plan 1.8 step 1)', () => {
   const harness = new IntegrationHarness();
@@ -53,14 +53,15 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
   const tenantId = randomUUID();
   const rows = <T>(sql: string, params: unknown[] = []): Promise<T[]> =>
     harness.dataSource.query<T[]>(sql, params);
-  const http = () => request(app.getHttpServer());
+  const http = () =>
+    request(app.getHttpServer() as Parameters<typeof request>[0]);
   const post = (path: string, token: string, body: object) =>
     http()
       .post(`/api/v2/${path}`)
       .set(bearer(token))
       .set('Idempotency-Key', randomUUID())
       .send(body);
-  /** The reference configuration pointed at the Compose broker (anonymous: user name only for form). */
+  /** The reference gateway configuration pointed at the Compose broker (anonymous: user name only for form). */
   const labConfig = (overrides: Overrides = {}) =>
     exampleMqttConfig({
       ...overrides,
@@ -71,13 +72,13 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
         ...overrides.mqtt,
       },
     });
-  /** The same broker, the disjoint `state` topic family with its own profile. */
-  const stateFeed = (mqtt: Record<string, unknown> = {}) =>
+  /** The same broker, a second plant's gateway under its own disjoint prefix. */
+  const otherPlant = (mqtt: Record<string, unknown> = {}) =>
     labConfig({
-      mqtt: { topics: ['proact/v1/+/+/+/+/state'], ...mqtt },
+      mqtt: { topics: ['proact/marun/ldpe/#'], ...mqtt },
       payloadProfile: {
-        kind: 'state_json',
-        topicTemplate: 'proact/v1/{site}/{area}/{line}/{unit}/state',
+        topicPrefix: 'proact/marun/ldpe',
+        eventIdPrefix: 'MRN-LDPE-',
       },
     });
   const createMqtt = (
@@ -157,8 +158,9 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
       expect(discovered.body).toMatchObject({
         capabilities: { replay: false },
         metadata: {
-          topics: [{ filter: 'proact/v1/+/+/+/+/events', qos: 1 }],
-          payloadProfile: 'interval_event_json',
+          topics: [{ filter: 'proact/marun/hdpe/#', qos: 1 }],
+          payloadProfile: 'gateway',
+          topicPrefix: 'proact/marun/hdpe',
         },
       });
     });
@@ -181,9 +183,9 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
         'endpointConfig.mqtt.tls.mode',
       ],
       [
-        'a template without the equipment capture',
-        { payloadProfile: { topicTemplate: 'proact/v1/{site}/x/y/z/events' } },
-        'endpointConfig.payloadProfile.topicTemplate',
+        'a topic prefix outside proact/<site>/<plant>',
+        { payloadProfile: { topicPrefix: 'plant/hdpe' } },
+        'endpointConfig.payloadProfile.topicPrefix',
       ],
     ])(
       'refuses %s with 422 INVALID_ENDPOINT_CONFIG and a field error',
@@ -214,25 +216,25 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
 
   describe('duplicate-feed guard', () => {
     it('refuses overlapping filters or the same client id on the same broker, within the tenant only', async () => {
-      const first = await createMqtt('Line 1 events', labConfig()).expect(201);
+      const first = await createMqtt('HDPE gateway', labConfig()).expect(201);
       const firstId = (first.body as ConnectionBody).id;
 
       const overlapping = await createMqtt(
-        'Line 1 again',
-        labConfig({ mqtt: { topics: ['proact/v1/HDPE/#'] } }),
+        'HDPE again',
+        labConfig({ mqtt: { topics: ['proact/marun/#'] } }),
       ).expect(422);
       expect((overlapping.body as ErrorBody).code).toBe('DUPLICATE_FEED');
       expect((overlapping.body as ErrorBody).message).toContain(
-        `"Line 1 events" (${firstId})`,
+        `"HDPE gateway" (${firstId})`,
       );
 
       const sameId = await createMqtt(
         'Same id',
-        stateFeed({ clientId: `proact-${firstId}` }),
+        otherPlant({ clientId: `proact-${firstId}` }),
       ).expect(422);
       expect((sameId.body as ErrorBody).code).toBe('DUPLICATE_FEED');
 
-      await createMqtt('Line 1 state', stateFeed()).expect(201);
+      await createMqtt('LDPE gateway', otherPlant()).expect(201);
       await createMqtt(
         'Other broker',
         labConfig({ mqtt: { brokerUrl: 'mqtt://other.plant.local' } }),
@@ -244,15 +246,15 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
     });
 
     it('applies on PATCH when the change introduces the overlap', async () => {
-      await createMqtt('Line 1 events', labConfig()).expect(201);
-      const second = await createMqtt('Line 1 state', stateFeed()).expect(201);
+      await createMqtt('HDPE gateway', labConfig()).expect(201);
+      const second = await createMqtt('LDPE gateway', otherPlant()).expect(201);
       const { id, rowVersion } = second.body as ConnectionBody;
       const patched = await http()
         .patch(`/api/v2/connections/${id}`)
         .set(bearer(admin))
         .set('If-Match', `"${rowVersion}"`)
         .send({
-          endpointConfig: stateFeed({ topics: ['proact/v1/#'] }),
+          endpointConfig: otherPlant({ topics: ['proact/#'] }),
         })
         .expect(422);
       expect((patched.body as ErrorBody).code).toBe('DUPLICATE_FEED');
@@ -272,7 +274,7 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
         .send({
           endpointConfig: labConfig({
             mqtt: {
-              topics: ['proact/v1/+/+/+/+/events', 'proact/v1/+/+/+/+/state'],
+              topics: ['proact/marun/hdpe/#', 'proact/marun/hdpe-archive/#'],
             },
           }),
         })
@@ -304,7 +306,7 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
         .set('If-Match', `"${rowVersion}"`)
         .send(body);
 
-    it('merges value maps into the stored profile without the password; topics and fields survive', async () => {
+    it('merges monitoring settings into the stored profile without the password; topics and the rest survive', async () => {
       const created = await createMqtt(
         'Lab broker',
         labConfig({ mqtt: { clientId: 'proact-lab-1' } }),
@@ -315,11 +317,7 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
         'proact-lab-1',
       );
       const patched = await patch(id, rowVersion, {
-        payloadProfilePatch: {
-          valueMaps: { state: { RUN: 'running', STOP: 'stopped' } },
-          time: { maxPastSeconds: 86_400 },
-          fields: { bootId: null },
-        },
+        payloadProfilePatch: { monitoring: { plaDueMinutes: 45 } },
       }).expect(200);
       const body = patched.body as ConnectionBody;
       expect(body).toMatchObject({ configVersion: 2, hasSecret: true });
@@ -327,46 +325,38 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
         labConfig({ mqtt: { clientId: 'proact-lab-1' } }).mqtt,
       );
       expect(body.endpointConfig.payloadProfile).toEqual({
-        ...(labConfig().payloadProfile as Record<string, unknown>),
-        fields: { eventTime: 'ts', sequence: 'seq' },
-        time: {
-          unit: 'iso',
-          maxFutureSkewSeconds: 300,
-          maxPastSeconds: 86_400,
-        },
-        valueMaps: { state: { RUN: 'running', STOP: 'stopped' } },
+        ...HDPE_GATEWAY_PROFILE,
+        monitoring: { ...HDPE_GATEWAY_PROFILE.monitoring, plaDueMinutes: 45 },
       });
       expect(JSON.stringify(body)).not.toContain('lab-password');
 
       const unchanged = await patch(id, body.rowVersion, {
-        payloadProfilePatch: { time: { maxPastSeconds: 86_400 } },
+        payloadProfilePatch: { monitoring: { plaDueMinutes: 45 } },
       }).expect(200);
       expect((unchanged.body as ConnectionBody).configVersion).toBe(2);
     });
 
-    it('refuses a state map without running or stopped, an invalid merged profile, and the patch next to endpointConfig', async () => {
+    it('refuses a monitoring setting out of range, an invalid merged profile, and the patch next to endpointConfig', async () => {
       const created = await createMqtt('Lab broker', labConfig()).expect(201);
       const { id, rowVersion } = created.body as ConnectionBody;
-      const noRequired = await patch(id, rowVersion, {
-        payloadProfilePatch: { valueMaps: { state: { RUN: 'idle' } } },
+      const outOfRange = await patch(id, rowVersion, {
+        payloadProfilePatch: { monitoring: { plaDueMinutes: 0 } },
       }).expect(422);
-      expect(noRequired.body as ErrorBody).toMatchObject({
+      expect(outOfRange.body as ErrorBody).toMatchObject({
         code: 'INVALID_ENDPOINT_CONFIG',
         fieldErrors: [
           {
-            field: 'endpointConfig.payloadProfile.valueMaps.state',
-            message: 'must map at least one token to running or stopped',
+            field: 'endpointConfig.payloadProfile.monitoring.plaDueMinutes',
+            message: 'must be an integer between 1 and 1440',
           },
         ],
       });
-      const badTemplate = await patch(id, rowVersion, {
-        payloadProfilePatch: { topicTemplate: 'other/{unit}/events' },
+      const badPrefix = await patch(id, rowVersion, {
+        payloadProfilePatch: { topicPrefix: 'other/hdpe' },
       }).expect(422);
       expect(
-        (badTemplate.body as ErrorBody).fieldErrors?.map(
-          (error) => error.field,
-        ),
-      ).toContain('endpointConfig.payloadProfile.topicTemplate');
+        (badPrefix.body as ErrorBody).fieldErrors?.map((error) => error.field),
+      ).toContain('endpointConfig.payloadProfile.topicPrefix');
       const both = await patch(id, rowVersion, {
         endpointConfig: labConfig(),
         payloadProfilePatch: {},

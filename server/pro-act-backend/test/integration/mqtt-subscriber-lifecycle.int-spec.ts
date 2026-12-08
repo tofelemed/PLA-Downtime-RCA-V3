@@ -1,41 +1,28 @@
 import { randomUUID } from 'crypto';
-import { JobRunnerService } from '../../src/intake/jobs/job-runner.service';
 import {
-  eventMessage,
   MqttSubscriberWorld,
   recentIso,
   sleep,
+  stopEventId,
+  stopKey,
   waitFor,
 } from './support/mqtt-subscriber-world';
-import { resetAppConfigForTests } from '../../src/config/app-config';
-
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 /**
  * Plan 1.8 WP3 step 3 (e) duplicate-feed park (R8), (f) pause / resume / drain / stop transitions,
- * (g) the pull runner never claims a subscribe job.
+ * (g) a subscribe job that looks due is taken back by the host (the pull runner went with PI, P8 8.1a).
+ * On a contract 1.0 gateway connection since P8 8.1c.
  */
-describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 1.8 step 3)', () => {
+describe('MQTT subscriber: duplicate feeds, job transitions, due guard (plan 1.8 step 3)', () => {
   const w = new MqttSubscriberWorld();
-  const elementPath = `\\\\PIAF\\HDPE\\Polymer\\Line1\\Extruder1`;
   let events: string;
-  const topic = () => `${w.prefix}/Polymer/Line1/Extruder1/events`;
-  const publishEvent = async (seq: number): Promise<string> => {
-    const eventId = `EF-${randomUUID().slice(0, 8)}`;
+  const publishEvent = async (): Promise<string> => {
+    const eventId = stopEventId();
     await w.publish(
-      topic(),
-      eventMessage({
-        eventId,
-        revision: recentIso(1),
-        elementPath,
-        start: recentIso(2),
-        end: null,
-        seq,
-      }),
+      w.topic('downtime'),
+      w.stopMessage({ eventId, revision: 1, start: recentIso(2) }),
     );
-    return `Extruder1:${eventId}`;
+    return stopKey(eventId);
   };
   const actions = async (jobId: string) =>
     (
@@ -47,8 +34,7 @@ describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 
 
   beforeAll(async () => {
     await w.start();
-    await w.mapElement(elementPath, w.world.unitA1);
-    events = await w.createConnection('Line 1 events', w.eventsConfig());
+    events = await w.createConnection('Line 1 gateway', w.gatewayConfig());
     await w.startSubscription(events);
   });
 
@@ -56,13 +42,12 @@ describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 
     await w.stop();
   });
 
-  it('(g) the pull runner never claims a subscribe job, even when it looks due', async () => {
+  it('(g) a subscribe job that looks due is taken back by the host', async () => {
     const job = await w.job(events);
     await w.rows(
       `UPDATE ingestion_jobs SET next_run_at = now() - interval '1 minute', lease_owner = NULL, lease_expiry = NULL WHERE id = $1`,
       [job.id],
     );
-    expect(await w.app.get(JobRunnerService).claim('runner-X')).toBeNull();
     // the host takes it back and clears next_run_at again
     await w.host.heartbeat();
     await w.host.reconcile();
@@ -75,7 +60,7 @@ describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 
     await w.rows(
       `INSERT INTO integration_connections (id, tenant_id, source_type, display_name, endpoint_config, config_version, is_active, row_version)
        VALUES ($1, $2, 'mqtt', 'Line 1 copy', $3::jsonb, 1, true, 1)`,
-      [loser, w.world.tenantA, JSON.stringify(w.eventsConfig())],
+      [loser, w.world.tenantA, JSON.stringify(w.gatewayConfig())],
     );
     await w.host.reconcile();
     await w.host.heartbeat();
@@ -83,7 +68,7 @@ describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 
       connected: false,
       parkedReason: 'duplicate_feed',
     });
-    expect(w.health(loser)?.parkedDetail).toContain('Line 1 events');
+    expect(w.health(loser)?.parkedDetail).toContain('Line 1 gateway');
     expect((await w.job(loser)).health).toMatchObject({
       parkedReason: 'duplicate_feed',
     });
@@ -108,7 +93,7 @@ describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 
     expect(w.health(events)?.connected).toBe(false);
     expect((await w.job(events)).lease_owner).toBeNull();
 
-    const queued = await publishEvent(40);
+    const queued = await publishEvent();
     await sleep(300);
     expect(await w.rawOutcomes(queued)).toEqual([]);
 
@@ -123,14 +108,14 @@ describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 
     await w.post(`ingestion-jobs/${job.id}/stop`).expect(200);
     await w.host.reconcile();
     expect(w.health(events)?.connected).toBe(false);
-    const dropped = await publishEvent(41);
+    const dropped = await publishEvent();
 
     await w.post(`ingestion-jobs/${job.id}/start`).expect(200);
     await w.startSubscription(events);
     expect(w.health(events)?.sessionPresent).toBe(false);
     await sleep(1_000);
     expect(await w.rawOutcomes(dropped)).toEqual([]);
-    const live = await publishEvent(42);
+    const live = await publishEvent();
     await waitFor(
       async () => (await w.rawOutcomes(live)).length === 1,
       'a message after the restart',
@@ -155,10 +140,9 @@ describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 
     });
     expect(w.health(events)?.connected).toBe(false);
     expect((await actions(job.id)).slice(-2)).toEqual(['drain', 'drained']);
-    const ignored = await publishEvent(50);
+    const ignored = await publishEvent();
     await sleep(300);
     expect(await w.rawOutcomes(ignored)).toEqual([]);
-    expect(await w.app.get(JobRunnerService).claim('runner-X')).toBeNull();
   });
 
   it('a configuration change restarts the client at the new version with the new filters', async () => {
@@ -173,10 +157,8 @@ describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 
       .set({ Authorization: `Bearer ${w.admin}` })
       .set('If-Match', `"${rowVersion}"`)
       .send({
-        endpointConfig: w.eventsConfig({
-          mqtt: {
-            topics: [`${w.prefix}/+/+/+/events`, `${w.prefix}/+/+/+/alarms`],
-          },
+        endpointConfig: w.gatewayConfig({
+          mqtt: { topics: [`${w.prefix}/#`, `${w.prefix}-archive/#`] },
         }),
       })
       .expect(200);
@@ -188,7 +170,7 @@ describe('MQTT subscriber: duplicate feeds, job transitions, runner guard (plan 
       'the restart at version 2',
     );
     expect(w.health(events)?.subscribedTopics).toContain(
-      `${w.prefix}/+/+/+/alarms`,
+      `${w.prefix}-archive/#`,
     );
     expect((await w.job(events)).state).toBe('running');
   });

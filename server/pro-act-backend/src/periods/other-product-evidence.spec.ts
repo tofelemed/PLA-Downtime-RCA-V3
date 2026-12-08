@@ -18,7 +18,6 @@ const inputs = (over: Partial<PeriodInputs>): PeriodInputs => ({
   stops: [],
   signals: [],
   adjustments: [],
-  reportLines: [],
   ...over,
 });
 
@@ -58,19 +57,5 @@ describe('otherProductFindings', () => {
         inputs({ dispositions: lots }),
       ),
     ).toEqual([]);
-  });
-
-  it('a report line of another product is flagged as report_line', () => {
-    const line = {
-      productId: 'p-train-b',
-      unitId: 'u1',
-    } as PeriodInputs['reportLines'][number];
-    expect(
-      otherProductFindings(['p-hd5502'], inputs({ reportLines: [line] })),
-    ).toEqual([
-      expect.objectContaining({
-        detail: { kind: 'report_line', productId: 'p-train-b', count: 1 },
-      }),
-    ]);
   });
 });

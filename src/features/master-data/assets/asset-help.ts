@@ -66,24 +66,3 @@ export function assetAttributesHelp(): CardHelpContent {
     ],
   };
 }
-
-/** The data source mappings card of an asset (page 47 ruling 15): its ⓘ sentence and where the rules come from. */
-export function assetMappingsHelp(): CardHelpContent {
-  return {
-    eyebrow: PAGE,
-    title: 'About data source mappings',
-    sections: [
-      { heading: 'What it shows', text: 'Source ids and PI elements that resolve to this record. An administrator edits the rules on Connectivity.' },
-      {
-        heading: 'Columns',
-        terms: [
-          { term: 'Source system', text: 'The system the identifier comes from, such as PI.' },
-          { term: 'Matched by', text: 'How the identifier is matched: an exact id or path, a pattern or an AF element binding.' },
-          { term: 'Source value', text: 'The identifier as the source writes it.' },
-          { term: 'State', text: 'Active rules resolve records now; inactive ones are kept for history.' },
-        ],
-      },
-      { heading: 'Where the data come from', text: 'The feeds belong to the data engineering team; this page only reads the rules.' },
-    ],
-  };
-}

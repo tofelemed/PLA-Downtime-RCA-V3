@@ -5,8 +5,8 @@ import { WORKSPACE_LABELS, workspaceLinkOf } from './workspace-links';
 const OPEN = { canOpenUnits: true };
 
 describe('workspaceLinkOf (page 41 ruling 11)', () => {
-  it('names the record’s own page for each of the 34 workflows (USD only: no exchange rates; plant total setting, P5 I7)', () => {
-    expect(APPROVAL_KINDS).toHaveLength(34);
+  it('names the record’s own page for each of the 33 workflows (USD only: no exchange rates; plant total setting, P5 I7; no source status rules, P8 8.1b)', () => {
+    expect(APPROVAL_KINDS).toHaveLength(33);
     expect(APPROVAL_KINDS.map(([kind]) => kind)).not.toContain('fx-rate');
     for (const [kind] of APPROVAL_KINDS) {
       expect(WORKSPACE_LABELS[kind], kind).toBeTruthy();

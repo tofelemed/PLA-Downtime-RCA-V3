@@ -4,8 +4,7 @@ import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { ApprovalItem } from '@/api/v2/types/approvals';
 export function useApprovalRecord(item: ApprovalItem, open: boolean) {
   const tenantId = useV2TenantId();
-  // Source-status matrices are reviewed in their existing owner workspace.
-  const supported = Boolean(item.resource && item.resource !== 'source-status-mappings');
+  const supported = Boolean(item.resource);
   const query = useQuery({ queryKey: ['v2', tenantId, 'approval-review', item.kind, item.id], enabled: open && supported,
     staleTime: 0, refetchOnMount: 'always', retry: false,
     queryFn: async ({ signal }) => (await v2Request<unknown>({ method: 'GET', path: `/${item.resource}/${item.commandId}`, signal })).data,

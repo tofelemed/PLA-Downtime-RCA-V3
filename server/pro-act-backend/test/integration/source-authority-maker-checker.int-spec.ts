@@ -49,7 +49,7 @@ describe('source authority maker-checker (owner, 15 Oct 2026)', () => {
         {
           rank: 1,
           sourceClass: 'calibrated_primary',
-          source: 'pi_counter',
+          source: 'mqtt',
           signalSourceKey: key,
           boundary: 'reactor_outlet',
         },

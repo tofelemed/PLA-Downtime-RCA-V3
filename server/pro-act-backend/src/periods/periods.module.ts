@@ -14,14 +14,10 @@ import { ActualsAdjustment } from './entities/actuals-adjustment.entity';
 import { ActualsJob } from './entities/actuals-job.entity';
 import { ActualsResult } from './entities/actuals-result.entity';
 import { ActualsRun } from './entities/actuals-run.entity';
-import { ExternalProductionReport } from './entities/external-production-report.entity';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
 import { PeriodSignalSummary } from './entities/period-signal-summary.entity';
 import { ProductionPeriod } from './entities/production-period.entity';
 import { BaselineRecalcConsumer } from './baseline-recalc.consumer';
-import { ExternalReportsService } from './external-reports.service';
-import { SourceStatusMapping } from './entities/source-status-mapping.entity';
-import { SourceStatusMappingsService } from './source-status-mappings.service';
 import { PeriodMaterializerService } from './period-materializer.service';
 import { PeriodRebuildService } from './period-rebuild.service';
 import { PeriodRecalcConsumer } from './period-recalc.consumer';
@@ -47,8 +43,6 @@ import { SliceResolverService } from './slice-resolver.service';
       ActualsRun,
       ActualsResult,
       ActualsAdjustment,
-      ExternalProductionReport,
-      SourceStatusMapping,
       ActualsJob,
     ]),
     OutboxModule,
@@ -62,8 +56,6 @@ import { SliceResolverService } from './slice-resolver.service';
     PeriodRebuildService,
     ActualsInputsLoader,
     ActualsRunnerService,
-    ExternalReportsService,
-    SourceStatusMappingsService,
     ActualsJobsService,
     ActualsAdjustmentsService,
     PeriodsService,
@@ -83,8 +75,6 @@ import { SliceResolverService } from './slice-resolver.service';
     ActualsRunnerService,
     ActualsJobsService,
     ActualsAdjustmentsService,
-    ExternalReportsService,
-    SourceStatusMappingsService,
     PeriodMaterializerService,
     PeriodRebuildService,
     AccountingPoliciesService,

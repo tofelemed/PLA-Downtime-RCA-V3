@@ -9,7 +9,7 @@ import { humanize, labelOf, REPLAY_STATE_LABELS, SIGNAL_ENGINE_LABELS } from '@/
 import { ConsoleRefusal } from '../components/console-refusal';
 import { IntegrationCard } from '../components/integration-card';
 import { ToneBadge } from '../components/tone-badge';
-import { formatValue } from '../model/mapping-draft';
+import { formatValue } from '../model/format-value';
 import { plural } from '@/features/ux-kit/format/plural';
 import { storedSamplesHelp } from './signals-help';
 import { StoredSamples } from './stored-samples';

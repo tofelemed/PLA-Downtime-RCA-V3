@@ -2,14 +2,10 @@ import { INestApplication, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import * as request from 'supertest';
 import { V2Module } from '../../src/v2/v2.module';
+import { HDPE_GATEWAY_PROFILE } from '../fixtures/mqtt/gateway';
 import { IntegrationHarness } from './harness';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
-import { resetAppConfigForTests } from '../../src/config/app-config';
-
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 /**
  * Plan 3.11 step 3 (NFR02 / NFR03): request body and upload limits, upload type allowlist, and no
@@ -73,17 +69,20 @@ describe('request limits and secret hygiene (plan 3.11)', () => {
   });
 
   it('never returns or logs a credential', async () => {
-    const secret = `pi-Secret-${randomUUID()}`;
+    const secret = `mqtt-Secret-${randomUUID()}`;
     const created = await request(app.getHttpServer())
       .post('/api/v2/connections')
       .set(bearer(token))
       .set('Idempotency-Key', randomUUID())
       .send({
-        sourceType: 'pi_web_api',
-        displayName: `PI ${randomUUID().slice(0, 8)}`,
+        sourceType: 'mqtt',
+        displayName: `Gateway ${randomUUID().slice(0, 8)}`,
         endpointConfig: {
-          piWebApiUrl: 'https://pi.example.test/piwebapi',
-          username: 'svc',
+          mqtt: {
+            brokerUrl: 'mqtts://broker.example.test:8883',
+            username: 'svc',
+          },
+          payloadProfile: HDPE_GATEWAY_PROFILE,
         },
         secret,
       })

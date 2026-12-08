@@ -9,7 +9,9 @@ export const SOURCE_CLASS_OPTIONS = [
   { value: 'approved_estimate', label: 'Approved estimate (manual)' },
 ] as const;
 
-export const SOURCE_OPTIONS = ['pi_counter', 'pi_output_ef', 'pi_rate', 'mqtt', 'kafka', 'manual', 'external_report'].map((value) => ({
+/** The sources a new version may name (server `WRITABLE_ACTUALS_SOURCES`, P8): the MQTT gateway and the manual estimate. */
+const WRITABLE_SOURCES: readonly string[] = ['mqtt', 'manual'];
+export const SOURCE_OPTIONS = WRITABLE_SOURCES.map((value) => ({
   value,
   label: ACTUALS_SOURCE_LABELS[value] ?? value,
 }));
@@ -54,7 +56,7 @@ export interface HierarchyFormValues {
 export type HierarchyFieldErrors = Partial<Record<'boundary' | 'conditions' | 'entries' | 'lateDataWindowDays', string>> & { entry?: Record<number, string> };
 
 export function emptyEntry(boundary: string): EntryValues {
-  return { sourceClass: 'calibrated_primary', source: 'pi_counter', signalSourceKey: '', boundary, crossBoundary: false, inventoryChangeAccounted: false, lagSeconds: '0', evidenceRef: '' };
+  return { sourceClass: 'calibrated_primary', source: 'mqtt', signalSourceKey: '', boundary, crossBoundary: false, inventoryChangeAccounted: false, lagSeconds: '0', evidenceRef: '' };
 }
 
 /** The form starts from the version in force: its hierarchy, or its primary source as rank 1. */
@@ -62,7 +64,7 @@ export function initialHierarchyForm(policy: SourceAuthorityPolicyView | null, s
   const hierarchy = policy?.measurementHierarchy;
   const lateDataWindowDays = String(policy?.lateDataWindowDays ?? LATE_DATA_WINDOW_DEFAULT_DAYS);
   if (!hierarchy) {
-    const first = { ...emptyEntry(''), source: policy?.primarySource ?? 'pi_counter' };
+    const first = { ...emptyEntry(''), source: policy?.primarySource ?? 'mqtt' };
     return { scope, boundary: '', conditions: ['primary_missing'], entries: [first], lateDataWindowDays, notes: '' };
   }
   const entries = [...hierarchy.entries]
@@ -81,6 +83,7 @@ export function initialHierarchyForm(policy: SourceAuthorityPolicyView | null, s
 }
 
 function entryError(entry: EntryValues): string | null {
+  if (!WRITABLE_SOURCES.includes(entry.source)) return 'This source is no longer read: choose MQTT or Manual';
   if (!BOUNDARY.test(entry.boundary)) return 'Enter the boundary of this source (letters, digits, _ . -)';
   if (!entry.crossBoundary) return null;
   if (!/^\d+$/.test(entry.lagSeconds)) return 'The lag is a whole number of seconds';

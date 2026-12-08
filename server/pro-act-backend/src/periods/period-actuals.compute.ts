@@ -3,7 +3,6 @@ import {
   CandidateSet,
   selectAuthority,
 } from '../domain/actuals/period/authority';
-import { externalLineCandidate } from '../domain/actuals/period/external-line-candidate';
 import {
   AttributedOutput,
   attributeOutputs,
@@ -31,8 +30,8 @@ import { otherProductFindings } from './other-product-evidence';
 
 /**
  * Actuals of every active slice of a period from loaded inputs (plan 2.4 step 2): candidates per policy
- * source — production output events, PI / MQTT / Kafka counter and rate signals (1.7 engine over the
- * slice window), certified external report lines — then one authority (`selectAuthority`) and the slice
+ * source — production output events, MQTT / Kafka counter and rate signals (1.7 engine over the
+ * slice window) — then one authority (`selectAuthority`) and the slice
  * result with approved adjustments (`computeSliceActuals`); SME E7 ranks naming one signal or a boundary
  * lag get their own candidate. Unit-level evidence (events, product-less
  * signals) is attributable only when no other slice shares the window (concurrent products, §3.1). 5.3b (P03):
@@ -119,8 +118,6 @@ function candidatesOf(
       source: 'mqtt',
     });
   }
-  const line = inputs.reportLines.find((l) => l.productId === slice.productId);
-  if (line) candidates.external_report = externalLineCandidate(line, window);
   const byRank = rankedSignalCandidates(
     context.policies.sourceAuthority,
     bySource,

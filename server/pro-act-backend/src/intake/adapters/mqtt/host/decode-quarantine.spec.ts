@@ -1,6 +1,9 @@
 import { INGESTION_ERROR_CODES } from '../../../entities/ingestion-exception.entity';
 import { DECODE_FAILURE_CODES, decodeFailure } from '../decode-result';
-import { examplePacket } from '../mqtt-decode.example';
+import {
+  gatewayPacket,
+  TOPIC,
+} from '../../../../../test/fixtures/mqtt/gateway';
 import { DECODE_ERROR_CODES, rejectedDeliveryOf } from './decode-quarantine';
 
 describe('decode failure → quarantine (plan 1.8 step 3)', () => {
@@ -23,12 +26,16 @@ describe('decode failure → quarantine (plan 1.8 step 3)', () => {
   });
 
   it('keys the delivery on the hash of the raw bytes and keeps the parsed body when it is small', () => {
-    const input = examplePacket({
-      topic: 'proact/v1/HDPE/Polymer/Line1/Extruder1/events',
-      payload: { schema_version: '2.0' },
+    const input = {
+      ...gatewayPacket(
+        TOPIC.pla,
+        { schema_version: '2.0' },
+        '2026-10-11T06:10:00.000Z',
+        { configVersion: 3 },
+      ),
       retained: true,
       dup: true,
-    });
+    };
     const rejected = rejectedDeliveryOf(
       input,
       decodeFailure('UNSUPPORTED_VERSION', 'schema_version 2.0', {
@@ -57,10 +64,11 @@ describe('decode failure → quarantine (plan 1.8 step 3)', () => {
   });
 
   it('hashes the bytes itself when the decoder had no raw reference, and drops a body above 16 KB', () => {
-    const big = examplePacket({
-      topic: 't',
-      payload: { pad: 'x'.repeat(20_000) },
-    });
+    const big = gatewayPacket(
+      't',
+      { pad: 'x'.repeat(20_000) },
+      '2026-10-11T06:10:00.000Z',
+    );
     const rejected = rejectedDeliveryOf(
       big,
       decodeFailure('TOO_LARGE', 'payload is 20013 bytes'),

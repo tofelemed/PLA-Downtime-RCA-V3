@@ -1,12 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Cron, CronExpression, SchedulerRegistry } from '@nestjs/schedule';
 import { Test, TestingModule } from '@nestjs/testing';
-import { getRepositoryToken } from '@nestjs/typeorm';
-import { PiLegacyJobLink } from '../../integration/pi/pi-legacy-job-link';
-import { PIConnection } from '../../pi-connection/pi-connection.entity';
-import { PISyncJob } from '../../pi-sync-job/pi-sync-job.entity';
-import { PISyncSchedulerService } from '../../pi-sync-job/pi-sync-scheduler.service';
-import { PISyncWatermark } from '../../pi-sync-watermark/pi-sync-watermark.entity';
 import { loadAppConfig, resetAppConfigForTests } from '../../config/app-config';
 import { getProcessRole, ProcessRole } from './process-role';
 import { SchedulerModule } from './scheduler.module';
@@ -23,29 +17,27 @@ class EverySecondProbe {
   }
 }
 
+/** A minute cron that reports each run to the spec (stands for any worker-only job). */
+const minuteRuns = jest.fn();
+
+@Injectable()
+class EveryMinuteJob {
+  @Cron(CronExpression.EVERY_MINUTE)
+  run(): void {
+    minuteRuns();
+  }
+}
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('SchedulerModule (PROCESS_ROLE gating)', () => {
   let app: TestingModule;
-  let findActiveJobs: jest.Mock;
 
   async function boot(role: ProcessRole): Promise<TestingModule> {
-    findActiveJobs = jest.fn().mockResolvedValue([]);
+    minuteRuns.mockClear();
     const moduleRef = await Test.createTestingModule({
       imports: [SchedulerModule.register(role)],
-      providers: [
-        EverySecondProbe,
-        ShutdownCoordinator,
-        // The real PI scheduler with its persistence and PI client stubbed out: no database needed
-        PISyncSchedulerService,
-        {
-          provide: getRepositoryToken(PISyncJob),
-          useValue: { find: findActiveJobs },
-        },
-        { provide: getRepositoryToken(PISyncWatermark), useValue: {} },
-        { provide: getRepositoryToken(PIConnection), useValue: {} },
-        { provide: PiLegacyJobLink, useValue: {} },
-      ],
+      providers: [EverySecondProbe, ShutdownCoordinator, EveryMinuteJob],
     }).compile();
     // init() runs onModuleInit (ScheduleExplorer) and onApplicationBootstrap (cron mount)
     return moduleRef.init();
@@ -64,29 +56,27 @@ describe('SchedulerModule (PROCESS_ROLE gating)', () => {
       // EVERY_SECOND crosses at least one second boundary in this window
       await sleep(1200);
       expect(app.get(EverySecondProbe).ticks).toBe(0);
-      expect(findActiveJobs).not.toHaveBeenCalled();
+      expect(minuteRuns).not.toHaveBeenCalled();
     });
   });
 
   describe.each<ProcessRole>(['worker', 'all'])('role %s', (role) => {
-    it('registers the PI sync cron (every minute) and the probe', async () => {
+    it('registers the minute cron and the probe', async () => {
       app = await boot(role);
       const registry = app.get(SchedulerRegistry);
       const jobs = [...registry.getCronJobs().values()];
 
       expect(jobs).toHaveLength(2);
-      const piJob = jobs.find(
+      const minuteJob = jobs.find(
         (job) => job.cronTime.source === CronExpression.EVERY_MINUTE,
       );
-      expect(piJob).toBeDefined();
-      expect(piJob?.isActive).toBe(true);
+      expect(minuteJob).toBeDefined();
+      expect(minuteJob?.isActive).toBe(true);
 
-      // Firing the registered job reaches PISyncSchedulerService.handleScheduledSyncs
-      await piJob?.fireOnTick();
+      // Firing the registered job reaches the decorated method
+      await minuteJob?.fireOnTick();
       await sleep(0);
-      expect(findActiveJobs).toHaveBeenCalledWith({
-        where: { isActive: true },
-      });
+      expect(minuteRuns).toHaveBeenCalledTimes(1);
     });
   });
 

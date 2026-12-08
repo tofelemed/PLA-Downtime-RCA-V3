@@ -1,8 +1,8 @@
 /**
  * What the reference extraction copies from the dev database (TF-PREP-001 task 4): the seed files, their
  * tables, and the row filter of each table. Class R* tables other than integration_connections
- * (secrets, pi_connections, pi_mappings, af_bindings) and every transactional table stay out
- * (deploy/ANALYSIS-REPORT.md §3.5). integration_connections is seeded so that signals (NOT NULL
+ * (secrets) and every transactional table stay out (deploy/ANALYSIS-REPORT.md §3.5); the mapping
+ * tables went in P8 8.1d. integration_connections is seeded so that signals (NOT NULL
  * connection_id) load; its rows are made inactive and secret-less by transforms.ts.
  */
 
@@ -65,11 +65,7 @@ export const TABLE_GROUPS: ReadonlyArray<TableGroup> = [
       'unit_state_mappings',
       'unit_impact_rules',
       'custom_attribute_definitions',
-      'attribute_mapping_versions',
       'code_mapping_rules',
-      'source_status_mappings',
-      'source_hierarchy_mappings',
-      'source_mappings',
       'app_settings',
     ],
   },

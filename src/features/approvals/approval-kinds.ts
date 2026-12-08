@@ -22,7 +22,6 @@ export const APPROVAL_KINDS: ReadonlyArray<readonly [string, string]> = [
   ['oee-policy', 'OEE rules'],
   ['rca-policy', 'RCA triggers'],
   ['work-reminder-policy', 'Work reminders'],
-  ['source-status', 'Source status rules'],
   ['adjustment', 'Actuals adjustments'],
   ['disposition', 'Quality dispositions'],
   ['uncertainty-budget', 'Uncertainty budgets'],

@@ -150,13 +150,14 @@ describe('decided states of page 42 (UI review 42.5)', () => {
     expect(plan.reason).toContain('h.rejectionReason');
   });
 
-  it('rule: a retired rule reads its stored retire reason; source status rules their retirement reason', () => {
+  it('rule: a retired rule reads its stored retire reason', () => {
     expect(APPROVAL_OUTCOMES.rule.reason).toContain(
       'WHEN r.retiredAt IS NOT NULL THEN r.retireReason',
     );
-    expect(APPROVAL_OUTCOMES['source-status'].reason).toBe(
-      'CASE WHEN r.approvedAt IS NULL THEN r.retirementReason END',
-    );
+  });
+
+  it('source status rules are no workflow any more (P8 8.1b)', () => {
+    expect(APPROVAL_OUTCOMES).not.toHaveProperty('source-status');
   });
 
   it('reads a reopened decision as recorded: who, when and the reason', () => {

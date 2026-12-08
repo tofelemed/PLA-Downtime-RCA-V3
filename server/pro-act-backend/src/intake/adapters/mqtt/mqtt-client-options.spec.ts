@@ -1,7 +1,7 @@
 import { resetAppConfigForTests } from '../../../config/app-config';
 import { AdapterError } from '../adapter-error';
 import { buildMqttClientOptions } from './mqtt-client-options';
-import { exampleMqttConfig } from './mqtt-config.example';
+import { exampleMqttConfig } from '../../../../test/fixtures/mqtt/gateway';
 import { parseMqttConfig } from './mqtt-config';
 
 const PEM = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----';

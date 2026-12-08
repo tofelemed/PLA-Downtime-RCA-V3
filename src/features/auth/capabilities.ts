@@ -46,17 +46,15 @@ export interface Capabilities {
   canReachWorkOrders: boolean;
   canUseIntegrationConsole: boolean;
   /**
-   * owner 18 Oct 2026: the Integration section (Connectivity, Source Status Rules, Source Priority, Enhanced
+   * owner 18 Oct 2026: the Integration section (Connectivity, Source Priority, Enhanced
    * Historian) is shown to SuperAdmin only; the server keeps its own role rules
    */
   canReachIntegration: boolean;
   /**
    * maker-checker reviewers reach their review page by the approvals inbox link although the Integration
-   * menu is hidden: Source Priority for its approvers (production accounting), Source Status Rules for the
-   * source owner; SuperAdmin always
+   * menu is hidden: Source Priority for its approvers (production accounting); SuperAdmin always
    */
   canReviewSourcePriority: boolean;
-  canReviewSourceStatusRules: boolean;
   /** user management, permissions, settings of the plant; Setup › Organizations & plants (read, and the plant's sites) */
   canAdministerTenant: boolean;
   /** 22 Oct 2026: create plants and edit organizations / plants (SuperAdmin, OrgAdmin); the server keeps its row flags */
@@ -117,9 +115,6 @@ export interface Capabilities {
   canDecidePosting: boolean;
   /** owner decision 14 Oct 2026 (SME R2): certify a production day (plant management) */
   canCertifyDay: boolean;
-  /** SME R13: draft source status mappings / approve them as the source owner (never the author) */
-  canWriteStatusMappings: boolean;
-  canApproveStatusMappings: boolean;
   /** bridge lines (SME R8: production accounting only) */
   canWriteBridges: boolean;
   /** SME E3: record lot dispositions and recovery movements (operators and production) */
@@ -194,7 +189,7 @@ const READ_ONLY_ROLES: ReadonlySet<string> = new Set(ServerRoles.READ_ONLY_ROLES
 const holdsAny = (roles: readonly string[], wanted: readonly string[]): boolean =>
   roles.some((role) => wanted.includes(role));
 
-type WriteCapabilities = Omit<Capabilities, 'roles' | 'isSuperAdmin' | 'isReadOnly' | 'canViewOperations' | 'canViewAnalysis' | 'canReachPeriodQuality' | 'canViewMoney' | 'canManageMasterData' | 'canReachMasterData' | 'canReachPlantEquipment' | 'canReachCodesSetup' | 'canReachProductionRules' | 'canReachRcaLibrary' | 'canReachWorkOrders' | 'canUseIntegrationConsole' | 'canReachIntegration' | 'canReviewSourcePriority' | 'canReviewSourceStatusRules' | 'canAdministerTenant' | 'canManagePlants' | 'canUseUserManagement' | 'canReachDelegationsOnly' | 'canReachApprovals' | 'canReachSetupGuide' | 'canUseAdminPanel' | 'canReachAdminPanel' | 'canViewAuditLogs' | 'canApprove'>;
+type WriteCapabilities = Omit<Capabilities, 'roles' | 'isSuperAdmin' | 'isReadOnly' | 'canViewOperations' | 'canViewAnalysis' | 'canReachPeriodQuality' | 'canViewMoney' | 'canManageMasterData' | 'canReachMasterData' | 'canReachPlantEquipment' | 'canReachCodesSetup' | 'canReachProductionRules' | 'canReachRcaLibrary' | 'canReachWorkOrders' | 'canUseIntegrationConsole' | 'canReachIntegration' | 'canReviewSourcePriority' | 'canAdministerTenant' | 'canManagePlants' | 'canUseUserManagement' | 'canReachDelegationsOnly' | 'canReachApprovals' | 'canReachSetupGuide' | 'canUseAdminPanel' | 'canReachAdminPanel' | 'canViewAuditLogs' | 'canApprove'>;
 
 /** The v2 write capabilities; a read-only plant gets none (the server's WriteAccessGuard runs first). */
 function writeCapabilitiesOf(held: readonly string[], readOnly: boolean): WriteCapabilities {
@@ -216,8 +211,6 @@ function writeCapabilitiesOf(held: readonly string[], readOnly: boolean): WriteC
     canReopenMonth: may(ServerRoles.MONTH_REOPENERS),
     canDecidePosting: may(ServerRoles.POSTING_DECIDERS),
     canCertifyDay: may(ServerRoles.DAY_CERTIFIERS),
-    canWriteStatusMappings: may(ServerRoles.STATUS_MAPPING_AUTHORS),
-    canApproveStatusMappings: may(ServerRoles.SOURCE_OWNERS),
     canWriteBridges: may(ServerRoles.BRIDGE_WRITERS),
     canWriteDispositions: may(ServerRoles.DISPOSITION_WRITERS),
     canApproveDispositions: may(ServerRoles.DISPOSITION_APPROVERS),
@@ -289,7 +282,6 @@ export function capabilitiesOf(roles: readonly string[]): Capabilities {
     canUseIntegrationConsole: holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin', 'integration_admin']),
     canReachIntegration: isSuperAdmin,
     canReviewSourcePriority: isSuperAdmin || writes.canApproveSourceAuthority,
-    canReviewSourceStatusRules: isSuperAdmin || writes.canApproveStatusMappings,
     canAdministerTenant: holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin']),
     canManagePlants: holdsAny(held, GLOBAL_ROLES),
     canUseUserManagement: holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin']),

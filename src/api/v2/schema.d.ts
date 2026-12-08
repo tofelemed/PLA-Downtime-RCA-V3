@@ -394,135 +394,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/source-mappings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List source → plant mapping rules of the caller tenant (ING03)
-         * @description Keyset pages on (createdAt, id); inactive rules only with includeInactive=true.
-         */
-        get: operations["SourceMappingsV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Create a mapping rule
-         * @description Requires `Idempotency-Key`. The target must be a unit or asset of the tenant (422 INVALID_REFERENCE); an active rule with the same kind and normalised value for the same connection is 409 MAPPING_EXISTS.
-         */
-        post: operations["SourceMappingsV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/source-mappings/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Resolve sample identifiers without storing anything (spec §15.2)
-         * @description Each sample is resolved like an incoming record: exact id → exact path → pattern → AF binding. Returns the target (an asset target yields its unit) or `ambiguous` with the candidates, `invalid_target` (unit/asset outside the tenant) or `unmapped`, plus a summary.
-         */
-        post: operations["SourceMappingsV2Controller_preview_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/source-mappings/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get one mapping rule (ETag = rowVersion); foreign ids are 404 */
-        get: operations["SourceMappingsV2Controller_get_v2"];
-        /**
-         * Replace a mapping rule (next version)
-         * @description Requires `If-Match: "<rowVersion>"` (428 without, 412 when stale). Rules mirrored from a v1 hierarchy mapping are adopted: the link to the v1 row is dropped and the rule is edited here from then on.
-         */
-        put: operations["SourceMappingsV2Controller_replace_v2"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/field-catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The event field catalog (ING04)
-         * @description Every event field a source attribute may be mapped to, its accepted rule types and the default rules per PI template; the same list validates attribute mappings. Published copy: contracts/event-field-catalog.json.
-         */
-        get: operations["AttributeMappingsV2Controller_fieldCatalog_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/attribute-mappings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Effective attribute mapping per template
-         * @description Catalog defaults, merged field by field with the legacy pi_mappings overrides and the versioned tenant override in force (shown as `override`).
-         */
-        get: operations["AttributeMappingsV2Controller_effective_v2"];
-        put?: never;
-        /**
-         * Add the next version of a template override
-         * @description Requires `Idempotency-Key`. Rules are validated against the field catalog (422 INVALID_FIELD_RULES: unknown field, type not accepted by the field, duration without unit, field mapped twice).
-         */
-        post: operations["AttributeMappingsV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/attribute-mappings/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Preview the typed mapping of one sample record (nothing is stored)
-         * @description Runs the intake mapping on the attributes with the effective rules of the template (catalog defaults < legacy < versioned override) and optional draft `fieldRules` merged per field: event columns, source facts (durations in seconds), diagnostics and the timestamp duration. 422 INVALID_FIELD_RULES for draft rules the catalog rejects.
-         */
-        post: operations["AttributeMappingsV2Controller_preview_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/reason-codes/{id}/mapping-preview": {
         parameters: {
             query?: never;
@@ -882,26 +753,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/connections/{id}/sample": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Sample recent source records of one scope with their attribute values (nothing is stored)
-         * @description Discovery for mapping (UX06): PI event frames overlapping [from, to) of an AF database or element, at most `limit` (≤ 50) records and 31 days, with records per template. 422 SAMPLE_UNSUPPORTED for adapters that cannot sample, 422 INVALID_RANGE for a bad window; source failures are 502 with the adapter's code (e.g. PI_AUTH_FAILED).
-         */
-        get: operations["ConnectionsV2Controller_sample_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/connections/{id}/jobs": {
         parameters: {
             query?: never;
@@ -1036,8 +887,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Decode a supplied MQTT packet and check effective signal binding; no broker I/O or writes
-         * @description Uses the saved payload profile, timestamp/quality/identity validation and tenant/unit-scoped signal lookup. Does not prove actual ingestion, event mapping, output authority or period accounting readiness.
+         * Decode a supplied MQTT gateway packet and name its message type; no broker I/O or writes
+         * @description Uses the saved gateway payload profile (contract 1.0): schema, topic prefix, time rules and identity. `bindingStatus` names how the message type is read. Does not prove actual ingestion, unit or code resolution, output authority or period accounting readiness.
          */
         post: operations["MqttPreviewV2Controller_preview_v2"];
         delete?: never;
@@ -1055,7 +906,7 @@ export interface paths {
         };
         /**
          * Which intake paths this deployment runs (any plant member)
-         * @description `legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, `sourceType pi_web_api` is refused (422 SOURCE_TYPE_SWITCHED_OFF), the legacy MQTT profile kinds are refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_SWITCHED_OFF) and external-production-reports, attribute-mappings and field-catalog answer 404 LEGACY_INTAKE_OFF. `gateway` lists the message types of the MQTT gateway contract (payload profile kind `gateway`).
+         * @description The MQTT gateway is the only plant-data source. `sourceType pi_web_api` is refused (422 SOURCE_TYPE_REMOVED) and any MQTT payload profile kind other than `gateway` is refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_REMOVED). `gateway` lists the message types of the MQTT gateway contract (payload profile kind `gateway`).
          */
         get: operations["IntakeCapabilitiesV2Controller_capabilities_v2"];
         put?: never;
@@ -3459,67 +3310,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/external-production-reports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Imported records, newest local production date first (keyset on localProductionDate, id)
-         * @description Filters: connectionId (records delivered by that integration connection, e.g. an MQTT PLA feed), state (current | superseded), from/to (overlap of the UTC window). Unit-limited callers see records with a line of their units only. `sourceFigures` is what the source itself reported (e.g. OT planned, actual, shortfall), for comparison only; accounting never uses it.
-         */
-        get: operations["ExternalReportsV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Import one external daily-production record (JSON)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant (403 TENANT_SCOPE_REQUIRED: a site document). Lines must name units and products of the tenant (422 INVALID_REFERENCE). Same id + revision with the same content → `outcome: duplicate`; with other content → 409 REPORT_REVISION_CONFLICT. A higher revision supersedes the current one (never summed) and is a correction candidate; a lower one is stored superseded (`stale`). Certified eligibility follows the approved status mapping of the record’s source system in force at import (SME R13, GET /v2/source-status-mappings; `sourceSystem` default `import`); the mapping version is kept on the record.
-         */
-        post: operations["ExternalReportsV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/external-production-reports/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Import a CSV file of external records (202 + job)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant. Rows of one report id + revision form one record; each record is stored or reported in the job result (`problems`), never all-or-nothing across records.
-         */
-        post: operations["ExternalReportsV2Controller_importCsv_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/external-production-reports/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** One imported record with its state (current | superseded); foreign ids are 404 */
-        get: operations["ExternalReportsV2Controller_get_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/actuals-jobs/{id}": {
         parameters: {
             query?: never;
@@ -3528,8 +3318,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Status of an actuals job (recompute | report_import)
-         * @description state queued → running → completed | failed; a recompute result has `runId` and `reused`, an import `imported`, `duplicates`, `stale` and `problems`; `errorCode` e.g. UNIT_SCOPE. Foreign ids are 404.
+         * Status of an actuals job (recompute; report_import is history only)
+         * @description state queued → running → completed | failed; a recompute result has `runId` and `reused`; `errorCode` e.g. UNIT_SCOPE, or REPORT_IMPORT_REMOVED for a stored report import (P8). Foreign ids are 404.
          */
         get: operations["ActualsJobsV2Controller_get_v2"];
         put?: never;
@@ -7954,70 +7744,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/source-status-mappings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Status mapping versions per source system, newest first, with the version in force now
-         * @description Each version carries who drafted it and when (`createdBy`, `createdByName`, `createdAt`), who approved it and when, whether it is in force, and who retired it, when and why.
-         */
-        get: operations["SourceStatusMappingsV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Draft a new mapping version of a source system (which statuses are released)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant. It applies once the source owner approves it.
-         */
-        post: operations["SourceStatusMappingsV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/source-status-mappings/{id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * The source owner approves a draft mapping version (except SuperAdmin self-approval)
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. 403 SEPARATION_OF_DUTIES for the author; 422 VERSION_OVERLAP when an approved version starts at or after it; the open approved version ends where this one starts.
-         */
-        post: operations["SourceStatusMappingsV2Controller_approve_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/source-status-mappings/{id}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retire a draft mapping version with a reason (its author or a source owner)
-         * @description Requires `Idempotency-Key` and a tenant-wide grant. Only a draft: 409 NOT_DRAFT otherwise. 403 ROLE for a drafter who is neither its author nor a source owner (SuperAdmin allowed). The version reads `retired` with `retiredBy`, `retiredAt` and `retirementReason`, never applies, and leaves the approvals inbox.
-         */
-        post: operations["SourceStatusMappingsV2Controller_retire_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/production-days": {
         parameters: {
             query?: never;
@@ -8721,125 +8447,6 @@ export interface components {
              */
             decision: "keep_override" | "accept_source" | "dismiss";
         };
-        MappingSampleDto: {
-            /** @description Source id (e.g. the PI element WebId) */
-            sourceId?: string;
-            /** @description Source path (e.g. \\AF\HDPE\unit100\Extruder) */
-            sourcePath?: string;
-            /** @description AF element WebIds: the referenced element first, then its ancestors */
-            afElementWebIds?: string[];
-        };
-        SourceMappingPreviewDto: {
-            /**
-             * Format: uuid
-             * @description Connection whose rules apply (default: rules for every connection)
-             */
-            connectionId?: string;
-            samples: components["schemas"]["MappingSampleDto"][];
-        };
-        SourceMappingV2WriteDto: {
-            /**
-             * @description exact_id → exact_path → pattern → af_binding (resolution order). Paths and patterns: `\` and `/` are separators, case-insensitive; `*` any run, `?` one character, `[*]` `[?]` `[[]` literals.
-             * @enum {string}
-             */
-            matchKind: "exact_id" | "exact_path" | "pattern" | "af_binding";
-            /** @description Source id, path, glob pattern or AF element WebId */
-            matchValue: string;
-            /** @enum {string} */
-            targetType: "unit" | "asset";
-            /**
-             * Format: uuid
-             * @description Unit or asset of the caller tenant
-             */
-            targetId: string;
-            /**
-             * @description Patterns: higher is evaluated first; equal precedence with different targets is ambiguous
-             * @default 0
-             */
-            precedence: number;
-            /**
-             * Format: uuid
-             * @description null = every connection
-             */
-            connectionId?: Record<string, never> | null;
-            /**
-             * @description 'PI', 'MQTT', ... or '*'
-             * @default PI
-             */
-            sourceSystem: string;
-            /** Format: date-time */
-            effectiveFrom?: Record<string, never> | null;
-            /**
-             * Format: date-time
-             * @description Exclusive end
-             */
-            effectiveTo?: Record<string, never> | null;
-            /** @default true */
-            isActive: boolean;
-            description?: Record<string, never> | null;
-        };
-        FieldRuleDto: {
-            /** @description Attribute name as delivered (case-sensitive) */
-            sourceAttr: string;
-            /** @description Further attribute names tried in order */
-            aliases?: string[];
-            /** @description A field of GET /api/v2/field-catalog */
-            targetField: string;
-            /** @enum {string} */
-            type: "number" | "string" | "bool" | "digital" | "duration" | "timestamp";
-            /**
-             * @description Required for duration rules
-             * @enum {string}
-             */
-            unit?: "seconds" | "minutes" | "hours" | "timespan";
-            required?: boolean;
-        };
-        AttributeMappingPreviewV2Dto: {
-            /** @description Template of the sample record ('*NoTemplate*' for none) */
-            templateName: string;
-            /**
-             * Format: uuid
-             * @description Connection whose overrides apply (default: all)
-             */
-            connectionId?: string;
-            /** @description Attribute values as the source delivered them */
-            attributes: {
-                [key: string]: unknown;
-            };
-            /**
-             * Format: date-time
-             * @description Record start, ISO 8601
-             */
-            startTime: string;
-            /**
-             * Format: date-time
-             * @description Record end, ISO 8601 (absent = still open)
-             */
-            endTime?: string;
-            /** @description Draft rules merged field by field over the effective ones (preview before saving a version) */
-            fieldRules?: components["schemas"]["FieldRuleDto"][];
-        };
-        AttributeMappingV2CreateDto: {
-            /** @description PI template name ('*NoTemplate*' for frames without one) */
-            templateName: string;
-            /**
-             * Format: uuid
-             * @description Connection the override applies to (default: all)
-             */
-            connectionId?: string;
-            /** @description Merged field by field over the catalog defaults (only the listed target fields change) */
-            fieldRules: components["schemas"]["FieldRuleDto"][];
-            /**
-             * @description Event type of the template (default: the catalog or legacy mapping). Maps a template no mapping names (quarantined unknown_template); replay the quarantined records afterwards.
-             * @enum {string}
-             */
-            eventType?: "ProductionLoss" | "IOW" | "SOL" | "APM" | "FailureWO" | "ProductionOutput";
-            /**
-             * Format: date-time
-             * @description Start of validity (default now)
-             */
-            effectiveFrom?: string;
-        };
         CodeV2CreateDto: {
             description?: Record<string, never> | null;
             /**
@@ -8928,8 +8535,11 @@ export interface components {
             effectiveFrom?: string;
         };
         CreateConnectionV2Dto: {
-            /** @enum {string} */
-            sourceType: "pi_web_api" | "mqtt" | "kafka" | "opc_ua" | "rest_import" | "file_import" | "db_import" | "manual";
+            /**
+             * @description Only MQTT (P8 8.1a): PI Web API connections are no longer created
+             * @enum {string}
+             */
+            sourceType: "mqtt";
             displayName: string;
             /** @description Adapter endpoint settings (URL, broker, topics ...). Keys that look like credentials (password, secret, token, apiKey) are rejected with 422 SECRET_IN_CONFIG: send credentials as `secret`. */
             endpointConfig: {
@@ -9129,8 +8739,6 @@ export interface components {
             messageTypes: components["schemas"]["GatewayMessageTypeV2View"][];
         };
         IntakeCapabilitiesV2View: {
-            /** @description LEGACY_INTAKE_ENABLED: PI Web API connections, external reports, attribute mappings and the legacy MQTT profile kinds are available. False (the default): the MQTT gateway is the only plant-data source. */
-            legacyIntakeEnabled: boolean;
             gateway: components["schemas"]["GatewayCapabilitiesV2View"];
         };
         JobCommandV2Dto: {
@@ -9156,7 +8764,7 @@ export interface components {
             connectionId: string;
             /** @description Display name */
             name: string;
-            /** @description Source stream id: PI WebId, MQTT measurement payload signal field, or full MQTT state_json topic */
+            /** @description Source stream id: the point of a gateway measurement message (contract 1.0), or the signal ref of an intake API sample */
             sourceKey: string;
             /** @description PI path of the stream (documentation only) */
             sourcePath?: string;
@@ -10478,8 +10086,11 @@ export interface components {
             rank: number;
             /** @enum {string} */
             sourceClass: "calibrated_primary" | "redundant_measurement" | "reconciled_record" | "approved_estimate";
-            /** @enum {string} */
-            source: "pi_output_ef" | "pi_counter" | "pi_rate" | "mqtt" | "kafka" | "manual" | "external_report";
+            /**
+             * @description mqtt or manual (P8: PI and external report sources are no longer written)
+             * @enum {string}
+             */
+            source: "mqtt" | "manual";
             /** @description Source key (tag / topic) of the one signal this rank reads, e.g. a redundant meter */
             signalSourceKey?: Record<string, never> | null;
             /** @example reactor_outlet */
@@ -10770,69 +10381,6 @@ export interface components {
             unitId?: string;
             /** @description Why this version (shown in the version history) */
             notes?: string;
-        };
-        ExternalReportLineDto: {
-            /** Format: uuid */
-            unitId: string;
-            /** Format: uuid */
-            productId: string;
-            /** @example 1200 */
-            gross?: Record<string, never> | null;
-            good?: Record<string, never> | null;
-            reject?: Record<string, never> | null;
-            /** @example t */
-            uom?: Record<string, never> | null;
-        };
-        ExternalReportCreateDto: {
-            /** @example MX-DP-2027-03-01 */
-            externalReportId: string;
-            /**
-             * @description A higher (numeric) revision supersedes the current one
-             * @example 1
-             */
-            externalRevision: string;
-            /**
-             * Format: uuid
-             * @description Default: the tenant’s default site
-             */
-            siteId?: string;
-            /**
-             * Format: date
-             * @example 2027-03-01
-             */
-            localProductionDate: string;
-            /**
-             * @description Default: the site timezone
-             * @example Asia/Tehran
-             */
-            timezone?: string;
-            /**
-             * Format: date-time
-             * @description UTC start of the production day (inclusive)
-             */
-            utcStart: string;
-            /**
-             * Format: date-time
-             * @description UTC end of the production day (exclusive)
-             */
-            utcEnd: string;
-            /** @enum {string} */
-            basis: "gross" | "good";
-            /** @example COMPLETED */
-            sourceStatus: string;
-            /**
-             * @description SME R13: the source system whose status mapping decides release (default `import`)
-             * @example mes
-             */
-            sourceSystem?: string;
-            /** Format: date-time */
-            approvedAtSource?: string;
-            evidenceRef?: string;
-            lines: components["schemas"]["ExternalReportLineDto"][];
-        };
-        ExternalReportCsvDto: {
-            /** @description CSV document (≤ 1 MB): externalReportId, externalRevision, localProductionDate, utcStart, utcEnd, basis, sourceStatus, unitId, productId and optionally siteId, timezone, approvedAtSource, evidenceRef, sourceSystem, gross, good, reject, uom */
-            csv: string;
         };
         RecalculatePeriodsDto: {
             /** @description Omit for every unit (tenant-wide grant required) */
@@ -12471,31 +12019,6 @@ export interface components {
             treatment: "correction" | "estimate_change" | "other_adjustment" | "no_posting";
             note?: string;
         };
-        SourceStatusEntryDto: {
-            /** @example AUTHORIZED */
-            status: string;
-            /** @description The status is the source’s authorised final (released) record */
-            released: boolean;
-        };
-        SourceStatusMappingCreateDto: {
-            /**
-             * @description `import` = API / file imports of external reports
-             * @example lims
-             */
-            sourceSystem: string;
-            /**
-             * Format: date-time
-             * @description UTC instant the version applies from
-             */
-            effectiveFrom: string;
-            statuses: components["schemas"]["SourceStatusEntryDto"][];
-            /** @description The source workflow documentation it follows */
-            notes?: string;
-        };
-        SourceStatusMappingRetireDto: {
-            /** @description Why the draft never applies */
-            reason: string;
-        };
         CertifyDayDto: {
             comment?: string;
         };
@@ -13134,206 +12657,6 @@ export interface operations {
             };
         };
     };
-    SourceMappingsV2Controller_list_v2: {
-        parameters: {
-            query?: {
-                /** @description Opaque cursor returned as nextCursor by the previous page */
-                cursor?: string;
-                limit?: number;
-                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
-                sort?: "createdAt";
-                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
-                from?: string;
-                /** @description Window end, ISO 8601 (exclusive) */
-                to?: string;
-                matchKind?: "exact_id" | "exact_path" | "pattern" | "af_binding";
-                targetId?: string;
-                /** @description Include inactive rules */
-                includeInactive?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceMappingsV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SourceMappingV2WriteDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceMappingsV2Controller_preview_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SourceMappingPreviewDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceMappingsV2Controller_get_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceMappingsV2Controller_replace_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "If-Match": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SourceMappingV2WriteDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    AttributeMappingsV2Controller_fieldCatalog_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    AttributeMappingsV2Controller_effective_v2: {
-        parameters: {
-            query?: {
-                /** @description Connection whose overrides apply */
-                connectionId?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    AttributeMappingsV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AttributeMappingV2CreateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    AttributeMappingsV2Controller_preview_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AttributeMappingPreviewV2Dto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     ReasonCodesV2Controller_mappingPreview_v2: {
         parameters: {
             query?: {
@@ -13881,37 +13204,6 @@ export interface operations {
     ConnectionsV2Controller_discover_v2: {
         parameters: {
             query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ConnectionsV2Controller_sample_v2: {
-        parameters: {
-            query: {
-                /** @description PI: search an AF database or one element */
-                scopeType: "database" | "element";
-                /** @description PI: AF database or element WebId */
-                scopeId: string;
-                /** @description Only records of this template */
-                templateName?: string;
-                /** @description Window start, ISO 8601 (inclusive) */
-                from: string;
-                /** @description Window end, ISO 8601 (exclusive); at most 31 days after from */
-                to: string;
-                limit?: number;
-            };
             header?: never;
             path: {
                 id: string;
@@ -17771,101 +17063,6 @@ export interface operations {
         };
         responses: {
             201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ExternalReportsV2Controller_list_v2: {
-        parameters: {
-            query?: {
-                /** @description Opaque cursor returned as nextCursor by the previous page */
-                cursor?: string;
-                limit?: number;
-                /** @description Sort field; prefix "-" for descending. Each resource allowlists its fields; id is always the tiebreak */
-                sort?: "-localProductionDate";
-                /** @description Window start, ISO 8601 (inclusive); intervals use overlap semantics */
-                from?: string;
-                /** @description Window end, ISO 8601 (exclusive) */
-                to?: string;
-                /** @description Records delivered by this integration connection */
-                connectionId?: string;
-                state?: "current" | "superseded";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ExternalReportsV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExternalReportCreateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ExternalReportsV2Controller_importCsv_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExternalReportCsvDto"];
-            };
-        };
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ExternalReportsV2Controller_get_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24663,94 +23860,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PostingDecisionDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceStatusMappingsV2Controller_list_v2: {
-        parameters: {
-            query?: {
-                sourceSystem?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceStatusMappingsV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SourceStatusMappingCreateDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceStatusMappingsV2Controller_approve_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    SourceStatusMappingsV2Controller_retire_v2: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SourceStatusMappingRetireDto"];
             };
         };
         responses: {

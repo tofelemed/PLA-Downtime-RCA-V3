@@ -1,15 +1,12 @@
-import { HDPE_GATEWAY_PROFILE } from '../../../../test/fixtures/mqtt/gateway';
-import { resetAppConfigForTests } from '../../../config/app-config';
-import { exampleMqttConfig } from './mqtt-config.example';
+import {
+  exampleMqttConfig,
+  HDPE_GATEWAY_PROFILE,
+} from '../../../../test/fixtures/mqtt/gateway';
 import {
   effectiveClientId,
   parseMqttConfig,
   validateMqttConfig,
 } from './mqtt-config';
-
-// P3 3.2: these cases drive the legacy MQTT profile kinds, switched off by default
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 const PEM = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----';
 const KEY = `${PEM}\n-----BEGIN PRIVATE KEY-----\nx\n-----END PRIVATE KEY-----`;
@@ -153,59 +150,29 @@ const CASES: Array<[string, Overrides, string]> = [
     'payloadProfile.kind:',
   ],
   [
-    'profile template without equipment capture',
-    { payloadProfile: { topicTemplate: 'proact/v1/{site}/x/y/z/events' } },
-    'payloadProfile.topicTemplate:',
+    'profile topic prefix shape',
+    { payloadProfile: { topicPrefix: 'Proact/Marun' } },
+    'payloadProfile.topicPrefix:',
   ],
   [
-    'profile template with wildcard',
-    { payloadProfile: { topicTemplate: 'proact/v1/+/{unit}/events' } },
-    'payloadProfile.topicTemplate:',
+    'profile topic prefix not reached by any filter',
+    { payloadProfile: { topicPrefix: 'proact/other/plant' } },
+    'payloadProfile.topicPrefix:',
   ],
   [
-    'profile template duplicate capture',
-    { payloadProfile: { topicTemplate: 'a/{unit}/{unit}' } },
-    'payloadProfile.topicTemplate:',
+    'profile event id prefix',
+    { payloadProfile: { eventIdPrefix: 'mrn' } },
+    'payloadProfile.eventIdPrefix:',
   ],
   [
-    'profile template not covered by any filter',
-    { payloadProfile: { topicTemplate: 'other/{unit}/events' } },
-    'payloadProfile.topicTemplate:',
+    'profile schema version',
+    { payloadProfile: { schemaVersion: '2.0' } },
+    'payloadProfile.schemaVersion:',
   ],
   [
-    'profile time unit',
-    { payloadProfile: { time: { unit: 'ns' } } },
-    'payloadProfile.time.unit:',
-  ],
-  [
-    'profile time skew negative',
-    { payloadProfile: { time: { maxFutureSkewSeconds: -1 } } },
-    'payloadProfile.time.maxFutureSkewSeconds:',
-  ],
-  [
-    'profile quality protocol',
-    { payloadProfile: { quality: { protocol: 'MODBUS' } } },
-    'payloadProfile.quality.protocol:',
-  ],
-  [
-    'profile identity strategy',
-    { payloadProfile: { identityStrategy: 'packet_id' } },
-    'payloadProfile.identityStrategy:',
-  ],
-  [
-    'profile field path',
-    { payloadProfile: { fields: { eventTime: 'a..b' } } },
-    'payloadProfile.fields.eventTime:',
-  ],
-  [
-    'profile value map unknown',
-    { payloadProfile: { valueMaps: { colour: {} } } },
-    'payloadProfile.valueMaps.colour:',
-  ],
-  [
-    'profile value map entry',
-    { payloadProfile: { valueMaps: { state: { '1': 2 } } } },
-    'payloadProfile.valueMaps.state.1:',
+    'profile monitoring limit',
+    { payloadProfile: { monitoring: { plaDueMinutes: 0 } } },
+    'payloadProfile.monitoring.plaDueMinutes:',
   ],
   [
     'profile unknown key',
@@ -225,11 +192,7 @@ describe('validateMqttConfig (design §3 rules)', () => {
             protocolVersion: 4,
             clientId: 'proact-line1',
             tls: undefined,
-            topics: ['proact/v1/#'],
-          },
-          payloadProfile: {
-            kind: 'availability',
-            topicTemplate: 'proact/v1/{site}/gateway/availability',
+            topics: ['proact/#'],
           },
         }),
       ),
@@ -330,12 +293,6 @@ describe('validateMqttConfig (design §3 rules)', () => {
     ]);
     expect(
       validateMqttConfig(gatewayConfig({ sessionExpirySeconds: 172_800 })),
-    ).toEqual([]);
-    // a legacy profile keeps any session length
-    expect(
-      validateMqttConfig(
-        exampleMqttConfig({ mqtt: { sessionExpirySeconds: 3600 } }),
-      ),
     ).toEqual([]);
   });
 

@@ -7,7 +7,6 @@ import { QualityClasses } from '../../domain/actuals/period/quality-classes';
 import { ActualsAdjustment } from '../../periods/entities/actuals-adjustment.entity';
 import { ActualsJob } from '../../periods/entities/actuals-job.entity';
 import { ActualsResult } from '../../periods/entities/actuals-result.entity';
-import { ExternalProductionReport } from '../../periods/entities/external-production-report.entity';
 import { PeriodProductSlice } from '../../periods/entities/period-product-slice.entity';
 import {
   PeriodWarning,
@@ -213,64 +212,6 @@ export function toAdjustmentView(
     selfDecided: adjustment.superAdminOverride,
     decisionReason: adjustment.decisionReason,
     createdAt: adjustment.createdAt.toISOString(),
-  };
-}
-
-export interface ExternalReportV2View {
-  id: string;
-  externalReportId: string;
-  externalRevision: string;
-  siteId: string;
-  localProductionDate: string;
-  timezone: string;
-  utcStart: string;
-  utcEnd: string;
-  basis: string;
-  lines: ExternalProductionReport['lines'];
-  sourceStatus: string;
-  /** SME R13: source system, the status mapping version that decided eligibility, release time at source */
-  sourceSystem: string;
-  statusMappingId: string | null;
-  certifiedEligible: boolean;
-  approvedAtSource: string | null;
-  evidenceRef: string | null;
-  /** integration connection that delivered it (null = API / file import) */
-  connectionId: string | null;
-  /** what the source itself reported, for comparison only (never used in accounting) */
-  sourceFigures: ExternalProductionReport['sourceFigures'];
-  state: string;
-  supersededById: string | null;
-  importedAt: string;
-  outcome?: string;
-}
-
-export function toReportView(
-  report: ExternalProductionReport,
-  outcome?: string,
-): ExternalReportV2View {
-  return {
-    id: report.id,
-    externalReportId: report.externalReportId,
-    externalRevision: report.externalRevision,
-    siteId: report.siteId,
-    localProductionDate: report.localProductionDate,
-    timezone: report.timezone,
-    utcStart: report.utcStart.toISOString(),
-    utcEnd: report.utcEnd.toISOString(),
-    basis: report.basis,
-    lines: report.lines,
-    sourceStatus: report.sourceStatus,
-    sourceSystem: report.sourceSystem,
-    statusMappingId: report.statusMappingId,
-    certifiedEligible: report.certifiedEligible,
-    approvedAtSource: iso(report.approvedAtSource),
-    evidenceRef: report.evidenceRef,
-    connectionId: report.connectionId,
-    sourceFigures: report.sourceFigures ?? null,
-    state: report.state,
-    supersededById: report.supersededById,
-    importedAt: report.importedAt.toISOString(),
-    ...(outcome ? { outcome } : {}),
   };
 }
 

@@ -49,12 +49,11 @@ describe('decision-time predecessor (UI review 42.5)', () => {
     expect(rule).toContain('n.approved_at < :asOf');
   });
 
-  it('policies, budgets and status rules: approved (decided) before the decision', () => {
+  it('policies and budgets: approved (decided) before the decision', () => {
     for (const name of [
       'valuation-policy',
       'source-authority',
       'loss-accounting',
-      'source-status',
     ])
       expect([name, KINDS[name].approvedAsOf]).toEqual([
         name,

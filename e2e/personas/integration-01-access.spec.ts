@@ -39,7 +39,7 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     await expect(page).toHaveURL(/\/connectivity/);
     await expect(page.getByTestId('integration-console')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Quarantine', exact: true })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Source mappings', exact: true })).toHaveCount(0); // P3: hidden while LEGACY_INTAKE_ENABLED is off
+    await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Source mappings', exact: true })).toHaveCount(0); // P8 8.1d: source mappings are deleted
     await findOnPages(page, page.getByTestId('connection-item').filter({ hasText: demoConnection() }));
     await page.screenshot({ path: test.info().outputPath('int-01a-console.png'), fullPage: true });
   });
@@ -77,7 +77,7 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     const create = await command<{ code: string }>(noah.token, '/v2/connections', {
       sourceType: 'mqtt',
       displayName: `${PREFIX}noah-refused-${suffix}`,
-      endpointConfig: { mqtt: { brokerUrl: BROKER.plain, topics: [`test/p-int-noah-${suffix}/+/+/+/+/events`] }, payloadProfile: { kind: 'interval_event_json', topicTemplate: `test/p-int-noah-${suffix}/{site}/{area}/{line}/{unit}/events` } },
+      endpointConfig: { mqtt: { brokerUrl: BROKER.plain }, payloadProfile: { kind: 'gateway', schemaVersion: '1.0', ...gatewayNamespace('noah', suffix) } },
     });
     expect(create.status).toBe(403);
     expect(create.body.code).toBe('FORBIDDEN_ROLE');
@@ -92,7 +92,7 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     await expect(page.getByTestId('connections-list')).toBeVisible();
     await expect(page.getByTestId('connection-item').filter({ hasText: demoConnection() })).toHaveCount(0);
     const name = `${PREFIX}dp2-mqtt-${suffix}`;
-    // P3: the gateway wizard (the legacy profile kinds are refused 422 PROFILE_KIND_SWITCHED_OFF)
+    // the gateway wizard (any other profile kind is refused 422 PROFILE_KIND_REMOVED since P8 8.1c)
     await createGatewayConnection(page, { ...gatewayNamespace('dp2', suffix), name, brokerUrl: BROKER.plain, username: BROKER.username, password: BROKER.password });
     await expect(page.getByTestId('connection-active')).toHaveText('Active');
     await page.screenshot({ path: test.info().outputPath('int-08a-demo-plant-2.png'), fullPage: true });

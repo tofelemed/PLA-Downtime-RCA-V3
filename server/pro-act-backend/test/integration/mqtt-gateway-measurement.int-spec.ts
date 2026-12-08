@@ -6,7 +6,7 @@ const RUN_STATE = 'MRN.HDPE.EXT1.YS1001.ST';
 const RATE = 'MRN.HDPE.EXT1.FI1001.PV';
 
 /**
- * P3 3.3c, isolated proact_p3_test, `LEGACY_INTAKE_ENABLED` at its default (off): a `measurement` batch of contract
+ * P3 3.3c, isolated proact_p3_test: a `measurement` batch of contract
  * 1.0 (06 §3.3) stores each bound point's samples on the signal version effective at its timestamp, lists the
  * points no signal is bound to, and replaces an edited value per point and time (06 §4.3). Signals: the Extruder1
  * totaliser (counter, t) and run state (state), created through `POST /v2/signals` on the gateway connection; the

@@ -1,5 +1,4 @@
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
-import { SourceStatusMapping } from '../../periods/entities/source-status-mapping.entity';
 import { ActualsAdjustment } from '../../periods/entities/actuals-adjustment.entity';
 import { LotDisposition } from '../../quality-dispositions/entities/lot-disposition.entity';
 import { UncertaintyBudget } from '../../uncertainty/entities/uncertainty-budget.entity';
@@ -149,16 +148,6 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
   },
   ...POLICY_APPROVALS,
   ...UNIT_CADENCE_APPROVALS,
-  {
-    kind: 'source-status',
-    label: 'Source status rules',
-    entity: SourceStatusMapping,
-    roles: ['production_accountant'],
-    pending: "r.state = 'draft'",
-    title: "r.sourceSystem || ' status rules'",
-    summary: 'r.statuses::text',
-    href: "'/connectivity/source-status#status-mapping-' || r.id",
-  },
   {
     kind: 'adjustment',
     label: 'Actuals adjustment',

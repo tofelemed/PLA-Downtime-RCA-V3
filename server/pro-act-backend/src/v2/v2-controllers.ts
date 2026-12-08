@@ -16,11 +16,9 @@ import { RcaOccurrencesV2Controller } from './rca/rca-occurrences-v2.controller'
 import { RcaCaseWorkspaceV2Controller } from './rca/rca-case-workspace-v2.controller';
 import { EventReviewItemsV2Controller } from './event-review-items/event-review-items-v2.controller';
 import { ProductionEventsV2Controller } from './production-events/production-events-v2.controller';
-import { AttributeMappingsV2Controller } from './attribute-mappings/attribute-mappings-v2.controller';
 import { CodeMappingRulesV2Controller } from './code-libraries/code-mapping-rules-v2.controller';
 import { ImpactCodesV2Controller } from './code-libraries/impact-codes-v2.controller';
 import { ReasonCodesV2Controller } from './code-libraries/reason-codes-v2.controller';
-import { SourceMappingsV2Controller } from './source-mappings/source-mappings-v2.controller';
 import { JobsV2Controller } from './jobs/jobs-v2.controller';
 import { ProductionEventOperationsV2Controller } from './production-events/production-event-operations-v2.controller';
 import { StopVerificationV2Controller } from './production-events/stop-verification-v2.controller';
@@ -68,7 +66,6 @@ import { WorkReminderPoliciesV2Controller } from './plant-policies/work-reminder
 import { EnginePoliciesV2Controller } from './plant-policies/engine-policies-v2.controller';
 import { SourceAuthorityV2Controller } from './source-authority/source-authority-v2.controller';
 import { ActualsJobsV2Controller } from './periods/actuals-jobs-v2.controller';
-import { ExternalReportsV2Controller } from './periods/external-reports-v2.controller';
 import { ProductionPeriodsV2Controller } from './periods/production-periods-v2.controller';
 import { DeliveriesV2Controller } from './exports/deliveries-v2.controller';
 import { ExportsV2Controller } from './exports/exports-v2.controller';
@@ -102,8 +99,6 @@ export const V2_CONTROLLERS = [
   StopVerificationV2Controller,
   ProductionEventsV2Controller,
   EventReviewItemsV2Controller,
-  SourceMappingsV2Controller,
-  AttributeMappingsV2Controller,
   ReasonCodesV2Controller,
   ImpactCodesV2Controller,
   CodeMappingRulesV2Controller,
@@ -148,7 +143,6 @@ export const V2_CONTROLLERS = [
   WorkflowPoliciesV2Controller,
   WorkReminderPoliciesV2Controller,
   EnginePoliciesV2Controller,
-  ExternalReportsV2Controller,
   ActualsJobsV2Controller,
   PeriodAccountingV2Controller,
   EventAttributedLossesV2Controller,

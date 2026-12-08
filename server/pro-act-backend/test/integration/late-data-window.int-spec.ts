@@ -13,7 +13,7 @@ const TEN_DAYS_LATE = plus(B, 10 * DAY);
 const COUNTER_AUTHORITY = {
   measurement: 'output',
   productId: null,
-  primarySource: 'pi_counter',
+  primarySource: 'mqtt',
   fallback: null,
   conflictTolerance: 0,
   overrideRole: 'integration_admin',

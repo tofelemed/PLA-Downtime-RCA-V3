@@ -20,8 +20,8 @@ export const VERSION_KINDS: ReadonlySet<string> = new Set([
   'profile', 'rate', 'valuation-rate', 'transition-standard', 'unit-stream', 'flow-route', 'unit-impact-rule', 'unit-plant-total', 'demand-status', 'plan',
 ]);
 const MONTH_KINDS: ReadonlySet<string> = new Set(['month-materiality', 'month-finance', 'month-lock']);
-/** Policy and rule versions decided in the inbox: source priority, loss accounting, source status rules, valuation policy. */
-const POLICY_KINDS: ReadonlySet<string> = new Set(['source-authority', 'loss-accounting', 'source-status', 'valuation-policy']);
+/** Policy and rule versions decided in the inbox: source priority, loss accounting, valuation policy. */
+const POLICY_KINDS: ReadonlySet<string> = new Set(['source-authority', 'loss-accounting', 'valuation-policy']);
 /**
  * A pending "Proposed" waits for a decision, as a proposed disposition and a submitted version do: info with its glyph
  * on every kind (UI review 41.9, design system §13 rule 5: one status, one word, one colour). A draft stays neutral.

@@ -8,7 +8,6 @@ import {
 import { gatewayTopicOf } from '../../intake/adapters/mqtt/gateway/gateway-topic';
 import { GATEWAY_SCHEMA_VERSION } from '../../intake/adapters/mqtt/gateway/message-types/message-type';
 import { GATEWAY_MESSAGE_TYPES } from '../../intake/adapters/mqtt/gateway/message-types/registry';
-import { legacyIntakeEnabled } from '../../intake/legacy-intake';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import {
   GatewayCapabilitiesV2View,
@@ -25,18 +24,14 @@ export class IntakeCapabilitiesV2Controller {
   @ApiOperation({
     summary: 'Which intake paths this deployment runs (any plant member)',
     description:
-      '`legacyIntakeEnabled` follows LEGACY_INTAKE_ENABLED (default false). While false, `sourceType pi_web_api` ' +
-      'is refused (422 SOURCE_TYPE_SWITCHED_OFF), the legacy MQTT profile kinds are refused (422 ' +
-      'INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_SWITCHED_OFF) and external-production-reports, ' +
-      'attribute-mappings and field-catalog answer 404 LEGACY_INTAKE_OFF. `gateway` lists the message types of ' +
-      'the MQTT gateway contract (payload profile kind `gateway`).',
+      'The MQTT gateway is the only plant-data source. `sourceType pi_web_api` is refused (422 ' +
+      'SOURCE_TYPE_REMOVED) and any MQTT payload profile kind other than `gateway` is refused (422 ' +
+      'INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_REMOVED). `gateway` lists the message types of the MQTT ' +
+      'gateway contract (payload profile kind `gateway`).',
   })
   @ApiOkResponse({ type: IntakeCapabilitiesV2View })
   capabilities(): IntakeCapabilitiesV2View {
-    return {
-      legacyIntakeEnabled: legacyIntakeEnabled(),
-      gateway: gatewayCapabilities(),
-    };
+    return { gateway: gatewayCapabilities() };
   }
 }
 

@@ -39,7 +39,6 @@ const PAGE_FILES: Readonly<Record<string, string>> = {
   '/rca-knowledge-base': 'rca-knowledge/rca-knowledge-page.tsx',
   '/tasks': 'tasks/tasks-page.tsx',
   '/connectivity': 'integration-console/pages/console-page.tsx',
-  '/connectivity/source-status': 'integration-console/status-mappings/status-mappings-page.tsx',
   '/connectivity/source-authority': 'integration-console/source-authority/source-authority-page.tsx',
   '/enhanced-historian': 'integration-console/historian/historian-page.tsx',
   '/equipment-setup': 'equipment-setup/equipment-setup-page.tsx',

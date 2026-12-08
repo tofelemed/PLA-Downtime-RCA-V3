@@ -7,11 +7,10 @@ import { PeriodSlaV2Controller } from './period-sla-v2.controller';
 import { ProductionDaysV2Controller } from './production-days-v2.controller';
 import { ReconciliationQueueV2Controller } from './reconciliation-queue-v2.controller';
 import { RestatementV2Controller } from './restatement-v2.controller';
-import { SourceStatusMappingsV2Controller } from './source-status-mappings-v2.controller';
 import { LossStatementV2Module } from '../loss-statement/loss-statement-v2.module';
 
 /**
- * Close resources on `/api/v2` (EXPERT_REVIEW Area 3: month close, reconciliation SLA, restatement, source status mapping). Imported by `V2Module` and included in
+ * Close resources on `/api/v2` (EXPERT_REVIEW Area 3: month close, reconciliation SLA, restatement). Imported by `V2Module` and included in
  * the v2 OpenAPI document (`openapi-v2.ts`).
  */
 @Module({
@@ -26,7 +25,6 @@ import { LossStatementV2Module } from '../loss-statement/loss-statement-v2.modul
     PeriodSlaV2Controller,
     ReconciliationQueueV2Controller,
     RestatementV2Controller,
-    SourceStatusMappingsV2Controller,
     ProductionDaysV2Controller,
   ],
   // the period grid and the reports of V2Module read the SLA and the close policies

@@ -64,6 +64,7 @@ export interface PeriodDetailBody {
 export interface SignalSpec {
   unitId: string;
   semanticType: 'counter' | 'rate';
+  /** default `mqtt`; a signal of the stored PI connection is no actuals candidate since P8 8.1a */
   connection?: 'pi' | 'mqtt';
   from: string;
   to: string;
@@ -78,8 +79,9 @@ export interface SignalSpec {
 
 /**
  * The tenant `source_authority` body these worlds were written against: the D05 default before P3 3.9 (PI output
- * event frames first, the PI counter when they are stale, bad or missing). Pinned as tenant v1 so the accounting
- * specs keep their meaning under the MQTT product default; specs of the MQTT default state their own policy.
+ * event frames first, the counter when they are stale, bad or missing; the counter is an MQTT signal since P8 8.1a,
+ * the PI signal path is gone). Pinned as tenant v1 so the accounting specs keep their meaning under the MQTT product
+ * default; specs of the MQTT default state their own policy.
  */
 export const PRE_MQTT_SOURCE_AUTHORITY = {
   measurement: 'output',
@@ -87,7 +89,7 @@ export const PRE_MQTT_SOURCE_AUTHORITY = {
   primarySource: 'pi_output_ef',
   fallback: {
     conditions: ['primary_stale', 'primary_bad_quality', 'primary_missing'],
-    source: 'pi_counter',
+    source: 'mqtt',
   },
   conflictTolerance: 0,
   overrideRole: 'integration_admin',
@@ -255,9 +257,7 @@ export class ActualsWorld extends PlanWorld {
       [
         id,
         this.world.tenantA,
-        spec.connection === 'mqtt'
-          ? this.connections.mqtt
-          : this.connections.pi,
+        spec.connection === 'pi' ? this.connections.pi : this.connections.mqtt,
         `sig-${id.slice(0, 8)}`,
         spec.unitId,
         spec.productId ?? null,

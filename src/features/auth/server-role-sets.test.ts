@@ -56,8 +56,6 @@ const PINS: ReadonlyArray<[mirror: readonly string[], file: string, name: string
   [Mirror.MONTH_REOPENERS, 'v2/close/close-roles.ts', 'MONTH_REOPENERS'],
   [Mirror.POSTING_DECIDERS, 'v2/close/close-roles.ts', 'POSTING_DECIDERS'],
   [Mirror.DAY_CERTIFIERS, 'v2/close/close-roles.ts', 'DAY_CERTIFIERS'],
-  [Mirror.STATUS_MAPPING_AUTHORS, 'v2/close/close-roles.ts', 'STATUS_MAPPING_AUTHORS'],
-  [Mirror.SOURCE_OWNERS, 'v2/close/close-roles.ts', 'SOURCE_OWNERS'],
   [Mirror.DICTIONARY_WRITERS, 'v2/reliability/reliability-roles.ts', 'DICTIONARY_WRITERS'],
   [Mirror.STANDBY_WRITERS, 'v2/reliability/reliability-roles.ts', 'STANDBY_WRITERS'],
   [Mirror.WORK_ORDER_WRITERS, 'v2/reliability/reliability-roles.ts', 'WORK_ORDER_WRITERS'],

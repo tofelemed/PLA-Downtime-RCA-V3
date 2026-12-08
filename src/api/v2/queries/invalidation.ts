@@ -28,8 +28,6 @@ export const RELATED_RESOURCES: Readonly<Record<string, readonly V2Resource[]>> 
   ingestion_job: ['ingestion-jobs', 'connections'],
   ingestion_exception: ['ingestion-exceptions'],
   replay_run: ['replay-runs', 'ingestion-exceptions', 'production-events'],
-  source_mapping: ['source-mappings', 'ingestion-exceptions'],
-  attribute_mapping: ['attribute-mappings'],
   signal: ['signals'],
   code: ['codes', 'code-mapping-rules'],
   code_mapping_rule: ['code-mapping-rules', 'codes'],
@@ -53,7 +51,6 @@ export const RELATED_RESOURCES: Readonly<Record<string, readonly V2Resource[]>> 
   rca_settings: ['rca-settings', 'master-data'],
   reliability: ['reliability'],
   month_close: ['close', 'production-periods', 'period-accounting'],
-  source_status_mapping: ['status-mappings'],
   uncertainty_budget: ['uncertainty-budgets'],
   source_authority: ['source-authority'],
   // declared mode: a loss accounting decision changes how periods and events are accounted

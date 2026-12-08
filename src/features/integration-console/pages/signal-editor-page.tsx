@@ -17,12 +17,10 @@ import { sourceTypeLabel } from '../model/source-types';
 import { connectionPath } from '../paths';
 import { SignalFormFields } from '../signals/signal-form-fields';
 
-/** The source stream hint of an MQTT connection: the topic for machine-state messages, else the message field. */
+/** The source stream hint of an MQTT gateway connection: the PI point of the measurement message (06 §3.3). */
 function sourceKeyHintOf(connection: ConnectionView | undefined): string | undefined {
   if (connection?.sourceType !== 'mqtt') return undefined;
-  const kind = (connection.endpointConfig?.payloadProfile as { kind?: string } | undefined)?.kind;
-  if (kind === 'state_json') return 'For machine-state messages, enter the full MQTT topic. Map the delivered state tokens under Unit State.';
-  return 'Enter the signal field from the MQTT measurement message, not its topic. Example: EXT1_TOTALIZER.';
+  return 'Enter the point of the gateway measurement message (samples[].point), not its topic. Example: MRN.HDPE.EXT1.FQ1001.TOT.';
 }
 
 /**

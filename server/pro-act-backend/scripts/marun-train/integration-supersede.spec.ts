@@ -21,17 +21,16 @@ const mqtt = (
 });
 
 describe('integration supersede on an existing plant (4.11b)', () => {
-  it('lists the other active MQTT connections that read the gateway topics, by topic or by feed', () => {
+  it('lists the other active MQTT connections whose subscription topics read the gateway topics', () => {
     const rows = [
       mqtt('HDPE-TRAIN MQTT gateway', true, {
         mqtt: { topics: ['proact/marun/hdpe/#'] },
       }),
-      mqtt('Marun OT feeds (UI e2e)', true, {
-        mqtt: { topics: [] },
-        payloadProfile: { feeds: [{ topic: 'proact/marun/hdpe/pla' }] },
+      mqtt('Marun OT gateway copy', true, {
+        mqtt: { topics: ['proact/marun/hdpe/pla'] },
       }),
-      mqtt('E2E MQTT feeds', false, {
-        payloadProfile: { feeds: [{ topic: 'proact/marun/hdpe/downtime' }] },
+      mqtt('Inactive gateway copy', false, {
+        mqtt: { topics: ['proact/marun/hdpe/downtime'] },
       }),
       mqtt('Extruder1 MQTT measurements', true, {
         mqtt: {
@@ -44,7 +43,7 @@ describe('integration supersede on an existing plant (4.11b)', () => {
       overlappingConnections(rows, 'HDPE-TRAIN MQTT gateway').map(
         (row) => row.displayName,
       ),
-    ).toEqual(['Marun OT feeds (UI e2e)', 'Wildcard']);
+    ).toEqual(['Marun OT gateway copy', 'Wildcard']);
   });
 
   it('a new state mapping starts at commissioning, or a minute after the latest version in force', () => {

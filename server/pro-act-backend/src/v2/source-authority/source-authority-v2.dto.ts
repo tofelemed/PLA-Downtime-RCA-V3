@@ -19,11 +19,11 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
-  ACTUALS_SOURCES,
   ActualsSource,
   FallbackCondition,
   SOURCE_CLASSES,
   SourceClass,
+  WRITABLE_ACTUALS_SOURCES,
 } from '../../domain/actuals/period/period-actuals.types';
 import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import { ListQueryDto } from '../common/list-query.dto';
@@ -79,8 +79,12 @@ export class HierarchyEntryDto {
   @IsIn(SOURCE_CLASSES)
   sourceClass: SourceClass;
 
-  @ApiProperty({ enum: ACTUALS_SOURCES })
-  @IsIn(ACTUALS_SOURCES)
+  @ApiProperty({
+    enum: WRITABLE_ACTUALS_SOURCES,
+    description:
+      'mqtt or manual (P8: PI and external report sources are no longer written)',
+  })
+  @IsIn(WRITABLE_ACTUALS_SOURCES)
   source: ActualsSource;
 
   @ApiPropertyOptional({

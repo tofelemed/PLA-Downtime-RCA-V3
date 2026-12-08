@@ -12,7 +12,7 @@ import { DANGER_APART, FLAT_EXIT } from '../components/band-links';
 import { ConsoleRefusal } from '../components/console-refusal';
 import { useBackTarget } from '../hooks/use-back-target';
 import { endpointSummary } from '../model/endpoint-summary';
-import { isSourceSupported } from '../model/source-types';
+import { isSourceSupported, PI_RETIRED_TEXT } from '../model/source-types';
 import { connectionPath, consolePath, editConnectionPath } from '../paths';
 import { ConnectionStateBadge } from './connection-cells';
 import { ProductionLossEventsExit } from './production-loss-events-exit';
@@ -58,8 +58,18 @@ function ConnectionCommands({ connection }: { connection: ConnectionView }) {
   );
 }
 
-/** "MQTT 5 · mqtt://… · 1 topic filter · Settings version 1 · Credential stored (write-only)". */
+/**
+ * "MQTT 5 · mqtt://… · 1 topic filter · Settings version 1 · Credential stored (write-only)"; a stored PI Web API row
+ * reads that it is no longer supported instead (P8 8.1a), and the band offers it no command.
+ */
 function ConnectionFacts({ connection }: { connection: ConnectionView }) {
+  if (connection.sourceType === 'pi_web_api') {
+    return (
+      <BandFacts>
+        <span data-testid="connection-retired">{PI_RETIRED_TEXT}</span>
+      </BandFacts>
+    );
+  }
   return (
     <BandFacts>
       <span className="break-all">

@@ -1,7 +1,6 @@
 /**
  * Integration console views (plan 3.7), mirrored by hand from the backend view files
  * (`src/v2/intake/intake-v2.view.ts`, `src/intake/adapters/adapter.interface.ts`,
- * `src/v2/source-mappings/source-mapping-v2.view.ts`, `src/v2/attribute-mappings/*`,
  * `src/v2/signals/signal-v2.view.ts`) — the OpenAPI snapshot documents no response bodies.
  */
 export type SourceType = 'pi_web_api' | 'mqtt' | 'kafka' | 'opc_ua' | 'rest_import' | 'file_import' | 'db_import' | 'manual';
@@ -77,23 +76,6 @@ export interface ConnectionTestView {
   capabilities?: Record<string, unknown>;
 }
 
-export interface AssetDatabaseView {
-  name: string;
-  webId: string;
-}
-
-export interface AssetServerView {
-  name: string;
-  webId: string;
-  databases: AssetDatabaseView[];
-}
-
-/** GET /connections/{id}/discover (PI: asset servers and their AF databases). */
-export interface DiscoveryView {
-  capabilities: ConnectionCapabilities;
-  metadata: { assetServers?: AssetServerView[] } & Record<string, unknown>;
-}
-
 export interface SampleRecordView {
   sourceObjectId: string;
   name: string | null;
@@ -102,13 +84,6 @@ export interface SampleRecordView {
   endTime: string | null;
   element: { webId: string | null; path: string | null } | null;
   attributes: Record<string, unknown>;
-}
-
-/** GET /connections/{id}/sample. */
-export interface SourceSampleView {
-  records: SampleRecordView[];
-  templates: Array<{ name: string; records: number }>;
-  truncated: boolean;
 }
 
 export type JobState = 'created' | 'running' | 'paused' | 'draining' | 'stopped' | 'failed';

@@ -45,10 +45,9 @@ export async function fillGatewayWizard(page: Page, input: GatewayWizardInput): 
   await page.fill('#mqtt-secret', input.password);
 }
 
-/** New connection → MQTT → the gateway wizard → save; returns once the detail of the new connection shows. */
+/** New connection → the gateway wizard → save; returns once the detail of the new connection shows. */
 export async function createGatewayConnection(page: Page, input: GatewayWizardInput): Promise<void> {
   await page.getByTestId('new-connection').click();
-  await page.getByTestId('source-type-mqtt').click();
   await fillGatewayWizard(page, input);
   await page.getByTestId('connection-save').click();
   await expect(page.getByTestId('connection-detail')).toHaveAttribute('data-source-type', 'mqtt', { timeout: 20_000 });
@@ -94,6 +93,25 @@ export function measurement(input: { topicPrefix: string; eventIdPrefix: string;
       published_at: new Date().toISOString(),
       unit_code: input.unitCode,
       samples: [{ point: input.point, value: 27.84, uom: 't/h', timestamp: input.at.toISOString(), quality: { good: true } }],
+    },
+  };
+}
+
+/** A `downtime_stop` (06 §3.2) of `unitCode`, OPEN since `start`, published at `publishedAt` (default now). */
+export function openStop(input: { topicPrefix: string; eventIdPrefix: string; unitCode: string; key: string; start: Date; publishedAt?: Date }): GatewayMessage {
+  const unit = input.unitCode.toUpperCase().replace(/[^A-Z0-9]+/g, '');
+  return {
+    topic: `${input.topicPrefix}/downtime`,
+    payload: {
+      schema_version: '1.0',
+      message_type: 'downtime_stop',
+      event_id: `${input.eventIdPrefix}${unit}-DT-${input.key}`,
+      event_revision: 1,
+      published_at: (input.publishedAt ?? new Date()).toISOString(),
+      unit_code: input.unitCode,
+      production_date: input.start.toISOString().slice(0, 10),
+      status: 'OPEN',
+      start_time: input.start.toISOString(),
     },
   };
 }

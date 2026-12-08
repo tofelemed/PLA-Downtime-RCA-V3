@@ -1,19 +1,14 @@
 import { toBooleanParam } from '../../common/dto/query-param.transformers';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type, Transform } from 'class-transformer';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsBoolean,
-  IsIn,
-  IsInt,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
-  Min,
 } from 'class-validator';
-import { IsInstant } from '../../common/validation/instant.validator';
 
 /** Body of PATCH /connections/{id}: only the listed fields change (plan 3.7). */
 export class UpdateConnectionV2Dto {
@@ -67,50 +62,4 @@ export class UpdateConnectionV2Dto {
   @Transform(toBooleanParam)
   @IsBoolean()
   isActive?: boolean;
-}
-
-export const SAMPLE_SCOPE_TYPES = ['database', 'element'] as const;
-
-/** GET /connections/{id}/sample: a bounded read of recent source records (discovery, PI02 preview). */
-export class ConnectionSampleQueryV2Dto {
-  @ApiProperty({
-    enum: SAMPLE_SCOPE_TYPES,
-    description: 'PI: search an AF database or one element',
-  })
-  @IsIn(SAMPLE_SCOPE_TYPES)
-  scopeType: (typeof SAMPLE_SCOPE_TYPES)[number];
-
-  @ApiProperty({ description: 'PI: AF database or element WebId' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(512)
-  scopeId: string;
-
-  @ApiPropertyOptional({ description: 'Only records of this template' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  templateName?: string;
-
-  @ApiProperty({
-    format: 'date-time',
-    description: 'Window start, ISO 8601 (inclusive)',
-  })
-  @IsInstant()
-  from: string;
-
-  @ApiProperty({
-    format: 'date-time',
-    description: 'Window end, ISO 8601 (exclusive); at most 31 days after from',
-  })
-  @IsInstant()
-  to: string;
-
-  @ApiPropertyOptional({ minimum: 1, maximum: 50, default: 20 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(50)
-  limit?: number;
 }

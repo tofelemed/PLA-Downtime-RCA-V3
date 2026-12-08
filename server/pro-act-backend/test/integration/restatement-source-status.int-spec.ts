@@ -1,12 +1,7 @@
-import { A, HOUR, NEXT_DAY } from './support/actuals-world';
+import { A, HOUR } from './support/actuals-world';
 import { plus } from './support/accounting-world';
 import { ApiError } from './support/plan-world';
 import { ReconciliationWorld } from './support/reconciliation-world';
-import { resetAppConfigForTests } from '../../src/config/app-config';
-
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 interface RestatementBody {
   revision: number;
@@ -30,53 +25,15 @@ interface RestatementBody {
   }>;
 }
 
-interface ReportBody {
-  certifiedEligible: boolean;
-  sourceSystem: string;
-  statusMappingId: string | null;
-}
-
-interface MappingBody {
-  id: string;
-  version: number;
-  state: string;
-}
-
 /**
- * SME R5 / R13 (phase R-D) on real Postgres. A late stop after approval opens a restatement (revision 2
- * via the change proposal): the delta view shows old vs new against revision 1, the operational date is
- * the period's, and finance (only) sets a posting date and treatment. External records are released by the
- * per-source status mapping in the database: the API `import` source keeps the former default on first
- * use; a LIMS mapping drafted by one user and approved by its source owner releases AUTHORIZED, not
- * COMPLETED.
+ * SME R5 (phase R-D) on real Postgres. A late stop after approval opens a restatement (revision 2 via the change
+ * proposal): the delta view shows old vs new against revision 1, the operational date is the period's, and finance
+ * (only) sets a posting date and treatment. (The SME R13 source status mappings were deleted with external reports,
+ * P8 8.1b.)
  */
-describe('restatement delta, posting date and source status mapping (SME R5 / R13)', () => {
+describe('restatement delta and posting date (SME R5)', () => {
   const env = new ReconciliationWorld();
   let reason = '';
-
-  const report = (id: string, overrides: Record<string, unknown> = {}) => ({
-    externalReportId: id,
-    externalRevision: '1',
-    localProductionDate: '2027-03-01',
-    utcStart: A,
-    utcEnd: NEXT_DAY,
-    basis: 'gross',
-    sourceStatus: 'COMPLETED',
-    lines: [
-      {
-        unitId: env.world.unitA2,
-        productId: env.products.p1,
-        gross: '1000',
-        reject: '10',
-        uom: 't',
-      },
-    ],
-    ...overrides,
-  });
-
-  const importReport = async (body: object) =>
-    (await env.post('external-production-reports', body).expect(201))
-      .body as ReportBody;
 
   beforeAll(async () => {
     await env.start();
@@ -208,70 +165,5 @@ describe('restatement delta, posting date and source status mapping (SME R5 / R1
       [env.periodA1],
     );
     expect(Number(row.row_version)).toBe(1);
-  });
-
-  it('the import source keeps the former default on first use; the mapping version is kept on the record', async () => {
-    const created = await importReport(report('MX-1'));
-    expect(created).toMatchObject({
-      certifiedEligible: true,
-      sourceSystem: 'import',
-    });
-    expect(created.statusMappingId).not.toBeNull();
-  });
-
-  it('a LIMS mapping approved by its source owner releases AUTHORIZED, not COMPLETED', async () => {
-    const author = await env.scopedUser('production_accountant');
-    const owner = await env.scopedUser('production_accountant');
-    const before = await importReport(
-      report('LIMS-0', { sourceSystem: 'lims', sourceStatus: 'AUTHORIZED' }),
-    );
-    expect(before.certifiedEligible).toBe(false);
-    const draft = (
-      await env
-        .post(
-          'source-status-mappings',
-          {
-            sourceSystem: 'lims',
-            effectiveFrom: '2026-01-01T00:00:00Z',
-            statuses: [
-              { status: 'COMPLETED', released: false },
-              { status: 'authorized', released: true },
-            ],
-            notes: 'Demo: LIMS workflow — AUTHORIZED is the quality release',
-          },
-          author,
-        )
-        .expect(201)
-    ).body as MappingBody;
-    expect(draft).toMatchObject({ version: 1, state: 'draft' });
-    const self = await env
-      .post(`source-status-mappings/${draft.id}/approve`, {}, author)
-      .expect(403);
-    expect((self.body as ApiError).code).toBe('SEPARATION_OF_DUTIES');
-    await env
-      .post(`source-status-mappings/${draft.id}/approve`, {}, owner)
-      .expect(200);
-    const completed = await importReport(
-      report('LIMS-1', { sourceSystem: 'lims', sourceStatus: 'COMPLETED' }),
-    );
-    const authorized = await importReport(
-      report('LIMS-2', { sourceSystem: 'lims', sourceStatus: 'AUTHORIZED' }),
-    );
-    expect(completed.certifiedEligible).toBe(false);
-    expect(authorized).toMatchObject({
-      certifiedEligible: true,
-      sourceSystem: 'lims',
-    });
-    const list = (
-      await env.get('source-status-mappings?sourceSystem=lims').expect(200)
-    ).body as { items: MappingBody[] };
-    // the screen's "in force" and the author / approver names come from the server
-    expect(list.items[0]).toMatchObject({
-      version: 1,
-      state: 'approved',
-      inForce: true,
-      createdByName: expect.any(String) as string,
-      approvedByName: expect.any(String) as string,
-    });
   });
 });

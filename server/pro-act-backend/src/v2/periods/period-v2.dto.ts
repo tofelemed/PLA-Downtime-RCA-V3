@@ -1,8 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
-  ArrayMinSize,
   IsArray,
   IsIn,
   IsNotEmpty,
@@ -11,13 +10,8 @@ import {
   IsUUID,
   Matches,
   MaxLength,
-  ValidateIf,
-  ValidateNested,
 } from 'class-validator';
-import {
-  IsInstant,
-  IsOperationalDate,
-} from '../../common/validation/instant.validator';
+import { IsInstant } from '../../common/validation/instant.validator';
 import { toArrayParam } from '../../common/dto/query-param.transformers';
 import {
   ADJUSTMENT_BASES,
@@ -25,7 +19,6 @@ import {
 } from '../../periods/entities/actuals-adjustment.entity';
 import { READINESS_STATES } from '../../periods/entities/production-period.entity';
 import { ListQueryDto } from '../common/list-query.dto';
-import { DECIMAL } from '../profiles/profile-v2.dto';
 
 /** numeric(24,8), signed (corrections may reduce a component). */
 const SIGNED_DECIMAL = /^-?\d{1,16}(\.\d{1,8})?$/;
@@ -170,141 +163,4 @@ export class AdjustmentRejectDto {
   @IsNotEmpty()
   @MaxLength(2000)
   reason: string;
-}
-
-export class ExternalReportLineDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  unitId: string;
-
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  productId: string;
-
-  @ApiPropertyOptional({ nullable: true, example: '1200' })
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @Matches(DECIMAL, { message: 'gross must be a decimal (16.8)' })
-  gross?: string | null;
-
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @Matches(DECIMAL, { message: 'good must be a decimal (16.8)' })
-  good?: string | null;
-
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @Matches(DECIMAL, { message: 'reject must be a decimal (16.8)' })
-  reject?: string | null;
-
-  @ApiPropertyOptional({ nullable: true, example: 't' })
-  @IsOptional()
-  @ValidateIf((_, value) => value !== null)
-  @IsString()
-  @MaxLength(50)
-  uom?: string | null;
-}
-
-export class ExternalReportCreateDto {
-  @ApiProperty({ example: 'MX-DP-2027-03-01' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(128)
-  externalReportId: string;
-
-  @ApiProperty({
-    example: '1',
-    description: 'A higher (numeric) revision supersedes the current one',
-  })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(64)
-  externalRevision: string;
-
-  @ApiPropertyOptional({
-    format: 'uuid',
-    description: 'Default: the tenant’s default site',
-  })
-  @IsOptional()
-  @IsUUID()
-  siteId?: string;
-
-  @ApiProperty({ format: 'date', example: '2027-03-01' })
-  @IsOperationalDate()
-  localProductionDate: string;
-
-  @ApiPropertyOptional({
-    example: 'Asia/Tehran',
-    description: 'Default: the site timezone',
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
-  timezone?: string;
-
-  @ApiProperty({
-    format: 'date-time',
-    description: 'UTC start of the production day (inclusive)',
-  })
-  @IsInstant()
-  utcStart: string;
-
-  @ApiProperty({
-    format: 'date-time',
-    description: 'UTC end of the production day (exclusive)',
-  })
-  @IsInstant()
-  utcEnd: string;
-
-  @ApiProperty({ enum: ['gross', 'good'] })
-  @IsIn(['gross', 'good'])
-  basis: 'gross' | 'good';
-
-  @ApiProperty({ example: 'COMPLETED' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(64)
-  sourceStatus: string;
-
-  @ApiPropertyOptional({
-    example: 'mes',
-    description:
-      'SME R13: the source system whose status mapping decides release (default `import`)',
-  })
-  @IsOptional()
-  @Matches(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/)
-  sourceSystem?: string;
-
-  @ApiPropertyOptional({ format: 'date-time' })
-  @IsOptional()
-  @IsInstant()
-  approvedAtSource?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(2000)
-  evidenceRef?: string;
-
-  @ApiProperty({ type: [ExternalReportLineDto] })
-  @IsArray()
-  @ArrayMinSize(1)
-  @ArrayMaxSize(500)
-  @ValidateNested({ each: true })
-  @Type(() => ExternalReportLineDto)
-  lines: ExternalReportLineDto[];
-}
-
-export class ExternalReportCsvDto {
-  @ApiProperty({
-    description:
-      'CSV document (≤ 1 MB): externalReportId, externalRevision, localProductionDate, utcStart, utcEnd, basis, ' +
-      'sourceStatus, unitId, productId and optionally siteId, timezone, approvedAtSource, evidenceRef, sourceSystem, gross, good, reject, uom',
-  })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(1_000_000)
-  csv: string;
 }

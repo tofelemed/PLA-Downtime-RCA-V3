@@ -4,11 +4,6 @@ import { ActualsJobsService } from '../../src/periods/actuals-jobs.service';
 import { A, ActualsWorld, B, NEXT_DAY } from './support/actuals-world';
 import { DAY1 } from './support/plan-world';
 import { signToken } from './support/test-app';
-import { resetAppConfigForTests } from '../../src/config/app-config';
-
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 describe('actuals writes require the relevant role on the affected scope', () => {
   const env = new ActualsWorld();
@@ -165,101 +160,5 @@ describe('actuals writes require the relevant role on the affected scope', () =>
     await env
       .post(`production-periods/${periodId}/recompute`, {}, managerHere.token)
       .expect(202);
-  });
-
-  function report() {
-    return {
-      externalReportId: `scope-${randomUUID()}`,
-      externalRevision: '1',
-      localProductionDate: '2027-03-01',
-      utcStart: A,
-      utcEnd: NEXT_DAY,
-      basis: 'gross',
-      sourceStatus: 'COMPLETED',
-      lines: [
-        {
-          unitId: env.world.unitA1,
-          productId: env.products.p1,
-          gross: '100',
-          uom: 't',
-        },
-      ],
-    };
-  }
-
-  it('a narrow manager with plant read access cannot import a plant document', async () => {
-    const response = await env.post(
-      'external-production-reports',
-      report(),
-      managerAway.token,
-    );
-    expect({
-      status: response.status,
-      body: response.body as unknown,
-    }).toMatchObject({ status: 403, body: { code: 'FORBIDDEN_ROLE' } });
-  });
-
-  it('a narrow manager with plant read access cannot enqueue a CSV import', async () => {
-    const response = await env.post(
-      'external-production-reports/import',
-      { csv: 'externalReportId,externalRevision\nSCOPE,1' },
-      managerAway.token,
-    );
-    expect({
-      status: response.status,
-      body: response.body as unknown,
-    }).toMatchObject({ status: 403, body: { code: 'FORBIDDEN_ROLE' } });
-  });
-
-  it('a plant-wide importer retains access to JSON and queued CSV imports', async () => {
-    await env
-      .post('external-production-reports', report(), env.approver)
-      .expect(201);
-    await env
-      .post(
-        'external-production-reports/import',
-        { csv: 'externalReportId,externalRevision\nSCOPE,1' },
-        env.approver,
-      )
-      .expect(202);
-  });
-
-  const statusMapping = () => ({
-    sourceSystem: `scope-${randomUUID()}`,
-    effectiveFrom: '2026-01-01T00:00:00Z',
-    statuses: [{ status: 'RELEASED', released: true }],
-  });
-
-  it('a narrow accountant cannot draft a plant-wide source-status mapping', async () => {
-    const response = await env.post(
-      'source-status-mappings',
-      statusMapping(),
-      accountantAway.token,
-    );
-    expect({
-      status: response.status,
-      body: response.body as unknown,
-    }).toMatchObject({ status: 403, body: { code: 'FORBIDDEN_ROLE' } });
-  });
-
-  it('a narrow accountant cannot approve a plant-wide source-status mapping', async () => {
-    const author = signToken(env.app, {
-      userId: randomUUID(),
-      tenantId: env.world.tenantA,
-      role: 'integration_admin',
-    });
-    const created = await env
-      .post('source-status-mappings', statusMapping(), author)
-      .expect(201);
-    const id = (created.body as { id: string }).id;
-    const response = await env.post(
-      `source-status-mappings/${id}/approve`,
-      {},
-      accountantAway.token,
-    );
-    expect({
-      status: response.status,
-      body: response.body as unknown,
-    }).toMatchObject({ status: 403, body: { code: 'FORBIDDEN_ROLE' } });
   });
 });

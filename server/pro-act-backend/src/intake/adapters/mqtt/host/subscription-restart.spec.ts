@@ -1,7 +1,5 @@
 import { EntityManager } from 'typeorm';
 import { gatewayConnection } from '../../../../../test/fixtures/mqtt/gateway';
-import { parseMqttConfig } from '../mqtt-config';
-import { exampleMqttConfig } from '../mqtt-config.example';
 import { restartReasonOf, RunningBinding } from './subscription-restart';
 
 const TENANT = 'tenant-1';
@@ -56,18 +54,5 @@ describe('restartReasonOf', () => {
     await expect(
       restartReasonOf(managerWith(null), TENANT, gateway('Asia/Tehran'), 3),
     ).resolves.toBe('Plant time zone Asia/Tehran → none');
-  });
-
-  it('a legacy profile ignores the zone and never reads it', async () => {
-    const manager = managerWith('Asia/Dubai');
-    const legacy: RunningBinding = {
-      configVersion: 3,
-      config: parseMqttConfig(exampleMqttConfig()),
-      plantTimeZone: null,
-    };
-    await expect(restartReasonOf(manager, TENANT, legacy, 3)).resolves.toBe(
-      null,
-    );
-    expect(query).not.toHaveBeenCalled();
   });
 });

@@ -223,17 +223,6 @@ describe('pending approvals inbox (isolated proact_test)', () => {
         superAdmin,
       )
       .expect(201);
-    const status = await env
-      .post(
-        'source-status-mappings',
-        {
-          sourceSystem: 'inbox-lims',
-          effectiveFrom: '2027-01-01T00:00:00Z',
-          statuses: [{ status: 'AUTHORIZED', released: true }],
-        },
-        superAdmin,
-      )
-      .expect(201);
     const quality = await env.unitUser(env.world.unitA1, 'quality_approver');
     const metrology = await env.unitUser(
       env.world.unitA1,
@@ -260,15 +249,7 @@ describe('pending approvals inbox (isolated proact_test)', () => {
     expect((await read(sourceOwner)).items.map((row) => row.id)).toContain(
       (source.body as { id: string }).id,
     );
-    expect(
-      (await read(sourceOwner)).items.some(
-        (row) => row.kind === 'source-status',
-      ),
-    ).toBe(false);
     const all = await read();
-    expect(all.items.map((row) => row.id)).toContain(
-      (status.body as { id: string }).id,
-    );
     for (const row of all.items.filter((entry) => entry.resource))
       await env.get(`${row.resource}/${row.commandId}`, superAdmin).expect(200);
     await env
@@ -364,15 +345,18 @@ describe('pending approvals inbox (isolated proact_test)', () => {
     await runner.connect();
     try {
       const migration = new ApprovalInboxIndexes1794190800000();
-      // the whole round trip is rolled back: `UsdOnlyData` (P2, D-P2-10) dropped `fx_rates`, so an empty stand-in
-      // with this migration's index lets its down run at head; DDL is transactional in Postgres
+      // the whole round trip is rolled back: `UsdOnlyData` (P2, D-P2-10) dropped `fx_rates` and DropExternalReports
+      // (P8 8.1b) `source_status_mappings`, so empty stand-ins with this migration's indexes let its down run at head;
+      // DDL is transactional in Postgres
       await runner.startTransaction();
-      await runner.query(
-        'CREATE TABLE fx_rates (id uuid, tenant_id uuid, created_at timestamptz, state varchar)',
-      );
-      await runner.query(
-        `CREATE INDEX "IDX_approval_inbox_fx_rates" ON fx_rates (tenant_id, created_at, id) WHERE state = 'draft'`,
-      );
+      for (const table of ['fx_rates', 'source_status_mappings']) {
+        await runner.query(
+          `CREATE TABLE ${table} (id uuid, tenant_id uuid, created_at timestamptz, state varchar)`,
+        );
+        await runner.query(
+          `CREATE INDEX "IDX_approval_inbox_${table}" ON ${table} (tenant_id, created_at, id) WHERE state = 'draft'`,
+        );
+      }
       await migration.down(runner);
       await migration.up(runner);
       await runner.query('SET LOCAL enable_seqscan = off');
@@ -414,6 +398,10 @@ describe('pending approvals inbox (isolated proact_test)', () => {
     await env.patch(path, source, '"1"', env.finance).expect(404);
     const inbox = 'approval-inbox?kind=fx-rate'; // "Unknown approval kind"
     await env.get(inbox, env.financeApprover).expect(400);
+  });
+  it('source status rules are gone and the inbox no longer knows source-status (8.1b)', async () => {
+    await env.get('source-status-mappings', superAdmin).expect(404);
+    await env.get('approval-inbox?kind=source-status', superAdmin).expect(400);
   });
   it('validates filters, limits and cursor binding', async () => {
     await env.get('approval-inbox?limit=101', superAdmin).expect(422);

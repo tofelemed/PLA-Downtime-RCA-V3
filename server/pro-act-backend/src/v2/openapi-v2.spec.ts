@@ -41,17 +41,11 @@ import { ProductionPlan } from '../production-plan/production-plan.entity';
 import { ReasonCode } from '../reason-code/reason-code.entity';
 import { Unit } from '../unit/unit.entity';
 import { Product } from '../product/product.entity';
-import { AttributeMappingVersion } from '../attribute-mapping/attribute-mapping-version.entity';
-import { AttributeMappingModule } from '../attribute-mapping/attribute-mapping.module';
-import { AttributeMappingService } from '../attribute-mapping/attribute-mapping.service';
 import { CodeDefaultsService } from '../code-library/code-defaults.service';
 import { CodeLibraryCommandService } from '../code-library/code-library-commands.service';
 import { CodeLibraryModule } from '../code-library/code-library.module';
 import { CodeLibraryService } from '../code-library/code-library.service';
 import { CodeMappingRuleService } from '../code-library/code-mapping-rule.service';
-import { SourceMapping } from '../source-mapping/source-mapping.entity';
-import { SourceMappingModule } from '../source-mapping/source-mapping.module';
-import { SourceMappingService } from '../source-mapping/source-mapping.service';
 import { BulkCodeService } from '../event-operations/bulk-code.service';
 import { BulkJobService } from '../event-operations/bulk-job.service';
 import { EventCommandService } from '../event-operations/event-command.service';
@@ -139,7 +133,6 @@ import { ReconciliationModule } from '../reconciliation/reconciliation.module';
 import { RevisionLifecycleService } from '../reconciliation/revision-lifecycle.service';
 import { SubmissionService } from '../reconciliation/submission.service';
 import { ActualsJobsService } from '../periods/actuals-jobs.service';
-import { ExternalReportsService } from '../periods/external-reports.service';
 import { PeriodMaterializerService } from '../periods/period-materializer.service';
 import { PeriodsModule } from '../periods/periods.module';
 import { CadenceModule } from '../cadence/cadence.module';
@@ -176,7 +169,6 @@ import { StopEventDecisionsService } from '../stop-events/stop-event-decisions.s
 import { StopEventSettingsService } from '../stop-events/stop-event-settings.service';
 import { STOP_EVENTS_V2_SERVICES } from './stop-events/stop-events-v2.module';
 import { withCloseStubs } from './close/close-v2.stubs';
-import { SourceStatusMappingsService } from '../periods/source-status-mappings.service';
 import { RestatementService } from '../reconciliation/restatement.service';
 import { withAdministrationStubs } from './administration/administration-v2.stubs';
 import { ActivitySummaryV2Service } from './activity-summary/activity-summary-v2.service';
@@ -204,7 +196,7 @@ class ClockModuleStub {}
 })
 class ProductionEventModuleStub {}
 
-/** Stands in for the plan 1.3 modules (code libraries, mappings): only their controllers' routes matter. */
+/** Stands in for the plan 1.3 code libraries: only their controllers' routes matter. */
 @Module({
   providers: [
     { provide: CodeLibraryService, useValue: {} },
@@ -222,18 +214,6 @@ class ProductionEventModuleStub {}
   ],
 })
 class CodeLibraryModuleStub {}
-
-@Module({
-  providers: [{ provide: SourceMappingService, useValue: {} }],
-  exports: [SourceMappingService],
-})
-class SourceMappingModuleStub {}
-
-@Module({
-  providers: [{ provide: AttributeMappingService, useValue: {} }],
-  exports: [AttributeMappingService],
-})
-class AttributeMappingModuleStub {}
 
 /** Stands in for the plan 1.4 event operations (commands, bulk coding, jobs). */
 @Module({
@@ -349,18 +329,14 @@ class PlansModuleStub {}
     { provide: PeriodsService, useValue: {} },
     { provide: ActualsJobsService, useValue: {} },
     { provide: ActualsAdjustmentsService, useValue: {} },
-    { provide: ExternalReportsService, useValue: {} },
     { provide: AccountingPoliciesService, useValue: {} },
-    { provide: SourceStatusMappingsService, useValue: {} },
     { provide: PeriodMaterializerService, useValue: {} },
   ],
   exports: [
     PeriodsService,
     ActualsJobsService,
     ActualsAdjustmentsService,
-    ExternalReportsService,
     AccountingPoliciesService,
-    SourceStatusMappingsService,
     PeriodMaterializerService,
   ],
 })
@@ -609,10 +585,6 @@ async function generate(): Promise<string> {
     .useValue({})
     .overrideProvider(getRepositoryToken(EventReviewItem))
     .useValue({})
-    .overrideProvider(getRepositoryToken(SourceMapping))
-    .useValue({})
-    .overrideProvider(getRepositoryToken(AttributeMappingVersion))
-    .useValue({})
     .overrideProvider(getRepositoryToken(EventRelation))
     .useValue({})
     .overrideProvider(getRepositoryToken(IntegrationConnection))
@@ -675,10 +647,6 @@ async function generate(): Promise<string> {
     .useModule(ProductionEventModuleStub)
     .overrideModule(CodeLibraryModule)
     .useModule(CodeLibraryModuleStub)
-    .overrideModule(SourceMappingModule)
-    .useModule(SourceMappingModuleStub)
-    .overrideModule(AttributeMappingModule)
-    .useModule(AttributeMappingModuleStub)
     .overrideModule(EventOperationsModule)
     .useModule(EventOperationsModuleStub)
     .overrideModule(IntakeModule)

@@ -45,7 +45,6 @@ test.describe('Integration admin — MQTT wizard', () => {
     // validation: the gateway step refuses a topic prefix outside proact/<site>/<plant>; a broker URL that is not
     // mqtt(s)://host is refused inline before anything is sent
     await page.getByTestId('new-connection').click();
-    await page.getByTestId('source-type-mqtt').click();
     await page.fill('#gateway-topic-prefix', 'Plant/HDPE');
     await page.fill('#gateway-event-id-prefix', main.eventIdPrefix);
     await page.getByTestId('mqtt-next').click();

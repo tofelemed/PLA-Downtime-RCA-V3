@@ -11,6 +11,10 @@ import {
 } from 'class-validator';
 import { toBooleanParam } from '../../common/dto/query-param.transformers';
 import {
+  WRITABLE_SOURCE_TYPES,
+  WritableSourceType,
+} from '../../intake/entities/integration-connection.entity';
+import {
   SOURCE_TYPES,
   SourceType,
 } from '../../intake/envelope/canonical-envelope';
@@ -18,9 +22,13 @@ import { ListQueryDto } from '../common/list-query.dto';
 
 /** Body of POST /connections. */
 export class CreateConnectionV2Dto {
-  @ApiProperty({ enum: SOURCE_TYPES })
-  @IsIn(SOURCE_TYPES)
-  sourceType: SourceType;
+  @ApiProperty({
+    enum: WRITABLE_SOURCE_TYPES,
+    description:
+      'Only MQTT (P8 8.1a): PI Web API connections are no longer created',
+  })
+  @IsIn(WRITABLE_SOURCE_TYPES)
+  sourceType: WritableSourceType;
 
   @ApiProperty({ maxLength: 255 })
   @IsString()

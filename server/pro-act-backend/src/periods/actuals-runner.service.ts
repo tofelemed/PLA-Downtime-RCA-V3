@@ -48,7 +48,10 @@ import {
 // 2.6.1: P5 review M8 — a grade transition carries in for at most CARRY_IN_HORIZON_DAYS (31); a product code shared by
 //        a plant product and an enabled organisation grade resolves to the plant's own product
 // 2.6.2: P7 7.3b (P08) — default product from any approved profile mode; `normal` wins within a product
-export const ACTUALS_ENGINE_VERSION = '2.6.2';
+// 2.7.0: P8 8.1a — PI signal sources removed: a signal of a stored PI connection is no candidate (pi_counter / pi_rate)
+// 2.7.1: P8 8.1b — external report candidate removed (I17 moot): report lines are no longer an input
+// 2.7.2: P7+P8 merge — both sides bumped from 2.6.1 (P7 2.6.2, P8-A 2.7.0–2.7.1); one patch past both
+export const ACTUALS_ENGINE_VERSION = '2.7.2';
 
 /** Finding of a run that kept the current run: past the sample horizon, the unit's signals left no summary. */
 export const SIGNAL_SUMMARIES_MISSING = 'signal_summaries_missing';

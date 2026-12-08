@@ -24,7 +24,6 @@ export async function restartReasonOf(
   if (running.configVersion !== configVersion) {
     return `Configuration version ${running.configVersion} → ${configVersion}`;
   }
-  if (running.config.payloadProfile.kind !== 'gateway') return null;
   const zone = await plantTimeZoneOf(manager, tenantId);
   if (zone === running.plantTimeZone) return null;
   return `Plant time zone ${running.plantTimeZone ?? 'none'} → ${zone ?? 'none'}`;

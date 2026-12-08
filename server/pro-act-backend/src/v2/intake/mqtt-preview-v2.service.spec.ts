@@ -38,21 +38,25 @@ function previewOf(sample: number, topic: string, receivedAt: string) {
   });
 }
 
-/** P3 3.10: gateway message types are judged by their own handler, never by a legacy feed's binding. */
+/**
+ * P3 3.10: gateway message types are judged by their own handler. Since P8 8.1c every MQTT message is a gateway
+ * message: the preview has no signal binding, source key or feed figures.
+ */
 describe('MqttPreviewV2Service, gateway messages', () => {
-  it('reads a pla_declared message as a PLA declaration with no feed figures to check', async () => {
+  it('reads a pla_declared message as a PLA declaration', async () => {
     const result = await previewOf(1, TOPIC.pla, '2026-11-03T14:42:11Z');
     expect(result).toMatchObject({
       ok: true,
       messageType: 'pla_declared',
       bindingStatus: 'pla_declaration',
-      feed: null,
-      feedFacts: null,
       gateway: {
         eventId: 'MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY',
         revision: '1',
       },
     });
+    for (const removed of ['sourceKey', 'binding', 'feed', 'feedFacts']) {
+      expect(result).not.toHaveProperty(removed);
+    }
   });
 
   it('reads a downtime_stop message as a downtime stop', async () => {

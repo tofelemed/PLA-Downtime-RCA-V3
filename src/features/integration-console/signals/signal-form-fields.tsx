@@ -6,7 +6,7 @@ import { INTERPOLATION_LABELS, SIGNAL_TIMEBASE_LABELS, RESET_POLICY_LABELS, SIGN
 import { FormPart } from '@/features/ux-kit/form-part';
 import { Field } from '../components/field';
 import { NativeSelect } from '../components/native-select';
-import { useMappingTargets } from '../hooks/use-mapping-targets';
+import { useSignalUnits } from '../hooks/use-signal-units';
 import type { SignalForm, SignalFormErrors } from '../model/signal-form';
 
 export interface SignalFormFieldsProps {
@@ -46,7 +46,7 @@ function Check({ id, label, checked, onChange }: { id: string; label: string; ch
 /** Which signal and where it comes from. */
 function SignalPart(props: SignalFormFieldsProps) {
   const { form, errors, onChange } = props;
-  const units = useMappingTargets('unit');
+  const units = useSignalUnits();
   return (
     <FormPart title="Signal">
       <TextField name="name" label="Name" props={props} />

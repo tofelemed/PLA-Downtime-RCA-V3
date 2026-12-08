@@ -1,17 +1,12 @@
 import { ActualsJobsService } from '../../src/periods/actuals-jobs.service';
 import { A, ActualsWorld, NEXT_DAY } from './support/actuals-world';
 import { ApiError, DAY1 } from './support/plan-world';
-import { resetAppConfigForTests } from '../../src/config/app-config';
-
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 /**
- * Periods, adjustments, recomputes and reports under the unit scope (WF05): a manager approver whose
+ * Periods, adjustments and recomputes under the unit scope (WF05): a manager approver whose
  * grant stops at unit A1 reads and writes A1 only — another unit's period, adjustment or job answers 404,
  * a body unit or slice outside the scope is 422 INVALID_REFERENCE, site-wide effects (materializing every
- * unit, external reports) are 403 TENANT_SCOPE_REQUIRED — and a job never computes a period outside the
+ * unit) are 403 TENANT_SCOPE_REQUIRED — and a job never computes a period outside the
  * requester's recorded scope (UNIT_SCOPE). Tenant B sees nothing of tenant A.
  */
 describe('production periods and the unit scope (plan 2.4)', () => {
@@ -111,42 +106,6 @@ describe('production periods and the unit scope (plan 2.4)', () => {
       .post(`actuals/adjustments/${id}/approve`, {}, unitUser)
       .expect(404);
     await env.get(`actuals/adjustments/${id}`, unitUser).expect(404);
-  });
-
-  it('external reports are site documents: import needs a tenant-wide grant; foreign reports are 404', async () => {
-    const report = {
-      externalReportId: 'MX-1',
-      externalRevision: '1',
-      localProductionDate: '2027-03-01',
-      utcStart: A,
-      utcEnd: NEXT_DAY,
-      basis: 'gross',
-      sourceStatus: 'COMPLETED',
-      lines: [
-        { unitId: env.world.unitA3, productId: env.products.p1, gross: '10' },
-      ],
-    };
-    const refused = await env
-      .post('external-production-reports', report, unitUser)
-      .expect(403);
-    expect((refused.body as ApiError).code).toBe('TENANT_SCOPE_REQUIRED');
-    await env
-      .post('external-production-reports/import', { csv: 'x' }, unitUser)
-      .expect(403);
-    const created = await env
-      .post('external-production-reports', report)
-      .expect(201);
-    const id = (created.body as { id: string }).id;
-    await env.get(`external-production-reports/${id}`, unitUser).expect(404);
-    await env.get(`external-production-reports/${id}`, env.adminB).expect(404);
-    const badUnit = await env
-      .post('external-production-reports', {
-        ...report,
-        externalRevision: '2',
-        lines: [{ ...report.lines[0], unitId: env.world.unitB1 }],
-      })
-      .expect(422);
-    expect((badUnit.body as ApiError).code).toBe('INVALID_REFERENCE');
   });
 
   it('a job keeps the requester’s unit scope', async () => {

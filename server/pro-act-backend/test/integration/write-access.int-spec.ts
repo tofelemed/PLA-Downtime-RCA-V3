@@ -82,7 +82,7 @@ describe('write access for read-only roles', () => {
   it('still lets a viewer run a read-only preview', async () => {
     const viewer = await userWith('viewer', 'viewer');
     const response = await request(app.getHttpServer())
-      .post('/api/v2/source-mappings/preview')
+      .post('/api/v2/rules/validate')
       .set(bearer(viewer))
       .send({});
     expect(response.status).not.toBe(403);

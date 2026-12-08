@@ -10,16 +10,18 @@ export interface ConnectionCapabilities {
   quality?: boolean;
   sourceTimestamps?: boolean;
   sequence?: boolean;
-  /** PI Web API: the batch controller is available (attribute reads in one call per page) */
-  batch?: boolean;
-  /** PI Web API: stream updates (markers) are available; false once PI refused a registration (PI08) */
-  streamUpdates?: boolean;
 }
 
 /**
+ * Source types a connection may be created or changed with (P8 8.1a). `pi_web_api` stays in the stored enum
+ * (`SOURCE_TYPES`) for history only (P8): a stored PI row is listed and read, never written.
+ */
+export const WRITABLE_SOURCE_TYPES = ['mqtt'] as const;
+export type WritableSourceType = (typeof WRITABLE_SOURCE_TYPES)[number];
+
+/**
  * Source-neutral connection (spec §14.2 `integration_connections`, ING07). Endpoint configuration never
- * holds secrets: `secret_ref` points at a `secrets` row (`secrets:<uuid>`). PI connections are mirrored
- * from `pi_connections` with the same id (expand step, plan 1.5 step 7).
+ * holds secrets: `secret_ref` points at a `secrets` row (`secrets:<uuid>`).
  */
 @Entity('integration_connections')
 @Index('IDX_integration_connections_tenant_source', ['tenantId', 'sourceType'])

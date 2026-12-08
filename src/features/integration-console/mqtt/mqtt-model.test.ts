@@ -132,7 +132,8 @@ describe('subscription health and status (design §8)', () => {
     expect(subscriptionStatus(job(), connected, NOW).status).toBe('connected');
     expect(subscriptionStatus(job(), mqttHealthOf({ connected: true, persistFailed: { at: 'x', error: 'db down' } }), NOW)).toMatchObject({ status: 'persist_failed', tone: 'error', detail: 'db down' });
     expect(subscriptionStatus(job(), mqttHealthOf({ connected: true, parkedReason: 'duplicate_feed', parkedDetail: 'other wins' }), NOW)).toMatchObject({ status: 'parked', tone: 'warning', label: 'Parked: duplicate feed' });
-    expect(subscriptionStatus(job(), mqttHealthOf({ connected: false, parkedReason: 'legacy_profile_switched_off', parkedDetail: 'Payload profile feeds is switched off (LEGACY_INTAKE_ENABLED)' }), NOW)).toMatchObject({ status: 'parked', tone: 'warning', label: 'Parked: legacy profile switched off', detail: 'Payload profile feeds is switched off (LEGACY_INTAKE_ENABLED)' });
+    const removed = 'Payload profile feeds is no longer supported; re-save the connection as a gateway connection';
+    expect(subscriptionStatus(job(), mqttHealthOf({ connected: false, parkedReason: 'profile_kind_removed', parkedDetail: removed }), NOW)).toMatchObject({ status: 'parked', tone: 'warning', label: 'Parked: message profile no longer supported', detail: removed });
     expect(subscriptionStatus(job(), mqttHealthOf({ connected: false, parkedReason: 'some_later_reason' }), NOW)).toMatchObject({ status: 'parked', label: 'Parked' });
     expect(subscriptionStatus(job(), mqttHealthOf({ connected: false, connectionError: 'ECONNREFUSED' }), NOW)).toMatchObject({ status: 'disconnected', detail: 'ECONNREFUSED' });
     expect(subscriptionStatus(job({ leaseExpiry: '2026-10-11T07:00:00Z' }), connected, NOW).status).toBe('no_lease');

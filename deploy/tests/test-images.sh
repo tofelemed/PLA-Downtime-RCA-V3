@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the production images through deploy/build/build-images.sh (FORGE_VERSION=test) and checks them
 # without a database:
-# OCI labels, the non-root nginx (uid 101) with security headers and /piwebapi off when PI_SERVER is empty,
+# OCI labels, the non-root nginx (uid 101) with security headers and no /piwebapi proxy (PI removed, P8 8.1a),
 # the backend's APP_VERSION, and that deploy/docker-compose.forge.yml renders with the fixture env.
 # Container: forge-test-frontend (127.0.0.1:<first free port from 18095>); it and the :test images are
 # removed on exit.
@@ -77,8 +77,9 @@ check "frontend runs as uid 101" "$(is "$uid" 101)"
 headers="$(curl -sI "http://127.0.0.1:$port/" || true)"
 check "x-content-type-options on /" \
   "$(grep -qi '^x-content-type-options: nosniff' <<<"$headers" && echo true || echo false)"
-code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/piwebapi/x" || true)"
-check "piwebapi off without PI_SERVER (got $code)" "$(is "$code" 404)"
+ctype="$(curl -s -o /dev/null -w '%{content_type}' "http://127.0.0.1:$port/piwebapi/x" || true)"
+check "no /piwebapi proxy: the app shell answers (got $ctype)" \
+  "$(grep -qi '^text/html' <<<"$ctype" && echo true || echo false)"
 
 app_version="$(docker run --rm --entrypoint node "traverse-forge-backend:$version" \
   -e 'console.log(process.env.APP_VERSION)' 2>/dev/null || true)"

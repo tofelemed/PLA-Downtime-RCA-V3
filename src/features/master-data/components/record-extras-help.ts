@@ -15,24 +15,3 @@ export function customAttributesHelp(entityType: AttributeRecordType, eyebrow?: 
     ],
   };
 }
-
-/**
- * "About data source mappings" (page 46 ruling 10): the former ⓘ without the role code name, and the page named as the
- * menu names it (Connectivity).
- */
-export function sourceMappingsHelp(eyebrow?: string): CardHelpContent {
-  return {
-    eyebrow,
-    title: 'About data source mappings',
-    sections: [
-      { heading: 'What it shows', text: 'Source ids and PI elements that resolve to this record. A super administrator edits the rules on the Connectivity page.' },
-      {
-        heading: 'Columns',
-        terms: [
-          { term: 'Matched by', text: 'Exact id, Exact path, Pattern or AF element binding.' },
-          { term: 'State', text: 'Active rules resolve incoming data; inactive ones are listed too.' },
-        ],
-      },
-    ],
-  };
-}

@@ -8,12 +8,11 @@ import { ProductionPlan } from '../../production-plan/production-plan.entity';
 import { ReasonCode } from '../../reason-code/reason-code.entity';
 import { RulesModule } from '../../rules/rules.module';
 import { EventIngestService } from './event-ingest.service';
-import { FrameIngestService } from './frame-ingest.service';
 import { MasterDataCodeResolverService } from './master-data-code-resolver.service';
 
 /**
- * The source-neutral event-ingest path (P3 3.1): code resolution, frame mapping and the store of source
- * events. PI (legacy) and MQTT handlers import this module; it loads no PI module.
+ * The source-neutral event-ingest path (P3 3.1): code resolution and the store of source events. The MQTT gateway
+ * handlers import this module (the PI frame mapping went in P8 8.1d).
  */
 @Module({
   imports: [
@@ -28,15 +27,7 @@ import { MasterDataCodeResolverService } from './master-data-code-resolver.servi
     // active `coding_default` rules applied to created source events (plan 3.8)
     RulesModule,
   ],
-  providers: [
-    EventIngestService,
-    FrameIngestService,
-    MasterDataCodeResolverService,
-  ],
-  exports: [
-    EventIngestService,
-    FrameIngestService,
-    MasterDataCodeResolverService,
-  ],
+  providers: [EventIngestService, MasterDataCodeResolverService],
+  exports: [EventIngestService, MasterDataCodeResolverService],
 })
 export class IntakeEventsModule {}

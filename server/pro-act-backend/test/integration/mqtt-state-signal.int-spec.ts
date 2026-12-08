@@ -2,21 +2,22 @@ import { DerivedStopEngineService } from '../../src/stop-events/derived-stop-eng
 import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
 import { IntakeService } from '../../src/intake/intake.service';
 import { NormalizationService } from '../../src/intake/normalization/normalization.service';
-import {
-  exampleDecodeConnection,
-  examplePacket,
-} from '../../src/intake/adapters/mqtt/mqtt-decode.example';
-import { exampleMqttConfig } from '../../src/intake/adapters/mqtt/mqtt-config.example';
 import { decodeMqttMessage } from '../../src/intake/adapters/mqtt/profiles';
+import {
+  exampleMqttConfig,
+  gatewayPacket,
+  TOPIC,
+} from '../fixtures/mqtt/gateway';
 import { AccountingWorld, plus } from './support/accounting-world';
 import { A, MINUTE, SignalSpec } from './support/actuals-world';
-import { resetAppConfigForTests } from '../../src/config/app-config';
 
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
+/** The run-state point of Extruder1 (06 §3.3: text on a state signal is the state name). */
+const STATE_POINT = 'MRN.HDPE.EXT1.YS1001.ST';
 
-/** Isolated proact_test only: real intake → normalizer → samples → derived preview, plus read-only validation. */
+/**
+ * Isolated proact_test only: real intake → normalizer → samples → derived preview, plus read-only validation. The
+ * states arrive as contract 1.0 gateway measurement batches since P8 8.1c.
+ */
 describe('MQTT machine state signal workflow', () => {
   class StateWorld extends AccountingWorld {
     protected extraModules() {
@@ -24,49 +25,38 @@ describe('MQTT machine state signal workflow', () => {
     }
   }
   const env = new StateWorld();
-  const topic = 'proact/v1/HDPE/Polymer/Line1/Extruder1/state';
-  const config = () =>
-    exampleMqttConfig({
-      mqtt: { topics: ['proact/v1/+/+/+/+/state'] },
-      payloadProfile: {
-        kind: 'state_json',
-        topicTemplate: 'proact/v1/{site}/{area}/{line}/{unit}/state',
-        identityStrategy: 'seq_boot',
-      },
-    });
+  let unitCode: string;
   let signalId: string;
-  const packet = (minute: number, state: string, seq = minute + 1) => {
-    const connection = {
-      ...exampleDecodeConnection({
-        mqtt: { topics: ['proact/v1/+/+/+/+/state'] },
-        payloadProfile: {
-          kind: 'state_json',
-          topicTemplate: 'proact/v1/{site}/{area}/{line}/{unit}/state',
-          identityStrategy: 'seq_boot',
-        },
-      }),
+  const topic = () => TOPIC.measurement(unitCode);
+  const message = (minute: number, state: string) => ({
+    schema_version: '1.0',
+    message_type: 'measurement',
+    event_id: `MRN-HDPE-EXT1-MEAS-STATE-M${minute}`,
+    event_revision: 1,
+    published_at: plus(A, minute * MINUTE),
+    unit_code: unitCode,
+    samples: [
+      {
+        point: STATE_POINT,
+        value: state,
+        uom: null,
+        timestamp: plus(A, minute * MINUTE),
+        quality: { good: true },
+      },
+    ],
+  });
+  const packet = (minute: number, state: string) =>
+    gatewayPacket(topic(), message(minute, state), plus(A, 30 * MINUTE), {
       tenantId: env.world.tenantA,
       connectionId: env.connections.mqtt,
-    };
-    return examplePacket(
-      {
-        topic,
-        payload: {
-          schema_version: '1.0',
-          quality: { good: true },
-          state: { name: state, value: state === 'RUN' ? 1 : 0 },
-          ts: plus(A, minute * MINUTE),
-          seq,
-          boot_id: 'state-test',
-        },
-        receivedAt: plus(A, 30 * MINUTE),
-        retained: true,
-      },
-      connection,
-    );
-  };
+    });
   beforeAll(async () => {
     await env.start();
+    const [unit] = await env.rows<{ code: string }>(
+      'SELECT code FROM units WHERE id = $1',
+      [env.world.unitA1],
+    );
+    unitCode = unit.code;
     signalId = await env.signal({
       unitId: env.world.unitA1,
       semanticType: 'state',
@@ -76,11 +66,11 @@ describe('MQTT machine state signal workflow', () => {
     } as unknown as SignalSpec);
     await env.rows(
       'UPDATE signals SET source_key = $1, canonical_uom = NULL WHERE id = $2',
-      [topic, signalId],
+      [STATE_POINT, signalId],
     );
     await env.rows(
       'UPDATE integration_connections SET endpoint_config = $1::jsonb WHERE id = $2',
-      [JSON.stringify(config()), env.connections.mqtt],
+      [JSON.stringify(exampleMqttConfig()), env.connections.mqtt],
     );
     await env
       .post('unit-state-mappings', {
@@ -99,10 +89,10 @@ describe('MQTT machine state signal workflow', () => {
   });
   afterAll(() => env.stop());
 
-  it('validates saved-profile binding and rejects bad payloads without storing observations', async () => {
+  it('previews a measurement batch with the saved profile and rejects bad payloads without storing observations', async () => {
     const body = {
-      topic,
-      payload: packet(0, 'RUN').payload.toString('utf8'),
+      topic: topic(),
+      payload: JSON.stringify(message(0, 'RUN')),
       receivedAt: plus(A, MINUTE),
     };
     const before = await env.rows<{ count: string }>(
@@ -113,10 +103,8 @@ describe('MQTT machine state signal workflow', () => {
       .expect(200);
     expect(response.body).toMatchObject({
       ok: true,
-      kind: 'state',
-      sourceKey: topic,
-      bindingStatus: 'bound',
-      binding: { signalId },
+      messageType: 'measurement',
+      bindingStatus: 'measurement_batch',
     });
     await env
       .post(`connections/${env.connections.mqtt}/mqtt-preview`, {

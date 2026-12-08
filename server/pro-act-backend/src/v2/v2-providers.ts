@@ -6,9 +6,6 @@ import { ProductionEventHistoryService } from './production-events/production-ev
 import { EventReferencesValidator } from './production-events/event-references.validator';
 import { ProductionEventsV2Service } from './production-events/production-events-v2.service';
 import { ProductionEventsV2CommandService } from './production-events/production-events-v2-commands.service';
-import { AttributeMappingsV2Service } from './attribute-mappings/attribute-mappings-v2.service';
-import { AttributeMappingPreviewService } from './attribute-mappings/attribute-mapping-preview.service';
-import { SourceMappingsV2Service } from './source-mappings/source-mappings-v2.service';
 import { StopVerificationService } from './production-events/stop-verification.service';
 import { ProductionEventOperationsV2Service } from './production-events/production-event-operations-v2.service';
 import { GatewayHealthV2Service } from './intake/gateway-health-v2.service';
@@ -60,9 +57,6 @@ export const V2_PROVIDERS = [
   ProductionEventOperationsV2Service,
   StopVerificationService,
   EventReferencesValidator,
-  SourceMappingsV2Service,
-  AttributeMappingsV2Service,
-  AttributeMappingPreviewService,
   IntakeQueriesV2Service,
   MqttPreviewV2Service,
   GatewayHealthV2Service,
