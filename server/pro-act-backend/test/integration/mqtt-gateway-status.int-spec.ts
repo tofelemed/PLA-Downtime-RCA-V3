@@ -9,7 +9,7 @@ const BOOT = '20261101T043512Z';
 const EXT1_STOP = 'downtime:MRN-HDPE-EXT1-DT-20261103T1205Z';
 
 /**
- * P3 3.3c, isolated proact_p3_test, `LEGACY_INTAKE_ENABLED` at its default (off): `gateway_status` (06 §3.4) keeps
+ * P3 3.3c, isolated proact_p3_test: `gateway_status` (06 §3.4) keeps
  * one row per gateway and connection — online from a heartbeat, offline from the receive time of the Last Will,
  * which a retained redelivery never moves — and never touches a stop (T11: source health, not equipment). The
  * cases build on each other in order.

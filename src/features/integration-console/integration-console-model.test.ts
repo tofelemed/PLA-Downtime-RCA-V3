@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { IngestionExceptionDetailView, IngestionJobView, JobAction, JobState } from '@/api/v2/types/integrations';
-import { bindTargetOf, canReplayAfterDryRun, exceptionFacts, exceptionSummary, replayCounts, resolutionReducer } from './model/exception-flow';
+import { canReplayAfterDryRun, exceptionFacts, exceptionSummary, replayCounts, resolutionReducer } from './model/exception-flow';
 import { allowedActions, jobAges, jobHealth } from './model/job-states';
-import { changedRules, patchRule, previewBody } from './model/mapping-draft';
-import { childPattern } from './model/mapping-form';
 import { refusalOf } from './model/refusal';
 import { isSourceSupported, PI_RETIRED_TEXT, sourceTypeText } from './model/source-types';
 import { V2ApiError } from '@/api/v2/errors';
@@ -74,14 +72,6 @@ describe('quarantine resolution flow (ING05)', () => {
     firstSeen: null, lastSeen: null, occurrences: 1, resolution: null, replayRunId: null, rowVersion: 1, raw: null, ...patch,
   });
 
-  it('binds the recorded source path, else the element id from the payload', () => {
-    expect(bindTargetOf(exception({ detail: { sourcePath: '\\\\AF\\HDPE\\U1' } }))).toEqual({ matchKind: 'exact_path', matchValue: '\\\\AF\\HDPE\\U1' });
-    const payload = { provenance: { rawPayload: { frame: { PrimaryReferencedElement: { WebId: 'EL-9' } } } } };
-    const raw = { id: 'r1', receivedAt: null, messageId: null, outcome: null, payloadVisible: true, payload, payloadRef: null };
-    expect(bindTargetOf(exception({ detail: { sourcePath: 'EF-1' }, raw }))).toEqual({ matchKind: 'exact_id', matchValue: 'EL-9' });
-    expect(bindTargetOf(exception({}))).toBeNull();
-  });
-
   it('shows what the source sent: record name, element path and the delivered token', () => {
     const payload = { provenance: { rawPayload: { frame: { Name: 'Extruder1 loss 10:00' } } } };
     const raw = { id: 'r1', receivedAt: null, messageId: null, outcome: null, payloadVisible: true, payload, payloadRef: null };
@@ -105,27 +95,5 @@ describe('quarantine resolution flow (ING05)', () => {
     expect(canReplayAfterDryRun({ state: 'completed', dryRun: true, counts: { objects: 1 } })).toBe(true);
     expect(canReplayAfterDryRun({ state: 'completed', dryRun: false, counts: { objects: 1 } })).toBe(false);
     expect(replayCounts({ counts: { failed: 0, objects: 2, normalized: 2 } })).toEqual([['objects', 2], ['normalized', 2], ['failed', 0]]);
-  });
-});
-
-describe('mapping preview draft (ING04, PI02)', () => {
-  const effective = [
-    { sourceAttr: 'Duration', targetField: 'suppliedDurationSeconds', type: 'duration' as const, unit: 'minutes' as const },
-    { sourceAttr: 'Quantity', targetField: 'quantity', type: 'number' as const },
-  ];
-
-  it('sends only the changed rules; switching the unit to TimeSpan is one draft rule', () => {
-    const draft = patchRule(effective, 'suppliedDurationSeconds', { unit: 'timespan' });
-    expect(changedRules(effective, draft)).toEqual([{ ...effective[0], unit: 'timespan' }]);
-    expect(changedRules(effective, effective)).toEqual([]);
-    expect(patchRule(effective, 'suppliedDurationSeconds', { type: 'number' as never })[0]).not.toHaveProperty('unit');
-    const sample = { sourceObjectId: 'EF', name: null, templateName: 'Production Loss', startTime: '2026-10-10T06:00:00.000Z', endTime: null, element: null, attributes: { Duration: '00:15:00' } };
-    const body = previewBody({ sample, connectionId: 'c1', templateName: 'Production Loss', draft: changedRules(effective, draft) });
-    expect(body).toEqual({ templateName: 'Production Loss', connectionId: 'c1', attributes: { Duration: '00:15:00' }, startTime: sample.startTime, fieldRules: [{ ...effective[0], unit: 'timespan' }] });
-  });
-
-  it('binds child elements with a pattern under the element path', () => {
-    expect(childPattern('\\\\AF\\HDPE\\Line1\\Extruder1')).toBe('\\\\AF\\HDPE\\Line1\\Extruder1\\*');
-    expect(childPattern('//AF/HDPE/Line1/')).toBe('//AF/HDPE/Line1\\*');
   });
 });

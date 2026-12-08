@@ -37,19 +37,10 @@ import { EventReferencesValidator } from './production-events/event-references.v
 import { ProductionEventsV2Controller } from './production-events/production-events-v2.controller';
 import { ProductionEventsV2Service } from './production-events/production-events-v2.service';
 import { ProductionEventsV2CommandService } from './production-events/production-events-v2-commands.service';
-import { AttributeMappingVersion } from '../attribute-mapping/attribute-mapping-version.entity';
-import { AttributeMappingModule } from '../attribute-mapping/attribute-mapping.module';
 import { CodeLibraryModule } from '../code-library/code-library.module';
-import { SourceMapping } from '../source-mapping/source-mapping.entity';
-import { SourceMappingModule } from '../source-mapping/source-mapping.module';
-import { AttributeMappingsV2Controller } from './attribute-mappings/attribute-mappings-v2.controller';
-import { AttributeMappingsV2Service } from './attribute-mappings/attribute-mappings-v2.service';
-import { AttributeMappingPreviewService } from './attribute-mappings/attribute-mapping-preview.service';
 import { CodeMappingRulesV2Controller } from './code-libraries/code-mapping-rules-v2.controller';
 import { ImpactCodesV2Controller } from './code-libraries/impact-codes-v2.controller';
 import { ReasonCodesV2Controller } from './code-libraries/reason-codes-v2.controller';
-import { SourceMappingsV2Controller } from './source-mappings/source-mappings-v2.controller';
-import { SourceMappingsV2Service } from './source-mappings/source-mappings-v2.service';
 import { EventRelation } from '../event-operations/event-relation.entity';
 import { EventOperationsModule } from '../event-operations/event-operations.module';
 import { JobsV2Controller } from './jobs/jobs-v2.controller';
@@ -229,8 +220,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
       EventRevision,
       EventCoding,
       EventReviewItem,
-      SourceMapping,
-      AttributeMappingVersion,
       EventRelation,
       IntegrationConnection,
       IngestionJob,
@@ -257,8 +246,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     ]),
     ProductionEventModule,
     CodeLibraryModule,
-    SourceMappingModule,
-    AttributeMappingModule,
     EventOperationsModule,
     IntakeModule,
     CodeAliasesModule,
@@ -296,8 +283,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     StopVerificationV2Controller,
     ProductionEventsV2Controller,
     EventReviewItemsV2Controller,
-    SourceMappingsV2Controller,
-    AttributeMappingsV2Controller,
     ReasonCodesV2Controller,
     ImpactCodesV2Controller,
     CodeMappingRulesV2Controller,
@@ -392,9 +377,6 @@ import { RcaPoliciesV2Service } from './rca-policies/rca-policies-v2.service';
     ProductionEventOperationsV2Service,
     StopVerificationService,
     EventReferencesValidator,
-    SourceMappingsV2Service,
-    AttributeMappingsV2Service,
-    AttributeMappingPreviewService,
     IntakeQueriesV2Service,
     MqttPreviewV2Service,
     GatewayHealthV2Service,

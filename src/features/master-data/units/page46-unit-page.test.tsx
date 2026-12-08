@@ -32,8 +32,7 @@ const SITES = [
   { id: 's2', name: 'North yard', timezone: 'Asia/Dubai', operationalDayStart: '07:00:00', isDefault: false, unitCount: 0 },
 ];
 const DEFINITION = { id: 'd1', entityType: 'Unit', name: 'room', displayName: 'Room', description: null, dataType: 'text', isRequired: false, defaultValue: null, validationRules: {}, selectOptions: [], isActive: true };
-const MAPPING = { id: 'm1', targetId: 'u1', targetKind: 'unit', sourceSystem: 'PI', matchKind: 'exact_id', matchValue: 'EXT1.STATE', isActive: true };
-const world = { extras: false, mappingsOnly: false, retired: false };
+const world = { extras: false, retired: false };
 
 let calls: V2Call[];
 function Location() {
@@ -62,7 +61,7 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   actAs('SuperAdmin');
   writer.value = true;
-  Object.assign(world, { extras: false, mappingsOnly: false, retired: false });
+  Object.assign(world, { extras: false, retired: false });
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
   calls = stubV2Fetch((call) => {
     const path = call.url.pathname;
@@ -75,7 +74,6 @@ beforeEach(() => {
     if (path === '/api/v2/sites') return jsonResponse(200, listPage(SITES));
     if (path === '/api/v2/custom-attribute-definitions') return jsonResponse(200, listPage(world.extras ? [DEFINITION] : []));
     if (path === '/api/v2/custom-attribute-values') return jsonResponse(200, []);
-    if (path === '/api/v2/source-mappings') return jsonResponse(200, listPage(world.extras || world.mappingsOnly ? [MAPPING] : []));
     return undefined;
   });
 });
@@ -205,55 +203,20 @@ describe('page 46 unit page', () => {
     expect(within(within(card).getByRole('table')).getAllByRole('columnheader')).toHaveLength(1);
   });
 
-  it('extras: one note when both lists are empty', async () => {
+  it('extras: one note when no custom attribute is defined; no data source mappings card (P8 8.1d)', async () => {
     show();
-    expect(await screen.findByText('No custom attributes are defined for units, and no data source rule points at this unit.')).toBeInTheDocument();
+    expect(await screen.findByText('No custom attributes are defined for units.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Custom attributes' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Data source mappings' })).toBeNull();
   });
 
-  it('extras: one empty card reads one line, with no empty-state icon block (UI review 46.3)', async () => {
-    world.mappingsOnly = true;
+  it('extras: the custom attributes card, open, with its value; no data source mappings card (P8 8.1d)', async () => {
+    world.extras = true;
     show();
     const attributes = await screen.findByRole('region', { name: 'Custom attributes' });
-    expect(within(attributes).getByText('No custom attribute is defined for units.')).toHaveClass('text-muted-foreground');
-    expect(attributes.querySelector('[data-state="empty"]')).toBeNull();
-    expect(within(attributes).queryByRole('table')).toBeNull();
-    expect(await within(screen.getByRole('region', { name: 'Data source mappings' })).findByText('EXT1.STATE')).toBeInTheDocument();
-  });
-
-  it('extras at 390: the mappings stack in one column, the source value breaking at separators, never break-all (UI review 46.2)', async () => {
-    vi.stubGlobal('matchMedia', viewportMatcher(390));
-    world.extras = true;
-    show();
-    const mappings = await screen.findByRole('region', { name: 'Data source mappings' });
-    const value = await within(mappings).findByText('EXT1.STATE');
-    expect(within(within(mappings).getByRole('table')).getAllByRole('columnheader')).toHaveLength(1);
-    expect(value).toHaveClass('font-mono', '[overflow-wrap:anywhere]');
-    expect(value).not.toHaveClass('break-all');
-    const row = value.closest('tr') as HTMLElement;
-    expect(within(row).getByText('PI')).toHaveAttribute('data-tone', 'neutral');
-    expect(within(row).getByText('Active')).toHaveAttribute('data-tone', 'info');
-    expect(within(row).getByText('Exact id')).toBeInTheDocument();
-  });
-
-  it('extras: two framed open cards; "Connectivity ↗" only for super administrators; the state badge', async () => {
-    world.extras = true;
-    const first = show();
-    const mappings = await screen.findByRole('region', { name: 'Data source mappings' });
-    const attributes = screen.getByRole('region', { name: 'Custom attributes' });
-    for (const card of [mappings, attributes]) expect(card.querySelector('[aria-expanded]')).toBeNull();
-    const link = within(mappings).getByRole('link', { name: 'Connectivity' });
-    expect(link).toHaveAttribute('href', '/connectivity');
-    expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
-    expect(within(mappings).queryByText(/integration console/i)).toBeNull();
-    expect(await within(mappings).findByText('Active')).toBeInTheDocument();
+    expect(attributes.querySelector('[aria-expanded]')).toBeNull();
     expect(await within(attributes).findByText('Not set')).toBeInTheDocument();
-    first.unmount();
-    actAs('master_data_admin');
-    show();
-    const plain = await screen.findByRole('region', { name: 'Data source mappings' });
-    expect(within(plain).queryByRole('link', { name: 'Connectivity' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Data source mappings' })).toBeNull();
   });
 
   it('read-only: values as text, no Save, no Retire, no Add asset', async () => {

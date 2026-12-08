@@ -16,7 +16,7 @@ import { changedFields } from '../model/changed-fields';
 import { AssetBand } from './asset-band';
 import { AssetForm } from './asset-form';
 import { assetBodyOf, assetDraftOf, validateAsset, type AssetBody, type AssetDraft } from './asset-form-model';
-import { assetAttributesHelp, assetDetailsHelp, assetMappingsHelp } from './asset-help';
+import { assetAttributesHelp, assetDetailsHelp } from './asset-help';
 
 const LIST = { to: '/master-data/assets', label: 'Assets' };
 /** opened from a unit's asset list or the plant hierarchy: the band's way back and Cancel return there */
@@ -93,7 +93,7 @@ function AssetCards({ asset, back, onDirtyChange }: { asset: MasterAssetView; ba
       <Section framed title="Details" help={assetDetailsHelp({ isNew: false })}>
         <AssetEditor asset={asset} back={back} onDirtyChange={onDirtyChange} />
       </Section>
-      <RecordExtras entityType="Asset" entityId={asset.id} canWrite={canWrite} fold helps={{ attributes: assetAttributesHelp(), mappings: assetMappingsHelp() }} />
+      <RecordExtras entityType="Asset" entityId={asset.id} canWrite={canWrite} fold helps={{ attributes: assetAttributesHelp() }} />
     </>
   );
 }

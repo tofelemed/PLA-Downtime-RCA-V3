@@ -42,7 +42,7 @@ function reply(call: V2Call) {
   if (path.endsWith('/ingestion-jobs')) return jsonResponse(200, listPage([JOB]));
   if (path.endsWith('/signals')) return jsonResponse(200, listPage([SIGNAL]));
   if (path.endsWith('/units')) return jsonResponse(200, listPage([UNIT]));
-  if (path.endsWith('/intake/capabilities')) return jsonResponse(200, { legacyIntakeEnabled: false, gateway: { schemaVersion: '1.0', messageTypes: [{ messageType: 'pla_declared', topic: '<prefix>/pla', retained: false, schemaId: 'pla_declared.schema.json' }] } });
+  if (path.endsWith('/intake/capabilities')) return jsonResponse(200, { gateway: { schemaVersion: '1.0', messageTypes: [{ messageType: 'pla_declared', topic: '<prefix>/pla', retained: false, schemaId: 'pla_declared.schema.json' }] } });
   return undefined;
 }
 

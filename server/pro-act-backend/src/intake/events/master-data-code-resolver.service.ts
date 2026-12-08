@@ -1,14 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ObjectLiteral, Repository } from 'typeorm';
-import {
-  diagnostic,
-  MappingDiagnostic,
-} from '../../attribute-mapping/attribute-conversion';
 import { CodeEntry, matchCode } from '../../code-library/code-matching';
 import { ImpactCode } from '../../impact-code/impact-code.entity';
 import { EventFacts } from '../../production-event/revisions/event-facts';
 import { ReasonCode } from '../../reason-code/reason-code.entity';
+import { diagnostic, MappingDiagnostic } from './code-diagnostic';
 import { codeTokenOf } from './source-coding';
 
 interface TenantCodes {

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SourceMappingView } from '@/api/v2/types/integration-mappings';
 import { samplesCsv, tooLong, trendPoints, type SignalSample } from './historian/historian-model';
-import { emptyMappingForm, mappingBody, mappingFormErrors, mappingFormOf, sourceSystemOf } from './model/mapping-form';
 import { emptySignalForm, signalBody, signalFormErrors } from './model/signal-form';
 import { connectionPath, consolePath, historianPath } from './paths';
 
@@ -26,28 +24,6 @@ describe('historian model', () => {
   it('refuses periods longer than 31 days', () => {
     expect(tooLong('2026-09-01T00:00:00Z', '2026-10-01T00:00:00Z')).toBe(false);
     expect(tooLong('2026-09-01T00:00:00Z', '2026-10-03T00:00:00Z')).toBe(true);
-  });
-});
-
-describe('source mapping form', () => {
-  it('requires a value and a target and checks the precedence range', () => {
-    expect(mappingFormErrors({ ...emptyMappingForm(), precedence: '2000' })).toEqual({
-      matchValue: 'Enter the source value to match.',
-      targetId: 'Choose the unit.',
-      precedence: 'Enter a whole number from -1000 to 1000.',
-    });
-  });
-
-  it('takes the source system from the chosen connection, or the picked kind for every connection', () => {
-    const form = { ...emptyMappingForm(), matchValue: ' \\\\AF\\Line1 ', targetId: 'u1', connectionId: 'c1' };
-    expect(mappingBody(form, 'mqtt')).toMatchObject({ matchValue: '\\\\AF\\Line1', connectionId: 'c1', sourceSystem: 'MQTT', precedence: 0, description: null });
-    expect(mappingBody({ ...form, connectionId: '', sourceSystem: '*' }, null)).toMatchObject({ connectionId: null, sourceSystem: '*' });
-    expect(sourceSystemOf('pi_web_api')).toBe('PI');
-  });
-
-  it('round-trips an existing rule', () => {
-    const rule = { id: 'm1', connectionId: null, sourceSystem: 'PI', matchKind: 'pattern', matchValue: 'a/*', normalizedValue: 'a/*', precedence: 5, targetType: 'asset', targetId: 'a1', effectiveFrom: null, effectiveTo: null, version: 2, rowVersion: 2, isActive: false, description: 'x', legacyMappingId: 'l1' } as SourceMappingView;
-    expect(mappingBody(mappingFormOf(rule), null)).toEqual({ matchKind: 'pattern', matchValue: 'a/*', targetType: 'asset', targetId: 'a1', precedence: 5, connectionId: null, sourceSystem: 'PI', effectiveFrom: null, effectiveTo: null, isActive: false, description: 'x' });
   });
 });
 

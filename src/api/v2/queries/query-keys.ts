@@ -25,8 +25,6 @@ export type V2Resource =
   | 'ingestion-jobs'
   | 'ingestion-exceptions'
   | 'replay-runs'
-  | 'source-mappings'
-  | 'attribute-mappings'
   | 'signals'
   | 'code-mapping-rules'
   | 'rules'

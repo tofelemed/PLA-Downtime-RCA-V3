@@ -316,6 +316,25 @@ describe('legacy intake removed (P8)', () => {
     });
   });
 
+  describe('8.1d: attribute, source and hierarchy mappings and the legacy-intake flag', () => {
+    it('mapping routes are gone and capabilities carry no legacy flag', async () => {
+      for (const path of [
+        'attribute-mappings',
+        'field-catalog',
+        'source-mappings',
+      ]) {
+        await get(path).expect(404);
+      }
+      await http()
+        .get('/api/hierarchy-mappings')
+        .set(bearer(admin))
+        .expect(404);
+      const capabilities = await get('intake/capabilities').expect(200);
+      expect(capabilities.body).not.toHaveProperty('legacyIntakeEnabled');
+      expect(capabilities.body).toHaveProperty('gateway.schemaVersion', '1.0');
+    });
+  });
+
   describe('drop migrations (run last)', () => {
     it('DropPiTables: the tables are gone; down recreates them empty with their columns', async () => {
       expect(await probe.tableExists('pi_sync_jobs')).toBe(false);
@@ -361,6 +380,31 @@ describe('legacy intake removed (P8)', () => {
         await probe.tableExists('external_production_reports'),
         await probe.tableExists('source_status_mappings'),
       ]).toEqual([false, false]);
+    });
+
+    it('DropMappingTables: the five tables are gone; down recreates them empty', async () => {
+      const tables = [
+        'attribute_mapping_versions',
+        'source_mappings',
+        'source_hierarchy_mappings',
+        'pi_mappings',
+        'af_bindings',
+      ];
+      for (const table of tables) {
+        expect(await probe.tableExists(table)).toBe(false);
+      }
+      await revertThrough(harness, 'DropMappingTables1795800200000');
+      for (const table of tables) {
+        expect(await probe.tableExists(table)).toBe(true);
+        const [{ n }] = await probe.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM ${table}`,
+        );
+        expect(n).toBe(0);
+      }
+      await harness.runMigrations();
+      for (const table of tables) {
+        expect(await probe.tableExists(table)).toBe(false);
+      }
     });
   });
 });

@@ -10,6 +10,8 @@ const PI_CONNECTOR = /pi-connection-fields|integration-console\/discovery\/|job-
 const EXTERNAL_REPORTS = /status-mappings\/|useExternalReports|useStatusMappings|external-reports|STATUS_MAPPINGS_PATH|canReviewSourceStatusRules/;
 /** P8 8.1c: the contract-v1 MQTT profile kinds are deleted; `gateway` is the only payload profile kind. */
 const V1_PROFILE_KINDS = /interval_event_json|measurement_json|state_json|kind === 'feeds'|topicTemplate|availabilityTopic|legacy_profile_switched_off|mqtt-legacy-parked/;
+/** P8 8.1d: attribute, source and hierarchy mappings are deleted, and with them the legacy-intake switch. */
+const MAPPINGS = /integration-console\/mapping\/|source-mapping-editor|useSourceMappings|legacyIntakeEnabled|useLegacyIntakeEnabled|NEW_MAPPING_PATH|mappingPath/;
 
 describe('legacy intake removed (P8)', () => {
   it('the scan reads the frontend sources', () => {
@@ -26,5 +28,9 @@ describe('legacy intake removed (P8)', () => {
 
   it('8.1c: nothing of the contract-v1 MQTT profile kinds is left in the frontend', () => {
     expect(offenders([V1_PROFILE_KINDS])).toEqual([]);
+  });
+
+  it('8.1d: nothing of the mappings or the legacy-intake switch is left in the frontend', () => {
+    expect(offenders([MAPPINGS])).toEqual([]);
   });
 });

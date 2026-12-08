@@ -27,4 +27,17 @@ describe('table plan', () => {
       'reference/R010__org_hierarchy.sql',
     );
   });
+
+  it('copies none of the mapping tables P8 dropped (8.1d)', () => {
+    const tables = planTables();
+    for (const dropped of [
+      'attribute_mapping_versions',
+      'source_mappings',
+      'source_hierarchy_mappings',
+      'pi_mappings',
+      'af_bindings',
+    ]) {
+      expect(tables).not.toContain(dropped);
+    }
+  });
 });

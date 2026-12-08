@@ -28,8 +28,6 @@ interface Call {
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const refusal = (code: string) => ({ code, message: code, correlationId: 'corr-1', retryable: false });
-const isCapabilities = (call: Call) => call.url.pathname.endsWith('/v2/intake/capabilities');
-const capabilities = (legacyIntakeEnabled: boolean) => json(200, { legacyIntakeEnabled });
 
 /** A PI Web API row stored before P8 (history only). */
 const PI_CONNECTION: ConnectionView = {
@@ -83,24 +81,12 @@ describe('integration console flows (plan 3.7)', () => {
     expect(screen.getByTestId('connection-detail')).toHaveTextContent(PI_RETIRED_TEXT);
   });
 
-  describe('legacy intake switched off (GET /v2/intake/capabilities, P3 3.2)', () => {
-    const settled = async () => {
-      await waitFor(() => expect(calls.some(isCapabilities)).toBe(true));
-      await waitFor(() => expect(client.isFetching()).toBe(0));
-    };
-
-    it('the console shows no Source mappings tab when legacyIntakeEnabled is false, and shows it when true', async () => {
-      reply = (call) => (isCapabilities(call) ? capabilities(false) : json(200, []));
-      const off = wrap(<ConsoleTabRow current="connections" />);
-      await settled();
-      const nav = screen.getByRole('navigation', { name: 'Connectivity tabs' });
-      expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Connections', 'Quarantine']);
-      off.unmount();
-      client.clear();
-      reply = (call) => (isCapabilities(call) ? capabilities(true) : json(200, []));
-      wrap(<ConsoleTabRow current="connections" />);
-      expect(await screen.findByRole('link', { name: 'Source mappings' })).toHaveAttribute('href', expect.stringContaining('tab=mappings'));
-    });
+  it('the console shows two tabs and reads no intake capabilities for them (Source mappings went in P8 8.1d)', () => {
+    reply = () => json(200, []);
+    wrap(<ConsoleTabRow current="connections" />);
+    const nav = screen.getByRole('navigation', { name: 'Connectivity tabs' });
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Connections', 'Quarantine']);
+    expect(calls.some((call) => call.url.pathname.endsWith('/v2/intake/capabilities'))).toBe(false);
   });
 
   it('stop asks for confirmation and sends the audited reason with an Idempotency-Key; 409 is shown', async () => {

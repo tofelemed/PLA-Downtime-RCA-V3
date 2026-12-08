@@ -57,6 +57,15 @@ describe('legacy intake removed (P8)', () => {
     ).toEqual([]);
   });
 
+  it('no mapping module and no legacy-intake flag is left (8.1d)', () => {
+    expect(
+      grepSources(
+        /attribute-mapping|AttributeMapping|source-mapping\/|SourceMapping|hierarchy-mapping|HierarchyMapping|pi-mapping|af-binding|FrameIngestService|LEGACY_INTAKE_ENABLED|legacyIntake|LegacyIntakeGuard|LEGACY_INTAKE_OFF/,
+        { except: ['src/database/migrations/'] },
+      ),
+    ).toEqual([]);
+  });
+
   it('a new source-authority rank names mqtt or manual only (8.1a)', async () => {
     const entry = {
       rank: 1,

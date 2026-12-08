@@ -1,7 +1,6 @@
 /**
  * Integration console views (plan 3.7), mirrored by hand from the backend view files
  * (`src/v2/intake/intake-v2.view.ts`, `src/intake/adapters/adapter.interface.ts`,
- * `src/v2/source-mappings/source-mapping-v2.view.ts`, `src/v2/attribute-mappings/*`,
  * `src/v2/signals/signal-v2.view.ts`) — the OpenAPI snapshot documents no response bodies.
  */
 export type SourceType = 'pi_web_api' | 'mqtt' | 'kafka' | 'opc_ua' | 'rest_import' | 'file_import' | 'db_import' | 'manual';

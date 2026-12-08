@@ -17,7 +17,6 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 const { ConsolePage } = await import('./pages/console-page');
 const { ConnectionEditorPage } = await import('./pages/connection-editor-page');
 const { ConnectionBand } = await import('./connections/connection-band');
-const { BindSourceDialog } = await import('./mapping/bind-source-dialog');
 const { ExceptionActions } = await import('./quarantine/exception-actions');
 const { MqttWizardBody } = await import('./mqtt/mqtt-wizard-body');
 const { MqttTestPanel } = await import('./mqtt/mqtt-test-panel');
@@ -80,17 +79,12 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     expect(await within(card).findByText('Nothing is waiting for these filters.')).toBeInTheDocument();
   });
 
-  it('mappings tab: a combobox named Match and Show inactive in the band, New mapping at the card title', async () => {
+  it('8.1d: no Source mappings tab; an old ?tab=mappings link opens Connections', () => {
     wrap(<ConsolePage />, '/connectivity?tab=mappings');
-    const card = screen.getByRole('region', { name: 'Source mappings' });
-    const band = screen.getByRole('group', { name: 'Source mappings scope' });
-    expect(within(band).getByRole('combobox', { name: 'Match' }).className).toContain('h-9');
-    expect(within(band).getByLabelText('Show inactive')).toBeInTheDocument();
-    expect(within(card).getByTestId('new-mapping')).toBeInTheDocument();
-    expect(await within(card).findByText('No mapping rules')).toBeInTheDocument();
-    expect(within(card).getByText('Bind a source from the quarantine, or add one with New mapping.')).toBeInTheDocument();
-    fireEvent.change(within(band).getByRole('combobox', { name: 'Match' }), { target: { value: 'pattern' } });
-    expect(await within(card).findByText('No mapping rules match these filters.')).toBeInTheDocument();
+    const tabs = screen.getByRole('navigation', { name: 'Connectivity tabs' });
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Connections', 'Quarantine']);
+    expect(screen.queryByRole('region', { name: 'Source mappings' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Connections' })).toBeInTheDocument();
   });
 
   it('the connection editor page has no description paragraph (the password field says how it is stored)', () => {
@@ -177,19 +171,6 @@ describe('Connectivity dialogs and wizard steps open and close', () => {
     expect(within(dialog).getByTestId('job-command-confirm')).toBe(within(dialog).getAllByRole('button').filter((b) => b.textContent?.trim() !== 'Close').at(-1));
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByTestId('job-command-dialog')).toBeNull());
-  });
-
-  it('Bind source: 560 px, Unit labelled above its select, Cancel then Bind, Esc closes', async () => {
-    const onClose = vi.fn();
-    wrap(<BindSourceDialog connectionId="c1" target={{ matchKind: 'exact_path', matchValue: '\\\\AF\\HDPE\\Extruder1' }} onClose={onClose} onBound={() => undefined} />);
-    const dialog = await screen.findByTestId('bind-source-dialog');
-    expect(dialog.className).toContain('sm:max-w-[560px]');
-    expect(within(dialog).getByRole('heading', { name: 'Bind source to a unit' })).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Unit').className).toContain('h-9');
-    const footer = buttonsOf(dialog).slice(-3);
-    expect(footer.slice(0, 2)).toEqual(['Cancel', 'Bind']);
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
   it('Mark irrecoverable: needs the reason first, then confirms in a 420 px dialog', async () => {

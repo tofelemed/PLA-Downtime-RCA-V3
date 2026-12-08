@@ -28,7 +28,6 @@ import { TenantSessionBinding } from './database/rls/tenant-session-binding';
 import { IntakeModule } from './intake/intake.module';
 import { MqttAdapterModule } from './intake/adapters/mqtt/mqtt-adapter.module';
 import { HealthModule } from './health/health.module';
-import { HierarchyMappingModule } from './hierarchy-mapping/hierarchy-mapping.module';
 import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware';
 import { runtimeDataSourceOptions } from './database/data-source';
 import { registerPgTypeParsers } from './database/pg-type-parsers';
@@ -85,7 +84,6 @@ registerPgTypeParsers();
     // MQTT source adapter (plan 1.8): config validation, duplicate-feed guard, connection test
     MqttAdapterModule,
     HealthModule,
-    HierarchyMappingModule,
     // /api/v2 resources (src/v2/CONVENTIONS.md)
     V2Module,
     // Plan 3.10: MIG05 v1 write freeze (423) for a tenant being cut over

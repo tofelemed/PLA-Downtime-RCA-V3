@@ -10,11 +10,6 @@ import { IntegrationHarness } from './harness';
 import { insertConnection } from './support/intake-fixtures';
 import { EventWorld, seedEventWorld } from './support/seed-event-world';
 import { bearer, createIntegrationApp, signToken } from './support/test-app';
-import { resetAppConfigForTests } from '../../src/config/app-config';
-
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 /** A past day that can never be today (quarantined test frame). */
 const PAST = (minute: number) => new Date(Date.UTC(2026, 2, 2, 6, minute));
@@ -31,9 +26,9 @@ const gatewayConfig = (
 
 /**
  * Plan 3.7 backend additions for the integration console: PATCH /connections/{id} (write-only secret,
- * If-Match, configVersion), POST /attribute-mappings/preview (TimeSpan → 900 s, draft rules) and the
- * role-gated raw payload of an ingestion exception. On a gateway connection since P8 8.1a (PI and its
- * sample route are gone); a stored PI row is read-only.
+ * If-Match, configVersion) and the role-gated raw payload of an ingestion exception. On a gateway
+ * connection since P8 8.1a (PI and its sample route are gone); a stored PI row is read-only; the
+ * attribute mapping preview went in 8.1d.
  */
 describe('integration console API (plan 3.7)', () => {
   const harness = new IntegrationHarness();
@@ -218,76 +213,6 @@ describe('integration console API (plan 3.7)', () => {
         );
       }
       expect((await current(stored)).rowVersion).toBe(1);
-    });
-  });
-
-  describe('POST /attribute-mappings/preview', () => {
-    const sample = {
-      templateName: 'Production Loss',
-      attributes: { Duration: '00:15:00', Quantity: '12.5', ReasonCode: 'X' },
-      startTime: PAST(0).toISOString(),
-      endTime: PAST(15).toISOString(),
-    };
-
-    it('shows the default rule problem, then 900 s with a TimeSpan draft; viewers may preview', async () => {
-      const defaults = await post(
-        'attribute-mappings/preview',
-        analyst,
-        sample,
-      ).expect(200);
-      const plain = defaults.body as {
-        diagnostics: Array<{ code: string }>;
-        columns: Record<string, unknown>;
-        durationSeconds: number;
-      };
-      expect(plain.diagnostics.map((entry) => entry.code)).toContain(
-        'DURATION_UNPARSEABLE',
-      );
-      expect(plain.columns.quantity).toBe(12.5);
-      expect(plain.durationSeconds).toBe(900);
-
-      const drafted = await post('attribute-mappings/preview', analyst, {
-        ...sample,
-        fieldRules: [
-          {
-            sourceAttr: 'Duration',
-            targetField: 'suppliedDurationSeconds',
-            type: 'duration',
-            unit: 'timespan',
-          },
-        ],
-      }).expect(200);
-      const body = drafted.body as {
-        facts: Record<string, unknown>;
-        diagnostics: unknown[];
-        draftFields: string[];
-        eventType: string;
-      };
-      expect(body.facts.suppliedDurationSeconds).toBe(900);
-      expect(body.diagnostics).toEqual([]);
-      expect(body.draftFields).toEqual(['suppliedDurationSeconds']);
-      expect(body.eventType).toBe('ProductionLoss');
-      const stored = await rows<{ count: string }>(
-        `SELECT count(*) FROM attribute_mapping_versions WHERE tenant_id = $1`,
-        [world.tenantA],
-      );
-      expect(Number(stored[0].count)).toBe(0);
-    });
-
-    it('rejects draft rules the catalog does not accept (422 INVALID_FIELD_RULES)', async () => {
-      const response = await post('attribute-mappings/preview', admin, {
-        ...sample,
-        fieldRules: [
-          {
-            sourceAttr: 'Duration',
-            targetField: 'suppliedDurationSeconds',
-            type: 'duration',
-          },
-        ],
-      }).expect(422);
-      expect((response.body as { code: string }).code).toBe(
-        'INVALID_FIELD_RULES',
-      );
     });
   });
 

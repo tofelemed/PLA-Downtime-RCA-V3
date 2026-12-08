@@ -41,17 +41,11 @@ import { ProductionPlan } from '../production-plan/production-plan.entity';
 import { ReasonCode } from '../reason-code/reason-code.entity';
 import { Unit } from '../unit/unit.entity';
 import { Product } from '../product/product.entity';
-import { AttributeMappingVersion } from '../attribute-mapping/attribute-mapping-version.entity';
-import { AttributeMappingModule } from '../attribute-mapping/attribute-mapping.module';
-import { AttributeMappingService } from '../attribute-mapping/attribute-mapping.service';
 import { CodeDefaultsService } from '../code-library/code-defaults.service';
 import { CodeLibraryCommandService } from '../code-library/code-library-commands.service';
 import { CodeLibraryModule } from '../code-library/code-library.module';
 import { CodeLibraryService } from '../code-library/code-library.service';
 import { CodeMappingRuleService } from '../code-library/code-mapping-rule.service';
-import { SourceMapping } from '../source-mapping/source-mapping.entity';
-import { SourceMappingModule } from '../source-mapping/source-mapping.module';
-import { SourceMappingService } from '../source-mapping/source-mapping.service';
 import { BulkCodeService } from '../event-operations/bulk-code.service';
 import { BulkJobService } from '../event-operations/bulk-job.service';
 import { EventCommandService } from '../event-operations/event-command.service';
@@ -200,7 +194,7 @@ class ClockModuleStub {}
 })
 class ProductionEventModuleStub {}
 
-/** Stands in for the plan 1.3 modules (code libraries, mappings): only their controllers' routes matter. */
+/** Stands in for the plan 1.3 code libraries: only their controllers' routes matter. */
 @Module({
   providers: [
     { provide: CodeLibraryService, useValue: {} },
@@ -218,18 +212,6 @@ class ProductionEventModuleStub {}
   ],
 })
 class CodeLibraryModuleStub {}
-
-@Module({
-  providers: [{ provide: SourceMappingService, useValue: {} }],
-  exports: [SourceMappingService],
-})
-class SourceMappingModuleStub {}
-
-@Module({
-  providers: [{ provide: AttributeMappingService, useValue: {} }],
-  exports: [AttributeMappingService],
-})
-class AttributeMappingModuleStub {}
 
 /** Stands in for the plan 1.4 event operations (commands, bulk coding, jobs). */
 @Module({
@@ -596,10 +578,6 @@ async function generate(): Promise<string> {
     .useValue({})
     .overrideProvider(getRepositoryToken(EventReviewItem))
     .useValue({})
-    .overrideProvider(getRepositoryToken(SourceMapping))
-    .useValue({})
-    .overrideProvider(getRepositoryToken(AttributeMappingVersion))
-    .useValue({})
     .overrideProvider(getRepositoryToken(EventRelation))
     .useValue({})
     .overrideProvider(getRepositoryToken(IntegrationConnection))
@@ -662,10 +640,6 @@ async function generate(): Promise<string> {
     .useModule(ProductionEventModuleStub)
     .overrideModule(CodeLibraryModule)
     .useModule(CodeLibraryModuleStub)
-    .overrideModule(SourceMappingModule)
-    .useModule(SourceMappingModuleStub)
-    .overrideModule(AttributeMappingModule)
-    .useModule(AttributeMappingModuleStub)
     .overrideModule(EventOperationsModule)
     .useModule(EventOperationsModuleStub)
     .overrideModule(IntakeModule)

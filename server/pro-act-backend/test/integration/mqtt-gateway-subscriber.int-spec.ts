@@ -13,7 +13,7 @@ import {
 } from './support/mqtt-subscriber-world';
 
 /**
- * P3 3.3a fix round 1, on the throwaway broker with `LEGACY_INTAKE_ENABLED` at its default (off): a gateway
+ * P3 3.3a fix round 1, on the throwaway broker: a gateway
  * connection waits for the plant time zone without revealing its secret, starts on the first sweep after the zone is
  * set, and a message whose instant does not exist is quarantined and acknowledged (no reconnect, no redelivery loop).
  * The prefix carries a per-run site, so no other connection or earlier run shares its topics.

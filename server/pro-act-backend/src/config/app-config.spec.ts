@@ -28,6 +28,19 @@ describe('loadAppConfig', () => {
     expect(config.DB_SCHEMA).toBeNull();
   });
 
+  it('an .env that still sets a removed key starts, and the key is not read (P8 8.1)', () => {
+    const removed = {
+      LEGACY_INTAKE_ENABLED: 'true',
+      PI_BATCH_SIZE: '250',
+      PI_SERVER: 'https://pi.plant.local',
+      INTAKE_MAX_RETRIES: '10',
+    };
+    const config = loadAppConfig({ JWT_SECRET: 's', ...removed });
+    for (const key of Object.keys(removed)) {
+      expect(config).not.toHaveProperty(key);
+    }
+  });
+
   it('parses booleans explicitly: "false" is false and "true" is true', () => {
     expect(loadAppConfig({ JWT_SECRET: 's', DB_SSL: 'false' }).DB_SSL).toBe(
       false,

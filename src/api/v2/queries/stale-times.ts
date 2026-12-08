@@ -26,8 +26,6 @@ export const STALE_TIME: Readonly<Record<V2Resource, number>> = {
   'ingestion-jobs': 0,
   'ingestion-exceptions': 30_000,
   'replay-runs': 0,
-  'source-mappings': 30_000,
-  'attribute-mappings': 30_000,
   signals: 30_000,
   // codes and admin rules (plan 3.8): configuration, refreshed by the writes that change it
   'code-mapping-rules': 30_000,

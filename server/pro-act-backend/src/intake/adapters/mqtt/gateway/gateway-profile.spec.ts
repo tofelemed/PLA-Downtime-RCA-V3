@@ -25,7 +25,7 @@ function managerWith(timezone: string | null | undefined): EntityManager {
 }
 
 describe('gateway payload profile (P3 3.3a, P3-5)', () => {
-  it('accepts the HDPE-TRAIN profile, while LEGACY_INTAKE_ENABLED is off', () => {
+  it('accepts the HDPE-TRAIN profile', () => {
     expect(validateGatewayProfile(HDPE_GATEWAY_PROFILE)).toEqual([]);
     expect(
       validateMqttConfig({

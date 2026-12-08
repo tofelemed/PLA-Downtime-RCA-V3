@@ -6,22 +6,22 @@ export const ERROR_CODE_INFO: Record<IngestionErrorCode, { label: string; sugges
   unknown_unit: {
     label: 'Source not mapped to a unit',
     suggestion:
-      'Bind the source element to a unit ("Bind source to a unit" below, or the connection → Discovery and mapping → Sample records → Bind element), or add a rule under Connectivity → Source mappings; for an MQTT gateway connection, add a unit alias to the connection (the code it sends → the unit code). Then replay this record. If the element is not accounted in Traverse Forge, mark it irrecoverable.',
+      'Add a unit alias to the MQTT gateway connection (the code it sends → the unit code), or add the unit to the plant. Then replay this record. If the unit is not accounted in Traverse Forge, mark it irrecoverable.',
   },
   unknown_template: {
     label: 'Unknown template',
-    suggestion: "Give the template an event type in the mapping editor of the connection's Discovery and mapping tab (saved as a new mapping version), then replay this record.",
+    suggestion: 'Raised only by the PI and attribute mapping intake, removed in P8; mark it irrecoverable.',
   },
   unknown_code: {
     label: 'Unknown reason / cost code',
     suggestion:
       'The event was created uncoded. Add the code to the code library (later records are coded automatically) or correct the source value, then code this event in the Event Hub; a replay re-checks the record but never changes the codes of an existing event.',
   },
-  mapping_ambiguous: { label: 'Ambiguous mapping', suggestion: 'Two rules of equal precedence point at different targets: change a precedence, then replay.' },
-  mapping_invalid_target: { label: 'Mapping points outside the plant', suggestion: 'Fix the rule target (unit or asset of this tenant), then replay.' },
+  mapping_ambiguous: { label: 'Ambiguous mapping', suggestion: 'Raised only by the PI and attribute mapping intake, removed in P8; mark it irrecoverable.' },
+  mapping_invalid_target: { label: 'Mapping points outside the plant', suggestion: 'Raised only by the PI and attribute mapping intake, removed in P8; mark it irrecoverable.' },
   schema_invalid: { label: 'Record does not match the schema', suggestion: 'Correct the source or the adapter scope; replay or mark irrecoverable.' },
   unit_conflict: { label: 'Unit of measure conflict', suggestion: 'Align the signal unit with the source unit, then replay.' },
-  duration_conflict: { label: 'Duration conflict', suggestion: 'Check the duration rule (unit or TimeSpan) in the mapping editor, then replay.' },
+  duration_conflict: { label: 'Duration conflict', suggestion: 'Raised only by the PI and attribute mapping intake, removed in P8; mark it irrecoverable.' },
   order_conflict: { label: 'Out-of-order revision', suggestion: 'A newer revision exists; usually mark irrecoverable.' },
   no_handler: { label: 'No handler for this record kind', suggestion: 'Not processed by this release; mark irrecoverable with the reason.' },
   processing_failed: { label: 'Processing failed', suggestion: 'Retry with a replay; if it keeps failing, report the reference.' },
@@ -63,28 +63,8 @@ export const ERROR_CODES = Object.keys(ERROR_CODE_INFO) as IngestionErrorCode[];
 /** The problem in the list's words ("Source not mapped to a unit"); an unknown code keeps its shared label. */
 export const problemLabelOf = (item: Pick<IngestionExceptionView, 'errorCode'>): string => ERROR_CODE_INFO[item.errorCode]?.label ?? labelOf(INGESTION_ERROR_LABELS, item.errorCode);
 
-export interface BindTarget {
-  matchKind: 'exact_path' | 'exact_id';
-  matchValue: string;
-}
-
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-
-/**
- * The identifier to bind for an unmapped record: the source path the server recorded with the exception
- * (`detail.sourcePath`, PI: the element path), else the referenced element id from the raw payload.
- */
-export function bindTargetOf(exception: IngestionExceptionDetailView): BindTarget | null {
-  const path = asRecord(exception.detail)?.sourcePath;
-  if (typeof path === 'string' && path.trim() !== '' && path !== exception.sourceObjectId) {
-    return { matchKind: 'exact_path', matchValue: path };
-  }
-  const provenance = asRecord(asRecord(exception.raw?.payload)?.provenance);
-  const frame = asRecord(asRecord(provenance?.rawPayload)?.frame);
-  const element = asRecord(frame?.PrimaryReferencedElement);
-  return typeof element?.WebId === 'string' ? { matchKind: 'exact_id', matchValue: element.WebId } : null;
-}
 
 /** What the source sent, as recorded with the exception: the frame name, element path and offending value. */
 export function exceptionFacts(exception: IngestionExceptionView & Partial<Pick<IngestionExceptionDetailView, 'raw'>>): Array<{ label: string; value: string }> {

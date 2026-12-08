@@ -39,7 +39,7 @@ test.describe('Integration admin — access, cross-plant, refusals', () => {
     await expect(page).toHaveURL(/\/connectivity/);
     await expect(page.getByTestId('integration-console')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Quarantine', exact: true })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Source mappings', exact: true })).toHaveCount(0); // P3: hidden while LEGACY_INTAKE_ENABLED is off
+    await expect(page.getByRole('navigation', { name: 'Connectivity tabs' }).getByRole('link', { name: 'Source mappings', exact: true })).toHaveCount(0); // P8 8.1d: source mappings are deleted
     await findOnPages(page, page.getByTestId('connection-item').filter({ hasText: demoConnection() }));
     await page.screenshot({ path: test.info().outputPath('int-01a-console.png'), fullPage: true });
   });

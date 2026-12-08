@@ -1,13 +1,9 @@
 import { Type } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { AttributeMappingService } from '../../src/attribute-mapping/attribute-mapping.service';
 import { MqttAdapterModule } from '../../src/intake/adapters/mqtt/mqtt-adapter.module';
-import { FrameIngestService } from '../../src/intake/events/frame-ingest.service';
-import {
-  FrameContext,
-  PiEventFrame,
-} from '../../src/intake/events/frame-types';
-import { TenantMappingResolver } from '../../src/source-mapping/source-mapping.service';
+import { EventIngestService } from '../../src/intake/events/event-ingest.service';
+import { SourceEventContext } from '../../src/intake/events/source-event';
+import { EventFacts } from '../../src/production-event/revisions/event-facts';
 import { DerivedStopEngineService } from '../../src/stop-events/derived-stop-engine.service';
 import { A, SignalSpec } from './support/actuals-world';
 import { AccountingWorld, plus } from './support/accounting-world';
@@ -29,8 +25,8 @@ class SourceRulesWorld extends AccountingWorld {
 }
 
 /**
- * Plan 3.8 on source events: the tenant's active `coding_default` rules fill the axes an MQTT (PI path)
- * event and a state-engine stop leave open, with the `declarative_rule` basis; values the source, the
+ * Plan 3.8 on source events: the tenant's active `coding_default` rules fill the axes a source event (the
+ * source-neutral ingest path every connector uses) and a state-engine stop leave open, with the `declarative_rule` basis; values the source, the
  * engine or the reason code state are never overwritten, and a source revision keeps the rule defaults.
  */
 describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () => {
@@ -46,32 +42,33 @@ describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () =
         [param],
       )
     )[0];
-  const mqttContext = async (): Promise<FrameContext> => ({
+  const context = (): SourceEventContext => ({
     tenantId: env.world.tenantA,
     sourceSystem: 'MQTT',
-    profile: await env.app
-      .get(AttributeMappingService)
-      .loadProfile(env.world.tenantA, null),
-    resolver: {
-      resolve: () => ({
-        status: 'mapped',
-        tier: 'pattern',
-        unitId: env.world.unitA2,
-        assetId: null,
-        mappingId: 'test-mapping',
-        version: 1,
-        origin: 'pattern',
-      }),
-    } as unknown as TenantMappingResolver,
+    connectionId: null,
   });
-  const frame = (fromMin: number, toMin: number): PiEventFrame => ({
-    WebId: `mqtt-${randomUUID()}`,
-    TemplateName: 'Production Loss',
-    StartTime: plus(A, fromMin * MINUTE),
-    EndTime: plus(A, toMin * MINUTE),
-    Path: 'site/area/line/unit-a2',
-    PrimaryReferencedElement: { WebId: null, Path: 'site/area/line/unit-a2' },
+  /** A source event as a connector hands it to the source-neutral ingest path: no axis stated. */
+  const sourceEvent = (
+    fromMin: number,
+    toMin: number,
+    extra: Record<string, unknown> = {},
+  ): Record<string, unknown> => ({
+    tenantId: env.world.tenantA,
+    eventId: `mqtt-${randomUUID()}`,
+    eventType: 'ProductionLoss',
+    source: 'MQTT',
+    unitId: env.world.unitA2,
+    startTime: plus(A, fromMin * MINUTE),
+    endTime: plus(A, toMin * MINUTE),
+    description: 'Event from MQTT',
+    ...extra,
   });
+  const store = (dto: Record<string, unknown>, facts: EventFacts = {}) =>
+    env.app.get(EventIngestService).storeEvent(context(), dto, facts, {
+      end: new Date(String(dto.endTime)),
+      sourceRevision: null,
+      identity: null,
+    });
 
   beforeAll(async () => {
     await env.start();
@@ -104,12 +101,11 @@ describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () =
   });
   afterAll(() => env.stop());
 
-  it('fills the open axes of an MQTT-created event with the declarative_rule basis', async () => {
-    const delivered = frame(-300, -270);
-    const ingest = env.app.get(FrameIngestService);
-    const result = await ingest.ingest(await mqttContext(), delivered, {});
+  it('fills the open axes of a source event with the declarative_rule basis', async () => {
+    const delivered = sourceEvent(-300, -270);
+    const result = await store(delivered);
     expect(result.outcome).toBe('created');
-    const event = await classified('"event_id"', delivered.WebId);
+    const event = await classified('"event_id"', String(delivered.eventId));
     expect(event).toMatchObject({
       schedule_class: 'external',
       oee_component: 'quality',
@@ -119,11 +115,10 @@ describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () =
       },
     });
     // a source revision keeps the rule defaults (they are not user overrides)
-    const revised = await ingest.ingest(
-      await mqttContext(),
-      { ...delivered, EndTime: plus(A, -260 * MINUTE) },
-      {},
-    );
+    const revised = await store({
+      ...delivered,
+      endTime: plus(A, -260 * MINUTE),
+    });
     expect(revised.outcome).toBe('updated');
     const after = await classified('"id"', event.id);
     expect(after).toMatchObject({
@@ -135,11 +130,9 @@ describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () =
   });
 
   it('keeps the rule basis of untouched axes when a PATCH sets a new reason code (item 8 Q2)', async () => {
-    const delivered = frame(-190, -180);
-    await env.app
-      .get(FrameIngestService)
-      .ingest(await mqttContext(), delivered, {});
-    const event = await classified('"event_id"', delivered.WebId);
+    const delivered = sourceEvent(-190, -180);
+    await store(delivered);
+    const event = await classified('"event_id"', String(delivered.eventId));
     const read = await env.get(`production-events/${event.id}`).expect(200);
     await env
       .patch(
@@ -160,13 +153,9 @@ describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () =
   });
 
   it('re-applies the rules when a source revision changes the event type, keeping a user override (item 8 Q1)', async () => {
-    const delivered: PiEventFrame = {
-      ...frame(-160, -150),
-      TemplateName: 'IOW Deviation',
-    };
-    const ingest = env.app.get(FrameIngestService);
-    await ingest.ingest(await mqttContext(), delivered, {});
-    const event = await classified('"event_id"', delivered.WebId);
+    const delivered = sourceEvent(-160, -150, { eventType: 'IOW' });
+    await store(delivered);
+    const event = await classified('"event_id"', String(delivered.eventId));
     expect(event).toMatchObject({
       schedule_class: 'external',
       oee_component: 'quality',
@@ -179,12 +168,8 @@ describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () =
         read.headers.etag,
       )
       .expect(200);
-    // the source now delivers the frame as a production loss: ProductionLoss re-derives the axes
-    const revised = await ingest.ingest(
-      await mqttContext(),
-      { ...delivered, TemplateName: 'Production Loss' },
-      {},
-    );
+    // the source now delivers the event as a production loss: ProductionLoss re-derives the axes
+    const revised = await store({ ...delivered, eventType: 'ProductionLoss' });
     expect(revised.outcome).toBe('updated');
     const [after] = await env.rows<ClassifiedRow & { event_type: string }>(
       `SELECT "event_type", "schedule_class", "oee_component", "classification_basis", "user_overrides"
@@ -203,13 +188,9 @@ describe('coding_default rules on MQTT and state-engine events (plan 3.8)', () =
   });
 
   it('never overwrites the schedule class the delivered reason code states', async () => {
-    const delivered = frame(-240, -200);
-    await env.app
-      .get(FrameIngestService)
-      .ingest(await mqttContext(), delivered, {
-        ReasonCode: { Name: 'Planned cleaning', Value: 7, IsSystem: false },
-      });
-    const event = await classified('"event_id"', delivered.WebId);
+    const delivered = sourceEvent(-240, -200, { reasonCodeId: reasonId });
+    await store(delivered, { reason: 'Planned cleaning' });
+    const event = await classified('"event_id"', String(delivered.eventId));
     expect(event).toMatchObject({
       schedule_class: 'planned',
       oee_component: 'quality',

@@ -191,7 +191,7 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
     expect(original.reasonCodeId).toBe(head.reasonCodeId);
   });
 
-  test('admin: the quarantine holds the bound unknown unit and the coded unknown reason, both resolved', async ({ page }) => {
+  test('admin: the quarantine holds the unknown unit and the coded unknown reason, both resolved (the source mapping that bound the unit went in P8 8.1d)', async ({ page }) => {
     const admin = await apiSession('admin');
     const unit = await getJson<ExceptionView>(admin, `/v2/ingestion-exceptions/${UNIT_QUARANTINE}`);
     const code = await getJson<ExceptionView>(admin, `/v2/ingestion-exceptions/${CODE_QUARANTINE}`);
@@ -206,8 +206,6 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
     await page.goto(`/connectivity/quarantine/${UNIT_QUARANTINE}`);
     await expect(page.getByText('Resolved').first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText('Pelletizer1').first()).toBeVisible();
-    await page.goto('/connectivity?tab=mappings');
-    await expect(page.getByRole('link', { name: 'Pelletizer1' }).first()).toBeVisible({ timeout: 60_000 });
   });
 
   test('admin: the subscribe job reports every counter and is parked (removed profile kind)', async ({ page }) => {

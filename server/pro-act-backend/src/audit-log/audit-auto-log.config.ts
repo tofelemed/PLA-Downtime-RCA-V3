@@ -25,7 +25,6 @@ export const AUDIT_ENTITY_ROUTE_MAP: Record<string, string> = {
   'impact-codes': 'ImpactCode',
   'reason-codes': 'ReasonCode',
   'app-settings': 'AppSettings',
-  'hierarchy-mappings': 'HierarchyMapping',
   'custom-attribute-definitions': 'CustomAttributeDefinition',
   'custom-attribute-values': 'CustomAttributeValue',
   'user-scopes': 'UserScope',

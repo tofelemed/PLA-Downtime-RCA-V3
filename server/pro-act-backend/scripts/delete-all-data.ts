@@ -74,8 +74,6 @@ async function deleteAllData() {
       'historian_history',
       'pi_sync_watermarks',
       'pi_sync_jobs',
-      'af_bindings',
-      'pi_mappings',
       'pi_connections',
       'production_events',
       'production_plans',
@@ -99,8 +97,6 @@ async function deleteAllData() {
       'organizations',
       'users',
       'roles',
-      // Hierarchy mapping
-      'source_hierarchy_mappings',
       // Main RCA table
       'rcas',
     ];

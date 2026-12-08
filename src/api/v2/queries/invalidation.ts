@@ -28,8 +28,6 @@ export const RELATED_RESOURCES: Readonly<Record<string, readonly V2Resource[]>> 
   ingestion_job: ['ingestion-jobs', 'connections'],
   ingestion_exception: ['ingestion-exceptions'],
   replay_run: ['replay-runs', 'ingestion-exceptions', 'production-events'],
-  source_mapping: ['source-mappings', 'ingestion-exceptions'],
-  attribute_mapping: ['attribute-mappings'],
   signal: ['signals'],
   code: ['codes', 'code-mapping-rules'],
   code_mapping_rule: ['code-mapping-rules', 'codes'],

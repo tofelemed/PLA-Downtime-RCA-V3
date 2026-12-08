@@ -6,30 +6,27 @@ import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { nextTabOf } from '../components/tab-links';
 import { ConnectionsList } from '../connections/connections-list';
 import { ConsoleTabRow } from '../console/console-tab-row';
-import { useConsoleTabs } from '../console/console-tabs';
+import { CONSOLE_TABS } from '../console/console-tabs';
 import { useUrlParam } from '../hooks/use-url-param';
-import { SourceMappingsTab } from '../mapping/source-mappings-tab';
 import type { ConsoleTab } from '../paths';
 import { QuarantineInbox } from '../quarantine/quarantine-inbox';
 
-const TABS: readonly ConsoleTab[] = ['connections', 'quarantine', 'mappings'];
+const TABS: readonly ConsoleTab[] = ['connections', 'quarantine'];
 
 function TabBody({ tab, timezone }: { tab: ConsoleTab; timezone: string }) {
   if (tab === 'quarantine') return <QuarantineInbox timezone={timezone} />;
-  if (tab === 'mappings') return <SourceMappingsTab />;
   return <ConnectionsList />;
 }
 
 /**
- * Connectivity (integration console, UX06; page 56): the eyebrow and title, the three tabs as links, each tab's band
- * and card, and the foot strip to the next tab. Each connection, quarantined item and mapping rule has its own page.
+ * Connectivity (integration console, UX06; page 56): the eyebrow and title, the two tabs as links, each tab's band
+ * and card, and the foot strip to the next tab. Each connection and quarantined item has its own page.
  */
 export function ConsolePage() {
   const tenantId = useV2TenantId();
   const { timezone } = usePlantTimezone();
   const [tab] = useUrlParam('tab', TABS, 'connections');
-  const tabs = useConsoleTabs();
-  const next = nextTabOf(tabs, tab);
+  const next = nextTabOf(CONSOLE_TABS, tab);
   return (
     <Page width="wide">
       <div className="space-y-4" data-testid="integration-console">

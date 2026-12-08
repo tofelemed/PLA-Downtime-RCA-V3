@@ -25,9 +25,8 @@ const DEFINITION = {
   id: 'd1', entityType: 'Asset', name: 'room', displayName: 'Room', description: null, dataType: 'text', isRequired: false,
   defaultValue: null, validationRules: {}, selectOptions: [], isActive: true,
 };
-const MAPPING = { id: 'm1', sourceSystem: 'PI', matchKind: 'af_binding', matchValue: '\\\\PI-AF\\HDPE\\EXT1', targetId: 'a1', isActive: true };
 
-const state = vi.hoisted(() => ({ failDetail: false, holdDetail: false, attributes: true, mappings: true }));
+const state = vi.hoisted(() => ({ failDetail: false, holdDetail: false, attributes: true }));
 
 function reply(call: V2Call) {
   const path = call.url.pathname;
@@ -43,7 +42,6 @@ function reply(call: V2Call) {
   if (detail && call.method === 'PATCH') return jsonResponse(200, { ...UNRATED, ...(call.body as object), rowVersion: 4 });
   if (path === '/api/v2/custom-attribute-definitions') return jsonResponse(200, listPage(state.attributes ? [DEFINITION] : []));
   if (path === '/api/v2/custom-attribute-values') return jsonResponse(200, []);
-  if (path === '/api/v2/source-mappings') return jsonResponse(200, listPage(state.mappings ? [MAPPING] : []));
   return undefined;
 }
 
@@ -80,7 +78,7 @@ describe('page 47 · Asset page', () => {
   let calls: V2Call[] = [];
   beforeEach(() => {
     actAs('SuperAdmin');
-    Object.assign(state, { failDetail: false, holdDetail: false, attributes: true, mappings: true });
+    Object.assign(state, { failDetail: false, holdDetail: false, attributes: true });
     calls = stubV2Fetch(reply);
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -189,45 +187,24 @@ describe('page 47 · Asset page', () => {
     }
   });
 
-  it('cards: custom attributes and data source mappings framed, folded, one help each; opened as SuperAdmin', async () => {
+  it('cards: custom attributes framed, folded, one help; no data source mappings card (P8 8.1d)', async () => {
     show('/master-data/assets/a1');
     const attributes = (await screen.findByRole('button', { name: 'Custom attributes' })).closest('section') as HTMLElement;
-    const mappings = screen.getByRole('button', { name: 'Data source mappings' }).closest('section') as HTMLElement;
-    for (const card of [attributes, mappings]) {
-      expect(card).toHaveClass('rounded-lg', 'border', 'bg-card');
-      expect(within(card).getAllByRole('button', { name: /^About this card:/ })).toHaveLength(1);
-    }
+    expect(attributes).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(within(attributes).getAllByRole('button', { name: /^About this card:/ })).toHaveLength(1);
     expect(within(attributes).getByRole('button', { name: 'Custom attributes' })).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(within(attributes).getByRole('button', { name: 'Custom attributes' }));
     expect(await within(attributes).findByText('Not set')).toBeInTheDocument();
-    // controller ruling: the link reads the page's sidebar name
-    const console = within(mappings).getByRole('link', { name: 'Connectivity' });
-    expect(console).toHaveAttribute('href', '/connectivity');
-    expect(console.querySelector('[data-exit-glyph]')).not.toBeNull();
-    fireEvent.click(within(mappings).getByRole('button', { name: 'Data source mappings' }));
-    expect(await within(mappings).findByText('PI')).toHaveAttribute('data-tone', 'neutral');
-    const state = within(mappings).getByText('Active');
-    expect(state).toHaveAttribute('data-tone', 'info');
-    expect(state.querySelector('svg.lucide-info')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Data source mappings' })).toBeNull();
   });
 
-  it('cards: both empty → one note with "Connectivity ↗", no folded cards (owner D27, UI review 46.4)', async () => {
-    Object.assign(state, { attributes: false, mappings: false });
+  it('cards: no custom attribute → one note, no folded card (owner D27, UI review 46.4)', async () => {
+    state.attributes = false;
     show('/master-data/assets/a1');
     const note = await screen.findByTestId('record-extras-empty');
-    expect(note).toHaveTextContent('No custom attributes are defined for assets, and no data source rule points at this asset.');
-    expect(within(note).getByRole('link', { name: 'Connectivity' })).toHaveAttribute('href', '/connectivity');
+    expect(note).toHaveTextContent('No custom attributes are defined for assets.');
     expect(screen.queryByRole('button', { name: 'Custom attributes' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Data source mappings' })).toBeNull();
-  });
-
-  it('cards: only a card with rows folds; the empty one stays open with its one line', async () => {
-    state.mappings = false;
-    show('/master-data/assets/a1');
-    expect(await screen.findByRole('button', { name: 'Custom attributes' })).toHaveAttribute('aria-expanded', 'false');
-    const mappings = screen.getByRole('region', { name: 'Data source mappings' });
-    expect(mappings.querySelector('[aria-expanded]')).toBeNull();
-    expect(within(mappings).getByText('No data source rule points at this asset.')).toBeInTheDocument();
   });
 
   it('phone: the band folds to the asset name and its status, on one line', async () => {

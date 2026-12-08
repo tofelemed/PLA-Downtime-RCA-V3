@@ -4,11 +4,6 @@ import { ActualsJobsService } from '../../src/periods/actuals-jobs.service';
 import { A, ActualsWorld, B, NEXT_DAY } from './support/actuals-world';
 import { DAY1 } from './support/plan-world';
 import { signToken } from './support/test-app';
-import { resetAppConfigForTests } from '../../src/config/app-config';
-
-// P3 3.2: this suite drives a legacy intake path (switched off by default); before the world starts
-process.env.LEGACY_INTAKE_ENABLED = 'true';
-resetAppConfigForTests();
 
 describe('actuals writes require the relevant role on the affected scope', () => {
   const env = new ActualsWorld();

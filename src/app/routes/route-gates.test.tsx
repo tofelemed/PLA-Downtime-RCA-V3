@@ -165,6 +165,23 @@ describe('Integration routes (owner 18 Oct 2026: SuperAdmin only)', () => {
     expect(screen.getByText('Console')).toBeInTheDocument();
   });
 
+  it.each(['/connectivity/mappings/new', '/connectivity/mappings/:mappingId'])(
+    '8.1d: an old link to %s lands on the console (source mappings were deleted)',
+    (path) => {
+      const entry = INTEGRATION_ROUTES.find((r) => r.path === path);
+      const url = path.replace(':mappingId', '0b1d6f3e-2a4c-4e8f-9d7a-5c3b1e0f2a4d');
+      render(
+        <MemoryRouter initialEntries={[url]}>
+          <Routes>
+            <Route path={path} element={entry?.element} />
+            <Route path="/connectivity" element={<p>Console</p>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(screen.getByText('Console')).toBeInTheDocument();
+    },
+  );
+
   it('page 58: leila at /connectivity/source-authority gets the gate with the eyebrow "Integration", one heading "Source priority", no breadcrumb', () => {
     capabilities = capabilitiesOf(['production_engineer']);
     const entry = withMenuGates(INTEGRATION_ROUTES).find((r) => r.path === '/connectivity/source-authority');

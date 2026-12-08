@@ -33,19 +33,8 @@ export const QUARANTINE_HELP: CardHelpContent = {
   eyebrow: EYEBROW,
   title: 'About the quarantine',
   sections: [
-    { heading: 'What it shows', text: 'Source records that could not be processed, newest first: unmapped PI events and rejected MQTT messages. Open an item to resolve it.' },
+    { heading: 'What it shows', text: 'Source records that could not be processed, newest first: rejected MQTT messages and stored events with a code to fix. Open an item to resolve it.' },
     { heading: 'Open items', text: 'An item stays open until it is resolved by a replay or marked irrecoverable. The list shows 20 items per page.' },
     { heading: 'Problems and their usual fix', terms: ERROR_CODES.map((code) => ({ term: ERROR_CODE_INFO[code].label, text: ERROR_CODE_INFO[code].suggestion })) },
-  ],
-};
-
-/** "About source mappings": match kinds and their order, precedence, validity, the in-place change rule. */
-export const MAPPINGS_HELP: CardHelpContent = {
-  eyebrow: EYEBROW,
-  sections: [
-    { heading: 'What it shows', text: 'Rules that place source records on a unit or asset: exact id, exact path, pattern or AF binding, each with a precedence. Bind a source from the quarantine, or add a rule with New mapping.' },
-    { heading: 'Order', text: 'An exact id wins over an exact path, a path over a pattern, a pattern over an AF binding. Among patterns the higher precedence wins.' },
-    { heading: 'Validity', text: 'A rule applies from its Valid from to its Valid until; an inactive rule applies to nothing.' },
-    { heading: 'Changes', text: 'The rule keeps one current form; earlier forms are in the audit log, and a replay of older records uses the rule as it is now.' },
   ],
 };
