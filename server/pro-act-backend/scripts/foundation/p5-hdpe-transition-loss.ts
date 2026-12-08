@@ -99,8 +99,9 @@ function sharedPassword(): string {
 async function openPlant(ctx: TrainContext): Promise<string[]> {
   const home = ctx.homeAdmin();
   await home.login();
-  const plants = await home.listAll<Row>('/v2/tenants');
-  const plant = plants.find((p) => p.code === PLANT.code);
+  // the home session has no plant yet, so its list answers for the admin's home tenant: read one page, unchecked
+  const page = await home.get<{ items: Row[] }>('/v2/tenants?limit=200');
+  const plant = page.items.find((p) => p.code === PLANT.code);
   if (!plant) throw new Error(`${PLANT.code} is missing`);
   await ctx.openAdmin(plant.id);
   await ctx.loginPeople();
