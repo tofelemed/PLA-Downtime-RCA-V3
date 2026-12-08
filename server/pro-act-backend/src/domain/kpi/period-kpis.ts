@@ -51,7 +51,9 @@ import { StandbyExposure } from './standby-mtbf';
 // 2.9.1: P5 5.9 (T04, T9.1) — state coverage follows the schedule spans only, never the stored period exclusion flag
 // 2.10.0: P5 phase merge — minor bump over fix/foundation's 2.7.11 for the P5 KPI changes (2.8.0–2.9.1)
 // 2.10.1: P5 review M1 — net of unknown time, stopped time is capped at S − U (run time never below 0)
-export const KPI_ENGINE_VERSION = '2.10.1';
+// 2.10.2: P5 exit (O3) — downtime_in_schedule keeps every stop second inside the schedule (not capped at S − U);
+//         the onstream factor numerator is clamped at 0
+export const KPI_ENGINE_VERSION = '2.10.2';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */
@@ -371,6 +373,7 @@ function downtimeInputOf(
     microOccurrences: new Set(classified.microStops.map((e) => e.occurrenceId)),
     occurrences: stoppingOccurrences(input),
     scheduled: scheduledTerms(recorded, window, timeline),
+    stoppedInSchedule: scheduledTerms(recorded, window, null).stopped,
     controllable: controllableTerms(recorded, window, timeline),
     overlapAllocation: recorded.policy.overlapAllocation,
     unknownSeconds: period.unknown,

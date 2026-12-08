@@ -146,6 +146,18 @@ describe('ledger and KPI follow one rule (5.12)', () => {
     });
   });
 
+  it('a 1 h stop inside all-unknown state time still counts 3 600 s of downtime in the schedule; the onstream numerator never goes below 0 (O3, P5 exit)', () => {
+    const drafts = kpis(D08(), { unknown: ['06:00', '18:00'] });
+    expect(row(drafts, 'downtime_in_schedule')?.numerator?.toString()).toBe(
+      '3600',
+    );
+    expect(row(drafts, 'onstream_factor')).toMatchObject({
+      value: null,
+      reason: 'no_calendar_time',
+    });
+    expect(row(drafts, 'onstream_factor')?.numerator?.toString()).toBe('0');
+  });
+
   it('starvation from DRY1 (2 h, feed route, no buffer) is in Extruder1 OEE availability and the ledger, not in DA durations (D09, O5)', () => {
     const input = D09();
     const drafts = kpis(input);

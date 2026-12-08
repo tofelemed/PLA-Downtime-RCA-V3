@@ -27,6 +27,11 @@ export interface DowntimeInput {
   occurrences: readonly OccurrenceSpan[];
   /** S and D with every stop inside the schedule counted (scheduled availability) */
   scheduled: TimeTerms;
+  /**
+   * O3: stop seconds inside the schedule before unknown time is taken off; a stop inside unknown time is still a
+   * stop (`downtime_in_schedule`), only the availability terms are capped at S − U. Absent = `scheduled.stopped`.
+   */
+  stoppedInSchedule?: Dec;
   /** S and D without stops classed external (SME D15 controllable view); absent = not reported */
   controllable?: TimeTerms;
   /** how overlapping stops share time (SME Q11), as in the ledgers */
@@ -100,13 +105,17 @@ function durationKpis(
     amountKpi(at('downtime_external'), stops('external'), {
       cohort: { within: 'period_window' },
     }),
-    amountKpi(at('downtime_in_schedule'), input.scheduled.stopped, {
-      cohort: {
-        within: 'scheduled_time',
-        meaning:
-          'stop time inside the schedule; reconciles with scheduled availability',
+    amountKpi(
+      at('downtime_in_schedule'),
+      input.stoppedInSchedule ?? input.scheduled.stopped,
+      {
+        cohort: {
+          within: 'scheduled_time',
+          meaning:
+            'stop time inside the schedule; reconciles with scheduled availability',
+        },
       },
-    }),
+    ),
     amountKpi(at('unknown_time'), stops('unknown'), {
       cohort: { meaning: 'stop time with schedule class unknown' },
     }),
@@ -208,7 +217,8 @@ function availabilityKpis(input: DowntimeInput, total: Dec): KpiDraft[] {
     ratioKpi(
       { metric: 'onstream_factor', scope: PERIOD },
       {
-        numerator: calendar.minus(total),
+        // clamped at 0 as the report SQL: unknown time can cover stop time too
+        numerator: Dec.max(ZERO, calendar.minus(total)),
         denominator: calendar,
         cohort: { denominator: 'calendar_time' },
       },
