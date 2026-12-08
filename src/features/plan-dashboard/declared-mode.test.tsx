@@ -20,6 +20,7 @@ const { ReconciliationSummary } = await import('./components/reconciliation-summ
 const { CodingGatePanel } = await import('./coding/coding-gate-panel');
 const { DayCodingGate } = await import('./day/day-coding-gate');
 const { FLAG_LABELS } = await import('./model/display');
+const { FINDING_LABELS } = await import('./model/actuals-labels');
 const { declaredShortfallOf, isDataFlag, stopsCrossCheckOf } = await import('./model/candidate-derivation');
 const { gateVerdictWord, gateWording } = await import('./model/coding-gate-text');
 const { issueText } = await import('./model/problem-text');
@@ -146,6 +147,11 @@ describe('declared candidate and slice', () => {
 
   it('5.12 (D04): names a planned stop’s overrun', () => {
     expect(FLAG_LABELS.planned_overrun).toBe('Planned stop ran past its planned end — overrun is unplanned');
+  });
+
+  it('5.3b (P03): names a running product other than the plan and other-product evidence', () => {
+    expect(FLAG_LABELS.running_product_differs_from_plan).toBe('Running product differs from the plan');
+    expect(FINDING_LABELS.other_product_evidence).toBe('Evidence of another product in this period');
   });
 
   it('5.11 (D07): names capped overlapping slowdowns', () => {

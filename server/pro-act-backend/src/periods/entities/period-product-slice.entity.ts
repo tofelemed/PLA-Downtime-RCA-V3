@@ -6,7 +6,13 @@ import { ProductionProfile } from '../../profiles/entities/production-profile.en
 import { AccountingPolicy } from './accounting-policy.entity';
 import { ProductionPeriod } from './production-period.entity';
 
-export const SLICE_SOURCES = ['plan', 'profile_default'] as const;
+/** `evidence_*` (5.3b, P03): the running product from a grade transition or the period's PLA message */
+export const SLICE_SOURCES = [
+  'plan',
+  'profile_default',
+  'evidence_transition',
+  'evidence_declared',
+] as const;
 export type SliceSource = (typeof SLICE_SOURCES)[number];
 
 /**

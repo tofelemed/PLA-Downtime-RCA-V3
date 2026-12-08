@@ -27,6 +27,7 @@ import { ResolvedPolicies } from './accounting-policies.service';
 import { PeriodInputs, SignalInput } from './actuals-inputs.loader';
 import { ActualsAdjustment } from './entities/actuals-adjustment.entity';
 import { PeriodProductSlice } from './entities/period-product-slice.entity';
+import { otherProductFindings } from './other-product-evidence';
 
 /**
  * Actuals of every active slice of a period from loaded inputs (plan 2.4 step 2): candidates per policy
@@ -34,7 +35,8 @@ import { PeriodProductSlice } from './entities/period-product-slice.entity';
  * slice window), certified external report lines — then one authority (`selectAuthority`) and the slice
  * result with approved adjustments (`computeSliceActuals`); SME E7 ranks naming one signal or a boundary
  * lag get their own candidate. Unit-level evidence (events, product-less
- * signals) is attributable only when no other slice shares the window (concurrent products, §3.1).
+ * signals) is attributable only when no other slice shares the window (concurrent products, §3.1). 5.3b (P03):
+ * evidence of a product no slice carries is reported on the first slice (`other_product_evidence`), never dropped.
  */
 export function computePeriodActuals(
   slices: readonly PeriodProductSlice[],
@@ -63,7 +65,25 @@ export function computePeriodActuals(
       }),
     );
   }
+  addOtherProductFindings(slices, inputs, results);
   return results;
+}
+
+/** The period's other-product findings on its first slice (by window start), so they show once per period. */
+function addOtherProductFindings(
+  slices: readonly PeriodProductSlice[],
+  inputs: PeriodInputs,
+  results: Map<string, SliceActuals>,
+): void {
+  const findings = otherProductFindings(
+    slices.map((s) => s.productId),
+    inputs,
+  );
+  const first = [...slices].sort(
+    (a, b) => a.windowFrom.getTime() - b.windowFrom.getTime(),
+  )[0];
+  const result = first ? results.get(first.id) : undefined;
+  if (result && findings.length > 0) result.findings.push(...findings);
 }
 
 function candidatesOf(

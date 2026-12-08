@@ -1,6 +1,7 @@
 import { EntityManager } from 'typeorm';
-import { windowTarget } from '../domain/accounting/slice-target';
+import { Dec, formatDec, ZERO } from '../domain/actuals/decimal';
 import { PeriodProductSlice } from '../periods/entities/period-product-slice.entity';
+import { clipLeafTarget } from './plan-target-clip';
 
 /** A plan period's target with the window it was planned for. */
 export interface PlanPeriodTarget {
@@ -18,10 +19,13 @@ interface PlanPeriodRow {
   target: string;
   utc_start: Date;
   utc_end: Date;
+  /** the leaf's product (5.3b: a slice of another running product filters by the displaced leaf's product) */
+  product_id?: string;
 }
 
-const OWN_SQL = `SELECT "id", "tenant_id", "plan_version_id", "unit_id", "target"::text AS "target", "utc_start", "utc_end"
-  FROM "plan_periods" WHERE "id" = ANY($1::uuid[])`;
+const OWN_SQL = `SELECT pp."id", pp."tenant_id", pp."plan_version_id", pp."unit_id", pp."target"::text AS "target",
+       pp."utc_start", pp."utc_end", ps."product_id"
+  FROM "plan_periods" pp JOIN "plan_product_slices" ps ON ps."id" = pp."slice_id" WHERE pp."id" = ANY($1::uuid[])`;
 
 /**
  * Plan periods of one plan version, unit and product overlapping a window (P4 4.9, P06: only the leaves of the slice's
@@ -50,7 +54,9 @@ const widened = (slice: PeriodProductSlice, own: PlanPeriodRow) =>
  * Slice id → the plan periods whose targets the slice carries: its own plan period, or — for a declared
  * slice widened past it to the whole period — every plan period of the same plan version, unit and product the
  * slice overlaps (a declared day over three shift plan periods carries their three targets, pro rata; P06: a leaf of
- * another product is not the slice's).
+ * another product is not the slice's). 5.3b (B29): a slice of another running product on a displaced leaf
+ * (`running_product_differs_from_plan`) filters by the displaced leaf's product; every leaf is clipped to the slice
+ * window (`clipLeafTarget`).
  */
 export async function loadSliceTargets(
   manager: EntityManager,
@@ -74,22 +80,24 @@ export async function loadSliceTargets(
       own.plan_version_id,
       slice.windowFrom,
       slice.windowTo,
-      slice.productId,
+      own.product_id ?? slice.productId,
     ]);
     targets.set(slice.id, overlapping.map(toTarget));
   }
   return targets;
 }
 
-/** The slice's target from the plan periods it carries (LA-07 time shares); null without a plan period. */
+/** The slice's target from the plan periods it carries, each leaf clipped to the slice window (LA-07, B29). */
 export function targetOfSlice(
   slice: PeriodProductSlice,
   targets: ReadonlyMap<string, readonly PlanPeriodTarget[]>,
 ): string | null {
   const planned = targets.get(slice.id);
-  if (!planned) return null;
-  return windowTarget(planned, {
-    start: slice.windowFrom,
-    end: slice.windowTo,
-  });
+  if (!planned || planned.length === 0) return null;
+  const window = { start: slice.windowFrom, end: slice.windowTo };
+  const total = planned.reduce(
+    (sum, leaf) => sum.plus(clipLeafTarget(new Dec(leaf.target), leaf, window)),
+    ZERO,
+  );
+  return formatDec(total);
 }

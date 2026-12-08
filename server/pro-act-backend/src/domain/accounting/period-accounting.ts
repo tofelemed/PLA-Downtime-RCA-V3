@@ -45,7 +45,9 @@ import { segmentSlice } from './segmentation';
 // 2.11.6: P5 5.14 (decision 15) — a PLA message's partial reason split books shortfall × weight per reason; the
 //         uncoded rest stays in the residual (the last share takes the remainder only when Σ weights = 1)
 // 2.11.7: P5 5.9 (T04) — exclusion from the calendar's schedule spans only; a stale period flag no longer excludes
-export const ACCOUNTING_ENGINE_VERSION = '2.11.7';
+// 2.11.8: P5 5.3b (P03, B29) — slices cut at the running product (grade transition start, PLA payload product);
+//         plan-leaf targets clipped to each slice window, a displaced leaf's product filters its targets
+export const ACCOUNTING_ENGINE_VERSION = '2.11.8';
 
 function computeSlices(
   input: PeriodAccountingInput,

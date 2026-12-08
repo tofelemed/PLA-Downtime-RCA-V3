@@ -6,6 +6,8 @@ import {
   ProfileRow,
   SlicePlan,
 } from './slice-plan';
+import { ProductEvidence } from './product-evidence';
+import { evidenceSlice } from './slice-plan-evidence';
 
 interface PeriodWindow {
   unitId: string;
@@ -87,9 +89,38 @@ function policySlice(
  * Declared mode (spec D4): exactly one slice over the whole period — the product of the accounting-baseline
  * plan period covering most of it, else of the unit's single approved profile, else the loss-accounting
  * policy's `accountingProductId`; without any of them the period keeps no slice and the computed warning
- * (`no_profile`, `ambiguous_default_product`). A campaign change inside the period does not split it.
+ * (`no_profile`, `ambiguous_default_product`). A campaign change inside the period does not split it. 5.3b (P03):
+ * the product of the period's PLA message (`declared_payload` evidence) wins over the plan for the whole period.
  */
 export function planDeclaredSlice(
+  period: PeriodWindow,
+  planRows: readonly BaselinePlanRow[],
+  profiles: readonly ProfileRow[],
+  accountingProductId: string | null,
+  evidence: readonly ProductEvidence[] = [],
+): SlicePlan {
+  const plan = declaredPlan(period, planRows, profiles, accountingProductId);
+  const payload = evidence
+    .filter((e) => e.source === 'declared_payload')
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .pop();
+  const current = plan.slices[0] ?? null;
+  if (!payload || current?.productId === payload.productId) return plan;
+  const warnings = [...plan.warnings];
+  const span = {
+    from: period.utcStart,
+    to: period.utcEnd,
+    productId: payload.productId,
+    source: 'evidence_declared' as const,
+  };
+  return {
+    ...plan,
+    slices: [evidenceSlice(period, span, current, { profiles, warnings })],
+    warnings,
+  };
+}
+
+function declaredPlan(
   period: PeriodWindow,
   planRows: readonly BaselinePlanRow[],
   profiles: readonly ProfileRow[],

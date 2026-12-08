@@ -43,7 +43,8 @@ import {
 // 2.4.8: P5 5.13a (I08) — no sample cap: every signal sample is read in keyset pages; `too_many_samples` is gone
 // 2.4.9: P5 5.13a security review — past PERIOD_SAMPLE_MAX_TOTAL a signal is not quantified (`too_many_samples`)
 // 2.5.0: P5 5.4 — output-event units compared by the shared normaliser (whitespace removed, case ignored)
-export const ACTUALS_ENGINE_VERSION = '2.5.0';
+// 2.5.1: P5 5.3b (P03) — evidence of a product no slice carries is reported (`other_product_evidence`), never dropped
+export const ACTUALS_ENGINE_VERSION = '2.5.1';
 
 /** Finding of a run that kept the current run: past the sample horizon, the unit's signals left no summary. */
 export const SIGNAL_SUMMARIES_MISSING = 'signal_summaries_missing';

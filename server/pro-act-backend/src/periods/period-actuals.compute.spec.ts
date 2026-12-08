@@ -1,3 +1,4 @@
+import { Dec } from '../domain/actuals/decimal';
 import { EngineSample } from '../domain/actuals/actuals.types';
 import {
   HierarchyEntry,
@@ -310,5 +311,35 @@ describe('computePeriodActuals: outputs count once per source authority (5.10, I
     expect(
       gross([output('pi1', '20', 'pi'), output('q1', '28', 'mqtt')], 'mqtt'),
     ).toBe('28');
+  });
+});
+
+describe('computePeriodActuals: other-product evidence (5.3b, P03)', () => {
+  it('a TRAIN-B lot in a period whose only slice is HD5502 raises other_product_evidence, not silence', () => {
+    const lot = {
+      id: 'L1',
+      start: at(1),
+      end: at(3),
+      dispositionClass: 'wide_spec' as const,
+      quantity: new Dec('3'),
+      uom: 't',
+      remeasured: false,
+      productId: 'product-train-b',
+    };
+    const result = computePeriodActuals(
+      [slice],
+      { ...inputs([]), dispositions: [lot] },
+      policies(true),
+    );
+    expect(result.get('slice-1')?.findings).toContainEqual(
+      expect.objectContaining({
+        code: 'other_product_evidence',
+        detail: expect.objectContaining({
+          kind: 'disposition',
+          productId: 'product-train-b',
+          count: 1,
+        }) as unknown,
+      }),
+    );
   });
 });
