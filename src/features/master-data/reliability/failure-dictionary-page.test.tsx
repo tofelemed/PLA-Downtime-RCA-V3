@@ -77,7 +77,7 @@ const withCreate = (created: Response) => (call: V2Call) =>
 async function fillEntryDialog() {
   fireEvent.click(await screen.findByTestId('dictionary-entry-new'));
   const dialog = await screen.findByTestId('dictionary-entry-dialog');
-  fireEvent.change(within(dialog).getByLabelText('Code'), { target: { value: 'PU' } });
+  fireEvent.change(within(dialog).getByLabelText('Gateway code'), { target: { value: 'PU' } });
   fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Pumps' } });
   return dialog;
 }
@@ -114,7 +114,7 @@ describe('Failure dictionary card actions (SETUP_UX_FIXES Phase 4 → page 50 ru
     const dialog = await fillEntryDialog();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save and add another' }));
     expect(await within(dialog).findByTestId('save-failure-alert')).toBeInTheDocument();
-    expect((within(dialog).getByLabelText('Code') as HTMLInputElement).value).toBe('PU');
+    expect((within(dialog).getByLabelText('Gateway code') as HTMLInputElement).value).toBe('PU');
   });
 
   it('a reader sees neither Import CSV nor Add entry', async () => {

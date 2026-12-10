@@ -24,7 +24,7 @@ const show = () =>
   );
 
 const add = () => {
-  fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'PU' } });
+  fireEvent.change(screen.getByLabelText('Gateway code'), { target: { value: 'PU' } });
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pumps' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add entry' }));
 };
@@ -46,15 +46,26 @@ describe('failure dictionary entry form (Setup UX Phase 2)', () => {
     const alert = await screen.findByTestId('save-failure-alert');
     expect(alert.querySelector('[role="alert"][data-code="DICTIONARY_CODE_EXISTS"]')).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
-    expect((screen.getByLabelText('Code') as HTMLInputElement).value).toBe('PU');
+    expect((screen.getByLabelText('Gateway code') as HTMLInputElement).value).toBe('PU');
     expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('S6: the gateway code is proposed from the name and stays editable; a typed code is kept', () => {
+    show();
+    const code = screen.getByLabelText('Gateway code') as HTMLInputElement;
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Seal leak' } });
+    expect(code.value).toBe('SEAL-LEAK');
+    fireEvent.change(code, { target: { value: 'SL' } });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Seal leak, outer' } });
+    expect(code.value).toBe('SL');
+    expect(screen.getByText('Proposed from the name; change it to the code the gateway sends. Unique in this list.')).toBeInTheDocument();
   });
 
   it('confirms an added entry with a toast and empties code and name', async () => {
     show();
     add();
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'Entry added' }));
-    expect((screen.getByLabelText('Code') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('Gateway code') as HTMLInputElement).value).toBe('');
     expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('');
     expect(screen.queryByTestId('save-failure-alert')).toBeNull();
   });

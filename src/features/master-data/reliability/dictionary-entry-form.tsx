@@ -7,9 +7,12 @@ import { DICTIONARY_KIND_LABELS, type DictionaryKind } from '@/api/v2/types/fail
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
+import { GATEWAY_CODE_LABEL, nameWithFollowingCode } from '@/features/ux-kit/format/gateway-code';
 
 /** Why "Add entry" is disabled while the code or the name is empty (page 50 ruling 31). */
-const ADD_REASON = 'Enter the code and the name first.';
+const ADD_REASON = 'Enter the name and the gateway code first.';
+/** S6 (owner 10 Dec 2026): events store failure codes by code, so the code is the key the gateway sends */
+const CODE_HINT = 'Proposed from the name; change it to the code the gateway sends. Unique in this list.';
 
 const KINDS = Object.keys(DICTIONARY_KIND_LABELS) as DictionaryKind[];
 const CLASS_BOUND = new Set<DictionaryKind>(['maintainable_item', 'failure_mode']);
@@ -86,12 +89,13 @@ export function DictionaryEntryForm({ classes, onAdded, onCancel }: DictionaryEn
         </div>
       )}
       <div className="space-y-1">
-        <Label htmlFor="entry-code">Code</Label>
-        <Input id="entry-code" value={draft.code} maxLength={50} onChange={(e) => set('code', e.target.value)} />
+        <Label htmlFor="entry-name">Name</Label>
+        <Input id="entry-name" value={draft.name} maxLength={255} onChange={(e) => setDraft((d) => ({ ...d, ...nameWithFollowingCode(d, e.target.value) }))} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="entry-name">Name</Label>
-        <Input id="entry-name" value={draft.name} maxLength={255} onChange={(e) => set('name', e.target.value)} />
+        <Label htmlFor="entry-code">{GATEWAY_CODE_LABEL}</Label>
+        <Input id="entry-code" value={draft.code} maxLength={50} aria-describedby="entry-code-hint" onChange={(e) => set('code', e.target.value)} />
+        <p id="entry-code-hint" className="text-xs text-muted-foreground">{CODE_HINT}</p>
       </div>
       <label className="flex items-center gap-2 text-sm sm:col-span-2">
         <input type="checkbox" checked={draft.isPending} onChange={(e) => set('isPending', e.target.checked)} />

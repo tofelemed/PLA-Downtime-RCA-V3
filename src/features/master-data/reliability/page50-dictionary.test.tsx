@@ -119,13 +119,13 @@ describe('page 50 · failure dictionary', () => {
     const dialog = await screen.findByTestId('dictionary-entry-dialog');
     const add = within(dialog).getByRole('button', { name: 'Add entry' });
     expect(add).toBeDisabled();
-    expect(within(dialog).getByText('Enter the code and the name first.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Enter the name and the gateway code first.')).toBeInTheDocument();
     expect(within(dialog).getByText('Pending (failure not known yet)')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Code')).toHaveClass('h-10');
-    fireEvent.change(within(dialog).getByLabelText('Code'), { target: { value: 'PU' } });
+    expect(within(dialog).getByLabelText('Gateway code')).toHaveClass('h-10');
+    fireEvent.change(within(dialog).getByLabelText('Gateway code'), { target: { value: 'PU' } });
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Pumps' } });
     expect(add).toBeEnabled();
-    expect(within(dialog).queryByText('Enter the code and the name first.')).toBeNull();
+    expect(within(dialog).queryByText('Enter the name and the gateway code first.')).toBeNull();
   });
 
   it('help: today\'s sentence word for word and the writers; no code words', () => {
