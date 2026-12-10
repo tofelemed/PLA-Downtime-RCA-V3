@@ -1726,8 +1726,8 @@ Every pending decision appears in the approval inbox `/approvals` (Daily operati
 | `timezone` | `Asia/Tehran` | Required IANA zone, ≤ 64; invalid → `422 INVALID_TIMEZONE`; locked once the plant has events, samples or calculated periods (`409 TIMEZONE_LOCKED`) | `hierarchy-v2.dto.ts:63`, `hierarchy-v2.service.ts:211` |
 | `weekStart` | `saturday` | Required on the API (no server default); the form pre-selects Saturday | `hierarchy-v2.dto.ts:86`, `F/features/admin/plants/hierarchy-form-model.ts:7` |
 | `weekendDays` | `[4, 5]` (Thursday, Friday) | Required; ISO 1 = Monday … 7 = Sunday, unique, ≤ 6 days; form pre-selects `[4, 5]` | `B/tenant/weekend-days-validation.ts`, `hierarchy-form-model.ts:8` |
-| `calendarSystem` | `persian` | Optional, `gregorian` \| `persian`, default `gregorian`. **Not on the create form**: set it in Plant settings | `hierarchy-v2.dto.ts:72` |
-| `digits` | `latin` | Optional, `latin` \| `persian`, default `latin`. Not on the create form | same |
+| `calendarSystem` | `persian` | Optional, `gregorian` \| `persian`, default `gregorian`; the form's "Calendar" pre-selects Gregorian and always sends it | `hierarchy-v2.dto.ts:72`, `hierarchy-form-model.ts` |
+| `digits` | `latin` | Optional, `latin` \| `persian`, default `latin`; the form's "Digits" pre-selects Latin and always sends it | same |
 
 Week start and weekend are explicit choices; nothing derives them from the time zone or calendar. Any other field returns 400 (whitelist).
 
@@ -2090,7 +2090,6 @@ Advisory (never blocking): selected product, asset impact rules, state and outpu
 | Lead document says | Code says |
 |---|---|
 | Plant setup covers a "site / area / unit" hierarchy | No area entity: organization → plant → site → unit → asset |
-| Plant creation sets time zone, calendar and digits | The create form sends zone, week start and weekend only; `calendarSystem` / `digits` default to `gregorian` / `latin` and are changed in Plant settings (the API accepts them at creation) |
 | RCA policy template names critical assets `critical` | Asset criticality values are `High` / `Medium` / `Low`; the template's critical-asset factor matches nothing until the policy lists `high` |
 
 ---
@@ -2469,4 +2468,3 @@ These are behaviours in the code, not wording problems in the docs. Each part's 
 | A3 | RCA policy | The template names critical assets `critical`, but asset criticality is only High, Medium or Low ([6](#6-manual-run-down)) | The critical-asset factor never applies until someone lists `high` in the policy | Map the template to `high`, or validate the policy's values against the criticality list |
 | A4 | PLA | A stored OEE policy without `overlapAllocation` falls back to `equal_share`. Seeded policies use `first_out` ([3](#3-pla-calculations)) | Overlapping stops split differently depending on the policy's age | Default the missing field to `first_out` or migrate the old policy versions |
 | A5 | PLA | A negative declared shortfall is stored as 0, not refused ([3](#3-pla-calculations)) | Over-production on a declared day is silent | Keep it, but add an info marker on the period |
-| A6 | Setup | The plant-create form sends only the time zone, week start and weekend. The calendar and digits default to gregorian / latin and are changed later in Plant settings ([5](#5-new-plant-setup)) | Extra step at setup | Add the calendar and digits to the create form (the API already accepts them) |

@@ -71,9 +71,13 @@ describe('page 44 forms', () => {
     expect(within(weekend).getByRole('checkbox', { name: 'Thursday' })).toBeChecked();
     expect(within(weekend).getByRole('checkbox', { name: 'Friday' })).toBeChecked();
     expect(within(weekend).getByRole('checkbox', { name: 'Saturday' })).not.toBeChecked();
+    // S4 (owner 10 Dec 2026): calendar type and digits are chosen at creation, Gregorian and Latin pre-set
+    const calendar = within(details()).getByRole('group', { name: 'Calendar and digits' });
+    expect(within(calendar).getByRole('combobox', { name: /^Calendar/ })).toHaveTextContent('Gregorian');
+    expect(within(calendar).getByRole('combobox', { name: /^Digits/ })).toHaveTextContent('Latin digits');
   });
 
-  it('add plant: the POST body always carries the week start and the weekend days', async () => {
+  it('add plant: the POST body always carries the week start, the weekend days, the calendar and the digits', async () => {
     show('/setup/plants/new?organizationId=o1', '/setup/plants/new', <PlantNewPage />);
     await screen.findByRole('heading', { level: 1, name: 'Add plant' });
     await waitFor(() => expect(calls.some((call) => call.url.pathname === '/api/v2/organizations')).toBe(true));
@@ -83,7 +87,7 @@ describe('page 44 forms', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create plant' }));
     await waitFor(() => expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1));
     const body = calls.find((call) => call.method === 'POST')?.body;
-    expect(body).toEqual({ code: 'NEW', name: 'New plant', organizationId: 'o1', timezone: 'Asia/Tehran', weekStart: 'saturday', weekendDays: [4, 5] });
+    expect(body).toEqual({ code: 'NEW', name: 'New plant', organizationId: 'o1', timezone: 'Asia/Tehran', weekStart: 'saturday', weekendDays: [4, 5], calendarSystem: 'gregorian', digits: 'latin' });
   });
 
   it('add plant: ticking all seven weekend days is refused, leaving a working day', async () => {

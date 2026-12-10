@@ -41,7 +41,7 @@ export function plantsHelp(): CardHelpContent {
         heading: 'Columns',
         terms: [
           { term: 'Time zone', text: 'Times of the plant are shown in it. “From its sites” when the plant has none of its own.' },
-          { term: 'Calendar · Week starts', text: 'Set in Admin panel › Plant settings, with the digits and loss accounting.' },
+          { term: 'Calendar · Week starts', text: 'Chosen with the digits when the plant is created; changed in Plant setup › Plant settings.' },
         ],
       },
       {
