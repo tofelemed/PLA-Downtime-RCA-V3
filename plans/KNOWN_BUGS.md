@@ -8,7 +8,7 @@ Recorded 9 Dec 2026 at `main` c673ce5f. Each row needs a fix or an owner decisio
 |---|---|---|---|---|---|
 | - [ ] KB1 | DA → PLA | `downtime_equivalent` uses the raw derate fraction, not the ledger's capped one | Equivalent downtime can exceed what the accounting books | Use the capped fraction | System guide A1 |
 | - [ ] KB2 | RCA | The quantity and cost triggers do not filter by schedule class | Planned stops can open an investigation | Count unplanned stops only, or add a policy switch | Guide A2 |
-| - [ ] KB3 | RCA policy | The template names critical assets `critical`; asset criticality is only High / Medium / Low | The critical-asset factor never applies | Map to `high`, or validate the policy against the criticality list | Guide A3 |
+| - [x] KB3 | RCA policy | The template names critical assets `critical`; asset criticality is only High / Medium / Low | The critical-asset factor never applies | Map to `high`, or validate the policy against the criticality list | Guide A3 |
 | - [ ] KB4 | PLA | An OEE policy version without `overlapAllocation` falls back to `equal_share` (seeded policies use `first_out`) | Overlapping stops split differently depending on the policy's age | Default to `first_out`, or migrate the old versions | Guide A4 |
 | - [ ] KB5 | PLA | A negative declared shortfall is stored as 0 with no marker | Over-production on a declared day is silent | Add an info marker on the period | Guide A5 |
 | - [ ] KB6 | Setup | The plant-create form omits calendar and digits (the API accepts them) | Extra step in Plant settings | Add both to the create form | Guide A6 |

@@ -1652,29 +1652,35 @@ How to configure a plant from nothing until its first unit can go live. Every fi
 
 ## Setup order
 
-```mermaid
-flowchart TD
-  S1["1 Organization and plant<br/>zone, week, weekend"] --> S2["2 Sites, units, equipment"]
-  S1 --> S3["3 Users, roles, scopes"]
-  S2 --> S4["4 Products, profiles, rates"]
-  S1 --> S5["5 Calendar and shifts"]
-  S2 --> S6["6 Reason codes"]
-  S4 --> S7["7 Loss accounting, cadence, tolerances"]
-  S5 --> S7
-  S4 --> S8["8 Valuation USD"]
-  S7 --> S9["9 Production plan"]
-  S2 --> S10["10 MQTT gateway connection"]
-  S7 --> S10
-  S10 --> S11["11 Signals and aliases"]
-  S3 --> S12["12 Approvals: sign off every draft"]
-  S7 --> S12
-  S8 --> S12
-  S12 --> S13["13 RCA policy"]
-  S12 --> S14["14 Notifications and SLA"]
-  S11 --> GL["Go-live gate per unit"]
-  S13 --> GL
-  S14 --> GL
-```
+One sequence, kept in the code as `SETUP_STEPS` (`F/features/equipment-setup/setup-steps.ts`, owner decision 10 Dec 2026): the sidebar's Configuration entries and the tabs inside each entry follow it, the Setup guide `/equipment-setup` lists it, and every save dialog's "Next:" link opens the following step (on an entry's last tab, the next entry's first tab). The step sections below keep their numbers; the column "Step" names the section that explains each screen.
+
+| # | Sidebar entry → tab | Address | Step |
+|---|---|---|---|
+| 1 | Plant setup → Organizations & plants | `/setup/plants` | 1 |
+| 2 | Plant setup → Plant settings (time zone, calendar type, digits, week start, weekend) | `/setup/plant-settings` | 1 |
+| 3 | Plant setup → Plant hierarchy (read-only tree) | `/setup/hierarchy` | 2 |
+| 4 | Administration → User management (a "Next:" link only; not in the guide) | `/users` | 3 |
+| 5 | Plant & equipment → Production units | `/master-data/units` | 2 |
+| 6 | Plant & equipment → Assets | `/master-data/assets` | 2 |
+| 7 | Plant & equipment → Products | `/master-data/products` | 4 |
+| 8 | Plant & equipment → Plant flow (optional) | `/master-data/plant-flow` | 2 |
+| 9 | Codes & failures → Codes & rules | `/master-data/codes-rules` | 6 |
+| 10 | Codes & failures → Failure dictionary (optional) | `/master-data/failure-dictionary` | 6 |
+| 11 | Production rules → Stop and plan policy | `/master-data/stop-policy` | 7c |
+| 12 | Production rules → Unit impact rules (optional) | `/master-data/unit-impact-rules` | 7c |
+| 13 | Production rules → Standby equipment (optional) | `/master-data/standby-equipment` | 7c |
+| 14 | Shifts & rates → Calendars & crews | `/setup/calendars` | 5 |
+| 15 | Shifts & rates → Profiles & rates | `/setup/profiles` | 4 |
+| 16 | Loss accounting & valuation → Loss accounting rules (loss accounting, PLA cadence, tolerance, deadlines, coverage gate and the other plant rules, each with its sign-off) | `/setup/loss-accounting` | 7, 12 |
+| 17 | Loss accounting & valuation → Valuation (USD) | `/finance` | 8 |
+| 18 | RCA library → Templates, Cause library, Verification checklists (optional) | `/master-data/rca/templates`, `…/causes`, `…/checklists` | 13 |
+| 19 | Integration → Connectivity (connection, then its signals) | `/connectivity` | 10, 11 |
+| 20 | Integration → Unit state | `/master-data/unit-state` | 11 |
+| 21 | Integration → Source priority | `/connectivity/source-authority` | 11 |
+| 22 | Setup guide → validate telemetry, then Go live | `/equipment-setup` | Go-live checklist |
+| 23 | Daily operations → Plans (plan, generated periods, first period) | `/planning` | 9 |
+
+Old addresses still work: `/admin?tab=settings` and `/settings` open Plant settings, or Loss accounting rules when the anchor is `#loss-accounting`, `#pla-cadence` or `#plant-rule-<kind>` (the anchor travels along); `/master-data/hierarchy` opens Plant hierarchy. The Integration entries are in the sidebar for SuperAdmin; other integration roles reach them from the guide.
 
 | Dependency | Why (code) |
 |---|---|
@@ -1709,7 +1715,7 @@ Every pending decision appears in the approval inbox `/approvals` (Daily operati
 
 ## Step 1. Organization and plant
 
-**Screen:** Configuration → Organizations & plants, `/setup/plants` → "Add organization" (`/setup/plants/organizations/new`), then "Add plant" (`/setup/plants/new`). **Who:** SuperAdmin creates the organization; SuperAdmin or the organization's OrgAdmin creates the plant. **API:** `POST /api/v2/organizations`, then `POST /api/v2/tenants`, both with `Idempotency-Key`.
+**Screen:** Configuration → Plant setup → Organizations & plants, `/setup/plants` → "Add organization" (`/setup/plants/organizations/new`), then "Add plant" (`/setup/plants/new`). **Who:** SuperAdmin creates the organization; SuperAdmin or the organization's OrgAdmin creates the plant. **API:** `POST /api/v2/organizations`, then `POST /api/v2/tenants`, both with `Idempotency-Key`.
 
 | Field (`CreatePlantV2Dto`) | Example | Rule / default | Source |
 |---|---|---|---|
@@ -1727,13 +1733,13 @@ Week start and weekend are explicit choices; nothing derives them from the time 
 
 **What creation does** (one transaction, `B/tenant/plant-provisioning.ts`): creates the default site named after the plant, and a draft v1 of each plant rule (month close, reconciliation SLA, coverage gate, tolerance, OEE rules, RCA triggers, work reminders), loss accounting, source authority and the valuation policy. All drafts are unapproved (step 12).
 
-**Plant settings afterwards:** Administration → Admin panel → Plant settings, `/admin?tab=settings`. Date display (`calendarSystem`, `digits`) and reporting week (`weekStart`, `weekendDays`) go through `PATCH /api/v2/tenants/:id/display-settings` (SuperAdmin, or a plant administrator / manager approver in the plant). A calendar change is refused with `409 MONTH_CLOSE_OPEN` while a month close is not locked. The v1 `PUT /api/tenants/:id` refuses `timezone`, `calendarSystem`, `digits` (`422 PLANT_SETTING_V2_ONLY`, `B/tenant/tenant.controller.ts`).
+**Plant settings afterwards:** Configuration → Plant setup → Plant settings, `/setup/plant-settings` (the old `/admin?tab=settings` redirects there). Date display (`calendarSystem`, `digits`) and reporting week (`weekStart`, `weekendDays`) go through `PATCH /api/v2/tenants/:id/display-settings` (SuperAdmin, or a plant administrator / manager approver in the plant). A calendar change is refused with `409 MONTH_CLOSE_OPEN` while a month close is not locked. The v1 `PUT /api/tenants/:id` refuses `timezone`, `calendarSystem`, `digits` (`422 PLANT_SETTING_V2_ONLY`, `B/tenant/tenant.controller.ts`).
 
-**Check:** the plant appears in `/setup/plants`; switch to it (switch-plant dialog). `/admin?tab=settings` shows the zone, "First day of the week: Saturday", weekend Thursday + Friday; the plant rules section lists every rule as "Draft".
+**Check:** the plant appears in `/setup/plants`; switch to it (switch-plant dialog). `/setup/plant-settings` shows the zone, "First day of the week: Saturday", weekend Thursday + Friday; Loss accounting rules `/setup/loss-accounting` lists every plant rule as "Draft".
 
 ## Step 2. Sites, units and equipment
 
-**Screens:** sites on `/setup/plants` (site dialog); Configuration → Units `/master-data/units/new`; Equipment `/master-data/assets/new`; tree view `/master-data/hierarchy`; the setup guide `/equipment-setup`. **Who:** `master_data_admin` or `manager_approver` (units, assets); site writers on the plants page. **Hierarchy in code:** organization → plant → site → unit → asset. There is no "area" level.
+**Screens:** sites on `/setup/plants` (site dialog); Configuration → Plant & equipment → Production units `/master-data/units/new`, Assets `/master-data/assets/new`; tree view Plant setup → Plant hierarchy `/setup/hierarchy`; the setup guide `/equipment-setup`. **Who:** `master_data_admin` or `manager_approver` (units, assets); site writers on the plants page. **Hierarchy in code:** organization → plant → site → unit → asset. There is no "area" level.
 
 | Record / field | Example | Rule | Source |
 |---|---|---|---|
@@ -1748,7 +1754,7 @@ Week start and weekend are explicit choices; nothing derives them from the time 
 | Asset optional fields | `assetType`, `manufacturer`, `model`, `serialNumber`, `status`, `location`, `description` | Strings, ≤ 50 / 255 / 2000 | `asset-v2.dto.ts:34` |
 | Second asset | `EXT1-SC` / `Screen changer` / `Medium` | as above | |
 
-**Check:** `/master-data/hierarchy` shows PLANT-X Main → EXT1 → EXT1-GP, EXT1-SC; `/equipment-setup` marks "Active production unit" and "Equipment records" ready.
+**Check:** `/setup/hierarchy` shows PLANT-X Main → EXT1 → EXT1-GP, EXT1-SC; `/equipment-setup` marks "Active production unit" and "Equipment records" ready.
 
 ## Step 3. Users, roles and scopes
 
@@ -1786,7 +1792,7 @@ A super admin account can stand in for every row (no approval needed). For login
 
 ## Step 4. Products, profiles and rates (capacity)
 
-**Screens:** Configuration → Products `/master-data/products/new`; Setup → Profiles & rates `/setup/profiles`, new profile `/planning/profiles/new`, bulk `/planning/profiles/import`. **Who:** drafts `master_data_admin` / `manager_approver`; approve `manager_approver` (another person, or SuperAdmin).
+**Screens:** Configuration → Plant & equipment → Products `/master-data/products/new`; Configuration → Shifts & rates → Profiles & rates `/setup/profiles`, new profile `/planning/profiles/new`, bulk `/planning/profiles/import`. **Who:** drafts `master_data_admin` / `manager_approver`; approve `manager_approver` (another person, or SuperAdmin).
 
 | Field | Example | Rule | Source |
 |---|---|---|---|
@@ -1807,7 +1813,7 @@ Approve the profile (`POST /api/v2/profiles/:id/approve`) and each rate (`POST /
 
 ## Step 5. Calendar and shifts
 
-**Screens:** Setup → Calendars & crews `/setup/calendars`, new version `/planning/calendars/new`, edit `/planning/calendars/:versionId/edit`. **Who:** `master_data_admin` / `manager_approver` drafts; a different calendar writer publishes (SuperAdmin may publish its own). **API:** `POST /api/v2/calendar-versions`, `POST /api/v2/calendar-versions/:id/publish`.
+**Screens:** Configuration → Shifts & rates → Calendars & crews `/setup/calendars`, new version `/planning/calendars/new`, edit `/planning/calendars/:versionId/edit`. **Who:** `master_data_admin` / `manager_approver` drafts; a different calendar writer publishes (SuperAdmin may publish its own). **API:** `POST /api/v2/calendar-versions`, `POST /api/v2/calendar-versions/:id/publish`.
 
 | Field (`CalendarVersionCreateDto`) | Example | Rule | Source |
 |---|---|---|---|
@@ -1825,7 +1831,7 @@ All local times are in the plant zone. With 06:00 Asia/Tehran (UTC+03:30) the pr
 
 ## Step 6. Loss categories and the reason tree
 
-**Screen:** Configuration → Codes & rules `/master-data/codes-rules` (reason library), code page `/master-data/codes-rules/:library/:codeId`. **Who:** `master_data_admin`, `manager_approver` (no approval; each change is a new code version). **API:** `POST /api/v2/reason-codes`.
+**Screen:** Configuration → Codes & failures → Codes & rules `/master-data/codes-rules` (reason library), code page `/master-data/codes-rules/:library/:codeId`. **Who:** `master_data_admin`, `manager_approver` (no approval; each change is a new code version). **API:** `POST /api/v2/reason-codes`.
 
 | Field (`CodeV2CreateDto`) | Example | Rule | Source |
 |---|---|---|---|
@@ -1853,7 +1859,7 @@ Example tree for PLANT-X:
 
 ## Step 7. Accounting policy, PLA cadence and tolerances
 
-**Screen:** Plant settings `/admin?tab=settings`: cards "Loss accounting", "PLA cadence", and the plant rules section (each rule anchored `#plant-rule-<kind>`). OEE rules live on Configuration → Stop policy `/master-data/stop-policy`.
+**Screen:** Configuration → Loss accounting & valuation → Loss accounting rules `/setup/loss-accounting`: cards "Loss accounting", "PLA cadence", and the plant rules section (each rule anchored `#plant-rule-<kind>`). OEE rules live on Configuration → Production rules → Stop and plan policy `/master-data/stop-policy`.
 
 ### 7a. Loss accounting (basis and target)
 
@@ -1898,11 +1904,11 @@ Approve each seeded draft (`POST /api/v2/policy-versions/:id/approve`), or draft
 
 Example change for PLANT-X: keep the tolerance at `zero` and set `submitGate.mode` to `block` so a period with less than 95 % coded stop time cannot be submitted (`422 CODING_INCOMPLETE`).
 
-**Check:** `/admin?tab=settings` shows "Declared" with target "OT planned", the cadence row "day from 1 Nov 2026" approved, and each plant rule "Approved". `/equipment-setup` marks "PLA cadence" and "Stop derivation policy" ready ("Declared basis: stops come from the PLA feed and coding").
+**Check:** `/setup/loss-accounting` shows "Declared" with target "OT planned", the cadence row "day from 1 Nov 2026" approved, and each plant rule "Approved". `/equipment-setup` marks "PLA cadence" and "Stop derivation policy" ready ("Declared basis: stops come from the PLA feed and coding").
 
 ## Step 8. Prices and valuation (USD only)
 
-**Screen:** Configuration → Valuation `/finance`, policy versions `/finance/policies/new`, `/finance/policies/:policyId`. **Who:** `finance_maintainer` drafts, `finance_approver` approves.
+**Screen:** Configuration → Loss accounting & valuation → Valuation `/finance`, policy versions `/finance/policies/new`, `/finance/policies/:policyId`. **Who:** `finance_maintainer` drafts, `finance_approver` approves.
 
 | Record / field | Example | Rule | Source |
 |---|---|---|---|
@@ -2016,7 +2022,7 @@ The plant only calculates once its drafts are approved. Work through `/approvals
 | Profile, rates, plan | profile / plan pages | `manager_approver` |
 | Calendar version | publish by a second writer | calendar writer |
 
-**Check:** the plant rules section of `/admin?tab=settings` shows no "Draft"; `/equipment-setup` marks "Plant rules signed off" ready.
+**Check:** the plant rules on `/setup/loss-accounting` shows no "Draft"; `/equipment-setup` marks "Plant rules signed off" ready.
 
 ## Step 13. RCA policy
 
@@ -2039,7 +2045,7 @@ Asset criticality is `High`/`Medium`/`Low` (step 2), while the template names `c
 
 ## Step 14. Notifications and SLA
 
-Both are plant rules in `/admin?tab=settings` (approve or redraft as in step 12). Users read notifications at `GET /api/v2/notifications` (bell in the header).
+Both are plant rules on Loss accounting rules `/setup/loss-accounting` (approve or redraft as in step 12). Users read notifications at `GET /api/v2/notifications` (bell in the header).
 
 | Rule | Field | Default | Source |
 |---|---|---|---|
