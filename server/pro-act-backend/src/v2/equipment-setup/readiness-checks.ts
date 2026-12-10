@@ -4,7 +4,7 @@ import { ReadinessCheckView, ReadinessStatus } from './readiness-v2.view';
 import { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
 const LABELS: Record<string, [string, string]> = {
-  policy_signoff: ['plant', 'Plant rules signed off'],
+  policy_signoff: ['cadence', 'Plant rules signed off'],
   unit: ['unit', 'Active production unit'],
   assets: ['assets', 'Equipment records'],
   product: ['products', 'Selected product'],

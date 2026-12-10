@@ -154,7 +154,7 @@ describe('page 43 setup guide', () => {
   it('the first phase is the default; the last has no foot strip', () => {
     const { unmount } = show();
     expect(within(screen.getByRole('navigation', { name: 'Setup phases' })).getByRole('link', { name: 'Define the equipment' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByText('4 steps')).toBeInTheDocument();
+    expect(screen.getByText('7 steps')).toBeInTheDocument();
     unmount();
     show('/equipment-setup?phase=analysis');
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
@@ -175,8 +175,8 @@ describe('page 43 setup guide', () => {
     expect(link).toHaveTextContent('Organizations & plants');
     expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(link).toHaveAttribute('href', '/setup/plants');
-    const related = within(stepRow('plant')).getByRole('link', { name: 'Plant settings' });
-    expect(related).toHaveAttribute('href', '/admin?tab=settings');
+    const related = within(stepRow('unit')).getByRole('link', { name: 'Create production unit' });
+    expect(related).toHaveAttribute('href', '/master-data/units/new');
     expect(related.querySelector('[data-exit-glyph]')).not.toBeNull();
   });
 
@@ -186,27 +186,27 @@ describe('page 43 setup guide', () => {
     const button = within(stepRow('plant')).getByRole('button', { name: 'Go to Organizations & plants' });
     expect(button).toBeDisabled();
     expect(document.getElementById(button.getAttribute('aria-describedby')!)).toHaveTextContent('Your role cannot open this page.');
-    expect(within(stepRow('plant')).queryByRole('link', { name: 'Plant settings' })).toBeNull();
+    expect(within(stepRow('unit')).queryByRole('link', { name: 'Create production unit' })).toBeNull();
     expect(screen.queryByText(/ask a permitted user to do this step/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'About this card: Define the equipment' }));
     expect(screen.getByRole('dialog')).toHaveTextContent(/ask a permitted user to do this step/);
   });
 
-  it('disabled step (UI review 43.1): for a manager approver only steps 1 and 2 of the first phase are disabled; Plant hierarchy shows', () => {
+  it('disabled step (UI review 43.1): for a manager approver Organizations & plants and Production units are disabled; Plant hierarchy opens', () => {
     actAs('manager_approver');
     show();
-    const disabled = ['plant', 'unit', 'assets', 'products'].filter((id) => within(stepRow(id)).queryByText('Your role cannot open this page.'));
+    const disabled = ['plant', 'plant-settings', 'hierarchy', 'unit', 'assets', 'products'].filter((id) => within(stepRow(id)).queryByText('Your role cannot open this page.'));
     expect(disabled).toEqual(['plant', 'unit']);
     expect(within(stepRow('assets')).getByRole('link', { name: 'Go to Assets' })).toHaveAttribute('href', '/master-data/assets');
-    expect(within(stepRow('assets')).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('href', '/master-data/hierarchy');
+    expect(within(stepRow('hierarchy')).getByRole('link', { name: 'Go to Plant hierarchy' })).toHaveAttribute('href', '/setup/hierarchy');
     expect(within(stepRow('products')).getByRole('link', { name: 'Go to Products' })).toBeInTheDocument();
   });
 
-  it('related links (UI review 43.1): a production accountant gets Codes & rules without the Failure dictionary link', () => {
+  it('page links (UI review 43.1): a production accountant opens Codes & rules but not the Failure dictionary', () => {
     actAs('production_accountant');
     show('/equipment-setup?phase=rules');
     expect(within(stepRow('codes')).getByRole('link', { name: 'Go to Codes & rules' })).toBeInTheDocument();
-    expect(within(stepRow('codes')).queryByRole('link', { name: 'Failure dictionary' })).toBeNull();
+    expect(within(stepRow('failures')).queryByRole('link', { name: 'Go to Failure dictionary' })).toBeNull();
     expect(within(stepRow('stop-policy')).getByRole('link', { name: 'Go to Stop and plan policy' })).toBeInTheDocument();
     expect(within(stepRow('impact')).getByRole('link', { name: 'Go to Unit impact rules' })).toBeInTheDocument();
   });

@@ -41,35 +41,43 @@ describe('page 62: the Admin panel', () => {
     expect(within(header).queryByRole('link', { name: 'User management' })).toBeNull();
   });
 
-  it('a super administrator: Plant settings (current at bare /admin) · Custom attributes · Branding; no Status automation', async () => {
+  it('a super administrator: Custom attributes (current at bare /admin) · Branding; no Plant settings, no Status automation', async () => {
     actAs('SuperAdmin');
     show();
-    await screen.findByRole('heading', { name: 'Date and number display' });
-    expect(tabLinks().map((link) => link.textContent)).toEqual(['Plant settings', 'Custom attributes', 'Branding']);
-    expect(screen.getByRole('link', { name: 'Plant settings' })).toHaveAttribute('aria-current', 'page');
+    await screen.findByRole('heading', { name: 'Attribute list' });
+    expect(tabLinks().map((link) => link.textContent)).toEqual(['Custom attributes', 'Branding']);
+    expect(screen.getByRole('link', { name: 'Custom attributes' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByText('Status automation')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Next: Custom attributes →' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Next: Branding →' })).toBeInTheDocument();
   });
 
-  it('a plant administrator: Plant settings · Custom attributes', async () => {
+  it('a plant administrator: Custom attributes only, no tab row', async () => {
     actAs('TenantAdmin');
     show();
-    await screen.findByRole('heading', { name: 'Date and number display' });
-    expect(tabLinks().map((link) => link.textContent)).toEqual(['Plant settings', 'Custom attributes']);
+    await screen.findByRole('heading', { name: 'Attribute list' });
+    expect(screen.queryByRole('navigation', { name: 'Admin panel' })).toBeNull();
   });
 
-  it.each(['manager_approver', 'production_accountant', 'integration_admin'])('%s: no tab row, Plant settings only', async (role) => {
+  it.each(['manager_approver', 'production_accountant', 'integration_admin'])('%s (a reader of the old Plant settings tab only) is sent to Plant settings', async (role) => {
     actAs(role);
     show();
-    expect(await screen.findByRole('heading', { name: 'Loss accounting' })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Admin panel' })).toBeNull();
-    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
+    await waitFor(() => expect(where.current).toBe('/setup/plant-settings'));
   });
 
-  it('a production accountant and an integration administrator may draft a loss accounting change', async () => {
-    actAs('production_accountant');
-    show();
-    expect(await screen.findByTestId('loss-change')).toBeInTheDocument();
+  it('old Plant settings addresses (10 Dec 2026): ?tab=settings opens Plant settings; its loss accounting, cadence and plant-rule anchors open Loss accounting rules', async () => {
+    actAs('SuperAdmin');
+    const cases: Array<[string, string]> = [
+      ['/admin?tab=settings', '/setup/plant-settings'],
+      // the probe reads the path and search; the anchor travels along (plant-settings-target.test.ts)
+      ['/admin?tab=settings#loss-accounting', '/setup/loss-accounting'],
+      ['/admin?tab=settings#pla-cadence', '/setup/loss-accounting'],
+      ['/admin?tab=settings#plant-rule-coverage_gate', '/setup/loss-accounting'],
+    ];
+    for (const [entry, target] of cases) {
+      const { unmount } = show(entry);
+      await waitFor(() => expect(where.current).toBe(target));
+      unmount();
+    }
   });
 
   it('a master-data administrator: no tab row, Custom attributes only', async () => {

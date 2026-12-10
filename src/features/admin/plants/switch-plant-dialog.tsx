@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import type { OrganizationView, PlantView } from '@/api/v2/types/administration';
 import type { DirectoryOrganization, DirectoryPlant } from '@/api/v2/types/plant-directory';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
-import { pageNameOf } from '@/features/auth/navigation-items';
+import { sectionNameOf } from '@/features/master-data/components/master-data-sections';
 import { SaveResultDialog, type SaveResult } from '@/features/ux-kit/save-result';
 import { PLANTS_PAGE } from './plants-page-path';
 import type { CreatedPlant } from './use-hierarchy-create';
@@ -45,7 +45,7 @@ function plantResult({ created, current, switchToIt, onAddAnother, onDismiss }: 
     viewPath: `${PLANTS_PAGE}/${plant.id}/edit`,
     viewLabel: 'View plant',
     listPath: PLANTS_PAGE,
-    listLabel: pageNameOf(PLANTS_PAGE),
+    listLabel: sectionNameOf(PLANTS_PAGE),
     onAddAnother,
     primaryAction: { label: `Switch to ${plant.name}`, onSelect: switchToIt },
     onDismiss,

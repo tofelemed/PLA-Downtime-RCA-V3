@@ -23,7 +23,7 @@ const LIST = { to: '/master-data/assets', label: 'Assets' };
 /** opened from a unit's asset list or the plant hierarchy: the band's way back and Cancel return there */
 const ORIGINS = [
   { prefix: '/master-data/units', label: 'Production unit' },
-  { prefix: '/master-data/hierarchy', label: 'Plant hierarchy' },
+  { prefix: '/setup/hierarchy', label: 'Plant hierarchy' },
 ];
 const EYEBROW = 'Configuration';
 

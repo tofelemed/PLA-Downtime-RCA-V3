@@ -87,7 +87,7 @@ test.describe('Accessibility of the main pages (axe, WCAG 2.1 AA, serious / crit
     ['Delegations', '/delegations', 'main'],
     ['Codes & rules', '/master-data/codes-rules', 'main'],
     ['Tasks', '/tasks', 'main'],
-    ['Settings', '/admin?tab=settings', 'main'],
+    ['Settings', '/setup/plant-settings', 'main'],
   ];
 
   for (const [name, path, ready] of STATIC_PAGES) {

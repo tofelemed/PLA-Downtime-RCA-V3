@@ -80,7 +80,7 @@ test('plant calendar, digits and reporting week propagate to dates and server we
       { calendarSystem: 'persian', digits: 'persian', weekStart: 'monday', weekday: 1 },
       { calendarSystem: 'gregorian', digits: 'latin', weekStart: 'saturday', weekday: 6 },
     ] as const) {
-      await page.goto('/admin?tab=settings');
+      await page.goto('/setup/plant-settings');
       await page.locator(`#calendar-${preference.calendarSystem}`).click();
       await page.locator(`#digits-${preference.digits}`).click();
       await saveSettings(page, page.getByRole('button', { name: 'Save', exact: true }).first());
@@ -91,7 +91,7 @@ test('plant calendar, digits and reporting week propagate to dates and server we
       expect(saved.body).toMatchObject({ calendarSystem: preference.calendarSystem, digits: preference.digits, weekStart: preference.weekStart });
       await assertPlantDate(owner, saved.body);
       await assertWeeklyBuckets(manager.token, unit!.id, preference.weekday);
-      await page.goto('/admin?tab=settings');
+      await page.goto('/setup/plant-settings');
       for (const id of [`calendar-${preference.calendarSystem}`, `digits-${preference.digits}`, `week-${preference.weekStart}`]) {
         await expect(page.locator(`#${id}`)).toBeChecked();
       }

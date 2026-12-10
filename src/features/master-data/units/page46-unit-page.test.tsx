@@ -128,9 +128,9 @@ describe('page 46 unit page', () => {
     await ready();
     expect(within(band()).getByRole('link', { name: 'Production units' })).toHaveAttribute('href', '/master-data/units?status=all');
     second.unmount();
-    show(`/master-data/units/u1?back=${encodeURIComponent('/master-data/hierarchy')}`);
+    show(`/master-data/units/u1?back=${encodeURIComponent('/setup/hierarchy')}`);
     await ready();
-    expect(within(band()).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('href', '/master-data/hierarchy');
+    expect(within(band()).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('href', '/setup/hierarchy');
   });
 
   it('retire confirm (7.1, F08): the shifts and periods after now are removed and history stays', async () => {

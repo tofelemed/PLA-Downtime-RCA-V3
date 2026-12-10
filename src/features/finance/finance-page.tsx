@@ -1,7 +1,8 @@
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { useUrlParam } from '@/features/codes-admin/hooks/use-url-param';
 import { DataState } from '@/features/ux-kit/data-state';
-import { pageNameOf } from '@/features/auth/navigation-items';
+import { ENTRY_TABS_LABEL, MasterDataNav } from '@/features/master-data/components/master-data-nav';
+import { sectionNameOf } from '@/features/master-data/components/master-data-sections';
 import { PageFootStrip } from '@/features/ux-kit/band';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { FinanceAreaTabs } from './components/finance-area-tabs';
@@ -24,7 +25,8 @@ function FinanceScreen() {
   return (
     <Page width="wide">
       <div className="space-y-6" data-testid="finance">
-        <PageHeader eyebrow="Configuration" title={pageNameOf('/finance')} />
+        <PageHeader eyebrow="Configuration" title={sectionNameOf('/finance')} />
+        <MasterDataNav label={ENTRY_TABS_LABEL} />
         <FinanceAreaTabs current={tab} />
         {tab === 'policies' && <PoliciesTab />}
         {tab === 'demand' && <DemandStatusesTab />}

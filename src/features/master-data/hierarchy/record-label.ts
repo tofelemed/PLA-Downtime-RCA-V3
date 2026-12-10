@@ -4,7 +4,7 @@ export function codeAndName(code: string, name: string): string {
 }
 
 /** records opened from the hierarchy return to it (the band's way back, Cancel) */
-export const HIERARCHY_PATH = '/master-data/hierarchy';
+export const HIERARCHY_PATH = '/setup/hierarchy';
 
 /** the unit pages' address: their gate decides whether unit names link and "Add unit" shows (UI review 48.3) */
 export const UNITS_PATH = '/master-data/units';

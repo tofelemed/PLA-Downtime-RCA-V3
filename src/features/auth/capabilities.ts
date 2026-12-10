@@ -35,8 +35,19 @@ export interface Capabilities {
   canReachPlantEquipment: boolean;
   /** Setup → Codes & failures (code libraries and rules, failure dictionary) */
   canReachCodesSetup: boolean;
-  /** Setup → Production rules (stop and plan policy, unit impact rules, standby equipment, unit state) */
+  /** Configuration → Production rules (stop and plan policy, unit impact rules, standby equipment) */
   canReachProductionRules: boolean;
+  /**
+   * owner 10 Dec 2026: Plant settings and Loss accounting rules (moved out of the Admin panel) for the readers of the old
+   * Plant settings tab: administrators, plant settings writers, loss accounting drafters and approvers
+   */
+  canReadPlantSettings: boolean;
+  /** Configuration → Plant setup (organizations & plants, plant settings, plant hierarchy): whoever opens one of them */
+  canReachPlantSetup: boolean;
+  /** Configuration → Loss accounting & valuation (loss accounting rules, valuation): whoever opens one of them */
+  canReachLossValuation: boolean;
+  /** Administration → Admin panel menu entry: readers of Custom attributes or Branding (its remaining tabs) */
+  canReachAdminTabs: boolean;
   /**
    * RCA library (page 54 Ask 54.1, owner D24): master-data administrators and RCA writers open it; manager approvers and
    * master-data administrators change it (the server's master-data writers), reliability engineers read it
@@ -189,7 +200,7 @@ const READ_ONLY_ROLES: ReadonlySet<string> = new Set(ServerRoles.READ_ONLY_ROLES
 const holdsAny = (roles: readonly string[], wanted: readonly string[]): boolean =>
   roles.some((role) => wanted.includes(role));
 
-type WriteCapabilities = Omit<Capabilities, 'roles' | 'isSuperAdmin' | 'isReadOnly' | 'canViewOperations' | 'canViewAnalysis' | 'canReachPeriodQuality' | 'canViewMoney' | 'canManageMasterData' | 'canReachMasterData' | 'canReachPlantEquipment' | 'canReachCodesSetup' | 'canReachProductionRules' | 'canReachRcaLibrary' | 'canReachWorkOrders' | 'canUseIntegrationConsole' | 'canReachIntegration' | 'canReviewSourcePriority' | 'canAdministerTenant' | 'canManagePlants' | 'canUseUserManagement' | 'canReachDelegationsOnly' | 'canReachApprovals' | 'canReachSetupGuide' | 'canUseAdminPanel' | 'canReachAdminPanel' | 'canViewAuditLogs' | 'canApprove'>;
+type WriteCapabilities = Omit<Capabilities, 'roles' | 'isSuperAdmin' | 'isReadOnly' | 'canViewOperations' | 'canViewAnalysis' | 'canReachPeriodQuality' | 'canViewMoney' | 'canManageMasterData' | 'canReachMasterData' | 'canReachPlantEquipment' | 'canReachCodesSetup' | 'canReachProductionRules' | 'canReadPlantSettings' | 'canReachPlantSetup' | 'canReachLossValuation' | 'canReachAdminTabs' | 'canReachRcaLibrary' | 'canReachWorkOrders' | 'canUseIntegrationConsole' | 'canReachIntegration' | 'canReviewSourcePriority' | 'canAdministerTenant' | 'canManagePlants' | 'canUseUserManagement' | 'canReachDelegationsOnly' | 'canReachApprovals' | 'canReachSetupGuide' | 'canUseAdminPanel' | 'canReachAdminPanel' | 'canViewAuditLogs' | 'canApprove'>;
 
 /** The v2 write capabilities; a read-only plant gets none (the server's WriteAccessGuard runs first). */
 function writeCapabilitiesOf(held: readonly string[], readOnly: boolean): WriteCapabilities {
@@ -257,6 +268,9 @@ export function capabilitiesOf(roles: readonly string[]): Capabilities {
   const canViewAnalysis = held.some((role) => !OPERATIONS_ONLY_ROLES.has(role));
   const canManageMasterData = holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin', 'master_data_admin']);
   const isSuperAdmin = held.includes('SuperAdmin');
+  const canAdministerTenant = holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin']);
+  const canUseAdminPanel = canAdministerTenant || writes.canManagePlantSettings;
+  const canReadPlantSettings = canUseAdminPanel || writes.canEditLossAccounting || writes.canApproveLossAccounting;
   return {
     ...writes,
     roles: held,
@@ -276,19 +290,23 @@ export function capabilitiesOf(roles: readonly string[]): Capabilities {
     canReachCodesSetup: held.length > 0 || canManageMasterData || writes.canValidateFailures,
     // every analysis role reads Production rules, read-only (page 51 Ask 51.2, owner D24)
     canReachProductionRules:
-      canManageMasterData || canViewAnalysis || writes.canWriteOeePolicy || writes.canWriteStandby || writes.canWriteUnitImpactRules || writes.canWriteStateMappings,
+      canManageMasterData || canViewAnalysis || writes.canWriteOeePolicy || writes.canWriteStandby || writes.canWriteUnitImpactRules,
+    canReadPlantSettings,
+    canReachPlantSetup: canAdministerTenant || canReadPlantSettings || canManageMasterData || writes.canWriteCodes,
+    canReachLossValuation: canViewAnalysis || canReadPlantSettings,
+    canReachAdminTabs: canAdministerTenant || canManageMasterData,
     canReachWorkOrders: canManageMasterData || writes.canWriteWorkOrders,
     canReachRcaLibrary: canManageMasterData || writes.canWriteRca,
     canUseIntegrationConsole: holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin', 'integration_admin']),
     canReachIntegration: isSuperAdmin,
     canReviewSourcePriority: isSuperAdmin || writes.canApproveSourceAuthority,
-    canAdministerTenant: holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin']),
+    canAdministerTenant,
     canManagePlants: holdsAny(held, GLOBAL_ROLES),
     canUseUserManagement: holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin']),
     canReachDelegationsOnly: writes.canDelegateApprovals && !holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin']),
     canReachApprovals: !readOnly && ServerRoles.satisfiesAnyRole(held, ServerRoles.APPROVAL_DECIDERS),
     canReachSetupGuide: canViewAnalysis || canManageMasterData,
-    canUseAdminPanel: holdsAny(held, [...GLOBAL_ROLES, 'TenantAdmin']) || writes.canManagePlantSettings,
+    canUseAdminPanel,
     canReachAdminPanel: reachesAdminPanel(held, writes, canManageMasterData),
     // the server's GET /audit-logs roles (read in the acting plant only)
     canViewAuditLogs: ServerRoles.satisfiesAnyRole(held, ServerRoles.AUDIT_READERS),

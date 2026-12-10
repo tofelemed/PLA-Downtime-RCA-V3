@@ -7,6 +7,7 @@ import { renderAt } from '@/features/users/page60-test-world';
 import { actAs } from '@/test/acting-user';
 import { errorBody, type V2Call } from '@/test/v2-fetch';
 import { DISPLAY_INFO } from './settings-help';
+import { LossAccountingRulesPage } from './loss-accounting-rules-page';
 import { SettingsPage } from './settings-page';
 import { READ_ONLY_REASON } from './week-start-choices';
 
@@ -24,10 +25,12 @@ function show(role: string, id = 'user-1', world: AdminWorld = {}) {
   vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
   return renderAt(
     <CrumbReachFromRoutes routes={PROTECTED_ROUTES}>
-      <SettingsPage embedded />
+      {/* the two pages of the old Plant settings tab (10 Dec 2026), in the tab's old card order */}
+      <LossAccountingRulesPage />
+      <SettingsPage />
     </CrumbReachFromRoutes>,
-    '/admin?tab=settings',
-    '/admin',
+    '/setup/plant-settings',
+    '/setup/plant-settings',
   );
 }
 const card = async (title: string) => (await screen.findByRole('heading', { name: title })).closest('section') as HTMLElement;
@@ -44,8 +47,8 @@ afterEach(() => {
   actAs('SuperAdmin');
 });
 
-describe('page 62: Plant settings', () => {
-  it('Loss accounting first, then the PLA cadence (4.10b), the seven plant rules (P6), display, week and plant, each with one help button; the display help holds the old ⓘ text', async () => {
+describe('page 62: Loss accounting rules and Plant settings (split 10 Dec 2026)', () => {
+  it('Loss accounting rules: Loss accounting, the PLA cadence (4.10b), the seven plant rules (P6); Plant settings: display, week and plant; each with one help button', async () => {
     show('SuperAdmin');
     const rules = ['Month close', 'Reconciliation deadlines', 'Coverage gate', 'Tolerance and coding gates', 'OEE rules', 'RCA triggers', 'Work reminders'];
     const order = ['Loss accounting', 'PLA cadence', ...rules, 'Date and number display', 'Reporting week', 'Plant'];

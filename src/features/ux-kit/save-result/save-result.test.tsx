@@ -163,18 +163,20 @@ describe('SaveFailureFrame', () => {
 });
 
 describe('nextSetupLink', () => {
-  it('follows the Setup guide order: plants → units → assets → products → codes → stop policy', () => {
-    expect(nextSetupLink('/setup/plants/new')).toEqual({ label: 'Production units', path: '/master-data/units' });
+  it('follows the setup sequence (10 Dec 2026): plants → plant settings → hierarchy → users → units → assets → products → plant flow → codes', () => {
+    expect(nextSetupLink('/setup/plants/new')).toEqual({ label: 'Plant settings', path: '/setup/plant-settings' });
+    expect(nextSetupLink('/setup/hierarchy')).toEqual({ label: 'User management', path: '/users' });
+    expect(nextSetupLink('/users/new')).toEqual({ label: 'Production units', path: '/master-data/units' });
     expect(nextSetupLink('/master-data/units/new')).toEqual({ label: 'Assets', path: '/master-data/assets' });
     expect(nextSetupLink('/master-data/assets')?.label).toBe('Products');
-    expect(nextSetupLink('/master-data/products/p1')?.label).toBe('Codes & rules');
-    expect(nextSetupLink('/master-data/codes-rules?tab=rules')?.path).toBe('/master-data/stop-policy');
+    expect(nextSetupLink('/master-data/products/p1')?.label).toBe('Plant flow');
+    expect(nextSetupLink('/master-data/plant-flow')?.label).toBe('Codes & rules');
+    expect(nextSetupLink('/master-data/codes-rules?tab=rules')?.path).toBe('/master-data/failure-dictionary');
   });
 
-  it('keeps the unit on unit-scoped pages and treats related pages as their step', () => {
-    expect(nextSetupLink('/master-data/codes-rules', { unitId: 'u 1' })).toEqual({ label: 'Stop and plan policy', path: '/master-data/stop-policy?unitId=u%201' });
-    expect(nextSetupLink('/master-data/failure-dictionary')?.path).toBe('/master-data/stop-policy');
-    expect(nextSetupLink('/master-data/hierarchy')?.label).toBe('Products');
+  it('keeps the unit on unit-scoped pages', () => {
+    expect(nextSetupLink('/master-data/failure-dictionary', { unitId: 'u 1' })).toEqual({ label: 'Stop and plan policy', path: '/master-data/stop-policy?unitId=u%201' });
+    expect(nextSetupLink('/master-data/stop-policy', { unitId: 'u1' })?.path).toBe('/master-data/unit-impact-rules?unitId=u1');
   });
 
   it('treats the CSV import sub-pages as part of their list page (SETUP_UX_FIXES Phase 4)', () => {
@@ -183,18 +185,23 @@ describe('nextSetupLink', () => {
     expect(nextSetupLink('/master-data/standby-equipment/import')).not.toBeNull();
   });
 
-  it('skips steps on the same page and pages the user cannot open', () => {
+  it('skips steps on the same page, revisits of an earlier page and pages the user cannot open', () => {
     expect(nextSetupLink('/connectivity')?.path).toBe('/master-data/unit-state');
+    expect(nextSetupLink('/connectivity/source-authority')?.path).toBe('/equipment-setup');
     // UI review 43.1: a master-data step follows its page gate, and every analysis role reads Stop and plan policy (Ask 51.2)
     const analyst = { ...capabilitiesOf([]), canViewAnalysis: true };
     expect(nextSetupLink('/master-data/codes-rules', { capabilities: analyst })?.path).toBe('/master-data/stop-policy');
-    expect(nextSetupLink('/master-data/codes-rules', { capabilities: capabilitiesOf(['operator']) })?.path).toBe('/events');
+    // an operator writes the standby log, the next rules page it may open
+    expect(nextSetupLink('/master-data/codes-rules', { capabilities: capabilitiesOf(['operator']) })?.path).toBe('/master-data/standby-equipment');
+    expect(nextSetupLink('/master-data/standby-equipment', { capabilities: capabilitiesOf(['operator']) })?.path).toBe('/events');
   });
 
-  it('falls back to the master-data group outside the guide; null at the end', () => {
+  it('the RCA library tabs lead on to Connectivity; outside the sequence the next tab of the row, else null', () => {
     expect(nextSetupLink('/master-data/rca/templates/new')).toEqual({ label: 'Cause library', path: '/master-data/rca/causes' });
-    expect(nextSetupLink('/master-data/rca/checklists')).toBeNull();
+    expect(nextSetupLink('/master-data/rca/checklists')).toEqual({ label: 'Connectivity', path: '/connectivity' });
+    expect(nextSetupLink('/master-data/work-orders')).toBeNull();
     expect(nextSetupLink('/downtime')).toBeNull();
     expect(nextSetupLink('/nowhere')).toBeNull();
   });
 });
+

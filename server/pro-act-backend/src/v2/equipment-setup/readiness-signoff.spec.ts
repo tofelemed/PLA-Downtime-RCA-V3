@@ -38,7 +38,7 @@ describe('readiness policy_signoff (owner N4)', () => {
     const result = signoffCheck(rows, QUERY);
     expect(result).toMatchObject({
       id: 'policy_signoff',
-      stepId: 'plant',
+      stepId: 'cadence',
       label: 'Plant rules signed off',
       status: 'missing',
     });

@@ -6,7 +6,7 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { StepReadinessBadge } from './readiness-status';
-import { canOpenStep, openRelatedLinks, SETUP_STEPS, type SetupStep } from './setup-steps';
+import { canOpenStep, GUIDE_STEPS, openRelatedLinks, type SetupStep } from './setup-steps';
 
 const DENIED = 'Your role cannot open this page.';
 
@@ -53,7 +53,7 @@ export function SetupStepCard({ step, unitId }: { step: SetupStep; unitId: strin
   return (
     <li aria-labelledby={`setup-step-${step.id}`} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 border-t py-3.5 first:border-t-0 first:pt-1">
       <span aria-hidden className="pt-0.5 text-sm tabular-nums text-muted-foreground">
-        <NumberText value={SETUP_STEPS.indexOf(step) + 1} />
+        <NumberText value={GUIDE_STEPS.indexOf(step) + 1} />
       </span>
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">

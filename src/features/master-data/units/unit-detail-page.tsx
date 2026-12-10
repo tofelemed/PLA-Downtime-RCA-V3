@@ -20,7 +20,7 @@ import { UNIT_PAGE_NAME, unitDetailsHelp } from './unit-help';
 
 const LIST = { to: '/master-data/units', label: 'Production units' };
 /** "Add unit" / "Open" in the plant hierarchy: Back and Cancel return there */
-const ORIGINS = [{ prefix: '/master-data/hierarchy', label: 'Plant hierarchy' }];
+const ORIGINS = [{ prefix: '/setup/hierarchy', label: 'Plant hierarchy' }];
 const EYEBROW = 'Configuration';
 
 function UnitEditor({ unit, back }: { unit: MasterUnitView | null; back: RecordListLink }) {

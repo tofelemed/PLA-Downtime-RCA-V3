@@ -9,6 +9,8 @@ import { useUnitParam } from './hooks/use-unit-param';
 import { profilesTabPath, type ProfilesAreaTab } from './model/profiles-area';
 import { PageFootStrip } from '@/features/ux-kit/band';
 import { pageNameOf } from '@/features/auth/navigation-items';
+import { ENTRY_TABS_LABEL, MasterDataNav } from '@/features/master-data/components/master-data-nav';
+import { sectionNameOf } from '@/features/master-data/components/master-data-sections';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 const PlansTab = lazy(() => import('./plans/plans-tab').then((m) => ({ default: m.PlansTab })));
@@ -33,8 +35,8 @@ type TabValue = (typeof TABS)[number]['value'];
  */
 const VIEWS = {
   plans: { path: '/planning', tabs: ['plans'], title: pageNameOf('/planning') },
-  profiles: { path: '/setup/profiles', tabs: ['profiles', 'transitions', 'streams'], title: pageNameOf('/setup/profiles') },
-  calendars: { path: '/setup/calendars', tabs: ['calendars'], title: pageNameOf('/setup/calendars') },
+  profiles: { path: '/setup/profiles', tabs: ['profiles', 'transitions', 'streams'], title: sectionNameOf('/setup/profiles') },
+  calendars: { path: '/setup/calendars', tabs: ['calendars'], title: sectionNameOf('/setup/calendars') },
 } satisfies Record<string, { path: string; tabs: readonly TabValue[]; title: string }>;
 
 export type PlanningView = keyof typeof VIEWS;
@@ -92,6 +94,7 @@ export function PlanningPage({ view = 'plans' }: { view?: PlanningView }) {
     <Page width="wide">
       <div data-testid="planning-page" className="space-y-6">
         <ViewHeader view={view} title={page.title} />
+        {view !== 'plans' && <MasterDataNav label={view === 'profiles' ? ENTRY_TABS_LABEL : undefined} />}
         {view === 'profiles' && <ProfilesAreaTabs current={tab as ProfilesAreaTab} unitId={unitId} />}
         <div data-testid={`panel-${active.value}`}>
           <Suspense fallback={<Skeleton className="h-64 w-full" />}>

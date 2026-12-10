@@ -5,7 +5,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
 import { EquipmentSetupPage } from './equipment-setup-page';
-import { SETUP_PHASES, SETUP_STEPS, setupStep } from './setup-steps';
+import { GUIDE_STEPS, SETUP_PHASES, SETUP_STEPS, setupStep } from './setup-steps';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 'tenant-a' } } }) }));
@@ -32,7 +32,7 @@ beforeEach(() => { actAs('SuperAdmin'); vi.stubGlobal('fetch', vi.fn()); });
 afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
 describe('equipment setup guide page', () => {
-  it('shows all twenty-one steps in order (7.8 adds PLA cadence and Go live), one phase at a time, with no journey controls', () => {
+  it('shows all twenty-nine guide steps in order (the setup sequence of 10 Dec 2026), one phase at a time, with no journey controls', () => {
     const titles: string[] = [];
     for (const phase of SETUP_PHASES) {
       const { unmount } = show(`/equipment-setup?phase=${phase.id}`);
@@ -41,8 +41,13 @@ describe('equipment setup guide page', () => {
       expect(screen.queryByText(/Exit guide|Next setup step|Start equipment setup/)).toBeNull();
       unmount();
     }
-    expect(titles).toEqual(SETUP_STEPS.map((step) => step.title));
-    expect(SETUP_STEPS.map((step) => step.id)).toEqual(['plant', 'unit', 'assets', 'products', 'codes', 'stop-policy', 'impact', 'calendar', 'profiles', 'cadence', 'connection', 'signals', 'state', 'authority', 'finance', 'telemetry', 'go-live', 'plan', 'events', 'period', 'analysis']);
+    expect(titles).toEqual(GUIDE_STEPS.map((step) => step.title));
+    // User management is a "Next:" link of the save dialogs only (Administration), not a guide step
+    expect(SETUP_STEPS.filter((step) => step.nextOnly).map((step) => step.id)).toEqual(['users']);
+    expect(GUIDE_STEPS.map((step) => step.id)).toEqual([
+      'plant', 'plant-settings', 'hierarchy', 'unit', 'assets', 'products', 'plant-flow', 'codes', 'failures', 'stop-policy', 'impact', 'standby', 'calendar', 'profiles', 'cadence',
+      'finance', 'rca-templates', 'rca-causes', 'rca-checklists', 'connection', 'signals', 'state', 'authority', 'telemetry', 'go-live', 'plan', 'events', 'period', 'analysis',
+    ]);
     expect(SETUP_PHASES.flatMap((phase) => SETUP_STEPS.filter((step) => step.phase === phase.id))).toEqual(SETUP_STEPS);
     showStep('impact');
     expect(within(stepRow('impact')).getByText('Optional')).toBeInTheDocument();
@@ -50,7 +55,7 @@ describe('equipment setup guide page', () => {
   });
 
   it('links every step straight to its page, with the related pages beside it', () => {
-    for (const step of SETUP_STEPS) {
+    for (const step of GUIDE_STEPS) {
       const { unmount } = showStep(step.id);
       expect(goTo(step.id)).toHaveAttribute('href', step.to({ unitId: '' }));
       unmount();
@@ -106,7 +111,7 @@ describe('equipment setup guide page', () => {
     for (const phase of SETUP_PHASES) expect(screen.queryByText(phase.description)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: `About this card: ${SETUP_PHASES[0].title}` }));
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('Set up a production unit in 6 phases and 21 steps.');
+    expect(dialog).toHaveTextContent('Set up a production unit in 6 phases and 29 steps.');
     expect(dialog).toHaveTextContent(SETUP_PHASES[0].description);
   });
 });

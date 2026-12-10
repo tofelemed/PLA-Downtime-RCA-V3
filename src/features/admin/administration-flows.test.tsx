@@ -132,13 +132,14 @@ describe('administration screens on v2', () => {
     expect(screen.getByRole('link', { name: /New task/ })).toBeTruthy();
   });
 
-  it('orders the Admin panel tabs Plant settings · Custom attributes · Branding, branding for super administrators only (page 62)', async () => {
+  it('orders the Admin panel tabs Custom attributes · Branding, branding for super administrators only (page 62; Plant settings moved 10 Dec 2026)', async () => {
     wrap(<AdminPage />, '/admin');
     const tabNames = () => within(screen.getByRole('navigation', { name: 'Admin panel' })).getAllByRole('link').map((link) => link.textContent);
-    await waitFor(() => expect(tabNames()).toEqual(['Plant settings', 'Custom attributes', 'Branding']));
+    await waitFor(() => expect(tabNames()).toEqual(['Custom attributes', 'Branding']));
     actAs('TenantAdmin');
     wrap(<AdminPage />, '/admin?tab=branding');
-    await waitFor(() => expect(screen.getAllByRole('navigation', { name: 'Admin panel' }).at(-1)?.querySelectorAll('a').length).toBe(2));
+    await waitFor(() => expect(screen.getAllByRole('heading', { name: 'Attribute list' })).toHaveLength(2));
+    expect(screen.getAllByRole('navigation', { name: 'Admin panel' })).toHaveLength(1);
   });
 
   it('lets OrgAdmin reach plant administration while retaining global and server row guards', async () => {
@@ -151,7 +152,7 @@ describe('administration screens on v2', () => {
     expect(within(screen.getByRole('row', { name: /Own organization OWN/ })).getByRole('link', { name: /^Add plant to / })).toHaveAttribute('href', '/setup/plants/new?organizationId=o1');
     expect(within(screen.getByRole('row', { name: /Read-only organization OTHER/ })).queryByRole('link', { name: /^Add plant/ })).toBeNull();
     wrap(<AdminPage />, '/admin?tab=branding');
-    expect(await screen.findByRole('link', { name: 'Custom attributes' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Attribute list' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Branding' })).toBeNull();
     expect(calls.some((call) => call.url.pathname === '/api/v2/branding')).toBe(false);
   });

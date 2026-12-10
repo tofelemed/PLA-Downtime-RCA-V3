@@ -54,7 +54,7 @@ const page = (path: string, client: QueryClient) => (
     </MemoryRouter>
   </QueryClientProvider>
 );
-const show = (path = '/master-data/hierarchy') => render(page(path, new QueryClient({ defaultOptions: { queries: { retry: false } } })));
+const show = (path = '/setup/hierarchy') => render(page(path, new QueryClient({ defaultOptions: { queries: { retry: false } } })));
 const backOf = (link: HTMLElement) => new URLSearchParams((link.getAttribute('href') ?? '').split('?')[1]).get('back');
 
 // Page 48 (owner D24): eyebrow header, the band, one framed card, names as links, the neutral plant badge, wrapping rows
@@ -108,7 +108,7 @@ describe('page 48 · Plant hierarchy', () => {
     const unit = await screen.findByRole('link', { name: 'Open unit Extruder1 — HDPE Extruder 1' });
     expect(unit).toHaveTextContent('Extruder1 — HDPE Extruder 1');
     expect(unit.getAttribute('href')).toContain('/master-data/units/u1');
-    expect(decodeURIComponent(unit.getAttribute('href') ?? '')).toContain('back=/master-data/hierarchy');
+    expect(decodeURIComponent(unit.getAttribute('href') ?? '')).toContain('back=/setup/hierarchy');
     expect(screen.queryByRole('link', { name: 'Open' })).toBeNull();
     expect(screen.queryByText('Open', { selector: 'a, button' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Add asset to HDPE Extruder 1' })).toBeInTheDocument();
@@ -141,11 +141,11 @@ describe('page 48 · Plant hierarchy', () => {
   it('the selected plant opens when the header plant resolves after the directory', async () => {
     selected.known = false;
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const { rerender } = render(page('/master-data/hierarchy', client));
+    const { rerender } = render(page('/setup/hierarchy', client));
     await screen.findByRole('list', { name: 'Plant hierarchy' });
     expect(screen.queryByText('Extruder1 — HDPE Extruder 1')).toBeNull();
     selected.known = true;
-    rerender(page('/master-data/hierarchy', client));
+    rerender(page('/setup/hierarchy', client));
     expect(await screen.findByText('Extruder1 — HDPE Extruder 1')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Collapse Plant HDPE plant' }));
     expect(screen.queryByText('Extruder1 — HDPE Extruder 1')).toBeNull();
@@ -154,13 +154,13 @@ describe('page 48 · Plant hierarchy', () => {
 
   // UI review 48.5: results link as the tree does and return to the results with the search words kept
   it('search results: names link as in the tree and carry the way back with the words', async () => {
-    show('/master-data/hierarchy?q=ext');
+    show('/setup/hierarchy?q=ext');
     const results = await screen.findByRole('list', { name: 'Search results' });
     const asset = within(results).getByRole('link', { name: 'Open asset Main drive and gearbox' });
     expect(asset.getAttribute('href')).toContain('/master-data/assets/a1');
-    expect(backOf(asset)).toBe('/master-data/hierarchy?q=ext');
+    expect(backOf(asset)).toBe('/setup/hierarchy?q=ext');
     const unit = within(results).getByRole('link', { name: 'Open unit Extruder1 — HDPE Extruder 1' });
-    expect(backOf(unit)).toBe('/master-data/hierarchy?q=ext');
+    expect(backOf(unit)).toBe('/setup/hierarchy?q=ext');
     expect(asset).toHaveClass('font-medium', 'focus-visible:ring-2');
   });
 
@@ -172,7 +172,7 @@ describe('page 48 · Plant hierarchy', () => {
     unmount();
     state.failUnits = false;
     state.failSearch = true;
-    show('/master-data/hierarchy?q=ext');
+    show('/setup/hierarchy?q=ext');
     expect(await screen.findByText('The search could not be completed.')).toBeInTheDocument();
     const before = calls.filter((call) => call.url.searchParams.get('q') === 'ext').length;
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -203,7 +203,7 @@ describe('page 48 · Plant hierarchy', () => {
 
   it('roles: a manager approver reads unit names in the search results as text, asset names as links', async () => {
     actAs('manager_approver');
-    show('/master-data/hierarchy?q=ext');
+    show('/setup/hierarchy?q=ext');
     const results = await screen.findByRole('list', { name: 'Search results' });
     expect(within(results).queryByRole('link', { name: /^Open unit/ })).toBeNull();
     expect(within(results).getByText('Extruder1 — HDPE Extruder 1')).toBeInTheDocument();
@@ -212,11 +212,11 @@ describe('page 48 · Plant hierarchy', () => {
 
   it('search hint: more matches name only the lists the reader may open', async () => {
     state.moreMatches = true;
-    const { unmount } = show('/master-data/hierarchy?q=ext');
+    const { unmount } = show('/setup/hierarchy?q=ext');
     expect(await screen.findByText('More matches exist; refine the search, or use the Production units and Assets lists.')).toBeInTheDocument();
     unmount();
     actAs('manager_approver');
-    show('/master-data/hierarchy?q=ext');
+    show('/setup/hierarchy?q=ext');
     expect(await screen.findByText('More matches exist; refine the search, or use the Assets list.')).toBeInTheDocument();
   });
 

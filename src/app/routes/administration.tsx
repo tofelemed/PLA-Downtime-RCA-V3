@@ -45,6 +45,9 @@ const DelegationsRoute = lazyNamedWithPreload(() => import('@/features/users/del
 const AdminPanel = lazyNamedWithPreload(() => import('@/features/admin/admin-page'), 'AdminPage');
 /** Setup › Organizations & plants (moved from the Admin panel 22 Oct 2026) and its create / edit pages. */
 const Plants = lazyNamedWithPreload(() => import('@/features/admin/plants/plants-page'), 'PlantsPage');
+/** Configuration › Plant setup › Plant settings and › Loss accounting & valuation › Loss accounting rules (owner 10 Dec 2026). */
+const PlantSettings = lazyNamedWithPreload(() => import('@/features/settings/settings-page'), 'SettingsPage');
+const LossAccountingRules = lazyNamedWithPreload(() => import('@/features/settings/loss-accounting-rules-page'), 'LossAccountingRulesPage');
 const OrganizationNew = lazyNamedWithPreload(() => import('@/features/admin/plants/hierarchy-form-page'), 'OrganizationNewPage');
 const PlantNew = lazyNamedWithPreload(() => import('@/features/admin/plants/hierarchy-form-page'), 'PlantNewPage');
 const OrganizationEdit = lazyNamedWithPreload(() => import('@/features/admin/plants/hierarchy-form-page'), 'OrganizationEditPage');
@@ -56,6 +59,9 @@ const AuditLog = lazyNamedWithPreload(() => import('@/features/audit/audit-page'
 const AuditEntry = lazyNamedWithPreload(() => import('@/features/audit/audit-entry-page'), 'AuditEntryPage');
 /** Cross-page equipment setup guide, listed separately under Administration. */
 const EquipmentSetup = lazyNamedWithPreload(() => import('@/features/equipment-setup/equipment-setup-page'), 'EquipmentSetupPage');
+
+/** Organizations & plants keeps the gate and name it had as its own menu entry (owner 10 Dec 2026). */
+const PLANTS_GATE = { requires: 'canAdministerTenant', gateTitle: 'Organizations & plants' } as const;
 
 /** Administration area: master data, codes, finance, users, permissions, audit, settings (T5, T7, T8). */
 const ROUTES: readonly AppRoute[] = [
@@ -72,7 +78,9 @@ const ROUTES: readonly AppRoute[] = [
   { path: '/master-data/products', element: <Products />, preload: Products.preload },
   { path: '/master-data/products/new', element: <ProductDetail />, preload: ProductDetail.preload },
   { path: '/master-data/products/:productId', element: <ProductDetail />, preload: ProductDetail.preload },
-  { path: '/master-data/hierarchy', element: <Hierarchy />, preload: Hierarchy.preload },
+  // owner 10 Dec 2026: the hierarchy is a tab of Plant setup; the old address keeps working
+  { path: '/master-data/hierarchy', element: <AdministrationRedirect kind="hierarchy" /> },
+  { path: '/setup/hierarchy', element: <Hierarchy />, preload: Hierarchy.preload, requires: 'canReachMasterData', gateTitle: 'Plant hierarchy' },
   { path: '/master-data/rca/templates', element: <RcaTemplates />, preload: RcaTemplates.preload },
   { path: '/master-data/rca/templates/new', element: <RcaTemplateDetail />, preload: RcaTemplateDetail.preload },
   { path: '/master-data/rca/templates/:templateId', element: <RcaTemplateDetail />, preload: RcaTemplateDetail.preload },
@@ -94,9 +102,10 @@ const ROUTES: readonly AppRoute[] = [
   { path: '/master-data/codes-rules/rules/new', element: <RuleNew />, preload: RuleNew.preload },
   { path: '/master-data/codes-rules/rules/:ruleId', element: <RuleDetail />, preload: RuleDetail.preload },
   { path: '/master-data/codes-rules/:library/:codeId', element: <CodeDetail />, preload: CodeDetail.preload },
-  { path: '/finance', element: <Finance />, preload: Finance.preload },
+  // the Loss accounting & valuation entry is listed for more readers than Valuation: the page keeps its own gate
+  { path: '/finance', element: <Finance />, preload: Finance.preload, requires: 'canViewAnalysis', gateTitle: 'Valuation' },
   { path: '/finance/policies/new', element: <PolicyNew />, preload: PolicyNew.preload, requires: 'canMaintainValuation', gateTitle: 'New valuation policy version' },
-  { path: '/finance/policies/:policyId', element: <PolicyDetail />, preload: PolicyDetail.preload },
+  { path: '/finance/policies/:policyId', element: <PolicyDetail />, preload: PolicyDetail.preload, requires: 'canViewAnalysis', gateTitle: 'Valuation' },
   // USD only (owner decision 9): an old exchange-rate link lands on Valuation (review focus 3)
   { path: '/finance/fx/:fxId', element: <Navigate to="/finance" replace /> },
   // the page itself refuses or sends a delegation-only user to /delegations (QA re-test 2026-10-19)
@@ -107,11 +116,15 @@ const ROUTES: readonly AppRoute[] = [
   { path: '/delegations', element: <DelegationsRoute />, preload: DelegationsRoute.preload, requires: 'canDelegateApprovals' },
   // page 62 (owner D24, Asks 62.1 and 62.5): loss accounting drafters and approvers and master-data administrators too
   { path: '/admin', element: <AdminPanel />, preload: AdminPanel.preload, requires: 'canReachAdminPanel' },
-  { path: '/setup/plants', element: <Plants />, preload: Plants.preload },
-  { path: '/setup/plants/organizations/new', element: <OrganizationNew />, preload: OrganizationNew.preload },
-  { path: '/setup/plants/new', element: <PlantNew />, preload: PlantNew.preload },
-  { path: '/setup/plants/organizations/:organizationId/edit', element: <OrganizationEdit />, preload: OrganizationEdit.preload },
-  { path: '/setup/plants/:plantId/edit', element: <PlantEdit />, preload: PlantEdit.preload },
+  // the Plant setup entry is listed for more readers than Organizations & plants: these pages keep their own gate
+  { path: '/setup/plants', element: <Plants />, preload: Plants.preload, ...PLANTS_GATE },
+  { path: '/setup/plants/organizations/new', element: <OrganizationNew />, preload: OrganizationNew.preload, ...PLANTS_GATE },
+  { path: '/setup/plants/new', element: <PlantNew />, preload: PlantNew.preload, ...PLANTS_GATE },
+  { path: '/setup/plants/organizations/:organizationId/edit', element: <OrganizationEdit />, preload: OrganizationEdit.preload, ...PLANTS_GATE },
+  { path: '/setup/plants/:plantId/edit', element: <PlantEdit />, preload: PlantEdit.preload, ...PLANTS_GATE },
+  // the old Admin panel Plant settings tab's readers (the route gate of /admin; the page checks the tab's own rule)
+  { path: '/setup/plant-settings', element: <PlantSettings />, preload: PlantSettings.preload, requires: 'canReachAdminPanel', gateTitle: 'Plant settings' },
+  { path: '/setup/loss-accounting', element: <LossAccountingRules />, preload: LossAccountingRules.preload, requires: 'canReachAdminPanel', gateTitle: 'Loss accounting rules' },
   { path: '/admin/organizations/*', element: <AdministrationRedirect kind="plants" /> },
   { path: '/admin/plants/*', element: <AdministrationRedirect kind="plants" /> },
   { path: '/admin/attributes/new', element: <AttributeForm />, preload: AttributeForm.preload, requires: 'canReachAdminPanel', gateTitle: 'Custom attribute' },
@@ -121,12 +134,13 @@ const ROUTES: readonly AppRoute[] = [
   { path: '/tasks/:taskId', element: <TaskForm />, preload: TaskForm.preload },
   { path: '/audit', element: <AuditLog />, preload: AuditLog.preload },
   { path: '/audit/:entryId', element: <AuditEntry />, preload: AuditEntry.preload },
-  { path: '/settings', element: <AdministrationRedirect kind="settings" /> },
+  // the old Plant settings address: the gate of the pages it opens (10 Dec 2026)
+  { path: '/settings', element: <AdministrationRedirect kind="settings" />, requires: 'canReachAdminPanel', gateTitle: 'Admin panel' },
   { path: '/codes-admin/*', element: <AdministrationRedirect kind="codes" /> },
 ];
 
 /** Pages 43–55: the Configuration section (setup guide, master data, codes, organizations and plants, valuation). */
-const CONFIGURATION_PATHS = ['/master-data', '/equipment-setup', '/setup/plants', '/finance', '/codes-admin'] as const;
+const CONFIGURATION_PATHS = ['/master-data', '/equipment-setup', '/setup', '/finance', '/codes-admin'] as const;
 /** Pages 60–63: the Administration section (users, delegations, the Admin panel, the audit log). */
 const ADMINISTRATION_PATHS = ['/users', '/permissions', '/delegations', '/admin', '/audit', '/settings'] as const;
 

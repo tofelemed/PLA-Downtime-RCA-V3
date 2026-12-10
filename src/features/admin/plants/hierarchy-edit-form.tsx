@@ -4,7 +4,7 @@ import type { OrganizationView, PlantDetailView } from '@/api/v2/types/administr
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { pageNameOf } from '@/features/auth/navigation-items';
+import { sectionNameOf } from '@/features/master-data/components/master-data-sections';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
@@ -27,8 +27,8 @@ const EYEBROW = 'Configuration';
 function useBackTarget() {
   const [params] = useLatestSearchParams();
   return params.get('from') === 'hierarchy'
-    ? { to: '/master-data/hierarchy', label: 'Plant hierarchy' }
-    : { to: PLANTS_PAGE, label: pageNameOf(PLANTS_PAGE) };
+    ? { to: '/setup/hierarchy', label: 'Plant hierarchy' }
+    : { to: PLANTS_PAGE, label: sectionNameOf(PLANTS_PAGE) };
 }
 
 /** `/setup/plants/organizations/:id/edit` and `/setup/plants/:id/edit`: name, description and (plants) time zone. */

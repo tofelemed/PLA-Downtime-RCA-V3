@@ -30,7 +30,7 @@ function show(path: string, route: string, node: ReactNode) {
         <Routes>
           <Route path={route} element={node} />
           <Route path="/setup/plants" element={<p>Organizations and plants list</p>} />
-          <Route path="/master-data/hierarchy" element={<p>Plant hierarchy page</p>} />
+          <Route path="/setup/hierarchy" element={<p>Plant hierarchy page</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,

@@ -39,7 +39,7 @@ test.describe('Master Data Management', () => {
 
   test('the hierarchy shows the organisation and its plants', async ({ page }) => {
     await loginViaAPI(page);
-    await page.goto('/master-data/hierarchy');
+    await page.goto('/setup/hierarchy');
     const tree = page.getByRole('list', { name: 'Plant hierarchy' });
     await expect(tree).toBeVisible({ timeout: 30_000 });
     // each node name carries a screen-reader prefix with its level ("Organization: …", "Plant: …")

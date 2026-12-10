@@ -35,12 +35,12 @@ function stepIndexOf(path: string): number {
 function nextStep(index: number, options: NextSetupLinkOptions): SaveLink | null {
   const current = basePathOf(SETUP_STEPS[index]);
   const step = SETUP_STEPS.slice(index + 1).find(
-    (candidate) => basePathOf(candidate) !== current && (!options.capabilities || canDoStep(candidate, options.capabilities)),
+    (candidate) => !candidate.revisit && basePathOf(candidate) !== current && (!options.capabilities || canDoStep(candidate, options.capabilities)),
   );
   return step ? { label: step.page, path: step.to({ unitId: options.unitId ?? '' }) } : null;
 }
 
-/** Pages outside the guide (RCA libraries, plant flow, …): the next page of the same master-data group. */
+/** Pages outside the sequence (work orders, …): the next page of the same tab row. */
 function nextSection(path: string, capabilities: Capabilities | undefined): SaveLink | null {
   const sections = MASTER_DATA_SECTIONS.filter((section) => !section.end);
   const own = sections.filter((section) => covers(section.to, path)).sort((a, b) => b.to.length - a.to.length)[0];
@@ -51,14 +51,16 @@ function nextSection(path: string, capabilities: Capabilities | undefined): Save
 }
 
 /**
- * The "Next: <page>" link of the result dialog: the Setup guide step after the one the current page belongs
- * to (Organizations & plants → Production units → Assets → Products → Codes & rules → …), skipping steps on
- * the same page and, with `capabilities`, steps the user cannot do (a suggested next step must be reachable by the
- * reader: Go live only for the go-live roles). Pages outside the guide fall back to
- * the next tab of their master-data group. Null when there is no next page.
+ * The "Next: <page>" link of the result dialog: the step of the setup sequence (`SETUP_STEPS`, owner 10 Dec 2026) after
+ * the one the current page belongs to — the next tab of the menu entry, and after an entry's last tab the first tab of the
+ * next entry (Organizations & plants → Plant settings → Plant hierarchy → User management → Production units → …).
+ * It skips steps on the same page, revisits of an earlier page and, with `capabilities`, steps the user cannot do (a
+ * suggested next step must be reachable by the reader: Go live only for the go-live roles). Pages outside the sequence
+ * fall back to the next tab of their row. Null when there is no next page.
  *
  * @example nextSetupLink('/master-data/units/new') // { label: 'Assets', path: '/master-data/assets' }
- * @example nextSetupLink('/master-data/codes-rules', { unitId: 'u1' }) // { label: 'Stop and plan policy', path: '/master-data/stop-policy?unitId=u1' }
+ * @example nextSetupLink('/master-data/plant-flow') // { label: 'Codes & rules', path: '/master-data/codes-rules' }
+ * @example nextSetupLink('/master-data/failure-dictionary', { unitId: 'u1' }) // { label: 'Stop and plan policy', path: '/master-data/stop-policy?unitId=u1' }
  */
 export function nextSetupLink(currentPath: string, options: NextSetupLinkOptions = {}): SaveLink | null {
   const path = pathOnly(currentPath);

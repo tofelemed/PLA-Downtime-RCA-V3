@@ -5,23 +5,32 @@ import { canDoStep, canOpenStep, openRelatedLinks, setupStep, SETUP_STEPS } from
 const opens = (role: string, ids: string[]) => ids.map((id) => canOpenStep(setupStep(id), capabilitiesOf([role])));
 const relatedOf = (role: string, id: string) => openRelatedLinks(setupStep(id), capabilitiesOf([role])).map((link) => link.label);
 
-/** Today's ids, capabilities and links of the 21 steps (7.8 adds PLA cadence and Go live): `next-setup-link.ts` and the save dialogs read them (page 43). */
+/** The ids, capabilities and links of the setup sequence (owner 10 Dec 2026): `next-setup-link.ts`, the save dialogs and the menu order read them. */
 const FROZEN: ReadonlyArray<[string, string, string, string]> = [
   ['plant', 'canAdministerTenant', '/setup/plants', '/setup/plants'],
+  ['plant-settings', 'canReadPlantSettings', '/setup/plant-settings', '/setup/plant-settings'],
+  ['hierarchy', 'canReachMasterData', '/setup/hierarchy', '/setup/hierarchy'],
+  ['users', 'canUseUserManagement', '/users', '/users'],
   ['unit', 'canManageMasterData', '/master-data/units', '/master-data/units/u1'],
   ['assets', 'canManageMasterData', '/master-data/assets', '/master-data/assets'],
   ['products', 'canManageMasterData', '/master-data/products', '/master-data/products'],
+  ['plant-flow', 'canReachPlantEquipment', '/master-data/plant-flow', '/master-data/plant-flow'],
   ['codes', 'canViewAnalysis', '/master-data/codes-rules', '/master-data/codes-rules'],
+  ['failures', 'canManageMasterData', '/master-data/failure-dictionary', '/master-data/failure-dictionary'],
   ['stop-policy', 'canWriteOeePolicy', '/master-data/stop-policy', '/master-data/stop-policy?unitId=u1'],
   ['impact', 'canWriteUnitImpactRules', '/master-data/unit-impact-rules', '/master-data/unit-impact-rules?unitId=u1'],
+  ['standby', 'canWriteStandby', '/master-data/standby-equipment', '/master-data/standby-equipment'],
   ['calendar', 'canViewAnalysis', '/setup/calendars', '/setup/calendars'],
   ['profiles', 'canViewAnalysis', '/setup/profiles', '/setup/profiles'],
-  ['cadence', 'canReachAdminPanel', '/admin?tab=settings#pla-cadence', '/admin?tab=settings#pla-cadence'],
+  ['cadence', 'canReadPlantSettings', '/setup/loss-accounting', '/setup/loss-accounting'],
+  ['finance', 'canViewAnalysis', '/finance', '/finance'],
+  ['rca-templates', 'canReachRcaLibrary', '/master-data/rca/templates', '/master-data/rca/templates'],
+  ['rca-causes', 'canReachRcaLibrary', '/master-data/rca/causes', '/master-data/rca/causes'],
+  ['rca-checklists', 'canReachRcaLibrary', '/master-data/rca/checklists', '/master-data/rca/checklists'],
   ['connection', 'canReachIntegration', '/connectivity', '/connectivity'],
   ['signals', 'canReachIntegration', '/connectivity', '/connectivity'],
   ['state', 'canWriteStateMappings', '/master-data/unit-state', '/master-data/unit-state?unitId=u1'],
   ['authority', 'canReviewSourcePriority', '/connectivity/source-authority', '/connectivity/source-authority?unitId=u1'],
-  ['finance', 'canViewAnalysis', '/finance', '/finance'],
   ['telemetry', 'canReachIntegration', '/connectivity', '/connectivity'],
   ['go-live', 'canReachMasterData', '/equipment-setup', '/equipment-setup?unitId=u1'],
   ['plan', 'canViewAnalysis', '/planning', '/planning'],
@@ -46,7 +55,7 @@ describe('setup steps (page 43 ruling 13)', () => {
     expect(words).not.toMatch(/payload signal|CONNACK|backend|SuperAdmin/);
   });
 
-  it('keeps every step id, capability and link as it was', () => {
+  it('keeps every step id, capability and link of the sequence', () => {
     expect(SETUP_STEPS.map((step) => [step.id, step.capability, step.to({ unitId: '' }), step.to({ unitId: 'u1' })])).toEqual(FROZEN);
   });
 
@@ -75,20 +84,17 @@ describe('who can do a step (fix wave 7): a suggested next step must be reachabl
 });
 
 describe('who opens a step (UI review 43.1): a master-data step follows its page gate', () => {
-  it('a manager approver opens Assets and Products and gets Plant hierarchy, not Organizations & plants or Production units', () => {
-    expect(opens('manager_approver', ['plant', 'unit', 'assets', 'products'])).toEqual([false, false, true, true]);
-    expect(relatedOf('manager_approver', 'assets')).toEqual(['Plant hierarchy']);
+  it('a manager approver opens Plant hierarchy, Assets and Products, not Organizations & plants or Production units', () => {
+    expect(opens('manager_approver', ['plant', 'hierarchy', 'unit', 'assets', 'products'])).toEqual([false, true, false, true, true]);
   });
 
-  it('a production accountant opens Stop and plan policy, Unit impact rules and Unit state, without the Failure dictionary link', () => {
+  it('a production accountant opens Stop and plan policy, Unit impact rules and Unit state, not the Failure dictionary', () => {
     expect(opens('production_accountant', ['stop-policy', 'impact', 'state'])).toEqual([true, true, true]);
-    expect(opens('production_accountant', ['codes'])).toEqual([true]);
-    expect(relatedOf('production_accountant', 'codes')).toEqual([]);
+    expect(opens('production_accountant', ['codes', 'failures'])).toEqual([true, false]);
   });
 
-  it('a reliability engineer opens Stop and plan policy and Unit state, and gets the Failure dictionary link', () => {
-    expect(opens('reliability_engineer', ['stop-policy', 'state'])).toEqual([true, true]);
-    expect(relatedOf('reliability_engineer', 'codes')).toEqual(['Failure dictionary']);
+  it('a reliability engineer opens Stop and plan policy, Unit state and the Failure dictionary', () => {
+    expect(opens('reliability_engineer', ['stop-policy', 'state', 'failures'])).toEqual([true, true, true]);
   });
 
   it('the codes step no longer asks for loss categories (6.4b, C07): the library is gone', () => {
@@ -97,7 +103,7 @@ describe('who opens a step (UI review 43.1): a master-data step follows its page
   });
 
   it('a related link outside master data keeps the step\'s own gate; one the reader cannot open is left out', () => {
-    expect(relatedOf('SuperAdmin', 'plant')).toEqual(['Plant settings']);
+    expect(relatedOf('SuperAdmin', 'plant')).toEqual([]);
     expect(relatedOf('SuperAdmin', 'unit')).toEqual(['Create production unit']);
     expect(relatedOf('manager_approver', 'unit')).toEqual([]);
   });

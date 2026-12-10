@@ -20,7 +20,8 @@ describe('withMenuGates', () => {
   it('a route needs the capability of the menu item its path belongs to (longest match)', () => {
     const gated = withMenuGates([route('/finance/policies/:policyId'), route('/plans/:planId/periods/:periodId/*'), route('/connectivity/mappings/new'), route('/month-close'), route('/period-accounting')]);
     expect(gated.map((r) => [r.requires, r.gateTitle])).toEqual([
-      ['canViewAnalysis', 'Valuation'],
+      // the Loss accounting & valuation entry (10 Dec 2026); the real Valuation routes name their own gate (canViewAnalysis)
+      ['canReachLossValuation', 'Loss accounting & valuation'],
       ['canViewAnalysis', 'Period accounting'],
       ['canReachIntegration', 'Connectivity'],
       ['canViewAnalysis', 'Month close'],
@@ -101,6 +102,16 @@ describe('Admin panel routes (page 62, owner D24)', () => {
     expect(gates['/admin']).toEqual(['canReachAdminPanel', 'Admin panel']);
     for (const path of ['/admin/attributes/new', '/admin/attributes/:attributeId']) expect(gates[path], path).toEqual(['canReachAdminPanel', 'Custom attribute']);
     expect(gates['/settings']?.[0]).toBe('canReachAdminPanel');
+  });
+
+  it('the moved Configuration pages keep the gates they had (10 Dec 2026)', () => {
+    const gates = Object.fromEntries(withMenuGates(ADMINISTRATION_ROUTES).map((r) => [r.path, [r.requires, r.gateTitle]]));
+    expect(gates['/setup/plant-settings']).toEqual(['canReachAdminPanel', 'Plant settings']);
+    expect(gates['/setup/loss-accounting']).toEqual(['canReachAdminPanel', 'Loss accounting rules']);
+    expect(gates['/setup/hierarchy']).toEqual(['canReachMasterData', 'Plant hierarchy']);
+    expect(gates['/setup/plants']).toEqual(['canAdministerTenant', 'Organizations & plants']);
+    expect(gates['/finance']).toEqual(['canViewAnalysis', 'Valuation']);
+    expect(gates['/finance/policies/:policyId']).toEqual(['canViewAnalysis', 'Valuation']);
   });
 });
 

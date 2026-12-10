@@ -24,7 +24,7 @@ const UNITS = [
 const show = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={['/master-data/hierarchy']}>
+      <MemoryRouter initialEntries={['/setup/hierarchy']}>
         <HierarchyPage />
       </MemoryRouter>
     </QueryClientProvider>,

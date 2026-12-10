@@ -115,19 +115,21 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { name: 'Tasks', href: '/tasks', icon: EntityIcon.task, section: 'reliability', capability: 'canViewOperations', description: 'Assign and track tasks' },
   // owner 21 Oct 2026: everything that sets a plant up, in the order of the setup guide's phases
   { name: 'Equipment setup guide', label: 'Setup guide', href: '/equipment-setup', icon: EntityIcon.equipmentSetup, section: 'setup', capability: 'canReachSetupGuide', description: 'Six phases from equipment records to the first approved period and analysis' },
-  // owner 22 Oct 2026: organizations and plants moved here from the Admin panel; administrators of the plant read
-  // it and manage its sites, creating plants stays with SuperAdmin / OrgAdmin (`canManagePlants`)
-  { name: 'Organizations & plants', href: '/setup/plants', icon: EntityIcon.organization, section: 'setup', capability: 'canAdministerTenant', description: 'Organizations, their plants and the sites of the selected plant' },
-  { name: 'Plant & equipment', href: '/master-data/units', icon: EntityIcon.asset, section: 'setup', capability: 'canReachPlantEquipment', activeAlso: ['/master-data/units', '/master-data/assets', '/master-data/products', '/master-data/hierarchy', '/master-data/plant-flow'], description: 'Production units, assets, products, the plant hierarchy and plant flow' },
+  // owner 10 Dec 2026: the Configuration entries in the order of the setup sequence (`SETUP_STEPS`); each entry's pages
+  // are its tabs (`MASTER_DATA_SECTIONS`) and it leads to the first one the reader may open (`entryHref`)
+  { name: 'Plant setup', href: '/setup/plants', icon: EntityIcon.organization, section: 'setup', capability: 'canReachPlantSetup', activeAlso: ['/setup/plant-settings', '/setup/hierarchy'], description: 'Organizations and plants, plant settings and the plant hierarchy' },
+  { name: 'Plant & equipment', href: '/master-data/units', icon: EntityIcon.asset, section: 'setup', capability: 'canReachPlantEquipment', activeAlso: ['/master-data/units', '/master-data/assets', '/master-data/products', '/master-data/plant-flow'], description: 'Production units, assets, products and plant flow' },
   { name: 'Codes & failures', href: '/master-data/codes-rules', icon: EntityIcon.codeLibrary, section: 'setup', capability: 'canReachCodesSetup', activeAlso: ['/master-data/failure-dictionary', '/codes-admin'], description: 'Code libraries, reason codes, automatic rules and the failure dictionary' },
-  { name: 'Production rules', href: '/master-data/stop-policy', icon: EntityIcon.productionRules, section: 'setup', capability: 'canReachProductionRules', activeAlso: ['/master-data/unit-impact-rules', '/master-data/standby-equipment', '/master-data/unit-state'], description: 'Stop and plan policy, unit impact rules, standby equipment and unit state' },
-  { name: 'Calendars & crews', href: '/setup/calendars', icon: EntityIcon.shiftCalendar, section: 'setup', capability: 'canViewAnalysis', activeAlso: ['/planning/calendars'], description: 'Shift calendars, crews and rotations' },
-  { name: 'Profiles & rates', href: '/setup/profiles', icon: EntityIcon.product, section: 'setup', capability: 'canViewAnalysis', activeAlso: ['/planning/profiles'], description: 'Unit and product profiles, production rates, grade transitions and streams' },
+  { name: 'Production rules', href: '/master-data/stop-policy', icon: EntityIcon.productionRules, section: 'setup', capability: 'canReachProductionRules', activeAlso: ['/master-data/unit-impact-rules', '/master-data/standby-equipment'], description: 'Stop and plan policy, unit impact rules and standby equipment' },
+  { name: 'Shifts & rates', href: '/setup/calendars', icon: EntityIcon.shiftCalendar, section: 'setup', capability: 'canViewAnalysis', activeAlso: ['/setup/profiles', '/planning/calendars', '/planning/profiles'], description: 'Shift calendars and crews, unit and product profiles and their production rates' },
+  { name: 'Loss accounting & valuation', href: '/setup/loss-accounting', icon: EntityIcon.finance, section: 'setup', capability: 'canReachLossValuation', activeAlso: ['/finance'], description: 'Loss accounting rules, PLA cadence, the plant rules with sign-off and the valuation policy' },
   { name: 'RCA library', href: '/master-data/rca/templates', icon: EntityIcon.rcaLibrary, section: 'setup', capability: 'canReachRcaLibrary', activeAlso: ['/master-data/rca/'], description: 'Investigation templates, the cause library and verification checklists' },
-  { name: 'Valuation', href: '/finance', icon: EntityIcon.finance, section: 'setup', capability: 'canViewAnalysis', description: 'Valuation policy and demand statuses' },
   // owner 18 Oct 2026: the whole Integration section is SuperAdmin-only (menu and routes); approvers of Source
   // Priority reach that review page from the approvals inbox (route gates below)
   { name: 'Connectivity', href: '/connectivity', icon: EntityIcon.connection, section: 'integration', capability: 'canReachIntegration', description: 'Connections, ingestion jobs and mappings' },
+  // owner 10 Dec 2026: moved here from Production rules into the SuperAdmin-only section; the page's own gate is unchanged
+  // (its other readers open it by link, from the setup guide)
+  { name: 'Unit state', href: '/master-data/unit-state', icon: EntityIcon.unit, section: 'integration', capability: 'canReachIntegration', description: 'State signal mappings, staleness and coverage' },
   { name: 'Source priority', href: '/connectivity/source-authority', icon: EntityIcon.library, section: 'integration', capability: 'canReachIntegration', description: 'Which measurement source counts for each unit, and the versions waiting for approval' },
   { name: 'Enhanced historian', href: '/enhanced-historian', icon: EntityIcon.historian, section: 'integration', capability: 'canReachIntegration', description: 'Time series of plant signals' },
   { name: 'User management', href: '/users', icon: EntityIcon.team, section: 'administration', capability: 'canUseUserManagement', activeAlso: ['/permissions'], description: 'Users, permissions and approval delegations' },
@@ -135,7 +137,8 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   // holders for themselves: QA re-test 2026-10-19, their own entry instead of "User management"
   { name: 'Approval delegations', href: '/delegations', icon: EntityIcon.delegation, section: 'administration', capability: 'canReachDelegationsOnly', description: 'Hand your approval role to a colleague for an absence' },
   // the page's gate: TenantAdmin gets the plant-level tabs, the application-wide ones stay SuperAdmin-only
-  { name: 'Admin panel', href: '/admin', activeAlso: ['/settings'], icon: EntityIcon.admin, section: 'administration', capability: 'canReachAdminPanel', description: 'Plant settings, custom attributes and branding' },
+  // owner 10 Dec 2026: Plant settings moved to Configuration › Plant setup; the panel keeps custom attributes and branding
+  { name: 'Admin panel', href: '/admin', activeAlso: ['/settings'], icon: EntityIcon.admin, section: 'administration', capability: 'canReachAdminTabs', description: 'Custom attributes and branding' },
   { name: 'Audit log', href: '/audit', icon: EntityIcon.audit, section: 'administration', capability: 'canViewAuditLogs', description: 'Who changed what, and when' },
 ];
 
@@ -157,12 +160,15 @@ export function sidebarNameOf(item: Pick<NavigationItem, 'name' | 'label'>): str
 
 /** The Setup entries whose pages differ by role: the master-data group each one opens (X-1, page 47 N1). */
 const ENTRY_GROUPS: Readonly<Record<string, MasterDataGroup>> = {
+  '/setup/plants': 'plant-setup',
   '/master-data/units': 'equipment',
   '/master-data/stop-policy': 'rules',
+  '/setup/loss-accounting': 'loss-valuation',
 };
 
 /**
- * Where a sidebar entry leads the reader (X-1, owner D24): for Plant & equipment and Production rules the first page of
+ * Where a sidebar entry leads the reader (X-1, owner D24): for Plant setup, Plant & equipment, Production rules and Loss
+ * accounting & valuation the first page of
  * the entry's group the reader may open (the same rule as the page gates), else the entry's own page. Who may open what
  * is unchanged; the static `href` stays the entry's name for `pageNameOf` and the route gates.
  */

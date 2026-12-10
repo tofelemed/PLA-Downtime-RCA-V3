@@ -12,6 +12,7 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 
 const { AdminPage } = await import('./admin-page');
 const { AttributeFormPage } = await import('./attributes/attribute-form-page');
+const { SettingsPage } = await import('@/features/settings/settings-page');
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const list = (items: unknown[]) => ({ items, nextCursor: null, asOf: '2026-10-12T00:00:00Z', scope: { tenantId: 'tenant-a' } });
@@ -99,7 +100,7 @@ describe('Admin panel cleanup (25 Oct 2026)', () => {
   });
 
   it('plant settings: cards with their help, no "Settings of" line, preview without the zone suffix', async () => {
-    wrap(<AdminPage />, '/admin?tab=settings');
+    wrap(<SettingsPage />, '/setup/plant-settings');
     expect(await screen.findByTestId('save-week-start')).toBeTruthy();
     expect(screen.queryByText(/Settings of HDPE plant/)).toBeNull();
     expect(screen.queryByText(/Applies to every screen and PDF export/)).toBeNull();
@@ -111,7 +112,7 @@ describe('Admin panel cleanup (25 Oct 2026)', () => {
 
   it('plant settings read-only (production accountant, page 62 Ask 62.1): values as text, no disabled radios, no Save', async () => {
     actAs('production_accountant');
-    wrap(<AdminPage />, '/admin?tab=settings');
+    wrap(<SettingsPage />, '/setup/plant-settings');
     expect(await screen.findByTestId('calendar-settings-read-only')).toHaveTextContent('Gregorian');
     await waitFor(() => expect(screen.getByTestId('week-start-value')).toHaveTextContent('Saturday'));
     expect(screen.queryByRole('radio')).toBeNull();

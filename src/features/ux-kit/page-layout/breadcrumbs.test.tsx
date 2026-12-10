@@ -59,8 +59,10 @@ describe('routeTrail', () => {
     expect(routeTrail('/master-data/units', 'Production units', undefined)?.crumbs).toEqual([{ label: 'Plant & equipment', to: '/master-data/units' }, { label: 'Production units' }]);
     expect(routeTrail('/master-data/assets', 'Assets', undefined)?.crumbs).toEqual([{ label: 'Plant & equipment', to: '/master-data/units' }, { label: 'Assets' }]);
     expect(routeTrail('/master-data/stop-policy', 'Stop and plan policy', undefined)?.crumbs[0]).toEqual({ label: 'Production rules', to: '/master-data/stop-policy' });
-    expect(routeTrail('/setup/profiles', 'Profiles & rates', undefined)).toBeNull();
-    expect(routeTrail('/finance', 'Valuation', undefined)).toBeNull();
+    // 10 Dec 2026: Profiles & rates and Valuation are tabs of Shifts & rates and Loss accounting & valuation
+    expect(routeTrail('/setup/profiles', 'Profiles & rates', undefined)?.crumbs).toEqual([{ label: 'Shifts & rates', to: '/setup/calendars' }, { label: 'Profiles & rates' }]);
+    expect(routeTrail('/finance', 'Valuation', undefined)?.crumbs).toEqual([{ label: 'Loss accounting & valuation', to: '/setup/loss-accounting' }, { label: 'Valuation' }]);
+    expect(routeTrail('/setup/plants', 'Organizations & plants', undefined)?.crumbs[0]).toEqual({ label: 'Plant setup', to: '/setup/plants' });
   });
 
   // SETUP_UX_FIXES Phase 5: a sidebar entry whose first page has another name reads Area › page
@@ -93,7 +95,7 @@ describe('PageHeader breadcrumbs', () => {
   it('a sub-page gets the automatic trail instead of the plain back link', () => {
     at('/finance/policies/p1', <PageHeader title="Valuation policy version 2" back={{ to: '/finance?tab=policies', label: 'Valuation policies' }} />);
     const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
-    expect(within(trail).getByRole('link', { name: 'Valuation' })).toHaveAttribute('href', '/finance');
+    expect(within(trail).getByRole('link', { name: 'Loss accounting & valuation' })).toHaveAttribute('href', '/setup/loss-accounting');
     expect(within(trail).getByRole('link', { name: 'Valuation policies' })).toHaveAttribute('href', '/finance?tab=policies');
     expect(within(trail).getByText('Valuation policy version 2')).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('link', { name: 'Valuation policies' })).toHaveLength(1);
@@ -138,7 +140,7 @@ describe('PageHeader breadcrumbs', () => {
   it('a Setup sub-page shows a visible "Back to <list>" button next to its trail; other pages do not', () => {
     const { unmount } = at('/finance/fx/f1', <PageHeader title="USD → IRR" back={{ to: '/finance?tab=fx', label: 'Exchange rates' }} />);
     expect(screen.getByRole('link', { name: 'Back to Exchange rates' })).toHaveAttribute('href', '/finance?tab=fx');
-    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Valuation' })).toHaveAttribute('href', '/finance');
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', { name: 'Loss accounting & valuation' })).toHaveAttribute('href', '/setup/loss-accounting');
     unmount();
     at('/tasks/t1', <PageHeader title="Task" back={{ to: '/tasks', label: 'Tasks' }} />);
     expect(screen.queryByTestId('page-back')).toBeNull();

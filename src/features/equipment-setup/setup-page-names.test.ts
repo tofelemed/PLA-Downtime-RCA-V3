@@ -14,9 +14,11 @@ describe('setup guide link texts use page names (QA re-test N5)', () => {
     expect(related).toEqual([pageNameOf('/pla-analytics'), 'Month close', 'RCA analysis']);
   });
 
-  it('the plant step opens Setup › Organizations & plants (22 Oct 2026), Plant settings stays in the Admin panel', () => {
+  it('the plant steps open Plant setup: Organizations & plants, then Plant settings (10 Dec 2026)', () => {
     const plant = setupStep('plant');
     expect([plant.page, plant.to({ unitId: '' }), plant.capability]).toEqual(['Organizations & plants', '/setup/plants', 'canAdministerTenant']);
-    expect(plant.related).toEqual([{ label: 'Plant settings', to: '/admin?tab=settings' }]);
+    expect(plant.related).toBeUndefined();
+    const settings = setupStep('plant-settings');
+    expect([settings.page, settings.to({ unitId: '' })]).toEqual(['Plant settings', '/setup/plant-settings']);
   });
 });

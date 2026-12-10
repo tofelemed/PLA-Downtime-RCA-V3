@@ -52,7 +52,7 @@ export function plantsHelp(): CardHelpContent {
       {
         heading: 'Settings of the selected plant',
         text: (
-          <Link to="/admin?tab=settings" className="font-medium text-primary hover:underline">
+          <Link to="/setup/plant-settings" className="font-medium text-primary hover:underline">
             Plant settings
             <ExitGlyph />
           </Link>

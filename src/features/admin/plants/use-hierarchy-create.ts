@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { V2ApiError } from '@/api/v2/errors';
 import { useCreateOrganization, useCreatePlant } from '@/api/v2/queries/administration-config';
 import type { CreateOrganizationInput, CreatePlantInput, OrganizationView, PlantView } from '@/api/v2/types/administration';
-import { pageNameOf } from '@/features/auth/navigation-items';
+import { sectionNameOf } from '@/features/master-data/components/master-data-sections';
 import { fieldErrorsOf } from '@/features/master-data/model/field-errors';
 import { useSaveFeedback, type SaveResult } from '@/features/ux-kit/save-result';
 import { HIERARCHY_FIELD_VOCABULARY } from './hierarchy-field-vocabulary';
@@ -37,7 +37,7 @@ function organizationResult(view: OrganizationView, onAddAnother: () => void, on
     viewPath: organizationPage(view.id),
     viewLabel: 'View organization',
     listPath: PLANTS_PAGE,
-    listLabel: pageNameOf(PLANTS_PAGE),
+    listLabel: sectionNameOf(PLANTS_PAGE),
     onAddAnother,
     next: { label: 'Add a plant', path: `${PLANTS_PAGE}/new?organizationId=${encodeURIComponent(view.id)}` },
     onDismiss,

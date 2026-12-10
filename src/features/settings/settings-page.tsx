@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { SectionPage } from '@/features/admin/shared/section-page';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { PlantRulesSection } from '@/features/plant-policies/plant-rules-section';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
@@ -10,11 +8,11 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { useCrumbReach } from '@/features/ux-kit/page-layout/crumb-reach';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { type PlantTimezone, usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
-import { CadenceCard } from './cadence/cadence-card';
-import { LossAccountingCard } from './loss-accounting/loss-accounting-card';
 import { CalendarSettingsForm } from './calendar-settings-form';
 import { FactList } from './fact-list';
-import { cadenceHelp, displayHelp, lossAccountingHelp, plantHelp, weekHelp } from './settings-help';
+import { PLANT_SETTINGS_PATH, sectionNameOf } from '@/features/master-data/components/master-data-sections';
+import { ConfigurationTabPage } from './configuration-tab-page';
+import { displayHelp, plantHelp, weekHelp } from './settings-help';
 import { ReportingWeekForms } from './reporting-week-forms';
 import { calendarPreferenceOf, useActingTenant } from './use-tenant-display-settings';
 
@@ -61,12 +59,12 @@ function PlantsLink() {
 }
 
 /**
- * Plant settings (page 62 ruling 3): four cards, each with its one help. Loss accounting comes first (UI review 62.3:
- * the card with accounting weight, the one a production accountant acts on and where a proposed version waits), then
- * the plant rules (P6: one card per rule), date and number display, the reporting week and the plant. The time zone is shown read-only (it is set on the
- * plant's sites and calendars).
+ * Configuration › Plant setup › Plant settings (`/setup/plant-settings`; was the Admin panel's tab, page 62 ruling 3):
+ * date and number display, the reporting week and the plant, each card with its one help. The time zone is shown
+ * read-only (it is set on the plant's sites and calendars). Loss accounting, PLA cadence and the plant rules with
+ * sign-off moved to Loss accounting rules (owner 10 Dec 2026).
  */
-export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
+export function SettingsPage() {
   const tenant = useActingTenant();
   const zone = usePlantTimezone();
   const { canManagePlantSettings } = useCapabilities();
@@ -78,27 +76,20 @@ export function SettingsPage({ embedded = false }: { embedded?: boolean }) {
   const weekState = tenant.isPlaceholderData && state === 'ready' ? 'loading' : state;
   const retry = () => void tenant.refetch();
   return (
-    <SectionPage embedded={embedded} title="Plant settings">
-      <Section framed id="loss-accounting" title="Loss accounting" help={lossAccountingHelp()} attributes={{ 'data-testid': 'plant-loss-accounting' }}>
-        <LossAccountingCard />
-      </Section>
-      <Section framed id="pla-cadence" title="PLA cadence" help={cadenceHelp()} attributes={{ 'data-testid': 'plant-pla-cadence' }}>
-        <CadenceCard />
-      </Section>
-      <PlantRulesSection />
-      <Section framed title="Date and number display" titleAside={readOnlyBadge(canManagePlantSettings)} help={displayHelp()} attributes={{ 'data-testid': 'plant-display-settings' }}>
+    <ConfigurationTabPage title={sectionNameOf(PLANT_SETTINGS_PATH)}>
+      <Section framed id="display" title="Date and number display" titleAside={readOnlyBadge(canManagePlantSettings)} help={displayHelp()} attributes={{ 'data-testid': 'plant-display-settings' }}>
         <DataState state={state} error={tenant.error} onRetry={retry}>
           <CalendarSettingsForm saved={saved} timeZone={zone.timezone} canEdit={canManagePlantSettings} />
         </DataState>
       </Section>
-      <Section framed title="Reporting week" titleAside={readOnlyBadge(canManagePlantSettings)} help={weekHelp()} attributes={{ 'data-testid': 'plant-week-start' }}>
+      <Section framed id="reporting-week" title="Reporting week" titleAside={readOnlyBadge(canManagePlantSettings)} help={weekHelp()} attributes={{ 'data-testid': 'plant-week-start' }}>
         <DataState state={weekState} error={tenant.error} onRetry={retry}>
           <ReportingWeekForms plant={tenant.data} canEdit={canManagePlantSettings} />
         </DataState>
       </Section>
-      <Section framed title="Plant" actions={<PlantsLink />} help={plantHelp()}>
+      <Section framed id="plant" title="Plant" actions={<PlantsLink />} help={plantHelp()}>
         <PlantFacts organization={tenant.data?.organizationName} code={tenant.data?.code} zone={zone} />
       </Section>
-    </SectionPage>
+    </ConfigurationTabPage>
   );
 }

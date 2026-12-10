@@ -64,27 +64,32 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   // open one of its pages (Manager = profile and stop-policy writer; Operator = standby log writer)
   // QA re-test 19 Oct (L16): the guide is a configuration journey, not for operations-only roles
   'Equipment setup guide': NOT_OPERATOR,
-  // owner 22 Oct 2026: moved from the Admin panel (its tab was shown to the plant's administrators)
-  'Organizations & plants': ADMINS,
+  // owner 10 Dec 2026: Organizations & plants (administrators), Plant settings (Manager = loss accounting approver) and
+  // Plant hierarchy (Manager = manager approver) as one entry
+  'Plant setup': [...ADMINS, 'Manager'],
   // page 48 Ask 48.3: period writers (Analyst / Engineer = production_engineer) open Plant flow
   'Plant & equipment': [...ADMINS, 'Manager', 'Analyst', 'Engineer'],
   'Codes & failures': ALL,
   // page 51 Ask 51.2 (owner D24): every analysis role reads Production rules, read-only
   'Production rules': ALL,
-  'Calendars & crews': NOT_OPERATOR,
-  'Profiles & rates': NOT_OPERATOR,
+  // owner 10 Dec 2026: Calendars & crews and Profiles & rates as one entry
+  'Shifts & rates': NOT_OPERATOR,
+  // owner 10 Dec 2026: Loss accounting rules and Valuation as one entry
+  'Loss accounting & valuation': NOT_OPERATOR,
   // page 54 Ask 54.1: master-data administrators and RCA writers (Manager writes RCA)
   'RCA library': [...ADMINS, 'Manager'],
-  Valuation: NOT_OPERATOR,
   // Integration: owner 18 Oct 2026, SuperAdmin only (approvers reach their review page from the inbox)
   Connectivity: ['SuperAdmin'],
+  // owner 10 Dec 2026: moved from Production rules into the SuperAdmin-only section (its page gate is unchanged)
+  'Unit state': ['SuperAdmin'],
   'Source priority': ['SuperAdmin'],
   'Enhanced historian': ['SuperAdmin'],
   // QA re-test 19 Oct: administrators; approval-role holders (Manager = manager_approver) record their own
   // delegations under "Approval delegations" (SME R1 / R6)
   'User management': ADMINS,
   'Approval delegations': ['Manager'],
-  'Admin panel': [...ADMINS, 'Manager'],
+  // owner 10 Dec 2026: custom attributes and branding only; Plant settings moved to Plant setup
+  'Admin panel': ADMINS,
   'Audit log': ['SuperAdmin', 'OrgAdmin', 'TenantAdmin', 'Manager'],
 };
 
@@ -110,11 +115,11 @@ describe('navigation items by capability', () => {
     expect(menuFor(manager, null)).toEqual(menuFor(legacyUser('Manager')));
   });
 
-  it('Codes & failures and Valuation are v2 only: listed by capability alone', () => {
+  it('Codes & failures and Loss accounting & valuation are v2 only: listed by capability alone', () => {
     const names = visibleNavigationItems(capabilitiesOf(['SuperAdmin'])).map((item) => item.name);
     expect(names).toContain('Codes & failures');
     expect(names).not.toContain('Codes & Rules');
-    expect(names).toContain('Valuation');
+    expect(names).toContain('Loss accounting & valuation');
     expect(names).toContain('Dashboard');
   });
 
@@ -123,8 +128,8 @@ describe('navigation items by capability', () => {
     const gained = menuFor(charlotte).filter((name) => !menuFor(legacyUser('Analyst')).includes(name));
     // page 48 Ask 48.3: the production engineer already reaches Plant & equipment (Plant flow, buffer levels);
     // page 51 Ask 51.2: an analysis role already reads Production rules, so only the pages it administers are gained;
-    // page 62 Ask 62.5 (owner D24): the Admin panel's Custom attributes tab too
-    expect(gained).toEqual(['Work-order operations', 'RCA library', 'Admin panel']);
+    // page 62 Ask 62.5 (owner D24): the Admin panel's Custom attributes tab too; Plant setup for the Plant hierarchy
+    expect(gained).toEqual(['Work-order operations', 'Plant setup', 'RCA library', 'Admin panel']);
   });
 
   it('an integration_admin (legacy Engineer) gains no Integration item: the section is SuperAdmin-only (owner 18 Oct 2026)', () => {
@@ -133,8 +138,9 @@ describe('navigation items by capability', () => {
     // (21 Oct 2026)
     const gained = menuFor(elena).filter((name) => !menuFor(legacyUser('Engineer')).includes(name));
     // page 51 Ask 51.2: the production engineer already reads Production rules;
-    // page 62 Ask 62.1 (owner D24): a loss accounting drafter reaches the Admin panel's Plant settings
-    expect(gained).toEqual(['Work-order operations', 'Admin panel']);
+    // page 62 Ask 62.1 (owner D24): a loss accounting drafter reaches Plant settings (Plant setup since 10 Dec 2026);
+    // it writes unit-state mappings, whose page it opens by link (Unit state is listed under the SuperAdmin-only Integration)
+    expect(gained).toEqual(['Work-order operations', 'Plant setup']);
   });
 
   it('only SuperAdmin sees the Integration section; production accounting reaches Source Priority / Status Rules by route only', () => {
@@ -171,8 +177,9 @@ describe('navigation items by capability', () => {
     ['User management', 'canUseUserManagement'],
     ['Approval delegations', 'canReachDelegationsOnly'],
     ['Enhanced historian', 'canReachIntegration'],
-    ['Admin panel', 'canReachAdminPanel'],
-    ['Organizations & plants', 'canAdministerTenant'],
+    ['Admin panel', 'canReachAdminTabs'],
+    ['Plant setup', 'canReachPlantSetup'],
+    ['Loss accounting & valuation', 'canReachLossValuation'],
     ['Audit log', 'canViewAuditLogs'],
   ] as const)('%s is listed exactly when its page gate (%s) admits the user', (name, gate) => {
     const roleSets = [
@@ -298,11 +305,15 @@ describe('navigation sections', () => {
     ['/plans/p1/periods/x', '/period-accounting'],
     // Setup entries own their pages and the /planning sub-pages of profiles and calendars (21 Oct 2026)
     ['/planning/calendars/v1', '/setup/calendars'],
-    ['/planning/profiles/p1/edit', '/setup/profiles'],
+    ['/planning/profiles/p1/edit', '/setup/calendars'],
     ['/planning/plans/p1', '/planning'],
     ['/master-data/assets/a1', '/master-data/units'],
     ['/master-data/failure-dictionary', '/master-data/codes-rules'],
-    ['/master-data/unit-state', '/master-data/stop-policy'],
+    ['/master-data/unit-state', '/master-data/unit-state'],
+    ['/setup/hierarchy', '/setup/plants'],
+    ['/setup/plant-settings', '/setup/plants'],
+    ['/setup/profiles', '/setup/calendars'],
+    ['/finance/policies/p1', '/setup/loss-accounting'],
     ['/master-data/rca/causes', '/master-data/rca/templates'],
     ['/master-data/work-orders', '/master-data/work-orders'],
   ])('one highlighted item for %s: the longest match (%s)', (pathname, href) => {
@@ -346,6 +357,14 @@ describe('sidebar entry targets', () => {
   // page 48 Ask 48.3: period writers open Plant flow, the one Plant & equipment page they may open
   it.each([['production_engineer'], ['production_accountant']])('%s: Plant & equipment is listed and opens Plant flow', (role) => {
     expect(hrefOf([role], 'Plant & equipment')).toBe('/master-data/plant-flow');
+  });
+
+  it('Plant setup and Loss accounting & valuation open the first tab the reader may open (10 Dec 2026)', () => {
+    expect(hrefOf(['TenantAdmin'], 'Plant setup')).toBe('/setup/plants');
+    expect(hrefOf(['production_accountant'], 'Plant setup')).toBe('/setup/plant-settings');
+    expect(hrefOf(['master_data_admin'], 'Plant setup')).toBe('/setup/hierarchy');
+    expect(hrefOf(['TenantAdmin'], 'Loss accounting & valuation')).toBe('/setup/loss-accounting');
+    expect(hrefOf(['viewer'], 'Loss accounting & valuation')).toBe('/finance');
   });
 
   it('a master-data administrator keeps the entries’ own pages', () => {

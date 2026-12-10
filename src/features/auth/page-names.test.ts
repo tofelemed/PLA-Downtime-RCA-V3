@@ -19,15 +19,16 @@ function isSentenceCase(name: string): boolean {
   return rest.every((word) => word === word.toLowerCase() || word === word.toUpperCase() || CAPITALISED_WORDS.has(word));
 }
 
-/** The file that renders the h1 of each menu page (the analysis pages compose "Section · label"). */
+/**
+ * The file that renders the h1 of each menu page (the analysis pages compose "Section · label"). The tabs of a
+ * Configuration entry (Calendars & crews, Valuation, …; owner 10 Dec 2026) take their h1 from the tab name (`sectionNameOf`).
+ */
 const PAGE_FILES: Readonly<Record<string, string>> = {
   '/dashboard': 'pla-analytics/dashboard/dashboard-header.tsx',
   '/approvals': 'approvals/approval-inbox-page.tsx',
   '/reports': 'pla-analytics/reports/reports-header.tsx',
   '/events': 'event-hub/event-hub-page.tsx',
   '/planning': 'plans-profiles-calendars/planning-page.tsx',
-  '/setup/profiles': 'plans-profiles-calendars/planning-page.tsx',
-  '/setup/calendars': 'plans-profiles-calendars/planning-page.tsx',
   '/my-queue': 'month-close/my-queue-page.tsx',
   '/month-close': 'month-close/month-close-page.tsx',
   '/measurement-uncertainty': 'measurement-uncertainty/uncertainty-page.tsx',
@@ -42,7 +43,6 @@ const PAGE_FILES: Readonly<Record<string, string>> = {
   '/connectivity/source-authority': 'integration-console/source-authority/source-authority-page.tsx',
   '/enhanced-historian': 'integration-console/historian/historian-page.tsx',
   '/equipment-setup': 'equipment-setup/equipment-setup-page.tsx',
-  '/finance': 'finance/finance-page.tsx',
   '/users': 'users/user-management-page.tsx',
   '/delegations': 'delegations/delegations-page.tsx',
   '/admin': 'admin/admin-page.tsx',

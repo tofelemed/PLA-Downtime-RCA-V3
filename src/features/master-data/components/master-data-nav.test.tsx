@@ -28,14 +28,24 @@ describe('master-data links by capability', () => {
     actAs('SuperAdmin');
   });
 
-  // owner 21 Oct 2026: the link row shows the pages of the current Setup entry only
+  // owner 21 Oct 2026: the link row shows the pages of the current Setup entry only, in setup order (10 Dec 2026)
   it.each([
-    ['/master-data/assets', ['Production units', 'Assets', 'Products', 'Plant hierarchy', 'Plant flow']],
+    ['/master-data/assets', ['Production units', 'Assets', 'Products', 'Plant flow']],
     ['/master-data/failure-dictionary', ['Code libraries', 'Rules', 'Failure dictionary']],
-    ['/master-data/unit-state', ['Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Unit state']],
+    ['/master-data/standby-equipment', ['Stop and plan policy', 'Unit impact rules', 'Standby equipment']],
     ['/master-data/rca/causes', ['RCA templates', 'Cause library', 'Verification checklists']],
   ])('a master-data admin on %s sees the pages of that setup entry', (path, names) => {
     actAs('master_data_admin');
+    wrap(<MasterDataNav />, path);
+    expect(linkNames()).toEqual(names);
+  });
+
+  it.each([
+    ['/setup/hierarchy', ['Organizations & plants', 'Plant settings', 'Plant hierarchy']],
+    ['/setup/profiles', ['Calendars & crews', 'Profiles & rates']],
+    ['/finance', ['Loss accounting rules', 'Valuation']],
+  ])('a super administrator on %s sees the tabs of its Configuration entry (10 Dec 2026)', (path, names) => {
+    actAs('SuperAdmin');
     wrap(<MasterDataNav />, path);
     expect(linkNames()).toEqual(names);
   });
@@ -67,16 +77,16 @@ describe('master-data links by capability', () => {
     expect(screen.queryByRole('tablist')).toBeNull();
   });
 
-  it('a single-page entry (Work-order operations) has no link row', () => {
+  it.each(['/master-data/work-orders', '/master-data/unit-state'])('a single-page entry (%s) has no link row', (path) => {
     actAs('master_data_admin');
-    wrap(<MasterDataNav />, '/master-data/work-orders');
+    wrap(<MasterDataNav />, path);
     expect(screen.queryByRole('navigation', LINKS)).toBeNull();
   });
 
   it('a reliability engineer sees the pages it writes and, as an analysis role, the Production rules it reads (page 51 Ask 51.2)', () => {
     actAs('reliability_engineer');
     wrap(<MasterDataNav />, '/master-data/standby-equipment');
-    expect(linkNames()).toEqual(['Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Unit state']);
+    expect(linkNames()).toEqual(['Stop and plan policy', 'Unit impact rules', 'Standby equipment']);
   });
 
   it('a manager approver sees the failure dictionary tab (page 50 Ask 50.1)', () => {
@@ -92,10 +102,10 @@ describe('master-data links by capability', () => {
   });
 
   // X-2 / Ask 47.2 (owner D24): the server lets manager approvers write assets and the hierarchy; units stay with the master-data admins
-  it('a manager approver sees Assets, Products, Plant hierarchy and Plant flow in the Plant & equipment row', () => {
+  it('a manager approver sees Assets, Products and Plant flow in the Plant & equipment row (Plant hierarchy is in Plant setup)', () => {
     actAs('manager_approver');
     wrap(<MasterDataNav />, '/master-data/assets');
-    expect(linkNames()).toEqual(['Assets', 'Products', 'Plant hierarchy', 'Plant flow']);
+    expect(linkNames()).toEqual(['Assets', 'Products', 'Plant flow']);
   });
 
   // X-2 / Ask 48.3 (owner D24): period writers read the routes and record buffer levels
@@ -112,7 +122,12 @@ describe('master-data links by capability', () => {
     const pages = within(screen.getByRole('list', { name: 'Master data pages you can open' })).getAllByRole('link').map((l) => l.textContent);
     // X-2 / Ask 47.2 (owner D24): manager approvers write assets on the server, so they open Assets too;
     // page 50 Ask 50.1: they write the failure dictionary; page 54 Ask 54.1: RCA writers open the RCA library
-    expect(pages).toEqual(['Assets', 'Products', 'Plant hierarchy', 'Codes & rules', 'RCA templates', 'Cause library', 'Verification checklists', 'Failure dictionary', 'Plant flow', 'Stop and plan policy', 'Standby equipment', 'Unit impact rules', 'Work-order operations', 'Unit state']);
+    // 10 Dec 2026: every configuration page it may open, in setup order
+    expect(pages).toEqual([
+      'Plant settings', 'Plant hierarchy', 'Assets', 'Products', 'Plant flow', 'Codes & rules', 'Failure dictionary', 'Stop and plan policy', 'Unit impact rules',
+      'Standby equipment', 'Calendars & crews', 'Profiles & rates', 'Loss accounting rules', 'Valuation', 'RCA templates', 'Cause library', 'Verification checklists', 'Unit state',
+      'Work-order operations',
+    ]);
     expect(screen.queryByText(/don't have permission/)).toBeNull();
   });
 
@@ -123,7 +138,7 @@ describe('master-data links by capability', () => {
     const pages = within(screen.getByRole('list', { name: 'Master data pages you can open' })).getAllByRole('link').map((l) => l.textContent);
     // page 48 Ask 48.3: production engineers record buffer levels, so Plant flow opens for them too;
     // page 51 Ask 51.2: analysis roles read Production rules
-    expect(pages).toEqual(['Codes & rules', 'Plant flow', 'Stop and plan policy', 'Unit impact rules', 'Unit state']);
+    expect(pages).toEqual(['Plant flow', 'Codes & rules', 'Stop and plan policy', 'Unit impact rules', 'Calendars & crews', 'Profiles & rates', 'Valuation', 'Unit state']);
     expect(screen.queryByText(/don't have permission/)).toBeNull();
   });
 });

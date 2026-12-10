@@ -257,6 +257,7 @@ describe('AppSidebar', () => {
     }
   });
 
+  // one render per path (the Configuration entries of 10 Dec 2026 claim more paths): a longer timeout
   it('UI review 57.1: every sidebar path, and every path under another entry, marks exactly the one entry the menu highlights', () => {
     window.localStorage.clear();
     acting.roles = ['SuperAdmin'];
@@ -276,7 +277,7 @@ describe('AppSidebar', () => {
     } finally {
       acting.roles = ['manager_approver', 'Manager'];
     }
-  });
+  }, 60_000);
 
   it('the approvals link names the pending count but shows no number: the header icon shows it once', async () => {
     window.localStorage.clear();

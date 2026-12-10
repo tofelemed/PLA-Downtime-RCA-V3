@@ -83,7 +83,7 @@ describe('page 44 organizations & plants', () => {
     expect(dialog).toHaveTextContent('Configuration › Plant & equipment');
     expect(dialog).toHaveTextContent('Administration › User management');
     expect(dialog).not.toHaveTextContent('Setup ›');
-    expect(within(dialog).getByRole('link', { name: 'Plant settings' })).toHaveAttribute('href', '/admin?tab=settings');
+    expect(within(dialog).getByRole('link', { name: 'Plant settings' })).toHaveAttribute('href', '/setup/plant-settings');
   });
 
   it('sites help: the day start is the plant calendar’s (Task 1.5); the time zone is always the plant’s (Task 1.4)', async () => {

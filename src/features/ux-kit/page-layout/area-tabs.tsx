@@ -28,6 +28,8 @@ export interface AreaTabsProps {
    * open is the way on
    */
   showSingle?: boolean;
+  /** opt-in: the row's accessible name when a page has two rows (a Configuration entry's tabs above its own lists) */
+  label?: string;
 }
 
 /** `data-more-start` / `data-more-end` on the side of an overflowing row that has more tabs (UI review 47.8). */
@@ -44,14 +46,14 @@ function edgeAttributes(edges: OverflowEdges) {
  * current tab brought into view, on the list pages and on their record / form sub-pages alike. On a phone the tabs snap
  * to their start and the side with more tabs fades (UI review 47.8). Nothing when the area has a single page.
  */
-export function AreaTabs({ tabs, current, end, showSingle = false }: AreaTabsProps) {
+export function AreaTabs({ tabs, current, end, showSingle = false, label = 'Pages of this setup area' }: AreaTabsProps) {
   const ref = useSelectedInView<HTMLElement>(current ?? '');
   const edges = useOverflowEdges(ref);
   if (tabs.length < (showSingle ? 1 : 2)) return null;
   const nav = (
     <nav
       ref={ref}
-      aria-label="Pages of this setup area"
+      aria-label={label}
       className={cn(TAB_ROW_CLASSES.nav, TAB_ROW_EDGE_CLASSES.nav, end && 'w-full sm:w-auto sm:min-w-0 sm:flex-1 sm:border-b-0')}
       {...edgeAttributes(edges)}
     >
