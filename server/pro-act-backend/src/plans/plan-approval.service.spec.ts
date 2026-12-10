@@ -55,7 +55,13 @@ function serviceOver(version: PlanVersion, gaps = 0): PlanApprovalService {
   const manager = {
     query: () => Promise.resolve([]),
     findOne: () => Promise.resolve(version),
-    count: () => Promise.resolve(gaps),
+    find: () =>
+      Promise.resolve(
+        Array.from({ length: gaps }, (_, i) => ({
+          sliceId: 'slice-1',
+          utcStart: new Date(Date.UTC(2026, 9, 1, i)),
+        })),
+      ),
     findBy: () => Promise.reject(new PastTheGate()),
   } as unknown as EntityManager;
   const transaction = (work: (m: EntityManager) => Promise<unknown>) =>
