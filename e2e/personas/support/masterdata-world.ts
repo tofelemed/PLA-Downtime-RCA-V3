@@ -150,11 +150,13 @@ export async function seedPlanWorld(author: Session, approver: Session, kind: st
   await ok(post(approver.token, `/v2/calendar-versions/${calendarId}/publish`, {}), 'publish calendar');
   const from = `${utcDate(-10)}T00:00:00Z`;
   const profileId = await created(post(author.token, '/v2/profiles', { unitId: unit.unitId, productId: product.productId, quantityUom: 't', rateTimebase: 'h', effectiveFrom: from }), 'profile');
-  await ok(post(approver.token, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
+  // the rates are drafted before the profile is approved: a profile without a planning or sustained rate is refused (B6)
+  const rateIds: string[] = [];
   for (const [rateKind, rate] of [['planning', '90'], ['sustained', '100']]) {
-    const rateId = await created(post(author.token, `/v2/profiles/${profileId}/rates`, { rateKind, rate, timebase: 'h', effectiveFrom: from }), `${rateKind} rate`);
-    await ok(post(approver.token, `/v2/rates/${rateId}/approve`, {}), `approve ${rateKind}`);
+    rateIds.push(await created(post(author.token, `/v2/profiles/${profileId}/rates`, { rateKind, rate, timebase: 'h', effectiveFrom: from }), `${rateKind} rate`));
   }
+  await ok(post(approver.token, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
+  for (const rateId of rateIds) await ok(post(approver.token, `/v2/rates/${rateId}/approve`, {}), 'approve rate');
   return { ...unit, ...product, suffix, profileId };
 }
 

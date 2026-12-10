@@ -87,6 +87,7 @@ describe('organisation grade catalogue and plant enablement (5.3a, F1)', () => {
   });
 
   it('disabling a grade an approved profile uses is 409 PRODUCT_IN_USE', async () => {
+    await env.draftPlanningRate(profileId, profileBody().effectiveFrom);
     await env
       .post(`profiles/${profileId}/approve`, {}, env.approver)
       .expect(200);

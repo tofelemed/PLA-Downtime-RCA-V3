@@ -36,7 +36,10 @@ describe('pending approvals inbox (isolated proact_test)', () => {
         token,
       )
       .expect(201);
-    return (result.body as { id: string }).id;
+    const id = (result.body as { id: string }).id;
+    // a draft planning rate, so the profile can be approved (B6)
+    await env.draftPlanningRate(id, '2027-01-01T00:00:00Z', token);
+    return id;
   };
   beforeAll(async () => {
     await env.start();

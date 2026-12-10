@@ -25,7 +25,11 @@ describe('decided approval records (isolated proact_test)', () => {
   const item = async (path: string, token = superAdmin) =>
     (await env.get(`approval-inbox/${path}`, token).expect(200))
       .body as ApprovalItemView;
-  const profile = async (unitId: string, mode: string, token = superAdmin) =>
+  const draftProfile = async (
+    unitId: string,
+    mode: string,
+    token = superAdmin,
+  ) =>
     (
       (
         await env
@@ -44,6 +48,12 @@ describe('decided approval records (isolated proact_test)', () => {
           .expect(201)
       ).body as { id: string }
     ).id;
+  /** a draft profile with its draft planning rate, so it can be approved (B6) */
+  const profile = async (unitId: string, mode: string, token = superAdmin) => {
+    const id = await draftProfile(unitId, mode, token);
+    await env.draftPlanningRate(id, '2027-01-01T00:00:00Z', token);
+    return id;
+  };
   beforeAll(async () => {
     await env.start();
     actor = randomUUID();

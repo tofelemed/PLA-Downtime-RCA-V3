@@ -81,12 +81,14 @@ async function masterData(setup: string, tenantId: string, suffix: string, kind:
   const productId = await created(call(setup, 'POST', '/products', { name: productName, code: productCode, tenantId }), 'product');
   const from = `${utcDate(-10)}T00:00:00Z`;
   const profileId = await created(command(setup, '/v2/profiles', { unitId, productId, quantityUom: 't', rateTimebase: 'h', effectiveFrom: from }), 'profile');
-  await created(command(approver, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
+  // the rates are drafted before the profile is approved: a profile without a planning or sustained rate is refused (B6)
   const rates: Rates = kind === 'PD' ? { planning: '90', sustained: '100' } : { planning: '50', sustained: '60' };
+  const rateIds: string[] = [];
   for (const [rateKind, rate] of Object.entries(rates)) {
-    const rateId = await created(command(setup, `/v2/profiles/${profileId}/rates`, { rateKind, rate, timebase: 'h', effectiveFrom: from }), `${rateKind} rate`);
-    await created(command(approver, `/v2/rates/${rateId}/approve`, {}), `approve ${rateKind}`);
+    rateIds.push(await created(command(setup, `/v2/profiles/${profileId}/rates`, { rateKind, rate, timebase: 'h', effectiveFrom: from }), `${rateKind} rate`));
   }
+  await created(command(approver, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
+  for (const rateId of rateIds) await created(command(approver, `/v2/rates/${rateId}/approve`, {}), 'approve rate');
   const reason = (code: string, name: string) =>
     created(command(setup, '/v2/reason-codes', { code: `${PREFIX}-${code}-${suffix}`, name: `${PREFIX} ${name} ${suffix}`, effectiveFrom: `${utcDate(-10)}T00:00:00.000Z` }), `reason ${code}`);
   const reasons = { feed: await reason('FEED', 'feed interruption'), motor: await reason('MOTOR', 'motor trip') };

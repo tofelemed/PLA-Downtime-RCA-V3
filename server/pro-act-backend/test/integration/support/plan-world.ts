@@ -141,6 +141,23 @@ export class PlanWorld {
     return this.http().get(`/api/v2/${path}`).set(bearer(token));
   }
 
+  /**
+   * Drafts a planning rate on a draft profile: a profile version is approved only with a planning or sustained rate
+   * of its own, drafts included (B6, 422 PROFILE_WITHOUT_RATES).
+   */
+  async draftPlanningRate(
+    profileId: string,
+    effectiveFrom: string,
+    token = this.admin,
+  ): Promise<string> {
+    const created = await this.post(
+      `profiles/${profileId}/rates`,
+      { rateKind: 'planning', rate: '10', timebase: 'h', effectiveFrom },
+      token,
+    ).expect(201);
+    return (created.body as { id: string }).id;
+  }
+
   post(path: string, body: object, token = this.admin): request.Test {
     return this.http()
       .post(`/api/v2/${path}`)
@@ -242,7 +259,8 @@ export class PlanWorld {
       ...overrides,
     }).expect(201);
     const id = (created.body as { id: string }).id;
-    await this.post(`profiles/${id}/approve`, {}, this.approver).expect(200);
+    // the rates are drafted first: a profile version without a planning or sustained rate is not approved (B6)
+    const rateIds: string[] = [];
     for (const [rateKind, rate] of Object.entries(rates)) {
       const rateRow = await this.post(`profiles/${id}/rates`, {
         rateKind,
@@ -250,11 +268,13 @@ export class PlanWorld {
         timebase: 'h',
         effectiveFrom: '2026-01-01T00:00:00Z',
       }).expect(201);
-      await this.post(
-        `rates/${(rateRow.body as { id: string }).id}/approve`,
-        {},
-        this.approver,
-      ).expect(200);
+      rateIds.push((rateRow.body as { id: string }).id);
+    }
+    await this.post(`profiles/${id}/approve`, {}, this.approver).expect(200);
+    for (const rateId of rateIds) {
+      await this.post(`rates/${rateId}/approve`, {}, this.approver).expect(
+        200,
+      );
     }
     if (!overrides.operatingMode)
       this.profiles.set(`${unitId}:${productId}`, id);
