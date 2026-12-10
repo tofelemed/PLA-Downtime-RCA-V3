@@ -107,9 +107,9 @@ describe('PlanApprovalService.approve — periods without a target (S2, owner 10
   it('refuses with 422 PERIODS_WITHOUT_TARGET while a scheduled period has no planning rate', async () => {
     const error = await approve(openVersion(AUTHOR), managerContext(OTHER), 3);
     expect(error).toBeInstanceOf(UnprocessableEntityException);
-    expect(
-      (error as UnprocessableEntityException).getResponse(),
-    ).toMatchObject({ code: 'PERIODS_WITHOUT_TARGET' });
+    expect((error as UnprocessableEntityException).getResponse()).toMatchObject(
+      { code: 'PERIODS_WITHOUT_TARGET' },
+    );
   });
 
   it('refuses SuperAdmin too: an incomplete plan is not a separation-of-duties matter', async () => {
