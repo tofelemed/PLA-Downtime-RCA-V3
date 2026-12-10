@@ -55,6 +55,9 @@ describe('Add buttons open dialogs, never inline forms (SETUP_UX_FIXES Phase 4)'
     expect(screen.queryByTestId('unit-stream-form')).toBeNull();
     fireEvent.click(screen.getByTestId('unit-stream-new'));
     expect(within(await screen.findByRole('dialog')).getByTestId('unit-stream-form')).toBeInTheDocument();
+    // S7: the code is proposed from the name, still editable
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Train 2' } });
+    expect(screen.getByLabelText('Code')).toHaveValue('TRAIN-2');
   });
 
   it('Record run opens the form in a dialog', async () => {

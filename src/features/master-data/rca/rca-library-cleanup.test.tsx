@@ -124,13 +124,15 @@ describe('RCA library dialogs', () => {
     else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
   });
 
-  it('Add cause: no ⓘ, the Code hint, Code focused, 40 px fields, Cancel then Create, Esc closes (page 54)', async () => {
+  it('Add cause: no ⓘ, the Code hint, Name focused, the code proposed from the name (S7), 40 px fields, Cancel then Create, Esc closes (page 54)', async () => {
     show(<RcaCausesPage />, '/master-data/rca/causes');
     fireEvent.click(within(screen.getByTestId('rca-causes')).getByRole('button', { name: 'Add cause' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add cause' });
     expect(within(dialog).queryByRole('button', { name: 'About causes' })).toBeNull();
-    expect(within(dialog).getByText('Unique in the cause library.')).toBeInTheDocument();
-    await waitFor(() => expect(within(dialog).getByLabelText(/^Code/)).toHaveFocus());
+    expect(within(dialog).getByText('Proposed from the name; you can change it. Unique in the cause library.')).toBeInTheDocument();
+    await waitFor(() => expect(within(dialog).getByLabelText(/^Name/)).toHaveFocus());
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Seal wear' } });
+    expect(within(dialog).getByLabelText(/^Code/)).toHaveValue('SEAL-WEAR');
     expect(dialog.querySelector('form')?.className).not.toContain('h-9');
     expect(within(dialog).getByLabelText(/^Code/)).toHaveClass('h-10');
     expect(within(dialog).getByRole('button', { name: 'Create' })).not.toHaveClass('h-9');
@@ -152,6 +154,12 @@ describe('RCA library dialogs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add top-level node' }));
     const dialog = await screen.findByRole('dialog', { name: 'Add top-level node' });
     await waitFor(() => expect(within(dialog).getByLabelText(/^Name/)).toHaveFocus());
+    // S7: a new node proposes its code from the name, still editable
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Bearing seized' } });
+    expect(within(dialog).getByLabelText(/^Code/)).toHaveValue('BEARING-SEIZED');
+    fireEvent.change(within(dialog).getByLabelText(/^Code/), { target: { value: 'BRG' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Bearing seized up' } });
+    expect(within(dialog).getByLabelText(/^Code/)).toHaveValue('BRG');
     const names = buttonNames(dialog);
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Apply'));
     fireEvent.keyDown(dialog, { key: 'Escape' });

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CAUSE_CATEGORY_LABELS } from '@/features/ux-kit/labels';
+import { nameWithFollowingCode } from '@/features/ux-kit/format/gateway-code';
 import type { CauseCategory } from '../api/master-data-types';
 import { ChoiceField } from '../components/choice-field';
 import { TextField } from '../components/text-field';
@@ -22,6 +23,8 @@ export interface NodeDialogProps {
 /** Add or edit one logic-tree node: name, code, category, description (a short Radix dialog). */
 export function NodeDialog({ title, initial, takenCodes, onSubmit, onClose }: NodeDialogProps) {
   const [fields, setFields] = useState(initial);
+  // a new node (no code yet) proposes its code from the name; an existing node keeps its code (S7)
+  const [isNew] = useState(initial.code === '');
   const [errors, setErrors] = useState<FieldErrors>({});
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -42,8 +45,8 @@ export function NodeDialog({ title, initial, takenCodes, onSubmit, onClose }: No
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate>
-          <TextField id="node-name" label="Name" value={fields.name} onChange={(name) => setFields({ ...fields, name })} error={errors.name} required />
-          <TextField id="node-code" label="Code" value={fields.code} onChange={(code) => setFields({ ...fields, code })} error={errors.code} hint="Unique in this template." required />
+          <TextField id="node-name" label="Name" value={fields.name} onChange={(name) => setFields({ ...fields, ...(isNew ? nameWithFollowingCode(fields, name) : { name }) })} error={errors.name} required />
+          <TextField id="node-code" label="Code" value={fields.code} onChange={(code) => setFields({ ...fields, code })} error={errors.code} hint={isNew ? 'Proposed from the name; you can change it. Unique in this template.' : 'Unique in this template.'} required />
           <ChoiceField
             id="node-category"
             label="Category"

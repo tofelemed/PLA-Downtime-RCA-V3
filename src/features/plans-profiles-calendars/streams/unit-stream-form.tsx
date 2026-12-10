@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { useCreateUnitStream } from '@/api/v2/queries/plant-model';
 import { DecimalInput } from '@/features/ux-kit/decimal-input';
+import { nameWithFollowingCode } from '@/features/ux-kit/format/gateway-code';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { FormButtons } from '../components/form-buttons';
 import { FormField } from '../components/form-field';
@@ -38,11 +39,11 @@ export function UnitStreamForm({ unitId, timezone, onDone }: UnitStreamFormProps
     <div className="space-y-2" data-testid="unit-stream-form">
       <SaveRefusalAlert error={feedback.failure} timezone={timezone} />
       <div className="grid gap-2 sm:grid-cols-3">
-        <FormField id="streamCode" label="Code" error={fieldError('code')}>
-          <Input id="streamCode" value={values.code} placeholder="T1" onChange={(e) => set('code', e.target.value)} />
-        </FormField>
         <FormField id="streamName" label="Name" error={fieldError('name')}>
-          <Input id="streamName" value={values.name} placeholder="Train 1" onChange={(e) => set('name', e.target.value)} />
+          <Input id="streamName" value={values.name} placeholder="Train 1" onChange={(e) => setValues((prev) => ({ ...prev, ...nameWithFollowingCode(prev, e.target.value) }))} />
+        </FormField>
+        <FormField id="streamCode" label="Code" error={fieldError('code')}>
+          <Input id="streamCode" value={values.code} placeholder="TRAIN-1" title="Proposed from the name; you can change it." onChange={(e) => set('code', e.target.value)} />
         </FormField>
         <FormField id="streamShare" label="Share of the unit's rate (%)" error={fieldError('capacityShare')}>
           <DecimalInput id="streamShare" value={values.sharePercent} scale={6} onChange={(v) => set('sharePercent', v)} aria-label="Share of the unit's rate in percent" />

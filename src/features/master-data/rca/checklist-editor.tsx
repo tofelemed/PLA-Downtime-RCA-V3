@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { Section } from '@/features/ux-kit/page-layout';
+import { nameWithFollowingCode } from '@/features/ux-kit/format/gateway-code';
 import type { VerificationChecklistView } from '../api/master-data-types';
 import { VERIFICATION_CHECKLISTS } from '../api/record-resource';
 import { FormActions } from '../components/form-actions';
@@ -116,8 +117,8 @@ export function ChecklistEditor({ checklist, canWrite, detailsHead }: ChecklistE
         {editor.alert}
         <Section framed title="Details" help={checklistDetailsHelp()} actions={detailsHead}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField id="name" label="Name" value={draft.name} onChange={(name) => patch({ name })} error={errors.name} required />
-            <TextField id="code" label="Code" value={draft.code} onChange={(code) => patch({ code })} error={errors.code} hint="Unique, e.g. VC-BEARING." required />
+            <TextField id="name" label="Name" value={draft.name} onChange={(name) => patch(checklist ? { name } : nameWithFollowingCode(draft, name))} error={errors.name} required />
+            <TextField id="code" label="Code" value={draft.code} onChange={(code) => patch({ code })} error={errors.code} hint={checklist ? 'Unique, e.g. VC-BEARING.' : 'Proposed from the name; you can change it. Unique, e.g. VC-BEARING.'} required />
           </div>
           <TextField id="description" label="Description" value={draft.description} onChange={(description) => patch({ description })} multiline />
           <BadgeColorField />
