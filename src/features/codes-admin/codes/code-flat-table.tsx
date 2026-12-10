@@ -4,6 +4,7 @@ import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 import { codeLibraryEmpty, LIBRARIES } from '../model/code-fields';
 import { CodeStatusBadge } from './code-status-badge';
 
@@ -67,7 +68,7 @@ export function CodeFlatTable({ library, includeRetired }: CodeFlatTableProps) {
       status={codes.status}
       empty={codeLibraryEmpty(canWriteCodes)}
       onRowClick={(code) => navigate(`/master-data/codes-rules/${library}/${code.id}`)}
-      rowLabel={(code) => `${code.code} ${code.name}`}
+      rowLabel={(code) => codeNameLabel(code)}
     />
   );
 }

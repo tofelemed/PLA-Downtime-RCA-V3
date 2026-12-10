@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Field } from '@/features/integration-console/components/field';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 import { TARGET_OPTIONS, type LossAccountingFormErrors, type LossAccountingFormValues } from './loss-accounting-model';
 
 const MAX_TOLERANCE = 1_000_000;
@@ -18,7 +19,7 @@ export interface DeclaredFieldsProps {
 /** A declared plant's regime: target, accounting product, identity tolerance, stops cross-check (40 px). */
 export function DeclaredFields({ values, errors, set }: DeclaredFieldsProps) {
   const products = useProducts();
-  const productOptions = flattenPages(products.data?.pages).map((product) => ({ value: product.id, label: `${product.code} ${product.name}` }));
+  const productOptions = flattenPages(products.data?.pages).map((product) => ({ value: product.id, label: codeNameLabel(product) }));
   return (
     <>
       <Field id="loss-target" label="Target">

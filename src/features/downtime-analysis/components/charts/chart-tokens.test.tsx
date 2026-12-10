@@ -55,7 +55,7 @@ describe('Downtime Pareto (page 15)', () => {
   });
 
   it('gives a long first code the left room and the axis height it needs', () => {
-    const long = group('q', 'QUALITY-DOWNGRADE-LONG-CODE · Downgrade');
+    const long = group('q', 'Downgrade · QUALITY-DOWNGRADE-LONG-CODE');
     render(<ParetoChart groups={[long]} unit="count" labelOf={(g) => g.label ?? 'Not coded'} onBar={() => undefined} />);
     expect((last('Chart').margin as { left: number }).left).toBeGreaterThan(8);
     expect(last('XAxis').height as number).toBeGreaterThan(72);

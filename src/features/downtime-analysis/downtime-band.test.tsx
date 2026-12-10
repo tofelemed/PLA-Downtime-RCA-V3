@@ -108,7 +108,7 @@ describe('the downtime band on every page', () => {
     open(`/downtime?${WINDOW}`);
     const band = await screen.findByRole('group', { name: 'Downtime scope' });
     fireEvent.click(within(band).getByRole('button', { name: 'Show all products' }));
-    fireEvent.click(await within(band).findByRole('option', { name: 'HD1 Film grade' }));
+    fireEvent.click(await within(band).findByRole('option', { name: 'Film grade · HD1' }));
     expect(new URLSearchParams(search).has('products')).toBe(false);
     fireEvent.keyDown(within(band).getByRole('combobox', { name: 'Products' }), { key: 'Escape' });
     await waitFor(() => expect(new URLSearchParams(search).getAll('products')).toEqual(['p1']));
@@ -178,7 +178,7 @@ describe('the downtime band on a phone', () => {
     viewport(390);
     open('/downtime/trends?window=30d&products=p1&micro=1');
     const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    await waitFor(() => expect(within(band).getByRole('button', { name: 'Downtime scope: All units · Last 30 days · Include drafts · HD1 Film grade · Include micro-stops' })).toBeInTheDocument());
+    await waitFor(() => expect(within(band).getByRole('button', { name: 'Downtime scope: All units · Last 30 days · Include drafts · Film grade · HD1 · Include micro-stops' })).toBeInTheDocument());
   });
 });
 

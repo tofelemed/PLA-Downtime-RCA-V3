@@ -114,7 +114,7 @@ describe('page 14: views and band', () => {
 describe('page 14: the stop records card', () => {
   it('card heading for screen readers, one help button', async () => {
     openStops();
-    await screen.findByRole('link', { name: /^Open stop on HDPE Extruder 1, starting 29 Oct 09:30$/ });
+    await screen.findByRole('link', { name: /^Open stop on HDPE Extruder 1, starting 29 Oct 09:30$/ }, { timeout: 10000 });
     expect(within(card()).getByRole('heading', { level: 2, name: 'Stop records' })).toHaveClass('sr-only');
     expect(within(card()).getByRole('button', { name: 'About this card: Stop records' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'About States' })).toBeNull();

@@ -24,7 +24,7 @@ describe('ProductFilter (5.8, F11)', () => {
     const { rerender } = render(<ProductFilter shown selected={[]} onChange={() => undefined} />);
     expect(field()).toHaveAttribute('placeholder', 'All products');
     rerender(<ProductFilter shown selected={['p1']} onChange={() => undefined} />);
-    expect(field()).toHaveAttribute('placeholder', 'HD5502 Film grade');
+    expect(field()).toHaveAttribute('placeholder', 'Film grade · HD5502');
     rerender(<ProductFilter shown selected={['p1', 'p2']} onChange={() => undefined} />);
     expect(field()).toHaveAttribute('placeholder', '2 products');
   });
@@ -32,8 +32,8 @@ describe('ProductFilter (5.8, F11)', () => {
   it('lists the plant’s enabled products by name', () => {
     render(<ProductFilter shown selected={[]} onChange={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Show all products' }));
-    expect(screen.getByText('HD5502 Film grade')).toBeInTheDocument();
-    expect(screen.getByText('TRAIN-B Train grade')).toBeInTheDocument();
+    expect(screen.getByText('Film grade · HD5502')).toBeInTheDocument();
+    expect(screen.getByText('Train grade · TRAIN-B')).toBeInTheDocument();
   });
 
   it('draws nothing unless shown', () => {

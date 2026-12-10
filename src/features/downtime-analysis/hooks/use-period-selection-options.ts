@@ -3,6 +3,7 @@ import { useCrews } from '@/api/v2/queries/calendars';
 import { useProducts } from '@/api/v2/queries/profiles';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { ObjectSearchOption } from '@/features/ux-kit/band';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 import { useShiftOptions } from '../model/use-shift-options';
 
 export interface PeriodSelectionOptions {
@@ -20,7 +21,7 @@ export function usePeriodSelectionOptions(): PeriodSelectionOptions {
   const shifts = useShiftOptions();
   return useMemo(
     () => ({
-      products: flattenPages(products).map((p) => ({ value: p.id, label: `${p.code} ${p.name}` })).sort(byLabel),
+      products: flattenPages(products).map((p) => ({ value: p.id, label: codeNameLabel(p) })).sort(byLabel),
       crews: flattenPages(crews).map((c) => ({ value: c.id, label: c.name })).sort(byLabel),
       shifts,
     }),

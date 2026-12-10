@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useProducts } from '@/api/v2/queries/profiles';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import { ObjectSearchSelect } from '@/features/ux-kit/band';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface ProductFilterProps {
   /** drawn only when true (the pages whose reports keep only the chosen products' lines) */
@@ -21,7 +22,7 @@ export function ProductFilter({ shown, ...props }: ProductFilterProps) {
 function ProductField({ selected = [], onChange }: Omit<ProductFilterProps, 'shown'>) {
   const pages = useProducts().data?.pages;
   const options = useMemo(
-    () => flattenPages(pages).map((p) => ({ value: p.id, label: `${p.code} ${p.name}` })).sort((a, b) => a.label.localeCompare(b.label)),
+    () => flattenPages(pages).map((p) => ({ value: p.id, label: codeNameLabel(p) })).sort((a, b) => a.label.localeCompare(b.label)),
     [pages],
   );
   return (
