@@ -12,6 +12,8 @@ export interface ApprovalCardProps {
   version: PlanVersionView;
   history: readonly PlanVersionView[];
   timezone: string;
+  /** a generation started beside the blocked Approve */
+  onGenerationAccepted?: (jobId: string) => void;
 }
 
 /**
@@ -19,14 +21,14 @@ export interface ApprovalCardProps {
  * (plan writers, drafts), "Approve version n…" and "Return to author…" (manager approvers). Read-only roles see the
  * review state only.
  */
-export function ApprovalCard({ plan, version, history, timezone }: ApprovalCardProps) {
+export function ApprovalCard({ plan, version, history, timezone, onGenerationAccepted }: ApprovalCardProps) {
   const { canWritePlans } = useCapabilities();
   return (
     <Section framed title="Approval" help={planApprovalHelp({ approvalReasonKept: version.approvalReason !== undefined })} attributes={{ 'data-testid': 'approval-card' }}>
       <div className="space-y-3">
         <PlanReviewNote plan={plan} version={version} timezone={timezone} />
         {canWritePlans && <SubmitPlanVersion version={version} timezone={timezone} />}
-        <ApprovePlanVersion version={version} timezone={timezone} supersedes={approvedOtherThan(version, history)} />
+        <ApprovePlanVersion version={version} timezone={timezone} supersedes={approvedOtherThan(version, history)} onGenerationAccepted={onGenerationAccepted} />
       </div>
     </Section>
   );
