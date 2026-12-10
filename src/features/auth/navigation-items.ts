@@ -124,12 +124,12 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { name: 'Shifts & rates', href: '/setup/calendars', icon: EntityIcon.shiftCalendar, section: 'setup', capability: 'canViewAnalysis', activeAlso: ['/setup/profiles', '/planning/calendars', '/planning/profiles'], description: 'Shift calendars and crews, unit and product profiles and their production rates' },
   { name: 'Loss accounting & valuation', href: '/setup/loss-accounting', icon: EntityIcon.finance, section: 'setup', capability: 'canReachLossValuation', activeAlso: ['/finance'], description: 'Loss accounting rules, PLA cadence, the plant rules with sign-off and the valuation policy' },
   { name: 'RCA library', href: '/master-data/rca/templates', icon: EntityIcon.rcaLibrary, section: 'setup', capability: 'canReachRcaLibrary', activeAlso: ['/master-data/rca/'], description: 'Investigation templates, the cause library and verification checklists' },
-  // owner 18 Oct 2026: the whole Integration section is SuperAdmin-only (menu and routes); approvers of Source
-  // Priority reach that review page from the approvals inbox (route gates below)
+  // owner 18 Oct 2026: Connectivity, Source priority and Enhanced historian are SuperAdmin-only (menu and routes);
+  // approvers of Source Priority reach that review page from the approvals inbox (route gates below). The section
+  // shows whenever one of its entries is visible
   { name: 'Connectivity', href: '/connectivity', icon: EntityIcon.connection, section: 'integration', capability: 'canReachIntegration', description: 'Connections, ingestion jobs and mappings' },
-  // owner 10 Dec 2026: moved here from Production rules into the SuperAdmin-only section; the page's own gate is unchanged
-  // (its other readers open it by link, from the setup guide)
-  { name: 'Unit state', href: '/master-data/unit-state', icon: EntityIcon.unit, section: 'integration', capability: 'canReachIntegration', description: 'State signal mappings, staleness and coverage' },
+  // owner 10 Dec 2026: moved here from Production rules; it keeps that entry's access (every analysis role reads it)
+  { name: 'Unit state', href: '/master-data/unit-state', icon: EntityIcon.unit, section: 'integration', capability: 'canReachProductionRules', description: 'State signal mappings, staleness and coverage' },
   { name: 'Source priority', href: '/connectivity/source-authority', icon: EntityIcon.library, section: 'integration', capability: 'canReachIntegration', description: 'Which measurement source counts for each unit, and the versions waiting for approval' },
   { name: 'Enhanced historian', href: '/enhanced-historian', icon: EntityIcon.historian, section: 'integration', capability: 'canReachIntegration', description: 'Time series of plant signals' },
   { name: 'User management', href: '/users', icon: EntityIcon.team, section: 'administration', capability: 'canUseUserManagement', activeAlso: ['/permissions'], description: 'Users, permissions and approval delegations' },
