@@ -127,7 +127,7 @@ describe('Downtime KPIs on calendar basis (plan 2.3)', () => {
     const card = screen.getByTestId('kpi-summary');
     expect(card).toHaveTextContent('Plant rule not configured');
     expect(card).toHaveTextContent('OEE rules is not configured');
-    expect(within(card).getByTestId('plant-rule-link')).toHaveAttribute('href', '/admin?tab=settings#plant-rule-oee_policy');
+    expect(within(card).getByTestId('plant-rule-link')).toHaveAttribute('href', '/setup/loss-accounting#plant-rule-oee_policy');
     expect(screen.queryByTestId('calendar-basis-unit')).toBeNull();
     expect(card.querySelector('[data-value]')).toBeNull();
   });

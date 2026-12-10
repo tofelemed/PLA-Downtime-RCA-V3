@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useLossAccountingInForce, useLossAccountingVersions } from '@/api/v2/queries/loss-accounting';
-import type { LossAccountingInForceView } from '@/api/v2/types/loss-accounting';
+import type { LossAccountingInForceView, LossAccountingPolicyView } from '@/api/v2/types/loss-accounting';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { CardHelp } from '@/features/ux-kit/card-help';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
+import { isPolicyNotApproved } from '@/features/ux-kit/errors/policy-not-approved';
 import { EditorSheet } from '@/features/ux-kit/editor-sheet';
 import { isBuiltInDefaultStart } from '@/features/ux-kit/format/built-in-default';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
@@ -13,6 +14,7 @@ import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { lossChangeHelp } from '../settings-help';
 import { LossAccountingFacts } from './loss-accounting-facts';
 import { LossAccountingForm } from './loss-accounting-form';
+import { LOSS_ACCOUNTING_SEED_DEFAULT } from './loss-accounting-model';
 import { LossAccountingVersions, VersionRow } from './loss-accounting-versions';
 
 /**
@@ -30,10 +32,15 @@ function InForce({ inForce }: { inForce: LossAccountingInForceView }) {
   );
 }
 
+/** The versions waiting for approval, newest first (the list's order). */
+function useProposedVersions() {
+  const versions = useLossAccountingVersions();
+  return (versions.data?.items ?? []).filter((version) => version.state === 'proposed');
+}
+
 /** A version waiting for approval, open under the one in force with its decisions (the decision sits where it is made). */
 function Proposed() {
-  const versions = useLossAccountingVersions();
-  const proposed = (versions.data?.items ?? []).filter((version) => version.state === 'proposed');
+  const proposed = useProposedVersions();
   if (proposed.length === 0) return null;
   return (
     <div className="space-y-3 rounded-md bg-surface-raised p-3" data-testid="loss-proposed">
@@ -44,37 +51,76 @@ function Proposed() {
   );
 }
 
-/**
- * Plant settings, "Loss accounting": the version in force as facts, a proposed version open with Approve / Reject for
- * approvers, "Change…" for drafters and "Versions" for the history. Every rule (roles, separation of duties, which
- * version is in force) is the server's.
- */
-export function LossAccountingCard() {
-  const inForce = useLossAccountingInForce();
+/** B3: no approved version yet (422 POLICY_NOT_APPROVED) — a state to act on, not a failure. */
+function NotApproved() {
+  return (
+    <p className="text-muted-foreground" data-testid="loss-not-approved">
+      No approved version yet. Approve the proposed version, or draft one with Change….
+    </p>
+  );
+}
+
+/** Change… (drafters), Versions, the history and the change sheet, starting from `base` (the version in force or the proposed one). */
+function LossActions({ base }: { base: LossAccountingPolicyView | null }) {
   const { canEditLossAccounting } = useCapabilities();
   const [changing, setChanging] = useState(false);
   const [listing, setListing] = useState(false);
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        {canEditLossAccounting && base && (
+          <Button size="sm" onClick={() => setChanging(true)} data-testid="loss-change">
+            Change…
+          </Button>
+        )}
+        <Button size="sm" variant="outline" aria-expanded={listing} onClick={() => setListing((v) => !v)} data-testid="loss-versions-toggle">
+          {listing ? 'Hide versions' : 'Versions'}
+        </Button>
+      </div>
+      {listing && <LossAccountingVersions />}
+      {base && (
+        <EditorSheet open={changing} onOpenChange={setChanging} title="Change loss accounting" titleAside={<CardHelp cardTitle="Change loss accounting" content={lossChangeHelp()} />}>
+          <LossAccountingForm base={base} onDone={() => setChanging(false)} />
+        </EditorSheet>
+      )}
+    </>
+  );
+}
+
+/**
+ * No version in force: the proposed draft with its decision, then Change… from the newest version (the proposed one when
+ * there is one), or from the seeded default when the plant has none (B3, owner 10 Dec 2026).
+ */
+function WithoutApprovedVersion() {
+  const versions = useLossAccountingVersions();
+  const items = versions.data?.items ?? [];
+  const base = items.find((version) => version.state === 'proposed') ?? items[0];
+  return (
+    <div className="space-y-3 text-sm">
+      <NotApproved />
+      <Proposed />
+      <LossActions base={versions.isPending ? null : (base?.policy ?? LOSS_ACCOUNTING_SEED_DEFAULT)} />
+    </div>
+  );
+}
+
+/**
+ * Loss accounting rules, "Loss accounting": the version in force as facts, a proposed version open with its decision
+ * for approvers ("Review and decide ↗": two people, a super administrator may decide alone), "Change…" for drafters and
+ * "Versions" for the history. With no approved version yet (422 POLICY_NOT_APPROVED) the proposed draft, Versions and
+ * Change… still show (B3). Every rule (roles, separation of duties, which version is in force) is the server's.
+ */
+export function LossAccountingCard() {
+  const inForce = useLossAccountingInForce();
   const current = inForce.data;
+  if (isPolicyNotApproved(inForce.error)) return <WithoutApprovedVersion />;
   return (
     <DataState state={dataStateOf(inForce)} error={inForce.error} onRetry={() => void inForce.refetch()}>
       {current?.policy && (
         <div className="space-y-3 text-sm">
           <InForce inForce={current} />
           <Proposed />
-          <div className="flex flex-wrap items-center gap-2">
-            {canEditLossAccounting && (
-              <Button size="sm" onClick={() => setChanging(true)} data-testid="loss-change">
-                Change…
-              </Button>
-            )}
-            <Button size="sm" variant="outline" aria-expanded={listing} onClick={() => setListing((v) => !v)} data-testid="loss-versions-toggle">
-              {listing ? 'Hide versions' : 'Versions'}
-            </Button>
-          </div>
-          {listing && <LossAccountingVersions />}
-          <EditorSheet open={changing} onOpenChange={setChanging} title="Change loss accounting" titleAside={<CardHelp cardTitle="Change loss accounting" content={lossChangeHelp()} />}>
-            <LossAccountingForm base={current.policy} onDone={() => setChanging(false)} />
-          </EditorSheet>
+          <LossActions base={current.policy} />
         </div>
       )}
     </DataState>

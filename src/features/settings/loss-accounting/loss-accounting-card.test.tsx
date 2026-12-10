@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { LossAccountingInForceView, LossAccountingVersionView } from '@/api/v2/types/loss-accounting';
 import { actAs } from '@/test/acting-user';
+import { errorBody } from '@/test/v2-fetch';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
@@ -47,6 +48,8 @@ describe('Plant settings: Loss accounting card', () => {
   let current: LossAccountingInForceView;
   /** the proposed draft's identity tolerance (a draft that changes only it, UI review 62.8) */
   let tolerance: number;
+  /** B3: the plant has no approved loss accounting version (422 POLICY_NOT_APPROVED) */
+  let notApproved: boolean;
 
   const renderCard = () =>
     render(
@@ -61,6 +64,7 @@ describe('Plant settings: Loss accounting card', () => {
     calls = [];
     current = inForce(DECLARED);
     tolerance = 0;
+    notApproved = false;
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init: RequestInit) => {
@@ -69,6 +73,9 @@ describe('Plant settings: Loss accounting card', () => {
         if (call.method === 'POST' && call.url.pathname.endsWith('/loss-accounting/versions')) return json(201, DRAFT);
         if (call.url.pathname.endsWith('/products')) return json(200, { items: [{ id: PRODUCT_ID, code: 'HD5502', name: 'HDPE film', uom: 't', isActive: true }], nextCursor: null });
         if (call.url.pathname.endsWith('/units')) return json(200, { items: [{ id: UNIT_ID, name: 'Extruder1' }], nextCursor: null });
+        if (call.url.pathname.endsWith('/loss-accounting') && notApproved) {
+          return json(422, errorBody('POLICY_NOT_APPROVED', 'Loss accounting is not configured: no approved version is in force.', { kind: 'loss_accounting', unitId: null }));
+        }
         if (call.url.pathname.endsWith('/loss-accounting')) return json(200, current);
         return json(200, { items: [{ ...DRAFT, policy: { ...DRAFT.policy, identityTolerance: tolerance } }], nextCursor: null });
       }),
@@ -216,4 +223,41 @@ describe('Plant settings: Loss accounting card', () => {
     expect(screen.getByTestId('loss-in-force')).not.toHaveTextContent('Identity tolerance');
     expect(screen.getByTestId('loss-in-force')).not.toHaveTextContent('Stops cross-check');
   });
+
+  // B3 (owner 10 Dec 2026): with no approved version the card still shows the proposed draft, the versions and Change…
+  it('no approved version yet: the proposed draft with its decision, Versions and Change… — no error, no link back to this page', async () => {
+    notApproved = true;
+    actAs('SuperAdmin', 'user-1');
+    renderCard();
+    expect(await screen.findByTestId('loss-not-approved')).toHaveTextContent('No approved version yet');
+    const proposed = await screen.findByTestId('loss-proposed');
+    expect(within(proposed).getByText('Version 2')).toBeInTheDocument();
+    // a super administrator may decide their own draft; the two-person rule applies to everyone else
+    expect(within(proposed).getByRole('link', { name: /Review and decide/ })).toBeInTheDocument();
+    expect(screen.getByTestId('loss-change')).toBeInTheDocument();
+    expect(screen.getByTestId('loss-versions-toggle')).toBeInTheDocument();
+    expect(screen.queryByTestId('plant-rule-link')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('no approved version yet: Change… starts from the proposed draft', async () => {
+    notApproved = true;
+    actAs('production_accountant', 'author-1');
+    renderCard();
+    fireEvent.click(await screen.findByTestId('loss-change'));
+    const panel = await screen.findByRole('dialog');
+    fireEvent.click(within(panel).getByTestId('loss-save'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ lossBasis: 'declared', targetSource: 'declared' });
+  });
+
+  it('no approved version yet: a reader sees the draft without a decision and no Change…', async () => {
+    notApproved = true;
+    actAs('viewer', 'viewer-1');
+    renderCard();
+    const proposed = await screen.findByTestId('loss-proposed');
+    expect(within(proposed).queryByRole('link', { name: /Review and decide/ })).toBeNull();
+    expect(screen.queryByTestId('loss-change')).toBeNull();
+  });
+
 });

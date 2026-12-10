@@ -104,7 +104,7 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     renderPage();
     await waitFor(() => expect(screen.getAllByText('Plant rule not configured')).toHaveLength(1));
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
-    expect(screen.getByTestId('plant-rule-link')).toHaveAttribute('href', '/admin?tab=settings#plant-rule-oee_policy');
+    expect(screen.getByTestId('plant-rule-link')).toHaveAttribute('href', '/setup/loss-accounting#plant-rule-oee_policy');
     expect(screen.queryByTestId('stop-engine-current')).toBeNull();
     expect(screen.queryByTestId('transition-allowance')).toBeNull();
   });

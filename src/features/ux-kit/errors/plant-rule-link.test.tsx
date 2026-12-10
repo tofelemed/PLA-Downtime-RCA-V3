@@ -14,9 +14,9 @@ const notConfigured = (kind: string, label: string) =>
     retryable: false,
   });
 
-const renderState = (error: unknown, reach: (to: string) => boolean = () => true) =>
+const renderState = (error: unknown, reach: (to: string) => boolean = () => true, at = '/dashboard') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[at]}>
       <CrumbReachProvider reach={reach}>
         <DataState state="error" error={error} onRetry={() => undefined} />
       </CrumbReachProvider>
@@ -28,14 +28,16 @@ describe('a plant rule that is not configured (owner N4)', () => {
     renderState(notConfigured('month_close', 'Month close'));
     expect(screen.getByText('Plant rule not configured')).toBeInTheDocument();
     expect(screen.getByText(/^Month close is not configured: /)).toBeInTheDocument();
-    expect(screen.getByTestId('plant-rule-link')).toHaveAttribute('href', '/admin?tab=settings#plant-rule-month_close');
+    // B3 (10 Dec 2026): the plant rules are on Loss accounting rules
+    expect(screen.getByTestId('plant-rule-link')).toHaveAttribute('href', '/setup/loss-accounting#plant-rule-month_close');
+    expect(screen.getByTestId('plant-rule-link')).toHaveTextContent('Open Loss accounting rules');
     // M3: a not-configured state, not a failure: neutral, no Retry (signing off is the only way forward)
     expect(document.querySelector('[data-state]')).toHaveAttribute('data-state', 'not-configured');
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 
   it.each([
-    ['loss_accounting', '/admin?tab=settings#loss-accounting', 'Open Plant settings'],
+    ['loss_accounting', '/setup/loss-accounting#loss-accounting', 'Open Loss accounting rules'],
     ['source_authority', '/connectivity/source-authority', 'Open Source priority'],
     ['valuation_basis', '/finance?tab=policies', 'Open Valuation'],
   ])('a %s rule links to the page that holds it', (kind, href, label) => {
@@ -45,9 +47,21 @@ describe('a plant rule that is not configured (owner N4)', () => {
   });
 
   it('shows no link to a page the user cannot open (an operator without the admin panel)', () => {
-    renderState(notConfigured('oee_policy', 'OEE rules'), (to) => !to.startsWith('/admin'));
+    renderState(notConfigured('oee_policy', 'OEE rules'), (to) => !to.startsWith('/setup/loss-accounting'));
     expect(screen.getByText('Plant rule not configured')).toBeInTheDocument();
     expect(screen.queryByTestId('plant-rule-link')).toBeNull();
+  });
+
+  it('no link to the page the reader is on: it would only reload it (B3)', () => {
+    renderState(notConfigured('loss_accounting', 'Loss accounting'), () => true, '/setup/loss-accounting');
+    expect(screen.queryByTestId('plant-rule-link')).toBeNull();
+    renderState(notConfigured('valuation_basis', 'Valuation'), () => true, '/finance?tab=demand');
+    expect(screen.queryByTestId('plant-rule-link')).toBeNull();
+  });
+
+  it('a rule of another page still links there from Loss accounting rules', () => {
+    renderState(notConfigured('source_authority', 'Source priority'), () => true, '/setup/loss-accounting');
+    expect(screen.getByTestId('plant-rule-link')).toHaveAttribute('href', '/connectivity/source-authority');
   });
 
   it('any other failure has no link', () => {
