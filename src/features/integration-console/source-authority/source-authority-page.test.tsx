@@ -63,6 +63,7 @@ const PLANT_DRAFT: SourceAuthorityVersionView = { ...DRAFT, id: 'v9', version: 9
 describe('source priority screen (maker-checker source authority)', () => {
   let calls: Call[];
   let refuseDraft = false;
+  let notApproved = false;
 
   const renderPage = () =>
     render(
@@ -76,6 +77,7 @@ describe('source priority screen (maker-checker source authority)', () => {
   beforeEach(() => {
     calls = [];
     refuseDraft = false;
+    notApproved = false;
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init: RequestInit) => {
@@ -86,7 +88,9 @@ describe('source priority screen (maker-checker source authority)', () => {
         }
         if (call.method === 'POST') return json(200, { ...DRAFT, state: 'approved', inForce: true });
         if (call.url.pathname.endsWith('/units')) return json(200, { items: [{ id: 'unit-1', name: 'HDPE line 1' }], nextCursor: null });
-        if (call.url.pathname.endsWith('/source-authority')) return json(200, IN_FORCE);
+        if (call.url.pathname.endsWith('/source-authority')) {
+          return notApproved ? json(422, { code: 'POLICY_NOT_APPROVED', message: 'no approved source authority' }) : json(200, IN_FORCE);
+        }
         return json(200, { items: [DRAFT, PLANT_DRAFT], nextCursor: null });
       }),
     );
@@ -158,6 +162,19 @@ describe('source priority screen (maker-checker source authority)', () => {
       measurementHierarchy: { boundary: 'reactor_outlet', conditions: ['primary_missing'], entries: [{ rank: 1, source: 'mqtt', boundary: 'reactor_outlet' }] },
     });
     expect(post?.body && 'unitId' in post.body).toBe(false);
+  });
+
+  it('with nothing approved yet (a new plant) the draft form starts from the newest version of the scope (S1)', async () => {
+    notApproved = true;
+    actAs('integration_admin', 'integration-1');
+    renderPage();
+    expect((await screen.findByTestId('authority-in-force')).textContent).toBe('Applies to HDPE line 1: no approved version yet. Approve a version below, or draft one with New version.');
+    fireEvent.click(await screen.findByTestId('authority-new'));
+    expect(await screen.findByTestId('authority-boundary')).toHaveValue('reactor_outlet');
+    expect(screen.getByTestId('authority-entry-signal-0')).toHaveValue('FT-101.TOT');
+    fireEvent.click(screen.getByTestId('authority-save'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ unitId: 'unit-1', measurementHierarchy: { boundary: 'reactor_outlet' } });
   });
 
   it('a draft can carry a commissioning backdate with its reason, effective from it once approved', async () => {

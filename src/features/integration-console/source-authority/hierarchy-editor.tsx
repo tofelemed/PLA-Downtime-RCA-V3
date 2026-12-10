@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { useDraftSourceAuthorityVersion, useSourceAuthorityInForce } from '@/api/v2/queries/source-authority';
+import { useDraftSourceAuthorityVersion } from '@/api/v2/queries/source-authority';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,6 +18,7 @@ import { Field } from '../components/field';
 import { NativeSelect } from '../components/native-select';
 import { emptyEntry, FALLBACK_CONDITIONS, hierarchyDraftBody, initialHierarchyForm, validateHierarchyForm, type EntryValues, type HierarchyFieldErrors, type HierarchyFormValues } from './hierarchy-form';
 import { HierarchyEntryFields } from './hierarchy-entry-fields';
+import { useHierarchyBase } from './use-hierarchy-base';
 
 const SCOPE_OPTIONS = [
   { value: 'unit', label: 'This unit' },
@@ -156,13 +157,13 @@ function EditorForm({ initial, unitId, onDone, onCancel, onDirtyChange }: Editor
 
 /**
  * Drafts a new source priority version for the unit or the whole plant (page 58 ruling 12), starting from the version in
- * force for that scope, in titled parts: Applies to · Boundary and step-down · Sources, best first · Late data · Commissioning
+ * force for that scope (with nothing approved yet: the newest version, or the default, S1), in titled parts: Applies to · Boundary and step-down · Sources, best first · Late data · Commissioning
  * backdate · Notes. It applies only once production accounting — an independent approver, or the author acting as
  * SuperAdmin — approves it; the server checks ranks, classes, boundaries and lags and its refusal is shown as it is.
  */
 export function HierarchyEditor({ unitId, onDone, onCancel, onDirtyChange }: HierarchyEditorProps) {
   const [scope, setScope] = useState<'unit' | 'plant'>('unit');
-  const base = useSourceAuthorityInForce(scope === 'unit' ? unitId : null);
+  const base = useHierarchyBase(unitId, scope);
   return (
     <div className="space-y-4" data-testid="authority-draft-form">
       <FormPart title="Applies to">
@@ -170,8 +171,8 @@ export function HierarchyEditor({ unitId, onDone, onCancel, onDirtyChange }: Hie
           <NativeSelect id="authority-scope" testId="authority-scope" size="form" value={scope} onChange={(v) => setScope(v === 'plant' ? 'plant' : 'unit')} options={SCOPE_OPTIONS} />
         </Field>
       </FormPart>
-      <DataState state={dataStateOf(base)} error={base.error} onRetry={() => void base.refetch()}>
-        {base.data && <EditorForm key={`${scope}-${base.data.policyId}`} initial={initialHierarchyForm(base.data.policy, scope)} unitId={unitId} onDone={onDone} onCancel={onCancel} onDirtyChange={onDirtyChange} />}
+      <DataState state={dataStateOf(base.query)} error={base.query.error} onRetry={() => void base.query.refetch()}>
+        {base.ready && <EditorForm key={base.key} initial={initialHierarchyForm(base.policy, scope)} unitId={unitId} onDone={onDone} onCancel={onCancel} onDirtyChange={onDirtyChange} />}
       </DataState>
     </div>
   );
