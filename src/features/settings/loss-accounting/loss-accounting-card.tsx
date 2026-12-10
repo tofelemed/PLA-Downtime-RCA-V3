@@ -95,11 +95,18 @@ function WithoutApprovedVersion() {
   const versions = useLossAccountingVersions();
   const items = versions.data?.items ?? [];
   const base = items.find((version) => version.state === 'proposed') ?? items[0];
+  // the seed default only stands in when the versions are known to be none, never for a failed read (review round 4)
   return (
     <div className="space-y-3 text-sm">
       <NotApproved />
-      <Proposed />
-      <LossActions base={versions.isPending ? null : (base?.policy ?? LOSS_ACCOUNTING_SEED_DEFAULT)} />
+      <DataState state={dataStateOf(versions)} error={versions.error} onRetry={() => void versions.refetch()}>
+        {versions.data && (
+          <>
+            <Proposed />
+            <LossActions base={base?.policy ?? LOSS_ACCOUNTING_SEED_DEFAULT} />
+          </>
+        )}
+      </DataState>
     </div>
   );
 }

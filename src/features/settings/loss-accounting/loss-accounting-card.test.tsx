@@ -50,6 +50,8 @@ describe('Plant settings: Loss accounting card', () => {
   let tolerance: number;
   /** B3: the plant has no approved loss accounting version (422 POLICY_NOT_APPROVED) */
   let notApproved: boolean;
+  /** review round 4: the versions read fails */
+  let versionsFail: boolean;
 
   const renderCard = () =>
     render(
@@ -65,6 +67,7 @@ describe('Plant settings: Loss accounting card', () => {
     current = inForce(DECLARED);
     tolerance = 0;
     notApproved = false;
+    versionsFail = false;
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init: RequestInit) => {
@@ -77,6 +80,7 @@ describe('Plant settings: Loss accounting card', () => {
           return json(422, errorBody('POLICY_NOT_APPROVED', 'Loss accounting is not configured: no approved version is in force.', { kind: 'loss_accounting', unitId: null }));
         }
         if (call.url.pathname.endsWith('/loss-accounting')) return json(200, current);
+        if (versionsFail && call.url.pathname.endsWith('/loss-accounting/versions')) return json(500, errorBody('INTERNAL', 'failed'));
         return json(200, { items: [{ ...DRAFT, policy: { ...DRAFT.policy, identityTolerance: tolerance } }], nextCursor: null });
       }),
     );
@@ -249,6 +253,19 @@ describe('Plant settings: Loss accounting card', () => {
     fireEvent.click(within(panel).getByTestId('loss-save'));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
     expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ lossBasis: 'declared', targetSource: 'declared' });
+  });
+
+  it('no approved version yet and the versions fail to load: the error state with Retry, never the seed default (review round 4)', async () => {
+    notApproved = true;
+    versionsFail = true;
+    actAs('production_accountant', 'author-1');
+    renderCard();
+    expect(await screen.findByRole('button', { name: /Retry/ })).toBeInTheDocument();
+    expect(screen.queryByTestId('loss-change')).toBeNull();
+    expect(screen.queryByTestId('loss-proposed')).toBeNull();
+    versionsFail = false;
+    fireEvent.click(screen.getByRole('button', { name: /Retry/ }));
+    expect(await screen.findByTestId('loss-change')).toBeInTheDocument();
   });
 
   it('no approved version yet: a reader sees the draft without a decision and no Change…', async () => {
