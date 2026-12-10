@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {
   assertCostCurrency,
+  isCriticalAsset,
   parseRcaPolicy,
   RCA_POLICY_DEFAULT,
   RcaPolicyError,
@@ -117,5 +118,26 @@ describe('parseRcaPolicy (D13 + SME D17 / CA2–CA8)', () => {
       },
     });
     expect(policy.criticalAssets.criticalities).toEqual(['critical', 'a']);
+  });
+});
+
+describe('isCriticalAsset (10 Dec 2026: the asset form offers Critical)', () => {
+  it('an asset marked Critical matches the seeded policy, which names critical', () => {
+    expect(RCA_POLICY_DEFAULT.criticalAssets.criticalities).toEqual(['critical']);
+    for (const value of ['Critical', 'critical', ' CRITICAL ']) {
+      expect(isCriticalAsset(RCA_POLICY_DEFAULT, value)).toBe(true);
+    }
+    expect(isCriticalAsset(RCA_POLICY_DEFAULT, 'High')).toBe(false);
+    expect(isCriticalAsset(RCA_POLICY_DEFAULT, null)).toBe(false);
+  });
+
+  it('a policy that names Critical in any case matches an asset in any case', () => {
+    const policy = parseRcaPolicy({
+      ...RCA_POLICY_DEFAULT,
+      criticalAssets: { criticalities: ['Critical', 'HIGH'], thresholdFactor: 0.5 },
+    });
+    expect(isCriticalAsset(policy, 'critical')).toBe(true);
+    expect(isCriticalAsset(policy, 'High')).toBe(true);
+    expect(isCriticalAsset(policy, 'Medium')).toBe(false);
   });
 });

@@ -11632,7 +11632,7 @@ export interface components {
             model?: Record<string, never> | null;
             serialNumber?: Record<string, never> | null;
             /** @enum {string|null} */
-            criticality?: "High" | "Medium" | "Low" | null;
+            criticality?: "Critical" | "High" | "Medium" | "Low" | null;
             /** @example Active */
             status?: Record<string, never> | null;
             location?: Record<string, never> | null;
@@ -11652,7 +11652,7 @@ export interface components {
             model?: Record<string, never> | null;
             serialNumber?: Record<string, never> | null;
             /** @enum {string|null} */
-            criticality?: "High" | "Medium" | "Low" | null;
+            criticality?: "Critical" | "High" | "Medium" | "Low" | null;
             /** @example Active */
             status?: Record<string, never> | null;
             location?: Record<string, never> | null;

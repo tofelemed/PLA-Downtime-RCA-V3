@@ -35979,6 +35979,7 @@
           "criticality": {
             "type": "string",
             "enum": [
+              "Critical",
               "High",
               "Medium",
               "Low"
@@ -36048,6 +36049,7 @@
           "criticality": {
             "type": "string",
             "enum": [
+              "Critical",
               "High",
               "Medium",
               "Low"

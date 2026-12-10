@@ -14,7 +14,8 @@ import { toArrayParam } from '../../common/dto/query-param.transformers';
 import { MasterDataListQueryDto } from '../master-data/common/master-data-list-query.dto';
 import { trimmed } from '../units/unit-v2.dto';
 
-export const ASSET_CRITICALITIES = ['High', 'Medium', 'Low'] as const;
+/** Most to least critical; the asset form offers the same four (an RCA policy names its critical ones, case-insensitively). */
+export const ASSET_CRITICALITIES = ['Critical', 'High', 'Medium', 'Low'] as const;
 
 export class AssetV2ListQueryDto extends MasterDataListQueryDto {
   @ApiPropertyOptional({
