@@ -15,6 +15,7 @@ import { RefusalNotice } from '../components/refusal-notice';
 import { useReturnPlan } from '../hooks/use-plan-review';
 import { PERIODS_FIRST_REASON } from '../model/plan-version-facts';
 import { GeneratePeriodsNow } from './generate-periods-now';
+import { PeriodsWithoutTargetLink } from './periods-without-target-link';
 
 export interface ApprovePlanVersionProps {
   version: PlanVersionView;
@@ -91,6 +92,7 @@ export function ApprovePlanVersion({ version, timezone, supersedes, onGeneration
         {blocked === PERIODS_FIRST_REASON && <GeneratePeriodsNow version={version} timezone={timezone} onAccepted={onGenerationAccepted} />}
       </div>
       <RefusalNotice error={approve.error} timezone={timezone} />
+      <PeriodsWithoutTargetLink error={approve.error} unitId={version.unitId} />
       <ConfirmDialog open={confirming} onOpenChange={setConfirming} title={`Approve plan version ${version.version}?`} description={approvalText(version, supersedes)} confirmLabel="Approve version" onConfirm={submit} size="md">
         <div className="space-y-1">
           <Label htmlFor="planApprovalReason">Approval reason (optional)</Label>
@@ -102,6 +104,7 @@ export function ApprovePlanVersion({ version, timezone, supersedes, onGeneration
           )}
         </div>
         <RefusalNotice error={approve.error} timezone={timezone} />
+        <PeriodsWithoutTargetLink error={approve.error} unitId={version.unitId} />
       </ConfirmDialog>
     </div>
   );

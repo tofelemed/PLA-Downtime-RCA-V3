@@ -1,4 +1,7 @@
-import { ForbiddenException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { EntityManager, Repository } from 'typeorm';
 import { RequestContext } from '../common/context/request-context';
 import { PlanVersion } from './entities/plan-version.entity';
@@ -48,10 +51,11 @@ function openVersion(createdBy: string | null): PlanVersion {
   } as unknown as PlanVersion;
 }
 
-function serviceOver(version: PlanVersion): PlanApprovalService {
+function serviceOver(version: PlanVersion, gaps = 0): PlanApprovalService {
   const manager = {
     query: () => Promise.resolve([]),
     findOne: () => Promise.resolve(version),
+    count: () => Promise.resolve(gaps),
     findBy: () => Promise.reject(new PastTheGate()),
   } as unknown as EntityManager;
   const transaction = (work: (m: EntityManager) => Promise<unknown>) =>
@@ -65,8 +69,8 @@ function serviceOver(version: PlanVersion): PlanApprovalService {
   return new PlanApprovalService(versions, plans);
 }
 
-function approve(version: PlanVersion, context: RequestContext) {
-  return serviceOver(version)
+function approve(version: PlanVersion, context: RequestContext, gaps = 0) {
+  return serviceOver(version, gaps)
     .approve(context, 'plan-1', { expectedVersion: 1 })
     .catch((e: unknown) => e);
 }
@@ -96,5 +100,29 @@ describe('PlanApprovalService.approve — separation of duties (D06)', () => {
   it('does not restrict a version without an author', async () => {
     const error = await approve(openVersion(null), managerContext(OTHER));
     expect(error).toBeInstanceOf(PastTheGate);
+  });
+});
+
+describe('PlanApprovalService.approve — periods without a target (S2, owner 10 Dec 2026)', () => {
+  it('refuses with 422 PERIODS_WITHOUT_TARGET while a scheduled period has no planning rate', async () => {
+    const error = await approve(openVersion(AUTHOR), managerContext(OTHER), 3);
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+    expect(
+      (error as UnprocessableEntityException).getResponse(),
+    ).toMatchObject({ code: 'PERIODS_WITHOUT_TARGET' });
+  });
+
+  it('refuses SuperAdmin too: an incomplete plan is not a separation-of-duties matter', async () => {
+    const error = await approve(
+      openVersion(AUTHOR),
+      managerContext(AUTHOR, true),
+      1,
+    );
+    expect(error).toBeInstanceOf(UnprocessableEntityException);
+  });
+
+  it('checks separation of duties first (403 before 422)', async () => {
+    const error = await approve(openVersion(AUTHOR), managerContext(AUTHOR), 1);
+    expect(error).toBeInstanceOf(ForbiddenException);
   });
 });
