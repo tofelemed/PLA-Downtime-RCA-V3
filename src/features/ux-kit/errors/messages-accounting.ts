@@ -113,6 +113,7 @@ export const ACCOUNTING_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   PRODUCT_NOT_ENABLED: { title: 'This grade is not enabled at this plant', text: 'Enable it on the product page first.' },
   PRODUCT_IN_USE: { title: 'This grade is in use, so it stays enabled', text: 'An approved profile, plan, demand status or loss-accounting policy, or a signal, uses it.' },
   PRODUCT_IS_PLANT_PRODUCT: { title: 'Only organisation grades are enabled per plant' },
+  PROFILE_WITHOUT_RATES: { title: 'This profile version has no rates', text: 'Add a planning or sustained rate to it in the Rates card, then approve it.' },
   PROFILE_PATCH_UNSUPPORTED: { title: 'This change needs a new version', text: 'Create a new version of the profile.' },
   SCENARIO_EXISTS: { title: 'A scenario with this name already exists', text: 'Choose another name.' },
   SAME_CURRENCY: { title: 'Choose two different currencies' },

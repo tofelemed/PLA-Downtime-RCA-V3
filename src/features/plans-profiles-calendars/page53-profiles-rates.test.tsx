@@ -137,6 +137,27 @@ describe('page 53 — Profiles & rates (owner D24)', () => {
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ supersede: false });
   });
 
+  // B6 (owner 10 Dec 2026): the server refuses a profile version without a planning or sustained rate; the dialog warns first
+  it('approving a draft profile without a planning or sustained rate warns in the confirmation; with a draft rate it does not', async () => {
+    const draft = { ...PROFILE, id: 'p2', state: 'draft', inForce: false, approvedBy: null, approvedAt: null };
+    let rates: unknown[] = [];
+    stubV2Fetch((call) => {
+      if (call.url.pathname.endsWith('/profiles/p2')) return jsonResponse(200, draft);
+      if (call.url.pathname.endsWith('/profiles/p2/rates')) return jsonResponse(200, listPage(rates));
+      return undefined;
+    });
+    const first = open('/planning/profiles/p2', '/planning/profiles/:profileId', <ProfilePage />);
+    fireEvent.click(await within(await screen.findByTestId('profile-actions')).findByTestId('approve-version'));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(await within(dialog).findByTestId('profile-no-rate-warning')).toHaveTextContent('No rates yet: This version has no planning or sustained rate.');
+    first.unmount();
+    rates = [{ ...RATES[1], profileId: 'p2' }];
+    open('/planning/profiles/p2', '/planning/profiles/:profileId', <ProfilePage />);
+    await within(await screen.findByTestId('rate-table')).findAllByTestId('rate-row');
+    fireEvent.click(within(screen.getByTestId('profile-actions')).getByTestId('approve-version'));
+    expect(within(await screen.findByRole('alertdialog')).queryByTestId('profile-no-rate-warning')).toBeNull();
+  });
+
   it('valuation currency (owner decision 9, replaces Ask 53.3): USD only, nothing to choose, so no currency message; the rework yield has none', () => {
     const base = { basis: 'contribution_margin' as const, value: '150', effectiveFrom: '2026-11-01T06:00', effectiveTo: '' };
     expect(validateValuationForm(base, 'Asia/Tehran')).toEqual({});

@@ -1,13 +1,27 @@
 import { Button } from '@/components/ui/button';
+import { useProfileRates } from '@/api/v2/queries/profiles';
+import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { ProfileView } from '@/api/v2/types/profiles';
+import { WarningNote } from '@/features/ux-kit/report-look';
 import { useVersionCommands, useVersionRights } from './use-version-commands';
-import { retireInForceNote } from './version-actions-model';
+import { lacksPlanningOrSustainedRate, NO_RATE_WARNING, retireInForceNote } from './version-actions-model';
 import { VersionApprove } from './version-approve';
 import { RetireButton } from './version-retire';
 
 export interface ProfileVersionActionsProps {
   profile: ProfileView;
   timezone: string;
+}
+
+/** B6: the approval dialog warns when the draft has no planning or sustained rate (the server refuses it then) */
+function useNoRateWarning(profileId: string, enabled: boolean) {
+  const rates = useProfileRates(enabled ? profileId : null);
+  if (!enabled || !rates.isSuccess || !lacksPlanningOrSustainedRate(flattenPages(rates.data?.pages))) return undefined;
+  return (
+    <WarningNote lead="No rates yet:" testId="profile-no-rate-warning">
+      {NO_RATE_WARNING}
+    </WarningNote>
+  );
 }
 
 /**
@@ -17,6 +31,7 @@ export interface ProfileVersionActionsProps {
 export function ProfileHeadActions({ profile, timezone, onEdit }: ProfileVersionActionsProps & { onEdit: () => void }) {
   const { canWrite, canApprove, access } = useVersionRights('profiles', profile.createdBy);
   const commands = useVersionCommands('profiles', profile.id);
+  const noRateWarning = useNoRateWarning(profile.id, profile.state === 'draft' && canApprove);
   if (profile.state !== 'draft' || (!canWrite && !canApprove)) return null;
   return (
     <span className="inline-flex flex-wrap items-center gap-2" data-testid="profile-actions">
@@ -37,6 +52,7 @@ export function ProfileHeadActions({ profile, timezone, onEdit }: ProfileVersion
           confirm
           onApprove={commands.approve}
           onOpen={commands.clearRefusals}
+          warning={noRateWarning}
         />
       )}
     </span>
