@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { EquipmentReadinessView } from '@/api/v2/types/equipment-readiness';
 import { actAs } from '@/test/acting-user';
@@ -10,6 +10,8 @@ const summary = vi.hoisted(() => ({ state: 'ok' as 'ok' | 'error' | 'loading', r
 let wide = true;
 vi.mock('@/features/ux-kit/use-media-query', () => ({ useMediaQuery: (query: string, fallback: boolean) => (query === '(min-width: 640px)' ? wide : fallback) }));
 
+const records = vi.hoisted(() => ({ connectionId: null as string | null, planId: null as string | null }));
+vi.mock('./use-step-records', () => ({ useMqttConnectionId: () => records.connectionId, useUnitPlanId: () => records.planId }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Dubai', loading: false }) }));
@@ -50,7 +52,7 @@ const chooseUnit = (label: string) => {
   fireEvent.click(screen.getByRole('option', { name: label }));
 };
 
-beforeEach(() => { actAs('SuperAdmin'); summary.state = 'ok'; wide = true; sessionStorage.clear(); });
+beforeEach(() => { actAs('SuperAdmin'); summary.state = 'ok'; wide = true; sessionStorage.clear(); records.connectionId = null; records.planId = null; });
 afterEach(() => { actAs('SuperAdmin'); });
 
 describe('page 43 setup guide', () => {
@@ -209,6 +211,23 @@ describe('page 43 setup guide', () => {
     expect(within(stepRow('failures')).queryByRole('link', { name: 'Go to Failure dictionary' })).toBeNull();
     expect(within(stepRow('stop-policy')).getByRole('link', { name: 'Go to Stop and plan policy' })).toBeInTheDocument();
     expect(within(stepRow('impact')).getByRole('link', { name: 'Go to Unit impact rules' })).toBeInTheDocument();
+  });
+
+  it('S5: once the connection and the plan exist, signals and the first period open them, with what is left', () => {
+    show(`/equipment-setup?unitId=${unitId}&phase=connection`);
+    expect(within(stepRow('signals')).getByRole('link', { name: 'Go to Connectivity' })).toHaveAttribute('href', '/connectivity');
+    expect(stepRow('signals')).toHaveTextContent('Open the saved connection, then its Signals tab.');
+    cleanup();
+    records.connectionId = 'conn-1';
+    records.planId = 'plan-1';
+    show(`/equipment-setup?unitId=${unitId}&phase=connection`);
+    expect(within(stepRow('signals')).getByRole('link', { name: 'Go to Connectivity' })).toHaveAttribute('href', '/connectivity/connections/conn-1?tab=signals');
+    expect(stepRow('signals')).not.toHaveTextContent('Open the saved connection');
+    cleanup();
+    show(`/equipment-setup?unitId=${unitId}&phase=first-run`);
+    const period = within(stepRow('period')).getAllByRole('link').find((link) => link.getAttribute('href') === '/planning/plans/plan-1');
+    expect(period).toBeTruthy();
+    expect(stepRow('period')).toHaveTextContent('Open one of its generated periods.');
   });
 
   it('optional step: a neutral badge', () => {

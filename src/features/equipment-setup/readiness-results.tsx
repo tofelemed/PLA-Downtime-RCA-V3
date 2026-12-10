@@ -9,6 +9,7 @@ import { useCalendarPreference } from '@/lib/dates';
 import { canOpenStep, setupStep } from './setup-steps';
 import { STATUS_LABELS } from './readiness-model';
 import { ReadinessBadge } from './readiness-status';
+import { StepRecord } from './step-record';
 
 /** Today's order of severity: missing first, optional last. */
 const PRIORITY: readonly ReadinessStatus[] = ['missing', 'needs_attention', 'not_checked', 'ready', 'optional'];
@@ -45,10 +46,14 @@ function CheckItem({ check, unitId }: { check: ReadinessCheckView; unitId: strin
       <span className="text-muted-foreground">{numbers.text(check.detail)}</span>
       {check.coverage !== null && <span className="text-xs">Coverage {numbers.percent(check.coverage * 100, 1)}</span>}
       {canOpenStep(step, capabilities) && (
-        <Link to={step.to({ unitId })} aria-label={`Go to ${step.page}`} className="justify-self-start font-medium text-primary hover:underline">
-          {step.page}
-          <ExitGlyph />
-        </Link>
+        <StepRecord step={step} unitId={unitId} enabled>
+          {(selection) => (
+            <Link to={step.to(selection)} aria-label={`Go to ${step.page}`} className="justify-self-start font-medium text-primary hover:underline">
+              {step.page}
+              <ExitGlyph />
+            </Link>
+          )}
+        </StepRecord>
       )}
     </li>
   );

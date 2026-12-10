@@ -6,7 +6,8 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { StepReadinessBadge } from './readiness-status';
-import { canOpenStep, GUIDE_STEPS, openRelatedLinks, type SetupStep } from './setup-steps';
+import { canOpenStep, GUIDE_STEPS, openRelatedLinks, stepHintOf, type SetupSelection, type SetupStep } from './setup-steps';
+import { StepRecord } from './step-record';
 
 const DENIED = 'Your role cannot open this page.';
 
@@ -15,9 +16,8 @@ const DENIED = 'Your role cannot open this page.';
  * ↗; no primary (ruling 8). A page the role cannot open keeps its button, disabled, with the reason beside it; a related
  * page the role cannot open is left out (UI review 43.1: each link follows its page's own gate).
  */
-function StepLinks({ step, unitId }: { step: SetupStep; unitId: string }) {
+function StepLinks({ step, selection, allowed }: { step: SetupStep; selection: SetupSelection; allowed: boolean }) {
   const capabilities = useCapabilities();
-  const allowed = canOpenStep(step, capabilities);
   const reasonId = `setup-step-${step.id}-denied`;
   if (!allowed) {
     return (
@@ -33,7 +33,7 @@ function StepLinks({ step, unitId }: { step: SetupStep; unitId: string }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <Button asChild size="sm" variant="outline">
-        <Link to={step.to({ unitId })} aria-label={`Go to ${step.page}`}>
+        <Link to={step.to(selection)} aria-label={`Go to ${step.page}`}>
           {step.page}
           <ExitGlyph />
         </Link>
@@ -48,8 +48,22 @@ function StepLinks({ step, unitId }: { step: SetupStep; unitId: string }) {
   );
 }
 
+/** The step's hint (S5: what is left on its record once the guide links it) and its links. */
+function StepFoot({ step, selection, allowed }: { step: SetupStep; selection: SetupSelection; allowed: boolean }) {
+  const hint = stepHintOf(step, selection);
+  return (
+    <>
+      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      <div className="pt-1">
+        <StepLinks step={step} selection={selection} allowed={allowed} />
+      </div>
+    </>
+  );
+}
+
 /** One step of the phase (ruling 7): its number muted, title, "Optional", the readiness badge, what to do, the check, the links. */
 export function SetupStepCard({ step, unitId }: { step: SetupStep; unitId: string }) {
+  const allowed = canOpenStep(step, useCapabilities());
   return (
     <li aria-labelledby={`setup-step-${step.id}`} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 border-t py-3.5 first:border-t-0 first:pt-1">
       <span aria-hidden className="pt-0.5 text-sm tabular-nums text-muted-foreground">
@@ -63,10 +77,9 @@ export function SetupStepCard({ step, unitId }: { step: SetupStep; unitId: strin
         </div>
         <p className="text-sm">{step.action}</p>
         <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Check:</span> {step.verify}</p>
-        {step.hint && <p className="text-xs text-muted-foreground">{step.hint}</p>}
-        <div className="pt-1">
-          <StepLinks step={step} unitId={unitId} />
-        </div>
+        <StepRecord step={step} unitId={unitId} enabled={allowed}>
+          {(selection) => <StepFoot step={step} selection={selection} allowed={allowed} />}
+        </StepRecord>
       </div>
     </li>
   );

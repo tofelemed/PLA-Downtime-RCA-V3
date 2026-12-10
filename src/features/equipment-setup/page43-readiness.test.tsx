@@ -7,6 +7,7 @@ import { jsonResponse, stubV2Fetch } from '@/test/v2-fetch';
 import type { EquipmentReadinessView, ReadinessCheckView } from '@/api/v2/types/equipment-readiness';
 import { EquipmentSetupPage } from './equipment-setup-page';
 
+vi.mock('./use-step-records', () => ({ useMqttConnectionId: () => null, useUnitPlanId: () => null }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Dubai', loading: false }) }));

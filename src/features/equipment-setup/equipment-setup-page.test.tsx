@@ -7,6 +7,7 @@ import { actAs } from '@/test/acting-user';
 import { EquipmentSetupPage } from './equipment-setup-page';
 import { GUIDE_STEPS, SETUP_PHASES, SETUP_STEPS, setupStep } from './setup-steps';
 
+vi.mock('./use-step-records', () => ({ useMqttConnectionId: () => null, useUnitPlanId: () => null }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Dubai', loading: false }) }));
