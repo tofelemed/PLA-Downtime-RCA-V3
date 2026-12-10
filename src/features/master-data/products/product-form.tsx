@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { FormPart } from '@/features/ux-kit/form-part';
-import { GATEWAY_CODE_LABEL, nameWithFollowingCode } from '@/features/ux-kit/format/gateway-code';
+import { GATEWAY_CODE_LABEL, nameWithFollowingCode, needsTypedCode, TYPE_GATEWAY_CODE_HINT } from '@/features/ux-kit/format/gateway-code';
 import { ActingPlantField } from '../components/acting-plant-field';
 import { FormActions } from '../components/form-actions';
 import { TextField } from '../components/text-field';
@@ -46,7 +46,7 @@ export function ProductForm({ draft, errors, onChange, onSave, saving, dirty, is
       <FormPart title="Identity">
         {isNew && <ActingPlantField editable={!readOnly} />}
         <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange(isNew ? nameWithFollowingCode(draft, name) : { name })} error={errors.name} required asText={readOnly} />
-        <TextField id="code" label={isNew ? GATEWAY_CODE_LABEL : 'Code'} value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint={isNew ? NEW_CODE_HINT : "Unique across the organization's products."} required asText={readOnly} />
+        <TextField id="code" label={isNew ? GATEWAY_CODE_LABEL : 'Code'} value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint={isNew ? (needsTypedCode(draft) ? TYPE_GATEWAY_CODE_HINT : NEW_CODE_HINT) : "Unique across the organization's products."} required asText={readOnly} />
         <TextField id="family" label="Family" value={draft.family} onChange={(family) => onChange({ family })} placeholder="e.g. HDPE film" asText={readOnly} />
       </FormPart>
       <FormPart>

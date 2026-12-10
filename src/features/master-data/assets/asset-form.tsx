@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { FormPart } from '@/features/ux-kit/form-part';
-import { GATEWAY_CODE_LABEL, nameWithFollowingCode } from '@/features/ux-kit/format/gateway-code';
+import { GATEWAY_CODE_LABEL, nameWithFollowingCode, needsTypedCode, TYPE_GATEWAY_CODE_HINT } from '@/features/ux-kit/format/gateway-code';
 import { ASSET_CRITICALITY_LABELS, ASSET_STATUS_LABELS, ASSET_STATUS_OPTIONS, ASSET_TYPE_OPTIONS } from '@/features/ux-kit/labels';
 import { ActingPlantField } from '../components/acting-plant-field';
 import { ChoiceField } from '../components/choice-field';
@@ -61,7 +61,7 @@ export function AssetForm({ draft, errors, onChange, onSave, saving, dirty, isNe
         ) : (
           text('name', 'Name', { required: true })
         )}
-        {text('code', isNew ? GATEWAY_CODE_LABEL : 'Code', { required: true, hint: isNew ? NEW_CODE_HINT : 'Unique in this plant.' })}
+        {text('code', isNew ? GATEWAY_CODE_LABEL : 'Code', { required: true, hint: isNew ? (needsTypedCode(draft) ? TYPE_GATEWAY_CODE_HINT : NEW_CODE_HINT) : 'Unique in this plant.' })}
         <UnitSelect id="unitId" label="Production unit" value={draft.unitId} onChange={(unitId) => onChange({ unitId })} error={errors.unitId} required asText={readOnly} />
         {!isNew && plant}
       </FormPart>

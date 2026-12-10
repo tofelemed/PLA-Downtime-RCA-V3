@@ -7,7 +7,7 @@ import { DICTIONARY_KIND_LABELS, type DictionaryKind } from '@/api/v2/types/fail
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { GATEWAY_CODE_LABEL, nameWithFollowingCode } from '@/features/ux-kit/format/gateway-code';
+import { GATEWAY_CODE_LABEL, nameWithFollowingCode, needsTypedCode, TYPE_GATEWAY_CODE_HINT } from '@/features/ux-kit/format/gateway-code';
 
 /** Why "Add entry" is disabled while the code or the name is empty (page 50 ruling 31). */
 const ADD_REASON = 'Enter the name and the gateway code first.';
@@ -95,7 +95,7 @@ export function DictionaryEntryForm({ classes, onAdded, onCancel }: DictionaryEn
       <div className="space-y-1">
         <Label htmlFor="entry-code">{GATEWAY_CODE_LABEL}</Label>
         <Input id="entry-code" value={draft.code} maxLength={50} aria-describedby="entry-code-hint" onChange={(e) => set('code', e.target.value)} />
-        <p id="entry-code-hint" className="text-xs text-muted-foreground">{CODE_HINT}</p>
+        <p id="entry-code-hint" className="text-xs text-muted-foreground">{needsTypedCode(draft) ? TYPE_GATEWAY_CODE_HINT : CODE_HINT}</p>
       </div>
       <label className="flex items-center gap-2 text-sm sm:col-span-2">
         <input type="checkbox" checked={draft.isPending} onChange={(e) => set('isPending', e.target.checked)} />

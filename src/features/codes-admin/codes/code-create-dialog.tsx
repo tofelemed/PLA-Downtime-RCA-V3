@@ -18,7 +18,7 @@ import { CREATE_INFO } from '../model/codes-help';
 import { DefaultsPart, DescriptionFields } from './code-editor-parts';
 import { createDisabledReason, newCodeErrors } from '../model/new-code';
 import { codeNameLabel } from '@/features/ux-kit/format/code-name';
-import { GATEWAY_CODE_LABEL } from '@/features/ux-kit/format/gateway-code';
+import { GATEWAY_CODE_LABEL, needsTypedCode, TYPE_GATEWAY_CODE_HINT } from '@/features/ux-kit/format/gateway-code';
 
 export interface CodeCreateDialogProps {
   library: CodeLibraryPath;
@@ -60,7 +60,7 @@ function NewCodeFields({ library, form, codeError, parents, loading }: NewCodeFi
       <Field id="new-name" label="Name" required>
         <Input id="new-name" value={form.name} onChange={(event) => form.setName(event.target.value)} />
       </Field>
-      <Field id="new-code" label={GATEWAY_CODE_LABEL} required hint="Proposed from the name; change it to the code the gateway sends. Unique in this library; letters, digits and . _ : -" error={codeError}>
+      <Field id="new-code" label={GATEWAY_CODE_LABEL} required hint={needsTypedCode(form) ? TYPE_GATEWAY_CODE_HINT : 'Proposed from the name; change it to the code the gateway sends. Unique in this library; letters, digits and . _ : -'} error={codeError}>
         <Input id="new-code" value={form.code} onChange={(event) => form.setCode(event.target.value)} />
       </Field>
       {LIBRARIES[library].hierarchical && (
