@@ -2,7 +2,7 @@ import type { FormEvent } from 'react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { FormPart } from '@/features/ux-kit/form-part';
-import { GATEWAY_CODE_LABEL, nameWithFollowingCode } from '@/features/ux-kit/format/gateway-code';
+import { GATEWAY_CODE_LABEL, nameWithFollowingCode, needsTypedCode, TYPE_GATEWAY_CODE_HINT } from '@/features/ux-kit/format/gateway-code';
 import { ActingPlantField } from '../components/acting-plant-field';
 import { FormActions } from '../components/form-actions';
 import { TextField } from '../components/text-field';
@@ -46,7 +46,7 @@ function UnitPart({ draft, errors, onChange, readOnly, isNew, unitId }: FieldsPr
   return (
     <FormPart title="Unit">
       <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange(isNew ? nameWithFollowingCode(draft, name) : { name })} error={errors.name} required asText={readOnly} maxLength={255} />
-      <TextField id="code" label={isNew ? GATEWAY_CODE_LABEL : 'Code'} value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint={isNew ? NEW_CODE_HINT : CODE_EDIT_HINT} required asText={readOnly} maxLength={50} />
+      <TextField id="code" label={isNew ? GATEWAY_CODE_LABEL : 'Code'} value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint={isNew ? (needsTypedCode(draft) ? TYPE_GATEWAY_CODE_HINT : NEW_CODE_HINT) : CODE_EDIT_HINT} required asText={readOnly} maxLength={50} />
       <SiteSelect value={draft.siteId} onChange={(siteId) => onChange({ siteId })} asText={readOnly} />
       <div className="sm:col-span-2">
         <TextField id="description" label="Description" value={draft.description} onChange={(description) => onChange({ description })} multiline asText={readOnly} />
