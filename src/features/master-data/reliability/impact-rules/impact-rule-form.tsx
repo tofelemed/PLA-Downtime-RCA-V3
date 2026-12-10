@@ -13,6 +13,7 @@ import { useSaveFeedback, type SaveResult } from '@/features/ux-kit/save-result'
 import { useAssetLookup } from '../shared/use-asset-lookup';
 import { ImpactRuleConflicts } from './impact-rule-conflicts';
 import { emptyImpactRuleForm, IMPACT_MODE_LABELS, impactRuleCreateBody, type ImpactRuleFormValues, validateImpactRuleForm } from './impact-rule-form-model';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 const MODE_OPTIONS: Option[] = (Object.keys(IMPACT_MODE_LABELS) as UnitImpactMode[]).map((m) => ({ value: m, label: IMPACT_MODE_LABELS[m] }));
 
@@ -40,8 +41,8 @@ export function ImpactRuleForm({ unitOptions, initialUnitId = '', timezone, resu
   const { assets } = useAssetLookup();
   const set = <K extends keyof ImpactRuleFormValues>(key: K, value: ImpactRuleFormValues[K]) => setValues((prev) => ({ ...prev, [key]: value }));
   const fieldError = (key: string) => errors[key] ?? refusalOf(feedback.failure)?.fieldErrors[key];
-  const assetOptions = assets.filter((a) => !values.unitId || a.unitId === values.unitId).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }));
-  const standbyOptions = assets.filter((a) => a.id !== values.assetId).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }));
+  const assetOptions = assets.filter((a) => !values.unitId || a.unitId === values.unitId).map((a) => ({ value: a.id, label: codeNameLabel(a) }));
+  const standbyOptions = assets.filter((a) => a.id !== values.assetId).map((a) => ({ value: a.id, label: codeNameLabel(a) }));
 
   const save = async () => {
     const found = validateImpactRuleForm(values, timezone);

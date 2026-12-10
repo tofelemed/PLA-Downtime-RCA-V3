@@ -52,7 +52,7 @@ describe('page 47 · Register standby form', () => {
     const register = screen.getByRole('button', { name: 'Register' });
     expect(register).toBeDisabled();
     expect(register).toHaveAccessibleDescription('Choose an asset first.');
-    await waitFor(() => expect(screen.getAllByRole('option', { name: 'P-101B — Standby feed pump' }).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByRole('option', { name: 'Standby feed pump · P-101B' }).length).toBeGreaterThan(0));
     fireEvent.change(screen.getByLabelText(/^Asset/), { target: { value: 'a1' } });
     expect(register).toBeEnabled();
     expect(screen.queryByText('Choose an asset first.')).toBeNull();
@@ -70,7 +70,7 @@ describe('page 47 · Register standby form', () => {
 
   it('the result message names the start in the short plant form', async () => {
     show();
-    await waitFor(() => expect(screen.getAllByRole('option', { name: 'P-101B — Standby feed pump' }).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByRole('option', { name: 'Standby feed pump · P-101B' }).length).toBeGreaterThan(0));
     fireEvent.change(screen.getByLabelText(/^Asset/), { target: { value: 'a1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Register' }));
     const dialog = await screen.findByTestId('save-result-dialog');

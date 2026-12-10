@@ -7,6 +7,7 @@ import { usePositionText } from '../hooks/use-position-text';
 import { LIBRARIES } from '../model/code-fields';
 import { DEFAULTS_NOTE } from './code-editor-parts';
 import { ValuationLink } from './valuation-link';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 interface Fact {
   label: string;
@@ -21,7 +22,7 @@ const labelOr = (labels: Readonly<Record<string, string>>, value: string | null 
 function useImpactLabel(id: string | null | undefined): string {
   const impact = useCode('impact-codes', id ?? null);
   if (!id) return NOT_SET;
-  return impact.data ? `${impact.data.code} — ${impact.data.name}` : '…';
+  return impact.data ? codeNameLabel(impact.data) : '…';
 }
 
 /** One titled part as text: the same parts as the editor (ruling 18), no frame of its own inside the card. */

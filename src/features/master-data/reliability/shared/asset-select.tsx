@@ -2,6 +2,7 @@ import { Label } from '@/components/ui/label';
 import { RequiredMarker } from '@/features/ux-kit/form-field';
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { SELECT_CLASS, useAssetLookup } from './use-asset-lookup';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface AssetSelectProps {
   id: string;
@@ -27,7 +28,7 @@ export function AssetSelect({ id, label, value, onChange, allowAll, size = 'band
       </Label>
       <select id={id} aria-required={required || undefined} className={size === 'form' ? FORM_SELECT_CLASS : SELECT_CLASS} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{allowAll ? 'Every asset' : isLoading ? 'Loading assets…' : 'Choose an asset'}</option>
-        {assets.map((a) => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}
+        {assets.map((a) => <option key={a.id} value={a.id}>{codeNameLabel(a)}</option>)}
       </select>
     </div>
   );

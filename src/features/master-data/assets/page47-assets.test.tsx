@@ -82,7 +82,7 @@ describe('page 47 · Assets list', () => {
     expect(band.querySelector('[class~="sm:w-72"]')).toBeNull();
     expect(headers()).toContain('Unit');
     fireEvent.click(within(band).getByRole('button', { name: 'Open the unit list' }));
-    fireEvent.click(await within(band).findByRole('option', { name: 'Extruder1 — HDPE Extruder 1' }));
+    fireEvent.click(await within(band).findByRole('option', { name: 'HDPE Extruder 1 · Extruder1' }));
     await waitFor(() => expect(headers()).not.toContain('Unit'));
   });
 
@@ -129,7 +129,7 @@ describe('page 47 · Assets list', () => {
     await screen.findByText(/Main drive and gearbox/);
     expect(headers()).toHaveLength(1);
     const first = screen.getAllByTestId('asset-stacked')[0];
-    expect(within(first).getByRole('link', { name: 'EXT1-Main — Main drive and gearbox' })).toBeInTheDocument();
+    expect(within(first).getByRole('link', { name: 'Main drive and gearbox · EXT1-Main' })).toBeInTheDocument();
     await waitFor(() => expect(first).toHaveTextContent('HDPE Extruder 1 · Equipment'));
     expect(within(first).getByText('High')).toHaveAttribute('data-tone', 'neutral');
     expect(screen.getByRole('button', { name: 'Assets scope: All units · Active · Code (A–Z)' })).toBeInTheDocument();

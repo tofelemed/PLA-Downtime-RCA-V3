@@ -4,6 +4,7 @@ import { RecordLink } from '../components/record-link';
 import { RecordStatusBadge } from '../components/record-status-badge';
 import { NotSet } from '../components/not-set';
 import { CriticalityBadge } from './asset-cells';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 type Column = DataTableColumn<MasterAssetView>;
 
@@ -47,11 +48,11 @@ function badgesOf(asset: MasterAssetView, showStatus: boolean) {
   );
 }
 
-/** Below 640 px (ruling 7): "CODE — Name" as the row's link; the unit (across units) and type; the badges. */
+/** Below 640 px (ruling 7): "Name · CODE" as the row's link; the unit (across units) and type; the badges. */
 function stackedLines(asset: MasterAssetView, context: AssetColumnContext): StackedLine[] {
   const facts = [context.showUnit ? context.unitName(asset.unitId) : null, asset.assetType].filter((fact): fact is string => Boolean(fact));
   return [
-    { parts: [<RecordLink key="name" to={assetPath(asset)} onPrefetch={() => context.prefetch(asset.id)}>{`${asset.code} — ${asset.name}`}</RecordLink>] },
+    { parts: [<RecordLink key="name" to={assetPath(asset)} onPrefetch={() => context.prefetch(asset.id)}>{codeNameLabel(asset)}</RecordLink>] },
     { parts: facts, tone: 'muted' },
     { parts: [], badge: badgesOf(asset, context.showStatus) },
   ];

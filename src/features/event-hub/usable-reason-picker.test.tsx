@@ -66,6 +66,6 @@ describe('reason picker narrowed to usable codes (7.6)', () => {
 
   it('a stored retired code keeps its name on the closed picker', () => {
     renderSelect('mech-old');
-    expect(screen.getByRole('combobox').textContent).toContain('MECH-OLD · mech-old name (retired)');
+    expect(screen.getByRole('combobox').textContent).toContain('mech-old name · MECH-OLD (retired)');
   });
 });

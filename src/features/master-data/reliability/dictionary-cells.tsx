@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { FailureDictionaryEntryView } from '@/api/v2/types/failure-dictionary';
 import { Button } from '@/components/ui/button';
 import { dictionaryEntryName } from './dictionary-entry-name';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 type Entry = FailureDictionaryEntryView;
 
@@ -18,7 +19,7 @@ export function NameCell({ entry }: { entry: Entry }): ReactNode {
 /** "Retire" per row, named by the entry it retires (page 50 ruling 13). */
 export function RetireButton({ entry, onRetire }: { entry: Entry; onRetire: (entry: Entry) => void }) {
   return (
-    <Button size="sm" variant="ghost" className="whitespace-nowrap" aria-label={`Retire ${entry.code} — ${entry.name}`} onClick={() => onRetire(entry)}>
+    <Button size="sm" variant="ghost" className="whitespace-nowrap" aria-label={`Retire ${codeNameLabel(entry)}`} onClick={() => onRetire(entry)}>
       Retire
     </Button>
   );

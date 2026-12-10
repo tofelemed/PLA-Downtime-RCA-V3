@@ -33,7 +33,7 @@ async function confirmRetire() {
     </QueryClientProvider>,
   );
   const table = await screen.findByRole('table', { name: 'Failure dictionary entries' });
-  fireEvent.click(await within(table).findByRole('button', { name: 'Retire PU — Pumps' }));
+  fireEvent.click(await within(table).findByRole('button', { name: 'Retire Pumps · PU' }));
   const dialog = await screen.findByRole('alertdialog');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Retire entry' }));
   return dialog;
@@ -182,7 +182,7 @@ describe('Failure dictionary cleanup', () => {
     expect(screen.queryByText(/ISO 14224-aligned failure codes/)).toBeNull();
     expect(within(card).getByRole('heading', { level: 2, name: 'Entries in force' })).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'About this card: Entries in force' })).toBeInTheDocument();
-    expect(await within(card).findByRole('button', { name: 'Retire PU — Pumps' })).toBeInTheDocument();
+    expect(await within(card).findByRole('button', { name: 'Retire Pumps · PU' })).toBeInTheDocument();
   });
 
   it('filters: the band, unlabelled and named by their options, h-9 band controls', async () => {

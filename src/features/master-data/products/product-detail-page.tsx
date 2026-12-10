@@ -18,6 +18,7 @@ import { ProductBand } from './product-band';
 import { ProductForm } from './product-form';
 import { productChangeOf, productCreateOf, productDraftOf, validateProduct, type ProductChangeBody, type ProductCreateBody, type ProductDraft } from './product-form-model';
 import { productDetailsHelp } from './product-help';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 const LIST = { to: '/master-data/products', label: 'Products' };
 const EYEBROW = 'Configuration';
@@ -106,7 +107,7 @@ export function ProductDetailPage() {
       </MasterDataLayout>
     );
   }
-  const tabTitle = product ? `${product.code} — ${product.name} · Product` : 'Product';
+  const tabTitle = product ? `${codeNameLabel(product)} · Product` : 'Product';
   const body = product ? <ProductDetails key={product.id} product={product} back={back} onDirtyChange={setDirty} /> : null;
   return (
     <MasterDataLayout title="Product" eyebrow={EYEBROW} alsoAllowed={canWrite} tabTitle={tabTitle}>

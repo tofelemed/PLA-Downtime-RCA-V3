@@ -56,8 +56,8 @@ describe('plant hierarchy page', () => {
   it('names a unit once when its code repeats its name; the name opens it; actions stay', async () => {
     show();
     expect(await screen.findByText('EXT-Line2', { exact: true })).toBeTruthy();
-    expect(screen.queryByText('EXT-Line2 — EXT-Line2')).toBeNull();
-    expect(screen.getByText('Extruder1 — HDPE Extruder 1')).toBeTruthy();
+    expect(screen.queryByText('EXT-Line2 · EXT-Line2')).toBeNull();
+    expect(screen.getByText('HDPE Extruder 1 · Extruder1')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Open unit EXT-Line2' })).toHaveTextContent('EXT-Line2');
     expect(screen.getByRole('link', { name: 'Add unit to HDPE plant' })).toBeTruthy();
   });
@@ -71,6 +71,6 @@ describe('plant hierarchy page', () => {
 
   it('codeAndName compares code and name without case or spaces', () => {
     expect(codeAndName('EXT-1', ' ext-1 ')).toBe(' ext-1 ');
-    expect(codeAndName('EXT-1', 'Extruder')).toBe('EXT-1 — Extruder');
+    expect(codeAndName('EXT-1', 'Extruder')).toBe('Extruder · EXT-1');
   });
 });

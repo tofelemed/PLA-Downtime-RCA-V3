@@ -222,9 +222,9 @@ describe('Downtime analysis cleanup: Causes & Pareto', () => {
 
   it('Pareto axis ticks: the reason code only, cut so slanted labels do not overlap', async () => {
     const { paretoAxisLabel } = await import('./model/reason-drill');
-    expect(paretoAxisLabel('MECH-GEARBOX · Gearbox failure')).toBe('MECH-GEARBOX');
+    expect(paretoAxisLabel('Gearbox failure · MECH-GEARBOX')).toBe('MECH-GEARBOX');
     expect(paretoAxisLabel('Not coded')).toBe('Not coded');
-    expect(paretoAxisLabel('QUALITY-DOWNGRADE-LONG-CODE · x')).toBe('QUALITY-DOWNGRADE…');
+    expect(paretoAxisLabel('x · QUALITY-DOWNGRADE-LONG-CODE')).toBe('QUALITY-DOWNGRADE…');
   });
 });
 

@@ -30,7 +30,7 @@ vi.mock('./use-event-hub-env', async (original) => ({
   ...(await original<typeof import('./use-event-hub-env')>()),
   useEventHubEnv: () => ({
     tenantId: 'tenant-a', timezone: 'Asia/Tehran', timezoneIsFallback: false, unitsLoading: false, reasonCodes: [], allReasonCodes: [],
-    units: [{ id: 'u1', code: 'Extruder1', name: 'HDPE Extruder 1', siteId: null }], unitName: () => 'HDPE Extruder 1', unitCode: () => null, reasonName: () => 'MECH-GEARBOX · Gearbox failure',
+    units: [{ id: 'u1', code: 'Extruder1', name: 'HDPE Extruder 1', siteId: null }], unitName: () => 'HDPE Extruder 1', unitCode: () => null, reasonName: () => 'Gearbox failure · MECH-GEARBOX',
   }),
 }));
 
@@ -136,7 +136,7 @@ describe('page 31: header and card', () => {
     expect(card()).not.toHaveTextContent("Empty = the reason code's default");
     expect((document.getElementById('impactMode') as HTMLSelectElement).selectedOptions[0].text).toBe('— not stated (counts as stopping the unit) —');
     const modes = Array.from((document.getElementById('failureMode') as HTMLSelectElement).options).map((option) => option.text);
-    expect(modes).toEqual(expect.arrayContaining(['GEARBOX_FAILURE · Gearbox functional failure', 'MECHANISM_PENDING · Investigation pending']));
+    expect(modes).toEqual(expect.arrayContaining(['Gearbox functional failure · GEARBOX_FAILURE', 'Investigation pending · MECHANISM_PENDING']));
     expect(screen.getByTestId('impacted-periods')).toHaveTextContent('Choose the unit and the start to see the periods this event touches.');
   });
 });

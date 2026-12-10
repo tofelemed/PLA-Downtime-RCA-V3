@@ -2,6 +2,7 @@ import type { FormEvent } from 'react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { FormPart } from '@/features/ux-kit/form-part';
+import { GATEWAY_CODE_LABEL, nameWithFollowingCode } from '@/features/ux-kit/format/gateway-code';
 import { ActingPlantField } from '../components/acting-plant-field';
 import { FormActions } from '../components/form-actions';
 import { TextField } from '../components/text-field';
@@ -29,6 +30,8 @@ export interface UnitFormProps {
 
 const PLANT_HINT = 'The unit is created in this plant, the one selected in the header.';
 const CODE_HINT = 'Unique in this plant, e.g. EXT-LINE-3.';
+/** the create form proposes the code from the name; the gateway matches on it */
+const NEW_CODE_HINT = 'Proposed from the name; change it to the code the gateway sends. Unique in this plant.';
 /** Ask 46.1 (a): the code stays editable; the edit form says what a change breaks */
 const CODE_EDIT_HINT = `${CODE_HINT} Rate import files name the unit by this code.`;
 const PLANT_TOTAL_HINT = 'Turn off for units whose output another unit measures again, such as a reactor feeding an extruder.';
@@ -42,8 +45,8 @@ type FieldsProps = Pick<UnitFormProps, 'draft' | 'errors' | 'onChange' | 'readOn
 function UnitPart({ draft, errors, onChange, readOnly, isNew, unitId }: FieldsProps) {
   return (
     <FormPart title="Unit">
-      <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange({ name })} error={errors.name} required asText={readOnly} maxLength={255} />
-      <TextField id="code" label="Code" value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint={isNew ? CODE_HINT : CODE_EDIT_HINT} required asText={readOnly} maxLength={50} />
+      <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange(isNew ? nameWithFollowingCode(draft, name) : { name })} error={errors.name} required asText={readOnly} maxLength={255} />
+      <TextField id="code" label={isNew ? GATEWAY_CODE_LABEL : 'Code'} value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint={isNew ? NEW_CODE_HINT : CODE_EDIT_HINT} required asText={readOnly} maxLength={50} />
       <SiteSelect value={draft.siteId} onChange={(siteId) => onChange({ siteId })} asText={readOnly} />
       <div className="sm:col-span-2">
         <TextField id="description" label="Description" value={draft.description} onChange={(description) => onChange({ description })} multiline asText={readOnly} />

@@ -17,6 +17,8 @@ import { codeCreatedResult } from '../model/codes-save-result';
 import { CREATE_INFO } from '../model/codes-help';
 import { DefaultsPart, DescriptionFields } from './code-editor-parts';
 import { createDisabledReason, newCodeErrors } from '../model/new-code';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
+import { GATEWAY_CODE_LABEL } from '@/features/ux-kit/format/gateway-code';
 
 export interface CodeCreateDialogProps {
   library: CodeLibraryPath;
@@ -55,11 +57,11 @@ function NewCodeFields({ library, form, codeError, parents, loading }: NewCodeFi
   const spec = LIBRARIES[library];
   return (
     <>
-      <Field id="new-code" label="Code" required hint="Unique in this library; letters, digits and . _ : -" error={codeError}>
-        <Input id="new-code" value={form.code} onChange={(event) => form.setCode(event.target.value)} />
-      </Field>
       <Field id="new-name" label="Name" required>
         <Input id="new-name" value={form.name} onChange={(event) => form.setName(event.target.value)} />
+      </Field>
+      <Field id="new-code" label={GATEWAY_CODE_LABEL} required hint="Proposed from the name; change it to the code the gateway sends. Unique in this library; letters, digits and . _ : -" error={codeError}>
+        <Input id="new-code" value={form.code} onChange={(event) => form.setCode(event.target.value)} />
       </Field>
       {LIBRARIES[library].hierarchical && (
         <div className="space-y-1.5">
@@ -71,7 +73,7 @@ function NewCodeFields({ library, form, codeError, parents, loading }: NewCodeFi
             label="Parent"
             widthClass="w-full"
             allLabel={loading ? 'Loading codes…' : 'Top level'}
-            options={[{ value: '', label: 'Top level' }, ...parents.map((entry) => ({ value: entry.id, label: `${entry.code} — ${entry.name}` }))]}
+            options={[{ value: '', label: 'Top level' }, ...parents.map((entry) => ({ value: entry.id, label: codeNameLabel(entry) }))]}
             selected={form.parent ? [form.parent] : []}
             onChange={(next) => form.setParent(next[0] ?? '')}
             testId="new-parent"

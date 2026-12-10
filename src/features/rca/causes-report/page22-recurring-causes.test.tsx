@@ -139,11 +139,11 @@ describe('page 22: card, columns, drill (rulings 22.3–22.8, 22.12, S7–S9)', 
     expect(within(dialog).getByTestId('cause-report-basis')).toHaveTextContent('Approved plan lines of the latest approved revision of each period.');
   });
 
-  it('columns: # · Cause (CODE · Name, neutral Retired) · Investigations · Causes recorded · Approved loss (USD), bare amounts', async () => {
+  it('columns: # · Cause (Name · CODE, neutral Retired) · Investigations · Causes recorded · Approved loss (USD), bare amounts', async () => {
     await loaded();
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['#', 'Cause', 'Investigations', 'Causes recorded', 'Approved loss (USD)']);
     const rows = screen.getAllByRole('row').slice(1);
-    expect(within(rows[0]).getAllByRole('cell')[1].textContent).toBe('MIS-01 · Coupling misalignment');
+    expect(within(rows[0]).getAllByRole('cell')[1].textContent).toBe('Coupling misalignment · MIS-01');
     expect(within(rows[1]).getByTestId('cause-report-retired')).toHaveAttribute('data-tone', 'neutral');
     const losses = screen.getAllByTestId('cause-report-loss');
     expect(losses[0].textContent).toBe('1,500.50');
@@ -158,7 +158,7 @@ describe('page 22: card, columns, drill (rulings 22.3–22.8, 22.12, S7–S9)', 
     expect(link.textContent).toBe('2');
     expect(link).toHaveAttribute('href', '/rca?causeCodeId=cc-1');
     expect(link).toHaveAttribute('data-code', 'MIS-01');
-    expect(link).toHaveAccessibleName('Open the investigations naming MIS-01 · Coupling misalignment');
+    expect(link).toHaveAccessibleName('Open the investigations naming Coupling misalignment · MIS-01');
     expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(screen.queryByText('Open investigations')).toBeNull();
   });
@@ -176,7 +176,7 @@ describe('page 22: phones and states (rulings 22.11, 22.13)', () => {
     renderPage();
     const rows = await screen.findAllByTestId('cause-report-stacked');
     expect(rows).toHaveLength(3);
-    for (const words of ['#1 · MIS-01 · Coupling misalignment', '2 investigations · 3 causes recorded', 'Approved loss 1,500.50 USD']) expect(rows[0]).toHaveTextContent(words);
+    for (const words of ['#1 · Coupling misalignment · MIS-01', '2 investigations · 3 causes recorded', 'Approved loss 1,500.50 USD']) expect(rows[0]).toHaveTextContent(words);
     expect(within(rows[0]).getByTestId('cause-report-cases')).toHaveAttribute('href', '/rca?causeCodeId=cc-1');
     expect(rows[1]).toHaveTextContent('Retired');
   });

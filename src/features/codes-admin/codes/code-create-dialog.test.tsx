@@ -50,7 +50,7 @@ describe('new code: every classification field at create', () => {
   it('a reason code: description, category and the three classification defaults are sent with the create', async () => {
     const dialog = show('reason-codes');
     fill(dialog, /^Name/, 'Electrical');
-    fill(dialog, /^Code/, 'ELEC');
+    fill(dialog, /^Gateway code/, 'ELEC');
     fill(dialog, /^Description/, 'Electrical faults');
     fill(dialog, /^Category/, 'reason');
     fill(dialog, /^Default OEE component/, 'availability');
@@ -69,10 +69,31 @@ describe('new code: every classification field at create', () => {
     const dialog = show('impact-codes');
     expect(within(dialog).queryByLabelText(/^Default OEE component/)).toBeNull();
     fill(dialog, /^Name/, 'Maintenance');
-    fill(dialog, /^Code/, 'MAINT');
+    fill(dialog, /^Gateway code/, 'MAINT');
     fill(dialog, /^Description/, 'Planned maintenance');
     fireEvent.click(within(dialog).getByTestId('code-create-submit'));
     await waitFor(() => expect(posted()).toBeDefined());
     expect(posted()).toEqual({ code: 'MAINT', name: 'Maintenance', description: 'Planned maintenance', category: null });
+  });
+});
+
+// B5 (owner 10 Dec 2026): the code is the key the MQTT gateway matches on, shown as "Gateway code", proposed from the name
+describe('new code: the gateway code', () => {
+  const codeField = (dialog: HTMLElement) => within(dialog).getByLabelText(/^Gateway code/) as HTMLInputElement;
+
+  it('is proposed from the name and follows it while untouched', () => {
+    const dialog = show('reason-codes');
+    fill(dialog, /^Name/, 'Electrical trip');
+    expect(codeField(dialog).value).toBe('ELECTRICAL-TRIP');
+    fill(dialog, /^Name/, 'Electrical trip 2');
+    expect(codeField(dialog).value).toBe('ELECTRICAL-TRIP-2');
+  });
+
+  it('a code the user typed stays when the name changes', () => {
+    const dialog = show('reason-codes');
+    fill(dialog, /^Name/, 'Electrical trip');
+    fill(dialog, /^Gateway code/, 'ELEC-TRIP');
+    fill(dialog, /^Name/, 'Electrical trip, feeder');
+    expect(codeField(dialog).value).toBe('ELEC-TRIP');
   });
 });

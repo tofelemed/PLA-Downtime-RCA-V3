@@ -179,10 +179,10 @@ describe('page 51 · Stop and plan policy', () => {
     expect(within(table).getByText('Open at window end')).toBeInTheDocument();
   });
 
-  it('trip reasons (Ask 51.7): "CODE · Name" and "CODE · Not in the code library"; one picker per reason; the body keeps codes', async () => {
+  it('trip reasons (Ask 51.7): "Name · CODE" and "CODE · Not in the code library"; one picker per reason; the body keeps codes', async () => {
     renderPage();
     const card = await screen.findByTestId('micro-stop-current');
-    await waitFor(() => expect(card).toHaveTextContent('TRIP-01 · Extruder trip'));
+    await waitFor(() => expect(card).toHaveTextContent('Extruder trip · TRIP-01'));
     expect(card).toHaveTextContent('XTRP · Not in the code library');
     fireEvent.click(screen.getByRole('button', { name: 'Propose new version of Micro-stops and trips' }));
     const editor = await screen.findByTestId('trip-reasons-editor');

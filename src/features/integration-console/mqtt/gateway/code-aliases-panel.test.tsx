@@ -45,7 +45,7 @@ describe('Code aliases tab (P3 3.10)', () => {
     expect(await screen.findByText('DRY1')).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Field'), 'unit');
     await user.type(screen.getByLabelText('Gateway code'), 'EXT1');
-    await screen.findByRole('option', { name: 'Extruder1 · Extruder 1' });
+    await screen.findByRole('option', { name: 'Extruder 1 · Extruder1' });
     await user.selectOptions(screen.getByLabelText('Traverse Forge code'), 'Extruder1');
     await user.click(screen.getByRole('button', { name: 'Add alias' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));

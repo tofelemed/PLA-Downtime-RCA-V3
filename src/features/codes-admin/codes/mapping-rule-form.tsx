@@ -8,6 +8,7 @@ import { CODE_MAPPING_RULE_KIND_LABELS } from '@/features/ux-kit/labels';
 import { OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels/event-labels';
 import { useCodesSaveFeedback } from '../hooks/use-codes-save-feedback';
 import { OEE_COMPONENTS, SCHEDULE_CLASSES } from '../model/code-fields';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 const REASON_MAPPING_KINDS: readonly CodeMappingRuleKind[] = ['reason_to_schedule_class', 'reason_to_oee', 'reason_to_impact'];
 
@@ -15,7 +16,7 @@ const KIND_OPTIONS = REASON_MAPPING_KINDS.map((value) => ({ value, label: CODE_M
 
 function useTargets(kind: CodeMappingRuleKind) {
   const impacts = useCodeList('impact-codes', {});
-  if (kind === 'reason_to_impact') return impacts.items.filter((entry) => entry.active).map((entry) => ({ value: entry.id, label: `${entry.code} — ${entry.name}` }));
+  if (kind === 'reason_to_impact') return impacts.items.filter((entry) => entry.active).map((entry) => ({ value: entry.id, label: codeNameLabel(entry) }));
   if (kind === 'reason_to_oee') return OEE_COMPONENTS.map((value) => ({ value, label: OEE_COMPONENT_LABELS[value] }));
   return SCHEDULE_CLASSES.map((value) => ({ value, label: SCHEDULE_CLASS_LABELS[value] }));
 }

@@ -1,5 +1,6 @@
 import type { DictionaryKind, FailureDictionaryEntryView } from '@/api/v2/types/failure-dictionary';
 import type { FailureField } from './failure-form';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 /** The dictionary list behind each coded failure field (severity is a fixed list). */
 export const KIND_OF_FIELD: Readonly<Partial<Record<FailureField, DictionaryKind>>> = {
@@ -46,7 +47,7 @@ export function dictionaryOptions(
     (e) => !CLASS_BOUND.has(kind) || context.assetClass === null || e.equipmentClass === '' || e.equipmentClass === context.assetClass,
   );
   const sorted = [...allowed].sort((a, b) => Number(b.isPending) - Number(a.isPending) || a.code.localeCompare(b.code));
-  const options = sorted.map((e) => ({ value: e.code, label: `${e.code} · ${e.name}${e.isPending && !/pending/i.test(e.name) ? ' (pending)' : ''}` }));
+  const options = sorted.map((e) => ({ value: e.code, label: `${codeNameLabel(e)}${e.isPending && !/pending/i.test(e.name) ? ' (pending)' : ''}` }));
   if (context.current && !options.some((o) => o.value === context.current)) {
     options.push({ value: context.current, label: `${context.current} (not in the dictionary)` });
   }

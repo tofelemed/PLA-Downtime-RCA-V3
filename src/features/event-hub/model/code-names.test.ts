@@ -6,8 +6,8 @@ const code = (id: string, active: boolean) => ({ id, code: `R${id}`, name: `Reas
 describe('codeNameResolver (FE-05)', () => {
   it('names active codes and retired codes, the retired ones marked', () => {
     const nameOf = codeNameResolver([code('1', true), code('2', false)]);
-    expect(nameOf('1')).toBe('R1 · Reason 1');
-    expect(nameOf('2')).toBe('R2 · Reason 2 (retired)');
+    expect(nameOf('1')).toBe('Reason 1 · R1');
+    expect(nameOf('2')).toBe('Reason 2 · R2 (retired)');
   });
 
   it('a missing code is unknown, no code is a dash', () => {

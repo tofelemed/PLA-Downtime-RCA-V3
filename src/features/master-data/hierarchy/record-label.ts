@@ -1,6 +1,8 @@
-/** "code — name" of a unit or asset in the tree; just the name when the code repeats it (e.g. "EXT-Line2"). */
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
+
+/** a unit or asset in the tree, named as everywhere else (codeNameLabel): the name first, then the code when it differs */
 export function codeAndName(code: string, name: string): string {
-  return code.trim().toLowerCase() === name.trim().toLowerCase() ? name : `${code} — ${name}`;
+  return codeNameLabel({ code, name });
 }
 
 /** records opened from the hierarchy return to it (the band's way back, Cancel) */

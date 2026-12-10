@@ -52,7 +52,7 @@ const show = (path: string, route = '/master-data/units/new') =>
 const createUnit = () => {
   show('/master-data/units/new');
   fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 9' } });
-  fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'EXT-9' } });
+  fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-9' } });
   fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 };
 

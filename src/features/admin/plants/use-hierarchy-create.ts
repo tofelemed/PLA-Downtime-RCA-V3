@@ -10,6 +10,7 @@ import { useSaveFeedback, type SaveResult } from '@/features/ux-kit/save-result'
 import { HIERARCHY_FIELD_VOCABULARY } from './hierarchy-field-vocabulary';
 import type { HierarchyFieldErrors } from './hierarchy-fields';
 import { PLANTS_PAGE } from './plants-page-path';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 /** A plant just created, with its organization, offered as the new header selection. */
 export interface CreatedPlant {
@@ -32,7 +33,7 @@ export function hierarchyFieldErrorsOf(error: unknown): HierarchyFieldErrors {
 function organizationResult(view: OrganizationView, onAddAnother: () => void, onDismiss: () => void): SaveResult {
   return {
     title: 'Organization created',
-    recordLabel: `${view.name} (${view.code})`,
+    recordLabel: codeNameLabel(view),
     message: 'Add its first plant next: plants hold the units, users and data.',
     viewPath: organizationPage(view.id),
     viewLabel: 'View organization',

@@ -41,7 +41,7 @@ const LOSS_TERM: HelpTerm = {
 
 const DRILL_TERM: HelpTerm = {
   term: 'Investigations',
-  text: 'RCA analysis filtered by the code (“Cause: CODE — Name”). It carries neither the unit nor the cause kind, so it can list more investigations than the row counts.',
+  text: 'RCA analysis filtered by the code (“Cause: Name · CODE”). It carries neither the unit nor the cause kind, so it can list more investigations than the row counts.',
 };
 const LOSS_DRILL_TERM: HelpTerm = { term: 'Approved loss', text: 'No list of its own; each investigation’s Links & outcome lists the events and loss lines behind it.' };
 

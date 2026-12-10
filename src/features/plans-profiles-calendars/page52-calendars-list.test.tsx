@@ -60,7 +60,7 @@ describe('page 52 — Calendars & crews list', () => {
     expect(within(band).getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'Site calendar');
     view.unmount();
     openAt('/setup/calendars?unitId=u1');
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'EXT1 — HDPE Extruder 1'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'HDPE Extruder 1 · EXT1'));
   });
 
   it('band below 640 px: one control, so the band does not fold; the field shows', async () => {

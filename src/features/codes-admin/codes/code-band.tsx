@@ -6,13 +6,14 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { usePlantDates } from '../hooks/use-plant-dates';
 import { CODES_LIST_LABEL, codePagePath, libraryListPath } from '../model/codes-save-result';
 import { CodeStatusBadge } from './code-status-badge';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface CodeBandProps {
   library: CodeLibraryPath;
   code: CodeDetailView;
 }
 
-const codeLabel = (code: Pick<CodeDetailView, 'code' | 'name'>) => `${code.code} — ${code.name}`;
+const codeLabel = (code: Pick<CodeDetailView, 'code' | 'name'>) => codeNameLabel(code);
 
 /**
  * The code page's object band (page 50 ruling 16): the code's search field first, over the library's active codes the

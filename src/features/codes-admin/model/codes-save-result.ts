@@ -3,6 +3,7 @@ import type { RuleView } from '@/api/v2/types/rules';
 import type { Capabilities } from '@/features/auth/capabilities';
 import { nextSetupLink, type SaveResult } from '@/features/ux-kit/save-result';
 import { singularLabel } from './code-fields';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export const CODES_PAGE = '/master-data/codes-rules';
 export const RULES_LIST_PATH = `${CODES_PAGE}?tab=rules`;
@@ -24,7 +25,7 @@ export interface CreatedResultOptions {
 export function codeCreatedResult(library: CodeLibraryPath, created: CodeDetailView, options: CreatedResultOptions): SaveResult {
   return {
     title: `${singularLabel(library)} created`,
-    recordLabel: `${created.name} (${created.code})`,
+    recordLabel: codeNameLabel(created),
     message: 'It is live now and can be chosen on events. Every later change is a new version.',
     viewPath: codePagePath(library, created.id),
     viewLabel: 'View code',

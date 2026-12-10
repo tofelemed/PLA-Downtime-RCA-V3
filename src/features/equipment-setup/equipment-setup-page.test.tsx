@@ -75,14 +75,14 @@ describe('equipment setup guide page', () => {
   it('fills unit deep links from the chosen unit and keeps it in the URL', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Open the production unit list' }));
-    fireEvent.click(screen.getByRole('option', { name: 'EXT-A — Extruder A' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Extruder A · EXT-A' }));
     expect(screen.getByTestId('location')).toHaveTextContent('/equipment-setup?unitId=unit-a');
     expect(goTo('unit')).toHaveAttribute('href', '/master-data/units/unit-a');
   });
 
   it('reads a shared unit from the URL', () => {
     const { unmount } = showStep('impact', 'unit-a');
-    expect(screen.getByRole('combobox', { name: 'Production unit' })).toHaveAttribute('placeholder', 'EXT-A — Extruder A');
+    expect(screen.getByRole('combobox', { name: 'Production unit' })).toHaveAttribute('placeholder', 'Extruder A · EXT-A');
     expect(goTo('impact')).toHaveAttribute('href', '/master-data/unit-impact-rules?unitId=unit-a');
     expect(goTo('stop-policy')).toHaveAttribute('href', '/master-data/stop-policy?unitId=unit-a');
     unmount();

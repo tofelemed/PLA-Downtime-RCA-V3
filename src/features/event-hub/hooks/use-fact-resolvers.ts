@@ -9,6 +9,7 @@ import { KIND_OF_FIELD } from '../model/failure-dictionary-options';
 import type { FailureField } from '../model/failure-form';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { usePlantFormat } from './use-plant-format';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 /**
  * Names, labels and plant time for the revision facts of the event detail (no id or dictionary key reaches the screen).
@@ -26,7 +27,7 @@ export function useFactResolvers({ short = false }: { short?: boolean } = {}): F
   const dateTime = short ? format.shortDateTime : format.dateTime;
   const { decimal } = useNumberFormat();
   return useMemo(() => {
-    const impactNames = new Map(flattenPages(impact.data?.pages).map((code) => [code.id, `${code.code} · ${code.name}`]));
+    const impactNames = new Map(flattenPages(impact.data?.pages).map((code) => [code.id, codeNameLabel(code)]));
     const failureNames = new Map(dictionary.entries.map((entry) => [`${entry.kind}:${entry.code}`, entry.name]));
     return {
       failureName: (field: string, code: string) => {

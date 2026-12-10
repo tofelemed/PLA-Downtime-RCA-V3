@@ -105,15 +105,15 @@ describe('UnitSearchField (ruling S4)', () => {
     expect(field).toHaveAttribute('placeholder', 'All units');
     fireEvent.click(screen.getByRole('button', { name: 'Open the units list' }));
     const options = await screen.findAllByRole('option');
-    await waitFor(() => expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['All units', 'EXT1 — Extruder1', 'PEL — Pelletizer']));
+    await waitFor(() => expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['All units', 'Extruder1 · EXT1', 'Pelletizer · PEL']));
     expect(options[0]).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('option', { name: 'EXT1 — Extruder1' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Extruder1 · EXT1' }));
     expect(onChange).toHaveBeenCalledWith('u1');
   });
 
   it('choosing "All units" from a unit calls back with ""', async () => {
     const onChange = renderField('u2');
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', 'PEL — Pelletizer'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', 'Pelletizer · PEL'));
     fireEvent.click(screen.getByRole('button', { name: 'Open the units list' }));
     fireEvent.click(await screen.findByRole('option', { name: 'All units' }));
     expect(onChange).toHaveBeenCalledWith('');

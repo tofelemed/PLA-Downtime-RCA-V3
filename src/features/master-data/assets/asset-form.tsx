@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 import { FormPart } from '@/features/ux-kit/form-part';
+import { GATEWAY_CODE_LABEL, nameWithFollowingCode } from '@/features/ux-kit/format/gateway-code';
 import { ASSET_CRITICALITY_LABELS, ASSET_STATUS_LABELS, ASSET_STATUS_OPTIONS, ASSET_TYPE_OPTIONS } from '@/features/ux-kit/labels';
 import { ActingPlantField } from '../components/acting-plant-field';
 import { ChoiceField } from '../components/choice-field';
@@ -27,6 +28,9 @@ const TYPE_OPTIONS = ASSET_TYPE_OPTIONS.map((value) => ({ value, label: value })
 const STATUS_OPTIONS = ASSET_STATUS_OPTIONS.map((value) => ({ value, label: ASSET_STATUS_LABELS[value] }));
 const CRITICALITY_OPTIONS = Object.entries(ASSET_CRITICALITY_LABELS).map(([value, label]) => ({ value, label }));
 
+/** the create form proposes the code from the name; the gateway matches on it */
+const NEW_CODE_HINT = 'Proposed from the name; change it to the code the gateway sends. Unique in this plant.';
+
 type TextOptions = { hint?: string; required?: boolean; multiline?: boolean };
 type Options = ReadonlyArray<{ value: string; label: string }>;
 
@@ -52,8 +56,12 @@ export function AssetForm({ draft, errors, onChange, onSave, saving, dirty, isNe
     <form onSubmit={submit} className="space-y-4" noValidate aria-label={isNew ? 'Create asset' : 'Edit asset'}>
       <FormPart title="Identity">
         {isNew && plant}
-        {text('name', 'Name', { required: true })}
-        {text('code', 'Code', { required: true, hint: 'Unique in this plant.' })}
+        {isNew ? (
+          <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange(nameWithFollowingCode(draft, name))} error={errors.name} required />
+        ) : (
+          text('name', 'Name', { required: true })
+        )}
+        {text('code', isNew ? GATEWAY_CODE_LABEL : 'Code', { required: true, hint: isNew ? NEW_CODE_HINT : 'Unique in this plant.' })}
         <UnitSelect id="unitId" label="Production unit" value={draft.unitId} onChange={(unitId) => onChange({ unitId })} error={errors.unitId} required asText={readOnly} />
         {!isNew && plant}
       </FormPart>

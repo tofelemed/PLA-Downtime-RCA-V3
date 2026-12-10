@@ -95,7 +95,7 @@ describe('page 47 · Asset page', () => {
     expect(exit).toHaveAttribute('href', '/master-data/assets');
     expect(exit.querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Asset' })).toBeInTheDocument();
-    expect(document.title).toContain('EXT1-Main — Main drive and gearbox · Asset');
+    expect(document.title).toContain('Main drive and gearbox · EXT1-Main · Asset');
   });
 
   it('opened from a unit, the way back reads "Production unit"; choosing another asset keeps it', async () => {
@@ -104,7 +104,7 @@ describe('page 47 · Asset page', () => {
     const exit = await within(band()).findByRole('link', { name: 'Production unit' });
     expect(exit).toHaveAttribute('href', '/master-data/units/u1');
     fireEvent.click(within(band()).getByRole('button', { name: 'Open the asset list' }));
-    fireEvent.click(await within(band()).findByRole('option', { name: 'EXT2 — Extruder2' }));
+    fireEvent.click(await within(band()).findByRole('option', { name: 'Extruder2 · EXT2' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(`/master-data/assets/a2?${back}`));
   });
 
@@ -116,7 +116,7 @@ describe('page 47 · Asset page', () => {
     await waitFor(() => expect(location).toHaveValue('Polymer / Line 1'));
     fireEvent.change(location, { target: { value: 'Polymer / Line 9' } });
     fireEvent.click(within(band()).getByRole('button', { name: 'Open the asset list' }));
-    fireEvent.click(await within(band()).findByRole('option', { name: 'EXT2 — Extruder2' }));
+    fireEvent.click(await within(band()).findByRole('option', { name: 'Extruder2 · EXT2' }));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(screen.getByTestId('where')).toHaveTextContent('/master-data/assets/a1');
   });

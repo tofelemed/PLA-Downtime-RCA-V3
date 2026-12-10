@@ -84,7 +84,7 @@ describe('page 50 · failure dictionary', () => {
     expect(within(gearbox).getByText('Not set')).toBeInTheDocument();
     expect(within(gearbox).getByText('17 Oct')).toBeInTheDocument();
     expect(gearbox.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
-    expect(within(gearbox).getByRole('button', { name: 'Retire GEARBOX — Gearbox' })).toBeInTheDocument();
+    expect(within(gearbox).getByRole('button', { name: 'Retire Gearbox' })).toBeInTheDocument();
     const extruder = within(table).getByText('Extruders').closest('tr') as HTMLElement;
     expect(within(extruder).getByText('Not applicable')).toBeInTheDocument();
   });

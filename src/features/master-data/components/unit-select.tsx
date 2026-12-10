@@ -6,6 +6,7 @@ import { ReadOnlyField } from './read-only-field';
 import type { MasterUnitView } from '../api/master-data-types';
 import { UNITS } from '../api/record-resource';
 import { useRecordLookup } from '../api/use-record-queries';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 const ALL = '__all__';
 /** filter rows: the label stacked above an h-9 trigger */
@@ -31,11 +32,11 @@ export interface UnitSelectProps {
   asText?: boolean;
 }
 
-/** "code — name" of the chosen unit, active or retired; an id the plant does not know reads "Unknown unit". */
+/** "name · code" of the chosen unit, active or retired; an id the plant does not know reads "Unknown unit". */
 const unitText = (units: readonly MasterUnitView[], id: string) => {
   if (!id) return '';
   const unit = units.find((entry) => entry.id === id);
-  return unit ? `${unit.code} — ${unit.name}` : 'Unknown unit';
+  return unit ? codeNameLabel(unit) : 'Unknown unit';
 };
 
 /** The plant's active units by code (every page followed, nothing cut off), as a labelled select. */
@@ -66,7 +67,7 @@ function UnitPicker({ id, label, value, onChange, allowAll, allLabel = 'All unit
           {allowAll && <SelectItem value={ALL}>{allLabel}</SelectItem>}
           {units.items.map((unit) => (
             <SelectItem key={unit.id} value={unit.id}>
-              {unit.code} — {unit.name}
+              {codeNameLabel(unit)}
             </SelectItem>
           ))}
         </SelectContent>

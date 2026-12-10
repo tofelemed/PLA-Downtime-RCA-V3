@@ -11,6 +11,7 @@ import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { useCalendarPreference } from '@/lib/dates';
 import { FinanceField } from '../components/finance-field';
 import { serverFieldErrors, validityErrors, type FieldErrors } from '../model/field-errors';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 interface DemandFormValues {
   productId: string;
@@ -49,7 +50,7 @@ export function DemandStatusForm({ timezone, onSaved, onCancel }: DemandStatusFo
   const feedback = useSaveFeedback();
   const set = <K extends keyof DemandFormValues>(key: K, value: DemandFormValues[K]) => setValues((prev) => ({ ...prev, [key]: value }));
   const fieldError = (key: string) => errors[key] ?? serverFieldErrors(create.error)[key];
-  const productOptions = (products.data?.pages.flatMap((page) => page.items) ?? []).map((p) => ({ value: p.id, label: `${p.code} · ${p.name}` }));
+  const productOptions = (products.data?.pages.flatMap((page) => page.items) ?? []).map((p) => ({ value: p.id, label: codeNameLabel(p) }));
   const save = async () => {
     const found = validate(values);
     setErrors(found);

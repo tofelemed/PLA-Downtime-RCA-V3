@@ -128,7 +128,7 @@ describe('Plant & equipment record pages (cleanup 25 Oct 2026)', () => {
     expect(screen.getByRole('combobox', { name: 'Asset' })).toHaveAttribute('placeholder', 'Gearbox');
     const details = screen.getByRole('heading', { level: 2, name: 'Details' }).closest('section') as HTMLElement;
     expect(within(details).queryByRole('combobox')).toBeNull();
-    await waitFor(() => expect(within(screen.getByRole('group', { name: 'Production unit' })).getByText('EXT-1 — Extruder 1')).toBeTruthy());
+    await waitFor(() => expect(within(screen.getByRole('group', { name: 'Production unit' })).getByText('Extruder 1 · EXT-1')).toBeTruthy());
     expect(within(screen.getByRole('group', { name: 'Criticality' })).getByText('High')).toBeTruthy();
   });
 
@@ -149,7 +149,7 @@ describe('Plant & equipment record pages (cleanup 25 Oct 2026)', () => {
     retiredUnit.value = true;
     show(<AssetDetailPage />, '/master-data/assets/a1', '/master-data/assets/:assetId');
     await screen.findByRole('heading', { level: 2, name: 'Details' });
-    await waitFor(() => expect(within(screen.getByRole('group', { name: 'Production unit' })).getByText('EXT-1 — Extruder 1')).toBeTruthy());
+    await waitFor(() => expect(within(screen.getByRole('group', { name: 'Production unit' })).getByText('Extruder 1 · EXT-1')).toBeTruthy());
     expect(screen.queryByText('Unknown unit')).toBeNull();
   });
 });

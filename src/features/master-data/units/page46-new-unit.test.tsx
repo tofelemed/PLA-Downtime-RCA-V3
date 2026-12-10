@@ -64,7 +64,7 @@ describe('page 46 new unit', () => {
     show();
     await screen.findByRole('heading', { level: 1, name: 'Create production unit' });
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 2' } });
-    fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'EXT-2' } });
+    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ code: 'EXT-2', name: 'Extruder 2', siteId: null });

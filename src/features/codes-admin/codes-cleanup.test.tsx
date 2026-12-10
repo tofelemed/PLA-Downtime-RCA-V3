@@ -125,7 +125,7 @@ describe('Codes & rules dialogs', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('New code: the warning as its description (no ⓘ), the Code field focused, Cancel then Create, 40 px, Esc closes', async () => {
+  it('New code: the warning as its description (no ⓘ), the Name field focused (the gateway code follows it), Cancel then Create, 40 px, Esc closes', async () => {
     show(<CodesAdminPage />);
     fireEvent.click(screen.getByTestId('code-new'));
     const dialog = await screen.findByTestId('code-create-dialog');
@@ -133,11 +133,11 @@ describe('Codes & rules dialogs', () => {
     expect(within(dialog).getByText('Codes are live as soon as they are created. Every later change is a new version.')).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: 'About new codes' })).toBeNull();
     await waitFor(() => expect(within(dialog).getByRole('combobox', { name: 'Parent' })).toHaveAttribute('placeholder', 'Top level'));
-    await waitFor(() => expect(within(dialog).getByLabelText(/^Code/)).toHaveFocus());
+    await waitFor(() => expect(within(dialog).getByLabelText(/^Name/)).toHaveFocus());
     const names = buttonNames(dialog);
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Create'));
     expect(within(dialog).getByRole('button', { name: 'Create' })).toHaveClass('h-10');
-    expect(within(dialog).getByLabelText(/^Code/)).toHaveClass('h-10');
+    expect(within(dialog).getByLabelText(/^Gateway code/)).toHaveClass('h-10');
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByTestId('code-create-dialog')).toBeNull());
   });

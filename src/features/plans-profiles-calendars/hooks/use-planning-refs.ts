@@ -5,6 +5,7 @@ import { useProducts } from '@/api/v2/queries/profiles';
 import { useSites } from '@/api/v2/queries/reference-data';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import type { Option } from '../components/native-select';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface PlanningRefs {
   timezone: string;
@@ -32,7 +33,7 @@ export function usePlanningRefs(): PlanningRefs {
     const productList = flattenPages(products.data?.pages);
     const siteList = sites.data?.items ?? [];
     const unitOptions = unitList.map((unit) => ({ value: unit.id, label: unit.name }));
-    const productOptions = productList.map((product) => ({ value: product.id, label: `${product.name} (${product.code})` }));
+    const productOptions = productList.map((product) => ({ value: product.id, label: codeNameLabel(product) }));
     return {
       timezone: zone.timezone,
       timezoneIsFallback: zone.source === 'utc-fallback',

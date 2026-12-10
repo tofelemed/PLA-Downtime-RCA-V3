@@ -99,11 +99,11 @@ describe('page 26: header and band (rulings 1–4)', () => {
     expect(field).toHaveAttribute('placeholder', 'Every asset');
     expect(screen.queryByText('Asset', { selector: 'label' })).toBeNull();
     fireEvent.click(within(band).getByRole('button', { name: 'Open the asset list' }));
-    expect(within(band).getAllByRole('option').map((option) => option.textContent)).toEqual(['Every asset', 'EXT1-Main — Main drive and gearbox', 'EXT2-GP — Gear pump']);
-    fireEvent.click(within(band).getByRole('option', { name: 'EXT1-Main — Main drive and gearbox' }));
+    expect(within(band).getAllByRole('option').map((option) => option.textContent)).toEqual(['Every asset', 'Main drive and gearbox · EXT1-Main', 'Gear pump · EXT2-GP']);
+    fireEvent.click(within(band).getByRole('option', { name: 'Main drive and gearbox · EXT1-Main' }));
     expect(screen.getByTestId('location')).toHaveTextContent('assetId=a1');
     await waitFor(() => expect(operationCalls().at(-1)?.url.searchParams.getAll('assetIds')).toEqual(['a1']));
-    expect(within(band).getByRole('combobox', { name: 'Asset' })).toHaveAttribute('placeholder', 'EXT1-Main — Main drive and gearbox');
+    expect(within(band).getByRole('combobox', { name: 'Asset' })).toHaveAttribute('placeholder', 'Main drive and gearbox · EXT1-Main');
   });
 
   it('stop scope: "Operations of one stop" links to the stop\'s Repair tab with the exit glyph; "Show every stop" leaves it', async () => {
@@ -152,7 +152,7 @@ describe('page 26: rows (rulings 8–13, Ask 1)', () => {
     expect(numbers).toHaveClass('font-mono');
     expect(numbers.nextElementSibling).toHaveTextContent('Replace drive coupling');
     expect(first).toHaveTextContent('Repair');
-    expect(first).toHaveTextContent('EXT1-Main — Main drive and gearbox');
+    expect(first).toHaveTextContent('Main drive and gearbox · EXT1-Main');
     expect(within(first).getAllByRole('cell')[3]).toHaveTextContent(/^17 Oct 08:10$/);
     expect(within(first).getAllByRole('cell')[4]).toHaveTextContent(/^17 Oct 08:40$/);
     expect(found.textContent).not.toContain('2026-10-17');
@@ -182,7 +182,7 @@ describe('page 26: rows (rulings 8–13, Ask 1)', () => {
     expect(within(found).getAllByRole('columnheader')).toHaveLength(1);
     const [first, second, running] = screen.getAllByTestId('work-order-stacked');
     const lines = Array.from(first.children).map((line) => line.textContent);
-    expect(lines).toEqual(['WO-EXT1-20261017-01 / 0010 · Repair', 'Replace drive coupling', 'EXT1-Main — Main drive and gearbox', '17 Oct 08:10 – 08:40', 'CMMS', 'Open the stop']);
+    expect(lines).toEqual(['WO-EXT1-20261017-01 / 0010 · Repair', 'Replace drive coupling', 'Main drive and gearbox · EXT1-Main', '17 Oct 08:10 – 08:40', 'CMMS', 'Open the stop']);
     expect(within(first).getByText('WO-EXT1-20261017-01 / 0010')).toHaveClass('font-mono');
     expect(within(first).getByRole('link', { name: 'Open the stop' })).toHaveAttribute('href', '/events/e1?tab=repair');
     expect(second).toHaveTextContent('Waiting 45 min · Permit to work · CMMS');

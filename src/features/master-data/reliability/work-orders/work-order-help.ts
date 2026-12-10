@@ -11,7 +11,7 @@ const COLUMNS: HelpSection = {
   terms: [
     { term: 'Work order', text: 'The work-order and operation numbers as the CMMS writes them, with the operation’s own text under them.' },
     { term: 'Kind', text: 'Diagnosis, Repair or Functional test count as active repair. “Other (not counted)” is the only kind left out of it.' },
-    { term: 'Asset', text: 'The asset the operation worked on, as “CODE — Name”.' },
+    { term: 'Asset', text: 'The asset the operation worked on, as “Name · CODE”.' },
     { term: 'Actual start · Actual end', text: 'When the operation really started and ended, on the plant clock; never the work order’s creation or closure.' },
     { term: 'Waiting', text: 'Time inside the operation spent waiting (parts, permit, crew) and why; it is taken out of active repair.' },
     { term: 'Stop', text: 'The stop the operation repaired; “Open” leads to the stop’s Repair tab.' },

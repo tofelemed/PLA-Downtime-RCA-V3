@@ -60,7 +60,7 @@ describe('page 49 · Product page', () => {
 
   it('band: the product field, its status and availability, the way back; h1 "Product"; the browser tab names it', async () => {
     show('p1');
-    await waitFor(() => expect(within(band()).getByRole('combobox', { name: 'Product' })).toHaveAttribute('placeholder', 'HD5502 — HDPE grade A'));
+    await waitFor(() => expect(within(band()).getByRole('combobox', { name: 'Product' })).toHaveAttribute('placeholder', 'HDPE grade A · HD5502'));
     const active = within(band()).getByText('Active');
     expect(active).toHaveAttribute('data-tone', 'info');
     expect(active.querySelector('svg')).not.toBeNull();
@@ -74,7 +74,7 @@ describe('page 49 · Product page', () => {
     expect(exit).toHaveAttribute('href', '/master-data/products');
     expect(exit.querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(screen.getByRole('heading', { level: 1, name: 'Product' })).toBeInTheDocument();
-    expect(document.title).toContain('HD5502 — HDPE grade A · Product');
+    expect(document.title).toContain('HDPE grade A · HD5502 · Product');
     expect(screen.queryByText(/Available to:/)).toBeNull();
   });
 

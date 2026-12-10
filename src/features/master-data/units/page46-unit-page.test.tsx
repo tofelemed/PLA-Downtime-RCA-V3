@@ -150,7 +150,7 @@ describe('page 46 unit page', () => {
     show(`/master-data/units/u1?back=${backTo}`);
     await ready();
     fireEvent.click(within(band()).getByRole('button', { name: 'Open the production unit list' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'EXT-Line2 — EXT-Line2' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'EXT-Line2' }));
     expect(screen.getByTestId('location')).toHaveTextContent(`/master-data/units/u2?back=${backTo}`);
   });
 

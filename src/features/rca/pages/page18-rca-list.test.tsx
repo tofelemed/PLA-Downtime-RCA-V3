@@ -78,7 +78,7 @@ describe('page 18: the Investigations band (ruling 3)', () => {
     stubList();
     renderList(`/rca?causeCodeId=${CAUSE_ID}`);
     expect(within(band()).getByTestId('case-cause-filter')).toBeInTheDocument();
-    await waitFor(() => expect(within(band()).getByTestId('case-cause-filter')).toHaveTextContent('Cause: MECH-GEARBOX — Gearbox failure'));
+    await waitFor(() => expect(within(band()).getByTestId('case-cause-filter')).toHaveTextContent('Cause: Gearbox failure · MECH-GEARBOX'));
   });
 
   it('a status choice goes to the URL', () => {

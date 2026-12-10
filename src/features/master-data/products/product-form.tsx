@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 import { FormPart } from '@/features/ux-kit/form-part';
+import { GATEWAY_CODE_LABEL, nameWithFollowingCode } from '@/features/ux-kit/format/gateway-code';
 import { ActingPlantField } from '../components/acting-plant-field';
 import { FormActions } from '../components/form-actions';
 import { TextField } from '../components/text-field';
@@ -31,6 +32,9 @@ function SharedLine() {
  * Description part and "Available to" on create only; 40 px; Create / Save changes and Cancel at the foot. The quantity
  * unit lives on each production profile and costs in the valuation rates (6.4c), so the product has neither.
  */
+/** the create form proposes the code from the name; the gateway matches on it */
+const NEW_CODE_HINT = 'Proposed from the name; change it to the code the gateway sends. Unique across the organization.';
+
 export function ProductForm({ draft, errors, onChange, onSave, saving, dirty, isNew, readOnly }: ProductFormProps) {
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -41,8 +45,8 @@ export function ProductForm({ draft, errors, onChange, onSave, saving, dirty, is
     <form onSubmit={submit} className="space-y-4" noValidate aria-label={isNew ? 'Create product' : 'Edit product'}>
       <FormPart title="Identity">
         {isNew && <ActingPlantField editable={!readOnly} />}
-        <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange({ name })} error={errors.name} required asText={readOnly} />
-        <TextField id="code" label="Code" value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint="Unique across the organization's products." required asText={readOnly} />
+        <TextField id="name" label="Name" value={draft.name} onChange={(name) => onChange(isNew ? nameWithFollowingCode(draft, name) : { name })} error={errors.name} required asText={readOnly} />
+        <TextField id="code" label={isNew ? GATEWAY_CODE_LABEL : 'Code'} value={draft.code} onChange={(code) => onChange({ code })} error={errors.code} hint={isNew ? NEW_CODE_HINT : "Unique across the organization's products."} required asText={readOnly} />
         <TextField id="family" label="Family" value={draft.family} onChange={(family) => onChange({ family })} placeholder="e.g. HDPE film" asText={readOnly} />
       </FormPart>
       <FormPart>

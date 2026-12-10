@@ -178,7 +178,7 @@ describe('page 23: card, columns and drills (rulings 23.2–23.5, 23.11, Ask 23-
     expect(within(first).getByTestId('portfolio-claimed').textContent?.startsWith('900.00')).toBe(true);
     expect(within(first).getByTestId('portfolio-claimed')).not.toHaveTextContent('USD');
     expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('+1 in another currency');
-    expect(within(first).getAllByRole('cell')[1].textContent).toBe('RC-b · Cause b');
+    expect(within(first).getAllByRole('cell')[1].textContent).toBe('Cause b · RC-b');
     expect(within(bodyRows()[1]).getByTestId('portfolio-retired')).toHaveAttribute('data-tone', 'neutral');
   });
 
@@ -279,7 +279,7 @@ describe('page 23: phones and states (rulings 23.13, 23.15)', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('min-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
     renderPage();
     const rows = await screen.findAllByTestId('portfolio-stacked');
-    for (const words of ['#1 · RC-b · Cause b', '1 investigation · 1 Closed · 1 Monitoring', 'Approved loss 1,500.50 USD', '4 actions · 2 open · 1 done · 1 cancelled', '1 overdue', '1 Effective · 2 Not verified yet', 'Claimed 900.00 USD', 'Realized 3.00 fewer recurrences than expected · 1 investigation']) {
+    for (const words of ['#1 · Cause b · RC-b', '1 investigation · 1 Closed · 1 Monitoring', 'Approved loss 1,500.50 USD', '4 actions · 2 open · 1 done · 1 cancelled', '1 overdue', '1 Effective · 2 Not verified yet', 'Claimed 900.00 USD', 'Realized 3.00 fewer recurrences than expected · 1 investigation']) {
       expect(rows[0]).toHaveTextContent(words);
     }
     expect(rows[1]).toHaveTextContent('2 actions · 2 done');

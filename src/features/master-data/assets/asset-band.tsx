@@ -10,6 +10,7 @@ import { mayLeave } from '../hooks/may-leave';
 import type { RecordListLink } from '../hooks/record-save-result';
 import { useAssetLookup } from '../reliability/shared/use-asset-lookup';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 /** The band's way back, flat with ↗ (owner band pattern): "Assets", or the unit / hierarchy page the asset was opened from. */
 const EXIT_CLASS = 'text-sm font-medium text-primary hover:underline';
@@ -26,7 +27,7 @@ export interface AssetBandProps {
 }
 
 /** An option of the field: "EXT1-Main — Main drive and gearbox" (a retired asset is not in the list but keeps its name). */
-const assetLabel = (asset: Pick<MasterAssetView, 'code' | 'name'>) => `${asset.code} — ${asset.name}`;
+const assetLabel = (asset: Pick<MasterAssetView, 'code' | 'name'>) => codeNameLabel(asset);
 
 const RETIRE_NOTE = 'Events and investigations keep this asset; it can no longer be chosen for new records.';
 

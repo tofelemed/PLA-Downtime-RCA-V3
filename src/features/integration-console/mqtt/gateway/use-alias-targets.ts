@@ -4,6 +4,7 @@ import type { CodeAliasField } from '@/api/v2/types/gateway';
 import type { CodeView } from '@/api/v2/types/codes-admin';
 import type { ProductView } from '@/api/v2/types/plans';
 import type { UnitView } from '@/api/v2/types/units';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface AliasTargets {
   /** the plant codes of the field; null when the field is free text (a shift name, checked by the calendar later) */
@@ -17,7 +18,7 @@ interface Coded {
   name: string;
 }
 
-const optionsOf = (rows: readonly Coded[]) => rows.map((row) => ({ value: row.code, label: `${row.code} · ${row.name}` }));
+const optionsOf = (rows: readonly Coded[]) => rows.map((row) => ({ value: row.code, label: codeNameLabel(row) }));
 
 /**
  * The plant codes an alias may point at, for the chosen field only (one list query, the same keys as the screens that

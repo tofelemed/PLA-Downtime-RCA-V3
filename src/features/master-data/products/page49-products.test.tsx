@@ -101,7 +101,7 @@ describe('page 49 · Products list', () => {
     await screen.findByText(/HDPE grade A/);
     expect(headers()).toHaveLength(1);
     const first = screen.getAllByTestId('product-stacked')[0];
-    expect(within(first).getByRole('link', { name: 'HD5502 — HDPE grade A' })).toBeInTheDocument();
+    expect(within(first).getByRole('link', { name: 'HDPE grade A · HD5502' })).toBeInTheDocument();
     // 6.4c: the quantity unit lives on each profile, so the phone line carries no unit of measure
     expect(within(first).getByText('This plant only')).toHaveAttribute('data-tone', 'neutral');
     expect(screen.queryByText(/Measured in|Unit of measure not set/)).toBeNull();

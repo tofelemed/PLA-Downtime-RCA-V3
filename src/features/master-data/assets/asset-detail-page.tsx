@@ -18,6 +18,7 @@ import { AssetForm } from './asset-form';
 import { assetBodyOf, assetDraftOf, validateAsset, type AssetBody, type AssetDraft } from './asset-form-model';
 import { assetAttributesHelp, assetDetailsHelp } from './asset-help';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 const LIST = { to: '/master-data/assets', label: 'Assets' };
 /** opened from a unit's asset list or the plant hierarchy: the band's way back and Cancel return there */
@@ -111,7 +112,7 @@ export function AssetDetailPage() {
   const back = useRecordBack(LIST, ORIGINS);
   const [dirty, setDirty] = useState(false);
   if (!assetId) return <NewAssetPage back={back} />;
-  const tabTitle = asset ? `${asset.code} — ${asset.name} · Asset` : 'Asset';
+  const tabTitle = asset ? `${codeNameLabel(asset)} · Asset` : 'Asset';
   return (
     <MasterDataLayout title="Asset" eyebrow={EYEBROW} alsoAllowed={canWrite} tabTitle={tabTitle}>
       <AssetBand asset={asset} back={back} failed={query.isError} dirty={dirty} />

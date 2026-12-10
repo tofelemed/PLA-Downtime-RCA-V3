@@ -68,7 +68,7 @@ describe('page 43 setup guide', () => {
     const field = within(band()).getByRole('combobox', { name: 'Production unit' });
     expect(field).toHaveAttribute('placeholder', 'No unit chosen');
     expect(screen.queryByText('Production unit (optional)')).toBeNull();
-    chooseUnit('Extruder1 — HDPE Extruder 1');
+    chooseUnit('HDPE Extruder 1 · Extruder1');
     expect(screen.getByTestId('location')).toHaveTextContent(`/equipment-setup?unitId=${unitId}`);
     expect(within(stepRow('unit')).getByRole('link', { name: 'Go to Production units' })).toHaveAttribute('href', `/master-data/units/${unitId}`);
     chooseUnit('No unit chosen');
@@ -90,7 +90,7 @@ describe('page 43 setup guide', () => {
     expect(screen.queryByTestId('band-summary')).toBeNull();
     unmount();
     show(`/equipment-setup?unitId=${unitId}`);
-    expect(screen.getByTestId('band-summary')).toHaveTextContent('Extruder1 — HDPE Extruder 1');
+    expect(screen.getByTestId('band-summary')).toHaveTextContent('HDPE Extruder 1 · Extruder1');
   });
 
   it('pending approvals: at the band end with a unit, for a role that reaches the inbox only', () => {
@@ -141,7 +141,7 @@ describe('page 43 setup guide', () => {
   it('filter race review: a unit chosen just before "Next" is clicked is kept on the next phase', () => {
     show('/equipment-setup?phase=rules');
     fireEvent.click(within(band()).getByRole('button', { name: 'Open the production unit list' }));
-    const option = screen.getByRole('option', { name: 'Extruder1 — HDPE Extruder 1' });
+    const option = screen.getByRole('option', { name: 'HDPE Extruder 1 · Extruder1' });
     act(() => {
       fireEvent.click(option);
       fireEvent.click(screen.getByRole('link', { name: 'Next: Connect the data →' }));

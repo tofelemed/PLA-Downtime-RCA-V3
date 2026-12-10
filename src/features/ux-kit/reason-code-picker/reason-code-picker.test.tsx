@@ -82,7 +82,7 @@ describe('ReasonCodePicker (FE-04)', () => {
 
   it('names the current value on the trigger, a retired one included', () => {
     render(<ReasonCodePicker id="r" codes={codes} value="x" onChange={() => undefined} />);
-    expect(within(screen.getByRole('combobox', { name: /Reason code/ })).getByText('OLD · Old cause (retired)')).toBeInTheDocument();
+    expect(within(screen.getByRole('combobox', { name: /Reason code/ })).getByText('Old cause · OLD (retired)')).toBeInTheDocument();
   });
 
   it('renders a bounded number of rows and says how to narrow', () => {

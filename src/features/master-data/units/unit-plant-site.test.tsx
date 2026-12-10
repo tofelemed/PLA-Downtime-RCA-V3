@@ -97,7 +97,7 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
   it('creates a unit on the chosen site and on the default site as null', async () => {
     show(<UnitDetailPage />, '/master-data/units/new', '/master-data/units/new');
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 2' } });
-    fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'EXT-2' } });
+    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-2' } });
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Site' })).toHaveTextContent('Main site (default)'));
     await choose('Site', 'North yard');
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));

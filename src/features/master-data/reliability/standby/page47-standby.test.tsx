@@ -113,7 +113,7 @@ describe('page 47 · Standby equipment', () => {
     expect(within(registrations).getByRole('button', { name: 'Register standby' })).toBeInTheDocument();
     expect(within(registrations).getAllByRole('button', { name: /^About this card:/ })).toHaveLength(1);
     expect(within(registrations).getByText('12 Oct 06:30')).toBeInTheDocument();
-    expect(within(registrations).getByRole('button', { name: 'Retire standby duty of P-101B — Standby feed pump' })).toHaveTextContent('Retire');
+    expect(within(registrations).getByRole('button', { name: 'Retire standby duty of Standby feed pump · P-101B' })).toHaveTextContent('Retire');
   });
 
   it('measures band: the window with From and To (inclusive); a window in the address is the one asked for', async () => {
@@ -144,7 +144,7 @@ describe('page 47 · Standby equipment', () => {
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('assetId=a-p101b'));
     await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/standby-records') && call.url.searchParams.get('assetIds') === 'a-p101b')).toBe(true));
     const log = card('Log entries');
-    expect(within(log).getByText('P-101B — Standby feed pump only')).toBeInTheDocument();
+    expect(within(log).getByText('Standby feed pump · P-101B only')).toBeInTheDocument();
     fireEvent.click(within(log).getByRole('button', { name: 'Show every asset' }));
     await waitFor(() => expect(screen.getByTestId('where')).not.toHaveTextContent('assetId'));
     expect(within(card('Log entries')).queryByText(/only$/)).toBeNull();

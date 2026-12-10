@@ -38,8 +38,10 @@ describe('master data QA round 3 (2026-10-19 re-test)', () => {
   });
 
   it('L2: one label for a record with a code', () => {
-    expect(codeNameLabel({ code: 'Extruder1', name: 'HDPE Extruder 1' })).toBe('Extruder1 — HDPE Extruder 1');
+    expect(codeNameLabel({ code: 'Extruder1', name: 'HDPE Extruder 1' })).toBe('HDPE Extruder 1 · Extruder1');
     expect(codeNameLabel({ code: 'X', name: 'X' })).toBe('X');
+    expect(codeNameLabel({ code: 'ext-line2 ', name: 'EXT-Line2' })).toBe('EXT-Line2');
+    expect(codeNameLabel({ code: '', name: 'Unnamed code' })).toBe('Unnamed code');
   });
 
   it('L10: an empty threshold gets its own inline message', () => {

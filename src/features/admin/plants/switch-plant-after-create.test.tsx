@@ -71,7 +71,7 @@ describe('after creating a plant (owner decision 22 Oct 2026)', () => {
   it('refreshes the plant directory and switches to the new plant on request', async () => {
     const dialog = await createPlant();
     expect(client.getQueryState(DIRECTORY_KEY)?.isInvalidated).toBe(true);
-    expect(within(dialog).getByText('Plant B (P2)')).toBeTruthy();
+    expect(within(dialog).getByText('Plant B · P2')).toBeTruthy();
     // the switch is the primary action: it has the focus
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Switch to Plant B' }));
     fireEvent.click(screen.getByRole('button', { name: 'Switch to Plant B' }));

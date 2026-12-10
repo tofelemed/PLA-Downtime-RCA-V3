@@ -10,6 +10,7 @@ import { type CodeForm, LIBRARIES, OEE_COMPONENTS, SCHEDULE_CLASSES } from '../m
 import { usePositionText } from '../hooks/use-position-text';
 import { CodeMoveForm } from './code-move-form';
 import { ValuationLink } from './valuation-link';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 /** Under the classification defaults (page 50 ruling 18): which default wins, said where the values are set. */
 export const DEFAULTS_NOTE = 'A default mapping in force replaces a value set here: see Default mappings.';
@@ -44,7 +45,7 @@ export function DescriptionFields({ form, set, idPrefix = 'code', withCategory }
 /** Classification defaults of a reason code: OEE component, schedule class and cost code ("Not set" when empty). */
 export function DefaultsPart({ form, set, idPrefix = 'code' }: PartProps) {
   const impacts = useCodeList('impact-codes', {});
-  const impactOptions = impacts.items.filter((entry) => entry.active).map((entry) => ({ value: entry.id, label: `${entry.code} — ${entry.name}` }));
+  const impactOptions = impacts.items.filter((entry) => entry.active).map((entry) => ({ value: entry.id, label: codeNameLabel(entry) }));
   return (
     <FormPart title="Classification defaults" hint={DEFAULTS_NOTE} testId="code-part-defaults">
       <Field id={`${idPrefix}-oee`} label="Default OEE component">
