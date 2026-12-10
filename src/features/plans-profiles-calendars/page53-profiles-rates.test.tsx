@@ -158,6 +158,28 @@ describe('page 53 — Profiles & rates (owner D24)', () => {
     expect(within(await screen.findByRole('alertdialog')).queryByTestId('profile-no-rate-warning')).toBeNull();
   });
 
+  it('an approved rate of a draft profile version says "Profile not approved yet"; a draft rate and an approved profile do not (S3)', async () => {
+    const draft = { ...PROFILE, id: 'p3', state: 'draft', inForce: false, approvedBy: null, approvedAt: null };
+    stubV2Fetch((call) => {
+      if (call.url.pathname.endsWith('/profiles/p3')) return jsonResponse(200, draft);
+      if (call.url.pathname.endsWith('/profiles/p3/rates')) return jsonResponse(200, listPage(RATES.map((rate) => ({ ...rate, profileId: 'p3', inForce: false }))));
+      if (call.url.pathname.endsWith('/profiles/p1')) return jsonResponse(200, PROFILE);
+      if (call.url.pathname.endsWith('/profiles/p1/rates')) return jsonResponse(200, listPage(RATES));
+      return undefined;
+    });
+    const first = open('/planning/profiles/p3', '/planning/profiles/:profileId', <ProfilePage />);
+    const table = await screen.findByTestId('rate-table');
+    await waitFor(() => expect(within(table).getAllByTestId('version-cell')).toHaveLength(2));
+    const badges = within(table).getAllByTestId('rate-profile-not-approved');
+    expect(badges.map((badge) => badge.textContent)).toEqual(['Profile not approved yet']);
+    expect(badges[0].closest('tr')?.textContent).toContain('Sustained');
+    first.unmount();
+    open('/planning/profiles/p1', '/planning/profiles/:profileId', <ProfilePage />);
+    const approvedTable = await screen.findByTestId('rate-table');
+    await waitFor(() => expect(within(approvedTable).getAllByTestId('version-cell')).toHaveLength(2));
+    expect(screen.queryByTestId('rate-profile-not-approved')).toBeNull();
+  });
+
   it('valuation currency (owner decision 9, replaces Ask 53.3): USD only, nothing to choose, so no currency message; the rework yield has none', () => {
     const base = { basis: 'contribution_margin' as const, value: '150', effectiveFrom: '2026-11-01T06:00', effectiveTo: '' };
     expect(validateValuationForm(base, 'Asia/Tehran')).toEqual({});
