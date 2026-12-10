@@ -1,4 +1,5 @@
 import { useCodeList } from '@/api/v2/queries/codes-admin';
+import { Input } from '@/components/ui/input';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
 import { Field } from '@/features/integration-console/components/field';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
@@ -20,22 +21,40 @@ const SCHEDULE_OPTIONS = SCHEDULE_CLASSES.map((value) => ({ value, label: SCHEDU
 export interface PartProps {
   form: CodeForm;
   set: (key: keyof CodeForm) => (value: string | null) => void;
+  /** prefix of the inputs' ids: the create dialog can open over a code page whose editor uses the default */
+  idPrefix?: string;
+}
+
+/** Description and (where the library has it) category: the editor's Code part and the create dialog (B2). */
+export function DescriptionFields({ form, set, idPrefix = 'code', withCategory }: PartProps & { withCategory: boolean }) {
+  return (
+    <>
+      <Field id={`${idPrefix}-description`} label="Description">
+        <Input id={`${idPrefix}-description`} value={form.description} onChange={(event) => set('description')(event.target.value)} />
+      </Field>
+      {withCategory && (
+        <Field id={`${idPrefix}-category`} label="Category">
+          <Input id={`${idPrefix}-category`} value={form.category} onChange={(event) => set('category')(event.target.value)} />
+        </Field>
+      )}
+    </>
+  );
 }
 
 /** Classification defaults of a reason code: OEE component, schedule class and cost code ("Not set" when empty). */
-export function DefaultsPart({ form, set }: PartProps) {
+export function DefaultsPart({ form, set, idPrefix = 'code' }: PartProps) {
   const impacts = useCodeList('impact-codes', {});
   const impactOptions = impacts.items.filter((entry) => entry.active).map((entry) => ({ value: entry.id, label: `${entry.code} — ${entry.name}` }));
   return (
     <FormPart title="Classification defaults" hint={DEFAULTS_NOTE} testId="code-part-defaults">
-      <Field id="code-oee" label="Default OEE component">
-        <NativeSelect size="form" id="code-oee" testId="code-oee" value={form.oeeComponent} onChange={set('oeeComponent')} placeholder={NOT_SET} options={OEE_OPTIONS} />
+      <Field id={`${idPrefix}-oee`} label="Default OEE component">
+        <NativeSelect size="form" id={`${idPrefix}-oee`} testId={`${idPrefix}-oee`} value={form.oeeComponent} onChange={set('oeeComponent')} placeholder={NOT_SET} options={OEE_OPTIONS} />
       </Field>
-      <Field id="code-schedule" label="Default schedule class">
-        <NativeSelect size="form" id="code-schedule" testId="code-schedule" value={form.scheduleClass} onChange={set('scheduleClass')} placeholder={NOT_SET} options={SCHEDULE_OPTIONS} />
+      <Field id={`${idPrefix}-schedule`} label="Default schedule class">
+        <NativeSelect size="form" id={`${idPrefix}-schedule`} testId={`${idPrefix}-schedule`} value={form.scheduleClass} onChange={set('scheduleClass')} placeholder={NOT_SET} options={SCHEDULE_OPTIONS} />
       </Field>
-      <Field id="code-impact" label="Default cost code">
-        <NativeSelect size="form" id="code-impact" value={form.impactCodeId} onChange={set('impactCodeId')} placeholder={NOT_SET} options={impactOptions} disabled={impacts.isLoading} />
+      <Field id={`${idPrefix}-impact`} label="Default cost code">
+        <NativeSelect size="form" id={`${idPrefix}-impact`} value={form.impactCodeId} onChange={set('impactCodeId')} placeholder={NOT_SET} options={impactOptions} disabled={impacts.isLoading} />
       </Field>
     </FormPart>
   );

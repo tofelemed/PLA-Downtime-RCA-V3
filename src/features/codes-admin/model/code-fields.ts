@@ -66,6 +66,20 @@ export function changeBodyOf(spec: LibrarySpec, form: CodeForm): CodeChangeBody 
   return body;
 }
 
+/** The empty values of a new code's form (the create dialog, B2). */
+export const EMPTY_CODE_FORM: CodeForm = { name: '', description: '', category: '', oeeComponent: '', scheduleClass: '', impactCodeId: '' };
+
+/**
+ * Body of a create (B2): the code, the parent where the library is a tree, and every field the library has, as in an
+ * edit (`changeBodyOf`); a field of another library would be 422 FIELD_NOT_ALLOWED.
+ */
+export function createBodyOf(spec: LibrarySpec, code: string, form: CodeForm, parent: string): CodeCreateBody {
+  const { name, ...fields } = changeBodyOf(spec, form);
+  const body: CodeCreateBody = { code: code.trim(), name: name ?? '' };
+  if (spec.hierarchical) body.parentId = parent || null;
+  return { ...body, ...fields };
+}
+
 /** The one empty state of a code library, tree or flat table (QA L6), for a code writer. */
 export const CODE_LIBRARY_EMPTY = { title: 'No codes yet', text: 'Create the first code of this library.' } as const;
 

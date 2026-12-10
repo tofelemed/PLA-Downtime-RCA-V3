@@ -11,7 +11,7 @@ import { FormPart } from '@/features/ux-kit/form-part';
 import { useCodesSaveFeedback } from '../hooks/use-codes-save-feedback';
 import { changeBodyOf, type CodeForm, formOf, LIBRARIES } from '../model/code-fields';
 import { libraryListPath } from '../model/codes-save-result';
-import { DefaultsPart, PositionPart, ValuationPart, type PartProps } from './code-editor-parts';
+import { DefaultsPart, DescriptionFields, PositionPart, ValuationPart, type PartProps } from './code-editor-parts';
 import { CodeRetireAction } from './code-retire-action';
 
 export interface CodeEditorProps {
@@ -26,14 +26,7 @@ function CodePart({ form, set, withCategory }: PartProps & { withCategory: boole
       <Field id="code-name" label="Name">
         <Input id="code-name" value={form.name} onChange={(event) => set('name')(event.target.value)} />
       </Field>
-      <Field id="code-description" label="Description">
-        <Input id="code-description" value={form.description} onChange={(event) => set('description')(event.target.value)} />
-      </Field>
-      {withCategory && (
-        <Field id="code-category" label="Category">
-          <Input id="code-category" value={form.category} onChange={(event) => set('category')(event.target.value)} />
-        </Field>
-      )}
+      <DescriptionFields form={form} set={set} withCategory={withCategory} />
     </FormPart>
   );
 }

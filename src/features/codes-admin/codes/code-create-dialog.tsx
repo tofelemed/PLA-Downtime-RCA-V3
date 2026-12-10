@@ -15,6 +15,7 @@ import { useNewCodeForm } from '../hooks/use-new-code-form';
 import { LIBRARIES, singularLabel } from '../model/code-fields';
 import { codeCreatedResult } from '../model/codes-save-result';
 import { CREATE_INFO } from '../model/codes-help';
+import { DefaultsPart, DescriptionFields } from './code-editor-parts';
 import { createDisabledReason, newCodeErrors } from '../model/new-code';
 
 export interface CodeCreateDialogProps {
@@ -49,8 +50,9 @@ interface NewCodeFieldsProps {
   loading: boolean;
 }
 
-/** Code, name and parent of the new code. */
+/** Code, name, parent and, as in the edit form, description, category and the classification defaults (B2). */
 function NewCodeFields({ library, form, codeError, parents, loading }: NewCodeFieldsProps) {
+  const spec = LIBRARIES[library];
   return (
     <>
       <Field id="new-code" label="Code" required hint="Unique in this library; letters, digits and . _ : -" error={codeError}>
@@ -76,12 +78,14 @@ function NewCodeFields({ library, form, codeError, parents, loading }: NewCodeFi
           />
         </div>
       )}
+      <DescriptionFields form={form.fields} set={form.set} idPrefix="new-code" withCategory={spec.fields.includes('category')} />
+      {spec.fields.includes('defaults') && <DefaultsPart form={form.fields} set={form.set} idPrefix="new-code" />}
     </>
   );
 }
 
 /**
- * New code (version 1) under an optional parent; duplicates (409) and bad parents (422) come from the
+ * New code (version 1) under an optional parent, with every field the edit form has (B2); duplicates (409) and bad parents (422) come from the
  * server and show as the red alert at the top of the dialog, the input kept. A create ends in the result
  * dialog (View code · Add another · Back to Code libraries · Next). Mounted while open, so every opening
  * starts from an empty form.
