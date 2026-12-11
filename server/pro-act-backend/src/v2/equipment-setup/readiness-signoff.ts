@@ -3,10 +3,10 @@ import {
   PolicyKind,
 } from '../../periods/entities/accounting-policy.entity';
 import { PLANT_POLICY_KINDS } from '../../policies/plant-policy-kinds';
-import { policyLabel } from '../../policies/policy-errors';
+import { plantDateTime, policyLabel } from '../../policies/policy-errors';
 import { check, spanCoverage } from './readiness-checks';
 import { EquipmentReadinessQueryDto } from './readiness-v2.dto';
-import { policySpans } from './readiness-policy-spans';
+import { PolicySpan, policySpans } from './readiness-policy-spans';
 
 /** The plant rules a unit needs in force: the registry's kinds, loss accounting and source priority. */
 export const SIGNOFF_KINDS: readonly PolicyKind[] = [
@@ -23,6 +23,7 @@ export const SIGNOFF_KINDS: readonly PolicyKind[] = [
 export function signoffCheck(
   rows: AccountingPolicy[],
   query: EquipmentReadinessQueryDto,
+  timeZone: string,
 ) {
   const spans = SIGNOFF_KINDS.map((kind) => ({
     kind,
@@ -33,7 +34,7 @@ export function signoffCheck(
     return check(
       'policy_signoff',
       'missing',
-      `Not configured: ${labels(missing)}. Sign off a version of each in Plant settings.`,
+      missingText(rows, missing, timeZone),
       null,
     );
   }
@@ -54,6 +55,46 @@ export function signoffCheck(
     'Every plant rule has a version signed off by a person covering this window.',
     null,
   );
+}
+
+type KindSpans = { kind: PolicyKind; spans: PolicySpan[] };
+
+/**
+ * What is missing, in two sentences: the rules nobody approved yet, and the approved rules that do not cover the whole
+ * window, each with the date it applies from.
+ */
+function missingText(
+  rows: AccountingPolicy[],
+  missing: KindSpans[],
+  timeZone: string,
+): string {
+  const approved = ({ kind }: KindSpans) =>
+    rows.some((row) => row.policyKind === kind && isApproved(row));
+  const unset = missing.filter((item) => !approved(item));
+  const partial = missing.filter(approved);
+  return [
+    unset.length &&
+      `Not configured: ${labels(unset)}. Sign off a version of each in Plant settings.`,
+    partial.length &&
+      `Approved, but not in force for the whole window: ${partial.map((item) => startText(rows, item, timeZone)).join(', ')}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+const isApproved = (row: AccountingPolicy) =>
+  Boolean(row.approvedAt) && !row.rejectedAt;
+
+/** "OEE rules (applies from 3 Nov 2026, 03:30)": the first approved start of the rule. */
+function startText(
+  rows: AccountingPolicy[],
+  { kind }: KindSpans,
+  timeZone: string,
+): string {
+  const starts = rows
+    .filter((row) => row.policyKind === kind && isApproved(row))
+    .map((row) => row.effectiveFrom.getTime());
+  return `${policyLabel(kind)} (applies from ${plantDateTime(new Date(Math.min(...starts)), timeZone)})`;
 }
 
 function labels(items: ReadonlyArray<{ kind: PolicyKind }>): string {

@@ -16,8 +16,9 @@ import {
   hierarchyOf,
   measuredEntries,
 } from '../../domain/actuals/period/measurement-hierarchy';
+import { plantTimezone } from '../activity-summary/plant-timezone';
 import { CadenceAt, cadenceAt } from './readiness-cadence';
-import { check, coverageCheck, overlapping } from './readiness-checks';
+import { check, coverageCheck } from './readiness-checks';
 import { PolicySpan, policySpans } from './readiness-policy-spans';
 import { SIGNOFF_KINDS, signoffCheck } from './readiness-signoff';
 import { ReadinessStore } from './readiness-store';
@@ -40,19 +41,17 @@ export class ReadinessPoliciesService {
     context: RequestContext,
     query: EquipmentReadinessQueryDto,
   ): Promise<PolicyFacts> {
+    // every version, also one outside the window: a rule approved later is not an unconfigured rule
     const rows = await this.store.rows(
-      overlapping(
-        this.store
-          .query(AccountingPolicy, context)
-          .andWhere(
-            '(r.unitId = :unitId OR r.unitId IS NULL) AND r.policyKind IN (:...kinds)',
-            {
-              unitId: query.unitId,
-              kinds: [...SIGNOFF_KINDS, 'valuation_basis'],
-            },
-          ),
-        query,
-      )
+      this.store
+        .query(AccountingPolicy, context)
+        .andWhere(
+          '(r.unitId = :unitId OR r.unitId IS NULL) AND r.policyKind IN (:...kinds)',
+          {
+            unitId: query.unitId,
+            kinds: [...SIGNOFF_KINDS, 'valuation_basis'],
+          },
+        )
         .orderBy('r.unitId', 'ASC', 'NULLS LAST')
         .addOrderBy('r.version', 'DESC'),
     );
@@ -72,7 +71,11 @@ export class ReadinessPoliciesService {
         query,
         rows.some((row) => row.policyKind === 'valuation_basis'),
       ),
-      signoffCheck(rows, query),
+      signoffCheck(
+        rows,
+        query,
+        await plantTimezone(this.store.manager, requireTenantId(context)),
+      ),
     ];
     return { stop, authority, valuation, checks };
   }
