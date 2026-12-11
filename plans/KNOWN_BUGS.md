@@ -42,6 +42,12 @@ Recorded 9 Dec 2026 at `main` c673ce5f. Each row needs a fix or an owner decisio
 | - [ ] T2 | Missing unit tests: a run with no declared event in its fingerprint, the `/dispositions/new` redirect, navigation state kept on the new redirects, `ownPlanOf` with an older server, and the `verify.sh` throttle_buckets check |
 | - [ ] T3 | The app-sidebar "every sidebar path" test exceeds its 20 s timeout on this machine (the body takes about 28 s) |
 
+## Later work
+
+| # | Item |
+|---|---|
+| - [ ] LW1 | Remove the Site level completely (hidden on screen since 11 Dec 2026). About 62 backend files, 38 frontend files and 76 tests; tables `sites`, `units.site_id`, `calendar_versions.site_id`, `crews.site_id`. Risk: calendars and crews resolve by site, so a wrong move changes a unit's shifts and production day |
+
 ## Housekeeping
 
 - [ ] Delete the stray file `D:/HMI_Project_Usama/wt/tsc-be.txt`.
