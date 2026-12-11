@@ -47,7 +47,8 @@ describe('AccountingPoliciesService (C04, owner N4)', () => {
       },
     });
     expect(manager.queries.filter((q) => /INSERT/i.test(q))).toEqual([]);
-    expect(manager.queries).toHaveLength(1);
+    // the lookup, and why it found nothing
+    expect(manager.queries).toHaveLength(2);
   });
 
   it('the engine resolution names the first kind not configured, with the unit, and the message names the rule', async () => {

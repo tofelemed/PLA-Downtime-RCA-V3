@@ -11,7 +11,7 @@ import { declaredCodingGate } from '../domain/reconciliation/declared-coding-gat
 import { lossEventCodingCounts } from './declared-events';
 import { submitGateOf } from '../periods/reconciliation-options';
 import { policyBodiesInForce } from '../periods/policy-bodies-in-force';
-import { policyNotApproved } from '../policies/policy-errors';
+import { policyNotInForce } from '../policies/policy-not-in-force';
 import {
   STOP_CANDIDATE_SQL,
   STOP_OCCURRENCE_SQL,
@@ -61,7 +61,15 @@ export async function stopCodingCounts(
   const [oee] = await policyBodiesInForce(manager, 'oee_policy', [
     { tenantId: window.tenantId, unitId: window.unitId, at: window.from },
   ]);
-  if (oee === undefined) throw policyNotApproved('oee_policy', window.unitId);
+  if (oee === undefined) {
+    const { tenantId, unitId, from } = window;
+    throw await policyNotInForce(manager, {
+      tenantId,
+      unitId,
+      kind: 'oee_policy',
+      at: from,
+    });
+  }
   const [row]: Array<{
     stops: number;
     coded: number;

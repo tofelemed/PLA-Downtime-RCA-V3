@@ -21,7 +21,7 @@ import {
   parseLossAccounting,
 } from './loss-accounting-policy';
 import { parseRcaPolicy, RcaPolicy } from '../domain/rca/rca-policy';
-import { policyNotApproved } from '../policies/policy-errors';
+import { policyNotInForce } from '../policies/policy-not-in-force';
 
 /** Kinds this service resolves; `valuation_basis` is the valuation module's, the workflow kinds `WorkflowPoliciesService`'s. */
 type EngineKind = Exclude<
@@ -165,7 +165,7 @@ export class AccountingPoliciesService {
   ): Promise<AccountingPolicy> {
     const found = await this.findInForce(manager, scope, kind, at);
     if (found) return found;
-    throw policyNotApproved(kind, scope.unitId);
+    throw await policyNotInForce(manager, { ...scope, kind, at });
   }
 
   /**

@@ -6,7 +6,7 @@ import {
   CodingGateResult,
 } from '../domain/reconciliation/coding-gate';
 import { policyBodiesInForce } from '../periods/policy-bodies-in-force';
-import { policyNotApproved } from '../policies/policy-errors';
+import { policyNotInForce } from '../policies/policy-not-in-force';
 import {
   dayGateOf,
   reconciliationOptions,
@@ -64,7 +64,10 @@ async function dayGatePolicy(
     [key],
   );
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-    throw policyNotApproved('reconciliation_tolerance', key.unitId);
+    throw await policyNotInForce(manager, {
+      ...key,
+      kind: 'reconciliation_tolerance',
+    });
   }
   return dayGateOf(reconciliationOptions(body as Record<string, unknown>));
 }

@@ -36,6 +36,17 @@ describe('a plant rule that is not configured (owner N4)', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 
+  it('an approved rule that starts after the date never reads "not configured" (owner, 11 Dec 2026)', () => {
+    const message = 'Loss accounting: the approved version applies from 11 Dec 2026, 10:17, so it does not cover 11 Nov 2026, 06:00.';
+    const details = { kind: 'loss_accounting', unitId: null, requestedAt: '2026-11-11T02:30:00.000Z', appliesFrom: '2026-12-11T06:47:00.000Z' };
+    renderState(new V2ApiError(422, { code: 'POLICY_NOT_APPROVED', message, details, correlationId: 'c-3', retryable: false }));
+    expect(screen.getByText('Plant rule does not cover this date')).toBeInTheDocument();
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.queryByText(/not configured/i)).toBeNull();
+    expect(document.querySelector('[data-state]')).toHaveAttribute('data-state', 'rule-not-in-force');
+    expect(screen.getByTestId('plant-rule-link')).toHaveTextContent('Open Loss accounting rules');
+  });
+
   it.each([
     ['loss_accounting', '/setup/loss-accounting#loss-accounting', 'Open Loss accounting rules'],
     ['source_authority', '/connectivity/source-authority', 'Open Source priority'],

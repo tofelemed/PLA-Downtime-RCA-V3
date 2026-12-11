@@ -13,7 +13,7 @@ import {
   WorkReminderPolicy,
 } from '../domain/notifications/work-reminder-policy';
 import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
-import { policyNotApproved } from '../policies/policy-errors';
+import { policyNotInForce } from '../policies/policy-not-in-force';
 
 export interface PolicyInForce<T> {
   policy: T;
@@ -85,7 +85,7 @@ export class WorkflowPoliciesService {
   ): Promise<AccountingPolicy> {
     const found = await this.find(manager, tenantId, kind, at);
     if (found) return found;
-    throw policyNotApproved(kind, null);
+    throw await policyNotInForce(manager, { tenantId, unitId: null, kind, at });
   }
 
   private find(
