@@ -12,8 +12,9 @@ const REFUSED = { response: { code: 'POLICY_NOT_APPROVED' } };
 
 /**
  * N4 / C04 (review of 11 Dec 2026): source priority signed off first, loss accounting (declared) later. Until then no
- * period is created on an assumed basis or grain; afterwards the periods are the declared ones. Unit A3 makes P1, so an
- * assumed computed basis would give shift periods of P1; the declared rule gives one day period of P2. Test data only.
+ * period is created on an assumed basis or grain; afterwards the periods are the declared ones. Unit A1 makes P1 and P2
+ * without a plan, so an assumed computed basis would give shift periods without a slice; the declared rule gives one day
+ * period of its accounting product P2. Test data only.
  */
 describe('periods before loss accounting is approved', () => {
   const env = new ActualsWorld();
@@ -37,14 +38,14 @@ describe('periods before loss accounting is approved', () => {
     env.rows<{ id: string; grain: string; product: string | null }>(
       `SELECT p.id, p.grain, s.product_id AS product FROM current_production_periods p
          LEFT JOIN period_product_slices s ON s.period_id = p.id AND s.superseded_at IS NULL
-        WHERE p.unit_id = $1`,
-      [env.world.unitA3],
+        WHERE p.unit_id = $1 AND p.local_date = $2::date`,
+      [env.world.unitA1, DATE],
     );
   const rebuild = (onApproved: 'refuse' | 'skip') =>
     env.app.get(DataSource).transaction((manager) =>
       env.app.get(PeriodRebuildService).rebuildDays(manager, {
         tenantId: env.world.tenantA,
-        unitId: env.world.unitA3,
+        unitId: env.world.unitA1,
         fromDate: DATE,
         toDate: null,
         reason: 'test',
@@ -55,7 +56,7 @@ describe('periods before loss accounting is approved', () => {
 
   beforeAll(async () => {
     await env.start();
-    await insertCadenceRows(env, env.world.unitA3, [
+    await insertCadenceRows(env, env.world.unitA1, [
       { fromDate: DATE, grain: 'day' },
     ]);
     await setRule(false);
@@ -67,7 +68,7 @@ describe('periods before loss accounting is approved', () => {
     expect(await periods()).toEqual([]);
     const refused = await env
       .post('production-periods/materialize', {
-        unitIds: [env.world.unitA3],
+        unitIds: [env.world.unitA1],
         from: A,
         to: NEXT_DAY,
       })
