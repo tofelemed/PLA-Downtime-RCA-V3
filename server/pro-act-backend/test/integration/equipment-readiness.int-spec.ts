@@ -61,7 +61,7 @@ describe('equipment setup automatic readiness', () => {
     expect(item(snapshot, 'events').status).toBe('not_checked');
     // owner N4: every plant rule without an approved version is named as not configured
     expect(item(snapshot, 'policy_signoff')).toMatchObject({
-      stepId: 'plant',
+      stepId: 'cadence',
       label: 'Plant rules signed off',
       status: 'missing',
     });
