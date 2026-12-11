@@ -6,6 +6,7 @@ import { appConfig } from '../config/app-config';
 import { ShutdownCoordinator } from '../common/scheduling/shutdown-coordinator.service';
 import { PeriodMaterializerService } from './period-materializer.service';
 import { sourceAuthoritiesInForce } from './source-authorities-in-force';
+import { materializeForSweep } from './sweep-materialize';
 import { lateWindowsOf } from './late-windows';
 
 const HOUR_MS = 3_600_000;
@@ -79,31 +80,49 @@ export class PeriodSweepJob {
     let queued = 0;
     for (const { tenant_id: tenantId } of tenants) {
       if (this.shutdown.isShuttingDown) break;
-      try {
-        created += await this.materialize(tenantId, now);
-        queued += await this.dataSource.transaction((manager) =>
+      created += await this.guarded(tenantId, () =>
+        this.materialize(tenantId, now),
+      );
+      queued += await this.guarded(tenantId, () =>
+        this.dataSource.transaction((manager) =>
           this.queueSettled(manager, tenantId, now),
-        );
-      } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        this.logger.warn(
-          `Period sweep of tenant ${tenantId} failed: ${message}`,
-        );
-      }
+        ),
+      );
     }
     return { created, queued };
   }
 
+  /** The step's count; a failure is logged and stops neither the plant's other step nor the next plant. */
+  private async guarded(
+    tenantId: string,
+    step: () => Promise<number>,
+  ): Promise<number> {
+    try {
+      return await step();
+    } catch (error: unknown) {
+      this.warn(
+        tenantId,
+        error instanceof Error ? error.message : String(error),
+      );
+      return 0;
+    }
+  }
+
+  private warn(tenantId: string, message: string): void {
+    this.logger.warn(`Period sweep of tenant ${tenantId} failed: ${message}`);
+  }
+
   private async materialize(tenantId: string, now: Date): Promise<number> {
     const lookback = appConfig().PERIOD_MATERIALIZE_LOOKBACK_HOURS * HOUR_MS;
-    const result = await this.dataSource.transaction((manager) =>
-      this.materializer.materialize(manager, {
+    const result = await materializeForSweep(
+      { dataSource: this.dataSource, materializer: this.materializer },
+      {
         tenantId,
-        unitIds: null,
         from: new Date(now.getTime() - lookback),
         to: now,
-      }),
+      },
     );
+    for (const message of result.refusals) this.warn(tenantId, message);
     return result.created;
   }
 
