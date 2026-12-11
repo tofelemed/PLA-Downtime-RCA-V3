@@ -203,7 +203,7 @@ describe('page 52 — Calendars & crews list', () => {
     start(world({ crews: [] }));
     openAt('/setup/calendars?view=crews');
     await waitFor(() => expect(screen.getByTestId('rotation-add')).toBeDisabled());
-    expect(screen.getByText('Add a crew first.')).toBeTruthy();
+    expect(await screen.findByText('Add a crew first.')).toBeTruthy();
   });
 
   it('help: the versions help says what reduced hours do now, not the stale note', async () => {
