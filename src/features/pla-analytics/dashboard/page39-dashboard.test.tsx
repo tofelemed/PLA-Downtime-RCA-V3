@@ -299,7 +299,7 @@ describe('page 39 Dashboard: declared plant, incomplete and absent figures (ruli
     renderAt();
     for (const name of ['OEE', 'Downtime']) {
       const region = card(name);
-      expect(within(region).getByTestId('snapshot-incomplete')).toHaveTextContent(/180 periods missing/);
+      expect(within(region).getByTestId('snapshot-incomplete')).toHaveTextContent(/180 periods not approved yet/);
       expect(within(region).queryByTestId('kpi-shared-reason')).toBeNull();
       expect(within(region).queryByTestId('kpi-caption')).toBeNull();
       expect(within(region).queryByText(/No calculated periods/)).toBeNull();

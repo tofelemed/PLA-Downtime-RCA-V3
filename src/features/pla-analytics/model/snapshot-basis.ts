@@ -3,7 +3,7 @@ import { formatRatio } from '@/features/downtime-analysis/model/kpi-display';
 import { plural } from '@/features/ux-kit/format/plural';
 import { policyVersionsLabel } from '@/features/ux-kit/labels';
 import { localizeNumber, type DigitSystem } from '@/lib/dates';
-import { coverageText } from './display';
+import { coverageText, hasNoPeriod, NO_PERIOD_TEXT } from './display';
 
 type Snapshot = AnalyticsResponse<{ calculationRunIds: string[] }>;
 
@@ -26,10 +26,16 @@ export function isIncomplete(response: Snapshot | undefined): response is Snapsh
   return response !== undefined && (response.coverage.ratio < 1 || response.dataQuality.missingCount > 0);
 }
 
-/** The incomplete figures' facts, said once: the share counted and how many periods are missing (owner D11-3b). */
+/**
+ * The incomplete figures' facts, said once (owner D11-3b): the share counted and how many periods are not in it. Those
+ * periods exist, so they are "not approved yet" (Approved only) or "not calculated yet", never "missing"; a window
+ * without any accounting period says that instead of a share of nothing (owner, 11 Dec 2026).
+ */
 function coverageFacts(response: Snapshot, approvedOnly: boolean, digits?: DigitSystem): string {
+  if (hasNoPeriod(response)) return NO_PERIOD_TEXT;
   const missing = response.dataQuality.missingCount;
-  return `${coverageOf(response, approvedOnly, digits)}${missing > 0 ? ` (${plural(missing, 'period', 'periods')} missing)` : ''}`;
+  const left = approvedOnly ? 'not approved yet' : 'not calculated yet';
+  return `${coverageOf(response, approvedOnly, digits)}${missing > 0 ? ` (${plural(missing, 'period', 'periods')} ${left})` : ''}`;
 }
 
 export interface NoteOptions {

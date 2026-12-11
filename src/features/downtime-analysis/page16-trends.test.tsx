@@ -143,7 +143,7 @@ describe('page 16: measure, status and note (rulings 5, 6, 8)', () => {
     expect(within(trend).getByTestId('figure-status')).toHaveTextContent(/^Provisional$/);
     expect(screen.getAllByTestId('figure-status')).toHaveLength(1);
     const note = within(trend).getByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('98 % of periods calculated (1 period missing)');
+    expect(note).toHaveTextContent('98 % of periods calculated (1 period not calculated yet)');
     expect(note).toHaveTextContent('calendar basis in the Downtime summary');
     expect(screen.getAllByTestId('snapshot-incomplete')).toHaveLength(1);
     view.unmount();
@@ -213,7 +213,7 @@ describe('page 16: previous-period comparison (rulings 7, 8, 14–16)', () => {
     expect(within(chosen).getAllByTestId('figure-status')).toHaveLength(1);
     expect(within(chosen).getByTestId('figure-status')).toHaveTextContent(/^Provisional$/);
     const note = within(chosen).getByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('98 % of periods calculated (1 period missing)');
+    expect(note).toHaveTextContent('98 % of periods calculated (1 period not calculated yet)');
     expect(within(note).getByTestId('data-coverage-no-plan')).toHaveTextContent('40 periods in this window');
     expect(within(note).getByTestId('data-coverage')).toHaveTextContent('data covers');
     expect(chosen).not.toHaveTextContent(/calendar basis|not classed planned or unplanned/);

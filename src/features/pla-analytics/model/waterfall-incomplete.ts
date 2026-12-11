@@ -3,12 +3,13 @@ import type { ScopeWaterfallView } from '@/api/v2/types/pla-analytics';
 import { formatRatio } from '@/features/downtime-analysis/model/kpi-display';
 import { humanize } from '@/features/ux-kit/labels';
 import { localizeNumber, type DigitSystem } from '@/lib/dates';
-import { coverageText } from './display';
+import { coverageText, hasNoPeriod, NO_PERIOD_TEXT } from './display';
 
 type WaterfallResponse = AnalyticsResponse<ScopeWaterfallView>;
 
 /** "98 % of periods calculated" when periods are missing; tolerant of a partial envelope (nothing to say then). */
 function coveragePart(response: WaterfallResponse, approvedOnly: boolean, digits: DigitSystem): string | null {
+  if (hasNoPeriod(response)) return NO_PERIOD_TEXT;
   const ratio = response.coverage?.ratio ?? 1;
   const missing = response.dataQuality?.missingCount ?? 0;
   return ratio < 1 || missing > 0 ? coverageText(formatRatio(String(ratio), 0, digits), approvedOnly) : null;

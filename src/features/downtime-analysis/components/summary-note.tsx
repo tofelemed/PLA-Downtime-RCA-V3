@@ -37,7 +37,7 @@ interface Clause {
 
 type Format = ReturnType<typeof useNumberFormat>;
 
-/** The coverage facts when periods lack a calculation: "98 % of periods calculated (1 period missing)". */
+/** The coverage facts when periods lack a calculation: "98 % of periods calculated (1 period not calculated yet)". */
 function coverageClause({ response, approvedOnly }: SummaryNoteProps, format: Format): Clause | null {
   if (!isIncomplete(response)) return null;
   const facts = snapshotNoteText(response, { approvedOnly, digits: format.digits })?.replace(/\.$/, '');

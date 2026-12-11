@@ -83,7 +83,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     open(`/pla-analytics/losses?${WINDOW}&approved=1`);
     const card = await screen.findByTestId('pla-loss-tree');
     expect(within(card).getByRole('heading', { level: 2 })).toHaveClass('sr-only');
-    expect(await within(card).findByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods approved (3 periods missing).');
+    expect(await within(card).findByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods approved (3 periods not approved yet).');
     expect(card).not.toHaveTextContent(/Drill into the stops/);
     expect(within(card).getByRole('button', { name: /^About this card: / })).toBeInTheDocument();
   });

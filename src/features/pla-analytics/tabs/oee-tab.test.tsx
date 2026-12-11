@@ -114,14 +114,14 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     await within(operational).findByTestId('oee-operational-units');
     const notes = screen.getAllByRole('status').filter((element) => element.textContent?.includes('Totals are incomplete'));
     expect(notes).toHaveLength(1);
-    expect(notes[0]).toHaveTextContent('Totals are incomplete: 98 % of periods calculated (3 periods missing).');
+    expect(notes[0]).toHaveTextContent('Totals are incomplete: 98 % of periods calculated (3 periods not calculated yet).');
     expect(operational).not.toContainElement(notes[0]);
     expect(screen.getByTestId('pla-oee-reconciled')).not.toContainElement(notes[0]);
     expect(screen.queryByText(/Incomplete data/)).toBeNull();
     expect(document.querySelector('summary')).toBeNull();
     unmount();
     open(`${WINDOW}&approved=1`);
-    expect(await screen.findByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods approved (3 periods missing).');
+    expect(await screen.findByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods approved (3 periods not approved yet).');
     expect(screen.getAllByTestId('snapshot-incomplete')).toHaveLength(1);
   });
 

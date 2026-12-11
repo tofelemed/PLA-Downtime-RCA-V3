@@ -129,7 +129,7 @@ describe('DailyReport OEE', () => {
     renderDaily(true);
     const card = await screen.findByTestId('dashboard-oee-operational');
     const note = await within(card).findByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('0 % of periods approved (180 periods missing)');
+    expect(note).toHaveTextContent('0 % of periods approved (180 periods not approved yet)');
     expect(card).not.toHaveTextContent(/periods calculated|No calculated periods/);
     expect(within(card).queryByTestId('kpi-shared-reason')).toBeNull();
   });

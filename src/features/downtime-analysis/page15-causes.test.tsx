@@ -196,7 +196,7 @@ describe('page 15: band, titles, help and status (rulings 4–9)', () => {
     expect(screen.getByTestId('figure-status')).toHaveTextContent('Provisional');
     expect(screen.getByTestId('figure-status')).toHaveAttribute('data-tone', 'warning');
     const note = screen.getByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('98 % of periods calculated (1 period missing)');
+    expect(note).toHaveTextContent('98 % of periods calculated (1 period not calculated yet)');
     expect(note).toHaveTextContent('calendar basis in the Downtime summary');
     expect(document.body.textContent).not.toMatch(/Incomplete data/);
     view.unmount();

@@ -34,7 +34,7 @@ const onPlaPage = (node: ReactNode) =>
 describe('AnalyticsCard on the PLA pages (page 5 O2 and the Data basis)', () => {
   it('by default the card says its incomplete note itself', () => {
     onPlaPage(<AnalyticsCard title="OEE" testId="card" query={query} response={response}>figures</AnalyticsCard>);
-    expect(within(screen.getByTestId('card')).getByTestId('snapshot-incomplete')).toHaveTextContent('98 % of periods calculated (3 periods missing)');
+    expect(within(screen.getByTestId('card')).getByTestId('snapshot-incomplete')).toHaveTextContent('98 % of periods calculated (3 periods not calculated yet)');
   });
 
   it('sharedNote leaves the note to the page and keeps the card\'s own Provisional badge (page 5 rulings 3 and 4)', () => {

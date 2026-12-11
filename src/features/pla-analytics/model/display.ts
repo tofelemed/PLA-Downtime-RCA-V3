@@ -1,3 +1,4 @@
+import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { LossTreeGroupBy, LossTreeGroupView, LossTreeMetric, LossTreeMetricParam, LossTreeTotalView, TrendGroup } from '@/api/v2/types/pla-analytics';
 import type { KpiAggregateView } from '@/api/v2/types/reports';
 import type { CurrencyValueView } from '@/api/v2/types/period-overview';
@@ -175,6 +176,14 @@ export function valueFigure(value: CurrencyValueView, digits?: DigitSystem): str
  */
 export function coverageText(coverage: string, approvedOnly: boolean): string {
   return approvedOnly ? `${coverage} of periods approved` : `${coverage} of periods calculated`;
+}
+
+/** What a window without any accounting period says in place of a share of nothing. */
+export const NO_PERIOD_TEXT = 'no accounting period exists on these dates yet';
+
+/** The window holds no accounting period: the server counted none in it, so none is calculated, approved or missing. */
+export function hasNoPeriod(response: Partial<Pick<AnalyticsResponse<unknown>, 'coverage' | 'dataQuality'>>): boolean {
+  return response.coverage?.ratio === 0 && response.dataQuality?.missingCount === 0;
 }
 
 /** "87.5 %" from a server ratio; null → "—". */

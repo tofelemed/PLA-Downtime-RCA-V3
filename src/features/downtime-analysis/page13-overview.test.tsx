@@ -152,7 +152,7 @@ describe('page 13: the summary card', () => {
     const note = screen.getByTestId('snapshot-incomplete');
     expect(screen.getAllByTestId('snapshot-incomplete')).toHaveLength(1);
     expect(note).toHaveTextContent(/^Totals are incomplete:/);
-    expect(note).toHaveTextContent('98 % of periods calculated (1 period missing)');
+    expect(note).toHaveTextContent('98 % of periods calculated (1 period not calculated yet)');
     expect(note).toHaveTextContent('calendar basis below');
     expect(within(note).getByTestId('data-coverage-no-plan')).toHaveTextContent('40 periods in this window: No approved plan or declared target covers this period');
     expect(within(note).getByTestId('data-coverage')).toHaveTextContent('data covers 5 % of the window');

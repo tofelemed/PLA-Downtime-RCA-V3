@@ -24,14 +24,14 @@ const CALENDAR = { omitted: null, units: [{ unitId: 'u2' }] } as unknown as Cale
 describe('SummaryNote calendar clause (page 17 ruling 7)', () => {
   it('calendar clause from the caller', () => {
     const { rerender } = render(<SummaryNote response={response(0.98, 1)} coverage={FULL} approvedOnly={false} calendarClause={RELIABILITY_CLAUSE} />, { wrapper });
-    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent(`Totals are incomplete: 98 % of periods calculated (1 period missing); ${RELIABILITY_CLAUSE}.`);
+    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent(`Totals are incomplete: 98 % of periods calculated (1 period not calculated yet); ${RELIABILITY_CLAUSE}.`);
     rerender(<SummaryNote response={response(0.98, 1)} coverage={FULL} approvedOnly={false} calendar={CALENDAR} calendarClause={null} />);
-    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent(/^Totals are incomplete: 98 % of periods calculated \(1 period missing\)\.$/);
+    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent(/^Totals are incomplete: 98 % of periods calculated \(1 period not calculated yet\)\.$/);
   });
 
   it("the Overview's default words unchanged", () => {
     render(<SummaryNote response={response(0.98, 1)} summary={[]} coverage={FULL} calendar={CALENDAR} approvedOnly={false} />, { wrapper });
-    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent(`98 % of periods calculated (1 period missing); ${OVERVIEW_CLAUSE}.`);
+    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent(`98 % of periods calculated (1 period not calculated yet); ${OVERVIEW_CLAUSE}.`);
   });
 
   it('moved from DataCoverageNote (N5)', () => {

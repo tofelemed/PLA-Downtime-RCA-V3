@@ -19,7 +19,7 @@ const EXTRA = '4 slices left out (target or actual unknown)';
 describe('SnapshotStatus: the one warning note (T8) and a card\'s own clause (page 4 ruling 7)', () => {
   it('joins the card\'s clause to the coverage with "; "', () => {
     render(<SnapshotStatus response={response(0.98, 3)} extra={EXTRA} />);
-    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods calculated (3 periods missing); 4 slices left out (target or actual unknown).');
+    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods calculated (3 periods not calculated yet); 4 slices left out (target or actual unknown).');
   });
 
   it('shows the clause alone when the coverage is complete', () => {
@@ -29,7 +29,12 @@ describe('SnapshotStatus: the one warning note (T8) and a card\'s own clause (pa
 
   it('without a clause the note is as before', () => {
     render(<SnapshotStatus response={response(0.98, 3)} approvedOnly />);
-    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent(/^Totals are incomplete: 98 % of periods approved \(3 periods missing\)\.$/);
+    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent(/^Totals are incomplete: 98 % of periods approved \(3 periods not approved yet\)\.$/);
+  });
+
+  it('a window without any period says so, never "0 % of periods approved" (owner, 11 Dec 2026)', () => {
+    render(<SnapshotStatus response={response(0, 0)} approvedOnly />);
+    expect(screen.getByTestId('snapshot-incomplete')).toHaveTextContent(/^Totals are incomplete: no accounting period exists on these dates yet\.$/);
   });
 
   it('says nothing when the figures are complete and the card adds nothing', () => {

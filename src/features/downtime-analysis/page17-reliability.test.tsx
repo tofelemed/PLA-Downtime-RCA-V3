@@ -176,7 +176,7 @@ describe('page 17: the note and the table (rulings 7–10, 14, 19)', () => {
     const card = await loaded();
     const notes = within(card).getAllByTestId('snapshot-incomplete');
     expect(notes).toHaveLength(1);
-    expect(notes[0]).toHaveTextContent('98 % of periods calculated (1 period missing)');
+    expect(notes[0]).toHaveTextContent('98 % of periods calculated (1 period not calculated yet)');
     expect(notes[0]).toHaveTextContent('calendar basis in the Downtime summary');
     expect(within(notes[0]).getByTestId('data-coverage-no-plan')).toHaveTextContent('40 periods in this window: No approved plan or declared target covers this period');
     expect(within(notes[0]).getByTestId('data-coverage')).toHaveTextContent('data covers 5 % of the window');

@@ -73,7 +73,7 @@ describe('page 40 Reports: OEE by day (rulings 9, 10, 16)', () => {
     expect(within(table).queryByRole('link', { name: /Plans/ })).toBeNull();
     const note = within(card).getByTestId('snapshot-incomplete');
     expect(note).toHaveTextContent('Totals are incomplete:');
-    expect(note).toHaveTextContent('20 periods missing');
+    expect(note).toHaveTextContent('20 periods not approved yet');
     expect(within(note).getByRole('link', { name: /Plans/ })).toHaveAttribute('href', '/planning');
     expect(within(card).getAllByRole('link', { name: /Plans/ })).toHaveLength(1);
   });
