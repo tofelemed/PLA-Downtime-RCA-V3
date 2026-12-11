@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import { useCrewRotations, useCrews } from '@/api/v2/queries/calendars';
@@ -8,10 +8,11 @@ import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { PageBand } from '@/features/ux-kit/band';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { EmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
+import { DataState } from '@/features/ux-kit/data-state';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
-import { useShowsSites, useSiteWords } from '@/features/ux-kit/use-shows-sites';
+import { useShowsSites, useSitesStatus, useSiteWords, type SitesStatus } from '@/features/ux-kit/use-shows-sites';
 import { useCalendarPreference } from '@/lib/dates';
 import { plantToday } from '@/lib/dates/zoned-time';
 import { ActionIcon } from '@/lib/icons';
@@ -28,6 +29,7 @@ import { RotationRowActions } from './rotation-row-actions';
 type Adding = 'crew' | 'rotation';
 
 const NO_CREW = 'Add a crew first.';
+const CREWS_UNKNOWN = 'The crews are not loaded yet.';
 const CHOOSE = 'Choose a crew';
 
 /** The rotation table (ruling 11): Effective · Cycle day 1 · Shift cycle, one stacked column on a phone. */
@@ -65,8 +67,16 @@ function NoRotations({ hasCrews }: { hasCrews: boolean }) {
   );
 }
 
+/** Crews are read by site: loading, or the error with Retry, until the plant's sites are known; never "no crews" meanwhile. */
+function BySite({ sites, children }: { sites: SitesStatus; children: ReactNode }) {
+  if (sites.isLoading) return <DataState state="loading" />;
+  if (sites.isError) return <DataState state="error" error={sites.error} onRetry={sites.onRetry} />;
+  return <>{children}</>;
+}
+
 /** "Add crew" (outline) and "Add rotation" (primary), its reason after it until a crew exists (ruling 10). */
-function AddActions({ hasCrews, onAdd }: { hasCrews: boolean; onAdd: (what: Adding) => void }) {
+function AddActions({ hasCrews, crewsKnown, onAdd }: { hasCrews: boolean; crewsKnown: boolean; onAdd: (what: Adding) => void }) {
+  const missing = crewsKnown ? NO_CREW : CREWS_UNKNOWN;
   return (
     <>
       <Button type="button" size="sm" variant="outline" className="whitespace-nowrap" onClick={() => onAdd('crew')} data-testid="crew-add">
@@ -77,7 +87,7 @@ function AddActions({ hasCrews, onAdd }: { hasCrews: boolean; onAdd: (what: Addi
         <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
         Add rotation
       </Button>
-      <DisabledReason id="rotation-add-reason" reason={hasCrews ? null : NO_CREW} />
+      <DisabledReason id="rotation-add-reason" reason={hasCrews ? null : missing} />
     </>
   );
 }
@@ -92,7 +102,9 @@ export function CrewsView() {
   const refs = usePlanningRefs();
   const showsSites = useShowsSites();
   const siteId = refs.defaultSiteId ?? undefined;
-  const crews = flattenPages(useCrews(siteId).data?.pages);
+  const sites = useSitesStatus();
+  const sitesKnown = !sites.isLoading && !sites.isError;
+  const crews = flattenPages(useCrews(siteId, sitesKnown).data?.pages);
   const crewOptions: Option[] = crews.map((c) => ({ value: c.id, label: c.name }));
   const [crewId, setCrewId] = useSearchParam('crewId');
   const [adding, setAdding] = useState<Adding | null>(null);
@@ -101,15 +113,17 @@ export function CrewsView() {
     setAdding(null);
   };
   const nameOf = (id: string) => crewOptions.find((o) => o.value === id)?.label ?? (id ? 'Unknown crew' : CHOOSE);
-  const ids = ['', ...crewOptions.map((o) => o.value), ...(crewId && !crewOptions.some((o) => o.value === crewId) ? [crewId] : [])];
+  const ids = [...new Set(['', ...crewOptions.map((o) => o.value), crewId])];
   return (
     <div className="space-y-6" data-testid="crew-rotations">
       {/* one control: the band never folds on a phone (UI review 52.4) */}
       <PageBand label="Crews">
         <BandSelect id="crewSelect" label="Crew" value={crewId} options={ids} labelOf={nameOf} onChange={setCrewId} widthClass="sm:w-56" />
       </PageBand>
-      <Section framed title="Rotations" titleHidden actions={canWriteCalendars ? <AddActions hasCrews={crews.length > 0} onAdd={setAdding} /> : undefined} help={crewsHelp({ showsSites })}>
-        {crewId ? <RotationTable crewId={crewId} timezone={refs.timezone} canWrite={canWriteCalendars} /> : <NoRotations hasCrews={crews.length > 0} />}
+      <Section framed title="Rotations" titleHidden actions={canWriteCalendars ? <AddActions hasCrews={crews.length > 0} crewsKnown={sitesKnown} onAdd={setAdding} /> : undefined} help={crewsHelp({ showsSites })}>
+        <BySite sites={sites}>
+          {crewId ? <RotationTable crewId={crewId} timezone={refs.timezone} canWrite={canWriteCalendars} /> : <NoRotations hasCrews={crews.length > 0} />}
+        </BySite>
       </Section>
       {adding === 'crew' && <CrewDialog siteId={siteId} timezone={refs.timezone} onClose={closeDialog} />}
       {adding === 'rotation' && <RotationDialog crewOptions={crewOptions} crewId={crewId} timezone={refs.timezone} onClose={closeDialog} />}

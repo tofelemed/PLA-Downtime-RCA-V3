@@ -68,6 +68,8 @@ export const REZA_GRANTS = [
 export interface UsersWorld {
   /** `/users` rows (default: Grace, Reza, Sara; Kamran too when `?isActive` is not true) */
   users?: readonly unknown[];
+  /** Reza's grants (default `REZA_GRANTS`) */
+  grants?: unknown[];
 }
 
 function usersPage(call: V2Call, world: UsersWorld): Response {
@@ -88,7 +90,7 @@ function reply(call: V2Call, world: UsersWorld): Response | undefined {
   const path = call.url.pathname.replace('/api/v2', '');
   if (path === '/users') return usersPage(call, world);
   if (path === '/users/grantable-roles') return jsonResponse(200, { roles: ['Manager', 'Analyst', 'Operator'], scopeRoles: ['viewer', 'operator'] });
-  if (path === '/user-scopes') return jsonResponse(200, listPage(call.url.searchParams.get('userId') === 'reza' ? REZA_GRANTS : []));
+  if (path === '/user-scopes') return jsonResponse(200, listPage(call.url.searchParams.get('userId') === 'reza' ? (world.grants ?? REZA_GRANTS) : []));
   const id = /^\/users\/([^/]+)$/.exec(path)?.[1];
   return id ? oneUser(call, id) : undefined;
 }

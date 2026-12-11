@@ -17,16 +17,17 @@ export interface DelegationCellContext {
   mayRevoke: (d: RoleDelegationView) => boolean;
   unitName: (id: string) => string;
   personName: (id: string) => string;
-  /** the plant shows its sites (two or more) */
-  showsSites: boolean;
+  /** a site's name; undefined while the sites are not known */
+  siteName: (id: string) => string | undefined;
   shortDateTime: (iso: string) => string;
 }
 
 function whereOf(d: RoleDelegationView, ctx: DelegationCellContext): string {
   if (d.scopeKind === 'unit') return ctx.unitName(d.scopeId);
   if (d.scopeKind === 'tenant') return 'Whole plant';
-  // the one site of a plant holds all its units; the Site level itself is hidden
-  return ctx.showsSites ? 'One site' : 'All units';
+  // said even while the plant hides its sites: it covers the units stored on that site only
+  const site = ctx.siteName(d.scopeId);
+  return site ? `Site: ${site}` : 'One site';
 }
 const fromOf = (d: RoleDelegationView) => resolvedActorText(d.delegatorId, d.delegatorName);
 const toOf = (d: RoleDelegationView) => resolvedActorText(d.delegateId, d.delegateName);

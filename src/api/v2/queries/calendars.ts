@@ -70,12 +70,13 @@ export function useOwnCalendarUnits(siteId: string | null | undefined) {
   });
 }
 
-export function useCrews(siteId?: string) {
+export function useCrews(siteId?: string, enabled = true) {
   return useV2InfiniteList<CrewView>({
     resource: 'crews',
     path: '/crews',
     query: { ...(siteId ? { siteId } : {}), limit: 200 },
     key: { filters: { kind: 'crews', siteId: siteId ?? null } },
+    enabled,
   });
 }
 

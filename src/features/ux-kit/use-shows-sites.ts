@@ -10,6 +10,20 @@ export function useShowsSites(): boolean {
   return sites.isSuccess && (sites.data?.items?.length ?? 0) > 1;
 }
 
+export interface SitesStatus {
+  isLoading: boolean;
+  isError: boolean;
+  error: unknown;
+  onRetry: () => void;
+}
+
+/** Whether the plant's sites are known, for a list that is read by site: it waits for them, or shows their error. */
+export function useSitesStatus(): SitesStatus {
+  const { data, isError, error, refetch } = useSites();
+  const unknown = data === undefined;
+  return { isLoading: unknown && !isError, isError: unknown && isError, error, onRetry: () => void refetch() };
+}
+
 /** Texts that name the site, worded for the selected plant. */
 export function useSiteWords(): SiteWords {
   return siteWordsOf(useShowsSites());

@@ -5,7 +5,7 @@ import { UnitBandField } from '@/features/master-data/components/unit-band-field
 import { Section, useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import type { SiteWords } from '@/features/ux-kit/site-words';
-import { useShowsSites, useSiteWords } from '@/features/ux-kit/use-shows-sites';
+import { useShowsSites, useSitesStatus, useSiteWords } from '@/features/ux-kit/use-shows-sites';
 import type { CalendarScope } from '../hooks/use-calendar-editor';
 import { usePlanningRefs, type PlanningRefs } from '../hooks/use-planning-refs';
 import { useUnitParam } from '../hooks/use-unit-param';
@@ -52,6 +52,9 @@ export function CalendarVersionsView() {
   const scope: CalendarScope = unitId ? { unitId } : refs.defaultSiteId ? { siteId: refs.defaultSiteId } : {};
   // one calendar per list (the site's list leaves the units' own calendars out), 20 versions per page
   const versions = useCalendarVersionPage(scope, Boolean(unitId || refs.defaultSiteId));
+  // the site's calendar is unknown until the plant's sites are: never "no version yet"; a unit's own needs no site
+  const sites = useSitesStatus();
+  const status = !unitId && (sites.isLoading || sites.isError) ? sites : versions.status;
   const inForceKnown = versions.rows.some((v) => v.inForce !== undefined);
   return (
     <div className="space-y-6" data-testid="calendars-tab">
@@ -62,7 +65,7 @@ export function CalendarVersionsView() {
           <CalendarVersionList
             versions={versions.rows}
             pager={versions.pager}
-            status={versions.status}
+            status={status}
             plantZone={refs.timezone}
             wide={wide}
             emptyText={emptyTextOf(unitId, refs, words)}

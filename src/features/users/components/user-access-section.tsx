@@ -10,7 +10,6 @@ import { labelOf, roleLabel, SCOPE_KIND_LABELS, SCOPE_LOCK_LABELS, SCOPE_LOCK_SH
 import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
-import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
 import { ActionIcon } from '@/lib/icons';
 import { accessHelp } from '../model/user-help';
 import { GrantScopeDialog } from './grant-scope-dialog';
@@ -23,11 +22,14 @@ interface GrantProps {
   stacked?: boolean;
 }
 
-function whereTextOf(scope: UserScopeView, showsSites: boolean): string {
-  if (scope.scopeKind === 'tenant') return labelOf(SCOPE_KIND_LABELS, 'tenant');
-  // the one site of a plant holds all its units; the Site level itself is hidden
-  if (scope.scopeKind === 'site' && !showsSites) return 'All units';
-  return scope.scopeName ?? labelOf(SCOPE_KIND_LABELS, scope.scopeKind);
+/**
+ * Where a grant applies. A site grant says so even while the plant hides its sites: it covers the units stored on that
+ * site only, and the site often has the plant's own name, so the bare name would read as the whole plant.
+ */
+function whereOf(scope: UserScopeView): string {
+  const kind = labelOf(SCOPE_KIND_LABELS, scope.scopeKind);
+  if (scope.scopeKind === 'tenant' || !scope.scopeName) return kind;
+  return scope.scopeKind === 'site' ? `${kind}: ${scope.scopeName}` : scope.scopeName;
 }
 const granterOf = (scope: UserScopeView) => scope.createdByName ?? 'Not recorded';
 
@@ -70,8 +72,6 @@ function ChangeCell({ scope, userName, canWrite, stacked = false }: GrantProps) 
 function useColumns(userName: string, canWrite: boolean, wide: boolean): ReadonlyArray<DataTableColumn<UserScopeView>> {
   const { timezone } = usePlantTimezone();
   const { shortDateTime } = useShortForms(timezone);
-  const showsSites = useShowsSites();
-  const whereOf = (scope: UserScopeView) => whereTextOf(scope, showsSites);
   const change = (scope: UserScopeView, stacked = false) => <ChangeCell scope={scope} userName={userName} canWrite={canWrite} stacked={stacked} />;
   if (!wide) {
     const cell = (scope: UserScopeView) => (

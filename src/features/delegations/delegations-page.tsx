@@ -14,7 +14,7 @@ import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { ActionIcon } from '@/lib/icons';
-import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
+import { useSites } from '@/api/v2/queries/reference-data';
 import { delegationColumns, type DelegationCellContext } from './components/delegation-columns';
 import { DelegationsBand, type DelegationsShow } from './components/delegations-band';
 import { DelegationForm } from './delegation-form';
@@ -48,8 +48,9 @@ function useCellContext(rows: readonly RoleDelegationView[]): DelegationCellCont
   const people = useUserNames(rows.flatMap((d) => [d.createdBy, d.revokedBy]));
   const [now] = useState(() => Date.now());
   const mayRevoke = (d: RoleDelegationView) => !d.revokedAt && Date.parse(d.validUntil) > now && (canAdministerTenant || d.delegatorId === userId || d.delegateId === userId);
-  const showsSites = useShowsSites();
-  return { timezone, showsSites, wide: useMediaQuery('(min-width: 640px)', true), now, mayRevoke, unitName: units.nameOf, personName: people.nameOf, shortDateTime };
+  const sites = useSites().data?.items;
+  const siteName = (id: string) => sites?.find((site) => site.id === id)?.name;
+  return { timezone, siteName, wide: useMediaQuery('(min-width: 640px)', true), now, mayRevoke, unitName: units.nameOf, personName: people.nameOf, shortDateTime };
 }
 
 function DelegationsScreen({ embedded }: { embedded: boolean }) {

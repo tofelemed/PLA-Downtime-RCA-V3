@@ -34,19 +34,21 @@ const UNIT = {
 describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
   let calls: V2Call[];
   let sites: unknown[] = SITES;
+  let siteReplyOfB: (() => Promise<Response>) | null = null;
+  let client: QueryClient;
   const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
 
-  const show = (node: JSX.Element, path: string, route: string) =>
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path={route} element={node} />
-            <Route path="*" element={<p>Elsewhere</p>} />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+  const treeOf = (node: JSX.Element, path: string, route: string) => (
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path={route} element={node} />
+          <Route path="*" element={<p>Elsewhere</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  const show = (node: JSX.Element, path: string, route: string) => render(treeOf(node, path, route));
 
   const choose = async (label: RegExp | string, option: string) => {
     fireEvent.click(screen.getByRole('combobox', { name: label }));
@@ -59,6 +61,8 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
     actAs('SuperAdmin');
     setSelection.mockReset();
     sites = SITES;
+    siteReplyOfB = null;
+    client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
     calls = stubV2Fetch((call) => {
       const path = call.url.pathname;
@@ -66,7 +70,7 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
       if (call.method === 'PATCH' && path === '/api/v2/units/u1') return jsonResponse(200, { ...UNIT, siteId: 's-north', rowVersion: 3 });
       if (path === '/api/v2/organizations') return jsonResponse(200, listPage(ORGS));
       if (path === '/api/v2/tenants') return jsonResponse(200, listPage(PLANTS));
-      if (path === '/api/v2/sites') return jsonResponse(200, listPage(sites));
+      if (path === '/api/v2/sites') return (siteReplyOfB?.() as unknown as Response | undefined) ?? jsonResponse(200, listPage(sites));
       if (path === '/api/v2/units/u1') return jsonResponse(200, UNIT);
       return undefined;
     });
@@ -141,6 +145,47 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true));
     expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ name: 'Extruder 1A' });
+  });
+
+  // hide-site review, items 4 and 7: a stored site is neither cleared nor sent while the Site field is hidden
+  it.each([
+    ['one site', () => jsonResponse(200, listPage([SITES[0]]))],
+    ['the sites still loading', () => new Promise<Response>(() => undefined)],
+    ['the sites failed', () => jsonResponse(422, { code: 'X', message: 'x', correlationId: 'c', retryable: false })],
+  ])('editing a unit on another site with %s sends the changed field only', async (_name, siteReply) => {
+    calls = stubV2Fetch((call) => {
+      const path = call.url.pathname;
+      if (path === '/api/v2/sites') return siteReply() as Response;
+      if (path === '/api/v2/units/u1') return jsonResponse(200, { ...UNIT, siteId: 's-north', siteName: 'North yard', rowVersion: call.method === 'PATCH' ? 3 : 2 });
+      return undefined;
+    });
+    show(<UnitDetailPage />, '/master-data/units/u1', '/master-data/units/:unitId');
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'Extruder 1A' } });
+    expect(screen.queryByRole('combobox', { name: 'Site' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true));
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ name: 'Extruder 1A' });
+  });
+
+  it('a site chosen in another plant is left out while the new plant’s sites load', async () => {
+    const { rerender } = show(<UnitDetailPage />, '/master-data/units/new', '/master-data/units/new');
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 2' } });
+    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-2' } });
+    await screen.findByRole('combobox', { name: 'Site' });
+    await choose('Site', 'North yard');
+    const before = selection.tenant;
+    try {
+      // the header's plant switch: the form stays, its Site field hides, the new plant's sites never answer
+      siteReplyOfB = () => new Promise<Response>(() => undefined);
+      selection.tenant = { ...PLANTS[1] };
+      rerender(treeOf(<UnitDetailPage />, '/master-data/units/new', '/master-data/units/new'));
+      await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Site' })).toBeNull());
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+      await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
+      expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ siteId: null });
+    } finally {
+      selection.tenant = before;
+    }
   });
 
   it('the site list failed: no Site field and the form still saves', async () => {

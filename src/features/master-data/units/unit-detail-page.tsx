@@ -26,12 +26,12 @@ const ORIGINS = [{ prefix: '/setup/hierarchy', label: 'Plant hierarchy' }];
 const EYEBROW = 'Configuration';
 
 /**
- * A new unit's site, or the default one ('') when the header moved to a plant that does not have it: that plant may
- * hide the Site field, so its refusal could not be answered.
+ * A new unit's site when the selected plant is known to have it, else the default one (''): after a plant switch the
+ * Site field may be hidden or its sites still loading, and the other plant's site would be refused.
  */
 function useSiteOfPlant() {
   const sites = useSites().data?.items;
-  return (siteId: string) => (sites && !sites.some((site) => site.id === siteId) ? '' : siteId);
+  return (siteId: string) => (sites?.some((site) => site.id === siteId) ? siteId : '');
 }
 
 function UnitEditor({ unit, back }: { unit: MasterUnitView | null; back: RecordListLink }) {
