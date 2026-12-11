@@ -162,7 +162,7 @@ describe('page 46 unit page', () => {
     expect(within(details()).getByRole('form', { name: 'Edit production unit' })).not.toHaveClass('max-w-2xl');
     const part = within(details()).getByRole('group', { name: 'Unit' });
     for (const label of [/^Name/, /^Code/, /^Description/]) expect(within(part).getByLabelText(label)).toBeInTheDocument();
-    expect(within(part).getByRole('combobox', { name: 'Site' })).toBeInTheDocument();
+    expect(await within(part).findByRole('combobox', { name: 'Site' })).toBeInTheDocument();
     expect(screen.queryByText('Marun › HDPE plant')).toBeNull();
     expect(within(details()).queryByRole('button', { name: /^About (?!this card)/ })).toBeNull();
     expect(within(part).getByText(/Rate import files name the unit by this code\./)).toBeInTheDocument();

@@ -9,8 +9,9 @@ import { BandReadOnlyField } from '@/features/ux-kit/band/band-read-only-field';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { withReturnTo } from '@/features/ux-kit/page-layout';
 import { labelOf, VERSION_STATE_LABELS } from '@/features/ux-kit/labels';
+import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
 import { CALENDARS_LIST, calendarVersionPath } from '../model/calendar-paths';
-import { calendarScopeText } from '../model/calendar-words';
+import { calendarScopeText, sharedCalendarName } from '../model/calendar-words';
 
 export type CalendarBandMode = 'view' | 'edit' | 'new';
 
@@ -46,8 +47,8 @@ function VersionChoice({ version, listTo }: { version: CalendarVersionView; list
   return <BandSelect id="calendarVersion" label="Version" value={version.id} options={versions.map((v) => v.id)} labelOf={(id) => versionLabel(byId.get(id) ?? version)} onChange={open} widthClass="sm:w-56" />;
 }
 
-const summaryOf = ({ mode, version, unitId, unitName }: CalendarVersionBandProps) => {
-  const scope = unitId ? unitName(unitId) : 'Site calendar';
+const summaryOf = ({ mode, version, unitId, unitName }: CalendarVersionBandProps, showsSites: boolean) => {
+  const scope = unitId ? unitName(unitId) : sharedCalendarName(showsSites);
   if (mode === 'new' || !version) return `${scope} · New version`;
   return `${scope} · Version\u00a0${version.version}`;
 };
@@ -59,6 +60,7 @@ const summaryOf = ({ mode, version, unitId, unitName }: CalendarVersionBandProps
  */
 export function CalendarVersionBand(props: CalendarVersionBandProps) {
   const { mode, version, unitId, unitName, listTo } = props;
+  const showsSites = useShowsSites();
   const end =
     mode === 'view' ? (
       <Link to={listTo} className={EXIT} data-testid="calendar-list-exit">
@@ -67,9 +69,9 @@ export function CalendarVersionBand(props: CalendarVersionBandProps) {
       </Link>
     ) : undefined;
   return (
-    <PageBand label="Calendar version" summary={summaryOf(props)} end={end} testId="calendar-version-band">
+    <PageBand label="Calendar version" summary={summaryOf(props, showsSites)} end={end} testId="calendar-version-band">
       {/* a stored version names its calendar once it is read, never "Site calendar" while it loads */}
-      {(mode === 'new' || version) && <BandReadOnlyField label="Calendar">{calendarScopeText(unitId, unitName)}</BandReadOnlyField>}
+      {(mode === 'new' || version) && <BandReadOnlyField label="Calendar">{calendarScopeText(unitId, unitName, showsSites)}</BandReadOnlyField>}
       {mode === 'view' && version && <VersionChoice version={version} listTo={listTo} />}
       {mode === 'edit' && version && <BandReadOnlyField label="Version">{versionLabel(version)}</BandReadOnlyField>}
       {mode === 'new' && version && <BandReadOnlyField label="Starts from">{`From version ${version.version}`}</BandReadOnlyField>}

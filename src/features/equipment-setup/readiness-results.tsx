@@ -5,6 +5,7 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { listDateTime } from '@/features/event-hub/model/list-date';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
 import { useCalendarPreference } from '@/lib/dates';
 import { canOpenStep, setupStep } from './setup-steps';
 import { STATUS_LABELS } from './readiness-model';
@@ -36,6 +37,7 @@ function StatusLine({ snapshot, timezone }: { snapshot: EquipmentReadinessView; 
 function CheckItem({ check, unitId }: { check: ReadinessCheckView; unitId: string }) {
   const capabilities = useCapabilities();
   const numbers = useNumberFormat();
+  const words = useSiteWords();
   const step = setupStep(check.stepId);
   return (
     <li className="grid content-start gap-1 border-t py-2.5 text-sm">
@@ -43,7 +45,7 @@ function CheckItem({ check, unitId }: { check: ReadinessCheckView; unitId: strin
         <h3 className="font-semibold">{check.label}</h3>
         <ReadinessBadge status={check.status} />
       </div>
-      <span className="text-muted-foreground">{numbers.text(check.detail)}</span>
+      <span className="text-muted-foreground">{numbers.text(words(check.detail))}</span>
       {check.coverage !== null && <span className="text-xs">Coverage {numbers.percent(check.coverage * 100, 1)}</span>}
       {canOpenStep(step, capabilities) && (
         <StepRecord step={step} unitId={unitId} enabled>

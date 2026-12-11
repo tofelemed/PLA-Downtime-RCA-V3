@@ -1,6 +1,7 @@
 import { useSites } from '@/api/v2/queries/reference-data';
 import { Label } from '@/components/ui/label';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
 import { siteOfSelection, unitsOfSite } from '../model/site-units';
 import { FIELD_CLASS, SELECT_CLASS } from './filter-classes';
 
@@ -11,8 +12,9 @@ import { FIELD_CLASS, SELECT_CLASS } from './filter-classes';
  */
 export function SiteFilter({ unitIds, onChange }: { unitIds: readonly string[]; onChange: (unitIds: string[]) => void }) {
   const env = useEventHubEnv();
+  const showsSites = useShowsSites();
   const sites = useSites().data?.items ?? [];
-  if (sites.length < 2) return null;
+  if (!showsSites) return null;
   const current = siteOfSelection(unitIds, env.units, sites);
   const choose = (siteId: string) => onChange(siteId ? unitsOfSite(siteId, env.units, sites) : []);
   return (

@@ -4,7 +4,7 @@ import { READ_ONLY_REASON } from './week-start-choices';
 /** The ⓘ texts of Plant settings, word for word, now inside each card's one help (page 62 ruling 4). */
 export const DISPLAY_INFO = 'Applies to every screen and PDF export of this plant, for every user. CSV exports keep ISO dates.';
 export const WEEK_INFO = "Weekly trends and reports group the plant's days from this weekday on. Which days are worked is set by the shift calendar.";
-export const PLANT_INFO = "The time zone is set on the plant's sites and calendars.";
+export const PLANT_INFO = 'The time zone is set on the plant, under Organizations & plants.';
 export const LOSS_ACCOUNTING_INFO =
   'How the plant accounts its production losses: one period per shift or per day, and whether the loss is computed from measurements and stops or declared by OT. A change is a draft by the plant administrator or production accounting; it applies only once production accounting or the manager approves it.';
 export const CADENCE_INFO =

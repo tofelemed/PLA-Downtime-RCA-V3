@@ -14,6 +14,7 @@ import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { ActionIcon } from '@/lib/icons';
+import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
 import { delegationColumns, type DelegationCellContext } from './components/delegation-columns';
 import { DelegationsBand, type DelegationsShow } from './components/delegations-band';
 import { DelegationForm } from './delegation-form';
@@ -47,7 +48,8 @@ function useCellContext(rows: readonly RoleDelegationView[]): DelegationCellCont
   const people = useUserNames(rows.flatMap((d) => [d.createdBy, d.revokedBy]));
   const [now] = useState(() => Date.now());
   const mayRevoke = (d: RoleDelegationView) => !d.revokedAt && Date.parse(d.validUntil) > now && (canAdministerTenant || d.delegatorId === userId || d.delegateId === userId);
-  return { timezone, wide: useMediaQuery('(min-width: 640px)', true), now, mayRevoke, unitName: units.nameOf, personName: people.nameOf, shortDateTime };
+  const showsSites = useShowsSites();
+  return { timezone, showsSites, wide: useMediaQuery('(min-width: 640px)', true), now, mayRevoke, unitName: units.nameOf, personName: people.nameOf, shortDateTime };
 }
 
 function DelegationsScreen({ embedded }: { embedded: boolean }) {

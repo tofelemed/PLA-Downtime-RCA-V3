@@ -5,6 +5,7 @@ import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { NumberText } from '@/features/ux-kit/number-text';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
 import { StepReadinessBadge } from './readiness-status';
 import { canOpenStep, GUIDE_STEPS, openRelatedLinks, stepHintOf, type SetupSelection, type SetupStep } from './setup-steps';
 import { StepRecord } from './step-record';
@@ -64,6 +65,7 @@ function StepFoot({ step, selection, allowed }: { step: SetupStep; selection: Se
 /** One step of the phase (ruling 7): its number muted, title, "Optional", the readiness badge, what to do, the check, the links. */
 export function SetupStepCard({ step, unitId }: { step: SetupStep; unitId: string }) {
   const allowed = canOpenStep(step, useCapabilities());
+  const words = useSiteWords();
   return (
     <li aria-labelledby={`setup-step-${step.id}`} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-2 border-t py-3.5 first:border-t-0 first:pt-1">
       <span aria-hidden className="pt-0.5 text-sm tabular-nums text-muted-foreground">
@@ -75,8 +77,8 @@ export function SetupStepCard({ step, unitId }: { step: SetupStep; unitId: strin
           {step.optional && <StatusBadge tone="neutral">Optional</StatusBadge>}
           <StepReadinessBadge stepId={step.id} />
         </div>
-        <p className="text-sm">{step.action}</p>
-        <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Check:</span> {step.verify}</p>
+        <p className="text-sm">{words(step.action)}</p>
+        <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Check:</span> {words(step.verify)}</p>
         <StepRecord step={step} unitId={unitId} enabled={allowed}>
           {(selection) => <StepFoot step={step} selection={selection} allowed={allowed} />}
         </StepRecord>

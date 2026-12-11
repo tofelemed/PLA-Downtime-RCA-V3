@@ -88,7 +88,8 @@ describe('Plant & equipment record pages (cleanup 25 Oct 2026)', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(within(screen.getByRole('group', { name: 'Name' })).getByText('Extruder 1')).toBeTruthy();
     expect(within(screen.getByRole('group', { name: 'Description' })).getByText('Main line')).toBeTruthy();
-    await waitFor(() => expect(within(screen.getByRole('group', { name: 'Site' })).getByText('Main site (default)')).toBeTruthy());
+    await waitFor(() => expect(within(screen.getByRole('group', { name: 'Plant time zone and production day' })).getByText('Asia/Tehran · production day starts 06:00')).toBeTruthy());
+    expect(screen.queryByRole('group', { name: 'Site' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Retire unit/ })).toBeNull();
   });

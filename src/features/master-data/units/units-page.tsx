@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
-import { useSiteList } from '@/api/v2/queries/sites';
+import { useSites } from '@/api/v2/queries/reference-data';
 import { Button } from '@/components/ui/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { PageFootStrip } from '@/features/ux-kit/band';
 import { UNIT_STATUS_FILTER_LABELS } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { ReadOnlyHint } from '@/features/ux-kit/read-only-hint';
+import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
 import { ActionIcon } from '@/lib/icons';
 import type { MasterUnitView } from '../api/master-data-types';
 import { UNITS } from '../api/record-resource';
@@ -35,8 +36,8 @@ function CardAction({ canWrite }: { canWrite: boolean }) {
 
 /** The plant's sites when it has more than one (Ask 45.1 (a)): with one site the column would repeat one value. */
 function useSitesToShow() {
-  const sites = useSiteList();
-  return sites.items.length > 1 ? sites.items : null;
+  const sites = useSites();
+  return useShowsSites() ? (sites.data?.items ?? null) : null;
 }
 
 /**

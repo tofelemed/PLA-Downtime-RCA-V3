@@ -11,6 +11,7 @@ import { EmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { useShowsSites, useSiteWords } from '@/features/ux-kit/use-shows-sites';
 import { useCalendarPreference } from '@/lib/dates';
 import { plantToday } from '@/lib/dates/zoned-time';
 import { ActionIcon } from '@/lib/icons';
@@ -55,7 +56,8 @@ function RotationTable({ crewId, timezone, canWrite }: { crewId: string; timezon
 
 /** What the card shows instead of a rotation table: no crew yet, or none chosen. */
 function NoRotations({ hasCrews }: { hasCrews: boolean }) {
-  const empty = hasCrews ? { title: 'No crew chosen', text: 'Choose a crew to see its rotations.' } : { title: 'No crews', text: 'This site has no crews yet.' };
+  const words = useSiteWords();
+  const empty = hasCrews ? { title: 'No crew chosen', text: 'Choose a crew to see its rotations.' } : { title: 'No crews', text: words('This site has no crews yet.') };
   return (
     <div className="py-6" data-testid="crew-empty">
       <EmptyMessage empty={empty} />
@@ -88,6 +90,7 @@ function AddActions({ hasCrews, onAdd }: { hasCrews: boolean; onAdd: (what: Addi
 export function CrewsView() {
   const { canWriteCalendars } = useCapabilities();
   const refs = usePlanningRefs();
+  const showsSites = useShowsSites();
   const siteId = refs.defaultSiteId ?? undefined;
   const crews = flattenPages(useCrews(siteId).data?.pages);
   const crewOptions: Option[] = crews.map((c) => ({ value: c.id, label: c.name }));
@@ -105,7 +108,7 @@ export function CrewsView() {
       <PageBand label="Crews">
         <BandSelect id="crewSelect" label="Crew" value={crewId} options={ids} labelOf={nameOf} onChange={setCrewId} widthClass="sm:w-56" />
       </PageBand>
-      <Section framed title="Rotations" titleHidden actions={canWriteCalendars ? <AddActions hasCrews={crews.length > 0} onAdd={setAdding} /> : undefined} help={crewsHelp()}>
+      <Section framed title="Rotations" titleHidden actions={canWriteCalendars ? <AddActions hasCrews={crews.length > 0} onAdd={setAdding} /> : undefined} help={crewsHelp({ showsSites })}>
         {crewId ? <RotationTable crewId={crewId} timezone={refs.timezone} canWrite={canWriteCalendars} /> : <NoRotations hasCrews={crews.length > 0} />}
       </Section>
       {adding === 'crew' && <CrewDialog siteId={siteId} timezone={refs.timezone} onClose={closeDialog} />}

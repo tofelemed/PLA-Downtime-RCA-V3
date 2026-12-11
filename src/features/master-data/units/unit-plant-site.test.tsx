@@ -33,6 +33,7 @@ const UNIT = {
 
 describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
   let calls: V2Call[];
+  let sites: unknown[] = SITES;
   const scrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
 
   const show = (node: JSX.Element, path: string, route: string) =>
@@ -57,6 +58,7 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
     actAs('SuperAdmin');
     setSelection.mockReset();
+    sites = SITES;
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
     calls = stubV2Fetch((call) => {
       const path = call.url.pathname;
@@ -64,7 +66,7 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
       if (call.method === 'PATCH' && path === '/api/v2/units/u1') return jsonResponse(200, { ...UNIT, siteId: 's-north', rowVersion: 3 });
       if (path === '/api/v2/organizations') return jsonResponse(200, listPage(ORGS));
       if (path === '/api/v2/tenants') return jsonResponse(200, listPage(PLANTS));
-      if (path === '/api/v2/sites') return jsonResponse(200, listPage(SITES));
+      if (path === '/api/v2/sites') return jsonResponse(200, listPage(sites));
       if (path === '/api/v2/units/u1') return jsonResponse(200, UNIT);
       return undefined;
     });
@@ -115,6 +117,44 @@ describe('plant and site on master-data forms (Setup UX Phase 1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true));
     expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ siteId: 's-north' });
+  });
+
+  // owner 11 Dec 2026: the Site level is hidden while the plant has one site
+  it('one site: no Site field; the zone and day start stand as the plant’s; the unit is created on the default site', async () => {
+    sites = [SITES[0]];
+    show(<UnitDetailPage />, '/master-data/units/new', '/master-data/units/new');
+    const plant = await screen.findByRole('group', { name: 'Plant time zone and production day' });
+    expect(within(plant).getByText('Asia/Tehran · production day starts 06:00')).toBeTruthy();
+    expect(screen.queryByText(/\bsite/i)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 2' } });
+    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ code: 'EXT-2', siteId: null });
+  });
+
+  it('one site: an edit sends the changed field only, so the unit keeps the site it is saved on', async () => {
+    sites = [SITES[0]];
+    show(<UnitDetailPage />, '/master-data/units/u1', '/master-data/units/:unitId');
+    await screen.findByRole('group', { name: 'Plant time zone and production day' });
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 1A' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true));
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toEqual({ name: 'Extruder 1A' });
+  });
+
+  it('the site list failed: no Site field and the form still saves', async () => {
+    stubV2Fetch((call) => {
+      calls.push(call);
+      if (call.url.pathname === '/api/v2/sites') return jsonResponse(500, { code: 'INTERNAL', message: 'x', correlationId: 'c', retryable: false });
+      return call.method === 'POST' && call.url.pathname === '/api/v2/units' ? jsonResponse(201, { ...UNIT, id: 'u9' }) : undefined;
+    });
+    show(<UnitDetailPage />, '/master-data/units/new', '/master-data/units/new');
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder 2' } });
+    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT-2' } });
+    expect(screen.queryByRole('combobox', { name: 'Site' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
   });
 
   it('offers the plant on the product create form too', async () => {

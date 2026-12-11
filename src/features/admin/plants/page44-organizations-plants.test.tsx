@@ -39,6 +39,7 @@ const show = () =>
       </MemoryRouter>
     </QueryClientProvider>,
   );
+const NORTH = { id: 's-north', name: 'North yard', timezone: 'Asia/Tehran', operationalDayStart: '06:00', isDefault: false, unitCount: 0 };
 const rowOf = async (name: RegExp) => screen.findByRole('row', { name });
 const flat = (element: Element) => element.textContent?.replace(/\u00a0/g, ' ') ?? '';
 
@@ -48,7 +49,7 @@ beforeEach(() => {
     const path = call.url.pathname;
     if (path === '/api/v2/organizations') return jsonResponse(200, listPage(ORGS));
     if (path === '/api/v2/tenants') return jsonResponse(200, listPage(PLANTS));
-    if (path === '/api/v2/sites') return jsonResponse(200, listPage([SITE]));
+    if (path === '/api/v2/sites') return jsonResponse(200, listPage([SITE, NORTH]));
     return undefined;
   });
 });
@@ -66,6 +67,7 @@ describe('page 44 organizations & plants', () => {
   it('three framed cards in work order, one help each, no count and no toggletips', async () => {
     show();
     await rowOf(/HDPE-TRAIN/);
+    await screen.findByTestId('sites-card');
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Organizations', 'Plants', 'Sites of HDPE plant']);
     expect(screen.queryByTestId('record-list-count')).toBeNull();
     for (const [id, title] of [['organizations-card', 'Organizations'], ['plants-card', 'Plants'], ['sites-card', 'Sites of HDPE plant']]) {
@@ -89,7 +91,7 @@ describe('page 44 organizations & plants', () => {
   it('sites help: the day start is the plant calendar’s (Task 1.5); the time zone is always the plant’s (Task 1.4)', async () => {
     show();
     await rowOf(/HDPE-TRAIN/);
-    fireEvent.click(screen.getByRole('button', { name: 'About this card: Sites of HDPE plant' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'About this card: Sites of HDPE plant' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('The day start changes with a new plant calendar version (Setup › Calendars & crews).');
     expect(screen.getByRole('dialog')).toHaveTextContent('Every site uses the plant’s time zone and production day.');
   });
@@ -103,7 +105,7 @@ describe('page 44 organizations & plants', () => {
   it('absence: "Not recorded" for a missing organization, "From its sites" for a missing time zone', async () => {
     show();
     expect(within(await rowOf(/Orphan plant/)).getByText('Not recorded')).toBeInTheDocument();
-    expect(within(await rowOf(/Demo Plant 2/)).getByText('From its sites')).toBeInTheDocument();
+    expect(await within(await rowOf(/Demo Plant 2/)).findByText('From its sites')).toBeInTheDocument();
   });
 
   it('phone: each table stacks with every fact and action, nothing wider than the phone', async () => {
@@ -117,7 +119,7 @@ describe('page 44 organizations & plants', () => {
     expect(within(marun).getByRole('link', { name: 'Edit organization Marun' })).toBeInTheDocument();
     expect(within(marun).getByRole('link', { name: 'Add plant to Marun' })).toBeInTheDocument();
     expect(within(marun).getByRole('button', { name: 'Delete organization Marun' })).toBeInTheDocument();
-    const site = within(screen.getByTestId('sites-card')).getByRole('row', { name: /Default/ });
+    const site = await within(await screen.findByTestId('sites-card')).findByRole('row', { name: /Default/ });
     expect(flat(site)).toContain('Asia/Tehran · Day starts 06:00 · 2 units');
     expect(tooWide(container)).toEqual([]);
   });
