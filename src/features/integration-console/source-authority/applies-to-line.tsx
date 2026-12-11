@@ -1,6 +1,6 @@
 import { useSourceAuthorityInForce } from '@/api/v2/queries/source-authority';
 import { Button } from '@/components/ui/button';
-import { effectiveFromText } from '@/features/ux-kit/format/built-in-default';
+import { isBuiltInDefaultStart } from '@/features/ux-kit/format/built-in-default';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { isPolicyNotApproved } from '@/features/ux-kit/errors/policy-not-approved';
 
@@ -38,7 +38,7 @@ export function AppliesToLine({ unitId, unitName, timezone }: AppliesToLineProps
   }
   if (!current.data) return <p className="text-sm text-muted-foreground">Loading what applies to {unitName}…</p>;
   const { version, unitId: scope, effectiveFrom } = current.data;
-  const since = effectiveFromText(effectiveFrom, (iso) => `since ${shortDateTime(iso)}`);
+  const since = isBuiltInDefaultStart(effectiveFrom) ? 'from the start' : `since ${shortDateTime(effectiveFrom)}`;
   const which = scope ? `version ${version} of this unit` : `the plant-wide version ${version}`;
   return (
     <p className="text-sm font-medium" data-testid="authority-in-force">

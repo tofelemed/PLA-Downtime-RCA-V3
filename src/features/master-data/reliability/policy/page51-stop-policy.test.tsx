@@ -83,7 +83,7 @@ describe('page 51 · Stop and plan policy', () => {
   it('version once: the strip names version, scope and start; no "In force" or "Notes" row; the seed note is gone', async () => {
     renderPage();
     const strip = await screen.findByTestId('policy-version-line');
-    expect(strip).toHaveTextContent('Version 1 · plant-wide · Built-in default (from the start)');
+    expect(strip).toHaveTextContent('Version 1 · plant-wide · in force from the start');
     expect(screen.getAllByText(/Version 1 · plant-wide/)).toHaveLength(1);
     await screen.findByTestId('micro-stop-current');
     expect(screen.queryByText('In force', { selector: 'dt' })).toBeNull();

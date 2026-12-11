@@ -5,7 +5,7 @@ import { BUILT_IN_DEFAULT_START, isBuiltInDefaultStart } from '@/features/ux-kit
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 
 /** The seeded first version's start in the short form (page 50 ruling 22). */
-export const BUILT_IN_DEFAULT_SHORT = 'Built-in default';
+export const BUILT_IN_DEFAULT_SHORT = 'From the start';
 
 type DateText = (iso: string | null | undefined) => string;
 
@@ -15,15 +15,15 @@ export interface PlantDates {
   utcFallback: boolean;
   /** `2026-10-12 06:30` on the plant clock, in the tenant calendar */
   dateTime: DateText;
-  /** `2026-10-12 06:00 – ongoing` for a half-open validity; a seeded default reads "Built-in default (from the start)" */
+  /** `2026-10-12 06:00 – ongoing` for a half-open validity; one in force from the beginning reads "From the start" */
   validity: (from: string | null | undefined, to: string | null | undefined) => string;
-  /** the start of a version, or "Built-in default (from the start)" for the epoch sentinel */
+  /** the start of a version, or "From the start" for the epoch sentinel */
   effectiveFrom: DateText;
   /** opt-in short form (page 50 ruling 22): `12 Oct 06:30`, the year only outside the current plant year */
   shortDateTime: DateText;
   /** the plant day of an instant in the short form: `17 Oct`, the year only outside the current plant year */
   shortDate: DateText;
-  /** a validity in the short form: "Since 12 Oct 06:00", "12 Oct 06:00 – 2 Nov 09:15", "Built-in default" */
+  /** a validity in the short form: "Since 12 Oct 06:00", "12 Oct 06:00 – 2 Nov 09:15", "From the start" */
   shortValidity: (from: string | null | undefined, to: string | null | undefined) => string;
 }
 

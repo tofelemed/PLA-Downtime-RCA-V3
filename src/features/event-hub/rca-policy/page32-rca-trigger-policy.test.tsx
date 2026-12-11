@@ -348,7 +348,7 @@ describe('page 32: Version history (ruling 16, Ask 3)', () => {
     expect(first).toHaveTextContent('Default');
     fireEvent.click(first);
     await waitFor(() => expect(where()).toBe('/events/rca-triggers?view=history&version=1'));
-    const opened = await screen.findByRole('region', { name: 'Version 1 · built-in default – 18 Oct 19:48' });
+    const opened = await screen.findByRole('region', { name: 'Version 1 · from the start – 18 Oct 19:48' });
     expect(within(opened).getByText('Long unplanned stop', { selector: 'dt' })).toBeInTheDocument();
     expect(within(opened).getByText('Effectiveness', { selector: 'dt' }).nextElementSibling).toHaveTextContent('at least 720 run hours after');
   });

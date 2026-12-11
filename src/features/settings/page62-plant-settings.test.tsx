@@ -139,7 +139,7 @@ describe('page 62: Loss accounting rules and Plant settings (split 10 Dec 2026)'
     expect(valueOf(facts, 'Version')).toHaveTextContent('1 · in force from the start');
     fireEvent.click(within(loss).getByTestId('loss-versions-toggle'));
     const rows = within(await within(loss).findByTestId('loss-versions')).getAllByTestId('loss-version');
-    expect(rows[1]).toHaveTextContent('Built-in default (from the start)');
+    expect(rows[1]).toHaveTextContent('From the start');
     expect(loss).not.toHaveTextContent('1970');
   });
 

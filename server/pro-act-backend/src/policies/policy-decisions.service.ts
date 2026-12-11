@@ -12,7 +12,6 @@ import { scopedQuery } from '../common/query/scoped-query';
 import { isSelfDecision } from '../domain/approvals/self-decision';
 import { AccountingPolicy } from '../periods/entities/accounting-policy.entity';
 import { Backdate } from '../periods/policy-backdate';
-import { effectiveFromOf } from '../periods/policy-backdate.guard';
 import {
   assertNotAuthor,
   invalidTransition,
@@ -33,6 +32,7 @@ import {
   PolicyScope,
   policyScopeOf,
 } from './policy-scope-lock';
+import { policyStart } from './policy-start';
 import { assertNotBudgetAuthor } from './tolerance-budget-duties';
 
 const WHAT = 'plant rule version';
@@ -51,7 +51,8 @@ type Apply = (
 /**
  * Maker-checker decisions on plant-rule drafts (D-P6-1, D-P6-2). Only an approver of the draft's kind decides, and
  * never its author unless an authenticated SuperAdmin (the version then reads `selfDecided`, owner N3 revised).
- * Approval puts the draft in force from now (or its re-checked commissioning backdate) and ends the scope's open
+ * Approval puts the draft in force from now (or its re-checked commissioning backdate; a plant's first version of a
+ * kind from the plant's beginning, `policyStart`) and ends the scope's open
  * approved version there; a draft prepared from a version no longer in force is refused (409 STALE_DRAFT).
  * A tolerance citing an uncertainty budget is never approved by that budget's author (SME E4).
  */
@@ -125,7 +126,7 @@ export class PolicyDecisionsService {
     });
   }
 
-  /** The draft must still build on the version in force; it then replaces it from now (or its backdate). */
+  /** The draft must still build on the version in force; it then replaces it from its start (`policyStart`). */
   private async applyApproval(
     context: RequestContext,
     manager: EntityManager,
@@ -136,7 +137,7 @@ export class PolicyDecisionsService {
     const now = new Date();
     const inForce = await policyInForce(manager, scope, now);
     if ((inForce?.id ?? null) !== draft.basedOnId) throw staleDraft(inForce);
-    const from = await effectiveFromOf(
+    const from = await policyStart(
       manager,
       scope,
       requestedBackdate(draft),
