@@ -123,6 +123,11 @@ export class PeriodSweepJob {
       },
     );
     for (const message of result.refusals) this.warn(tenantId, message);
+    for (const { unitId, error } of result.failures)
+      this.logger.error(
+        `Period sweep of tenant ${tenantId} failed on unit ${unitId}; the other units were swept`,
+        error instanceof Error ? error.stack : String(error),
+      );
     return result.created;
   }
 

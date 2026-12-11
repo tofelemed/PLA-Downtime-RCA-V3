@@ -1,6 +1,6 @@
 import { EntityManager } from 'typeorm';
 import { buildPeriods } from '../../../../../domain/periods/period-builder';
-import { grainLookup } from '../../../../../periods/period-grain-lookup';
+import { readGrains } from '../../../../../periods/period-grain-lookup';
 import { loadPieces } from '../../../../../periods/period-pieces.loader';
 import { GatewayState } from '../entities/gateway-status.entity';
 import { GatewayProfile } from '../gateway-profile';
@@ -81,7 +81,10 @@ export async function loadFeedInput(
   return { connectionId, monitoring, gateways, slots, plaEvents };
 }
 
-/** The non-excluded periods of the units that end in the span, as the cadence builds them (P4 4.4). */
+/**
+ * The non-excluded periods of the units that end in the span, as the cadence builds them (P4 4.4): none on a date no
+ * approved loss accounting version covers, where no period is created.
+ */
 async function loadSlots(
   manager: EntityManager,
   tenantId: string,
@@ -96,8 +99,10 @@ async function loadSlots(
     from: new Date(span.from.getTime() - PIECE_MARGIN_MS),
     to: span.to,
   });
-  const grainOf = await grainLookup(manager, tenantId, pieces);
+  const { grainOf, uncovered } = await readGrains(manager, tenantId, pieces);
+  const noPeriods = new Set(uncovered.map((p) => `${p.unitId}|${p.localDate}`));
   return buildPeriods(pieces, grainOf)
+    .filter((p) => !noPeriods.has(`${p.unitId}|${p.localDate}`))
     .filter((p) => !p.isExcluded && p.utcEnd >= span.from && p.utcEnd < span.to)
     .map((p) => ({
       unitCode: codeOf.get(p.unitId) ?? p.unitId,

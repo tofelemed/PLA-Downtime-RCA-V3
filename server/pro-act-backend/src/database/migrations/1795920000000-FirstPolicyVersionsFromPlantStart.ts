@@ -47,7 +47,11 @@ export class FirstPolicyVersionsFromPlantStart1795920000000
     );
   }
 
-  /** The former start of every version this migration moved; a version approved later keeps its own start. */
+  /**
+   * The former start of every version this migration moved; a version approved later keeps its own start. A moved
+   * version that has since ended at or before its former start (a later version backdated before it) keeps the
+   * beginning: its former interval is empty, which CHK_accounting_policies_effective refuses.
+   */
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
       `UPDATE "accounting_policies" p SET "effective_from" = h."former"
@@ -57,7 +61,8 @@ export class FirstPolicyVersionsFromPlantStart1795920000000
                 WHERE a."entity_type" = 'accounting_policy' AND a."action" = '${ACTION}'
                   AND a."detail" ->> 'migration' = '${NAME}'
                 ORDER BY a."entity_id", a."at" DESC) h
-        WHERE p."id" = h."entity_id" AND p."effective_from" = ${EPOCH}`,
+        WHERE p."id" = h."entity_id" AND p."effective_from" = ${EPOCH}
+          AND (p."effective_to" IS NULL OR p."effective_to" > h."former")`,
     );
   }
 }

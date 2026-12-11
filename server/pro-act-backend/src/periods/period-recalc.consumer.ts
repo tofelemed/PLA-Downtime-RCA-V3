@@ -177,7 +177,9 @@ export class PeriodRecalcConsumer implements OnModuleInit {
       unitId,
       from,
     });
-    const changed = await this.slices.resolve(manager, periods);
+    const changed = await this.slices.resolve(manager, periods, {
+      skipUncovered: true,
+    });
     if (changed.length === 0) return;
     await this.jobs.enqueueIds(
       manager,
@@ -194,7 +196,9 @@ export class PeriodRecalcConsumer implements OnModuleInit {
     const baseline = baselineOf(message);
     if (!baseline) return;
     const open = await periodsIn(manager, baseline, false);
-    const changed = await this.slices.resolve(manager, open);
+    const changed = await this.slices.resolve(manager, open, {
+      skipUncovered: true,
+    });
     if (changed.length > 0) {
       await this.jobs.enqueueIds(
         manager,

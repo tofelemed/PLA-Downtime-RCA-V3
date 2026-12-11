@@ -10,8 +10,8 @@ import {
 } from './entities/production-period.entity';
 import { loadCadenceRows } from '../cadence/unit-cadence.loader';
 import { cadenceOn } from '../domain/cadence/unit-cadence';
-import { parseLossAccounting, unitLossBasis } from './loss-accounting-policy';
-import { policyBodiesInForce } from './policy-bodies-in-force';
+import { CoveredPeriod, coveredPeriods } from './loss-accounting-cover';
+import { unitLossBasis } from './loss-accounting-policy';
 import { carrySignalSummaries } from './slice-summary-carry';
 import {
   BaselinePlanRow,
@@ -57,14 +57,22 @@ export class SliceResolverService {
 
   /**
    * Returns the ids of periods whose slice set changed. `declaredOnly` leaves every period whose unit is in
-   * computed mode at its start untouched (the re-resolution of slice-less declared periods).
+   * computed mode at its start untouched (the re-resolution of slice-less declared periods). A period no approved
+   * `loss_accounting` version covers is refused (422 POLICY_NOT_APPROVED); `skipUncovered` (the message consumers)
+   * leaves it as it is instead, so it cannot hold back the covered periods of the same change.
    */
   async resolve(
     manager: EntityManager,
-    periods: readonly ProductionPeriod[],
-    options: { declaredOnly?: boolean } = {},
+    requested: readonly ProductionPeriod[],
+    options: { declaredOnly?: boolean; skipUncovered?: boolean } = {},
   ): Promise<string[]> {
-    if (periods.length === 0) return [];
+    const covered = await coveredPeriods(
+      manager,
+      requested,
+      Boolean(options.declaredOnly || options.skipUncovered),
+    );
+    if (covered.length === 0) return [];
+    const periods = covered.map((entry) => entry.period);
     const span = spanOf(periods);
     const [planRows, profiles] = await Promise.all([
       this.baselineRows(manager, span),
@@ -73,7 +81,7 @@ export class SliceResolverService {
     const active = await manager.find(PeriodProductSlice, {
       where: { periodId: In(periods.map((p) => p.id)), supersededAt: IsNull() },
     });
-    const declared = await declaredProducts(manager, periods);
+    const declared = await declaredProducts(manager, covered);
     const evidence = await evidenceOf(manager, span, periods, declared);
     const changed: string[] = [];
     for (const [index, period] of periods.entries()) {
@@ -243,31 +251,20 @@ export class SliceResolverService {
 }
 
 /**
- * Per period: `undefined` when the unit's `loss_accounting` in force at the period start is computed, the unit has
- * no PLA cadence row on the period's date (D-P4-2), or none is stored; else the policy's `accountingProductId`
+ * Per period: `undefined` when the unit's `loss_accounting` in force at the period start is computed, or the unit
+ * has no PLA cadence row on the period's date (D-P4-2); else the policy's `accountingProductId`
  * (null = none) — the declared slice rule applies.
  */
 async function declaredProducts(
   manager: EntityManager,
-  periods: readonly ProductionPeriod[],
+  covered: readonly CoveredPeriod[],
 ): Promise<Array<string | null | undefined>> {
-  const [bodies, cadence] = await Promise.all([
-    policyBodiesInForce(
-      manager,
-      'loss_accounting',
-      periods.map((p) => ({
-        tenantId: p.tenantId,
-        unitId: p.unitId,
-        at: p.utcStart,
-      })),
-    ),
-    loadCadenceRows(manager, spanOf(periods)),
-  ]);
-  return bodies.map((body, i) => {
-    if (body === undefined) return undefined;
-    const policy = parseLossAccounting(body);
-    const { unitId, localDate } = periods[i];
-    const row = cadenceOn(cadence, unitId, localDate);
+  const cadence = await loadCadenceRows(
+    manager,
+    spanOf(covered.map((entry) => entry.period)),
+  );
+  return covered.map(({ period, policy }) => {
+    const row = cadenceOn(cadence, period.unitId, period.localDate);
     return unitLossBasis(policy, row) === 'declared'
       ? policy.accountingProductId
       : undefined;

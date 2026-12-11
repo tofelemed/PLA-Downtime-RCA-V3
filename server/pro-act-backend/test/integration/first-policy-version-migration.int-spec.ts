@@ -206,4 +206,16 @@ describe('FirstPolicyVersionsFromPlantStart: first approved versions apply from 
     await harness.runMigrations();
     expect(await start('oee1')).toBe(EPOCH);
   });
+
+  it('down leaves a version at the beginning when a later one was backdated to before its former start', async () => {
+    const early = '2026-12-05T00:00:00.000Z';
+    await rows(
+      `UPDATE accounting_policies SET effective_to = $2 WHERE id = $1`,
+      [ids.get('loss'), early],
+    );
+    await undo();
+    expect(await start('loss')).toBe(EPOCH);
+    expect(await start('oee1')).toBe('2026-12-10T07:21:55.486Z');
+    await harness.runMigrations();
+  });
 });

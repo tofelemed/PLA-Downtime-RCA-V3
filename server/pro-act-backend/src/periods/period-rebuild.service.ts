@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager, In } from 'typeorm';
 import { addDays } from '../domain/calendar/wall-clock';
-import { buildPeriods } from '../domain/periods/period-builder';
+import { buildPeriods, InstancePiece } from '../domain/periods/period-builder';
 import {
   BoundaryChange,
   CurrentPeriod,
@@ -16,7 +16,7 @@ import { approvedDayRefusal, dayBlockers } from './day-blockers';
 import { syncKeptExclusions } from './exclusion-sync';
 import { ProductionPeriod } from './entities/production-period.entity';
 import { rederiveForSpans } from './event-day-rederive';
-import { grainLookup } from './period-grain-lookup';
+import { GrainOf, grainLookup, readGrains } from './period-grain-lookup';
 import { insertPeriods } from './period-insert';
 import { loadPiecesOfDates } from './period-pieces.loader';
 import { retirePeriods } from './period-retirement';
@@ -58,7 +58,8 @@ interface PeriodRow {
  * Rebuilds a unit's periods over operational dates (P4 4.5, T07, T08) after a PLA cadence switch or a calendar
  * republish: under the materializer's tenant lock, each current period of the range is locked (`lockPeriod`, id
  * order) before the blockers are read (A20). A blocked date (approved revision, approved or proposed actuals
- * adjustment, open data hold, A21) refuses the whole rebuild with 422 `CADENCE_DAY_APPROVED`, or is kept. The other
+ * adjustment, open data hold, A21) refuses the whole rebuild with 422 `CADENCE_DAY_APPROVED`, or is kept; so is, by
+ * the same mode, a date no approved `loss_accounting` version covers (422 POLICY_NOT_APPROVED, or kept). The other
  * dates are compared with what the calendar and the cadence ask for (`planRebuild`): changed ones have their periods
  * retired and the new ones inserted (clipped next to a period that stays, A19), with slices and a queued recompute;
  * a kept date's periods keep their ids but take their exclusion from the current pieces (T04, `syncKeptExclusions`)
@@ -122,13 +123,31 @@ export class PeriodRebuildService {
         toDate: addDays(dates[dates.length - 1], 1),
       })
     ).filter((piece) => dates.includes(piece.localDate));
-    const grainOf = await grainLookup(manager, input.tenantId, pieces);
+    const grainOf = await this.grains(manager, input, pieces, scope.kept);
     return planRebuild({
       dates,
       kept: scope.kept,
       current: scope.nearby,
       desired: buildPeriods(pieces, grainOf),
     });
+  }
+
+  /** The grain of the dates; a date no loss accounting version covers refuses the rebuild, or joins the kept ones. */
+  private async grains(
+    manager: EntityManager,
+    input: RebuildInput,
+    pieces: InstancePiece[],
+    kept: Set<string>,
+  ): Promise<GrainOf> {
+    if (input.onApproved === 'refuse')
+      return grainLookup(manager, input.tenantId, pieces);
+    const { grainOf, uncovered } = await readGrains(
+      manager,
+      input.tenantId,
+      pieces,
+    );
+    for (const piece of uncovered) kept.add(piece.localDate);
+    return grainOf;
   }
 
   /** Retires the changed dates' periods, inserts the new ones with their slices, re-dates the events; new ids. */
