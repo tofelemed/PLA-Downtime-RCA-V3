@@ -63,7 +63,7 @@ describe('page 60: the user page', () => {
     expect(within(details).getByRole('combobox', { name: /Sign-in type/ })).toHaveClass('h-10');
     expect(within(details).getByLabelText('New password')).toHaveClass('h-10');
     expect(within(details).getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
-    expect(within(details).getByText('Gives the user a plant role in the home plant while no other role is granted there.')).toBeInTheDocument();
+    expect(within(details).getByText('How the user signs in, not what they may do: plant roles are under Access.')).toBeInTheDocument();
     fireEvent.click(within(details).getByRole('button', { name: 'About this card: Details' }));
     expect(await screen.findByRole('dialog', { name: 'About the details' })).toHaveTextContent('Changing it also changes the plant role it gave there');
   });

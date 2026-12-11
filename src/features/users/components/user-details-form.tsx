@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { StatusIcon } from '@/lib/icons';
 import { type UserFormErrors, type UserFormValues, MIN_PASSWORD_LENGTH, validateUserForm } from '../model/user-form';
+import { PlantRolesField } from './user-plant-roles-field';
 import { PlantField, SignInTypeField } from './user-sign-in-fields';
 
 /** Who a sign-in type change concerns, for the confirmation (Ask 60.3): the user's name and home plant. */
@@ -55,7 +56,8 @@ function useDetailsSubmit({ mode, initial, onSubmit, subject }: Pick<UserDetails
 
 /**
  * Name, e-mail, password, sign-in type (the legacy role, only types the server lets you give) and, for new users, the
- * plant, in two titled parts at 40 px (page 60 ruling 13). Plant roles are given under Access; a sign-in type change
+ * plant, in two titled parts at 40 px (page 60 ruling 13); a new user also gets a Plant roles part (2026-12-11), later
+ * changed under Access. A sign-in type change
  * asks first because it also replaces the plant role it gave (Ask 60.3).
  */
 export function UserDetailsForm({ mode, initial, choosePlant, readOnly = false, submitLabel, onSubmit, onCancel, subject }: UserDetailsFormProps) {
@@ -91,8 +93,13 @@ export function UserDetailsForm({ mode, initial, choosePlant, readOnly = false, 
         >
           <Input id={ids.password} type="password" className="h-10" value={values.password} autoComplete="new-password" onChange={(e) => set({ password: e.target.value })} />
         </FormField>
-        {mode === 'create' && choosePlant && <PlantField id={ids.plant} value={values.tenantId} onChange={(tenantId) => set({ tenantId })} />}
+        {mode === 'create' && choosePlant && <PlantField id={ids.plant} value={values.tenantId} onChange={(tenantId) => set({ tenantId, plantRoles: [] })} />}
       </FormPart>
+      {mode === 'create' && (
+        <FormPart title="Plant roles" hint="What the user may do in the home plant; granted when the user is created. Change them later under Access.">
+          <PlantRolesField tenantId={values.tenantId} value={values.plantRoles} onChange={(plantRoles) => set({ plantRoles })} />
+        </FormPart>
+      )}
       <FormButtons busy={form.busy} submitLabel={submitLabel} onCancel={onCancel} />
       {subject && (
         <ConfirmDialog

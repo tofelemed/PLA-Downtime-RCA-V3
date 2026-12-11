@@ -9,6 +9,8 @@ export interface UserFormValues {
   role: LegacyRole | '';
   /** home plant of a new user (super / organization administrators choose; others act in their plant) */
   tenantId: string;
+  /** new user only: plant roles granted in the home plant after the user is created (the Access tab's grant) */
+  plantRoles: string[];
 }
 
 export type UserFormErrors = Partial<Record<keyof UserFormValues, string>>;
@@ -16,10 +18,10 @@ export type UserFormErrors = Partial<Record<keyof UserFormValues, string>>;
 export const MIN_PASSWORD_LENGTH = 8;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export const EMPTY_USER_FORM: UserFormValues = { name: '', email: '', password: '', role: '', tenantId: '' };
+export const EMPTY_USER_FORM: UserFormValues = { name: '', email: '', password: '', role: '', tenantId: '', plantRoles: [] };
 
 export function formOf(user: UserView): UserFormValues {
-  return { name: user.name, email: user.email, password: '', role: user.role as LegacyRole, tenantId: user.tenantId ?? '' };
+  return { name: user.name, email: user.email, password: '', role: user.role as LegacyRole, tenantId: user.tenantId ?? '', plantRoles: [] };
 }
 
 /** Field messages in plain language; an empty object means the form can be sent. */
@@ -56,8 +58,15 @@ export function toUpdateInput(values: UserFormValues, original: UserView): Updat
   return input;
 }
 
-/** The sign-in type's one-line hint under the field (page 60 ruling 13); `signInTypeHint` is its full text in the help. */
-export const SIGN_IN_TYPE_HINT = 'Gives the user a plant role in the home plant while no other role is granted there.';
+/**
+ * The sign-in type's one-line hint under the field (page 60 ruling 13; 2026-12-11: plant roles are chosen on the form);
+ * `signInTypeHint` is its full text in the help.
+ */
+export function signInTypeShortHint(mode: 'create' | 'edit'): string {
+  return mode === 'create'
+    ? 'How the user signs in, not what they may do: choose plant roles below.'
+    : 'How the user signs in, not what they may do: plant roles are under Access.';
+}
 
 /**
  * Help text of the sign-in type (the legacy role, QA re-test 2026-10-19): what it does to plant roles, so an
@@ -65,6 +74,6 @@ export const SIGN_IN_TYPE_HINT = 'Gives the user a plant role in the home plant 
  */
 export function signInTypeHint(mode: 'create' | 'edit'): string {
   return mode === 'create'
-    ? 'Gives the first plant role in the home plant. Add or remove plant roles under Access after creating the user.'
+    ? 'Gives the first plant role in the home plant. Choose the user’s plant roles under Plant roles below; add or remove them under Access later.'
     : 'Counts as a plant role only while the user holds none in the home plant. Changing it also changes the plant role it gave there; plant roles are managed under Access.';
 }

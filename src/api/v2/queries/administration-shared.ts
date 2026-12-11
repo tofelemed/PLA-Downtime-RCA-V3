@@ -7,11 +7,11 @@ import { STALE_TIME } from './stale-times';
 import { useV2Command } from './use-v2-command';
 import { useV2TenantId } from './use-v2-tenant';
 
-/** One administration call; returns the response body. POST commands carry the attempt's key. */
+/** One administration call; returns the response body. POST commands carry the attempt's key; `tenantId` acts in another plant. */
 export async function adminCall<T>(
   method: V2Method,
   path: string,
-  options: { query?: QueryParams; body?: unknown; idempotencyKey?: string; ifMatch?: string; signal?: AbortSignal } = {},
+  options: { query?: QueryParams; body?: unknown; idempotencyKey?: string; ifMatch?: string; signal?: AbortSignal; tenantId?: string } = {},
 ): Promise<T> {
   const response = await v2Request<T>({ method, path, ...options });
   return response.data;

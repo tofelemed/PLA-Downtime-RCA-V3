@@ -10,6 +10,7 @@ import type {
   UserScopeView,
   UserView,
 } from '../types/administration';
+import { newIdempotencyKey } from '../idempotency';
 import { adminCall, compactQuery, useAdminCommand, useAdminRead, useAdminRecord } from './administration-shared';
 import { v2Keys } from './query-keys';
 import { STALE_TIME } from './stale-times';
@@ -51,6 +52,22 @@ export function useUserLookup(email: string | null) {
 }
 
 export const useGrantableRoles = () => useAdminRead<GrantableRolesView>('users', '/users/grantable-roles');
+
+/**
+ * The roles the caller may grant in `tenantId` (empty = the acting plant): the new-user form's plant roles follow the
+ * chosen home plant. Same endpoint and cache key as {@link useGrantableRoles} for the acting plant.
+ */
+export function useGrantableRolesIn(tenantId: string) {
+  const acting = useV2TenantId();
+  const target = tenantId || acting;
+  const path = '/users/grantable-roles';
+  return useQuery({
+    queryKey: v2Keys.list(target ?? '-', 'users', { filters: { path } }),
+    enabled: Boolean(target),
+    staleTime: STALE_TIME.users,
+    queryFn: ({ signal }) => adminCall<GrantableRolesView>('GET', path, { signal, tenantId: target ?? undefined }),
+  });
+}
 
 /**
  * Active members of the plant for pickers and name resolution (first 500 by name; a picker says when there
@@ -115,6 +132,11 @@ export function useGrantScope() {
   return useAdminCommand<GrantScopeInput, UserScopeView>('user_scope', (body, idempotencyKey) =>
     adminCall('POST', '/user-scopes', { body, idempotencyKey }),
   );
+}
+
+/** `POST /v2/user-scopes` in `tenantId` (empty = the acting plant), one attempt: the new-user form's plant roles. */
+export function grantScopeIn(body: GrantScopeInput, tenantId: string): Promise<UserScopeView> {
+  return adminCall('POST', '/user-scopes', { body, idempotencyKey: newIdempotencyKey(), ...(tenantId ? { tenantId } : {}) });
 }
 
 export function useRevokeScope() {

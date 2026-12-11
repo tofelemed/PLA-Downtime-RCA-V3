@@ -12,12 +12,14 @@ import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { returnTargetOf } from '@/features/ux-kit/page-layout/return-to';
 import { StatusIcon } from '@/lib/icons';
 import { UserAccessSection } from './components/user-access-section';
+import { useGrantFailureToast } from './components/use-grant-failure-toast';
 import { UserBand } from './components/user-band';
 import { UserDetailsForm } from './components/user-details-form';
 import { UserLifecycleActions } from './components/user-lifecycle-actions';
 import { UserPagesReached } from './components/user-pages-reached';
 import { useFromOtherPlant } from './components/use-from-other-plant';
 import { detailsHelp, newUserHelp, statusHelp, USER_MANAGEMENT_REFUSAL } from './model/user-help';
+import { grantPlantRoles } from './model/grant-plant-roles';
 import { EMPTY_USER_FORM, formOf, toCreateInput, toUpdateInput, type UserFormValues } from './model/user-form';
 
 const EYEBROW = 'Administration';
@@ -46,8 +48,11 @@ function NewUser() {
   const feedback = useCommandFeedback();
   const { isSuperAdmin, roles } = useCapabilities();
   const choosePlant = isSuperAdmin || roles.includes('OrgAdmin');
+  const reportGrantFailures = useGrantFailureToast();
   const submit = async (values: UserFormValues) => {
     const user = await feedback(() => create.submit(toCreateInput(values)), 'User created');
+    const failures = await grantPlantRoles({ userId: user.id, roles: values.plantRoles, tenantId: values.tenantId });
+    reportGrantFailures(failures);
     navigate(`/users/${user.id}`, { replace: true });
   };
   return (
