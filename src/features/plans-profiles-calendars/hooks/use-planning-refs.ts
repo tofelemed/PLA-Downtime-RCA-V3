@@ -13,6 +13,7 @@ export interface PlanningRefs {
   unitOptions: Option[];
   productOptions: Option[];
   siteOptions: Option[];
+  /** null while the sites load or after they failed: the server then takes the plant's default site */
   defaultSiteId: string | null;
   unitName: (id: string | null | undefined) => string;
   productName: (id: string | null | undefined) => string;
@@ -43,7 +44,7 @@ export function usePlanningRefs(): PlanningRefs {
       defaultSiteId: (siteList.find((site) => site.isDefault) ?? siteList[0])?.id ?? null,
       unitName: nameOf(new Map(unitOptions.map((o) => [o.value, o.label])), 'Unknown unit'),
       productName: nameOf(new Map(productList.map((p) => [p.id, p.name])), 'Unknown product'),
-      loading: units.isLoading || products.isLoading || sites.isLoading || zone.loading,
+      loading: units.isLoading || products.isLoading || zone.loading,
     };
-  }, [units.data, products.data, sites.data, zone.timezone, zone.source, zone.loading, units.isLoading, products.isLoading, sites.isLoading]);
+  }, [units.data, products.data, sites.data, zone.timezone, zone.source, zone.loading, units.isLoading, products.isLoading]);
 }

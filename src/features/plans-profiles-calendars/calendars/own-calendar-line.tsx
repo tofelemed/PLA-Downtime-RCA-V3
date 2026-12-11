@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useOwnCalendarUnits } from '@/api/v2/queries/calendars';
 import { InlineError } from '@/features/ux-kit/errors';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
 
 export interface OwnCalendarLineProps {
   siteId: string | null;
@@ -24,6 +25,7 @@ function unitHref(location: { pathname: string; search: string }, unitId: string
  */
 export function OwnCalendarLine({ siteId, unitName }: OwnCalendarLineProps) {
   const location = useLocation();
+  const words = useSiteWords();
   const own = useOwnCalendarUnits(siteId);
   const unitIds = own.data?.unitIds;
   if (own.isError) {
@@ -37,14 +39,14 @@ export function OwnCalendarLine({ siteId, unitName }: OwnCalendarLineProps) {
   if (own.data.asOfDate === null) {
     return (
       <p className="text-sm text-muted-foreground" data-testid="own-calendar-line">
-        No site calendar is published yet.
+        {words('No site calendar is published yet.')}
       </p>
     );
   }
   if (unitIds.length === 0) {
     return (
       <p className="text-sm text-muted-foreground" data-testid="own-calendar-line">
-        Every unit uses the site calendar.
+        {words('Every unit uses the site calendar.')}
       </p>
     );
   }

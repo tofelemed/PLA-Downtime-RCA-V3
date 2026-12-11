@@ -11,6 +11,10 @@ let wide = true;
 vi.mock('@/features/ux-kit/use-media-query', () => ({ useMediaQuery: (query: string, fallback: boolean) => (query === '(min-width: 640px)' ? wide : fallback) }));
 
 const records = vi.hoisted(() => ({ connectionId: null as string | null, planId: null as string | null }));
+vi.mock('@/features/ux-kit/use-shows-sites', async () => {
+  const { siteWordsOf } = await import('@/features/ux-kit/site-words');
+  return { useShowsSites: () => false, useSiteWords: () => siteWordsOf(false) };
+});
 vi.mock('./use-step-records', () => ({ useMqttConnectionId: () => records.connectionId, useUnitPlanId: () => records.planId }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 'tenant-a' } } }) }));

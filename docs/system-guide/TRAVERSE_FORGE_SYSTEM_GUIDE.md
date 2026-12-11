@@ -1731,22 +1731,21 @@ Every pending decision appears in the approval inbox `/approvals` (Daily operati
 
 Week start and weekend are explicit choices; nothing derives them from the time zone or calendar. Any other field returns 400 (whitelist).
 
-**What creation does** (one transaction, `B/tenant/plant-provisioning.ts`): creates the default site named after the plant, and a draft v1 of each plant rule (month close, reconciliation SLA, coverage gate, tolerance, OEE rules, RCA triggers, work reminders), loss accounting, source authority and the valuation policy. All drafts are unapproved (step 12).
+**What creation does** (one transaction, `B/tenant/plant-provisioning.ts`): creates the plant's one default site, named after the plant (not shown on screen), and a draft v1 of each plant rule (month close, reconciliation SLA, coverage gate, tolerance, OEE rules, RCA triggers, work reminders), loss accounting, source authority and the valuation policy. All drafts are unapproved (step 12).
 
 **Plant settings afterwards:** Configuration → Plant setup → Plant settings, `/setup/plant-settings` (the old `/admin?tab=settings` redirects there). Date display (`calendarSystem`, `digits`) and reporting week (`weekStart`, `weekendDays`) go through `PATCH /api/v2/tenants/:id/display-settings` (SuperAdmin, or a plant administrator / manager approver in the plant). A calendar change is refused with `409 MONTH_CLOSE_OPEN` while a month close is not locked. The v1 `PUT /api/tenants/:id` refuses `timezone`, `calendarSystem`, `digits` (`422 PLANT_SETTING_V2_ONLY`, `B/tenant/tenant.controller.ts`).
 
 **Check:** the plant appears in `/setup/plants`; switch to it (switch-plant dialog). `/setup/plant-settings` shows the zone, "First day of the week: Saturday", weekend Thursday + Friday; Loss accounting rules `/setup/loss-accounting` lists every plant rule as "Draft".
 
-## Step 2. Sites, units and equipment
+## Step 2. Units and equipment
 
-**Screens:** sites on `/setup/plants` (site dialog); Configuration → Plant & equipment → Production units `/master-data/units/new`, Assets `/master-data/assets/new`; tree view Plant setup → Plant hierarchy `/setup/hierarchy`; the setup guide `/equipment-setup`. **Who:** `master_data_admin` or `manager_approver` (units, assets); site writers on the plants page. **Hierarchy in code:** organization → plant → site → unit → asset. There is no "area" level.
+**Screens:** Configuration → Plant & equipment → Production units `/master-data/units/new`, Assets `/master-data/assets/new`; tree view Plant setup → Plant hierarchy `/setup/hierarchy`; the setup guide `/equipment-setup`. **Who:** `master_data_admin` or `manager_approver`. **Hierarchy:** organization → plant → unit → asset. In the database a Site level stands between plant and unit, but the screens hide it while the plant has one site (DECISIONS 2026-12-11); nothing about it needs setting up. A plant that already has two or more sites shows them on `/setup/plants`, on the unit form and in the calendar wording. There is no "area" level.
 
 | Record / field | Example | Rule | Source |
 |---|---|---|---|
-| Site `name` | `PLANT-X Main` (default site, created with the plant) | Required, ≤ 255; only field of `SiteV2CreateDto` | `B/v2/sites/site-v2.dto.ts:34` |
 | Unit `code` | `EXT1` | Required, ≤ 50. **Must equal the `unit_code` the gateway sends** (matching ignores case; else alias, step 11) | `B/v2/units/unit-v2.dto.ts:18` |
 | Unit `name` | `Line 1 Extruder` | Required, ≤ 255 | same |
-| Unit `siteId` | omit | Null or absent = the plant's default site; foreign site `422 SITE_NOT_IN_PLANT` | `unit-v2.dto.ts:33` |
+| Unit `siteId` (API only; no field on screen with one site) | omit | Null or absent = the plant's default site; foreign site `422 SITE_NOT_IN_PLANT` | `unit-v2.dto.ts:33` |
 | Unit `description` | `Accounting unit of Line 1` | ≤ 2000 | same |
 | Unit `countsInPlantTotal` | `true` | Absent = true; false for a unit whose losses a counted unit downstream already shows; later changes are approved, effective-dated versions (`POST /api/v2/unit-plant-total-versions`) | `unit-v2.dto.ts:50` |
 | Asset `code` / `name` / `unitId` | `EXT1-GP` / `Melt gear pump` / EXT1 | Code ≤ 50, required; **must equal the gateway `equipment_code`** | `B/v2/assets/asset-v2.dto.ts:83` |
@@ -1754,7 +1753,7 @@ Week start and weekend are explicit choices; nothing derives them from the time 
 | Asset optional fields | `assetType`, `manufacturer`, `model`, `serialNumber`, `status`, `location`, `description` | Strings, ≤ 50 / 255 / 2000 | `asset-v2.dto.ts:34` |
 | Second asset | `EXT1-SC` / `Screen changer` / `Medium` | as above | |
 
-**Check:** `/setup/hierarchy` shows PLANT-X Main → EXT1 → EXT1-GP, EXT1-SC; `/equipment-setup` marks "Active production unit" and "Equipment records" ready.
+**Check:** `/setup/hierarchy` shows PLANT-X → EXT1 → EXT1-GP, EXT1-SC; `/equipment-setup` marks "Active production unit" and "Equipment records" ready.
 
 ## Step 3. Users, roles and scopes
 
@@ -1823,7 +1822,7 @@ Approve the profile (`POST /api/v2/profiles/:id/approve`) and each rate (`POST /
 | `holidays[]` | omit | `date`, `name`, `treatment`, optional `workingIntervals` | same, line 88 |
 | `exclusions[]` | omit | `from`, `to` (instants), `reason`, `kind` (`planned_shutdown`, `turnaround`, `no_demand`, …) | same, line 125; `B/domain/calendar/calendar.types.ts:7` |
 | `effectiveFrom` / `effectiveTo` | `2026-11-01` / null | Operational dates | same, line 202 |
-| `siteId` / `unitId` | omit / omit | Default = the plant default site; `unitId` for a unit override | same, line 225 |
+| `siteId` / `unitId` | omit / omit | No `unitId` = the plant calendar (the API default is the plant's default site); `unitId` for a unit override | same, line 225 |
 
 All local times are in the plant zone. With 06:00 Asia/Tehran (UTC+03:30) the production day of 1 Dec runs `2026-12-01T02:30:00Z` → `2026-12-02T02:30:00Z` (half-open).
 

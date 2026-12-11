@@ -17,12 +17,18 @@ export interface DelegationCellContext {
   mayRevoke: (d: RoleDelegationView) => boolean;
   unitName: (id: string) => string;
   personName: (id: string) => string;
+  /** a site's name; undefined while the sites are not known */
+  siteName: (id: string) => string | undefined;
   shortDateTime: (iso: string) => string;
 }
 
-const SCOPE_WORDS: Readonly<Record<'tenant' | 'site', string>> = { tenant: 'Whole plant', site: 'One site' };
-
-const whereOf = (d: RoleDelegationView, ctx: DelegationCellContext) => (d.scopeKind === 'unit' ? ctx.unitName(d.scopeId) : SCOPE_WORDS[d.scopeKind]);
+function whereOf(d: RoleDelegationView, ctx: DelegationCellContext): string {
+  if (d.scopeKind === 'unit') return ctx.unitName(d.scopeId);
+  if (d.scopeKind === 'tenant') return 'Whole plant';
+  // said even while the plant hides its sites: it covers the units stored on that site only
+  const site = ctx.siteName(d.scopeId);
+  return site ? `Site: ${site}` : 'One site';
+}
 const fromOf = (d: RoleDelegationView) => resolvedActorText(d.delegatorId, d.delegatorName);
 const toOf = (d: RoleDelegationView) => resolvedActorText(d.delegateId, d.delegateName);
 const when = (d: RoleDelegationView, ctx: DelegationCellContext) => <PlantTimeRange short from={d.validFrom} to={d.validUntil} tz={ctx.timezone} />;

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import type { CalendarPublishView, CalendarVersionView } from '@/api/v2/types/calendars';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
 import { SaveRefusalAlert } from '../components/save-refusal-alert';
 import { useCalendarEditor, type CalendarScope } from '../hooks/use-calendar-editor';
 import type { PlanningRefs } from '../hooks/use-planning-refs';
@@ -39,7 +40,8 @@ export function EditWorkspace({ version, seed, scope, refs, back, onPublished }:
   const { canWriteCalendars } = useCapabilities();
   const weekStart = usePlantWeekStart();
   const editor = useCalendarEditor(version, seed, scope);
-  const calendarName = scope.unitId ? refs.unitName(scope.unitId) : 'the site';
+  const words = useSiteWords();
+  const calendarName = scope.unitId ? refs.unitName(scope.unitId) : words('the site');
   if (!weekStart) return WAITING_FOR_WEEK;
   return (
     <div className="space-y-6" data-testid="calendar-editor" data-state={version?.state ?? 'new'}>

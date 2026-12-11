@@ -19,6 +19,10 @@ const PLANT = {
 };
 const SITE = { id: 's-main', name: 'Main site', timezone: 'Asia/Tehran', operationalDayStart: '06:00', isDefault: true, unitCount: 3 };
 
+const NORTH = { id: 's-north', name: 'North yard', timezone: 'Asia/Tehran', operationalDayStart: '06:00', isDefault: false, unitCount: 0 };
+/** Two sites: a plant with one hides the Site level (owner 11 Dec 2026). */
+const world = { sites: [SITE, NORTH] };
+
 const show = (path: string, route: string, node: JSX.Element) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
@@ -36,12 +40,13 @@ describe('Organizations & plants', () => {
     // the weekend checkboxes (Radix) measure themselves
     vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
     actAs('SuperAdmin');
+    world.sites = [SITE, NORTH];
     stubV2Fetch((call) => {
       const path = call.url.pathname;
       if (path === '/api/v2/organizations') return jsonResponse(200, listPage([ORG]));
       if (path === '/api/v2/tenants') return jsonResponse(200, listPage([PLANT]));
       if (path === '/api/v2/tenants/tenant-a') return jsonResponse(200, PLANT);
-      if (path === '/api/v2/sites') return jsonResponse(200, listPage([SITE]));
+      if (path === '/api/v2/sites') return jsonResponse(200, listPage(world.sites));
       return undefined;
     });
   });
@@ -67,6 +72,16 @@ describe('Organizations & plants', () => {
     expect(within(screen.getByTestId('plants-card')).getByRole('link', { name: 'Add plant' })).toHaveAttribute('href', '/setup/plants/new');
     expect(screen.getByRole('button', { name: 'Add site' })).toBeTruthy();
     expect(within(screen.getByRole('row', { name: /Main site/ })).getByText('Default')).toHaveClass('whitespace-nowrap');
+  });
+
+  it('a plant with one site shows no sites and no "Add site" (owner 11 Dec 2026)', async () => {
+    world.sites = [SITE];
+    page();
+    await screen.findByRole('row', { name: /Own plant/ });
+    await waitFor(() => expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Organizations', 'Plants']));
+    expect(screen.queryByTestId('sites-card')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add site' })).toBeNull();
+    expect(screen.queryByRole('row', { name: /Main site/ })).toBeNull();
   });
 
   it('Delete plant opens its 420 px confirmation, which Cancel closes', async () => {

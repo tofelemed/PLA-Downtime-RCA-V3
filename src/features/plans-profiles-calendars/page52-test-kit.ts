@@ -13,6 +13,8 @@ export * from './page52-fixtures';
 
 /** What the stubbed server holds for one spec. */
 export interface CalendarWorld {
+  /** the plant's sites: with two or more the Site level shows */
+  sites: unknown[];
   site: CalendarVersionView[];
   unit: Record<string, CalendarVersionView[]>;
   own: string[] | null;
@@ -25,6 +27,7 @@ export interface CalendarWorld {
 }
 
 export const world = (patch: Partial<CalendarWorld> = {}): CalendarWorld => ({
+  sites: [],
   site: [SITE_V1],
   unit: { u1: [EXT_V1, EXT_V2] },
   own: ['u1'],
@@ -62,6 +65,7 @@ export function readsOf(w: CalendarWorld) {
     if (call.method !== 'GET') return undefined;
     const path = call.url.pathname;
     if (path.endsWith('/units')) return jsonResponse(200, listPage(UNITS));
+    if (path.endsWith('/sites')) return jsonResponse(200, listPage(w.sites));
     if (path.endsWith('/crews')) return jsonResponse(200, listPage(w.crews));
     if (path.endsWith('/crew-rotations')) return jsonResponse(200, listPage(w.rotations));
     return versionReads(w, call);

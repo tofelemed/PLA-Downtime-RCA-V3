@@ -1,4 +1,5 @@
 import type { CardHelpContent, HelpTerm } from '@/features/ux-kit/card-help';
+import { siteWordsOf } from '@/features/ux-kit/site-words';
 
 const COLUMNS: readonly HelpTerm[] = [
   { term: 'Code', text: 'Unique in this plant; rate import files name the unit by it.' },
@@ -19,7 +20,7 @@ export function unitsHelp({ showSite }: { showSite: boolean }): CardHelpContent 
     sections: [
       {
         heading: 'What a unit is',
-        text: 'The scope that plans, profiles, periods, events, assets and source mappings refer to. For loss accounting, the unit whose production is accounted, by its site’s production day.',
+        text: siteWordsOf(showSite)('The scope that plans, profiles, periods, events, assets and source mappings refer to. For loss accounting, the unit whose production is accounted, by its site’s production day.'),
       },
       { heading: 'Columns', terms: showSite ? [...COLUMNS, SITE] : COLUMNS },
       {

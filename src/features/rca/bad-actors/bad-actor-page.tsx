@@ -1,4 +1,5 @@
 import { useBadActorReport } from '@/api/v2/queries/bad-actors';
+import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
 import { ScopePlantTotalNote } from '@/features/pla-analytics/components/scope-plant-total-note';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import { isPlantNotConfigured } from '@/features/ux-kit/plant-clock-refusal';
@@ -64,6 +65,7 @@ function useBadActorScreen(latestMonth: string) {
  */
 export function BadActorPage() {
   const { clock, loading, error, refetch } = usePlantClock();
+  const words = useSiteWords();
   if (!clock?.monthKey) {
     // a failed clock is an error with Retry; only a 422 "not set up" refusal or a clock without a month is "not configured"
     const failed = !loading && Boolean(error) && !isPlantNotConfigured(error);
@@ -72,7 +74,7 @@ export function BadActorPage() {
         {failed ? (
           <DataState state="error" error={error} onRetry={refetch} />
         ) : (
-          <DataState state={loading ? 'loading' : 'empty'} detail={loading ? undefined : NO_MONTH} />
+          <DataState state={loading ? 'loading' : 'empty'} detail={loading ? undefined : words(NO_MONTH)} />
         )}
       </ReliabilityFrame>
     );
