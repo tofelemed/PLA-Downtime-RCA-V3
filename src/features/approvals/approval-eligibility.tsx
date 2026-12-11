@@ -4,6 +4,7 @@ import { useCurrentUserId } from '@/features/auth/use-current-user-id';
 import { TONE_SURFACE_CLASS } from '@/features/ux-kit/status-tone';
 import { cn } from '@/lib/utils';
 import { ACTION_LABELS } from './approval-command';
+import { WorkspaceLink } from './approval-row-cells';
 
 const OPEN_RULE = 'A request is never decided by the person who made it.';
 const APPROVALS: readonly ApprovalAction[] = ['approve', 'activate'];
@@ -26,11 +27,23 @@ function OwnRequestNote({ item }: { item: ApprovalItem }) {
   );
 }
 
+/** Approve closed because the record itself is not ready: what it waits for, and the record's page where that is done. */
+function WaitingNote({ item }: { item: ApprovalItem }) {
+  return (
+    <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2', TONE_SURFACE_CLASS.warning)} data-testid="approval-waits-for">
+      <p><span className="font-medium">Approve is not open yet:</span> {item.waitsFor}</p>
+      <WorkspaceLink item={item} />
+    </div>
+  );
+}
+
 /** Decisions refused to the reader: one notice naming them together with the server's reason, and what stays open. */
 function Refusal({ item }: { item: ApprovalItem }) {
-  const blocked = item.actions.filter((action) => action.disabledReason);
+  const blocked = item.actions.filter((action) => action.disabledReason && action.disabledReason !== item.waitsFor);
+  const waits = item.actions.some((action) => item.waitsFor && action.disabledReason === item.waitsFor);
   const retireOpen = item.actions.some((action) => action.action === 'retire' && !action.disabledReason);
   if (blocked.length === 0) {
+    if (waits) return <WaitingNote item={item} />;
     if (item.actions.length > 0 || item.canDecide) return null;
     return <p data-testid="approval-refusal"><span className="font-medium">You cannot decide this record:</span> {item.decisionBlockedReason}</p>;
   }

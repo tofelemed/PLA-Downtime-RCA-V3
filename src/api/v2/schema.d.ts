@@ -7972,6 +7972,8 @@ export interface components {
             /** @description Whether the caller may decide this record (role, scope and the requester rule); the decision command still decides */
             canDecide: boolean;
             decisionBlockedReason: string | null;
+            /** @description What must be done on the record before it can be approved, e.g. a plan whose periods are not generated; null when nothing is missing. Approve then carries it as its disabledReason */
+            waitsFor?: string | null;
             /** @description The one-line change of the row (first changed field); null where the change is read on the approval page only */
             headline: components["schemas"]["ApprovalChangeFieldView"] | null;
             target: components["schemas"]["ApprovalTargetView"];
@@ -16504,7 +16506,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -16651,7 +16653,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17590,7 +17592,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -18407,7 +18409,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -20471,7 +20473,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -21861,7 +21863,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23008,7 +23010,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23052,7 +23054,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23594,7 +23596,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23658,7 +23660,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23679,7 +23681,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23864,7 +23866,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23936,7 +23938,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;

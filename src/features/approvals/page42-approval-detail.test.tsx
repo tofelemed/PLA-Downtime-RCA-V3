@@ -3,7 +3,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { actAs } from '@/test/acting-user';
 import { viewportMatcher } from '@/features/rca/pages/page18-test-render';
-import { ADMIN, AUTHOR, FLOW_ROUTE, LOSS_ACCOUNTING, MONTH_LOCK, NOW, PERIOD, PLAN, PROPOSAL, RATE, RULE, STOP_MERGE } from './page42-fixtures';
+import { errorBody, jsonResponse, stubV2Fetch } from '@/test/v2-fetch';
+import { ADMIN, AUTHOR, FLOW_ROUTE, FULL, LOSS_ACCOUNTING, MONTH_LOCK, NOW, PERIOD, PLAN, PROPOSAL, RATE, RULE, STOP_MERGE } from './page42-fixtures';
 import { addressOf, renderDetail, stubDetail, where } from './page42-test-kit';
 import type { ApprovalItem } from '@/api/v2/types/approvals';
 
@@ -162,6 +163,33 @@ describe('page 42: Your decision (rulings 6–9)', () => {
     unmount();
     await open({ ...LOSS_ACCOUNTING, actions: [{ action: 'approve', disabledReason: own }, { action: 'reject', disabledReason: own }] });
     expect(within(decisionCard()).getByTestId('approval-refusal')).toHaveTextContent(`Approve and Reject are not open to you: ${own}`);
+  });
+
+  it('a plan without periods: Approve is closed with the reason and the way to the plan; Return to author stays open', async () => {
+    const waitsFor = 'Generate the periods of this plan before it can be approved.';
+    await open({ ...PLAN, waitsFor, reviewHref: '/planning/plans/plan-1?version=7', actions: [{ action: 'approve', disabledReason: waitsFor }, { action: 'return', disabledReason: null }] });
+    const note = within(decisionCard()).getByTestId('approval-waits-for');
+    expect(note).toHaveTextContent(`Approve is not open yet: ${waitsFor}`);
+    expect(within(note).getByRole('link', { name: /Plan/ })).toHaveAttribute('href', '/planning/plans/plan-1?version=7');
+    expect(within(decisionCard()).queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(within(decisionCard()).getByRole('button', { name: 'Return to author' })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent('not open to you');
+  });
+
+  it('a refused decision keeps a way to the record', async () => {
+    const item = { ...PLAN, reviewHref: '/planning/plans/plan-1?version=7' };
+    stubV2Fetch((call) => {
+      if (call.method === 'POST') return jsonResponse(409, errorBody('PERIODS_NOT_GENERATED', 'generate the periods of this version (generate-periods) before approving it'));
+      if (call.url.pathname.endsWith('/changes')) return jsonResponse(200, FULL);
+      return jsonResponse(200, call.url.pathname.includes('/approval-inbox/') ? item : { rowVersion: 3, version: { rowVersion: 3 } });
+    });
+    renderDetail(addressOf(item));
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'));
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Approve' })).toBeEnabled());
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    expect(await within(dialog).findByText('Decision could not be saved')).toBeInTheDocument();
+    expect(within(dialog).getByTestId('approval-refused-record')).toHaveAttribute('href', '/planning/plans/plan-1?version=7');
   });
 
   it('SuperAdmin, own request: the warning note with the self-decision words; another’s request: no SuperAdmin line', async () => {

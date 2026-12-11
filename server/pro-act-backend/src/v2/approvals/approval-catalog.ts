@@ -46,6 +46,11 @@ export interface ApprovalDefinition {
   commandId?: string;
   actions?: ApprovalAction[];
   supersede?: boolean;
+  /**
+   * SQL of the sentence saying what must be done on the record before it can be approved, NULL when nothing is missing.
+   * It mirrors a check the approval itself makes, so the approver reads it instead of meeting a refusal.
+   */
+  waitsFor?: string;
   /** facts of the record the inline decision forms need (SQL per fact), e.g. the period of a revision */
   target?: Partial<Record<ApprovalTargetFact, string>>;
   /**
@@ -74,6 +79,12 @@ export const PROFILE_JOIN = {
   alias: 'p',
   on: 'p.id = r.profileId AND p.tenantId = r.tenantId',
 };
+/** The checks of `ProfilesService.approve`: the unit and time basis, then a planning or sustained rate (own or carried over). */
+const PROFILE_WAITS_FOR = `CASE
+  WHEN r.quantityUom IS NULL OR r.rateTimebase IS NULL THEN 'Set the quantity unit and the rate time basis of this profile before it can be approved.'
+  WHEN NOT EXISTS (SELECT 1 FROM unit_product_rates wr WHERE wr.tenant_id = r.tenantId AND wr.profile_id = r.id AND wr.rate_kind IN ('planning', 'sustained') AND wr.state <> 'retired')
+   AND NOT EXISTS (SELECT 1 FROM production_profiles wp WHERE wp.tenant_id = r.tenantId AND wp.unit_id = r.unitId AND wp.product_id = r.productId AND wp.operating_mode = r.operatingMode AND wp.state = 'approved')
+  THEN 'Add a planning or sustained rate to this profile before it can be approved.' END`;
 export const VERSION_APPROVALS: ApprovalDefinition[] = [
   {
     kind: 'profile',
@@ -86,6 +97,7 @@ export const VERSION_APPROVALS: ApprovalDefinition[] = [
     href: "'/planning/profiles/' || r.id || '#profile-version'",
     target: { profileId: 'r.id' },
     resource: 'profiles',
+    waitsFor: PROFILE_WAITS_FOR,
   },
   {
     kind: 'rate',

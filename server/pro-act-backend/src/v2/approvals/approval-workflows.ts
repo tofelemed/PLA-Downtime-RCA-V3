@@ -100,6 +100,9 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     href: "'/planning/plans/' || r.planId || '?version=' || r.version",
     target: { planId: 'r.planId' },
     resource: 'production-plans',
+    // the plan approval refuses a version without periods (409 PERIODS_NOT_GENERATED)
+    waitsFor:
+      "CASE WHEN r.periodsGeneratedAt IS NULL THEN 'Generate the periods of this plan before it can be approved.' END",
     commandId: 'r.planId',
     actions: ['approve', 'return'],
   },

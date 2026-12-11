@@ -9937,7 +9937,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -10244,7 +10244,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -12248,7 +12248,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -14234,7 +14234,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -18660,7 +18660,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -21796,7 +21796,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -24201,7 +24201,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -24273,7 +24273,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -25457,7 +25457,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -25568,7 +25568,7 @@
         "parameters": [],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -25600,7 +25600,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -25894,7 +25894,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -26032,7 +26032,7 @@
         ],
         "responses": {
           "422": {
-            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded."
+            "description": "422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows)."
           }
         },
         "security": [
@@ -26860,6 +26860,11 @@
           "decisionBlockedReason": {
             "type": "string",
             "nullable": true
+          },
+          "waitsFor": {
+            "type": "string",
+            "nullable": true,
+            "description": "What must be done on the record before it can be approved, e.g. a plan whose periods are not generated; null when nothing is missing. Approve then carries it as its disabledReason"
           },
           "headline": {
             "nullable": true,
