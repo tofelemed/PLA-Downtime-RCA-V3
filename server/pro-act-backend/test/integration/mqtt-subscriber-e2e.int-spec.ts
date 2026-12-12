@@ -12,7 +12,7 @@ const COUNTER_POINT = 'MRN.HDPE.EXT1.FQ1001.TOT';
 const UNBOUND_POINT = 'MRN.HDPE.EXT1.FQ9999.TOT';
 
 /**
- * Plan 1.8 WP3 step 3 (a): a gateway connection + subscribe job → contract 1.0 messages on the Compose broker →
+ * Plan 1.8 WP3 step 3 (a): a gateway connection + subscribe job → gateway messages on the Compose broker →
  * raw observations, production events (create / close / retract), measurement samples; and the v2
  * read surface of the subscription job. Rewritten on the gateway contract in P8 8.1c.
  */
@@ -60,7 +60,11 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
       sessionPresent: false,
       effectiveClientId: `proact-${events}`,
       configVersion: 1,
-      subscribedTopics: [`${w.prefix}/#`],
+      subscribedTopics: [
+        `${w.prefix}/pla`,
+        `${w.prefix}/downtime`,
+        `${w.prefix}/measurement/+`,
+      ],
       parkedReason: null,
       counters: { received: 0, accepted: 0 },
     });
@@ -133,7 +137,7 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
     ).toBe(1);
   });
 
-  it('quarantines an unknown unit as unknown_unit and keeps a stop with an unknown reason uncoded (linked unknown_code)', async () => {
+  it('quarantines an unknown unit as unknown_unit and stores a stop with an unknown reason uncoded (no exception)', async () => {
     const lost = stopEventId();
     await publishStop({
       eventId: lost,
@@ -162,12 +166,7 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
         error_code: 'unknown_unit',
         source_object_id: stopKey(lost),
       }),
-      expect.objectContaining({
-        error_code: 'unknown_code',
-        source_object_id: stopKey(uncoded),
-      }),
     ]);
-    expect(exceptions[1].detail).toMatchObject({ delivered: 'NOT-A-CODE' });
   });
 
   it('stores a sample of a bound point and lists an unbound point as unmapped', async () => {

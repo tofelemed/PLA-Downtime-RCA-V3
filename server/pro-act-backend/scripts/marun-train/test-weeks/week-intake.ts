@@ -45,17 +45,14 @@ export async function materializeWindow(week: Week): Promise<void> {
   );
 }
 
-function plaMessages(at: Date): GatewayMessage[] {
+function plaMessages(): GatewayMessage[] {
   const first = TEST_DAYS.flatMap((date) =>
-    shiftsOf(date).map((shift) => plaMessage(date, shift, 1, 'DETECTED', at)),
+    shiftsOf(date).map((shift) => plaMessage(date, shift, 1, 'DETECTED')),
   );
-  const confirmedAt = new Date(at.getTime() + 60_000);
   const second = TEST_DAYS.filter(
     (date) => date <= WORKFLOW.confirmedThrough,
   ).flatMap((date) =>
-    shiftsOf(date).map((shift) =>
-      plaMessage(date, shift, 2, 'CONFIRMED', confirmedAt),
-    ),
+    shiftsOf(date).map((shift) => plaMessage(date, shift, 2, 'CONFIRMED')),
   );
   return [...first, ...second].map((payload) => ({
     topic: TOPICS.pla,
@@ -72,10 +69,10 @@ export function weekMessages(at: Date): GatewayMessage[] {
     topic: TOPICS.measurement(UNIT.code),
     payload,
   }));
-  const stops = GATEWAY_STOPS.flatMap((s) => stopMessages(s, at)).map(
+  const stops = GATEWAY_STOPS.flatMap((s) => stopMessages(s)).map(
     (payload) => ({ topic: TOPICS.downtime, payload }),
   );
-  return [...measurements, ...stops, ...plaMessages(at)];
+  return [...measurements, ...stops, ...plaMessages()];
 }
 
 export async function publishWeeks(

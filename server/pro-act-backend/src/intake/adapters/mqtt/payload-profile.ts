@@ -11,10 +11,10 @@ export type PayloadProfileKind = (typeof PAYLOAD_PROFILE_KINDS)[number];
 /** The stored profile; `gatewayProfileOf` in `gateway/gateway-profile.ts` reads the gateway fields of it. */
 export interface PayloadProfile {
   kind: PayloadProfileKind;
-  schemaVersion?: string;
   topicPrefix?: string;
+  /** legacy keys: accepted, never read (`gateway/gateway-profile.ts`) */
+  schemaVersion?: string;
   eventIdPrefix?: string;
-  /** legacy feed-monitor settings: accepted, never read (removed 12 Dec 2026) */
   monitoring?: unknown;
 }
 
@@ -30,18 +30,14 @@ export function removedProfileKindOf(profile: unknown): string | null {
 
 /**
  * Problems of a payload profile (`<path>: <message>` each; empty = valid): a removed kind is refused with that one
- * problem, a gateway profile is checked by `validateGatewayProfile`. `topics` are the connection's topic filters: at
- * least one must reach the profile's topic prefix.
+ * problem, a gateway profile is checked by `validateGatewayProfile`.
  */
-export function validatePayloadProfile(
-  profile: unknown,
-  topics: readonly string[],
-): string[] {
+export function validatePayloadProfile(profile: unknown): string[] {
   if (!isRecord(profile)) return ['payloadProfile: required object'];
   const removed = removedProfileKindOf(profile);
   if (removed)
     return [`payloadProfile.kind: PROFILE_KIND_REMOVED (${removed})`];
   if (profile.kind !== 'gateway')
     return ['payloadProfile.kind: must be gateway'];
-  return validateGatewayProfile(profile, topics);
+  return validateGatewayProfile(profile);
 }

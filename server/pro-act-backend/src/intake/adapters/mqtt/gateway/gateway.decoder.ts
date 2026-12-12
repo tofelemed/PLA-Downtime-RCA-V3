@@ -1,7 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { appConfig } from '../../../../config/app-config';
 import { CanonicalEnvelope } from '../../../envelope/canonical-envelope';
-import { describeViolations } from './contract/violations';
 import {
   decodeFailure,
   DecodeFailure,
@@ -11,35 +10,36 @@ import {
 } from '../decode-result';
 import { parsePacket, ParsedPacket } from '../decode-stages';
 import { buildEnvelope } from '../envelope-base';
-import { instantViolations } from './contract/gateway-instants';
-import { validateGatewayPayload } from './contract/gateway-validator';
-import { gatewayContentHash } from './gateway-ids';
-import { GatewayProfile, gatewayProfileOf } from './gateway-profile';
-import { checkGatewaySemantics } from './gateway-semantics';
-import { checkGatewayTimes, gatewayTimeRulesOf } from './gateway-time-rules';
-import { GatewayTopicRoute, gatewayTypeOfTopic } from './gateway-topic';
+import { gatewayProfileOf } from './gateway-profile';
 import {
-  GATEWAY_SCHEMA_VERSION,
-  GatewayMessageTypeName,
-} from './message-types/message-type';
+  checkFutureInstants,
+  checkPublishedAge,
+  gatewayTimeRulesOf,
+} from './gateway-time-rules';
+import { GatewayTopicRoute, gatewayTypeOfTopic } from './gateway-topic';
+import { measurementProblem } from './measurement-checks';
+import { FieldProblem } from './message-types/field-reader';
+import { GatewayMessageType } from './message-types/message-type';
 import { GATEWAY_MESSAGE_TYPES } from './message-types/registry';
 
 /**
- * Decoder of `payloadProfile.kind = 'gateway'` (contract 1.0, 06 §4.1). Stages in order, each a typed quarantine:
- * allowed topic / size / JSON object (`parsePacket`) → `schema_version` "1.0" (`UNSUPPORTED_VERSION`) → message
- * type of the topic (`TOPIC_SHAPE`) → payload `message_type` / `unit_code` agree with the topic (`TOPIC_SHAPE`) →
- * the type's closed schema, then every instant real (`SCHEMA_INVALID`) → `event_id` in the connection's namespace
- * (`IDENTITY_MISMATCH`) → the time rules (`FUTURE_TIMESTAMP` / `STALE_TIMESTAMP`, `checkGatewayTimes`) → the meaning
- * checks (`SCHEMA_INVALID`, `checkGatewaySemantics`) → one canonical envelope.
+ * Decoder of `payloadProfile.kind = 'gateway'`. Stages in order, each a typed quarantine: `pla`, `downtime` or
+ * `measurement/<unit>` under the connection's prefix (`TOPIC_SHAPE`; the subscribed filters are exactly these, so
+ * the transport allowlist refuses the same topics) / size / JSON object (`parsePacket`) → the message read by its type (`SCHEMA_INVALID` naming the field: a required field missing or of
+ * the wrong type, a time without offset, an impossible date, an end not after its start, …; a `measurement` still
+ * passes its contract 1.0 stages first, `measurementProblem`) → no instant more than `MQTT_MAX_FUTURE_SKEW_SECONDS`
+ * ahead of the receive time (`FUTURE_TIMESTAMP`; a measurement's `published_at` also not stale) → one canonical
+ * envelope. `pla` and `downtime` are the flat, tolerant messages of `docs/MQTT_PAYLOADS_FOR_OT.md`: fields the
+ * parser does not read are ignored, and the content hash covers only the fields it reads.
  * A decode never throws: a message the host cannot acknowledge would be redelivered for ever (a poison message), so
- * anything that still fails while the envelope is built is quarantined `SCHEMA_INVALID` too, and logged as an error
- * with its stack, so a defect does not pass for a source failure while the feed health stays green.
+ * anything else that fails while the envelope is built is quarantined `SCHEMA_INVALID` too, and logged as an error
+ * with its stack, so a defect does not pass for a source failure.
  */
 export const gatewayDecoder: ProfileDecoder = {
   kind: 'gateway',
   decode(input: DecodeInput): DecodeResult {
     const packet = parsePacket(input);
-    if ('ok' in packet) return packet;
+    if ('ok' in packet) return topicShapeOf(input, packet);
     try {
       return decodeParsed(input, packet);
     } catch (error) {
@@ -51,111 +51,111 @@ export const gatewayDecoder: ProfileDecoder = {
   },
 };
 
-/** The only error this decoder logs: a contract failure is the source's, a throw after the schema stage is ours. */
+/** The only error this decoder logs: a contract failure is the source's, a throw after the read stage is ours. */
 const logger = new Logger('GatewayDecoder');
 
 function logBackstop(input: DecodeInput, reason: string, error: unknown): void {
   logger.error(
-    `MQTT connection ${input.connection.connectionId}: ${input.topic}: ${reason} — quarantined SCHEMA_INVALID, but a schema-valid message must decode (a code defect or a broken stored profile)`,
+    `MQTT connection ${input.connection.connectionId}: ${input.topic}: ${reason} — quarantined SCHEMA_INVALID, but a readable message must decode (a code defect or a broken stored profile)`,
     error instanceof Error ? error.stack : undefined,
   );
 }
 
-function decodeParsed(input: DecodeInput, packet: ParsedPacket): DecodeResult {
-  const profile = gatewayProfileOf(input.connection.config.payloadProfile);
-  const route = checkMessage(input.topic, packet, profile);
-  if ('ok' in route) return route;
-  const late = timeOrMeaningProblem(input, packet, route.type);
-  if (late) return late;
-  return { ok: true, envelope: envelopeOf(input, packet, route) };
-}
-
-/** The two stages after the prefix stage (P3 3.5): the time rules, then the meaning checks (06 §4.1). */
-function timeOrMeaningProblem(
-  input: DecodeInput,
-  packet: ParsedPacket,
-  type: GatewayMessageTypeName,
-): DecodeFailure | null {
-  const rules = gatewayTimeRulesOf(appConfig());
-  const times = checkGatewayTimes(type, packet.json, input.receivedAt, rules);
-  if (!times.ok) return decodeFailure(times.code, times.detail, packet.rawRef);
-  const zone = input.connection.plantTimeZone;
-  const meaning = checkGatewaySemantics(type, packet.json, zone);
-  if (!meaning) return null;
-  return decodeFailure('SCHEMA_INVALID', meaning.detail, packet.rawRef);
-}
-
-function checkMessage(
-  topic: string,
-  packet: ParsedPacket,
-  profile: GatewayProfile,
-): GatewayTopicRoute | DecodeFailure {
-  const { json, rawRef } = packet;
-  const version = versionProblem(json.schema_version);
-  if (version) return decodeFailure('UNSUPPORTED_VERSION', version, rawRef);
-  const route = gatewayTypeOfTopic(topic, profile.topicPrefix);
-  if (typeof route === 'string') {
-    return decodeFailure('TOPIC_SHAPE', route, rawRef);
-  }
-  const disagreement = topicDisagreement(json, route);
-  if (disagreement) return decodeFailure('TOPIC_SHAPE', disagreement, rawRef);
-  const schema = validateGatewayPayload(route.type, json);
-  const violations =
-    schema.length > 0 ? schema : instantViolations(route.type, json);
-  if (violations.length > 0) {
-    const detail = describeViolations(violations);
-    return decodeFailure('SCHEMA_INVALID', detail, rawRef);
-  }
-  const identity = identityProblem(json.event_id, profile.eventIdPrefix);
-  if (identity) return decodeFailure('IDENTITY_MISMATCH', identity, rawRef);
-  return route;
-}
-
-function versionProblem(version: unknown): string | null {
-  if (version === undefined) return 'schema_version is missing';
-  return version === GATEWAY_SCHEMA_VERSION
-    ? null
-    : `schema_version ${JSON.stringify(version)} is not supported (${GATEWAY_SCHEMA_VERSION})`;
+function topicRouteOf(input: DecodeInput): GatewayTopicRoute | string {
+  const { topicPrefix } = gatewayProfileOf(
+    input.connection.config.payloadProfile,
+  );
+  return gatewayTypeOfTopic(input.topic, topicPrefix);
 }
 
 /**
- * The topic and the payload must agree on `message_type` and `unit_code` (06 §1.1). A missing or non-string field
- * is left to the schema stage, which names it.
+ * A topic outside the subscribed filters is, for a gateway connection, a topic that is not `pla`, `downtime` or
+ * `measurement/<unit>` under its prefix: `TOPIC_SHAPE` naming why. Any other transport failure stays as it is.
  */
-function topicDisagreement(
-  json: Record<string, unknown>,
-  route: GatewayTopicRoute,
-): string | null {
-  const { message_type: messageType, unit_code: unitCode } = json;
-  if (typeof messageType === 'string' && messageType !== route.type) {
-    return `message_type "${messageType}" differs from the topic's ${route.type}`;
-  }
-  if (
-    route.unitCode !== null &&
-    typeof unitCode === 'string' &&
-    unitCode !== route.unitCode
-  ) {
-    return `unit_code "${unitCode}" differs from the topic's unit level "${route.unitCode}"`;
-  }
-  return null;
+function topicShapeOf(
+  input: DecodeInput,
+  failure: DecodeFailure,
+): DecodeFailure {
+  if (failure.code !== 'TOPIC_NOT_ALLOWED') return failure;
+  const route = topicRouteOf(input);
+  return typeof route === 'string'
+    ? decodeFailure('TOPIC_SHAPE', route, failure.rawPayloadRef)
+    : failure;
 }
 
-/** The event id must carry the connection's namespace (06 §2.2); status messages have none. */
-function identityProblem(eventId: unknown, prefix: string): string | null {
-  if (typeof eventId !== 'string' || eventId.startsWith(prefix)) return null;
-  return `event_id ${eventId} does not start with the connection's prefix ${prefix}`;
+function decodeParsed(input: DecodeInput, packet: ParsedPacket): DecodeResult {
+  const route = topicRouteOf(input);
+  if (typeof route === 'string') {
+    return decodeFailure('TOPIC_SHAPE', route, packet.rawRef);
+  }
+  const legacy = legacyProblem(packet, route);
+  if (legacy) return legacy;
+  const type = GATEWAY_MESSAGE_TYPES[route.type];
+  const message = readMessage(type, packet);
+  if ('ok' in message) return message;
+  const late = timeProblem(input, packet, type, message.value);
+  if (late) return late;
+  const envelope = envelopeOf(input, packet, type, message.value);
+  return { ok: true, envelope };
+}
+
+/** A `measurement` message's contract 1.0 stages; null for the flat types. */
+function legacyProblem(
+  packet: ParsedPacket,
+  route: GatewayTopicRoute,
+): DecodeFailure | null {
+  if (route.type !== 'measurement') return null;
+  const problem = measurementProblem(packet.json, route);
+  return problem
+    ? decodeFailure(problem.code, problem.detail, packet.rawRef)
+    : null;
+}
+
+/**
+ * An instant too far ahead (`FUTURE_TIMESTAMP`), then a measurement's stale `published_at` (`STALE_TIMESTAMP`; a
+ * `published_at` a flat message still carries is an unread field, so ignored).
+ */
+function timeProblem(
+  input: DecodeInput,
+  packet: ParsedPacket,
+  type: GatewayMessageType<unknown>,
+  message: unknown,
+): DecodeFailure | null {
+  const rules = gatewayTimeRulesOf(appConfig());
+  const instants = type.instantsOf(message, packet.json);
+  const future = checkFutureInstants(instants, input.receivedAt, rules);
+  const check =
+    future.ok && type.name === 'measurement'
+      ? checkPublishedAge(packet.json, input.receivedAt, rules)
+      : future;
+  return check.ok
+    ? null
+    : decodeFailure(check.code, check.detail, packet.rawRef);
+}
+
+/** The typed message, or `SCHEMA_INVALID` naming the field the type could not read. */
+function readMessage(
+  type: GatewayMessageType<unknown>,
+  packet: ParsedPacket,
+): { value: unknown } | DecodeFailure {
+  try {
+    return { value: type.parse(packet.json) };
+  } catch (error) {
+    if (!(error instanceof FieldProblem)) throw error;
+    return decodeFailure('SCHEMA_INVALID', error.message, packet.rawRef);
+  }
 }
 
 function envelopeOf(
   input: DecodeInput,
   packet: ParsedPacket,
-  route: GatewayTopicRoute,
+  type: GatewayMessageType<unknown>,
+  message: unknown,
 ): CanonicalEnvelope {
-  const type = GATEWAY_MESSAGE_TYPES[route.type];
-  const parts = type.envelopeParts(type.parse(packet.json), {
+  const parts = type.envelopeParts(message, {
     topic: input.topic,
     receivedAt: input.receivedAt,
-    contentHash: gatewayContentHash(packet.json),
+    contentHash: type.contentHash(message, packet.json),
   });
   const bootId = packet.json.boot_id;
   return buildEnvelope(

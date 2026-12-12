@@ -1,12 +1,11 @@
 /**
- * The demo plants' MQTT feed under contract 1.0 (docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md): one gateway-profile
- * connection per tenant, its topic and event-id namespace, and the contract messages the demo seeders publish
- * (measurement batches, one closed stop). Legacy intake (attribute mappings, interval-event and
- * measurement JSON profiles) is off since P3, so the demo feed speaks the gateway contract only. Pure: no I/O.
+ * The demo plants' MQTT feed: one gateway-profile connection per tenant, its topic and event-id namespace, and the
+ * messages the demo seeders publish — contract 1.0 measurement batches (docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md)
+ * and one closed stop in the flat OT format (docs/MQTT_PAYLOADS_FOR_OT.md). Pure: no I/O.
  */
 import { ConnectionBody } from './demo-mqtt-plan';
 
-export const GATEWAY_CONNECTION_NAME = 'Demo: MQTT gateway (contract 1.0)';
+export const GATEWAY_CONNECTION_NAME = 'Demo: MQTT gateway';
 
 /** Where the API (in Compose) reaches the bundled broker's anonymous listener; `--broker-url` overrides it. */
 export const DEFAULT_SUBSCRIBER_BROKER_URL = 'mqtt://mqtt:1883';
@@ -22,9 +21,9 @@ const MAX_BATCH = 500;
 const BATCH_SIZE = 200;
 
 export interface GatewayNamespace {
-  /** `proact/demo/t<8 hex>`: the connection subscribes to `<topicPrefix>/#` */
+  /** `proact/demo/t<8 hex>`: the connection subscribes to `<topicPrefix>/pla`, `/downtime` and `/measurement/+` */
   topicPrefix: string;
-  /** `DEMO-T<8 HEX>-`: every event id of the feed starts with it */
+  /** `DEMO-T<8 HEX>-`: every event id of the feed starts with it (unique per plant; not checked by the intake) */
   eventIdPrefix: string;
 }
 
@@ -73,12 +72,7 @@ export function gatewayConnectionBody(
         topics: [`${namespace.topicPrefix}/#`],
         maxMessageBytes: 65_536,
       },
-      payloadProfile: {
-        kind: 'gateway',
-        schemaVersion: SCHEMA_VERSION,
-        topicPrefix: namespace.topicPrefix,
-        eventIdPrefix: namespace.eventIdPrefix,
-      },
+      payloadProfile: { kind: 'gateway', topicPrefix: namespace.topicPrefix },
     },
   };
 }
@@ -167,25 +161,20 @@ export function measurementBatches(
 
 export interface DemoStop {
   unitCode: string;
-  /** the operational day that contains the start, `YYYY-MM-DD` */
-  productionDate: string;
   start: number;
   end: number;
   reasonCode: string;
   description: string;
 }
 
-/** A closed `downtime_stop` (06 §3.2), revision 2: opened, then closed with its reason. */
+/** A closed stop (docs/MQTT_PAYLOADS_FOR_OT.md §1), revision 2: opened, then closed with its reason. */
 export function closedStop(
   namespace: GatewayNamespace,
   stop: DemoStop,
-  publishedAt: number,
 ): GatewayMessage {
   return {
     topic: `${namespace.topicPrefix}/downtime`,
     payload: {
-      schema_version: SCHEMA_VERSION,
-      message_type: 'downtime_stop',
       event_id: gatewayEventId(
         namespace,
         stop.unitCode,
@@ -193,15 +182,11 @@ export function closedStop(
         stampOf(stop.start),
       ),
       event_revision: 2,
-      published_at: new Date(publishedAt).toISOString(),
-      unit_code: stop.unitCode,
-      production_date: stop.productionDate,
       status: 'CLOSED',
+      unit_code: stop.unitCode,
       start_time: new Date(stop.start).toISOString(),
       end_time: new Date(stop.end).toISOString(),
       reason_code: stop.reasonCode,
-      schedule_class: 'unplanned',
-      impact: 'full_stop',
       description: stop.description,
     },
   };
@@ -211,7 +196,6 @@ export function closedStop(
 export function poisonMessage(namespace: GatewayNamespace): GatewayMessage {
   return {
     topic: `${namespace.topicPrefix}/downtime`,
-    payload:
-      '{"schema_version":"1.0","message_type":"downtime_stop", <truncated by gateway',
+    payload: '{"event_id":"DEMO-STOP","event_revision": <truncated by gateway',
   };
 }

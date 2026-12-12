@@ -52,7 +52,6 @@ describe('resolveProfilePatch', () => {
     expect(config.payloadProfile).toEqual({
       kind: 'gateway',
       topicPrefix: 'proact/marun/hdpe',
-      eventIdPrefix: 'MRN-HDPE-',
       monitoring: { plaDueMinutes: 45 },
     });
   });

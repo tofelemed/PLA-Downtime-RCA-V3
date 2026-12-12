@@ -114,7 +114,7 @@ describe('MQTT gateway partial PLA reason split (5.14)', () => {
     });
   });
 
-  it('review focus 3: PROC-SCREEN not in the plant tree — FEED-STARVED 0.5 prefilled, uncodedShare 0.5, unknown_code open (T14.2)', async () => {
+  it('review focus 3: PROC-SCREEN not in the plant tree — FEED-STARVED 0.5 prefilled, uncodedShare 0.5, the code kept in the split fact, no exception (T14.2)', async () => {
     const eventId = 'MRN-HDPE-EXT1-PLA-20261104-DAILY-B';
     await env.rows(
       `UPDATE "reason_codes" SET "code" = $2, "name" = $2 WHERE "id" = $1`,
@@ -133,14 +133,12 @@ describe('MQTT gateway partial PLA reason split (5.14)', () => {
       uncodedShare: '0.50000000',
       reasonWeights: [expect.objectContaining({ weight: '0.50000000' })],
     });
-    expect(await env.openExceptions('unknown_code')).toContainEqual(
-      expect.objectContaining({
-        source_object_id: `pla:${eventId}`,
-        detail: expect.objectContaining({
-          delivered: ['PROC-SCREEN'],
-        }) as unknown,
-      }),
-    );
+    expect(await env.latestSourceFacts(row.id)).toMatchObject({
+      reasonSplit: expect.arrayContaining([
+        expect.objectContaining({ reasonCode: 'PROC-SCREEN' }),
+      ]) as unknown,
+    });
+    expect(await env.openExceptions('unknown_code')).toEqual([]);
   });
 });
 

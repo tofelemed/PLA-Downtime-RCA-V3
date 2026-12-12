@@ -11,10 +11,7 @@ import {
   NormalizationInput,
   NormalizationResult,
 } from '../../../../normalization/normalization-handler';
-import {
-  GatewayCodeResolver,
-  GatewayCodeScope,
-} from '../codes/gateway-code-resolver.service';
+import { GatewayCodeResolver } from '../codes/gateway-code-resolver.service';
 import { PlaDeclaredMessage } from '../message-types/pla-declared';
 import {
   gatewayEventColumns,
@@ -24,7 +21,6 @@ import {
   isGatewayEnvelope,
   writeGatewayEvent,
 } from './gateway-message';
-import { unknownProduct } from './linked-quarantines';
 import { plaCodingOf, profileUomsOf, uomCheckOf } from './pla-coding';
 import { plaDeclaredFigures, plaSourceFacts } from './pla-figures';
 
@@ -38,17 +34,21 @@ const DAY_OUTCOMES: ReadonlySet<string> = new Set([
   'duplicate',
 ]);
 
+/** The message's shift name; none for a whole-day message. */
+const shiftOf = (message: PlaDeclaredMessage): string | null =>
+  message.cadence === 'day' ? null : message.shiftName;
+
 /**
- * Normaliser of `pla_declared` (06 §3.1): one declared production loss event per unit and window (`pla:<event_id>`
- * of its connection) whose quantity is the shortfall (0 for overproduction, P3-7) and whose `declaredFigures` keep
- * the plant's figures, status and PI provenance. Codes go through the connection's aliases (06 §4.2): a complete
- * reason split codes the loss (an incomplete one prefills its resolved weights with no reason code and leaves it
- * uncoded, decision 15; an invalid one is `reason_split_invalid`),
- * an unknown product is `unknown_product`, figures in another unit than the unit's production profile are
- * `uom_mismatch` (stored unconverted). A higher revision replaces the figures as a source revision and re-codes only
- * coding the source itself set (owner decision N1); `CANCELLED` retracts the event. Date, canonical shift name,
+ * Normaliser of `<prefix>/pla` (`docs/MQTT_PAYLOADS_FOR_OT.md` §2): one declared production loss event per unit and
+ * window (`pla:<event_id>` of its connection) whose quantity is the shortfall (0 for overproduction, P3-7) and whose
+ * `declaredFigures` keep the plant's figures and status. A complete reason split codes the loss (an incomplete one,
+ * or one with reason codes the plant does not have, prefills its resolved weights with no reason code and leaves it
+ * uncoded, decision 15; an invalid one is `reason_split_invalid`). An unknown product is left off the event, its code
+ * kept as the `productCode` fact (no rejected row, 12 Dec 2026). Figures in another unit than the unit's production
+ * profile are `uom_mismatch` (stored unconverted). A higher revision replaces the figures as a source revision and
+ * re-codes only coding the source itself set (owner decision N1); `CANCELLED` retracts the event. Date, shift name,
  * cadence, product and the split are kept as source facts (Phase 4 reads them). The message's production date and
- * canonical shift go on the row after every write that leaves it the message's event, a duplicate included (4.1).
+ * shift go on the row after every write that leaves it the message's event, a duplicate included (4.1).
  */
 @Injectable()
 export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
@@ -75,7 +75,6 @@ export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
       envelope,
       'pla_declared',
     );
-    const built: { shiftName?: string | null } = {};
     const result = await writeGatewayEvent(
       { events: this.events, codes: this.codes },
       {
@@ -83,10 +82,7 @@ export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
         unitCode: message.unitCode,
         revision: message.eventRevision,
         cancelled: message.status === 'CANCELLED',
-        build: async (target) => {
-          built.shiftName = await this.canonicalShift(target.scope, message);
-          return this.plaEventOf(envelope, message, target, built.shiftName);
-        },
+        build: (target) => this.plaEventOf(envelope, message, target),
       },
     );
     if (
@@ -97,34 +93,12 @@ export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
     ) {
       return result;
     }
-    const shiftName =
-      built.shiftName !== undefined
-        ? built.shiftName
-        : await this.duplicateShift(envelope, message);
     await this.events.setDeclaredDay(result.canonicalEventId, {
       productionDate: message.productionDate,
-      shiftName,
+      shiftName: shiftOf(message),
     });
     await this.events.reviewDeclaredDay(result.canonicalEventId);
     return result;
-  }
-
-  /** The canonical shift name after the connection's alias; none for a day loss. */
-  private async canonicalShift(
-    scope: GatewayCodeScope,
-    message: PlaDeclaredMessage,
-  ): Promise<string | null> {
-    if (message.cadence === 'day' || !message.shiftName) return null;
-    return this.codes.shift(scope, message.shiftName);
-  }
-
-  /** A duplicate never builds the event: its shift is resolved again (the scope only when there is a shift). */
-  private async duplicateShift(
-    envelope: CanonicalEnvelope,
-    message: PlaDeclaredMessage,
-  ): Promise<string | null> {
-    if (message.cadence === 'day' || !message.shiftName) return null;
-    return this.canonicalShift(await this.codes.scopeOf(envelope), message);
   }
 
   /** The declared production loss of the message on its unit, with its coding, source facts and open rows. */
@@ -132,16 +106,12 @@ export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
     envelope: CanonicalEnvelope,
     message: PlaDeclaredMessage,
     target: GatewayEventTarget,
-    shiftName: string | null,
   ): Promise<GatewayEventWrite> {
-    const { scope } = target;
     const figures = plaDeclaredFigures(message);
     const end = new Date(message.periodEnd);
-    const product = await this.codes.product(scope, message.productCode);
-    const coding = await plaCodingOf(this.codes, scope, message);
-    const productId = product.status === 'resolved' ? product.id : null;
+    const productId = await this.productIdOf(target, message.productCode);
+    const coding = await plaCodingOf(this.codes, target.scope, message);
     const quarantines: LinkedQuarantine[] = [
-      ...(productId ? [] : [unknownProduct(message.productCode)]),
       ...coding.quarantines,
       ...(await this.uomQuarantines(message, target, productId)),
     ];
@@ -150,7 +120,7 @@ export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
         ...gatewayEventColumns(envelope, target.unitId),
         eventType: 'ProductionLoss',
         classification: { physicalType: 'production_loss' },
-        startTime: new Date(message.periodStart).toISOString(),
+        startTime: message.periodStart,
         endTime: end.toISOString(),
         description: DESCRIPTION,
         quantity: declaredQuantity(figures),
@@ -158,10 +128,20 @@ export class PlaDeclaredHandler implements NormalizationHandler, OnModuleInit {
         declaredFigures: figures,
         ...coding.columns,
       },
-      facts: { ...plaSourceFacts(message), shiftName },
+      facts: { ...plaSourceFacts(message), shiftName: shiftOf(message) },
       end,
       quarantines,
     };
+  }
+
+  /** The plant's product of the code, or null when none is sent or the plant has no such product. */
+  private async productIdOf(
+    target: GatewayEventTarget,
+    code: string | null,
+  ): Promise<string | null> {
+    if (code === null) return null;
+    const product = await this.codes.product(target.scope, code);
+    return product.status === 'resolved' ? product.id : null;
   }
 
   /** The figures' unit against the unit's production profiles in force at the period start. */

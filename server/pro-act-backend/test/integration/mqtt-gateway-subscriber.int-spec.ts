@@ -1,10 +1,6 @@
 import { randomUUID } from 'crypto';
 import { MqttAdapter } from '../../src/intake/adapters/mqtt/mqtt.adapter';
-import {
-  contractSample,
-  HDPE_GATEWAY_PROFILE,
-  withPublishedAt,
-} from '../fixtures/mqtt/gateway';
+import { contractSample, HDPE_GATEWAY_PROFILE } from '../fixtures/mqtt/gateway';
 import {
   BROKER_URL,
   MqttSubscriberWorld,
@@ -59,7 +55,11 @@ describe('MQTT gateway subscription (P3 3.3a)', () => {
     ]);
     await w.startSubscription(connection);
     expect(prepare).toHaveBeenCalledTimes(1);
-    expect(w.health(connection)?.subscribedTopics).toEqual([`${prefix}/#`]);
+    expect(w.health(connection)?.subscribedTopics).toEqual([
+      `${prefix}/pla`,
+      `${prefix}/downtime`,
+      `${prefix}/measurement/+`,
+    ]);
     prepare.mockRestore();
   });
 
@@ -73,10 +73,7 @@ describe('MQTT gateway subscription (P3 3.3a)', () => {
       () => (counters()?.quarantined ?? 0) >= 1,
       'the message with second 60 quarantined',
     );
-    await w.publish(
-      `${prefix}/downtime`,
-      withPublishedAt(contractSample(4), new Date()),
-    );
+    await w.publish(`${prefix}/downtime`, contractSample(4));
     await waitFor(
       () => (counters()?.accepted ?? 0) >= 1,
       'the next message accepted',

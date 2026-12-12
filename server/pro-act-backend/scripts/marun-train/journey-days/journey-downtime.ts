@@ -1,18 +1,12 @@
 /**
  * The people's part of the 28 Oct downtime journey, each step kept when already done: omid codes the worked stop
- * and the unknown-reason stop; admin binds the unknown unit Pelletizer1 to Extruder1 (a unit alias of the gateway
- * connection, 06 §4.5) and replays its quarantined message; leila merges the two back-to-back trips and splits the
- * replayed Pelletizer stop; reza verifies the worked stop's coding.
+ * and the unknown-reason stop; admin closes the unknown-unit row of OT's first Pelletizer1 message (OT then sends it
+ * corrected, on Extruder1); leila merges the two back-to-back trips and splits the Pelletizer stop; reza verifies the
+ * worked stop's coding.
  */
 import { PersonKey } from '../train-catalog';
 import { reasonId } from '../test-weeks/week-context';
-import {
-  eventOf,
-  Journey,
-  JourneyEvent,
-  purpose,
-  waitUntil,
-} from './journey-context';
+import { eventOf, Journey, JourneyEvent, purpose } from './journey-context';
 import {
   journeyStop,
   OPERATOR_CODES,
@@ -26,18 +20,12 @@ interface ExceptionRow {
   detail?: unknown;
 }
 
-interface AliasRow {
-  field: string;
-  sourceCode: string;
-  targetCode: string;
-}
-
 const PELLETIZER = 'Pelletizer1';
 
 /** The operator codes one stop with its reason (one reason; the split is the engineer's, decision 2026-10-30). */
 export async function codeStop(
   journey: Journey,
-  key: keyof typeof OPERATOR_CODES & string,
+  key: keyof typeof OPERATOR_CODES,
   person: PersonKey = 'omid',
 ): Promise<void> {
   const event = await eventOf(journey, journeyStop(key).eventId);
@@ -57,24 +45,6 @@ export async function codeStop(
   journey.ctx.tally.created('stops coded by the operator');
 }
 
-async function bindAlias(journey: Journey): Promise<void> {
-  const path = `/v2/connections/${journey.connectionId}/code-aliases`;
-  const aliases = await journey.ctx.admin().get<{ items: AliasRow[] }>(path);
-  const bound = aliases.items.some(
-    (a) =>
-      a.field === 'unit' &&
-      a.sourceCode.toLowerCase() === PELLETIZER.toLowerCase(),
-  );
-  if (bound) return;
-  await journey.ctx
-    .admin()
-    .post(
-      path,
-      { field: 'unit', sourceCode: PELLETIZER, targetCode: 'Extruder1' },
-      purpose(journey, 'alias Pelletizer1'),
-    );
-}
-
 async function openUnknownUnit(
   journey: Journey,
 ): Promise<ExceptionRow | undefined> {
@@ -91,31 +61,26 @@ async function openUnknownUnit(
   );
 }
 
-/** Admin binds Pelletizer1 to Extruder1 and replays the quarantined stop; it then exists on Extruder1. */
-export async function bindAndReplayPelletizer(journey: Journey): Promise<void> {
-  const eventId = journeyStop('PELLETIZER').eventId;
-  await bindAlias(journey);
+/**
+ * Admin closes the unknown-unit row of OT's first Pelletizer1 message without data: OT corrects it (Pelletizer1 is
+ * equipment of Extruder1) and sends revision 2, which creates the stop.
+ */
+export async function closeUnknownPelletizer(journey: Journey): Promise<void> {
   const item = await openUnknownUnit(journey);
   if (!item) {
-    journey.ctx.tally.kept('unknown unit bound and replayed');
+    journey.ctx.tally.kept('unknown unit closed');
     return;
   }
   await journey.ctx.admin().post(
     `/v2/ingestion-exceptions/${item.id}/resolve`,
     {
-      action: 'replay',
+      action: 'irrecoverable',
       reason:
-        'Pelletizer1 is the pelletizer of Extruder1: bound to the unit, then replayed',
+        'Pelletizer1 is equipment of Extruder1, not a unit: OT sends the stop again corrected',
     },
-    purpose(journey, `replay ${item.id}`),
+    purpose(journey, `close ${item.id}`),
   );
-  await waitUntil(journey, `${eventId} on Extruder1`, async () =>
-    eventOf(journey, eventId).then(
-      () => true,
-      () => false,
-    ),
-  );
-  journey.ctx.tally.created('unknown unit bound and replayed');
+  journey.ctx.tally.created('unknown unit closed');
 }
 
 /** leila merges the 18:00 and 18:05 trips (adjacent, one unit) into one stop. */
@@ -143,7 +108,7 @@ export async function mergeTrips(journey: Journey): Promise<void> {
   journey.ctx.tally.created('trips merged');
 }
 
-/** leila splits the replayed Pelletizer stop at 16:38 plant time. */
+/** leila splits the Pelletizer stop at 16:38 plant time. */
 export async function splitPelletizer(journey: Journey): Promise<void> {
   const event = await eventOf(journey, journeyStop('PELLETIZER').eventId);
   if (event.supersededByEventId) {

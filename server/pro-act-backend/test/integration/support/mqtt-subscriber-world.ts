@@ -36,7 +36,6 @@ export interface StopInput {
   reasonCode?: string;
   description?: string;
   unitCode?: string;
-  publishedAt?: string;
 }
 
 export function waitFor(
@@ -65,8 +64,8 @@ export function sleep(ms: number): Promise<void> {
  * Plan 1.8 step 3 test world: the event world (tenant, units, reason codes), an app with the intake
  * core, signals, the v2 API and the MQTT host (role `all`, timers inert: the tests drive `reconcile()` /
  * `heartbeat()` / the outbox relay themselves), and a QoS 1 publisher on the Compose broker. Since P8 8.1c
- * every connection is a contract 1.0 gateway connection under a per-run topic prefix, so retained messages
- * of earlier runs and a live API's `proact/marun/hdpe/#` connection never interfere.
+ * every connection is a gateway connection under a per-run topic prefix, so retained messages of earlier runs and a
+ * live API's `proact/marun/hdpe/#` connection never interfere.
  */
 export class MqttSubscriberWorld {
   readonly harness = new IntegrationHarness();
@@ -166,16 +165,12 @@ export class MqttSubscriberWorld {
     });
   }
 
-  /** A contract 1.0 `downtime_stop` of unit A1 (06 §3.2): OPEN while `end` is absent, else CLOSED. */
+  /** A flat downtime message of unit A1 (`docs/MQTT_PAYLOADS_FOR_OT.md` §1): OPEN while `end` is absent, else CLOSED. */
   stopMessage(input: StopInput): Record<string, unknown> {
     return {
-      schema_version: '1.0',
-      message_type: 'downtime_stop',
       event_id: input.eventId,
       event_revision: input.revision,
-      published_at: input.publishedAt ?? new Date().toISOString(),
       unit_code: input.unitCode ?? this.unitCode,
-      production_date: input.start.slice(0, 10),
       status: input.status ?? (input.end ? 'CLOSED' : 'OPEN'),
       start_time: input.start,
       ...(input.end ? { end_time: input.end } : {}),
@@ -316,7 +311,7 @@ export class MqttSubscriberWorld {
   }
 }
 
-/** A fresh gateway stop id under the profile's `MRN-HDPE-` prefix (06 §2.2). */
+/** A fresh gateway stop id (unique per call). */
 export function stopEventId(): string {
   return `MRN-HDPE-EXT1-DT-${randomUUID().slice(0, 8).toUpperCase()}`;
 }
@@ -326,7 +321,7 @@ export function stopKey(eventId: string): string {
   return `downtime:${eventId}`;
 }
 
-/** A timestamp shortly before "now" (the gateway refuses a stop older than its time rules or in the future). */
+/** A timestamp shortly before "now" (the gateway refuses a stop more than 5 minutes in the future). */
 export function recentIso(minutesAgo: number): string {
   return new Date(Date.now() - minutesAgo * 60_000).toISOString();
 }

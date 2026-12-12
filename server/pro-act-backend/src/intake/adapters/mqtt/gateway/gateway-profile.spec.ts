@@ -39,14 +39,20 @@ describe('gateway payload profile (P3 3.3a, P3-5)', () => {
     [{ topicPrefix: 'proact/Marun/hdpe' }, 'payloadProfile.topicPrefix'],
     [{ topicPrefix: 'proact/marun' }, 'payloadProfile.topicPrefix'],
     [{ topicPrefix: 'proact/marun/hdpe/#' }, 'payloadProfile.topicPrefix'],
-    [{ eventIdPrefix: 'MRN-HDPE' }, 'payloadProfile.eventIdPrefix'],
-    [{ eventIdPrefix: 'mrn-hdpe-' }, 'payloadProfile.eventIdPrefix'],
-    [{ schemaVersion: '1.1' }, 'payloadProfile.schemaVersion'],
-    [{ schemaVersion: undefined }, 'payloadProfile.schemaVersion'],
+    [{ topicPrefix: undefined }, 'payloadProfile.topicPrefix'],
     [{ topicTemplate: 'proact/{unit}' }, 'payloadProfile.topicTemplate'],
   ])('refuses %j naming %s', (change, named) => {
     const problems = validateGatewayProfile(profile(change));
     expect(problems.join('; ')).toContain(named);
+  });
+
+  it('accepts the legacy schemaVersion and eventIdPrefix of stored profiles unchecked (12 Dec 2026)', () => {
+    for (const legacy of [
+      { schemaVersion: '1.0', eventIdPrefix: 'MRN-HDPE-' },
+      { schemaVersion: '1.1', eventIdPrefix: 'mrn-hdpe' },
+    ]) {
+      expect(validateGatewayProfile(profile(legacy))).toEqual([]);
+    }
   });
 
   it('accepts a legacy monitoring block of any shape and ignores it (feed monitor removed 12 Dec 2026)', () => {
@@ -59,18 +65,7 @@ describe('gateway payload profile (P3 3.3a, P3-5)', () => {
     }
   });
 
-  it('refuses topic filters that cannot reach the prefix', () => {
-    expect(
-      validateMqttConfig({
-        mqtt: { brokerUrl: BROKER, topics: ['proact/other/hdpe/#'] },
-        payloadProfile: HDPE_GATEWAY_PROFILE,
-      }),
-    ).toEqual([
-      'payloadProfile.topicPrefix: no topic filter of mqtt.topics reaches proact/marun/hdpe/#',
-    ]);
-  });
-
-  it('reads the gateway fields and drops a legacy monitoring block', () => {
+  it('reads the topic prefix and drops the legacy keys', () => {
     const stored = {
       topicPrefix: 'proact/marun/hdpe',
       eventIdPrefix: 'MRN-HDPE-',
@@ -78,17 +73,21 @@ describe('gateway payload profile (P3 3.3a, P3-5)', () => {
     };
     expect(gatewayProfileOf(stored)).toEqual({
       kind: 'gateway',
-      schemaVersion: '1.0',
       topicPrefix: 'proact/marun/hdpe',
-      eventIdPrefix: 'MRN-HDPE-',
     });
   });
 });
 
-describe('gateway transport defaults (06 §1.2)', () => {
-  it('subscribes <topicPrefix>/# at QoS 1, clean start false, 64 KiB, when the block states nothing else', () => {
+const EXACT_TOPICS = [
+  'proact/marun/hdpe/pla',
+  'proact/marun/hdpe/downtime',
+  'proact/marun/hdpe/measurement/+',
+];
+
+describe('gateway transport defaults', () => {
+  it('subscribes the exact topics of the prefix at QoS 1, clean start false, 64 KiB, when the block states nothing else', () => {
     expect(gatewayTransportDefaults('proact/marun/hdpe')).toEqual({
-      topics: ['proact/marun/hdpe/#'],
+      topics: EXACT_TOPICS,
       qos: 1,
       cleanStart: false,
       maxMessageBytes: 65_536,
@@ -98,19 +97,21 @@ describe('gateway transport defaults (06 §1.2)', () => {
       payloadProfile: HDPE_GATEWAY_PROFILE,
     });
     expect(mqtt).toMatchObject({
-      topics: ['proact/marun/hdpe/#'],
+      topics: EXACT_TOPICS,
       qos: 0,
       cleanStart: true,
       maxMessageBytes: 65_536,
     });
   });
 
-  it('a stated topic list wins; a legacy profile still needs its topics', () => {
-    const { mqtt } = parseMqttConfig({
-      mqtt: { brokerUrl: BROKER, topics: ['proact/marun/hdpe/pla'] },
-      payloadProfile: HDPE_GATEWAY_PROFILE,
-    });
-    expect(mqtt.topics).toEqual(['proact/marun/hdpe/pla']);
+  it('the topics always come from the prefix: a stored <prefix>/# or any other list is ignored', () => {
+    for (const topics of [['proact/marun/hdpe/#'], ['proact/other/x/#']]) {
+      const { mqtt } = parseMqttConfig({
+        mqtt: { brokerUrl: BROKER, topics },
+        payloadProfile: HDPE_GATEWAY_PROFILE,
+      });
+      expect(mqtt.topics).toEqual(EXACT_TOPICS);
+    }
     expect(
       validateMqttConfig({
         mqtt: { brokerUrl: BROKER },

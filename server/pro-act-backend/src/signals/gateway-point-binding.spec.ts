@@ -19,13 +19,13 @@ function managerReturning(rows: unknown[]): {
 
 /** Binding a gateway point to a signal (P3 3.10, carried from 3.3c): the unit must match; issues clear. */
 describe('gateway point binding', () => {
-  it('accepts a signal of the unit the gateway lists the point under (after the unit alias)', async () => {
+  it('accepts a signal of the unit the gateway lists the point under (by unit code, no aliases)', async () => {
     const { manager, query } = managerReturning([
       { unitCode: 'EXT1', unitId: 'unit-extruder1' },
     ]);
     await expect(assertPointUnit(manager, BINDING)).resolves.toBeUndefined();
     expect(query).toHaveBeenCalledWith(
-      expect.stringContaining('"mqtt_code_aliases"'),
+      expect.not.stringContaining('"mqtt_code_aliases"'),
       ['t1', 'c1', 'EXT1.MELT_TEMP'],
     );
   });

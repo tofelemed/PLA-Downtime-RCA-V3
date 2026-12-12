@@ -1,8 +1,4 @@
 import { contractSample } from '../../../../../../test/fixtures/mqtt/gateway';
-import {
-  GATEWAY_MESSAGE_TYPE_NAMES,
-  GatewayMessageTypeName,
-} from '../message-types/message-type';
 import { GATEWAY_SCHEMAS } from './gateway-schemas';
 import { instantPointersOf, instantViolations } from './gateway-instants';
 import { isInstant } from '../../../../../domain/time/instant';
@@ -41,36 +37,23 @@ describe('real instants of contract 1.0 (P3 3.3a fix 1; Phase 1 isInstant since 
     (value) => expect(isInstant(value)).toBe(false),
   );
 
-  it('finds every instant and boundary field from the schemas (no second list)', () => {
-    const pointers = Object.fromEntries(
-      GATEWAY_MESSAGE_TYPE_NAMES.map((type) => [
-        type,
-        instantPointersOf(GATEWAY_SCHEMAS[type]).map((p) => p.join('/')),
-      ]),
-    );
-    expect(pointers).toEqual({
-      pla_declared: ['published_at', 'period_start', 'period_end'],
-      downtime_stop: ['published_at', 'start_time', 'end_time'],
-      measurement: ['published_at', 'samples/*/timestamp'],
-    });
+  it('finds every instant field of the measurement schema (no second list)', () => {
+    expect(
+      instantPointersOf(GATEWAY_SCHEMAS.measurement).map((p) => p.join('/')),
+    ).toEqual(['published_at', 'samples/*/timestamp']);
   });
 
-  // samples 10 and 11 are gateway_status, a topic the intake no longer reads
-  it.each(Array.from({ length: 9 }, (_, i) => i + 1))(
-    'sample %d has only real instants',
-    (n) => {
-      const sample = contractSample(n);
-      const type = sample.message_type as GatewayMessageTypeName;
-      expect(instantViolations(type, sample)).toEqual([]);
-    },
-  );
+  // samples 8 and 9 are the measurement samples; 1–7 are flat messages, read by their own parsers
+  it.each([8, 9])('sample %d has only real instants', (n) => {
+    expect(instantViolations(contractSample(n))).toEqual([]);
+  });
 
-  it('names each nonexistent instant by its JSON path; null and absent are left to the schema', () => {
+  it('names each nonexistent instant by its JSON path', () => {
     const batch = contractSample(9);
     const samples = batch.samples as Array<Record<string, unknown>>;
     samples[0].timestamp = '2026-11-04T08:12:60Z';
     samples[2].timestamp = '2026-11-31T08:13:00Z';
-    expect(instantViolations('measurement', batch)).toEqual([
+    expect(instantViolations(batch)).toEqual([
       {
         path: '/samples/0/timestamp',
         message:
@@ -82,11 +65,5 @@ describe('real instants of contract 1.0 (P3 3.3a fix 1; Phase 1 isInstant since 
           '2026-11-31T08:13:00Z is not a real instant (no such date, time or offset)',
       },
     ]);
-    expect(
-      instantViolations('downtime_stop', {
-        ...contractSample(4),
-        end_time: null,
-      }),
-    ).toEqual([]);
   });
 });

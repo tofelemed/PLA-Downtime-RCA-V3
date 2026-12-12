@@ -2,9 +2,10 @@ import { payloadHash } from '../../../envelope/envelope-validator';
 import { GatewayMessageTypeName } from './message-types/message-type';
 
 /**
- * Identities of a gateway message (06 §4.3, P3-3). The content hash covers every field except `published_at`, so a
- * resend after a gateway restart keeps its message id (a duplicate), while the same revision with other content
- * gets a fresh id and reaches the ordering rule (`order_conflict`).
+ * Identities of a gateway message. Each type's content hash covers what identifies its content — the fields the
+ * flat `pla` / `downtime` parsers read (never an extra OT field), or a contract 1.0 `measurement` without
+ * `published_at` — so a resend keeps its message id (a duplicate), while the same revision with other content gets a
+ * fresh id and reaches the ordering rule (`order_conflict`).
  */
 const ID_PREFIX: Readonly<Record<GatewayMessageTypeName, string>> = {
   pla_declared: 'pla',
@@ -12,7 +13,7 @@ const ID_PREFIX: Readonly<Record<GatewayMessageTypeName, string>> = {
   measurement: 'measurement',
 };
 
-/** `sha256:<64 hex>` of the canonical JSON of the message without `published_at`. */
+/** `sha256:<64 hex>` of the canonical JSON of a `measurement` message without `published_at` (06 §4.3). */
 export function gatewayContentHash(json: Record<string, unknown>): string {
   const content: Record<string, unknown> = { ...json };
   delete content.published_at;

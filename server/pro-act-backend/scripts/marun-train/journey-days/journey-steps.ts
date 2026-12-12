@@ -14,7 +14,7 @@ import {
   waitUntil,
 } from './journey-context';
 import {
-  bindAndReplayPelletizer,
+  closeUnknownPelletizer,
   codeStop,
   mergeTrips,
   splitPelletizer,
@@ -49,7 +49,7 @@ const confirmed = (e: JourneyEvent) =>
 const publish =
   (phase: Phase): JourneyStep =>
   async (journey, settings) => {
-    const sent = await publishAll(settings, phaseMessages(phase, new Date()));
+    const sent = await publishAll(settings, phaseMessages(phase));
     journey.ctx.tally.add('gateway messages', sent, 0, phase);
   };
 
@@ -124,7 +124,18 @@ export const OCT_28_STEPS: ReadonlyArray<[string, JourneyStep]> = [
         stopEnded(j, 'SCREEN', journeyStop('SCREEN').end),
       ),
   ],
-  ['admin binds and replays Pelletizer1', (j) => bindAndReplayPelletizer(j)],
+  [
+    'admin closes the unknown unit Pelletizer1',
+    (j) => closeUnknownPelletizer(j),
+  ],
+  [
+    'publish oct28-pelletizer-correction',
+    publish('oct28-pelletizer-correction'),
+  ],
+  [
+    'wait for the corrected Pelletizer stop',
+    (j) => waitForEvents(j, ids(['PELLETIZER'])),
+  ],
   ['leila merges the trips', (j) => mergeTrips(j)],
   ['publish oct28-trip-revision', publish('oct28-trip-revision')],
   [

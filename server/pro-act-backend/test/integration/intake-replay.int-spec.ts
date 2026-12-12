@@ -6,8 +6,8 @@ const STOP = 'downtime:MRN-HDPE-EXT1-DT-20261103T1205Z';
 
 /**
  * Plan 1.5 T06 on a gateway connection (P8 8.1a: the PI frame path is gone): an unknown unit is quarantined, the
- * plant binds the code, and two replays yield exactly one canonical event while the raw rows keep every delivery.
- * The cases build on each other in order.
+ * plant gives the unit that code (code aliases were removed on 12 Dec 2026), and two replays yield exactly one
+ * canonical event while the raw rows keep every delivery. The cases build on each other in order.
  */
 describe('intake quarantine and replay (plan 1.5, gateway connection)', () => {
   const env = new GatewayWorld();
@@ -52,18 +52,14 @@ describe('intake quarantine and replay (plan 1.5, gateway connection)', () => {
       .expect(404);
   });
 
-  it('after the alias is bound, two replays yield exactly one event; raw rows keep every delivery', async () => {
-    await env
-      .post(`connections/${env.connection}/code-aliases`, {
-        field: 'unit',
-        sourceCode: 'EXT1',
-        targetCode: 'Extruder1',
-      })
-      .expect(201);
+  it('after the unit takes the code, two replays yield exactly one event; raw rows keep every delivery', async () => {
+    await env.rows(`UPDATE units SET code = 'EXT1' WHERE id = $1`, [
+      env.extruder1,
+    ]);
     const first = await env
       .post(`ingestion-exceptions/${exceptionId}/resolve`, {
         action: 'replay',
-        reason: 'alias bound',
+        reason: 'unit code fixed',
       })
       .expect(202);
     await runReplays();

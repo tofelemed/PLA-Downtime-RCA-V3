@@ -1,12 +1,17 @@
 import {
   GATEWAY_SCHEMA_VERSION,
-  GatewayEventEnvelope,
-  GatewayPiSource,
+  GatewayEventFields,
   GatewayQuantity,
 } from './message-type';
 
+/** The envelope fields of a contract 1.0 `measurement` message (06 §2). */
+export interface GatewayEventEnvelope extends GatewayEventFields {
+  schemaVersion: typeof GATEWAY_SCHEMA_VERSION;
+  publishedAt: string;
+}
+
 /**
- * Typed reads of a message that passed its contract schema. A read that finds another shape throws: the reader and
+ * Typed reads of a contract 1.0 `measurement` message that passed its schema. A read that finds another shape throws: the reader and
  * the schema disagree, which is a defect of ours, not of the source. The throw never escapes: in the decoder the
  * backstop quarantines the message `SCHEMA_INVALID` and logs the error with its stack; when a handler reads a stored
  * message again, normalisation parks it as `processing_failed`.
@@ -127,7 +132,7 @@ function quantityOf(reader: MessageReader, key: string): GatewayQuantity {
   }
 }
 
-/** The envelope fields of a PLA, downtime or measurement message (06 §2). */
+/** The envelope fields of a `measurement` message (06 §2). */
 export function eventEnvelopeOf(reader: MessageReader): GatewayEventEnvelope {
   return {
     schemaVersion: GATEWAY_SCHEMA_VERSION,
@@ -135,20 +140,5 @@ export function eventEnvelopeOf(reader: MessageReader): GatewayEventEnvelope {
     eventRevision: reader.number('event_revision'),
     publishedAt: reader.string('published_at'),
     unitCode: reader.string('unit_code'),
-  };
-}
-
-/** `pi_source` (06 §2.3), or null when absent. */
-export function piSourceOf(reader: MessageReader): GatewayPiSource | null {
-  const source = reader.optionalChild('pi_source');
-  if (!source) return null;
-  return {
-    dataArchive: source.optionalString('data_archive'),
-    afServer: source.optionalString('af_server'),
-    afDatabase: source.optionalString('af_database'),
-    elementPath: source.optionalString('element_path'),
-    eventFrameTemplate: source.optionalString('event_frame_template'),
-    eventFrameId: source.optionalString('event_frame_id'),
-    points: source.strings('points'),
   };
 }

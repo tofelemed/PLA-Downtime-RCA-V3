@@ -60,7 +60,11 @@ describe('MqttAdapter (plan 1.8 step 1 skeleton)', () => {
     ).resolves.toEqual({
       broker: 'mqtts://broker.plant.local:8883',
       protocolVersion: 5,
-      topics: [{ filter: 'proact/marun/hdpe/#', qos: 1 }],
+      topics: [
+        { filter: 'proact/marun/hdpe/pla', qos: 1 },
+        { filter: 'proact/marun/hdpe/downtime', qos: 1 },
+        { filter: 'proact/marun/hdpe/measurement/+', qos: 1 },
+      ],
       payloadProfile: 'gateway',
       topicPrefix: 'proact/marun/hdpe',
     });

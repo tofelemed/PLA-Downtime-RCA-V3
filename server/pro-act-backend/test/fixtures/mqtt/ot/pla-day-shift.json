@@ -1,0 +1,18 @@
+{
+  "event_id": "HDPE-EXT1-PLA-20261211-DAY-SHIFT",
+  "event_revision": 1,
+  "status": "DETECTED",
+  "unit_code": "Extruder1",
+  "production_date": "2026-12-11",
+  "shift_name": "Day",
+  "period_start": "2026-12-11T02:30:00Z",
+  "period_end": "2026-12-11T14:30:00Z",
+  "product_code": "HD5502",
+  "planned_t": 336.0,
+  "actual_good_t": 321.4,
+  "shortfall_t": 14.6,
+  "reasons": [
+    { "reason_code": "MECH-VIBRATION", "quantity_t": 11.7 },
+    { "reason_code": "SPEED-LOSS", "quantity_t": 2.9 }
+  ]
+}

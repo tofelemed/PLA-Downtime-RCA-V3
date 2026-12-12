@@ -27,8 +27,8 @@ const AFTER_TEST_NOW = new Date(
 /**
  * P7 7.8 (R9, N18): a unit with a failing go-live check cannot be marked live. HDPE-TRAIN gateway world: connection A
  * is active, Extruder1's approved loss accounting is declared and Extruder1 has no PLA cadence row, so `cadence` needs
- * attention; POLY1's 4 Nov stop with an unknown reason (PROC-KILL) leaves an open unknown_code item, so `code_mapping` needs attention. The
- * clock is WORLD_NOW (6 Nov). The world does not carry every approval the gate reads (codes, valuation policy and
+ * attention; POLY1's 4 Nov stop with an unknown reason (PROC-KILL) is stored uncoded and opens no item, so `code_mapping`
+ * does not fail on it (12 Dec 2026: unknown codes no longer open linked quarantines). The clock is WORLD_NOW (6 Nov). The world does not carry every approval the gate reads (codes, valuation policy and
  * margin, plant-rule sign-off, signals, state mapping, message types stay open), so the 200 path takes a passing
  * verdict from the gate (its rules are covered by go-live-gate.spec) and checks what is stored. Test data only.
  */
@@ -116,12 +116,19 @@ describe('the go-live gate (7.8, R9)', () => {
     }
   });
 
-  it('an open unknown_code item on the unit fails code_mapping', async () => {
+  it('an unknown reason code on the unit opens no item, so code_mapping does not fail', async () => {
     await env.deliver(
       TOPIC.downtime,
       env.fresh(7, { reason_code: 'PROC-KILL' }),
     );
-    expect(await failingIds(env.poly1, FROM_4NOV)).toContain('code_mapping');
+    const [stop] = await env.events(
+      'downtime:MRN-HDPE-POLY1-DT-20261104T0550Z',
+    );
+    expect(stop.reason_code_id).toBeNull();
+    expect(await env.openExceptions('unknown_code')).toEqual([]);
+    expect(await failingIds(env.poly1, FROM_4NOV)).not.toContain(
+      'code_mapping',
+    );
   });
 
   it('a retired unit is 409 MASTER_DATA_RETIRED; an operator is 403; a from in the future is 400', async () => {

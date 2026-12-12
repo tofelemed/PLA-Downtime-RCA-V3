@@ -42,8 +42,8 @@ interface TestBody {
 /**
  * Plan 1.8 WP3 step 1: `POST /v2/connections` for `source_type = mqtt` (validation with field errors,
  * duplicate-feed guard, credential-neutral edits), `GET /discover` and `POST /test` against the Compose
- * broker. The persist-before-ack spike lives in `mqtt-persist-before-ack-spike.int-spec.ts`. On the contract 1.0
- * gateway profile since P8 8.1c.
+ * broker. The persist-before-ack spike lives in `mqtt-persist-before-ack-spike.int-spec.ts`. On the gateway
+ * profile since P8 8.1c.
  */
 describe('MQTT adapter API (plan 1.8 step 1)', () => {
   const harness = new IntegrationHarness();
@@ -72,15 +72,9 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
         ...overrides.mqtt,
       },
     });
-  /** The same broker, a second plant's gateway under its own disjoint prefix. */
+  /** The same broker, a second plant's gateway under its own disjoint prefix (the topics follow the prefix). */
   const otherPlant = (mqtt: Record<string, unknown> = {}) =>
-    labConfig({
-      mqtt: { topics: ['proact/marun/ldpe/#'], ...mqtt },
-      payloadProfile: {
-        topicPrefix: 'proact/marun/ldpe',
-        eventIdPrefix: 'MRN-LDPE-',
-      },
-    });
+    labConfig({ mqtt, payloadProfile: { topicPrefix: 'proact/marun/ldpe' } });
   const createMqtt = (
     displayName: string,
     config: Record<string, unknown>,
@@ -158,7 +152,11 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
       expect(discovered.body).toMatchObject({
         capabilities: { replay: false },
         metadata: {
-          topics: [{ filter: 'proact/marun/hdpe/#', qos: 1 }],
+          topics: [
+            { filter: 'proact/marun/hdpe/pla', qos: 1 },
+            { filter: 'proact/marun/hdpe/downtime', qos: 1 },
+            { filter: 'proact/marun/hdpe/measurement/+', qos: 1 },
+          ],
           payloadProfile: 'gateway',
           topicPrefix: 'proact/marun/hdpe',
         },
@@ -170,11 +168,6 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
         'a bad broker URL',
         { mqtt: { brokerUrl: 'http://broker' } },
         'endpointConfig.mqtt.brokerUrl',
-      ],
-      [
-        'a wildcard in the wrong place',
-        { mqtt: { topics: ['a/#/b'] } },
-        'endpointConfig.mqtt.topics[0]',
       ],
       ['qos 3', { mqtt: { qos: 3 } }, 'endpointConfig.mqtt.qos'],
       [
@@ -215,13 +208,14 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
   });
 
   describe('duplicate-feed guard', () => {
-    it('refuses overlapping filters or the same client id on the same broker, within the tenant only', async () => {
+    it('refuses the same topic prefix or the same client id on the same broker, within the tenant only', async () => {
       const first = await createMqtt('HDPE gateway', labConfig()).expect(201);
       const firstId = (first.body as ConnectionBody).id;
 
+      // the stored topics are ignored: a gateway subscribes the topics of its prefix
       const overlapping = await createMqtt(
         'HDPE again',
-        labConfig({ mqtt: { topics: ['proact/marun/#'] } }),
+        labConfig({ mqtt: { topics: ['proact/marun/hdpe-other/#'] } }),
       ).expect(422);
       expect((overlapping.body as ErrorBody).code).toBe('DUPLICATE_FEED');
       expect((overlapping.body as ErrorBody).message).toContain(
@@ -253,16 +247,14 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
         .patch(`/api/v2/connections/${id}`)
         .set(bearer(admin))
         .set('If-Match', `"${rowVersion}"`)
-        .send({
-          endpointConfig: otherPlant({ topics: ['proact/#'] }),
-        })
+        .send({ endpointConfig: labConfig() })
         .expect(422);
       expect((patched.body as ErrorBody).code).toBe('DUPLICATE_FEED');
     });
   });
 
   describe('PATCH /connections/{id} credential binding', () => {
-    it('lets topics change without the password but binds it to the broker URL', async () => {
+    it('lets the topic prefix change without the password but binds it to the broker URL', async () => {
       const created = await createMqtt('Lab broker', labConfig(), {
         secret: 'lab-password',
       }).expect(201);
@@ -273,9 +265,7 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
         .set('If-Match', `"${rowVersion}"`)
         .send({
           endpointConfig: labConfig({
-            mqtt: {
-              topics: ['proact/marun/hdpe/#', 'proact/marun/hdpe-archive/#'],
-            },
+            payloadProfile: { topicPrefix: 'proact/marun/hdpe-archive' },
           }),
         })
         .expect(200);

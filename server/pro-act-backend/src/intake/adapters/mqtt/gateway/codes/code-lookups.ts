@@ -1,5 +1,3 @@
-import type { CodeField } from './alias-map';
-
 /** What the look-ups need: a plain query (a `DataSource` or an `EntityManager`). */
 export interface Queryable {
   query<T = unknown>(sql: string, parameters?: unknown[]): Promise<T>;
@@ -60,31 +58,6 @@ export async function productByCode(
     [tenantId, code],
   );
   return pickCode(rows, code);
-}
-
-/**
- * Where an alias target of each checked field must exist (a shift is checked against the calendar in 4.7); a product
- * may be an enabled organisation grade (5.3a c5).
- */
-const TARGET_SOURCES: Readonly<Record<Exclude<CodeField, 'shift'>, string>> = {
-  unit: '"units" WHERE "tenant_id" = $1',
-  equipment: '"assets" WHERE "tenant_id" = $1',
-  reason: '"reason_codes" WHERE "tenant_id" = $1',
-  product: `"products" WHERE ${PLANT_PRODUCT_SCOPE}`,
-};
-
-/** True when the plant has a code `code` (case-insensitive) of `field`; a shift name is always accepted. */
-export async function targetCodeExists(
-  db: Queryable,
-  tenantId: string,
-  target: { field: CodeField; code: string },
-): Promise<boolean> {
-  if (target.field === 'shift') return true;
-  const rows = await db.query<unknown[]>(
-    `SELECT 1 AS "found" FROM ${TARGET_SOURCES[target.field]} AND lower("code") = lower($2) LIMIT 1`,
-    [tenantId, target.code],
-  );
-  return rows.length > 0;
 }
 
 /** One match, or the exact spelling among two that differ only in case; otherwise none. */

@@ -1,54 +1,74 @@
-import { GATEWAY_SCHEMAS } from '../contract/gateway-schemas';
+import { payloadHash } from '../../../../envelope/envelope-validator';
 import { gatewayMessageId } from '../gateway-ids';
-import { eventEnvelopeOf, MessageReader, piSourceOf } from './message-reader';
+import { FieldReader } from './field-reader';
 import {
   eventControls,
-  GatewayEventEnvelope,
+  GatewayEventFields,
   GatewayMessageType,
-  GatewayPiSource,
-  utcInstant,
+  MessageInstant,
 } from './message-type';
 
-/** `downtime_stop` (06 §3.2): one stop of a unit, opened, closed and corrected through revisions. */
-/** The schema's own enums, so a reader never refuses a value the schema let through. */
-const STOP = GATEWAY_SCHEMAS.downtime_stop.properties;
-export const STOP_STATUSES = STOP.status.enum;
-export const SCHEDULE_CLASSES = STOP.schedule_class.enum;
-export const STOP_IMPACTS = STOP.impact.enum;
+/**
+ * `<prefix>/downtime` (`docs/MQTT_PAYLOADS_FOR_OT.md` §1): one stop of a unit, opened, closed and corrected through
+ * revisions, flat. A `capacity_loss_fraction` makes it a slowdown (partial impact).
+ */
+export const STOP_STATUSES = ['OPEN', 'CLOSED', 'CANCELLED'] as const;
 
-export interface DowntimeStopMessage extends GatewayEventEnvelope {
+export interface DowntimeStopMessage extends GatewayEventFields {
   messageType: 'downtime_stop';
-  productionDate: string;
   status: (typeof STOP_STATUSES)[number];
+  /** canonical UTC instants; the end null while the stop is ongoing */
   startTime: string;
-  /** null while the stop is ongoing */
   endTime: string | null;
   equipmentCode: string | null;
   reasonCode: string | null;
-  scheduleClass: (typeof SCHEDULE_CLASSES)[number] | null;
-  impact: (typeof STOP_IMPACTS)[number] | null;
+  /** above 0, at most 1: a slowdown; null = a full stop */
   capacityLossFraction: number | null;
   description: string | null;
-  piSource: GatewayPiSource | null;
+}
+
+/** `CLOSED` needs an end, `OPEN` has none, and an end lies after the start (half-open interval). */
+function checkEnd(reader: FieldReader, message: DowntimeStopMessage): void {
+  const { status, startTime, endTime } = message;
+  if (status === 'CLOSED' && endTime === null) {
+    throw reader.problem('end_time', 'is missing (status CLOSED)');
+  }
+  if (status === 'OPEN' && endTime !== null) {
+    throw reader.problem('end_time', 'must be left out while status is OPEN');
+  }
+  if (endTime !== null && Date.parse(endTime) <= Date.parse(startTime)) {
+    throw reader.problem('end_time', 'is not after /start_time');
+  }
 }
 
 function parse(json: Record<string, unknown>): DowntimeStopMessage {
-  const reader = new MessageReader(json);
-  return {
-    ...eventEnvelopeOf(reader),
+  const reader = new FieldReader(json);
+  const message: DowntimeStopMessage = {
     messageType: 'downtime_stop',
-    productionDate: reader.string('production_date'),
+    eventId: reader.text('event_id', 96),
+    eventRevision: reader.revision('event_revision'),
     status: reader.oneOf('status', STOP_STATUSES),
-    startTime: reader.string('start_time'),
-    endTime: reader.optionalString('end_time'),
-    equipmentCode: reader.optionalString('equipment_code'),
-    reasonCode: reader.optionalString('reason_code'),
-    scheduleClass: reader.optionalOneOf('schedule_class', SCHEDULE_CLASSES),
-    impact: reader.optionalOneOf('impact', STOP_IMPACTS),
-    capacityLossFraction: reader.optionalNumber('capacity_loss_fraction'),
-    description: reader.optionalString('description'),
-    piSource: piSourceOf(reader),
+    unitCode: reader.text('unit_code'),
+    startTime: reader.instant('start_time'),
+    endTime: reader.optionalInstant('end_time'),
+    equipmentCode: reader.optionalText('equipment_code'),
+    reasonCode: reader.optionalText('reason_code'),
+    capacityLossFraction: reader.optionalNumber('capacity_loss_fraction', {
+      above: 0,
+      max: 1,
+    }),
+    description: reader.optionalText('description', 500),
   };
+  checkEnd(reader, message);
+  return message;
+}
+
+function instantsOf(message: DowntimeStopMessage): MessageInstant[] {
+  const instants = [{ path: '/start_time', value: message.startTime }];
+  if (message.endTime !== null) {
+    instants.push({ path: '/end_time', value: message.endTime });
+  }
+  return instants;
 }
 
 /** One interval event from the stop start (end null = ongoing); CANCELLED is the handler's (it retracts). */
@@ -57,8 +77,10 @@ export const DOWNTIME_STOP: GatewayMessageType<DowntimeStopMessage> = {
   topicSuffix: 'downtime',
   unitLevel: false,
   retained: false,
-  schemaId: GATEWAY_SCHEMAS.downtime_stop.$id,
+  schemaId: 'docs/MQTT_PAYLOADS_FOR_OT.md#1-downtime',
   parse,
+  contentHash: (message) => payloadHash(message),
+  instantsOf,
   envelopeParts: (message, context) => ({
     messageId: gatewayMessageId(
       'downtime_stop',
@@ -70,9 +92,9 @@ export const DOWNTIME_STOP: GatewayMessageType<DowntimeStopMessage> = {
     sourceRevision: String(message.eventRevision),
     operation: 'observe',
     kind: 'interval_event',
-    observedAt: utcInstant(message.publishedAt),
-    startTime: utcInstant(message.startTime),
-    endTime: message.endTime === null ? null : utcInstant(message.endTime),
+    observedAt: context.receivedAt.toISOString(),
+    startTime: message.startTime,
+    endTime: message.endTime,
     sourcePath: context.topic,
     values: { templateName: 'downtime_stop' },
     quality: { status: 'good' },

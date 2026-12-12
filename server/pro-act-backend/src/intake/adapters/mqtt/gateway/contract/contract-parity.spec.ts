@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { contractSample } from '../../../../../../test/fixtures/mqtt/gateway';
-import { GatewayMessageTypeName } from '../message-types/message-type';
 import { GATEWAY_COMMON_SCHEMA, GATEWAY_SCHEMAS } from './gateway-schemas';
 import { validateGatewayPayload } from './gateway-validator';
 
@@ -43,65 +42,48 @@ function readContract(idOrFile: string): unknown {
 
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
-describe('MQTT contract 1.0 parity (06 §2.4, §3)', () => {
-  it('schemas and samples equal the 06 contract document', () => {
+/**
+ * Contract 1.0 is still the format of `measurement` (until it is removed); `pla` and `downtime` are the flat OT
+ * messages of `docs/MQTT_PAYLOADS_FOR_OT.md` since 12 Dec 2026, so only the common and measurement schemas are
+ * checked copies, and only the measurement samples (8, 9) still equal the 06 document.
+ */
+describe('MQTT contract 1.0 parity for measurement (06 §2.4, §3.3)', () => {
+  it('the measurement samples and schemas equal the 06 contract document', () => {
     const doc = jsonBlocks(readFileSync(DOC_06, 'utf8'));
-    expect(doc.schemas.map((s) => s.$id.split('/').pop())).toEqual([
-      'common.schema.json',
-      'pla_declared.schema.json',
-      'downtime_stop.schema.json',
-      'measurement.schema.json',
-      'gateway_status.schema.json',
-    ]);
-    doc.schemas.forEach((schema) =>
-      expect(readContract(schema.$id)).toEqual(schema),
-    );
-    doc.samples.forEach((sample, i) =>
-      expect(contractSample(i + 1)).toEqual(sample),
-    );
+    const ids = doc.schemas.map((s) => s.$id.split('/').pop());
+    for (const file of ['common.schema.json', 'measurement.schema.json']) {
+      const schema = doc.schemas[ids.indexOf(file)];
+      expect(readContract(schema.$id)).toEqual(schema);
+    }
     expect(doc.samples).toHaveLength(11);
-    expect(GATEWAY_SCHEMAS.pla_declared).toEqual(
-      readContract('pla_declared.schema.json'),
-    );
+    expect(contractSample(8)).toEqual(doc.samples[7]);
+    expect(contractSample(9)).toEqual(doc.samples[8]);
   });
 
-  it('every checked TS copy equals its published file, and there is no other file', () => {
-    expect(readdirSync(CONTRACTS).sort()).toEqual([
-      'common.schema.json',
-      'downtime_stop.schema.json',
-      'gateway_status.schema.json',
-      'measurement.schema.json',
-      'pla_declared.schema.json',
-    ]);
+  it('every checked TS copy equals its published file', () => {
     expect(plain(GATEWAY_COMMON_SCHEMA)).toEqual(
       readContract('common.schema.json'),
     );
-    // gateway_status.schema.json stays published with contract 1.0; the intake no longer reads it (12 Dec 2026)
-    for (const [type, schema] of Object.entries(GATEWAY_SCHEMAS)) {
-      expect(plain(schema)).toEqual(readContract(`${type}.schema.json`));
-    }
+    expect(plain(GATEWAY_SCHEMAS.measurement)).toEqual(
+      readContract('measurement.schema.json'),
+    );
     expect(readdirSync(SAMPLES)).toHaveLength(11);
   });
 
-  // samples 10 and 11 are gateway_status, a topic the intake no longer reads (owner decision 12 Dec 2026)
-  it.each(Array.from({ length: 9 }, (_, i) => i + 1))(
-    'sample %d validates against the schema of its message_type',
-    (n) => {
-      const sample = contractSample(n);
-      const type = sample.message_type as GatewayMessageTypeName;
-      expect(validateGatewayPayload(type, sample)).toEqual([]);
-    },
-  );
+  it.each([8, 9])('sample %d validates against the measurement schema', (n) => {
+    expect(validateGatewayPayload('measurement', contractSample(n))).toEqual(
+      [],
+    );
+  });
 
-  it('names the failing field: an unknown property, a missing one, a bad pattern', () => {
+  it('names the failing field: an unknown property, a missing one', () => {
     const sample: Record<string, unknown> = {
-      ...contractSample(1),
+      ...contractSample(8),
       plant: 'MARUN',
     };
-    delete sample.status;
-    sample.period_end = '2026-11-03T14:29:59Z';
+    delete sample.samples;
     expect(
-      validateGatewayPayload('pla_declared', sample).map((v) => v.path),
-    ).toEqual(expect.arrayContaining(['/plant', '/status', '/period_end']));
+      validateGatewayPayload('measurement', sample).map((v) => v.path),
+    ).toEqual(expect.arrayContaining(['/plant', '/samples']));
   });
 });

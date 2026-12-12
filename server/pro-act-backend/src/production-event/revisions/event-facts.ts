@@ -18,6 +18,8 @@ export type EventFacts = Record<string, FactValue>;
  * The MQTT gateway (P3 3.3b) adds the plant's production date, shift name, cadence and product code (picked up by
  * Phase 4), the reason split as sent (P3-6) and the PI provenance (06 §5); P3 3.4 the stop's stated schedule class
  * and its measured capacity loss, so a revision that corrects only those is a source revision (owner decision N1).
+ * The flat downtime message (12 Dec 2026) adds the stop's equipment code as delivered, kept when the plant has no
+ * such equipment (the stop is then stored on its unit).
  */
 export const SOURCE_ATTRIBUTE_FACTS = [
   'reason',
@@ -32,6 +34,7 @@ export const SOURCE_ATTRIBUTE_FACTS = [
   'piSource',
   'statedScheduleClass',
   'capacityLossFraction',
+  'equipmentCode',
 ] as const;
 
 /** Source facts stored as structures (compared by canonical JSON, never stringified). */

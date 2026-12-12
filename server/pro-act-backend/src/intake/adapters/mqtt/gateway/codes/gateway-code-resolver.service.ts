@@ -3,8 +3,6 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { ReasonCodeUnusable } from '../../../../../domain/codes/reason-code-usable';
 import { MasterDataCodeResolverService } from '../../../../events/master-data-code-resolver.service';
-import { AliasMap, applyAlias } from './alias-map';
-import { CodeAliasesService } from './code-aliases.service';
 import {
   assetByCode,
   CodeRow,
@@ -22,11 +20,18 @@ export type CodeLookup =
       notUsable?: ReasonCodeUnusable;
     };
 
-/** The tenant and connection of one message, with the connection's aliases (read once per message). */
+/** The tenant and connection of one message. */
 export interface GatewayCodeScope {
   tenantId: string;
   connectionId: string;
-  aliases: AliasMap;
+}
+
+/** The code scope of a message (its envelope's tenant and connection). */
+export function codeScopeOf(message: {
+  tenantId: string;
+  connectionId: string;
+}): GatewayCodeScope {
+  return { tenantId: message.tenantId, connectionId: message.connectionId };
 }
 
 const unknown = (delivered: string): CodeLookup => ({
@@ -38,33 +43,22 @@ const lookupOf = (row: CodeRow | null, delivered: string): CodeLookup =>
   row ? { status: 'resolved', id: row.id, code: row.code } : unknown(delivered);
 
 /**
- * The codes of a gateway message (06 §4.2): the connection's alias first, then the plant's own codes — units, the
- * unit's assets and products by code (case-insensitive, the exact spelling first), reasons through the code library
- * in force at the event start (`MasterDataCodeResolverService`; an ambiguous reason is unknown, never guessed; a
- * retired, not-yet-effective or parent reason is unknown with `notUsable`, D-P7-5). An
- * unknown code keeps the delivered spelling, so the quarantine names what the gateway sent.
+ * The codes of a gateway message (`docs/MQTT_PAYLOADS_FOR_OT.md` §3, OT sends the plant's own codes; aliases were
+ * removed on 12 Dec 2026): units, the unit's assets and products by code (case-insensitive, the exact spelling
+ * first), reasons through the code library in force at the event start (`MasterDataCodeResolverService`; an
+ * ambiguous reason is unknown, never guessed; a retired, not-yet-effective or parent reason is unknown with
+ * `notUsable`, D-P7-5). An unknown code keeps the delivered spelling, so the event's source facts name what OT sent.
  */
 @Injectable()
 export class GatewayCodeResolver {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
-    private readonly aliases: CodeAliasesService,
     private readonly library: MasterDataCodeResolverService,
   ) {}
 
-  async scopeOf(message: {
-    tenantId: string;
-    connectionId: string;
-  }): Promise<GatewayCodeScope> {
-    const { tenantId, connectionId } = message;
-    const aliases = await this.aliases.aliasesOf({ tenantId, connectionId });
-    return { tenantId, connectionId, aliases };
-  }
-
   async unit(scope: GatewayCodeScope, code: string): Promise<CodeLookup> {
-    const target = applyAlias(scope.aliases, 'unit', code);
     return lookupOf(
-      await unitByCode(this.dataSource, scope.tenantId, target),
+      await unitByCode(this.dataSource, scope.tenantId, code),
       code,
     );
   }
@@ -74,11 +68,10 @@ export class GatewayCodeResolver {
     unitId: string,
     code: string,
   ): Promise<CodeLookup> {
-    const target = applyAlias(scope.aliases, 'equipment', code);
     const row = await assetByCode(
       this.dataSource,
       { tenantId: scope.tenantId, unitId },
-      target,
+      code,
     );
     return lookupOf(row, code);
   }
@@ -88,14 +81,13 @@ export class GatewayCodeResolver {
     code: string,
     at: Date,
   ): Promise<CodeLookup> {
-    const target = applyAlias(scope.aliases, 'reason', code);
     const resolution = await this.library.resolveFacts(
       scope.tenantId,
-      { reason: target },
+      { reason: code },
       at,
     );
     const id = resolution.ids.reasonCodeId;
-    if (id) return { status: 'resolved', id, code: target };
+    if (id) return { status: 'resolved', id, code };
     const notUsable = resolution.reasonNotUsable;
     return notUsable
       ? { status: 'unknown', delivered: code, notUsable }
@@ -103,15 +95,9 @@ export class GatewayCodeResolver {
   }
 
   async product(scope: GatewayCodeScope, code: string): Promise<CodeLookup> {
-    const target = applyAlias(scope.aliases, 'product', code);
     return lookupOf(
-      await productByCode(this.dataSource, scope.tenantId, target),
+      await productByCode(this.dataSource, scope.tenantId, code),
       code,
     );
-  }
-
-  /** The canonical shift name after the alias (checked against the calendar by Phase 4, task 4.7). */
-  shift(scope: GatewayCodeScope, name: string): Promise<string> {
-    return Promise.resolve(applyAlias(scope.aliases, 'shift', name));
   }
 }

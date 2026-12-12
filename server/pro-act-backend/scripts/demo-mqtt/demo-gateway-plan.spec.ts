@@ -1,6 +1,7 @@
 import { validateGatewayPayload } from '../../src/intake/adapters/mqtt/gateway/contract/gateway-validator';
 import { validateGatewayProfile } from '../../src/intake/adapters/mqtt/gateway/gateway-profile';
 import { gatewayTypeOfTopic } from '../../src/intake/adapters/mqtt/gateway/gateway-topic';
+import { DOWNTIME_STOP } from '../../src/intake/adapters/mqtt/gateway/message-types/downtime-stop';
 import {
   closedStop,
   gatewayConnectionBody,
@@ -55,9 +56,9 @@ describe('demo gateway plan (contract 1.0)', () => {
       maxMessageBytes: 65_536,
     });
     expect(mqtt).not.toHaveProperty('availabilityTopic');
-    expect(
-      validateGatewayProfile(body.endpointConfig.payloadProfile, mqtt.topics),
-    ).toEqual([]);
+    expect(validateGatewayProfile(body.endpointConfig.payloadProfile)).toEqual(
+      [],
+    );
   });
 
   it('mints event ids that match the contract pattern and refuses one that cannot', () => {
@@ -98,24 +99,21 @@ describe('demo gateway plan (contract 1.0)', () => {
     );
   });
 
-  it('the closed stop conforms to its schema and topic', () => {
-    const stop = closedStop(
-      NS,
-      {
-        unitCode: 'unit100',
-        productionDate: '2026-12-07',
-        start: AT + 60 * MINUTE,
-        end: AT + 80 * MINUTE,
-        reasonCode: 'MECH-01',
-        description: 'Demo: die pressure trip',
-      },
-      AT + 81 * MINUTE,
-    );
+  it('the closed stop is a flat downtime message the parser reads, on its topic', () => {
+    const stop = closedStop(NS, {
+      unitCode: 'unit100',
+      start: AT + 60 * MINUTE,
+      end: AT + 80 * MINUTE,
+      reasonCode: 'MECH-01',
+      description: 'Demo: die pressure trip',
+    });
     expect(gatewayTypeOfTopic(stop.topic, NS.topicPrefix)).toEqual({
       type: 'downtime_stop',
       unitCode: null,
     });
-    expect(validateGatewayPayload('downtime_stop', stop.payload)).toEqual([]);
+    expect(
+      DOWNTIME_STOP.parse(stop.payload as Record<string, unknown>),
+    ).toMatchObject({ status: 'CLOSED', reasonCode: 'MECH-01' });
     expect(stop.payload).toMatchObject({
       status: 'CLOSED',
       event_revision: 2,

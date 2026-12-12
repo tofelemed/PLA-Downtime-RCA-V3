@@ -1,12 +1,15 @@
 import Ajv2020, { ErrorObject, ValidateFunction } from 'ajv/dist/2020';
 import { MessageViolation } from './violations';
-import { GatewayMessageTypeName } from '../message-types/message-type';
-import { GATEWAY_COMMON_SCHEMA, GATEWAY_SCHEMAS } from './gateway-schemas';
+import {
+  GATEWAY_COMMON_SCHEMA,
+  GATEWAY_SCHEMAS,
+  SchemaMessageType,
+} from './gateway-schemas';
 
-let compiled: Map<GatewayMessageTypeName, ValidateFunction> | null = null;
+let compiled: Map<SchemaMessageType, ValidateFunction> | null = null;
 
 /** One ajv validator per message type, compiled once per process, with the shared definitions registered. */
-function validators(): Map<GatewayMessageTypeName, ValidateFunction> {
+function validators(): Map<SchemaMessageType, ValidateFunction> {
   if (compiled) return compiled;
   // `required` inside if/then names properties declared at the top level, hence strictRequired off;
   // the measurement `value` is a union (number | string | null), hence allowUnionTypes
@@ -18,9 +21,9 @@ function validators(): Map<GatewayMessageTypeName, ValidateFunction> {
   });
   ajv.addSchema(GATEWAY_COMMON_SCHEMA);
   compiled = new Map(
-    (
-      Object.entries(GATEWAY_SCHEMAS) as Array<[GatewayMessageTypeName, object]>
-    ).map(([type, schema]) => [type, ajv.compile(schema)]),
+    (Object.entries(GATEWAY_SCHEMAS) as Array<[SchemaMessageType, object]>).map(
+      ([type, schema]) => [type, ajv.compile(schema)],
+    ),
   );
   return compiled;
 }
@@ -30,7 +33,7 @@ function validators(): Map<GatewayMessageTypeName, ValidateFunction> {
  * the field: ajv's instance path, plus the unknown or missing property when ajv names one (`/plant`, `/status`).
  */
 export function validateGatewayPayload(
-  type: GatewayMessageTypeName,
+  type: SchemaMessageType,
   json: unknown,
 ): MessageViolation[] {
   const validate = validators().get(type);

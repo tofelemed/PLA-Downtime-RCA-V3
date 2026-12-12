@@ -26,11 +26,15 @@ describe('isDeclaredConfirmed (D8)', () => {
       ),
     ).toEqual([true, true, false, false]);
     expect(isDeclaredConfirmed('manual', 'CORRECTED')).toBe(true);
-    // declared-figures.ts isDeclaredConfirmed(figures), imported as isFiguresConfirmed; figures of sample 3
-    const sample3 = GATEWAY_MESSAGE_TYPES.pla_declared.parse({
-      ...contractSample(3),
-      status: 'CORRECTED',
-    }) as PlaDeclaredMessage;
-    expect(isFiguresConfirmed(plaDeclaredFigures(sample3))).toBe(true);
+    // declared-figures.ts isDeclaredConfirmed(figures), imported as isFiguresConfirmed; figures of sample 3 with a
+    // CORRECTED status (a stored status of the 1.0 feed; the flat OT format no longer sends it)
+    const sample3 = GATEWAY_MESSAGE_TYPES.pla_declared.parse(
+      contractSample(3),
+    ) as PlaDeclaredMessage;
+    const figures = {
+      ...plaDeclaredFigures(sample3),
+      sourceStatus: 'CORRECTED',
+    };
+    expect(isFiguresConfirmed(figures)).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import { validateGatewayPayload } from '../../../src/intake/adapters/mqtt/gateway/contract/gateway-validator';
-import { GatewayMessageTypeName } from '../../../src/intake/adapters/mqtt/gateway/message-types/message-type';
+import { DOWNTIME_STOP } from '../../../src/intake/adapters/mqtt/gateway/message-types/downtime-stop';
+import { PLA_DECLARED } from '../../../src/intake/adapters/mqtt/gateway/message-types/pla-declared';
 import { counterSamples, measurementMessages } from './measurements';
 import { plaMessage, stopMessages } from './messages';
 import {
@@ -14,45 +15,49 @@ import {
 describe('test-weeks gateway messages (P4 4.11a)', () => {
   const at = new Date('2026-12-01T00:00:00Z');
 
-  it('every message of the two weeks is a valid contract 1.0 payload', () => {
-    const all = [
-      ...TEST_DAYS.flatMap((d) =>
-        WEIGHER_FAULT_DAYS.includes(d)
-          ? [plaMessage(d, null, 1, 'DETECTED', at)]
-          : [
-              plaMessage(d, 'Day', 1, 'DETECTED', at),
-              plaMessage(d, 'Night', 1, 'DETECTED', at),
-            ],
-      ),
-      ...STOPS.filter((s) => s.via === 'gateway').flatMap((s) =>
-        stopMessages(s, at),
-      ),
-    ];
-    all.forEach((m) =>
-      expect(
-        validateGatewayPayload(m.message_type as GatewayMessageTypeName, m),
-      ).toEqual([]),
+  it('every PLA and downtime message of the two weeks parses as a flat OT message', () => {
+    const pla = TEST_DAYS.flatMap((d) =>
+      WEIGHER_FAULT_DAYS.includes(d)
+        ? [plaMessage(d, null, 1, 'DETECTED')]
+        : [
+            plaMessage(d, 'Day', 1, 'DETECTED'),
+            plaMessage(d, 'Night', 1, 'DETECTED'),
+          ],
     );
-    expect(plaMessage('2026-11-04', null, 1, 'DETECTED', at)).toMatchObject({
+    const stops = STOPS.filter((s) => s.via === 'gateway').flatMap((s) =>
+      stopMessages(s),
+    );
+    pla.forEach((m) => expect(() => PLA_DECLARED.parse(m)).not.toThrow());
+    stops.forEach((m) => expect(() => DOWNTIME_STOP.parse(m)).not.toThrow());
+    const day = plaMessage('2026-11-04', null, 1, 'DETECTED');
+    expect(day).toMatchObject({
       event_id: 'MRN-HDPE-EXT1-PLA-20261104-DAILY',
-      cadence: 'day',
       period_start: '2026-11-04T02:30:00Z',
       period_end: '2026-11-05T02:30:00Z',
-      measurement_quality: { weigher_fault: true },
+      estimated: true,
+    });
+    expect(day).not.toHaveProperty('shift_name');
+    expect(PLA_DECLARED.parse(day)).toMatchObject({
+      cadence: 'day',
+      estimated: true,
+    });
+    expect(plaMessage('2026-11-03', 'Day', 1, 'DETECTED')).toMatchObject({
+      shift_name: 'Day',
+      estimated: false,
     });
   });
 
   it('stop event ids are unique and a stop closes one revision after it opens', () => {
     const ids = STOPS.filter((s) => s.via === 'gateway').map(
-      (s) => stopMessages(s, at)[0].event_id,
+      (s) => stopMessages(s)[0].event_id,
     );
     expect(new Set(ids).size).toBe(ids.length);
-    const [open, closed] = stopMessages(STOPS[0], at);
+    const [open, closed] = stopMessages(STOPS[0]);
     expect(open).toMatchObject({
       event_revision: 1,
       status: 'OPEN',
-      end_time: null,
     });
+    expect(open).not.toHaveProperty('end_time');
     expect(closed).toMatchObject({
       event_revision: 2,
       status: 'CLOSED',
@@ -60,21 +65,13 @@ describe('test-weeks gateway messages (P4 4.11a)', () => {
     });
   });
 
-  it('stop schedule classes follow the reason (planned maintenance planned, power external, else unplanned); no stop carries a description since 7.7e', () => {
-    const bodies = STOPS.filter((s) => s.via === 'gateway').map(
-      (s) => stopMessages(s, at)[0],
-    );
-    const expected: Record<string, string> = {
-      'PLANNED-MAINT': 'planned',
-      'UTIL-POWER': 'external',
-    };
-    bodies.forEach((b) => {
-      expect(b.schedule_class).toBe(
-        expected[typeof b.reason_code === 'string' ? b.reason_code : ''] ??
-          'unplanned',
-      );
-      expect(b).not.toHaveProperty('description');
-    });
+  it('no stop carries a schedule class (the plant classifies by reason) or a description since 7.7e', () => {
+    STOPS.filter((s) => s.via === 'gateway')
+      .flatMap((s) => stopMessages(s))
+      .forEach((b) => {
+        expect(b).not.toHaveProperty('schedule_class');
+        expect(b).not.toHaveProperty('description');
+      });
   });
 
   it('the measurement messages are valid and the counter rises by each window’s declared actual', () => {

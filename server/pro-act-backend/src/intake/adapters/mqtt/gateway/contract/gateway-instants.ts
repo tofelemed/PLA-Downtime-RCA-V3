@@ -1,13 +1,9 @@
 import { MessageViolation } from './violations';
-import {
-  GATEWAY_MESSAGE_TYPE_NAMES,
-  GatewayMessageTypeName,
-} from '../message-types/message-type';
 import { GATEWAY_SCHEMAS } from './gateway-schemas';
 import { isInstant } from '../../../../../domain/time/instant';
 
 /**
- * Instants that pass the contract pattern but do not exist (06 §4.1 "a date or instant that does not exist" →
+ * Instants of a contract 1.0 `measurement` message that pass the contract pattern but do not exist (06 §4.1 "a date or instant that does not exist" →
  * `schema_invalid`). The 1.0 patterns check digits only, so month 13, hour 25, second 60 (a leap second) or an
  * offset of +25:00 reach the decoder; reading one would throw and the message would never be acknowledged. The rule
  * is Phase 1's `isInstant` (`domain/time/instant.ts`): a real calendar date, a clock within one day (no 24:00, no
@@ -46,12 +42,7 @@ export function instantPointersOf(
   ];
 }
 
-const INSTANT_POINTERS = Object.fromEntries(
-  GATEWAY_MESSAGE_TYPE_NAMES.map((type) => [
-    type,
-    instantPointersOf(GATEWAY_SCHEMAS[type]),
-  ]),
-) as Readonly<Record<GatewayMessageTypeName, Pointer[]>>;
+const INSTANT_POINTERS = instantPointersOf(GATEWAY_SCHEMAS.measurement);
 
 /** The values at a pointer with their JSON paths (`*` walks every array item). */
 function valuesAt(
@@ -70,20 +61,16 @@ function valuesAt(
   return valuesAt(json[head], rest, `${path}/${head}`);
 }
 
-/** Every instant field of a message with its JSON path (`/samples/2/timestamp`), in schema order; absent ones skipped. */
+/** Every instant field of a measurement with its JSON path (`/samples/2/timestamp`), in schema order; absent ones skipped. */
 export function instantValuesOf(
-  type: GatewayMessageTypeName,
   json: unknown,
 ): Array<{ path: string; value: unknown }> {
-  return INSTANT_POINTERS[type].flatMap((pointer) => valuesAt(json, pointer));
+  return INSTANT_POINTERS.flatMap((pointer) => valuesAt(json, pointer));
 }
 
-/** The instants of a schema-valid message that do not exist, by JSON path (empty = every instant is real). */
-export function instantViolations(
-  type: GatewayMessageTypeName,
-  json: unknown,
-): MessageViolation[] {
-  return instantValuesOf(type, json)
+/** The instants of a schema-valid measurement that do not exist, by JSON path (empty = every instant is real). */
+export function instantViolations(json: unknown): MessageViolation[] {
+  return instantValuesOf(json)
     .filter(({ value }) => typeof value === 'string' && !isInstant(value))
     .map(({ path, value }) => ({
       path,

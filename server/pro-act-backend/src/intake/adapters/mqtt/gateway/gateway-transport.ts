@@ -2,10 +2,11 @@ import { appConfig } from '../../../../config/app-config';
 import { TOPIC_PREFIX_PATTERN } from './gateway-profile';
 
 /**
- * Transport rules of a gateway connection (06 §1.2): subscribe `<prefix>/#` at QoS 1 on a persistent session
- * (clean start false), payloads of at most 64 KiB. They are defaults under the stored `mqtt` block; what the
- * connection states wins. `mqtt-config.ts` reads every transport block through `transportBlockOf` and adds
- * `gatewayTransportProblems`.
+ * Transport rules of a gateway connection: subscribe the exact topics `<prefix>/pla`, `<prefix>/downtime` and
+ * `<prefix>/measurement/+` at QoS 1 on a persistent session (clean start false), payloads of at most 64 KiB. The
+ * topics always come from the prefix, whatever the stored `mqtt.topics` holds (`<prefix>/#` in older connections);
+ * QoS, session and size are defaults under the stored `mqtt` block, where what the connection states wins.
+ * `mqtt-config.ts` reads every transport block through `transportBlockOf` and adds `gatewayTransportProblems`.
  */
 export const GATEWAY_MAX_MESSAGE_BYTES = 65_536;
 
@@ -16,11 +17,20 @@ export interface GatewayTransportDefaults {
   maxMessageBytes: typeof GATEWAY_MAX_MESSAGE_BYTES;
 }
 
+/** The topic filters a gateway connection subscribes, from its prefix (`measurement` until it is removed). */
+export function gatewayTopicsOf(topicPrefix: string): string[] {
+  return [
+    `${topicPrefix}/pla`,
+    `${topicPrefix}/downtime`,
+    `${topicPrefix}/measurement/+`,
+  ];
+}
+
 export function gatewayTransportDefaults(
   topicPrefix: string,
 ): GatewayTransportDefaults {
   return {
-    topics: [`${topicPrefix}/#`],
+    topics: gatewayTopicsOf(topicPrefix),
     qos: 1,
     cleanStart: false,
     maxMessageBytes: GATEWAY_MAX_MESSAGE_BYTES,
@@ -33,7 +43,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * The `mqtt` block of an endpoint configuration as it applies: for a gateway profile with a valid topic prefix,
- * the stored block over the gateway defaults; anything else unchanged (invalid input is reported by validation).
+ * the stored block over the gateway defaults with the topics of the prefix (`gatewayTopicsOf`, never the stored
+ * ones); anything else unchanged (invalid input is reported by validation).
  */
 export function transportBlockOf(
   config: Readonly<Record<string, unknown>>,
@@ -48,7 +59,11 @@ export function transportBlockOf(
   ) {
     return mqtt;
   }
-  return { ...gatewayTransportDefaults(prefix), ...mqtt };
+  return {
+    ...gatewayTransportDefaults(prefix),
+    ...mqtt,
+    topics: gatewayTopicsOf(prefix),
+  };
 }
 
 function isGatewayConfig(config: Readonly<Record<string, unknown>>): boolean {

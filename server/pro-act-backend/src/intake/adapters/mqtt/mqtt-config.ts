@@ -283,7 +283,7 @@ export function validateMqttConfig(
   const block = transportBlockOf(config);
   if (!isRecord(block)) {
     problems.push('mqtt: required object');
-    problems.push(...validatePayloadProfile(config.payloadProfile, []));
+    problems.push(...validatePayloadProfile(config.payloadProfile));
     return problems;
   }
   for (const key of Object.keys(block)) {
@@ -298,9 +298,9 @@ export function validateMqttConfig(
   validateIdentity(block, problems);
   validateSession(block, problems);
   validateTls(block.tls, broker, problems);
-  const topics = validateTopics(block, problems);
+  validateTopics(block, problems);
   problems.push(...gatewayTransportProblems(config));
-  problems.push(...validatePayloadProfile(config.payloadProfile, topics));
+  problems.push(...validatePayloadProfile(config.payloadProfile));
   return problems;
 }
 

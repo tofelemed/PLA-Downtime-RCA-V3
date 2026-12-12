@@ -295,7 +295,7 @@ describe('legacy intake removed (P8)', () => {
         gatewayPacket(
           TOPIC.downtime,
           contractSample(4),
-          // just after the sample's published_at (12:05:21Z): inside MQTT_MAX_FUTURE_SKEW_SECONDS
+          // just after the sample's start_time (12:05:03Z): no instant lies in the future
           '2026-11-03T12:05:30Z',
           {
             tenantId: world.tenantA,

@@ -2,13 +2,18 @@ import {
   EnvelopeQuality,
   EnvelopeSample,
 } from '../../../../envelope/canonical-envelope';
+import { instantValuesOf } from '../contract/gateway-instants';
 import { GATEWAY_SCHEMAS } from '../contract/gateway-schemas';
-import { gatewayMessageId, hashPart } from '../gateway-ids';
-import { eventEnvelopeOf, MessageReader } from './message-reader';
+import { gatewayContentHash, gatewayMessageId, hashPart } from '../gateway-ids';
+import {
+  eventEnvelopeOf,
+  GatewayEventEnvelope,
+  MessageReader,
+} from './message-reader';
 import {
   eventControls,
-  GatewayEventEnvelope,
   GatewayMessageType,
+  MessageInstant,
   utcInstant,
 } from './message-type';
 
@@ -120,6 +125,11 @@ export const MEASUREMENT: GatewayMessageType<MeasurementMessage> = {
   retained: false,
   schemaId: GATEWAY_SCHEMAS.measurement.$id,
   parse,
+  contentHash: (_message, json) => gatewayContentHash(json),
+  instantsOf: (_message, json) =>
+    instantValuesOf(json).filter(
+      (instant): instant is MessageInstant => typeof instant.value === 'string',
+    ),
   envelopeParts: (message, context) => {
     const samples = message.samples.map(envelopeSampleOf);
     return {
@@ -137,7 +147,10 @@ export const MEASUREMENT: GatewayMessageType<MeasurementMessage> = {
       sourcePath: context.topic,
       values: { samples },
       quality: worstOf(samples),
-      controls: eventControls('measurement', message, context.contentHash),
+      controls: {
+        ...eventControls('measurement', message, context.contentHash),
+        publishedAt: utcInstant(message.publishedAt),
+      },
     };
   },
 };

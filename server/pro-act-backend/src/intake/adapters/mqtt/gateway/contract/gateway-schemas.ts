@@ -1,9 +1,9 @@
-import { GatewayMessageTypeName } from '../message-types/message-type';
-
 /**
- * Checked copies of `contracts/mqtt/1.0/*.schema.json` (contract 1.0, `docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md`
- * §2.4 and §3, JSON Schema 2020-12) so the backend reads no file outside its build context at runtime.
- * `contract-parity.spec.ts` fails when a copy, its published file and the 06 document drift apart.
+ * Checked copies of `contracts/mqtt/1.0/common.schema.json` and `measurement.schema.json` (contract 1.0,
+ * `docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md` §2.4 and §3.3, JSON Schema 2020-12) so the backend reads no file
+ * outside its build context at runtime. Only `measurement` is still read by schema: `pla` and `downtime` are the flat
+ * OT messages of `docs/MQTT_PAYLOADS_FOR_OT.md`, read by their own tolerant parsers (12 Dec 2026).
+ * `contract-parity.spec.ts` fails when a copy and its published file drift apart.
  */
 const DRAFT = 'https://json-schema.org/draft/2020-12/schema';
 const BASE = 'https://schemas.traverse-forge.local/mqtt/1.0';
@@ -68,150 +68,6 @@ export const GATEWAY_COMMON_SCHEMA = {
   },
 } as const;
 
-/** The envelope fields of PLA, downtime and measurement messages (06 §2). */
-const ENVELOPE = {
-  schema_version: common('schema_version'),
-  event_id: common('event_id'),
-  event_revision: common('revision'),
-  published_at: common('instant'),
-  unit_code: common('code'),
-};
-
-const PLA_REASONS = {
-  type: 'array',
-  minItems: 1,
-  maxItems: 20,
-  items: {
-    type: 'object',
-    additionalProperties: false,
-    required: ['reason_code'],
-    properties: {
-      reason_code: common('code'),
-      quantity: common('quantity'),
-      share: { type: 'number', exclusiveMinimum: 0, maximum: 1 },
-    },
-    oneOf: [{ required: ['quantity'] }, { required: ['share'] }],
-  },
-};
-
-const PLA_DECLARED_SCHEMA = {
-  $schema: DRAFT,
-  $id: `${BASE}/pla_declared.schema.json`,
-  type: 'object',
-  additionalProperties: false,
-  required: [
-    'schema_version',
-    'message_type',
-    'event_id',
-    'event_revision',
-    'published_at',
-    'unit_code',
-    'production_date',
-    'cadence',
-    'period_start',
-    'period_end',
-    'product_code',
-    'planned',
-    'actual_good',
-    'shortfall',
-    'status',
-  ],
-  properties: {
-    schema_version: ENVELOPE.schema_version,
-    message_type: { const: 'pla_declared' },
-    event_id: ENVELOPE.event_id,
-    event_revision: ENVELOPE.event_revision,
-    published_at: ENVELOPE.published_at,
-    unit_code: ENVELOPE.unit_code,
-    production_date: common('date'),
-    cadence: { enum: ['shift', 'day'] },
-    shift_name: { ...common('code'), examples: ['Day', 'Night'] },
-    period_start: common('boundary'),
-    period_end: common('boundary'),
-    product_code: common('code'),
-    planned: common('quantity'),
-    actual_good: common('quantity'),
-    shortfall: common('quantity'),
-    status: { enum: ['DETECTED', 'CONFIRMED', 'CORRECTED', 'CANCELLED'] },
-    reasons: PLA_REASONS,
-    measurement_quality: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['flag', 'weigher_fault'],
-      properties: {
-        flag: { enum: ['GOOD', 'QUESTIONABLE', 'SUBSTITUTED', 'BAD'] },
-        weigher_fault: { type: 'boolean' },
-        note: { type: 'string', maxLength: 500 },
-      },
-    },
-    pi_source: common('pi_source'),
-  },
-  if: { properties: { cadence: { const: 'shift' } } },
-  then: { required: ['shift_name'] },
-  else: { not: { required: ['shift_name'] } },
-} as const;
-
-const DOWNTIME_STOP_SCHEMA = {
-  $schema: DRAFT,
-  $id: `${BASE}/downtime_stop.schema.json`,
-  type: 'object',
-  additionalProperties: false,
-  required: [
-    'schema_version',
-    'message_type',
-    'event_id',
-    'event_revision',
-    'published_at',
-    'unit_code',
-    'production_date',
-    'status',
-    'start_time',
-  ],
-  properties: {
-    schema_version: ENVELOPE.schema_version,
-    message_type: { const: 'downtime_stop' },
-    event_id: ENVELOPE.event_id,
-    event_revision: ENVELOPE.event_revision,
-    published_at: ENVELOPE.published_at,
-    unit_code: ENVELOPE.unit_code,
-    production_date: common('date'),
-    status: { enum: ['OPEN', 'CLOSED', 'CANCELLED'] },
-    start_time: common('instant'),
-    end_time: { anyOf: [common('instant'), { type: 'null' }] },
-    equipment_code: common('code'),
-    reason_code: common('code'),
-    schedule_class: { enum: ['planned', 'unplanned', 'external'] },
-    impact: { enum: ['full_stop', 'partial'] },
-    capacity_loss_fraction: {
-      type: 'number',
-      exclusiveMinimum: 0,
-      maximum: 1,
-    },
-    description: { type: 'string', maxLength: 500 },
-    pi_source: common('pi_source'),
-  },
-  allOf: [
-    {
-      if: { properties: { status: { const: 'OPEN' } } },
-      then: { properties: { end_time: { type: 'null' } } },
-    },
-    {
-      if: { properties: { status: { const: 'CLOSED' } } },
-      then: {
-        required: ['end_time'],
-        properties: { end_time: { type: 'string' } },
-      },
-    },
-    {
-      if: { required: ['capacity_loss_fraction'] },
-      then: {
-        required: ['impact'],
-        properties: { impact: { const: 'partial' } },
-      },
-    },
-  ],
-} as const;
-
 const MEASUREMENT_SAMPLE = {
   type: 'object',
   additionalProperties: false,
@@ -236,6 +92,14 @@ const MEASUREMENT_SAMPLE = {
   },
   if: { properties: { value: { type: 'null' } } },
   then: { required: ['system_state'] },
+};
+
+/** The envelope fields of a measurement message (06 §2). */
+const ENVELOPE = {
+  schema_version: common('schema_version'),
+  event_id: common('event_id'),
+  published_at: common('instant'),
+  unit_code: common('code'),
 };
 
 const MEASUREMENT_SCHEMA = {
@@ -268,9 +132,10 @@ const MEASUREMENT_SCHEMA = {
   },
 } as const;
 
-/** The schema of each message type; each `$ref`s `GATEWAY_COMMON_SCHEMA`. */
+/** The schema of each message type still read by schema; each `$ref`s `GATEWAY_COMMON_SCHEMA`. */
 export const GATEWAY_SCHEMAS = {
-  pla_declared: PLA_DECLARED_SCHEMA,
-  downtime_stop: DOWNTIME_STOP_SCHEMA,
   measurement: MEASUREMENT_SCHEMA,
-} as const satisfies Record<GatewayMessageTypeName, object>;
+} as const;
+
+/** A message type read by its contract 1.0 schema. */
+export type SchemaMessageType = keyof typeof GATEWAY_SCHEMAS;

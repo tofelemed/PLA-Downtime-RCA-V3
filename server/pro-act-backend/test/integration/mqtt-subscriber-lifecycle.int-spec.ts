@@ -11,7 +11,7 @@ import {
 /**
  * Plan 1.8 WP3 step 3 (e) duplicate-feed park (R8), (f) pause / resume / drain / stop transitions,
  * (g) a subscribe job that looks due is taken back by the host (the pull runner went with PI, P8 8.1a).
- * On a contract 1.0 gateway connection since P8 8.1c.
+ * On a gateway connection since P8 8.1c.
  */
 describe('MQTT subscriber: duplicate feeds, job transitions, due guard (plan 1.8 step 3)', () => {
   const w = new MqttSubscriberWorld();
@@ -145,7 +145,7 @@ describe('MQTT subscriber: duplicate feeds, job transitions, due guard (plan 1.8
     expect(await w.rawOutcomes(ignored)).toEqual([]);
   });
 
-  it('a configuration change restarts the client at the new version with the new filters', async () => {
+  it('a configuration change restarts the client at the new version with the filters of the new prefix', async () => {
     const job = await w.job(events);
     await w.post(`ingestion-jobs/${job.id}/start`).expect(200);
     await w.startSubscription(events);
@@ -158,7 +158,7 @@ describe('MQTT subscriber: duplicate feeds, job transitions, due guard (plan 1.8
       .set('If-Match', `"${rowVersion}"`)
       .send({
         endpointConfig: w.gatewayConfig({
-          mqtt: { topics: [`${w.prefix}/#`, `${w.prefix}-archive/#`] },
+          payloadProfile: { topicPrefix: `${w.prefix}-archive` },
         }),
       })
       .expect(200);
@@ -170,7 +170,7 @@ describe('MQTT subscriber: duplicate feeds, job transitions, due guard (plan 1.8
       'the restart at version 2',
     );
     expect(w.health(events)?.subscribedTopics).toContain(
-      `${w.prefix}-archive/#`,
+      `${w.prefix}-archive/downtime`,
     );
     expect((await w.job(events)).state).toBe('running');
   });

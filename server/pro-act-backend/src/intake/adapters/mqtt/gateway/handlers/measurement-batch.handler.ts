@@ -14,7 +14,10 @@ import {
   NormalizationInput,
   NormalizationResult,
 } from '../../../../normalization/normalization-handler';
-import { GatewayCodeResolver } from '../codes/gateway-code-resolver.service';
+import {
+  codeScopeOf,
+  GatewayCodeResolver,
+} from '../codes/gateway-code-resolver.service';
 import { MeasurementMessage } from '../message-types/measurement';
 import {
   gatewayMessageOf,
@@ -41,8 +44,8 @@ const UPSERT_POINT_ISSUES = `INSERT INTO "gateway_point_issues" AS p ("tenant_id
     "row_version" = p."row_version" + 1, "updated_at" = now()`;
 
 /**
- * Normaliser of `measurement` (06 §3.3): one batch of a unit's PI samples. The unit code must resolve after the
- * connection's alias (else `unknown_unit`, nothing stored); every point is bound to the signal version of its connection effective at the
+ * Normaliser of `measurement` (06 §3.3): one batch of a unit's PI samples. The unit code must resolve to a unit of
+ * the plant (else `unknown_unit`, nothing stored); every point is bound to the signal version of its connection effective at the
  * sample's timestamp (one query for the batch); the bound samples are stored in one insert (a re-sent sample is
  * skipped, an edited value is a new row, 06 §4.3) and the unbound or mis-unit points are listed in
  * `gateway_point_issues`. The batch never fails for one sample.
@@ -74,8 +77,7 @@ export class MeasurementBatchHandler
       envelope,
       'measurement',
     );
-    const scope = await this.codes.scopeOf(envelope);
-    const unit = await this.codes.unit(scope, unitCode);
+    const unit = await this.codes.unit(codeScopeOf(envelope), unitCode);
     if (unit.status === 'unknown') return unknownUnit(unitCode);
     const samples = envelope.values?.samples ?? [];
     const batch = batchRowsOf(

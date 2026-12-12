@@ -10,18 +10,16 @@ export interface PointBinding {
 }
 
 /**
- * The unit a gateway point was last listed under (`gateway_point_issues.unit_code`, after the connection's unit
- * alias), open or resolved (a bound point keeps its row, P3 fix wave), or none when the point was never listed (a
+ * The unit a gateway point was last listed under (`gateway_point_issues.unit_code`, the plant's unit code), open or
+ * resolved (a bound point keeps its row, P3 fix wave), or none when the point was never listed (a
  * PI connection has no point issues).
  */
 const POINT_UNIT = `SELECT p."unit_code" AS "unitCode", u."id" AS "unitId", u."code" AS "plantUnit"
     FROM "gateway_point_issues" p
-    LEFT JOIN "mqtt_code_aliases" a ON a."tenant_id" = p."tenant_id" AND a."connection_id" = p."connection_id"
-      AND a."field" = 'unit' AND lower(a."source_code") = lower(p."unit_code")
     LEFT JOIN LATERAL (
       SELECT "id", "code" FROM "units" WHERE "tenant_id" = p."tenant_id"
-        AND lower("code") = lower(COALESCE(a."target_code", p."unit_code"))
-        ORDER BY ("code" = COALESCE(a."target_code", p."unit_code")) DESC LIMIT 1
+        AND lower("code") = lower(p."unit_code")
+        ORDER BY ("code" = p."unit_code") DESC LIMIT 1
     ) u ON true
    WHERE p."tenant_id" = $1 AND p."connection_id" = $2 AND p."point" = $3
    ORDER BY p."last_seen" DESC LIMIT 1`;

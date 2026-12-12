@@ -144,10 +144,7 @@ describe('production date and shift on events (4.1, I10)', () => {
   it('a stop at 00:15 Tehran on 4 Nov is dated 3 Nov and carries no shift', async () => {
     await env.deliver(
       TOPIC.downtime,
-      env.fresh(4, {
-        start_time: '2026-11-03T20:45:00Z',
-        production_date: '2026-11-03',
-      }),
+      env.fresh(4, { start_time: '2026-11-03T20:45:00Z' }),
     );
     expect(
       await dayOfEventId('downtime:MRN-HDPE-EXT1-DT-20261103T1205Z'),

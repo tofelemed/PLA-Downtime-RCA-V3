@@ -165,19 +165,14 @@ function snapshotMessages(
       samples.extruder2,
       published,
     ),
-    closedStop(
-      namespace,
-      {
-        unitCode: codes.extruder1,
-        productionDate: iso(start).slice(0, 10),
-        start: start + 60 * MINUTE,
-        end: start + 80 * MINUTE,
-        reasonCode: 'MECH-DIE',
-        description:
-          'Demo: die pressure trip; screen pack cleaned and line restarted',
-      },
-      published,
-    ),
+    closedStop(namespace, {
+      unitCode: codes.extruder1,
+      start: start + 60 * MINUTE,
+      end: start + 80 * MINUTE,
+      reasonCode: 'MECH-DIE',
+      description:
+        'Demo: die pressure trip; screen pack cleaned and line restarted',
+    }),
   ];
 }
 

@@ -1,47 +1,39 @@
-import { GATEWAY_SCHEMAS } from '../contract/gateway-schemas';
+import { payloadHash } from '../../../../envelope/envelope-validator';
 import { gatewayMessageId } from '../gateway-ids';
-import { eventEnvelopeOf, MessageReader, piSourceOf } from './message-reader';
+import { FieldReader } from './field-reader';
 import {
   eventControls,
-  GatewayEventEnvelope,
+  GatewayEventFields,
   GatewayMessageType,
-  GatewayPiSource,
   GatewayQuantity,
-  utcInstant,
 } from './message-type';
 
 /**
- * `pla_declared` (06 §3.1): the plant's declared production loss of one unit over one shift or day. The vocabularies
- * are the schema's own enums, so a reader never refuses a value the schema let through.
+ * `<prefix>/pla` (`docs/MQTT_PAYLOADS_FOR_OT.md` §2): the plant's declared production loss of one unit over one
+ * shift or day, flat, in tonnes. A message with `shift_name` covers a shift, one without covers the whole day.
  */
-const PLA = GATEWAY_SCHEMAS.pla_declared.properties;
-export const PLA_STATUSES = PLA.status.enum;
-export const PLA_CADENCES = PLA.cadence.enum;
-export const MEASUREMENT_QUALITY_FLAGS =
-  PLA.measurement_quality.properties.flag.enum;
+export const PLA_STATUSES = ['DETECTED', 'CONFIRMED', 'CANCELLED'] as const;
+export const PLA_CADENCES = ['shift', 'day'] as const;
+export const MAX_PLA_REASONS = 10;
+/** Every PLA figure is in tonnes. */
+export const PLA_UOM = 't';
 
-/** One item of the reason split: a quantity or a share of the shortfall (never both). */
+/** One item of the reason split: tonnes lost to the reason. */
 export interface PlaReason {
   reasonCode: string;
-  quantity: GatewayQuantity | null;
-  share: number | null;
+  quantity: GatewayQuantity;
 }
 
-export interface PlaMeasurementQuality {
-  flag: (typeof MEASUREMENT_QUALITY_FLAGS)[number];
-  weigherFault: boolean;
-  note: string | null;
-}
-
-export interface PlaDeclaredMessage extends GatewayEventEnvelope {
+export interface PlaDeclaredMessage extends GatewayEventFields {
   messageType: 'pla_declared';
   productionDate: string;
+  /** `shift` when `shift_name` is given, else `day` */
   cadence: (typeof PLA_CADENCES)[number];
-  /** present exactly when `cadence` is `shift` */
   shiftName: string | null;
+  /** canonical UTC instants */
   periodStart: string;
   periodEnd: string;
-  productCode: string;
+  productCode: string | null;
   planned: GatewayQuantity;
   actualGood: GatewayQuantity;
   /** signed: negative = overproduction (stored, never a loss) */
@@ -49,50 +41,47 @@ export interface PlaDeclaredMessage extends GatewayEventEnvelope {
   status: (typeof PLA_STATUSES)[number];
   /** null when the message carries no split */
   reasons: PlaReason[] | null;
-  measurementQuality: PlaMeasurementQuality | null;
-  piSource: GatewayPiSource | null;
+  /** `estimated`: true = the actual is an estimate (a weigher fault); null when not stated */
+  estimated: boolean | null;
 }
 
-function reasonsOf(reader: MessageReader): PlaReason[] | null {
-  if (reader.raw('reasons') === undefined) return null;
-  return reader.children('reasons').map((item) => ({
-    reasonCode: item.string('reason_code'),
-    quantity: item.optionalChild('quantity') ? item.quantity('quantity') : null,
-    share: item.optionalNumber('share'),
-  }));
-}
+const tonnes = (value: number): GatewayQuantity => ({ value, uom: PLA_UOM });
 
-function measurementQualityOf(
-  reader: MessageReader,
-): PlaMeasurementQuality | null {
-  const quality = reader.optionalChild('measurement_quality');
-  if (!quality) return null;
-  return {
-    flag: quality.oneOf('flag', MEASUREMENT_QUALITY_FLAGS),
-    weigherFault: quality.optionalBoolean('weigher_fault') === true,
-    note: quality.optionalString('note'),
-  };
+function reasonsOf(reader: FieldReader): PlaReason[] | null {
+  const items = reader.optionalList('reasons', MAX_PLA_REASONS);
+  return (
+    items?.map((item) => ({
+      reasonCode: item.text('reason_code'),
+      quantity: tonnes(item.number('quantity_t', { above: 0 })),
+    })) ?? null
+  );
 }
 
 function parse(json: Record<string, unknown>): PlaDeclaredMessage {
-  const reader = new MessageReader(json);
-  return {
-    ...eventEnvelopeOf(reader),
+  const reader = new FieldReader(json);
+  const shiftName = reader.optionalText('shift_name');
+  const message: PlaDeclaredMessage = {
     messageType: 'pla_declared',
-    productionDate: reader.string('production_date'),
-    cadence: reader.oneOf('cadence', PLA_CADENCES),
-    shiftName: reader.optionalString('shift_name'),
-    periodStart: reader.string('period_start'),
-    periodEnd: reader.string('period_end'),
-    productCode: reader.string('product_code'),
-    planned: reader.quantity('planned'),
-    actualGood: reader.quantity('actual_good'),
-    shortfall: reader.quantity('shortfall'),
+    eventId: reader.text('event_id', 96),
+    eventRevision: reader.revision('event_revision'),
     status: reader.oneOf('status', PLA_STATUSES),
+    unitCode: reader.text('unit_code'),
+    productionDate: reader.date('production_date'),
+    cadence: shiftName === null ? 'day' : 'shift',
+    shiftName,
+    periodStart: reader.instant('period_start', true),
+    periodEnd: reader.instant('period_end', true),
+    productCode: reader.optionalText('product_code'),
+    planned: tonnes(reader.number('planned_t', { min: 0 })),
+    actualGood: tonnes(reader.number('actual_good_t', { min: 0 })),
+    shortfall: tonnes(reader.number('shortfall_t')),
     reasons: reasonsOf(reader),
-    measurementQuality: measurementQualityOf(reader),
-    piSource: piSourceOf(reader),
+    estimated: reader.optionalBoolean('estimated'),
   };
+  if (Date.parse(message.periodEnd) <= Date.parse(message.periodStart)) {
+    throw reader.problem('period_end', 'is not after /period_start');
+  }
+  return message;
 }
 
 /** One interval event over the declared window; CANCELLED is the handler's (it retracts). */
@@ -101,8 +90,13 @@ export const PLA_DECLARED: GatewayMessageType<PlaDeclaredMessage> = {
   topicSuffix: 'pla',
   unitLevel: false,
   retained: false,
-  schemaId: GATEWAY_SCHEMAS.pla_declared.$id,
+  schemaId: 'docs/MQTT_PAYLOADS_FOR_OT.md#2-production-loss-pla',
   parse,
+  contentHash: (message) => payloadHash(message),
+  instantsOf: (message) => [
+    { path: '/period_start', value: message.periodStart },
+    { path: '/period_end', value: message.periodEnd },
+  ],
   envelopeParts: (message, context) => ({
     messageId: gatewayMessageId(
       'pla_declared',
@@ -114,9 +108,9 @@ export const PLA_DECLARED: GatewayMessageType<PlaDeclaredMessage> = {
     sourceRevision: String(message.eventRevision),
     operation: 'observe',
     kind: 'interval_event',
-    observedAt: utcInstant(message.publishedAt),
-    startTime: utcInstant(message.periodStart),
-    endTime: utcInstant(message.periodEnd),
+    observedAt: context.receivedAt.toISOString(),
+    startTime: message.periodStart,
+    endTime: message.periodEnd,
     sourcePath: context.topic,
     values: { templateName: 'pla_declared' },
     quality: { status: 'good' },

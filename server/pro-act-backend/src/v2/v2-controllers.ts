@@ -23,7 +23,6 @@ import { JobsV2Controller } from './jobs/jobs-v2.controller';
 import { ProductionEventOperationsV2Controller } from './production-events/production-event-operations-v2.controller';
 import { StopVerificationV2Controller } from './production-events/stop-verification-v2.controller';
 import { ConnectionsV2Controller } from './intake/connections-v2.controller';
-import { CodeAliasesV2Controller } from './intake/code-aliases-v2.controller';
 import { IngestionExceptionsV2Controller } from './intake/ingestion-exceptions-v2.controller';
 import { IngestionJobsV2Controller } from './intake/ingestion-jobs-v2.controller';
 import { ReplayRunsV2Controller } from './intake/replay-runs-v2.controller';
@@ -103,7 +102,6 @@ export const V2_CONTROLLERS = [
   CodeMappingRulesV2Controller,
   JobsV2Controller,
   ConnectionsV2Controller,
-  CodeAliasesV2Controller,
   MqttPreviewV2Controller,
   IntakeCapabilitiesV2Controller,
   IngestionJobsV2Controller,
