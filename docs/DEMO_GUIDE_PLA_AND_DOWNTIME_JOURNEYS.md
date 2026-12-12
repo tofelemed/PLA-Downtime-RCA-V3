@@ -1,5 +1,7 @@
 # Demo guide: the PLA day and the downtime stop, from OT to the certified statement
 
+> Note (12 Dec 2026): the connection page, topics and payloads changed with the MQTT simplification: two topics `<prefix>/pla` and `<prefix>/downtime` in the format of [docs/MQTT_PAYLOADS_FOR_OT.md](MQTT_PAYLOADS_FOR_OT.md), no gateway health, counters or code aliases, and Quarantine is now Rejected messages. Screens below that show those are from 8 Dec.
+
 Traverse Forge on the Marun HDPE plant (tenant HDPE-TRAIN). The 28 and 29 Oct 2026 days were re-seeded on 8 Dec 2026 through the MQTT gateway (`scripts/marun-train/seed-journey-days.ts`). Two OT message types feed the product:
 
 | Use case | OT topic | One message = | Lands as | Who acts | Ends as |

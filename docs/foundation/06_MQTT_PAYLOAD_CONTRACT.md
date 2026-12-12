@@ -1,5 +1,7 @@
 # 06 · MQTT payload contract: PI gateway → Traverse Forge
 
+> **Superseded (owner decision 12 Dec 2026):** OT now publishes only `<prefix>/pla` and `<prefix>/downtime` in the flat format of [docs/MQTT_PAYLOADS_FOR_OT.md](../MQTT_PAYLOADS_FOR_OT.md). The `status` and `measurement` topics, `schema_version`, `message_type`, `published_at`, the event-id prefix and the closed JSON schemas of this contract are no longer read. Kept as history.
+
 | | |
 |---|---|
 | Audience | The data engineering team that owns AVEVA PI, the AF analytics, the PI-to-MQTT gateway and the broker |

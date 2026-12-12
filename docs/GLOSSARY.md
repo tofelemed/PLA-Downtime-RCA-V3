@@ -25,8 +25,7 @@ Reused words live in `src/features/ux-kit/labels/`: `GLOSSARY` (`glossary.ts`) a
 | **Plant clock** | The plant's time zone, production-day start, week start, weekend days and month calendar in force at an instant, from the server (`GET /v2/plant-clock`). Every production day, week and month on screen comes from it. | — |
 | **Production day** | The plant's operational day, from the day start of the calendar version in force to the next one. | — |
 | **Gateway** | The MQTT gateway of the data engineering team that publishes PI data; the only OT source. | PI connection |
-| **Message type** | One payload kind of the gateway contract: `pla_declared`, `downtime_stop`, `measurement`, `gateway_status`. | — |
-| **Code alias** | A gateway code mapped to a Traverse Forge code (unit, asset, reason, shift, product) where the two differ; one alias table per gateway connection. | — |
+| **Message type** | One message the gateway publishes: `pla` and `downtime` (`docs/MQTT_PAYLOADS_FOR_OT.md`; `measurement` and `gateway_status` dropped 12 Dec 2026). | — |
 | **Cost code** | A cost per hour used for valuation, set on a reason code. Formerly "impact code"; it does not set the impact mode (full stop, fractional, none). | impact code |
 | **Starved by upstream (derived)** | Loss on a unit whose feeding unit stopped or slowed (by its feed share, once any buffer cover is used up), created from the flow map and charged to the upstream stop as its cause; counted once in plant totals. | "No powder feed" stop (for a derived starvation) |
 | **Go-live** | The point from which a unit counts as live; a unit with a failing setup-guide check cannot be marked live. | — |

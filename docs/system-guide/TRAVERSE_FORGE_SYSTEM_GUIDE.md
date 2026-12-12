@@ -404,6 +404,8 @@ Secrets are never in code or docs: set them in the deployment's `.env`. Logins: 
 
 # 2. MQTT intake pipeline
 
+> **Superseded in part (owner decision 12 Dec 2026, `plans/MQTT_SIMPLIFICATION.md`):** OT now publishes only `<prefix>/pla` and `<prefix>/downtime` in the flat format of `docs/MQTT_PAYLOADS_FOR_OT.md`. The `measurement` and `gateway_status` types, contract 1.0 schemas, schema-version, event-id-prefix and age checks, code aliases, gateway health, feed alerts, signals and unit state described below are removed. This section is kept until it is rewritten.
+
 How a message published from PI becomes events, samples, recalculated periods and a refreshed screen. The PI to MQTT gateway and the broker belong to the data engineering team; Traverse Forge only subscribes. Contract version 1.0.
 
 How to read the sources: backend paths are relative to `server/pro-act-backend/src/`, and `web:` paths are frontend paths. Shorthands: `mqtt/` = `intake/adapters/mqtt/`, `gw/` = `intake/adapters/mqtt/gateway/`.
@@ -760,14 +762,7 @@ flowchart TB
 
 | Rule | Value (env / profile) | Source |
 |---|---|---|
-| PLA message expected | within `plaDueMinutes` (30) after each shift end, or day end under day cadence, for each unit in `plaUnits`; matched by unit + production date (+ shift), never by window | `gw/monitoring/feed-conditions.ts:113-140` |
-| Confirmation | a `DETECTED` declaration not `CONFIRMED` within `confirmDueMinutes` (120) after its end → alert `pla_unconfirmed` | `gw/monitoring/feed-conditions.ts:142-160` |
-| Gateway offline | `OFFLINE` state, or no heartbeat for 3 × `heartbeat_interval_s` → alert `gateway_offline` | `gw/monitoring/feed-conditions.ts:7`, `:92-111` |
-| Feed monitor | every minute, looks back `FEED_MONITOR_LOOKBACK_HOURS` (48); alerts are kept in `gateway_feed_alerts` and shown in Gateway health | `gw/monitoring/feed-monitor.job.ts:19`, `config/schema/mqtt.config.ts:44` |
 | Future skew | `MQTT_MAX_FUTURE_SKEW_SECONDS` 300 | `config/schema/mqtt.config.ts:20` |
-| Published age | `MQTT_MAX_PUBLISHED_AGE_DAYS` 30 | `config/schema/mqtt.config.ts:32` |
-| Window / stop age | `MQTT_MAX_PAST_DAYS` 400 | `config/schema/mqtt.config.ts:26` |
-| Sample stale flag | `MQTT_SAMPLE_STALE_DAYS` 7 | `config/schema/mqtt.config.ts:38` |
 | Keepalive | `MQTT_KEEPALIVE_SECONDS` 60 (persist timeout 0.5 × keepalive) | `config/schema/mqtt.config.ts:54` |
 | Subscription | lease `INTAKE_LEASE_SECONDS` 60; reconcile 10 s; heartbeat 20 s | `config/schema/intake.config.ts:9`, `config/schema/mqtt.config.ts:9,14` |
 | State engine | `STATE_ENGINE_LOOKBACK_HOURS` 24; late samples up to `STATE_ENGINE_LATE_SAMPLE_HOURS` 168 | `config/schema/intake.config.ts:24-29` |
