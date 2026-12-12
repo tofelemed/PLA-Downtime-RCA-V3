@@ -92,7 +92,7 @@ Steps 1 and 2 remove API routes, so the OpenAPI snapshot changes. The new OT doc
 
 - [x] T1 BE: remove `status` topic, gateway status, feed monitor, alerts, gateway-health API, feed notifications; connection view gains the last message per topic (`lastMessages`; migration 1795930000000 drops `gateway_status` and `gateway_feed_alerts`; OpenAPI snapshot left for T7)
 - [x] T2 FE: connection page without tabs; simpler subscription card; one-form connection editor; Rejected messages; feed notification texts gone (the form still sends an event id prefix derived from the topic prefix until T3 drops the requirement; e2e specs updated, not run)
-- [ ] T3 BE: flat parsers for `downtime` and `pla`; aliases, closed schemas, version / prefix / stale checks removed; two exact topics; content hash over read fields; seeders and tests on the new format
+- [x] T3 BE: flat parsers for `downtime` and `pla`; aliases, closed schemas, version / prefix / stale checks removed; two exact topics; content hash over read fields; seeders and tests on the new format
 - [ ] T4 BE: `measurement` intake, point issues and preview removed
 - [ ] T5 BE: declared OEE good output from PLA; source priority no longer needed to calculate or go live; readiness checks trimmed; unit-state cutover script
 - [x] T6 FE: Signals, New signal, Enhanced historian, Source priority, Unit state pages and setup steps removed
