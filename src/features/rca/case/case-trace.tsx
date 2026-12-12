@@ -5,14 +5,16 @@ import type { ApprovedImpactView, RcaLinkView } from '@/api/v2/types/rca';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { USD_DIGITS, usdEntries } from '@/features/ux-kit/format/money-format';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 import { plural } from '@/features/ux-kit/format/plural';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { cn } from '@/lib/utils';
 import { triggerLinkOf, triggerText } from '../model/case-trace';
 import { useCaseWorkspace } from './case-context';
 import { useTraceFormat } from './use-trace-format';
 
-const LINK_CLASS = 'font-medium text-primary underline underline-offset-4';
+const TRACE_LINK_CLASS = cn(LINK_CLASS, 'font-medium');
 
 /** "Triggered by Stop · 17 Oct 08:00 ↗" (to the stop) and "+1 more event" (to Links), page 19 ruling 4. */
 function TriggerText({ link, others }: { link: RcaLinkView; others: number }) {
@@ -23,14 +25,14 @@ function TriggerText({ link, others }: { link: RcaLinkView; others: number }) {
   return (
     <span data-testid="case-trigger">
       Triggered by{' '}
-      <Link className={LINK_CLASS} to={`/events/${encodeURIComponent(link.targetId)}`}>
+      <Link className={TRACE_LINK_CLASS} to={`/events/${encodeURIComponent(link.targetId)}`}>
         {triggerText(link, format)}
         <ExitGlyph />
       </Link>
       {others > 0 && (
         <>
           {' '}
-          <Link className={LINK_CLASS} to={`${basePath}/links`} state={state}>
+          <Link className={TRACE_LINK_CLASS} to={`${basePath}/links`} state={state}>
             +{plural(others, 'more event', 'more events', number)}
           </Link>
         </>
@@ -52,7 +54,7 @@ function ApprovedLossText({ impact }: { impact: ApprovedImpactView }) {
   const money = canViewMoney ? usdEntries(impact.values ?? [], (row) => row.currency) : [];
   return (
     <span data-testid="case-approved-loss">
-      <Link className={LINK_CLASS} to={`${basePath}/links#outcome`} state={state}>
+      <Link className={TRACE_LINK_CLASS} to={`${basePath}/links#outcome`} state={state}>
         Approved loss{' '}
         {/* the separators stay text of the link itself, so its name keeps their spaces */}
         {impact.quantities.map((row, index) => (

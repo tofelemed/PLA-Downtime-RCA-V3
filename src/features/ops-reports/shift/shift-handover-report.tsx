@@ -19,6 +19,7 @@ import { OPS_REPORT_HELP } from '../model/ops-report-help';
 import { HandoverEventsTable } from './handover-events-table';
 import { ShiftNotesCard } from './shift-notes-card';
 import { ReportExportBar } from '../components/report-export-bar';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 function Section({ title, testId, help, provisional, children }: { title: string; testId: string; help: ReportHelpEntry; provisional?: boolean; children: ReactNode }) {
   return (
@@ -35,7 +36,7 @@ function TruncatedNote({ data }: { data: ShiftHandoverView }) {
   return (
     <p className="text-xs text-muted-foreground">
       The first 100 events of the shift;{' '}
-      <Link to={to} className="underline underline-offset-2">
+      <Link to={to} className={LINK_CLASS}>
         Event Hub
         <ExitGlyph />
       </Link>{' '}

@@ -127,7 +127,7 @@ export function noProductReason(slices: readonly unknown[]): string | null {
   return slices.length === 0 ? 'No product in this period to record.' : null;
 }
 
-/** "L-1027-02 · Downgrade / off-grade (sold at a discount) · 1.20 t": a Recovers choice, the quantity in plant digits (ruling 10). */
+/** "L-1027-02 · Downgrade / off-grade (sold at a discount) · 1.2 t": a Recovers choice, the quantity in plant digits (ruling 10). */
 export function recoveryOptionLabel(row: Pick<LotDispositionView, 'lotCode' | 'dispositionClass' | 'quantity' | 'uom'>, decimal: (value: string) => string): string {
   return `${row.lotCode} · ${labelOf(DISPOSITION_CLASS_LABELS, row.dispositionClass)} · ${decimal(row.quantity)} ${row.uom}`;
 }

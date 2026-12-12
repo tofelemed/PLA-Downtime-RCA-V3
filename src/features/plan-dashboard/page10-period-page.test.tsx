@@ -273,7 +273,7 @@ describe('page 10 — Production period: frame', () => {
     open();
     await ready();
     await screen.findByTestId('waterfall');
-    await screen.findByTestId('period-foot-strip');
+    await screen.findByTestId('period-facts');
     expect(document.body.textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
     expect(document.body.textContent).not.toMatch(/2026-10-29/);
   });
@@ -291,26 +291,26 @@ describe('page 10 — Production period: frame', () => {
     expect(heading).toHaveTextContent('Reconciliation');
   });
 
-  it('12 · foot strip: window, plan, run, and the next tab', async () => {
-    const first = open(`${BASE}?ledger=plan`, { gridSearch: '?state=draft' });
+  it('12 · facts under the notes: window, plan, run, on every tab; no foot strip, no Next link (owner 9 Dec 2026)', async () => {
+    const first = open(`${BASE}?ledger=plan`);
     await ready();
-    const strip = await screen.findByTestId('period-foot-strip');
-    await waitFor(() => expect(strip).toHaveTextContent('29 Oct 2026 00:00 – 30 Oct 2026 00:00 · plan Extruder1 HD5502 — 17 Oct 2026, version 1 · calculated 29 Oct 10:33'));
-    const next = within(strip).getByRole('link', { name: 'Next: Actuals & quality →' });
-    expect(next).toHaveAttribute('href', '/plans/plan1/periods/p29/actuals?ledger=plan');
-    fireEvent.click(next);
-    await waitFor(() => expect(location()).toHaveTextContent(/\/actuals\?ledger=plan$/));
-    expect(navState()).toEqual({ gridSearch: '?state=draft' });
+    const facts = await screen.findByTestId('period-facts');
+    await waitFor(() => expect(facts).toHaveTextContent('29 Oct 2026 00:00 – 30 Oct 2026 00:00 · plan Extruder1 HD5502 — 17 Oct 2026, version 1 · calculated 29 Oct 10:33'));
+    expect(facts).toHaveClass('text-sm', 'text-muted-foreground');
+    expect(screen.getByTestId('period-notes').compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId('period-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     first.unmount();
     const second = open(`${BASE}/history`);
     await ready().catch(() => undefined);
-    expect(within(await screen.findByTestId('period-foot-strip')).getByRole('link', { name: 'Next: Month close →' })).toHaveAttribute('href', '/month-close');
+    expect(await screen.findByTestId('period-facts')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Next: Month close →' })).toBeNull();
     second.unmount();
     server.run = null;
     actAs('operator', 'omid');
     open(`${BASE}/actuals`);
-    const operatorStrip = await screen.findByTestId('period-foot-strip');
-    await waitFor(() => expect(operatorStrip).toHaveTextContent(/· not calculated yet$/));
-    expect(within(operatorStrip).queryByRole('link')).toBeNull();
+    const operatorFacts = await screen.findByTestId('period-facts');
+    await waitFor(() => expect(operatorFacts).toHaveTextContent(/· not calculated yet$/));
+    expect(within(operatorFacts).queryByRole('link')).toBeNull();
   });
 });

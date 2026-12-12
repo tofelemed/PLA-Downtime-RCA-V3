@@ -72,7 +72,7 @@ describe('D-T3 re-evaluate badge', () => {
       </MemoryRouter>,
     );
     expect(screen.getByTestId('reevaluate-badge').textContent).toBe('Re-evaluate');
-    expect(screen.getByTestId('recommendation-detail').textContent).toBe('3 incidents since closure: 4.17 per 1,000 run hours (baseline 1.00)');
+    expect(screen.getByTestId('recommendation-detail').textContent).toBe('3 incidents since closure: 4.17 per 1,000 run hours (baseline 1)');
     expect(screen.getByTestId('reevaluate-case-link')).toHaveAttribute('href', '/rca/c1#rca-workflow');
     expect(screen.queryByText(/Investigation recommended/)).toBeNull();
   });

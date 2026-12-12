@@ -139,8 +139,8 @@ describe('plan dashboard editor and workflow (plan 3.5)', () => {
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent('Approve revision 1?');
-    expect(within(dialog).getByTestId('approve-summary')).toHaveTextContent('Attributed 90.00 t');
-    expect(within(dialog).getByTestId('approve-summary')).toHaveTextContent('Unaccounted 60.00 t');
+    expect(within(dialog).getByTestId('approve-summary')).toHaveTextContent('Attributed 90 t');
+    expect(within(dialog).getByTestId('approve-summary')).toHaveTextContent('Unaccounted 60 t');
     // UI review 10.1 (X22): the period summary's state, the grid's word, tone and glyph
     expect(await within(dialog).findByTestId('residual-state')).toHaveTextContent('Unaccounted');
     expect(within(dialog).getByTestId('residual-state')).toHaveAttribute('data-tone', 'danger');

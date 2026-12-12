@@ -78,13 +78,13 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     });
     await openGrid(page);
     await expect(marker(page, world.periods.a)).toHaveAttribute('data-residual-state', 'unaccounted');
-    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150.00');
-    await expect(row(page, world.periods.a).getByTestId('cell-attributed')).toHaveText('140.00');
+    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150');
+    await expect(row(page, world.periods.a).getByTestId('cell-attributed')).toHaveText('140');
     await row(page, world.periods.a).click();
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', /.+/, { timeout: 60_000 });
     await expectStatement(page, 'unaccounted', 10);
-    await expect(statementRow(page, 'unaccounted')).toContainText('10.00');
-    await expect(statementRow(page, 'grossAttributed')).toContainText('140.00');
+    await expect(statementRow(page, 'unaccounted')).toContainText('10');
+    await expect(statementRow(page, 'grossAttributed')).toContainText('140');
     await expect(page.getByTestId('waterfall')).toHaveAttribute('data-closes', 'true');
     const bars = page.getByTestId('waterfall').getByTestId('waterfall-bar');
     await expect(bars.last()).toHaveAttribute('data-end', '570');
@@ -166,7 +166,7 @@ test.describe('Plan Dashboard — UX05 period accounting journeys (plan 3.5)', (
     await page.route(/socket\.io/, (route) => route.abort());
     await loginViaUI(page, ENGINEER.email, ENGINEER.password);
     await openGrid(page);
-    await expect(row(page, world.periods.c).getByTestId('cell-attributed')).toHaveText('0.00');
+    await expect(row(page, world.periods.c).getByTestId('cell-attributed')).toHaveText('0');
     await openPeriod(page, world.periods.c);
     await page.getByTestId('add-manual-line').click();
     await page.fill('#manualQuantity', '20');

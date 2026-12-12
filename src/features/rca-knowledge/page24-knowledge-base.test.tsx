@@ -99,12 +99,13 @@ describe('page 24: header, views and band', () => {
     expect(await screen.findByText(HDPE_TITLE)).toBeInTheDocument();
   });
 
-  it('views row: Entries is current with the foot strip to From other plants; the shared view has no band and no foot strip', async () => {
+  it('views row: Entries is current, no foot strip; the shared view has no band and no foot strip', async () => {
     const view = renderAt();
     const nav = screen.getByRole('navigation', { name: 'Knowledge base views' });
     expect(within(nav).getByRole('link', { name: 'Entries' }).getAttribute('aria-current')).toBe('page');
     expect(within(nav).getByRole('link', { name: 'From other plants' }).getAttribute('href')).toContain('view=shared');
-    expect(screen.getByRole('link', { name: 'Next: From other plants →' }).getAttribute('href')).toContain('view=shared');
+    expect(screen.queryByTestId('knowledge-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     view.unmount();
     renderAt('?view=shared');
     expect(await screen.findByTestId('shared-lesson')).toBeInTheDocument();

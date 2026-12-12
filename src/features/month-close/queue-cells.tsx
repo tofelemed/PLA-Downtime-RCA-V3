@@ -6,6 +6,7 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
 import { namesEscalationRole, queuePeriodHref, queueTaskText } from './model/queue-links';
 import type { QueueGroupKey } from './my-queue-groups';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 type Row = QueueItemView;
 
@@ -24,7 +25,7 @@ export function QueueTaskBadge({ row }: { row: Row }) {
 export function QueuePeriodLink({ row, text }: { row: Row; text: string }) {
   const href = queuePeriodHref(row);
   return (
-    <Link to={href} className="underline" onClick={(event) => event.stopPropagation()}>
+    <Link to={href} className={LINK_CLASS} onClick={(event) => event.stopPropagation()}>
       {text}
     </Link>
   );

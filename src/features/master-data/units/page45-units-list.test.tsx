@@ -198,8 +198,9 @@ describe('page 45 units list', () => {
     for (const [, text] of cases) expect(screen.queryByText(text)).toBeNull();
   });
 
-  it('foot strip: "Next: Assets →"', async () => {
+  it('no foot strip "Next" link (owner 9 Dec 2026)', async () => {
     show();
-    expect(await screen.findByRole('link', { name: 'Next: Assets →' })).toHaveAttribute('href', '/master-data/assets');
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 });

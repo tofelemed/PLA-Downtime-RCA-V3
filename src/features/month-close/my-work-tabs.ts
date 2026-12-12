@@ -45,9 +45,3 @@ export function myWorkHref(tab: MyWorkTab, first: MyWorkTab, extra: Readonly<Rec
   const search = new URLSearchParams({ ...(tab === first ? {} : { tab }), ...extra }).toString();
   return search ? `${MY_WORK_PATH}?${search}` : MY_WORK_PATH;
 }
-
-/** The tab after `tab` in the reader's row (the foot strip, ruling 3), or null after the last. */
-export function nextTabOf(tabs: readonly MyWorkTabEntry[], tab: MyWorkTab): MyWorkTabEntry | null {
-  const index = tabs.findIndex((entry) => entry.key === tab);
-  return index < 0 ? null : (tabs[index + 1] ?? null);
-}

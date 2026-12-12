@@ -268,11 +268,11 @@ describe('page 17: states, foot strip, roles and the request (rulings 11, 15, 21
     expect(screen.queryByText('No data for these dates')).toBeNull();
   });
 
-  it('foot strip without next', async () => {
+  it('no foot strip and no "Next" link (owner 9 Dec 2026)', async () => {
     open();
-    const strip = await screen.findByTestId('downtime-foot-strip', {}, LONG);
-    await waitFor(() => expect(strip).toHaveTextContent('11 Oct – 10 Nov 2026'));
-    expect(within(strip).queryByRole('link', { name: /^Next:/ })).toBeNull();
+    await screen.findByTestId('reliability', {}, LONG);
+    expect(screen.queryByTestId('downtime-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 
   it('roles', async () => {

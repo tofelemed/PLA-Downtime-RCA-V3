@@ -6,10 +6,8 @@ import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-param
 vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 
 const { ViewRow } = await import('./view-row');
-const { PlaFootStrip } = await import('./pla-foot-strip');
 
 const VIEWS = { param: 'breakdown', options: [{ value: 'tree', label: 'Loss tree' }, { value: 'value', label: 'Loss value' }] } as const;
-const PAGES = [{ path: '/pla-analytics/losses', label: 'Losses' }, { path: '/pla-analytics/oee', label: 'OEE' }];
 const SCOPE = { from: '2026-10-01T02:30:00.000Z', to: '2026-10-08T02:30:00.000Z' };
 const START = `/pla-analytics/losses?from=${SCOPE.from}&to=${SCOPE.to}`;
 
@@ -60,25 +58,5 @@ describe('view links and the filter race', () => {
     act(() => fireEvent.click(screen.getByRole('link', { name: 'Loss tree' })));
     act(() => fireEvent.click(screen.getByRole('button', { name: 'Back' })));
     expect(where().pathname).toBe('/home');
-  });
-
-  it('the foot strip "Next" keeps a unit picked just before it is clicked (next view, then next page)', () => {
-    show(<PlaFootStrip scope={SCOPE} timeZone="Asia/Tehran" pages={PAGES} views={VIEWS} />);
-    act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Pick unit' }));
-      fireEvent.click(screen.getByRole('link', { name: /Next: Loss value/ }));
-    });
-    expect(where().searchParams.get('breakdown')).toBe('value');
-    expect(where().searchParams.get('units')).toBe('u1');
-  });
-
-  it('the foot strip "Next" to the following page keeps the unit too', () => {
-    show(<PlaFootStrip scope={SCOPE} timeZone="Asia/Tehran" pages={PAGES} />);
-    act(() => {
-      fireEvent.click(screen.getByRole('button', { name: 'Pick unit' }));
-      fireEvent.click(screen.getByRole('link', { name: /Next: OEE/ }));
-    });
-    expect(where().pathname).toBe('/pla-analytics/oee');
-    expect(where().searchParams.get('units')).toBe('u1');
   });
 });

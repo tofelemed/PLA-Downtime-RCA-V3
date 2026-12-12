@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 /** The loss line of `/rca/new?lossLineId=` could not be linked: the error and a way into the saved case. */
 export function LossLineFollowUpError({ error, caseId }: { error: unknown; caseId: string | null }) {
@@ -9,7 +10,7 @@ export function LossLineFollowUpError({ error, caseId }: { error: unknown; caseI
       <FriendlyErrorAlert error={error} />
       <p className="text-sm">
         The investigation was saved, but the loss line could not be linked.{' '}
-        <Link className="underline" to={`/rca/${encodeURIComponent(caseId)}`}>
+        <Link className={LINK_CLASS} to={`/rca/${encodeURIComponent(caseId)}`}>
           Open the investigation
         </Link>{' '}
         and link it from Links.

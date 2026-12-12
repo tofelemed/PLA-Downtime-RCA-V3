@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import type { useRetainedDraft } from '../hooks/use-retained-draft';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 /** Restore is explicit, stale bases are disclosed, and retention never evicts another unsaved edit. */
 export function PeriodDraftNotices({ retained, editable }: { retained: ReturnType<typeof useRetainedDraft>; editable: boolean }) {
@@ -16,7 +17,7 @@ export function PeriodDraftNotices({ retained, editable }: { retained: ReturnTyp
     {retained.otherDrafts.length > 0 && <details className="rounded-md border p-3 text-sm"><summary className="cursor-pointer">Other unsaved period drafts ({number(retained.otherDrafts.length)})</summary>
       <p className="py-2 text-muted-foreground">Drafts belong to their original revision. An approved or replaced revision cannot restore its earlier edits.</p>
       <ul className="space-y-2">{retained.otherDrafts.map((item, index) => <li key={item.key} className="flex flex-wrap items-center gap-2">
-        {item.returnPath && <Link className="underline" to={item.returnPath}>Open retained period {number(index + 1)}</Link>}
+        {item.returnPath && <Link className={LINK_CLASS} to={item.returnPath}>Open retained period {number(index + 1)}</Link>}
         <Button size="sm" variant="outline" onClick={() => retained.discardOther(item.key)}>Discard retained draft {number(index + 1)}</Button>
       </li>)}</ul>
     </details>}

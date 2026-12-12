@@ -53,17 +53,17 @@ describe('ProductionTable (R1)', () => {
   it('shows the server figures per product and marks the row whose actuals are incomplete (page 40 ruling 14)', () => {
     render(<ProductionTable scope={SCOPE} title="Chosen days" testId="t" />);
     expect(screen.getByTestId('production-row')).toHaveTextContent('HD5218 · Film');
-    expect(screen.getByText('85.0 %')).toBeInTheDocument();
+    expect(screen.getByText('85 %')).toBeInTheDocument();
     expect(screen.getByTestId('production-incomplete')).toHaveTextContent('Actuals incomplete');
     expect(screen.getByTestId('production-incomplete')).toHaveAttribute('data-tone', 'warning');
     expect(screen.queryByText(/Actuals are incomplete for/)).toBeNull();
   });
 
-  it('reads tonnes in the app’s quantity digits, two (UI review 40.5)', () => {
+  it('reads tonnes in the app’s quantity digits, at most one, trailing zeros dropped (UI review 40.5)', () => {
     render(<ProductionTable scope={SCOPE} title="Chosen days" testId="t" />);
-    expect(screen.getByText('2,550.00')).toBeInTheDocument();
-    expect(screen.getAllByText('3,000.00').length).toBeGreaterThan(0);
-    expect(screen.queryByText('2,550.0')).toBeNull();
+    expect(screen.getByText('2,550')).toBeInTheDocument();
+    expect(screen.getAllByText('3,000').length).toBeGreaterThan(0);
+    expect(screen.queryByText('2,550.00')).toBeNull();
   });
 
   it('a product without quality figures reads "Not recorded" in each cell, never a bare dash (UI review 40.6)', () => {
@@ -78,7 +78,7 @@ describe('ProductionTable (R1)', () => {
     const [absent, recorded] = screen.getAllByTestId('report-stacked');
     expect(absent).toHaveTextContent('Quality not recorded');
     expect(absent).not.toHaveTextContent(/Prime|Wide spec|Off-grade/);
-    expect(recorded).toHaveTextContent('Prime 2,500.00');
+    expect(recorded).toHaveTextContent('Prime 2,500');
     expect(recorded).not.toHaveTextContent('Quality not recorded');
     vi.unstubAllGlobals();
   });

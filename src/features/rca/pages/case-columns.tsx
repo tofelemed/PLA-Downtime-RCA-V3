@@ -9,6 +9,7 @@ import { StatusIcon } from '@/lib/icons';
 import { ReevaluateBadge } from '../components/reevaluate-badge';
 import { ACTIONS_ANCHOR } from '../model/action-anchor';
 import { actionDoneText, priorityLabel, statusLabel } from '../model/rca-labels';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 export interface CaseColumnContext {
   unitName: (id: string | null) => string;
@@ -53,7 +54,7 @@ function priorityBadge(priority: string | null): ReactNode {
 function triggerCell(row: Row, context: CaseColumnContext): ReactNode {
   if (!row.trigger) return <span className={mutedText}>No linked stop</span>;
   return (
-    <Link className="underline" to={`/events/${encodeURIComponent(row.trigger.eventId)}`} data-testid="case-trigger">
+    <Link className={LINK_CLASS} to={`/events/${encodeURIComponent(row.trigger.eventId)}`} data-testid="case-trigger">
       Stop {context.shortDateTime(row.trigger.startTime)}
     </Link>
   );
@@ -64,7 +65,7 @@ function actionsCell(row: Row, context: CaseColumnContext): ReactNode {
   if (row.actions.total === 0) return <span className={mutedText}>No actions</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1" data-testid="case-actions">
-      <Link className="underline" to={`/rca/${encodeURIComponent(row.id)}/actions#${ACTIONS_ANCHOR}`} title="Open the investigation’s Recommendations & actions">
+      <Link className={LINK_CLASS} to={`/rca/${encodeURIComponent(row.id)}/actions#${ACTIONS_ANCHOR}`} title="Open the investigation’s Recommendations & actions">
         {actionDoneText(row.actions, context.number)}
       </Link>
       {row.actions.overdue > 0 && (

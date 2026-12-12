@@ -150,11 +150,13 @@ describe('page 30: header, band, strip', () => {
 });
 
 describe('page 30: cards', () => {
-  it('event card: commands in the head, the help last, the facts in words', () => {
+  it('event card: the help after the title, then the commands in the head, the facts in words', () => {
     openEvent(GEARBOX);
     const event = card('Event');
     const head = within(event).getByTestId('section-head');
-    const parts = [within(head).getByRole('button', { name: 'Edit / code' }), within(head).getByRole('button', { name: 'Split' }), within(head).getByRole('button', { name: 'About this card: Event' })];
+    const help = within(head).getByRole('button', { name: 'About this card: Event' });
+    expect(within(head).getByTestId('title-help')).toContainElement(help);
+    const parts = [help, within(head).getByRole('button', { name: 'Edit / code' }), within(head).getByRole('button', { name: 'Split' })];
     expect(follows(parts[0], parts[1]) && follows(parts[1], parts[2])).toBe(true);
     expect(within(event).getByTestId('event-source')).toHaveTextContent('Unit state · Derived · start, end and asset come from it');
     expect(within(event).getByTestId('event-severity')).toHaveTextContent('Not set');
@@ -165,7 +167,7 @@ describe('page 30: cards', () => {
 
   it('event card: the declared loss in one row; Retract apart; read-only reasons', () => {
     const { unmount } = openEvent(LOSS_DAY);
-    expect(within(card('Event')).getByTestId('declared-loss')).toHaveTextContent('25.00 t · planned 240.00 t · actual 215.00 t');
+    expect(within(card('Event')).getByTestId('declared-loss')).toHaveTextContent('25 t · planned 240 t · actual 215 t');
     expect(within(card('Event')).queryByText('Shortfall')).toBeNull();
     unmount();
     const demo = openEvent(DEMO_STOP);
@@ -230,8 +232,8 @@ describe('page 30: cards', () => {
     const status = within(losses).getByTestId('attributed-status');
     expect(status).toHaveTextContent('Approved · revision 3');
     expect(status.querySelector('svg')).not.toBeNull();
-    expect(within(losses).getByTestId('attributed-quantity')).toHaveTextContent('Availability 28.00 t');
-    expect(losses).toHaveTextContent('4,200.00');
+    expect(within(losses).getByTestId('attributed-quantity')).toHaveTextContent('Availability 28 t');
+    expect(losses).toHaveTextContent('4,200 USD');
     expect(losses).toHaveTextContent('Value basis: Contribution margin');
     unmount();
     actAs('Operator');
@@ -251,13 +253,13 @@ describe('page 30: cards', () => {
     expect(within(card('Attributed losses')).getByTestId('attributed-status').querySelector('svg.lucide-circle-check')).toBeNull();
   });
 
-  it('attributed losses: a valued zero says why, "0.00 USD · no lost sale: demand was not constrained" (owner D30)', () => {
+  it('attributed losses: a valued zero says why, "0 USD · no lost sale: demand was not constrained" (owner D30)', () => {
     const [stored] = LOSSES.items[0].values ?? [];
     const zero = { ...stored, amount: '0.00000000', zeroReason: 'demand_not_constrained' };
     world.losses = { ...LOSSES, valuationView: 'economic_impact', items: [{ ...LOSSES.items[0], values: [zero] }] };
     const { unmount } = openEvent(GEARBOX);
     const value = within(card('Attributed losses')).getByTestId('attributed-value');
-    expect(value).toHaveTextContent(/^0\.00\sUSD · no lost sale: demand was not constrained$/);
+    expect(value).toHaveTextContent(/^0\sUSD · no lost sale: demand was not constrained$/);
     expect(card('Attributed losses')).not.toHaveTextContent('demand_not_constrained');
     fireEvent.click(within(card('Attributed losses')).getByRole('button', { name: 'About this card: Attributed losses' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('a zero value says why it is zero ("no lost sale" when demand was not constrained)');
@@ -265,7 +267,7 @@ describe('page 30: cards', () => {
     // a zero stored before the reason was (no reason sent) reads as before: the amount alone
     world.losses = { ...LOSSES, items: [{ ...LOSSES.items[0], values: [{ ...zero, zeroReason: null }] }] };
     openEvent(GEARBOX);
-    expect(within(card('Attributed losses')).getByTestId('attributed-value')).toHaveTextContent(/^0\.00\sUSD$/);
+    expect(within(card('Attributed losses')).getByTestId('attributed-value')).toHaveTextContent(/^0\sUSD$/);
   });
 
   it('attributed losses: the declared-plant empty text', () => {
@@ -288,13 +290,15 @@ describe('page 30: cards', () => {
 });
 
 describe('page 30: detail views', () => {
-  it('views: order, labels without counts, the foot strip', () => {
+  it('views: order, labels without counts; the revision in the state strip, no foot strip', () => {
     const { unmount } = openEvent(GEARBOX, { items: [OPEN_ITEM] });
     const nav = screen.getByRole('navigation', { name: 'Event details' });
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Values', 'Source conflicts', 'Evidence', 'History', 'Repair', 'Duplicates & repeats']);
-    const strip = screen.getByTestId('event-foot-strip');
-    expect(strip).toHaveTextContent('Revision 6');
-    expect(within(strip).getByRole('link', { name: 'Next: Source conflicts →' })).toBeInTheDocument();
+    const revision = screen.getByTestId('event-revision');
+    expect(revision).toHaveTextContent(/^Revision 6$/);
+    expect(revision).toHaveClass('text-sm', 'text-muted-foreground');
+    expect(screen.queryByTestId('event-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     unmount();
     const day = openEvent(LOSS_DAY);
     expect(within(screen.getByRole('navigation', { name: 'Event details' })).getAllByRole('link')).toHaveLength(4);
@@ -303,7 +307,8 @@ describe('page 30: detail views', () => {
     expect(within(screen.getByRole('navigation', { name: 'Event details' })).getByRole('link', { name: 'Source conflicts' })).toHaveAttribute('aria-current', 'page');
     review.unmount();
     openEvent(GEARBOX, { search: '?tab=related' });
-    expect(within(screen.getByTestId('event-foot-strip')).queryByRole('link')).toBeNull();
+    expect(screen.getByTestId('event-revision')).toHaveTextContent('Revision 6');
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
   it('values: kept rows, the not-recorded line, override and difference badges, field words', () => {

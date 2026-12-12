@@ -141,7 +141,7 @@ test.describe('RCA integration — RCA01–03 (plan 3.9)', () => {
     await expect(action.getByTestId('verdict-badge')).toBeVisible();
 
     await page.getByTestId('tab-links').click(); // the outcome sits under "Links & outcome"
-    await expect(page.getByTestId('outcome-claimed')).toContainText('1,000.00');
+    await expect(page.getByTestId('outcome-claimed')).toContainText('1,000 USD');
     await expect(page.getByTestId('outcome-realized')).toContainText('Realign coupling');
     await expect(page.getByTestId('outcome-panel')).toContainText('Approved historical loss');
 

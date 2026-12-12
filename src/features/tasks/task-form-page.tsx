@@ -18,6 +18,8 @@ import { formOfTask, newTaskForm, toCreateTask, toUpdateTask, type TaskFormValue
 import { useTaskDates } from './model/task-dates';
 import { useTaskReturn } from './model/task-return';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 const EYEBROW = 'Asset reliability';
 
@@ -40,7 +42,7 @@ function NewTaskRefusal() {
       <PageHeader eyebrow={EYEBROW} title="New task" breadcrumbs={false} />
       <DataState state="no-permission" detail="Your role in this plant can view tasks but not create them." />
       <p>
-        <Link to={back.to} className="text-sm font-medium text-primary underline underline-offset-4">
+        <Link to={back.to} className={cn(LINK_CLASS, 'text-sm font-medium')}>
           {back.label}
         </Link>
       </p>

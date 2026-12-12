@@ -55,7 +55,7 @@ test('manager: /periods/<29 Oct> shows the OT-feed notice and the five tabs, wit
   await expect(notice).toContainText(/Target 240(\.00)? t declared by the source on 29 Oct 06:00 \(plant time\)\./);
   const tabs = page.getByRole('navigation', { name: 'Period sections' });
   for (const name of TABS) await expect(tabs.getByRole('link', { name })).toBeVisible();
-  await expect(page.getByTestId('period-foot-strip')).not.toContainText('outside the plan');
+  await expect(page.getByTestId('period-facts')).not.toContainText('outside the plan');
   await expect(page.getByTestId('loss-statement')).toBeVisible({ timeout: 60_000 });
   await tabs.getByRole('link', { name: 'Review & close' }).click();
   await expect(page).toHaveURL(new RegExp(`/periods/${DAY_29_OCT}/review`));

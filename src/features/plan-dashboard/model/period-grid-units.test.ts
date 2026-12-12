@@ -24,9 +24,9 @@ describe('period grid units', () => {
   });
 
   it('a figure carries its unit only when the heading does not', () => {
-    expect(figureText('224', 't', 'latin')).toBe('224.00 t');
-    expect(figureText('224', null, 'latin')).toBe('224.00');
+    expect(figureText('224', 't', 'latin')).toBe('224 t');
+    expect(figureText('224', null, 'latin')).toBe('224');
     expect(figureText(null, 't', 'latin')).toBe('—');
-    expect(figureText('-1.5', undefined, 'latin')).toBe('-1.50');
+    expect(figureText('-1.5', undefined, 'latin')).toBe('-1.5');
   });
 });

@@ -6,6 +6,8 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { useCalendarPreference } from '@/lib/dates';
 import { monthLockKind } from '../model/month-lock';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 /** The month a period belongs to as words (`October 2026`, `Mehr 1405`), or "of this period" without a key. */
 function useMonthLabel(monthKey: string | null): string {
@@ -27,7 +29,7 @@ export function MonthLockBanner({ monthClose }: { monthClose: MonthCloseStateVie
     <div data-testid="month-lock-banner" data-state={monthClose.state}>
       <WarningNote lead={lead}>
         {kind === 'locked' ? 'approved figures change only through a correction proposal.' : 'corrections of approved periods are paused until the month is locked or reopened.'}{' '}
-        <Link className="font-medium underline" to={href}>
+        <Link className={cn(LINK_CLASS, 'font-medium')} to={href}>
           Month close
           <ExitGlyph />
         </Link>

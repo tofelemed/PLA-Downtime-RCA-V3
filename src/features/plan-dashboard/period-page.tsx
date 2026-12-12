@@ -34,8 +34,8 @@ function redirectOf({ planId, periodId, section, canViewAnalysis }: Address, own
 
 /**
  * `/plans/:planId/periods/:periodId` — one period's accounting workspace as its own page (page 10): the eyebrow and
- * title, the band (period selector, steps, unit, revision and ledger, exits), the workflow strip, the tabs and the
- * foot strip. The browser tab keeps the period ("HDPE Extruder 1 — 29 Oct 2026 · Day"). A disposition writer without
+ * title, the band (period selector, steps, unit, revision and ledger, exits), the workflow strip, the period's facts
+ * and the tabs. The browser tab keeps the period ("HDPE Extruder 1 — 29 Oct 2026 · Day"). A disposition writer without
  * the analysis screens (an operator) is sent to Actuals & quality, the one section they reach.
  *
  * `/periods/:periodId` (owner, 8 Dec 2026) renders the same page for a period without a plan (a declared day whose

@@ -86,11 +86,12 @@ describe('page 50 · code page', () => {
     await waitFor(() => expect(document.title).toMatch(/^ELEC-TRIP · Reason code/));
   });
 
-  it('views: Details · Default mappings · Versions, a foot strip to the next view', async () => {
+  it('views: Details · Default mappings · Versions; no foot strip (owner 9 Dec 2026)', async () => {
     show('/master-data/codes-rules/reason-codes/elec');
     const views = await screen.findByRole('navigation', { name: 'Views of this code' });
     expect(within(views).getAllByRole('link').map((link) => link.textContent)).toEqual(['Details', 'Default mappings', 'Versions']);
-    expect(within(screen.getByTestId('code-foot')).getByRole('link', { name: /Next: Default mappings/ })).toBeInTheDocument();
+    expect(screen.queryByTestId('code-foot')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 
   it('details: titled parts, the default-mapping line, "Not classified" and "No OEE impact", 40 px controls', async () => {

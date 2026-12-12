@@ -29,12 +29,6 @@ export function activeAdminTab(param: string | null, tabs: readonly AdminTabSpec
   return tabs.find((tab) => tab.key === param) ?? tabs[0];
 }
 
-/** The tab after `tab` for the foot strip; none after the last visible one. */
-export function nextAdminTab(tab: AdminTab, tabs: readonly AdminTabSpec[]): AdminTabSpec | undefined {
-  const index = tabs.findIndex((entry) => entry.key === tab);
-  return index >= 0 ? tabs[index + 1] : undefined;
-}
-
 /** `?tab=` of a tab; a choice of hierarchy level travels with Custom attributes. */
 export function adminTabHref(tab: AdminTab, level: string | null): string {
   return tab === 'attributes' && level ? `/admin?tab=attributes&level=${encodeURIComponent(level)}` : `/admin?tab=${tab}`;

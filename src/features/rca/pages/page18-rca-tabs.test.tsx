@@ -63,10 +63,10 @@ describe('page 18: Actions tab (rulings 4, 15, 16, 19)', () => {
     await waitFor(() => expect(where.current).toContain('effectiveness=pending'));
   });
 
-  it('one help button, and the foot strip hands on to Recommended', async () => {
+  it('one help button, and no foot strip "Next" link (owner 9 Dec 2026)', async () => {
     stubList();
     renderList('/rca?tab=actions');
-    expect(screen.getByRole('link', { name: 'Next: Recommended →' })).toHaveAttribute('href', '/rca?tab=recommended');
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     const card = screen.getByRole('region', { name: 'Actions' });
     fireEvent.click(within(card).getByRole('button', { name: 'About this card: Actions' }));
     expect(await screen.findByRole('dialog', { name: 'About actions' })).toHaveTextContent('earliest due date first');

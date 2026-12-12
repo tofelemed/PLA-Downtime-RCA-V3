@@ -9,7 +9,6 @@ import { usePlantDates } from '@/features/admin/shared/use-plant-dates';
 import { useUrlFilters } from '@/features/admin/shared/use-url-filters';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { ViewRow } from '@/features/pla-analytics/components/view-row';
-import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';
 import { useCrumbReach } from '@/features/ux-kit/page-layout/crumb-reach';
@@ -58,10 +57,7 @@ function AuditScreen() {
       <PageHeader eyebrow="Administration" title="Audit log" />
       <ViewRow param="view" options={VIEWS} label="Audit log views" />
       {view === 'entries' ? (
-        <>
-          <AuditEntries values={values} setValues={setValues} />
-          <PageFootStrip next={{ to: '/audit?view=work-summary', label: 'Work summary' }} />
-        </>
+        <AuditEntries values={values} setValues={setValues} />
       ) : (
         <>
           <AuditBand values={values} timezone={dates.timezone} onChange={setValues} />

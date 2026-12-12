@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
@@ -20,8 +20,8 @@ function UnitWriter() {
   );
 }
 
-describe('Calendars & crews foot strip and the filter race', () => {
-  it('"Next: Crews" keeps a unit picked just before it is clicked', () => {
+describe('Calendars & crews views and the filter race', () => {
+  it('the "Crews" view link keeps a unit picked just before it is clicked', () => {
     render(
       <MemoryRouter initialEntries={['/setup/calendars']}>
         <UnitWriter />
@@ -30,7 +30,7 @@ describe('Calendars & crews foot strip and the filter race', () => {
     );
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Pick unit' }));
-      fireEvent.click(screen.getByRole('link', { name: 'Next: Crews →' }));
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Views' })).getByRole('link', { name: 'Crews' }));
     });
     expect(screen.getByTestId('where')).toHaveTextContent('/setup/calendars?unitId=u1&view=crews');
   });

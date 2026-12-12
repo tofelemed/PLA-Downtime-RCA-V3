@@ -1,4 +1,5 @@
 import type { ApprovalChangeField } from '@/api/v2/types/approvals';
+import { USD_DIGITS, USD_RATE_DIGITS } from '@/features/ux-kit/format/money-format';
 import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 
 /** Most fraction digits a change shows. */
@@ -47,4 +48,15 @@ export function changeDigits(field: Pick<ApprovalChangeField, 'format' | 'unit' 
     return Math.max(QUANTITY_DIGITS, Math.min(own, MAX_DIGITS));
   }
   return QUANTITY_DIGITS;
+}
+
+/**
+ * Money reads in whole dollars; a rate per unit (USD/t), or a change finer than a dollar (12.40 → 12.45), keeps its
+ * cents, so no rate is misstated and no change is invisible.
+ */
+export function moneyDigits(field: Pick<ApprovalChangeField, 'unit' | 'before' | 'after' | 'changed'>): number {
+  if (field.unit !== null) return USD_RATE_DIGITS;
+  const { before, after } = field;
+  const finer = field.changed && before !== null && after !== null && before !== after && belowLastDigit(before, after, USD_DIGITS);
+  return finer ? USD_RATE_DIGITS : USD_DIGITS;
 }

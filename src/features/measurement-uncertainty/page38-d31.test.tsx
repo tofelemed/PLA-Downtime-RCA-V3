@@ -20,7 +20,7 @@ const ABSOLUTE: ToleranceInForceView = {
   uncertaintyBudgetId: 'b2', justification: JUSTIFICATION, uom: 't',
 };
 
-const MISMATCH = 'No longer matches its budget (U = 9.000 t): adopt the budget again or set a new tolerance.';
+const MISMATCH = 'No longer matches its budget (U = 9 t): adopt the budget again or set a new tolerance.';
 const GONE = 'Its budget no longer exists: set a new tolerance.';
 
 /** Owner D31 (UI review 38.7) and the 38.6 backend item: the tolerance line names a stale tolerance and its unit. */
@@ -59,7 +59,7 @@ describe('page 38 — the tolerance line (owner D31)', () => {
     budgets = [];
     renderUncertainty();
     const line = await screen.findByTestId('tolerance-in-force');
-    expect(line).toHaveTextContent(/^Tolerance in force: absolute 2\.000 t · version 3 since 14 Oct 06:00$/);
+    expect(line).toHaveTextContent(/^Tolerance in force: absolute 2 t · version 3 since 14 Oct 06:00$/);
     expect(line).not.toHaveTextContent('not from a budget');
     expect(screen.getByTestId('tolerance-stale')).toHaveTextContent(new RegExp(`^${GONE.replace(/[.]/g, '\\.')}$`));
   });
@@ -67,14 +67,14 @@ describe('page 38 — the tolerance line (owner D31)', () => {
   it('38.6: an absolute tolerance that names no budget shows the unit’s unit of measure', async () => {
     tolerance = { ...ABSOLUTE, value: 2, uncertaintyBudgetId: null, justification: null, uom: 't' };
     renderUncertainty();
-    expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent(/^Tolerance in force: absolute 2\.000 t · not from a budget · version 3 since 14 Oct 06:00$/);
+    expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent(/^Tolerance in force: absolute 2 t · not from a budget · version 3 since 14 Oct 06:00$/);
     expect(screen.queryByTestId('tolerance-stale')).toBeNull();
   });
 
   it('38.6 + 6.4c: no profile unit in force reads "unit of measure not set", never a guessed unit', async () => {
     tolerance = { ...ABSOLUTE, value: 2, uncertaintyBudgetId: null, justification: null, uom: null };
     renderUncertainty();
-    expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent(/^Tolerance in force: absolute 2\.000 \(unit of measure not set\) · not from a budget · version/);
+    expect(await screen.findByTestId('tolerance-in-force')).toHaveTextContent(/^Tolerance in force: absolute 2 \(unit of measure not set\) · not from a budget · version/);
   });
 
   it('M1: when the tolerance in force cannot be read, the unit’s pending tolerance drafts still show', async () => {

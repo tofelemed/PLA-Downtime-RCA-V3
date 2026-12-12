@@ -12,16 +12,16 @@ const RESOLVERS = { decimal } as unknown as FactResolvers;
 
 describe('declared figures as text', () => {
   it('reads as one line in the plant number format', () => {
-    expect(declaredFiguresText(FIGURES, decimal)).toBe('Planned 240.00 t · Actual 208.00 t · Shortfall 32.00 t · GOOD · DETECTED · plan PLANNING_SYSTEM_TBD / PLAN-20261025 rev 1 (approved)');
+    expect(declaredFiguresText(FIGURES, decimal)).toBe('Planned 240.0 t · Actual 208.0 t · Shortfall 32.0 t · GOOD · DETECTED · plan PLANNING_SYSTEM_TBD / PLAN-20261025 rev 1 (approved)');
   });
 
   it('leaves out what OT did not declare', () => {
     const bare = { ...FIGURES, planned: null, actual: null, measurementQuality: null, sourceStatus: null, plan: null };
-    expect(declaredFiguresText(bare, decimal)).toBe('Shortfall 32.00 t');
+    expect(declaredFiguresText(bare, decimal)).toBe('Shortfall 32.0 t');
   });
 
   it('the Values tab fact is that text, not JSON', () => {
-    expect(factText('declaredFigures', FIGURES, RESOLVERS)).toContain('Planned 240.00 t');
+    expect(factText('declaredFigures', FIGURES, RESOLVERS)).toContain('Planned 240.0 t');
     expect(factText('declaredFigures', FIGURES, RESOLVERS)).not.toContain('{');
   });
 });

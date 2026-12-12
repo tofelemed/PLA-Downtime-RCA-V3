@@ -368,7 +368,7 @@ describe('page 12 — Record a product disposition', () => {
     await form();
     fireEvent.click(recoveryBox());
     expect(await screen.findByText('Only the 200 newest approved dispositions are listed.')).toBeInTheDocument();
-    expect(optionTexts('dispRecoveryOf')).toEqual(['— choose the original disposition —', 'L-1027-02 · Downgrade / off-grade (sold at a discount) · 2.00 t']);
+    expect(optionTexts('dispRecoveryOf')).toEqual(['— choose the original disposition —', 'L-1027-02 · Downgrade / off-grade (sold at a discount) · 2 t']);
   });
 
   it('11 · each product once', async () => {

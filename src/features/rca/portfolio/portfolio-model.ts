@@ -1,8 +1,5 @@
 import { DAY_MS, rollingWindow } from '@/api/v2/queries/time-window';
 import type { RcaPortfolioCauseKind, RcaPortfolioQuery, RcaPortfolioRowView } from '@/api/v2/types/rca-portfolio';
-import type { DateDisplayOptions } from '@/lib/dates';
-import { plantDaysText } from '../reliability/window-text';
-
 /** Windows of the portfolio (days back from now); the server counts a case by its opening. */
 export const WINDOW_DAYS = [30, 90, 180, 365] as const;
 export type WindowDays = (typeof WINDOW_DAYS)[number];
@@ -86,11 +83,6 @@ export function statusCasesHref(causeCodeId: string, status: string): string {
 /** The band's phone summary in its options' words: "All units · Last 90 days · Root causes" (ruling 23.1). */
 export function bandSummary(filters: Pick<PortfolioFilters, 'days' | 'causeKind'>, unitText: string): string {
   return `${unitText} · ${WINDOW_LABELS[filters.days]} · ${PORTFOLIO_KIND_LABELS[filters.causeKind]}`;
-}
-
-/** The window in force, "Investigations opened 15 Aug – 13 Nov 2026" (ruling 23.12), from the report's own window. */
-export function openedWindowText(window: { from: string; to: string }, opts: DateDisplayOptions): string {
-  return `Investigations opened ${plantDaysText(window, opts)}`;
 }
 
 /** What a cell of counts reads when every count is zero (screenshot check F2). */

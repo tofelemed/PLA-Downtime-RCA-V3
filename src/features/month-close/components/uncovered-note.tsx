@@ -6,6 +6,7 @@ import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { uncoveredCountOf } from '../model/close-blockers';
 import { sectionSearch } from '../model/close-section';
 import { NoPlanLink } from './no-plan-notice';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 /**
  * What the close leaves out (page 37 Ask 1, ruling 27; UI review 37.1): the production days whose periods no approved
@@ -19,7 +20,7 @@ export function UncoveredNote({ view, params }: { view: MonthCloseView; params: 
     <WarningNote lead="Not in this close:" testId="close-uncovered-note">
       <span>
         {displayCount(count)} of the days that have ended {count === 1 ? 'has' : 'have'} no approved plan or declared target, so {count === 1 ? 'its periods are' : 'their periods are'} not counted above.{' '}
-        <Link to={{ search: sectionSearch(params, 'days'), hash: '#uncovered-days' }} className="underline underline-offset-2">
+        <Link to={{ search: sectionSearch(params, 'days'), hash: '#uncovered-days' }} className={LINK_CLASS}>
           Days
           <ExitGlyph />
         </Link>

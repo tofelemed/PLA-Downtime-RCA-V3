@@ -10,6 +10,8 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useKnowledgeDay } from '../use-knowledge-day';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 /** A named absence ("No asset named"): muted words, never a dash or a zero (rca-sme invariant 16). */
 function Absent({ children }: { children: ReactNode }) {
@@ -58,7 +60,7 @@ function ActionsFact({ entry }: { entry: RcaKnowledgeView }) {
   if (!entry.rcaId) return <Absent>Not available without the investigation</Absent>;
   return (
     <>
-      <Link to={`/rca/${entry.rcaId}/actions`} className="font-medium text-primary underline underline-offset-4">
+      <Link to={`/rca/${entry.rcaId}/actions`} className={cn(LINK_CLASS, 'font-medium')}>
         {`${number(actions.done)} done of ${number(actions.actions - actions.cancelled)}`}
       </Link>
       {actions.cancelled > 0 ? ` (${number(actions.cancelled)} cancelled)` : ''}

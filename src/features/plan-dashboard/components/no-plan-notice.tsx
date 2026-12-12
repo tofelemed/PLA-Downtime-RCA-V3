@@ -35,7 +35,7 @@ function LiveTarget({ live }: { live: NonNullable<DeclaredTargetView['live']> })
 
 /**
  * On a period without a plan (`/periods/:periodId`, owner 8 Dec 2026): one info note at the top of the page in place of
- * the foot strip's "outside the plan's window". Its facts are the server's: the period has no plan (`planId` null) and,
+ * the facts line's "outside the plan's window". Its facts are the server's: the period has no plan (`planId` null) and,
  * when the shown revision's run took its target from the OT feed, the figure that run used (`declaredTarget` of the
  * reconciliation on the page's `?view=`), so the note and the statement agree; a newer OT figure is a second line.
  */

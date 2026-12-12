@@ -189,9 +189,9 @@ describe('page 56 — the Connectivity console', () => {
     for (const text of ['Marun OT feeds (UI e2e)', 'Pelletizer1', 'HDPE/Pelletizer1', '3 occurrences · last 28 Oct 16:30']) expect(row).toHaveTextContent(text);
   });
 
-  it('foot strip: Next: Quarantine →, none on the last tab', () => {
+  it('no foot strip "Next" link on any tab (owner 9 Dec 2026)', () => {
     const one = show();
-    expect(screen.getByRole('link', { name: 'Next: Quarantine →' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
     one.unmount();
     show('/connectivity?tab=quarantine');
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();

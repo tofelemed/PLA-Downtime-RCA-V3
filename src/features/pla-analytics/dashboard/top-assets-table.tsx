@@ -11,6 +11,7 @@ import { NumberText } from '@/features/ux-kit/number-text';
 import { scopeBase, type AnalyticsScope } from '../model/analytics-scope';
 import { CardLink } from './card-link';
 import { assetStopsHref, plaHref } from './dashboard-links';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 const TOP = 5;
 const STOPS_VIEW = viewToken('asset', 'frequency');
@@ -29,7 +30,7 @@ const assetName = (key: string | null, label: string | null) => label ?? (key ? 
 
 function assetColumns(scope: AnalyticsScope): Array<DataTableColumn<AssetRow>> {
   return [
-    { id: 'asset', header: 'Asset', cell: (row) => (row.key ? <Link className="underline" to={assetStopsHref(scope, row.key)}>{row.name}</Link> : row.name) },
+    { id: 'asset', header: 'Asset', cell: (row) => (row.key ? <Link className={LINK_CLASS} to={assetStopsHref(scope, row.key)}>{row.name}</Link> : row.name) },
     { id: 'stops', header: 'Stops', align: 'right', cell: (row) => <NumberText value={row.stops} /> },
     { id: 'downtime', header: 'Downtime', align: 'right', cell: (row) => (row.downtime === null ? 'No downtime recorded' : <DurationText seconds={row.downtime} />) },
   ];

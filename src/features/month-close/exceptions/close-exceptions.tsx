@@ -15,12 +15,14 @@ import { exceptionsHelp } from '../model/close-list-help';
 import { exceptionHref, exceptionLinkText, typeLabel } from './exception-model';
 import { useCloseExceptions } from './use-close-exceptions';
 import { useExceptionParams } from './use-exception-params';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 function FixLink({ row }: { row: ReconciliationExceptionView }) {
   const href = exceptionHref(row.target);
   if (!href) return <NoPlanLink text={NO_UNIT_PLAN_TEXT} />;
   return (
-    <Link to={href} className="text-sm underline underline-offset-2" data-testid="exception-link">
+    <Link to={href} className={cn(LINK_CLASS, 'text-sm')} data-testid="exception-link">
       {exceptionLinkText(row.target)}
       <ExitGlyph />
     </Link>

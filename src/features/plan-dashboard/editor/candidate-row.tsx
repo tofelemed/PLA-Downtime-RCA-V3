@@ -17,6 +17,7 @@ import { CandidateDerivation } from './candidate-derivation';
 import { EventLink } from './event-link';
 import { LineCodes } from './line-codes';
 import { LineIssues } from './line-issues';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 export interface CandidateRowProps {
   candidate: CandidateView;
@@ -74,7 +75,7 @@ export function CandidateRow({ candidate, lifecycle, uom, saved, decision, setDr
           )}
           <span className="text-xs text-muted-foreground">
             {candidate.basis === 'declared' ? 'Declared' : `Automatic (${lossBasisLabel(candidate.basis).toLowerCase()})`} ·{' '}
-            {candidate.causeEventId ? <EventLink eventId={candidate.causeEventId} className="text-primary underline underline-offset-2">{candidate.basis === 'declared' ? 'from production loss event' : 'from a recorded event'}</EventLink> : 'no cause event'}
+            {candidate.causeEventId ? <EventLink eventId={candidate.causeEventId} className={LINK_CLASS}>{candidate.basis === 'declared' ? 'from production loss event' : 'from a recorded event'}</EventLink> : 'no cause event'}
           </span>
           {candidate.causeEventRca && <EventRcaChip rcaState={candidate.causeEventRca.state} caseId={candidate.causeEventRca.caseId} />}
         </div>

@@ -10,6 +10,8 @@ import { oeeColumnOrder } from '../model/oee-column-order';
 import { reportText } from '../model/report-text';
 import { oeeRowNote, rowHasNoFigures, type OeeRowNote } from '../model/oee-row-note';
 import { useReportChrome } from './use-report-chrome';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 export interface OeeGroupTableProps {
   report: OeeReportView;
@@ -39,7 +41,7 @@ type OeeGroup = ReportGroupView;
 function GroupName({ label, to }: { label: string; to: To | null }) {
   if (!to) return <>{label}</>;
   return (
-    <Link to={to} className="font-medium text-primary underline underline-offset-4" title="Show the records behind this row">
+    <Link to={to} className={cn(LINK_CLASS, 'font-medium')} title="Show the records behind this row">
       {label}
     </Link>
   );

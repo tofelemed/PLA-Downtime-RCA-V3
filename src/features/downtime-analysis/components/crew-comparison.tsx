@@ -17,6 +17,8 @@ import { noPeriodText } from '../model/empty-text';
 import { formatCount, formatRatio } from '../model/kpi-display';
 import { MetricToggle } from './metric-toggle';
 import { ReportCard } from './report-card';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 export interface CrewComparisonProps {
   filters: DowntimeFilters;
@@ -45,7 +47,7 @@ function CrewName({ group, filters }: { group: DowntimeGroupView; filters: Downt
     );
   }
   return (
-    <Link to={crewReasonsHref(filters, group.key)} data-testid="crew-row" className="font-medium text-primary underline underline-offset-4" title="Causes & Pareto: this crew’s downtime by reason, same filters">
+    <Link to={crewReasonsHref(filters, group.key)} data-testid="crew-row" className={cn(LINK_CLASS, 'font-medium')} title="Causes & Pareto: this crew’s downtime by reason, same filters">
       {group.label ?? 'Unknown crew'}
       <ExitGlyph />
     </Link>

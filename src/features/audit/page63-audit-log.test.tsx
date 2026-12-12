@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe('page 63: the Audit log', () => {
-  it('header: eyebrow and title, no button in it; the view row and the foot strip', async () => {
+  it('header: eyebrow and title, no button in it; the view row, no foot strip', async () => {
     show();
     const header = (await screen.findByRole('heading', { level: 1, name: 'Audit log' })).closest('header') as HTMLElement;
     expect(within(header).getByText('Administration')).toBeInTheDocument();
@@ -39,7 +39,7 @@ describe('page 63: the Audit log', () => {
     const views = screen.getByRole('navigation', { name: 'Audit log views' });
     expect(within(views).getByRole('link', { name: 'Entries' })).toHaveAttribute('aria-current', 'page');
     expect(within(views).getByRole('link', { name: 'Work summary' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Next: Work summary →' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 
   it('the band: period on line 1; search, Action, Record and the switch on line 2; Export at the end; no labels', async () => {

@@ -83,7 +83,7 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
   it('operator: same table, no exit', async () => {
     actAs('operator');
     open();
-    expect(await screen.findByTestId('capacity-sustained')).toHaveTextContent('28.00 t/h');
+    expect(await screen.findByTestId('capacity-sustained')).toHaveTextContent('28 t/h');
     expect(screen.getByRole('group', { name: 'Capacity gap scope' })).toBeInTheDocument();
     expect(exits()).toHaveLength(0);
     expect(screen.getByText('HDPE grade A').closest('a')).toBeNull();

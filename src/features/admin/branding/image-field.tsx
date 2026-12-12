@@ -2,6 +2,8 @@ import { useId, useState, type ChangeEvent } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FormField } from '../shared/form-field';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 /** Image types every browser draws (HEIC, TIFF and the like do not). */
 const WEB_IMAGES = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp', 'image/gif', 'image/x-icon', 'image/vnd.microsoft.icon'];
@@ -41,7 +43,7 @@ export function ImageField({ label, value, disabled, onChange }: ImageFieldProps
         <Label htmlFor={ids.file} className="sr-only">{`Upload ${label.toLowerCase()}`}</Label>
         <Input id={ids.file} type="file" accept={WEB_IMAGES.join(',')} className="h-10 max-w-xs" disabled={disabled} onChange={upload} />
         {value && (
-          <button type="button" className="text-sm underline" disabled={disabled} onClick={() => onChange('')}>
+          <button type="button" className={cn(LINK_CLASS, 'text-sm')} disabled={disabled} onClick={() => onChange('')}>
             Clear
           </button>
         )}

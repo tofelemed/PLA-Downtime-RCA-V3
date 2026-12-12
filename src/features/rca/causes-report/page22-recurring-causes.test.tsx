@@ -59,15 +59,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('page 22: frame, band and rank toggle (rulings 22.1, 22.2, 22.9)', () => {
-  it('frame: eyebrow, title, the tab row with Recurring causes current, the foot strip', async () => {
+  it('frame: eyebrow, title, the tab row with Recurring causes current; no foot strip, the scope in the help', async () => {
     await loaded();
     expect(screen.getByText('Asset reliability')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Recurring causes' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Reliability analysis pages' });
     expect(within(nav).getByRole('link', { name: 'Recurring causes' })).toHaveAttribute('aria-current', 'page');
-    const strip = screen.getByTestId('reliability-foot-strip');
-    expect(strip).toHaveTextContent('All investigations to date');
-    expect(within(strip).getByRole('link', { name: 'Next: Cause portfolio →' })).toBeInTheDocument();
+    expect(screen.queryByTestId('reliability-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Top recurring causes' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Every investigation to date counts');
   });
 
   it('band: one line — the Units search field and the cause kind named by its options; labels for screen readers', async () => {
@@ -146,7 +147,7 @@ describe('page 22: card, columns, drill (rulings 22.3–22.8, 22.12, S7–S9)', 
     expect(within(rows[0]).getAllByRole('cell')[1].textContent).toBe('MIS-01 · Coupling misalignment');
     expect(within(rows[1]).getByTestId('cause-report-retired')).toHaveAttribute('data-tone', 'neutral');
     const losses = screen.getAllByTestId('cause-report-loss');
-    expect(losses[0].textContent).toBe('1,500.50');
+    expect(losses[0].textContent).toBe('1,501');
     expect(losses[1]).toHaveTextContent('Not valued');
     expect(rows[2]).toHaveTextContent('No approved loss');
   });
@@ -176,7 +177,7 @@ describe('page 22: phones and states (rulings 22.11, 22.13)', () => {
     renderPage();
     const rows = await screen.findAllByTestId('cause-report-stacked');
     expect(rows).toHaveLength(3);
-    for (const words of ['#1 · MIS-01 · Coupling misalignment', '2 investigations · 3 causes recorded', 'Approved loss 1,500.50 USD']) expect(rows[0]).toHaveTextContent(words);
+    for (const words of ['#1 · MIS-01 · Coupling misalignment', '2 investigations · 3 causes recorded', 'Approved loss 1,501 USD']) expect(rows[0]).toHaveTextContent(words);
     expect(within(rows[0]).getByTestId('cause-report-cases')).toHaveAttribute('href', '/rca?causeCodeId=cc-1');
     expect(rows[1]).toHaveTextContent('Retired');
   });

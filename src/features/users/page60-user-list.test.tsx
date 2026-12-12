@@ -31,14 +31,14 @@ describe('page 60: User management list', () => {
     expect(within(header).queryByRole('button')).toBeNull();
   });
 
-  it('route tabs Users · Delegations, no Permissions; the Users tab ends with "Next: Delegations →"', async () => {
+  it('route tabs Users · Delegations, no Permissions; no foot strip "Next" link', async () => {
     show();
     const users = await screen.findByRole('link', { name: 'Users' });
     expect(users).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Delegations' })).toHaveAttribute('href', '/users?tab=delegations');
     expect(screen.queryByRole('link', { name: 'Permissions' })).toBeNull();
     expect(screen.queryByRole('tab')).toBeNull();
-    expect(await screen.findByRole('link', { name: 'Next: Delegations →' })).toHaveAttribute('href', '/users?tab=delegations');
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 
   it('the band comes first: search, Role and Status with no visible labels', async () => {
@@ -59,15 +59,16 @@ describe('page 60: User management list', () => {
     expect(await screen.findByRole('button', { name: /All plant roles · Active users · “ar”/ })).toBeInTheDocument();
   });
 
-  it('the list card: "User list", Add user (primary), Grant access… (owner D29: shorter words at 390), its help last with the old ⓘ text', async () => {
+  it('the list card: "User list", Add user (primary), Grant access… (owner D29: shorter words at 390), its help after the title with the old ⓘ text', async () => {
     show();
     const card = (await screen.findByRole('heading', { name: 'User list' })).closest('section') as HTMLElement;
     expect(within(card).getByRole('link', { name: /Add user/ })).toHaveAttribute('href', '/users/new');
     expect(within(card).getByRole('button', { name: 'Grant access…' })).toBeInTheDocument();
     const head = within(card).getByTestId('section-head');
     const buttons = within(head).getAllByRole('button');
-    expect(buttons.at(-1)).toHaveAccessibleName('About this card: User list');
-    fireEvent.click(buttons.at(-1) as HTMLElement);
+    expect(buttons[0]).toHaveAccessibleName('About this card: User list');
+    expect(within(head).getByTestId('title-help')).toContainElement(buttons[0]);
+    fireEvent.click(buttons[0]);
     expect(await screen.findByRole('dialog', { name: 'About the user list' })).toHaveTextContent(USERS_INFO);
   });
 

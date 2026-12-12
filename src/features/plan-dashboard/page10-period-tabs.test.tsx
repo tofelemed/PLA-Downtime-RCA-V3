@@ -75,7 +75,7 @@ describe('page 10 — Production period: tabs', () => {
     const link = screen.getByTestId('stops-cross-check');
     expect(link.tagName).toBe('A');
     expect(link).toHaveAttribute('href', periodStopsHref({ unitId: 'u1', utcStart: P29.utcStart as string, utcEnd: P29.utcEnd as string }, 'all'));
-    expect(link).toHaveTextContent('Stops cross-check: 41.53 t recorded in stops');
+    expect(link).toHaveTextContent('Stops cross-check: 41.5 t recorded in stops');
   });
 
   it('16 · loss lines, waterfall: badges, reasons, unit in headings', async () => {
@@ -132,7 +132,7 @@ describe('page 10 — Production period: tabs', () => {
     // the unit every row shares is said once, in the heading (UI review X8, X17)
     expect(screen.getByRole('columnheader', { name: 'Change (t)' }).querySelector('span.normal-case')).toHaveTextContent('(t)');
     expect(screen.getByRole('columnheader', { name: 'Quantity (t)' })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: /^[−-]2\.50$/ })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: /^[−-]2\.5$/ })).toBeInTheDocument();
     first.unmount();
     reply('/production-periods/p29', envelope({ ...DETAIL, slices: [{ id: 's1', productId: 'prod1', quantityUom: 't', actuals: null }, { id: 's2', productId: 'prod2', quantityUom: 't', actuals: null }], adjustments: [adjustment('a1', 's1'), adjustment('a2', 's2')] }));
     open(`${BASE}/actuals`);
@@ -211,7 +211,7 @@ describe('page 10 UI review — the band and tabs follow the section (10.7, 10.1
   it('10.7 · line 2 holds only the selects that change the tab', async () => {
     for (const [path, view, ledger] of [['', true, true], ['/actuals', false, false], ['/review', true, false], ['/value', true, true], ['/history', true, false]] as const) {
       const page = open(`${BASE}${path}`);
-      await screen.findByTestId('period-foot-strip');
+      await screen.findByTestId('period-facts');
       expect(Boolean(band().querySelector('#periodView')), `${path} revision`).toBe(view);
       expect(Boolean(band().querySelector('#periodLedger')), `${path} ledger`).toBe(ledger);
       if (!view) expect(within(band()).queryByRole('group', { name: /Revision/ })).toBeNull();
@@ -222,18 +222,17 @@ describe('page 10 UI review — the band and tabs follow the section (10.7, 10.1
   it('10.7 · on a phone the folded button names only the selects shown; Actuals & quality has none', async () => {
     viewport(390);
     const first = open(`${BASE}/review?ledger=plan`);
-    await screen.findByTestId('period-foot-strip');
+    await screen.findByTestId('period-facts');
     expect(within(band()).getByRole('button', { name: 'Revision: Current revision' })).toBeInTheDocument();
     first.unmount();
     open(`${BASE}/actuals`);
-    await screen.findByTestId('period-foot-strip');
+    await screen.findByTestId('period-facts');
     expect(within(band()).queryByRole('button', { name: /^Revision/ })).toBeNull();
   });
 
-  it('10.7 · the choice stays in the address across Actuals & quality: tabs and Next keep it', async () => {
+  it('10.7 · the choice stays in the address across Actuals & quality: the tabs keep it', async () => {
     open(`${BASE}/actuals?view=approved&ledger=plan`);
-    const strip = await screen.findByTestId('period-foot-strip');
-    expect(within(strip).getByRole('link', { name: 'Next: Review & close →' })).toHaveAttribute('href', `${BASE}/review?view=approved&ledger=plan`);
+    await screen.findByTestId('period-facts');
     const tabs = within(screen.getByRole('navigation', { name: 'Period sections' })).getAllByRole('link');
     for (const tab of tabs) expect(tab.getAttribute('href')).toMatch(/\?view=approved&ledger=plan$/);
   });
@@ -241,7 +240,7 @@ describe('page 10 UI review — the band and tabs follow the section (10.7, 10.1
   it('10.14 · the operator’s one section is a heading, not a tab row; others keep the tabs', async () => {
     actAs('operator', 'omid');
     const first = open(`${BASE}/actuals`);
-    await screen.findByTestId('period-foot-strip');
+    await screen.findByTestId('period-facts');
     expect(document.querySelector('nav[aria-label="Period sections"]')).toBeNull();
     const heading = screen.getByTestId('period-section-heading');
     expect(heading.tagName).toBe('H2');
@@ -251,7 +250,7 @@ describe('page 10 UI review — the band and tabs follow the section (10.7, 10.1
     first.unmount();
     actAs('production_accountant', 'sara');
     open(`${BASE}/actuals`);
-    await screen.findByTestId('period-foot-strip');
+    await screen.findByTestId('period-facts');
     expect(screen.getByRole('navigation', { name: 'Period sections' })).toBeInTheDocument();
     expect(screen.getByTestId('period-section-heading')).toHaveClass('sr-only');
   });

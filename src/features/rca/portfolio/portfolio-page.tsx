@@ -11,12 +11,11 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ReportLookContext } from '@/features/ux-kit/report-look';
 import { useCalendarPreference } from '@/lib/dates';
 import { RELIABILITY_LOOK } from '../components/reliability-look';
-import { ReliabilityFootStrip } from '../reliability/reliability-foot-strip';
 import { ReliabilityFrame } from '../reliability/reliability-frame';
 import { plantDaysText } from '../reliability/window-text';
 import { PortfolioBand } from './portfolio-band';
 import { portfolioHelp } from './portfolio-help';
-import { openedWindowText, paramsFromPortfolioFilters, portfolioFiltersFromParams, portfolioQuery, type PortfolioFilters } from './portfolio-model';
+import { paramsFromPortfolioFilters, portfolioFiltersFromParams, portfolioQuery, type PortfolioFilters } from './portfolio-model';
 import { PortfolioTable } from './portfolio-table';
 
 const EMPTY_TEXT = 'No investigation was opened in this window.';
@@ -77,8 +76,7 @@ function usePortfolioScreen() {
  * `/reliability/portfolio` (item 2.1; page 23): which causes cost most, what is being done about them and whether it
  * worked — the server's rows per cause code (approved loss, actions, verdicts, claims, realised differences),
  * keyset-paged ("Show more causes"). In the Asset reliability frame: one band line (Units, window opened, cause kind),
- * one card with one help and no count, the window in force in the foot strip (last tab: no Next). Choices live in the
- * URL; money is in USD (owner decision 9) and is left out for roles without it.
+ * one card with one help (which gives the window's dates) and no count. Choices live in the URL; money is in USD (owner decision 9) and is left out for roles without it.
  */
 export function PortfolioPage() {
   const { filters, query, first, withMoney, currency, opts, change } = usePortfolioScreen();
@@ -86,7 +84,7 @@ export function PortfolioPage() {
     ? portfolioHelp({ note: first.note, view: first.view, basis: first.basis, windowText: plantDaysText(first.window, opts), kind: filters.causeKind, withMoney })
     : undefined;
   return (
-    <ReliabilityFrame title="Cause portfolio" foot={<ReliabilityFootStrip scope={first ? openedWindowText(first.window, opts) : undefined} />}>
+    <ReliabilityFrame title="Cause portfolio">
       <PortfolioBand filters={filters} onChange={change} />
       <ReportLookContext.Provider value={RELIABILITY_LOOK}>
         <ReportCard title="Loss, cause, action and outcome" titleHidden help={help}>

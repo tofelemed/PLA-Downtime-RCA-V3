@@ -34,12 +34,7 @@ export function sectionOf(subPath: string): CaseSection {
   return CASE_SECTIONS.find((section) => section.path !== '' && under(subPath, section.path)) ?? CASE_SECTIONS[0];
 }
 
-/** The tab after the one a sub-path belongs to, for the foot strip's "Next: …"; none after History (ruling 6). */
-export function nextSectionOf(subPath: string): CaseSection | null {
-  return CASE_SECTIONS[CASE_SECTIONS.indexOf(sectionOf(subPath)) + 1] ?? null;
-}
-
-/** "Opened 18 Oct · target 30 Nov · closed 18 Oct" in the foot strip: the set dates only (ruling 6), sentence case. */
+/** "Opened 18 Oct · target 30 Nov · closed 18 Oct" in the case strip: the set dates only (ruling 6), sentence case. */
 export function caseDatesText(rca: Pick<RcaCaseView, 'createdAt' | 'targetCloseDate' | 'actualCloseDate'>, day: (value: string) => string): string {
   const parts = [`Opened ${day(rca.createdAt)}`];
   if (rca.targetCloseDate) parts.push(`target ${day(rca.targetCloseDate)}`);
@@ -49,7 +44,7 @@ export function caseDatesText(rca: Pick<RcaCaseView, 'createdAt' | 'targetCloseD
 
 /**
  * Navigation state an investigation is opened with: the RCA list's query, so the band's exit returns to the list as
- * the user left it (ruling 3). The tabs, the selector and the foot strip carry it on.
+ * the user left it (ruling 3). The tabs and the selector carry it on.
  */
 export interface CaseNavState {
   rcaListSearch?: string;

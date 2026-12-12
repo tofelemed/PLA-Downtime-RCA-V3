@@ -5,6 +5,7 @@ import { formatRatio, reasonText } from '@/features/downtime-analysis/model/kpi-
 import { valuationReasonLabel } from '@/features/plan-dashboard/model/display';
 import { USD_DIGITS, formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
 import { formatDecimal } from '@/features/ux-kit/format/decimal';
+import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { plural } from '@/features/ux-kit/format/plural';
 import { type DigitSystem, toDigits } from '@/lib/dates';
 
@@ -135,7 +136,7 @@ export function amountText(
 ): string {
   const unit = row.unit ?? (metric === 'qty' ? 'unit unknown' : 'no currency');
   if (row.amount === null) return `Not valued (${notValuedReason(row.reasons)})`;
-  const digits = metric === 'qty' ? 2 : USD_DIGITS;
+  const digits = metric === 'qty' ? QUANTITY_DIGITS : USD_DIGITS;
   return `${formatDecimal(row.amount, digits, digitSystem)} ${unit}`;
 }
 
@@ -148,7 +149,7 @@ export function amountHeading(unit: string | null, metric: LossTreeMetric, view?
 /** An amount without its unit, for a column whose heading names it; "Not valued (reason)" stays in the cell. */
 export function amountFigure(row: Pick<LossTreeGroupView | LossTreeTotalView, 'amount' | 'unit' | 'reasons' | 'status'>, metric: LossTreeMetric, digitSystem?: DigitSystem): string {
   if (row.amount === null) return `Not valued (${notValuedReason(row.reasons)})`;
-  return formatDecimal(row.amount, metric === 'qty' ? 2 : USD_DIGITS, digitSystem);
+  return formatDecimal(row.amount, metric === 'qty' ? QUANTITY_DIGITS : USD_DIGITS, digitSystem);
 }
 
 export function notValuedReason(reasons: readonly string[]): string {

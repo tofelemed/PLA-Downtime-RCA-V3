@@ -21,7 +21,6 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 const band = () => screen.getByRole('group', { name: 'Investigation' });
 const strip = () => screen.getByRole('region', { name: 'Investigation state' });
 const tabs = () => screen.getByRole('navigation', { name: 'Investigation sections' });
-const foot = () => screen.getByTestId('case-foot-strip');
 const loaded = () => screen.findByRole('region', { name: 'Investigation state' });
 
 beforeEach(() => {
@@ -145,7 +144,7 @@ describe('page 19 phase A: the case strip (ruling 4, Asks 2, 4, 5)', () => {
     expect(await within(strip()).findByText('HDPE Extruder 1')).toBeInTheDocument();
     expect(await within(strip()).findByRole('link', { name: 'Stop · 17\u00a0Oct\u00a008:00' })).toHaveAttribute('href', '/events/e1');
     expect(within(strip()).queryByText(/more event/)).toBeNull();
-    expect(await within(strip()).findByRole('link', { name: 'Approved loss 28.00 t · 4,200.00 USD' })).toHaveAttribute('href', '/rca/c1/links#outcome');
+    expect(await within(strip()).findByRole('link', { name: 'Approved loss 28 t · 4,200 USD' })).toHaveAttribute('href', '/rca/c1/links#outcome');
   });
 
   it('an operator reads the approved loss in tonnes only', async () => {
@@ -153,7 +152,7 @@ describe('page 19 phase A: the case strip (ruling 4, Asks 2, 4, 5)', () => {
     stubWorkspace();
     renderWorkspace('/rca/c1');
     await loaded();
-    expect(await within(strip()).findByRole('link', { name: 'Approved loss 28.00 t' })).toBeInTheDocument();
+    expect(await within(strip()).findByRole('link', { name: 'Approved loss 28 t' })).toBeInTheDocument();
     expect(strip().textContent).not.toContain('USD');
   });
 
@@ -223,25 +222,27 @@ describe('page 19 phase A: tabs, foot strip and notes (rulings 5–7)', () => {
     expect(screen.getByTestId('tab-overview')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('the foot strip: the set dates and the next tab; none after History', async () => {
+  it('the state strip carries the set dates; no foot strip and no "Next" link on any tab (owner 9 Dec 2026)', async () => {
     stubWorkspace();
     const view = renderWorkspace('/rca/c1');
     await loaded();
-    expect(foot()).toHaveTextContent('Opened 18 Oct · target 30 Nov · closed 18 Oct');
-    expect(within(foot()).getByRole('link', { name: 'Next: Evidence →' })).toHaveAttribute('href', '/rca/c1/evidence');
+    expect(within(strip()).getByTestId('case-dates')).toHaveTextContent('Opened 18 Oct · target 30 Nov · closed 18 Oct');
+    expect(screen.queryByTestId('case-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     view.unmount();
     renderWorkspace('/rca/c1/history');
     await loaded();
-    expect(within(foot()).queryByRole('link')).toBeNull();
+    expect(within(strip()).getByTestId('case-dates')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
-  it('the draft foot strip reads its opening day only', async () => {
+  it('a draft\'s dates read its opening day only', async () => {
     stubWorkspace();
     renderWorkspace('/rca/c2/evidence');
     await loaded();
-    expect(foot().textContent).toMatch(/^Opened 24\sOct/);
-    expect(foot()).not.toHaveTextContent('target');
-    expect(within(foot()).getByRole('link', { name: 'Next: Analysis →' })).toHaveAttribute('href', '/rca/c2/analysis');
+    const dates = within(strip()).getByTestId('case-dates');
+    expect(dates.textContent).toMatch(/^Opened 24\sOct/);
+    expect(dates).not.toHaveTextContent('target');
   });
 
   it('notes: a kept definition draft is a warning note on another tab; the re-evaluate notice shows on Overview only', async () => {
@@ -298,6 +299,6 @@ describe('page 19 phase A: states, cards and dates (rulings 8, 43, 45)', () => {
     await loaded();
     await within(strip()).findByRole('link', { name: /Approved loss/ });
     const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
-    for (const part of [header, band(), strip(), tabs(), foot()]) expect(part.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    for (const part of [header, band(), strip(), tabs()]) expect(part.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 });

@@ -7,6 +7,7 @@ import { usePlantFormat } from '../hooks/use-plant-format';
 import { CommandError } from '../components/command-error';
 import { ReasonAction } from './reason-action';
 import { SOURCE_KIND_LABELS } from './stop-links-text';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 interface IncidentSectionProps {
   incident: StopIncidentView | null;
@@ -63,7 +64,7 @@ export function IncidentSection({ incident, eventId, occurrenceId, canDecide }: 
       <ol className="space-y-1 text-sm">
         {incident.stops.map((stop) => (
           <li key={stop.id} data-testid="incident-stop">
-            {stop.id === eventId ? <strong>{format.shortDateTime(stop.startTime)}</strong> : <Link className="underline" to={`/events/${stop.id}`}>{format.shortDateTime(stop.startTime)}</Link>}
+            {stop.id === eventId ? <strong>{format.shortDateTime(stop.startTime)}</strong> : <Link className={LINK_CLASS} to={`/events/${stop.id}`}>{format.shortDateTime(stop.startTime)}</Link>}
             {' · '}
             {stop.durationSeconds === null ? 'Ongoing' : format.duration(stop.durationSeconds)} · {SOURCE_KIND_LABELS[stop.sourceKind] ?? stop.sourceKind}
           </li>

@@ -5,9 +5,3 @@ export interface TabLink {
   to: string;
   testId: string;
 }
-
-/** The tab after `current` for the foot strip ("Next: Quarantine →"); none after the last. */
-export function nextTabOf(tabs: readonly TabLink[], current: string): TabLink | undefined {
-  const index = tabs.findIndex((tab) => tab.key === current);
-  return index >= 0 ? tabs[index + 1] : undefined;
-}

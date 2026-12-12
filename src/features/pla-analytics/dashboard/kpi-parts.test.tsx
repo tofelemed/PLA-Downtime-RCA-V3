@@ -5,12 +5,13 @@ import { KpiInfo } from './kpi-info';
 import { KpiTile } from './kpi-tile';
 
 describe('KPI parts (owner rules, 11 Nov 2026)', () => {
-  it('an explanation opens from a small "?" toggletip in a thin ring, not an icon', () => {
+  it('an explanation opens from the app’s one "?": a 14 px ring, no box around it, not an icon', () => {
     render(<KpiInfo label="Plan target" text="Planned production" />);
     const button = screen.getByRole('button', { name: 'About Plan target' });
     expect(button.querySelector('svg')).toBeNull();
+    expect(button).toHaveClass('border-0', 'bg-transparent', 'h-10', 'w-10', '-m-3');
     const ring = button.querySelector('span');
-    expect(ring).toHaveClass('rounded-full', 'border', 'font-normal', "before:content-['?']");
+    expect(ring).toHaveClass('h-3.5', 'w-3.5', 'rounded-full', 'border', 'font-normal', "before:content-['?']");
     // drawn by CSS: the "?" is not part of the tile's text
     expect(button).toHaveTextContent('');
   });

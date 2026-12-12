@@ -61,9 +61,9 @@ describe('UX kit formatting (plan 3.1)', () => {
     expect(formatDecimal('12345678.905')).toBe('12,345,678.91');
     expect(formatDecimal('0.1', 0)).toBe('0');
     render(<Quantity value="1234.5" uom="t" />);
-    expect(screen.getByText('1,234.50')).toBeInTheDocument();
+    expect(screen.getByText('1,234.5')).toBeInTheDocument();
     expect(screen.getByText('t')).toBeInTheDocument();
-    expect(screen.getByTitle('1234.5').textContent).toBe('1,234.50 t');
+    expect(screen.getByTitle('1234.5').textContent).toBe('1,234.5 t');
     render(<Quantity value="2" uom={null} />);
     expect(screen.getByText('(unit unknown)')).toBeInTheDocument();
   });

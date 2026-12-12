@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { PageGate } from '@/features/admin/shared/page-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
@@ -57,14 +56,7 @@ export function UserManagementPage() {
         <PageHeader eyebrow="Administration" title="User management" />
         <UsersTabRow current={current} />
         <Suspense fallback={<DataState state="loading" />}>
-          {current === 'users' ? (
-            <>
-              <UsersPage embedded />
-              <PageFootStrip next={{ to: '/users?tab=delegations', label: 'Delegations' }} />
-            </>
-          ) : (
-            <Delegations embedded />
-          )}
+          {current === 'users' ? <UsersPage embedded /> : <Delegations embedded />}
         </Suspense>
       </Page>
     </PageGate>

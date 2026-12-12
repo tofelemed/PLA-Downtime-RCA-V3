@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { ApprovalChangeField } from '@/api/v2/types/approvals';
-import { changeDigits, fractionDigitsOf, wordsOf } from './change-format';
+import { changeDigits, fractionDigitsOf, moneyDigits, wordsOf } from './change-format';
 
 const field = (extra: Partial<ApprovalChangeField>): ApprovalChangeField => ({
   key: 'k', label: 'Value', before: null, after: null, unit: 't', currency: null, format: 'quantity', group: null, changed: true, ...extra,
 });
 
 describe('changeDigits (page 41 ruling 14)', () => {
-  it('reads tonnes in the plant’s two digits', () => {
-    expect(changeDigits(field({ before: '15.00', after: '56.0667' }))).toBe(2);
+  it('reads tonnes in the plant’s one digit', () => {
+    expect(changeDigits(field({ before: '15.00', after: '56.0667' }))).toBe(1);
   });
 
-  it('shows more digits when two would hide the change', () => {
+  it('shows more digits when one would hide the change', () => {
     expect(changeDigits(field({ before: '28.004', after: '28.006' }))).toBe(3);
+    expect(changeDigits(field({ before: '28.00', after: '28.05' }))).toBe(2);
   });
 
-  it('a one-sided value reads two digits', () => {
-    expect(changeDigits(field({ before: null, after: '40.12345', changed: false }))).toBe(2);
+  it('a one-sided value reads one digit', () => {
+    expect(changeDigits(field({ before: null, after: '40.12345', changed: false }))).toBe(1);
   });
 
   it('a number without a unit keeps the digits it carries', () => {
@@ -24,7 +25,20 @@ describe('changeDigits (page 41 ruling 14)', () => {
   });
 
   it('a number with a unit reads like a quantity', () => {
-    expect(changeDigits(field({ format: 'number', unit: 'IRR per USD', before: '600000', after: '610000' }))).toBe(2);
+    expect(changeDigits(field({ format: 'number', unit: 'IRR per USD', before: '600000', after: '610000' }))).toBe(1);
+  });
+});
+
+describe('moneyDigits', () => {
+  const money = (extra: Partial<ApprovalChangeField>) => field({ format: 'money', unit: null, currency: 'USD', ...extra });
+
+  it('reads money in whole dollars', () => {
+    expect(moneyDigits(money({ before: '1200.00', after: '1500.50' }))).toBe(0);
+  });
+
+  it('keeps cents for a rate or a change below one dollar', () => {
+    expect(moneyDigits(money({ unit: 't', before: '120.00', after: '135.00' }))).toBe(2);
+    expect(moneyDigits(money({ before: '12.40', after: '12.45' }))).toBe(2);
   });
 });
 

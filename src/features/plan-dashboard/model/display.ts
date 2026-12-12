@@ -118,7 +118,7 @@ export const QUALITY_LABELS: Readonly<Record<string, string>> = {
   provisional: 'Provisional',
 };
 
-/** `1,234.57 USD` from a decimal string, rounded for display only; null amounts say why (never 0). */
+/** `1,235 USD` from a decimal string, rounded to whole dollars for display only; null amounts say why (never 0). */
 export function formatMoney(value: CurrencyValueView, digits?: DigitSystem): string {
   if (value.amount === null) {
     const reason = value.reasons.includes('policy_unapproved') ? 'policy not approved' : 'not valued';

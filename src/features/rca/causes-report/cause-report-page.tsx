@@ -8,7 +8,6 @@ import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ReportLookContext } from '@/features/ux-kit/report-look';
 import { RELIABILITY_LOOK } from '../components/reliability-look';
 import { RankToggle } from '../reliability/rank-toggle';
-import { ReliabilityFootStrip } from '../reliability/reliability-foot-strip';
 import { ReliabilityFrame } from '../reliability/reliability-frame';
 import { CauseReportBand } from './cause-report-band';
 import { causeReportHelp } from './cause-report-help';
@@ -38,8 +37,8 @@ function useCauseReportScreen() {
  * `/reliability/causes` (item 1.1; page 22): catalogue causes ranked on the server by the investigations naming them,
  * every investigation to date, with the approved loss of those investigations in USD; the count drills
  * to the investigations. In the Asset reliability frame: one band line (Units, cause kind), one card with the rank toggle
- * (money roles) and one help, the scope once in the foot strip. Choices live in the URL; order and figures are the
- * server's.
+ * (money roles) and one help, which says the scope (every investigation to date). Choices live in the URL; order and
+ * figures are the server's.
  */
 export function CauseReportPage() {
   const { filters, withMoney, query, report, change } = useCauseReportScreen();
@@ -47,7 +46,7 @@ export function CauseReportPage() {
   const toggle = withMoney ? <RankToggle value={filters.sort} options={SORT_OPTIONS} onChange={(sort) => change({ sort })} /> : undefined;
   const help = report ? causeReportHelp({ view: report.view, basis: report.basis, withMoney }) : undefined;
   return (
-    <ReliabilityFrame title="Recurring causes" foot={<ReliabilityFootStrip scope="All investigations to date" />}>
+    <ReliabilityFrame title="Recurring causes">
       <CauseReportBand filters={filters} onChange={change} />
       <ReportLookContext.Provider value={RELIABILITY_LOOK}>
         <ReportCard title="Top recurring causes" titleHidden actions={toggle} help={help}>

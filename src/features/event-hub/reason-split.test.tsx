@@ -233,8 +233,8 @@ describe('Code dialog: production loss split by tonnes (declared mode)', () => {
     wrap(<CodeEventDialog event={LOSS} onClose={() => undefined} onDone={() => undefined} />);
     expect(screen.queryByRole('radio', { name: /Minutes/ })).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'Tonnes' }));
-    // page 31 ruling 27: two decimals for tonnes (D16, page 29)
-    expect(screen.getByText(/The tonnes must add up to the day's shortfall \(7\.50 t\)\./)).toBeInTheDocument();
+    // page 31 ruling 27: at most two decimals for tonnes, trailing zeros dropped (D16, page 29)
+    expect(screen.getByText(/The tonnes must add up to the day's shortfall \(7\.5 t\)\./)).toBeInTheDocument();
   });
 
   it('shows the tonnes still to place, blocks a sum that is off and sends quantity entries when it fits', async () => {
@@ -243,7 +243,7 @@ describe('Code dialog: production loss split by tonnes (declared mode)', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Tonnes' }));
     fireEvent.change(values()[0], { target: { value: '4' } });
     fireEvent.change(values()[1], { target: { value: '3' } });
-    expect(screen.getByTestId('split-tonnes-remaining')).toHaveTextContent('0.500 t still to place.');
+    expect(screen.getByTestId('split-tonnes-remaining')).toHaveTextContent('0.5 t still to place.');
     expect(screen.getByRole('button', { name: 'Save reason' })).toBeDisabled();
     fireEvent.change(values()[1], { target: { value: '3.5' } });
     expect(screen.getByTestId('split-tonnes-remaining')).toHaveTextContent('add up to the shortfall');
@@ -260,10 +260,10 @@ describe('Code dialog: production loss split by tonnes (declared mode)', () => {
     fireEvent.change(values()[0], { target: { value: '40' } });
     fireEvent.change(values()[1], { target: { value: '6' } });
     fireEvent.click(screen.getAllByTestId('split-recovery')[1]);
-    expect(screen.getByTestId('split-balance-remaining')).toHaveTextContent('Losses 40.000 t − recovery 6.000 t = 34.000 t · 2.000 t over the shortfall.');
+    expect(screen.getByTestId('split-balance-remaining')).toHaveTextContent('Losses 40 t − recovery 6 t = 34 t · 2 t over the shortfall.');
     expect(screen.getByRole('button', { name: 'Save reason' })).toBeDisabled();
     fireEvent.change(values()[1], { target: { value: '8' } });
-    expect(screen.getByTestId('split-balance-remaining')).toHaveTextContent('Losses 40.000 t − recovery 8.000 t = 32.000 t ✓');
+    expect(screen.getByTestId('split-balance-remaining')).toHaveTextContent('Losses 40 t − recovery 8 t = 32 t ✓');
     save();
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(sent).toEqual([{ reasonWeights: [{ reasonCodeId: 'r1', quantity: '40' }, { reasonCodeId: 'r2', quantity: '8', recovery: true }] }]);
@@ -274,9 +274,9 @@ describe('Code dialog: production loss split by tonnes (declared mode)', () => {
     fireEvent.change(values()[0], { target: { value: '125' } });
     fireEvent.change(values()[1], { target: { value: '20' } });
     fireEvent.click(screen.getAllByTestId('split-recovery')[1]);
-    expect(screen.getByTestId('split-balance-remaining')).toHaveTextContent('Losses 125.00 % − recovery 20.00 % = 105.00 % · 5.00 % over 100 %.');
+    expect(screen.getByTestId('split-balance-remaining')).toHaveTextContent('Losses 125 % − recovery 20 % = 105 % · 5 % over 100 %.');
     fireEvent.change(values()[1], { target: { value: '25' } });
-    expect(screen.getByTestId('split-balance-remaining')).toHaveTextContent('= 100.00 % ✓');
+    expect(screen.getByTestId('split-balance-remaining')).toHaveTextContent('= 100 % ✓');
   });
 });
 
@@ -328,6 +328,6 @@ describe('event detail: a declared split with a recovery share', () => {
         ]}
       />,
     );
-    expect(screen.getByTestId('reason-weight-recovery')).toHaveTextContent('Recovery · Belt slip · 8.00 t');
+    expect(screen.getByTestId('reason-weight-recovery')).toHaveTextContent('Recovery · Belt slip · 8 t');
   });
 });

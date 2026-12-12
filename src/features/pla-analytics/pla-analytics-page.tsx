@@ -22,7 +22,6 @@ import { declaredPagesFor, isCapacityBasedPage, waitsForAccountingMode } from '.
 import { ReportChrome } from './components/report-chrome';
 import { ViewPicker } from './components/view-picker';
 import { ScopeActions } from './components/scope-actions';
-import { PlaFootStrip } from './components/pla-foot-strip';
 import { ViewRow } from './components/view-row';
 import { pageViewsOf } from './model/page-views';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
@@ -103,7 +102,7 @@ function AccountingModeGate({ view }: { view: PlaView }) {
 /**
  * The PLA pages share the owner's page pattern (11 Nov 2026): eyebrow and title, the tab row, the band (scope, and the
  * export or exit at its far end), the page's content in the Reports look (`ReportChrome`: report cards and tables,
- * one "Provisional" badge where drafts can show), and the foot strip with the window and the next tab.
+ * one "Provisional" badge where drafts can show).
  */
 interface PlaAnalyticsScreenProps {
   view: PlaView;
@@ -122,8 +121,6 @@ function PlaAnalyticsScreen({ view, scopeState, isDeclared }: PlaAnalyticsScreen
   // a page without the product field never filters by a product the URL still carries (no hidden filter)
   const scope = showProducts ? urlScope : { ...urlScope, productIds: [] };
   const tabs = declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared, view);
-  // a declared OEE page keeps the frame: its tab selected and "Next: …" while a tab follows (owner D16)
-  const footed = banded || (unavailable && tabs.findIndex((entry) => entry.key === view) < tabs.length - 1);
   const views = pageViewsOf(view, { canViewMoney, isDeclared });
   return (
     <Page width="wide">
@@ -139,7 +136,6 @@ function PlaAnalyticsScreen({ view, scopeState, isDeclared }: PlaAnalyticsScreen
             {unavailable ? <DeclaredUnavailable end={<ScopeActions scope={scope} view={view} />} unitScope={scope.unitIds.length === 1} /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
           </ReportChrome>
         </AnalysisSnapshotContext.Provider>
-        {footed && <PlaFootStrip scope={scope} timeZone={env.timezone} pages={tabs} views={views} withWindow={!unavailable} />}
       </div>
     </Page>
   );

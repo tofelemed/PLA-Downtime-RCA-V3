@@ -1,5 +1,6 @@
 import type { ValuationRateView } from '@/api/v2/types/profiles';
 import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { USD_RATE_DIGITS } from '@/features/ux-kit/format/money-format';
 import { labelOf, VALUATION_BASIS_LABELS } from '@/features/ux-kit/labels';
 import { PlantTimeRange } from '@/features/ux-kit/plant-time-range';
 import { Quantity } from '@/features/ux-kit/quantity';
@@ -20,7 +21,7 @@ export interface ValuationColumnsInput {
 const basisOf = (rate: ValuationRateView) => <span data-testid="valuation-row">{labelOf(VALUATION_BASIS_LABELS, rate.basis)}</span>;
 
 // as recorded, its currency named (Ask 53.4; USD only since owner decision 9)
-const valueOf = (r: ValuationRateView) => <Quantity value={r.value} uom={r.currency ? `${r.currency}/${r.perUom}` : `per ${r.perUom}`} />;
+const valueOf = (r: ValuationRateView) => <Quantity value={r.value} uom={r.currency ? `${r.currency}/${r.perUom}` : `per ${r.perUom}`} fractionDigits={USD_RATE_DIGITS} />;
 const effectiveOf = (r: ValuationRateView, timezone: string) => <PlantTimeRange short className="whitespace-nowrap" from={r.effectiveFrom} to={r.effectiveTo} tz={timezone} />;
 const actionsOf = (r: ValuationRateView, timezone: string) => (
   <VersionActions

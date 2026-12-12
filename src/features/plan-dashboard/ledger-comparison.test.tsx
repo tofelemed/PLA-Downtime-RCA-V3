@@ -27,6 +27,6 @@ describe('ledger comparison status row', () => {
     render(<LedgerComparison accounting={accounting([totals('plan', []), totals('capacity', [])])} ledger="plan" declared />);
     const table = screen.getByRole('table', { name: 'Ledger totals' });
     expect(within(table).getByTestId('capacity-not-available')).toHaveTextContent('Not available: this plant declares its losses, so capacity figures are not computed');
-    expect(within(table).getAllByText('240.00')).toHaveLength(1);
+    expect(within(table).getAllByText('240')).toHaveLength(1);
   });
 });

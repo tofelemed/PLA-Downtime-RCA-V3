@@ -11,19 +11,18 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 
 const { ReliabilityFrame } = await import('./reliability-frame');
 const { ReliabilityBand } = await import('./reliability-band');
-const { ReliabilityFootStrip } = await import('./reliability-foot-strip');
 const { UnitSearchField } = await import('./unit-search-field');
 const { RankToggle } = await import('./rank-toggle');
-const { RELIABILITY_PAGES, nextReliabilityPage } = await import('./reliability-pages');
+const { RELIABILITY_PAGES } = await import('./reliability-pages');
 
 const TITLES: Record<string, string> = { '/reliability/bad-actors': 'Bad actors', '/reliability/causes': 'Recurring causes', '/reliability/portfolio': 'Cause portfolio' };
 
 const inRouter = (path: string, node: ReactNode) => render(<MemoryRouter initialEntries={[path]}>{node}</MemoryRouter>);
 
-const frameAt = (path: string, foot?: ReactNode) =>
+const frameAt = (path: string) =>
   inRouter(
     `${path}?month=2027-03&unitId=u1`,
-    <ReliabilityFrame title={TITLES[path]} foot={foot ?? <ReliabilityFootStrip scope="1 Jan – 31 Mar 2027" />}>
+    <ReliabilityFrame title={TITLES[path]}>
       <p>content</p>
     </ReliabilityFrame>,
   );
@@ -31,7 +30,7 @@ const frameAt = (path: string, foot?: ReactNode) =>
 const phoneWidth = (narrow: boolean) =>
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: narrow ? !query.includes('min-width') : true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
 
-describe('the 21–23 frame: header, tab row, foot strip (rulings S1, S2, S12)', () => {
+describe('the 21–23 frame: header and tab row (rulings S1, S2)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each(Object.entries(TITLES))('header on %s: eyebrow "Asset reliability" above the title, nothing else', (path, title) => {
@@ -52,19 +51,13 @@ describe('the 21–23 frame: header, tab row, foot strip (rulings S1, S2, S12)',
     expect(RELIABILITY_PAGES.map((page) => page.key)).toEqual(['bad-actors', 'causes', 'portfolio']);
   });
 
-  it('foot strip: the scope once and the next tab; none after the last tab', () => {
-    const first = frameAt('/reliability/bad-actors');
-    const strip = screen.getByTestId('reliability-foot-strip');
-    expect(strip).toHaveTextContent('1 Jan – 31 Mar 2027');
-    expect(within(strip).getByRole('link', { name: 'Next: Recurring causes →' })).toHaveAttribute('href', '/reliability/causes');
-    first.unmount();
-    const second = frameAt('/reliability/causes');
-    expect(screen.getByTestId('reliability-foot-strip')).toHaveTextContent('Next: Cause portfolio →');
-    second.unmount();
-    frameAt('/reliability/portfolio');
-    expect(screen.getByTestId('reliability-foot-strip')).not.toHaveTextContent('Next');
-    expect(nextReliabilityPage('/reliability/portfolio')).toBeUndefined();
-    expect(nextReliabilityPage('/elsewhere')).toBeUndefined();
+  it('no foot strip and no "Next" link on any tab (owner 9 Dec 2026)', () => {
+    for (const path of Object.keys(TITLES)) {
+      const frame = frameAt(path);
+      expect(screen.queryByTestId('reliability-foot-strip')).toBeNull();
+      expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
+      frame.unmount();
+    }
   });
 
   it('band folds below 640 px into one summary button; from 640 px its fields show', () => {

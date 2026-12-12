@@ -2,7 +2,7 @@ import type { ConnectionView } from '@/api/v2/types/integrations';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { ConnectionFootStrip, ConnectionTabRow } from '../connections/connection-tab-row';
+import { ConnectionTabRow } from '../connections/connection-tab-row';
 import { connectionTabs, MQTT_TAB_DEFS } from '../connections/connection-tabs';
 import { useConsoleSession } from '../hooks/use-console-session';
 import { useUrlParam } from '../hooks/use-url-param';
@@ -43,7 +43,7 @@ function SubscriptionTab({ connection, timezone }: MqttConnectionPanelProps) {
 /**
  * MQTT panel of one connection (plan 1.8 WP3 step 5, design §8; page 56 ruling 7): the tabs in work order —
  * Subscription (live health with its commands, counters, the connection test), Gateway health, Message types, Code
- * aliases (P3 3.10), Quarantine, Signals, Setup readiness — as links with the foot strip. An old `?tab=production-loss-events` opens Subscription; its link is
+ * aliases (P3 3.10), Quarantine, Signals, Setup readiness — as links. An old `?tab=production-loss-events` opens Subscription; its link is
  * at the band's far end.
  */
 export function MqttConnectionPanel({ connection, timezone }: MqttConnectionPanelProps) {
@@ -60,7 +60,6 @@ export function MqttConnectionPanel({ connection, timezone }: MqttConnectionPane
       {tab === 'quarantine' && <QuarantineInbox timezone={timezone} connectionId={connection.id} />}
       {tab === 'signals' && <SignalsPanel connectionId={connection.id} timezone={timezone} allowBackfill={false} />}
       {tab === 'setup' && <MqttSetupPanel connectionId={connection.id} timezone={timezone} />}
-      <ConnectionFootStrip tabs={tabs} current={tab} />
     </div>
   );
 }

@@ -51,7 +51,7 @@ describe('QA PLA fixes', () => {
 
   it('lows: plurals, acronyms keep their case, period labels without nested brackets', () => {
     wrap(<LossTable groups={[group({ key: 'r1', label: 'R' })]} total={{ unit: 't', amount: '1', lines: 1, groups: 1, status: 'quantity', reasons: [] }} metric="qty" groupTitle="Reason" testId="t" />);
-    expect(screen.getByTestId('loss-total')).toHaveTextContent(/^Total \(1 group\)1\.00\s*1$/);
+    expect(screen.getByTestId('loss-total')).toHaveTextContent(/^Total \(1 group\)1\s*1$/);
     expect(inSentence('OEE component')).toBe('OEE component');
     expect(inSentence('Reason')).toBe('reason');
     // the plant short date (page 6 ruling 12): the year only when the window crosses a year
@@ -62,7 +62,7 @@ describe('QA PLA fixes', () => {
 
   it('cost views without an input say "Not valued" with the reason, never a bare "—"', () => {
     expect(valueText({ currency: 'USD', amount: null, status: 'unvalued', reasons: ['rate_missing'] })).toBe('Not valued in USD (No approved valuation rate)');
-    expect(valueText({ currency: 'USD', amount: '7650', status: 'valued', reasons: [] })).toBe('7,650.00 USD');
+    expect(valueText({ currency: 'USD', amount: '7650', status: 'valued', reasons: [] })).toBe('7,650 USD');
   });
 
   it('Reports: one wording for the revision selection; captions and coverage follow it (43 % approved vs 86 % calculated)', () => {

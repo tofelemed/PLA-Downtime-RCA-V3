@@ -159,7 +159,7 @@ describe('restatement delta and posting (SME R5)', () => {
     const header = within(rows[0]).getByRole('rowheader');
     expect(header).toHaveTextContent('Loss value, economic impact (lost sales + incremental costs) → contribution margin (USD)');
     expect(header.textContent).toMatch(/\(USD\)$/);
-    expect(within(rows[0]).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['5,040.00', '5,250.00', '210.00']);
+    expect(within(rows[0]).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['5,040', '5,250', '210']);
     expect(within(rows[0]).getAllByRole('cell').some((cell) => cell.textContent?.includes('USD'))).toBe(false);
   });
 
@@ -174,7 +174,7 @@ describe('restatement delta and posting (SME R5)', () => {
       </QueryClientProvider>,
     );
     const note = await screen.findByTestId('restated-value-note');
-    expect(note).toHaveTextContent('Restated from approved revision 1: loss value was 5,040.00 USD, now 5,250.00 USD.');
+    expect(note).toHaveTextContent('Restated from approved revision 1: loss value was 5,040 USD, now 5,250 USD.');
     expect(screen.getByRole('link', { name: 'See the restatement in Review & close' })).toHaveAttribute('href', '/plans/pl/periods/p1/review#restatement');
   });
 
@@ -205,7 +205,7 @@ describe('decided proposal values (2.8, USD only)', () => {
     } as unknown as ChangeProposalView;
     render(<ProposalValues p={decided} />);
     const values = screen.getByTestId('proposal-values');
-    expect(within(values).getAllByText('8,400.00 USD')).toHaveLength(2);
+    expect(within(values).getAllByText('8,400 USD')).toHaveLength(2);
     expect(values).not.toHaveTextContent(/IRR|5,040,000,000/);
   });
 });

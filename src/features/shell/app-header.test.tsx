@@ -6,7 +6,6 @@ import { AppHeader } from './app-header';
 import { CONTENT_INSET_CLASS, sidebarWidthClass } from './sidebar-width';
 
 vi.mock('@/features/plant-selector/plant-selector', () => ({ PlantSelector: () => <span>Plant</span> }));
-vi.mock('./plant-timezone-readout', () => ({ PlantTimezoneReadout: () => null }));
 vi.mock('@/features/notifications/notification-bell', () => ({ NotificationBell: () => null }));
 vi.mock('./user-badge', () => ({ UserBadge: () => null }));
 vi.mock('./theme-toggle', () => ({ ThemeToggle: () => null }));
@@ -43,7 +42,7 @@ describe('AppHeader brand', () => {
     expect(header.getAttribute('style')).toBeNull();
   });
 
-  it('below 640 px packs the right-hand 40 px buttons 4 px apart, so the plant switcher keeps room beside the time-zone warning (UI review 33.5)', () => {
+  it('below 640 px packs the right-hand 40 px buttons 4 px apart, so the plant switcher keeps its room (UI review 33.5)', () => {
     renderHeader(undefined, { open: false, onOpen: vi.fn() });
     const plantCell = screen.getByText('Plant').parentElement as HTMLElement;
     const actions = screen.getByRole('banner').lastElementChild as HTMLElement;

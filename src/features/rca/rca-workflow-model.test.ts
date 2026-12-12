@@ -60,7 +60,7 @@ describe('trigger reasons (SME D17 / CA8)', () => {
     ]);
     expect(
       triggerDetailText({ trigger: 'quantity', detail: { lostQuantity: '12.5', thresholdQuantity: '10', uom: 't', criticalAsset: true } }),
-    ).toEqual(['lost 12.50 t (limit 10.00 t)', 'critical asset: lower threshold']);
+    ).toEqual(['lost 12.5 t (limit 10 t)', 'critical asset: lower threshold']);
     expect(triggerDetailText({ trigger: 'cost', detail: { amount: '4200.5', currency: 'USD', threshold: 3000 } })).toEqual([
       '4,201 USD (limit 3,000 USD)',
     ]);

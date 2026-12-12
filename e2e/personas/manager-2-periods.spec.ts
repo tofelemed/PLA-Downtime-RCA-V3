@@ -78,7 +78,7 @@ test.describe('Manager persona — period accounting and adjustments (Plan Dashb
   test('J3a Jonas submits shift A; the submitter cannot approve (T36 SEPARATION_OF_DUTIES shown and 403)', async ({ page }) => {
     await loginViaUI(page, MANAGERS.jonas.email, MANAGERS.jonas.password);
     await openGrid(page);
-    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150.00'); // the unit is the column heading (owner D8)
+    await expect(row(page, world.periods.a).getByTestId('cell-gap')).toHaveText('150'); // the unit is the column heading (owner D8)
     await row(page, world.periods.a).click();
     await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', /.+/, { timeout: 60_000 });
     await expectUnaccounted(page, 0);
@@ -186,7 +186,7 @@ test.describe('Manager persona — period accounting and adjustments (Plan Dashb
     // the approved adjustment is listed with the period's adjustments the manager inspects (UX05)
     await page.reload();
     const approvedRow = page.getByTestId('adjustments').locator('tr', { has: page.locator('[data-testid="adjustment-row"][data-state="approved"]') });
-    await expect(approvedRow).toContainText('−5.00', { timeout: 60_000 }); // typographic minus, quantity digits
+    await expect(approvedRow).toContainText('−5', { timeout: 60_000 }); // typographic minus, quantity digits
     await expect(approvedRow).toContainText('Approved');
   });
 });

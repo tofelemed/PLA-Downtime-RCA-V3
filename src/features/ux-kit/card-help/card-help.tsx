@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
+import { HELP_TRIGGER_CLASS, HelpGlyph } from './help-glyph';
 import { shownEyebrow, type CardHelpContent, type HelpSection } from './help-content';
 
 export interface CardHelpProps {
   /** the card's visible title: names the button and, without a content title, the dialog */
   cardTitle: string;
   content: CardHelpContent;
+  /** opt-in: where the "?" sits (e.g. its gap after the title) */
+  className?: string;
 }
 
 function Section({ section }: { section: HelpSection }) {
@@ -36,21 +40,20 @@ function Section({ section }: { section: HelpSection }) {
 }
 
 /**
- * The help of one card (owner D10, 12 Nov 2026): one outlined "?" button at the card's top right instead of a
- * "?" on every tile, row or column. It opens a dialog with all of the card's help — what it shows, how its
- * figures fit together, each figure's meaning, the data basis and the missing-data rules.
+ * The help of one card (owner D10, 12 Nov 2026; glyph and place owner 9 Dec 2026): one plain "?" ring right after the
+ * card's title instead of a "?" on every tile, row or column. It opens a dialog with all of the card's help — what it
+ * shows, how its figures fit together, each figure's meaning, the data basis and the missing-data rules.
  */
-export function CardHelp({ cardTitle, content }: CardHelpProps) {
+export function CardHelp({ cardTitle, content, className }: CardHelpProps) {
   const [open, setOpen] = useState(false);
   if (content.sections.length === 0) return null;
   const title = content.title ?? `About ${cardTitle}`;
   const eyebrow = shownEyebrow(content, cardTitle);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button type="button" variant="outline" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground" aria-label={`About this card: ${cardTitle}`} aria-haspopup="dialog" title="About this card" onClick={() => setOpen(true)}>
-        {/* the "?" is drawn by CSS so it stays out of the card's text; the button carries the name */}
-        <span aria-hidden="true" className="inline-grid h-4 w-4 place-items-center rounded-full border-[1.5px] border-current text-[0.6875rem] font-semibold leading-none before:content-['?']" />
-      </Button>
+      <button type="button" className={cn(HELP_TRIGGER_CLASS, className)} aria-label={`About this card: ${cardTitle}`} aria-haspopup="dialog" title="About this card" onClick={() => setOpen(true)}>
+        <HelpGlyph open={open} />
+      </button>
       {/* the body scrolls; the title and Close stay in view (UI review X7 a) */}
       <DialogContent className="flex max-h-[calc(100vh-2rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0">
         <div className="shrink-0 border-b px-5 py-4 pr-12">

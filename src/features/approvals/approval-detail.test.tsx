@@ -135,7 +135,7 @@ describe('approval detail page', () => {
     mount(RATE);
     const rows = await screen.findAllByTestId('approval-change-row');
     expect(rows).toHaveLength(1);
-    expect(rows[0].textContent).toMatch(/Rate\s*Changed\s*28\.00\s*t\/h\s*29\.00\s*t\/h/);
+    expect(rows[0].textContent).toMatch(/Rate\s*Changed\s*28\s*t\/h\s*29\s*t\/h/);
     expect(screen.getByText('Against the approved now: 1 field changes.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show unchanged fields (1)' }));
     expect(screen.getAllByTestId('approval-change-row')).toHaveLength(2);
@@ -182,7 +182,7 @@ describe('approval detail page', () => {
     mount(PERIOD);
     fireEvent.click(await screen.findByTestId('wf-approve'));
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByTestId('approve-summary').textContent).toMatch(/Unaccounted\s*10\.00\s*t/);
+    expect(within(dialog).getByTestId('approve-summary').textContent).toMatch(/Unaccounted\s*10\s*t/);
     fireEvent.change(within(dialog).getByTestId('wf-approve-comment'), { target: { value: 'Checked against the shift log' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Approve revision' }));
     await waitFor(() => expect(posts()).toHaveLength(1));

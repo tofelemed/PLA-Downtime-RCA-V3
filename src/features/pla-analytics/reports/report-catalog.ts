@@ -63,14 +63,5 @@ export function reportTypesFor(canViewAnalysis: boolean): readonly ReportType[] 
 
 /** The report the page opens for this reader when the URL names none. */
 export const defaultViewFor = (canViewAnalysis: boolean) => (canViewAnalysis ? DEFAULT_VIEW : OPERATOR_VIEW);
-
-/** The next report of the same type for the foot strip (page 40 ruling 5); null after its last report. */
-export function nextReportOf(view: string, types: readonly ReportType[] = REPORT_TYPES): ReportEntry | null {
-  const type = types.find((entry) => entry.views.includes(view));
-  if (!type) return null;
-  const next = type.views[type.views.indexOf(view) + 1];
-  return next ? { key: next, label: LABELS[next] } : null;
-}
-
 /** A report's name ("Daily production"). */
 export const reportLabelOf = (view: string) => LABELS[view] ?? view;

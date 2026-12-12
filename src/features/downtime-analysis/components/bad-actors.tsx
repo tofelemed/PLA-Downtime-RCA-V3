@@ -19,6 +19,8 @@ import { noPeriodText } from '../model/empty-text';
 import { formatCount, formatRatio } from '../model/kpi-display';
 import { assetStartRca } from '../model/start-rca-context';
 import { ReportCard } from './report-card';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 interface ActorRow {
   group: DowntimeGroupView;
@@ -42,7 +44,7 @@ function AssetName({ group, filters }: { group: DowntimeGroupView; filters: Down
     );
   }
   return (
-    <Link to={assetStopsHref(filters, group.key)} className="font-medium text-primary underline underline-offset-4" title="Event Hub: the stops of this asset, same units, window and schedule class">
+    <Link to={assetStopsHref(filters, group.key)} className={cn(LINK_CLASS, 'font-medium')} title="Event Hub: the stops of this asset, same units, window and schedule class">
       {group.label ?? 'Unknown asset'}
       <ExitGlyph />
     </Link>

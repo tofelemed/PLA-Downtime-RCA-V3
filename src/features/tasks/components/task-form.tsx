@@ -18,6 +18,8 @@ import { useTaskReturn } from '../model/task-return';
 import { AssigneeField, ChoiceField } from './task-form-fields';
 import { LinkedTo } from './task-link';
 import { useTaskFormState, type TaskFormState } from './use-task-form-state';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 /** The card head of an existing task (page 28 rulings 4, 6, 8): the Overdue badge, the meta line, Mark complete. */
 export interface TaskFormHead {
@@ -95,7 +97,7 @@ function FormFoot({ form, readOnly, mode, end }: { form: TaskFormState; readOnly
   if (readOnly) {
     return (
       <div className="border-t pt-3" data-testid="task-form-foot">
-        <Link to={back.to} className="text-sm font-medium text-primary underline underline-offset-4">
+        <Link to={back.to} className={cn(LINK_CLASS, 'text-sm font-medium')}>
           {back.label}
         </Link>
       </div>

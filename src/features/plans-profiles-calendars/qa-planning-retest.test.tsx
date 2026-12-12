@@ -112,7 +112,7 @@ describe('QA planning re-test (19 Oct)', () => {
     expect(targetUomOf([PROFILE], ['p1'])).toBe('t');
     expect(targetUomOf([PROFILE, { productId: 'p2', quantityUom: 'kg' }], ['p1', 'p2'])).toBeNull();
     wrap(<PlanVersionSummary version={VERSION} timezone="Asia/Tehran" uom="t" withPeriods />);
-    expect(screen.getByTestId('plan-header-target').textContent).toMatch(/672\.00\s+t/);
+    expect(screen.getByTestId('plan-header-target').textContent).toMatch(/672\s+t/);
     wrap(<SlicesTable version={VERSION} refs={REFS} uom="t" />);
     expect(screen.getByText('Not used')).toBeTruthy();
     expect(within(screen.getByTestId('plan-slices')).getByText('Plan target')).toBeTruthy();

@@ -60,9 +60,9 @@ describe('page 19 phase F: the Links card (ruling 39, Ask 5)', () => {
     expect(stop).toHaveAttribute('href', '/events/e1');
     expect(stop.querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(within(rowOf('e1')).getAllByRole('cell')[1]).toHaveTextContent(/^18 Oct 13:35$/);
-    expect(rowOf('line-1')).toHaveTextContent('Availability loss · 28.00 t · 17 Oct 08:00–09:00');
+    expect(rowOf('line-1')).toHaveTextContent('Availability loss · 28 t · 17 Oct 08:00–09:00');
     expect(within(rowOf('line-1')).getByRole('link', { name: 'Cause stop' })).toHaveAttribute('href', '/events/e1');
-    expect(rowOf('line-2')).toHaveTextContent('Performance loss · 4.50 t · 17 Oct 09:00–12:00');
+    expect(rowOf('line-2')).toHaveTextContent('Performance loss · 4.5 t · 17 Oct 09:00–12:00');
     expect(within(rowOf('line-2')).queryByRole('link')).toBeNull();
     expect(rowOf('line-2')).toHaveTextContent('No cause stop: a period line');
     expect(rowOf('occ-1')).toHaveTextContent('Occurrence · 3 stops');
@@ -174,10 +174,10 @@ describe('page 19 phase F: the Outcome card (ruling 41, F3b)', () => {
       expect(column.className).not.toMatch(/\b(border|rounded-md)\b/);
     }
     expect(panel.className).toMatch(/divide-x/);
-    expect(panel).toHaveTextContent('4,200.00 USD');
+    expect(panel).toHaveTextContent('4,200 USD');
     expect(panel.textContent).not.toContain('USD:');
-    expect(panel.textContent?.match(/4,200\.00 USD/g)).toHaveLength(2);
-    expect(columns[0].textContent?.match(/4,200\.00 USD/g)).toHaveLength(1);
+    expect(panel.textContent?.match(/4,200 USD/g)).toHaveLength(2);
+    expect(columns[0].textContent?.match(/4,200 USD/g)).toHaveLength(1);
     expect(panel).toHaveTextContent('Value basis: Contribution margin');
     expect(panel).toHaveTextContent('1 approved line.');
     expect(panel.textContent).not.toContain('Approved plan lines of approved periods');

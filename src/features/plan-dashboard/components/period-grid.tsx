@@ -1,10 +1,12 @@
 import { usePeriodSummaryList } from '@/api/v2/queries/period-summaries';
 import type { PeriodSummaryView, RevisionSelector } from '@/api/v2/types/period-overview';
+import type { PlanVersionView } from '@/api/v2/types/plans';
 import { ReportCard } from '@/features/pla-analytics/components/report-card';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { ReportLookContext } from '@/features/ux-kit/report-look';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useCalendarPreference } from '@/lib/dates';
 import { usePeriodGrid, type PeriodGridQuery } from '../hooks/use-period-grid';
 import { usePeriodGridParams } from '../hooks/use-period-grid-params';
@@ -13,7 +15,7 @@ import { periodGridHelp, slaPolicyVersionOf } from '../model/period-grid-help';
 import { sharedUom } from '../model/period-grid-units';
 import { listRegime } from '../model/period-regime';
 import { periodRowLabel } from '../model/period-row-label';
-import { planCrossesYear, planWindowText } from '../model/plan-facts';
+import { planBasisText, planCrossesYear, planWindowText } from '../model/plan-facts';
 import { periodGridColumns, periodStackedColumns, type GridMode } from './period-grid-columns';
 
 /** What a row hands to the period page: the grid's revision choice and its filters for the way back (ruling 19). */
@@ -29,6 +31,8 @@ export interface PeriodGridProps {
   timezone: string;
   /** false when the plan's periods were never generated: the empty state says so (page 9 ruling 7) */
   generated?: boolean;
+  /** the plan's basis and header target, said once in the card's help (page 9 ruling 20) */
+  plan?: Pick<PlanVersionView, 'basis' | 'headerTarget'>;
   onOpen: (period: PeriodSummaryView, open: PeriodOpen) => void;
 }
 
@@ -40,6 +44,7 @@ interface CardContext {
   mode: GridMode;
   windowFrom: string;
   planWindow: { from: string; to: string };
+  plan?: PeriodGridProps['plan'];
   withYear: boolean;
   onOpen: (period: PeriodSummaryView) => void;
 }
@@ -64,10 +69,12 @@ function emptyTextOf(generated: boolean, filtered: boolean): string {
  */
 function GridCard({ list, ctx }: { list: ListState; ctx: CardContext }) {
   const pref = useCalendarPreference();
+  const { decimal } = useNumberFormat();
   const wide = useMediaQuery('(min-width: 640px)', true);
   const regime = listRegime(list.rows, ctx.mode);
   const window = planWindowText(ctx.planWindow.from, ctx.planWindow.to, ctx.timezone, pref);
-  const help = periodGridHelp({ regime, window, slaVersion: slaPolicyVersionOf(list.rows), timezone: ctx.timezone });
+  const planBasis = ctx.plan ? planBasisText(ctx.plan, decimal) : undefined;
+  const help = periodGridHelp({ regime, window, planBasis, slaVersion: slaPolicyVersionOf(list.rows), timezone: ctx.timezone });
   return (
     <ReportCard title="Production periods" testId="period-grid" help={help} attributes={{ 'data-window-from': ctx.windowFrom }}>
       <DataTable
@@ -106,7 +113,7 @@ function ResidualCard({ query, residual, ctx }: { query: PeriodGridQuery; residu
  * 20 per page. Its filters (workflow state, Unaccounted, shown revision, "Go to date") sit in the page's band and live
  * in the URL, so a filtered grid can be linked. A row opens the period's workspace on the grid's revision.
  */
-function PeriodGridBody({ unitId, from, to, timezone, generated = true, onOpen }: PeriodGridProps) {
+function PeriodGridBody({ unitId, from, to, timezone, generated = true, plan: planFacts, onOpen }: PeriodGridProps) {
   const pref = useCalendarPreference();
   const plan = { from, to };
   const { params, window, bounds, gridSearch } = usePeriodGridParams(plan, timezone);
@@ -118,6 +125,7 @@ function PeriodGridBody({ unitId, from, to, timezone, generated = true, onOpen }
     mode: { isDay, isDeclared },
     windowFrom: window.from,
     planWindow: plan,
+    plan: planFacts,
     withYear: planCrossesYear(bounds, pref.calendar),
     onOpen: (row) => onOpen(row, { view: params.view, gridSearch }),
   };

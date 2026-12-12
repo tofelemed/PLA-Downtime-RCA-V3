@@ -24,7 +24,7 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
   );
 }
 
-/** "672.00 t", or the bare figure "672.00 · in each product's profile unit" when the products' units differ (ruling 6). */
+/** "672 t", or the bare figure "672 · in each product's profile unit" when the products' units differ (ruling 6). */
 function PlanTarget({ version, uom }: { version: PlanVersionView; uom: string | null }) {
   const { decimal } = useNumberFormat();
   if (version.headerTarget == null) {

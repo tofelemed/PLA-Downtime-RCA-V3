@@ -120,17 +120,17 @@ describe('Page 7 — Loss valuation (D12, rulings 1–20)', () => {
     expect(await within(card).findByTestId('plant-total-note')).toHaveTextContent('Plant total counts u1. u2 feeds it and is not added.');
   });
 
-  it('foot strip and the declared plant', async () => {
+  it('no foot strip; the declared plant', async () => {
     const computed = open(`/pla-analytics/valuation?${WINDOW}`);
     await screen.findByTestId('report-loss-value');
-    expect(within(screen.getByTestId('pla-foot-strip')).getByRole('link', { name: /^Next: Capacity gap/ })).toBeInTheDocument();
+    expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     expect(within(screen.getByTestId('analytics-filters')).getByRole('group', { name: 'Ledger' })).toBeInTheDocument();
     computed.unmount();
     client.clear();
     mode.isDeclared = true;
     open(`/pla-analytics/valuation?${WINDOW}`);
     const card = await screen.findByTestId('report-loss-value');
-    expect(within(screen.getByTestId('pla-foot-strip')).queryByRole('link', { name: /^Next: / })).toBeNull();
     expect(within(screen.getByTestId('analytics-filters')).queryByRole('group', { name: 'Ledger' })).toBeNull();
     await userEvent.click(within(card).getByRole('button', { name: /^About this card: Loss value/ }));
     const dialog = await screen.findByRole('dialog');

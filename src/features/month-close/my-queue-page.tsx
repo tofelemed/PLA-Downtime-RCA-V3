@@ -1,16 +1,15 @@
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { MyPeriodsTab } from './my-periods-tab';
 import { MyRcaActionsTab } from './my-rca-actions-tab';
 import { MyTasksTab } from './my-tasks-tab';
 import { MyWorkTabRow } from './my-work-tab-row';
-import { defaultTabFor, myWorkHref, myWorkTabOf, myWorkTabsFor, nextTabOf } from './my-work-tabs';
+import { defaultTabFor, myWorkTabOf, myWorkTabsFor } from './my-work-tabs';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
-/** The reader's tabs in their first tab's order (Ask 1, 36.3), first tab, current tab (`?tab=` wins) and the tab after it. */
+/** The reader's tabs in their first tab's order (Ask 1, 36.3), first tab and current tab (`?tab=` wins). */
 function useMyWorkTabs() {
   const capabilities = useCapabilities();
   const [params] = useLatestSearchParams();
@@ -18,11 +17,11 @@ function useMyWorkTabs() {
   const tabs = myWorkTabsFor(reader);
   const first = defaultTabFor(reader);
   const tab = myWorkTabOf(params.get('tab'), tabs, first);
-  return { tabs, first, tab, next: nextTabOf(tabs, tab) };
+  return { tabs, first, tab };
 }
 
 function MyWorkScreen() {
-  const { tabs, first, tab, next } = useMyWorkTabs();
+  const { tabs, first, tab } = useMyWorkTabs();
   return (
     <Page width="wide">
       <div className="space-y-4" data-testid="my-queue">
@@ -31,7 +30,6 @@ function MyWorkScreen() {
         {tab === 'periods' && <MyPeriodsTab />}
         {tab === 'rca-actions' && <MyRcaActionsTab first={first} />}
         {tab === 'tasks' && <MyTasksTab />}
-        {next && <PageFootStrip next={{ to: myWorkHref(next.key, first), label: next.label }} />}
       </div>
     </Page>
   );

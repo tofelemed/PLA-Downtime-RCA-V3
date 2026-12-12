@@ -27,10 +27,10 @@ describe('integration console QA fixes (2026-10-19)', () => {
     expect(coverageSummaryText({ ...view, coverageStartsAt: null, truncated: true }, String, String)).toMatch(/^Scheduled .* Timeline display is truncated\.$/);
   });
 
-  it('L25: historian values have a fixed precision with separators; states keep their name', () => {
+  it('L25: historian values have at most two decimals with separators; states keep their name', () => {
     const sample = (value: string | null, stateName: string | null = null) => ({ value, stateName }) as SignalSample;
     expect(sampleDisplayValue(sample('986.467'))).toBe('986.47');
-    expect(sampleDisplayValue(sample('12345.5'))).toBe('12,345.50');
+    expect(sampleDisplayValue(sample('12345.5'))).toBe('12,345.5');
     expect(sampleDisplayValue(sample(null, 'RUN'))).toBe('RUN');
   });
 });

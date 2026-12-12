@@ -1,17 +1,20 @@
 import { useMemo } from 'react';
 import { type DigitSystem, localizeNumber, useCalendarPreference } from '@/lib/dates';
-import { formatDecimal, formatNumber } from './format/decimal';
+import { formatDecimal, formatNumber, type DecimalDisplayOptions } from './format/decimal';
+
+/** Most fraction digits a percentage is shown with. */
+const PERCENT_DIGITS = 1;
 
 /** Number formatters bound to the plant's digits setting (Latin or Persian digits and separators). */
 export interface NumberFormat {
   digits: DigitSystem;
-  /** a decimal string from the API: `"12345.678"` → `"12,345.68"` / `"۱۲٬۳۴۵٫۶۸"` */
-  decimal: (value: string | null | undefined, fractionDigits?: number) => string;
+  /** a decimal string from the API, without trailing zeros: `"12345.678"` → `"12,345.68"` / `"۱۲٬۳۴۵٫۶۸"`, `"5.00"` → `"5"` */
+  decimal: (value: string | null | undefined, fractionDigits?: number, options?: DecimalDisplayOptions) => string;
   /** a JS number (count, length, chart tick): `1234` → `"1,234"` / `"۱٬۲۳۴"` */
-  number: (value: number | null | undefined, fractionDigits?: number) => string;
-  /** a percentage of a JS number already scaled to 0..100: `87.5` → `"87.5 %"` / `"۸۷٫۵ %"` */
+  number: (value: number | null | undefined, fractionDigits?: number, options?: DecimalDisplayOptions) => string;
+  /** a percentage of a JS number already scaled to 0..100, at most 1 decimal: `87.5` → `"87.5 %"` / `"۸۷٫۵ %"` */
   percent: (value: number | null | undefined, fractionDigits?: number) => string;
-  /** a chart axis tick: whole numbers without decimals (`2,500`), others with two (`0.25`) */
+  /** a chart axis tick: whole numbers without decimals (`2,500`), others with at most two (`0.25`) */
   axis: (value: number) => string;
   /** number text already formatted in Latin digits (`"87.5 %"`) in the plant's digits */
   text: (latin: string) => string;
@@ -27,10 +30,10 @@ export function useNumberFormat(): NumberFormat {
   return useMemo(
     () => ({
       digits,
-      decimal: (value, fractionDigits = 2) => formatDecimal(value, fractionDigits, digits),
-      number: (value, fractionDigits = 0) => formatNumber(value, fractionDigits, digits),
+      decimal: (value, fractionDigits = 2, options) => formatDecimal(value, fractionDigits, digits, options),
+      number: (value, fractionDigits = 0, options) => formatNumber(value, fractionDigits, digits, options),
       percent: (value, fractionDigits = 0) => {
-        const text = formatNumber(value, fractionDigits);
+        const text = formatNumber(value, Math.min(fractionDigits, PERCENT_DIGITS));
         return text === '—' ? text : localizeNumber(`${text} %`, digits);
       },
       axis: (value) => formatNumber(value, Number.isInteger(value) ? 0 : 2, digits),

@@ -61,8 +61,8 @@ async function usdClaimed(token: string, caseId: string): Promise<number> {
   return Number(outcome.body.claimedAvoided.find((claim) => claim.currency === 'USD')?.amount ?? '0');
 }
 
-/** A USD amount as the outcome prints it, for display comparison only ("2,500.00"). */
-const usdFigure = (amount: number) => amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** A USD amount as the outcome prints it, for display comparison only ("2,500", whole dollars). */
+const usdFigure = (amount: number) => amount.toLocaleString('en-US', { maximumFractionDigits: 0 });
 
 test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
   test.describe.configure({ mode: 'serial' });
@@ -265,7 +265,7 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     await form.locator('#action-claim').fill('1500');
     await form.locator('#action-claim-currency').selectOption('USD');
     await page.getByTestId('add-action').click();
-    await expect(page.getByTestId('action-row').filter({ hasText: seal })).toContainText('1,500.00');
+    await expect(page.getByTestId('action-row').filter({ hasText: seal })).toContainText('1,500 USD');
 
     await page.getByTestId('tab-links').click(); // the outcome sits under "Links & outcome"
     await expect(page.getByTestId('outcome-claimed')).toContainText(usdFigure(claimedBefore + 2500));
@@ -333,7 +333,7 @@ test.describe('Reliability engineer — RCA case journeys (RCA01–03)', () => {
     expect(outcome.status).toBe(200);
     // the server's decimal, formatted by the browser for display only (amount and currency are adjacent spans)
     const money = (amount: string) => {
-      const text = Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const text = Number(amount).toLocaleString('en-US', { maximumFractionDigits: 0 });
       return new RegExp(`${text.replace(/[.,]/g, '\\$&')}\\s*USD`);
     };
     expect(outcome.body.claimedAvoided.map((claim) => claim.currency)).toEqual(['USD']);

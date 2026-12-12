@@ -113,12 +113,12 @@ describe('Capacity gap page (page 8)', () => {
   it("rates in the plant's digits with their unit, the server value on hover", async () => {
     renderPage();
     const cells = await firstRow();
-    expect(cells.getByTestId('capacity-nameplate')).toHaveTextContent(/^150\.00 t\/h$/);
+    expect(cells.getByTestId('capacity-nameplate')).toHaveTextContent(/^150 t\/h$/);
     expect(within(cells.getByTestId('capacity-nameplate')).getByTitle('150')).toBeInTheDocument();
-    expect(cells.getByTestId('capacity-demonstrated')).toHaveTextContent(/^132\.12 t\/h$/);
+    expect(cells.getByTestId('capacity-demonstrated')).toHaveTextContent(/^132\.1 t\/h$/);
     expect(within(cells.getByTestId('capacity-demonstrated')).getByTitle('132.123456789')).toBeInTheDocument();
-    expect(cells.getByTestId('capacity-sustained')).toHaveTextContent(/^120\.00 t\/d$/);
-    expect(cells.getByTestId('capacity-forecast')).toHaveTextContent(/^100\.00 t\/h$/);
+    expect(cells.getByTestId('capacity-sustained')).toHaveTextContent(/^120 t\/d$/);
+    expect(cells.getByTestId('capacity-forecast')).toHaveTextContent(/^100 t\/h$/);
   });
 
   it('8.1 · a kind not set on any row folds into one note above the table; its column and the steps and ratios that need it drop out', async () => {
@@ -136,10 +136,10 @@ describe('Capacity gap page (page 8)', () => {
   it('a step carries its unit and its share; derived not set reads —', async () => {
     renderPage();
     const cells = await firstRow();
-    expect(cells.getByTestId('capacity-gap-0')).toHaveTextContent('17.88 t/h');
+    expect(cells.getByTestId('capacity-gap-0')).toHaveTextContent('17.9 t/h');
     expect(cells.getByTestId('capacity-gap-0')).toHaveTextContent('11.9 %');
     expect(cells.getByTestId('capacity-gap-0')).not.toHaveTextContent('ratio');
-    expect(within(cells.getByTestId('capacity-gap-0')).getByTitle('17.876543211')).toHaveTextContent('17.88 t/h');
+    expect(within(cells.getByTestId('capacity-gap-0')).getByTitle('17.876543211')).toHaveTextContent('17.9 t/h');
     expect(within(cells.getByTestId('capacity-gap-0')).getByTitle('0.11917695')).toHaveTextContent(/^11\.9 %$/);
     expect(cells.getByTestId('capacity-gap-1')).toHaveTextContent(/^different timebases \(not converted\)$/);
     expect(cells.getByTestId('capacity-ratio-sustained')).toHaveTextContent(/^different timebases \(not converted\)$/);

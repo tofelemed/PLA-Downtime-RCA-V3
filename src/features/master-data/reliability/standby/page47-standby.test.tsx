@@ -94,12 +94,12 @@ describe('page 47 · Standby equipment', () => {
     expect(within(header).queryByRole('link', { name: 'Import log CSV' })).toBeNull();
   });
 
-  it('views: Registrations (current) and Measures; the foot strip leads to Measures', async () => {
+  it('views: Registrations (current) and Measures; no foot strip (owner 9 Dec 2026)', async () => {
     show();
     const views = screen.getByRole('navigation', { name: 'Standby views' });
     expect(within(views).getByRole('link', { name: 'Registrations' })).toHaveAttribute('aria-current', 'page');
-    expect(within(views).getByRole('link', { name: 'Measures' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Next: Measures →' })).toHaveAttribute('href', MEASURES);
+    expect(within(views).getByRole('link', { name: 'Measures' })).toHaveAttribute('href', MEASURES);
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 
   it('registrations: a framed card with Register standby and one help; short dates; an accessible Retire', async () => {
@@ -130,7 +130,7 @@ describe('page 47 · Standby equipment', () => {
   it('measures: the columns, the server fractions, "No failures in the window" and the running time in its own column', async () => {
     show(MEASURES);
     const table = await screen.findByRole('table', { name: 'Standby measures per asset' });
-    await waitFor(() => expect(within(table).getByText(/^5\.0 ?% \(1 of 20\)$/)).toBeInTheDocument());
+    await waitFor(() => expect(within(table).getByText(/^5 ?% \(1 of 20\)$/)).toBeInTheDocument());
     const heads = within(table).getAllByRole('columnheader').map((cell) => cell.textContent);
     expect(heads.slice(0, 7)).toEqual(['Asset', 'Evaluated', 'Failure on demand', 'Test failures', 'Operating MTBF', 'Running time', 'Time on standby']);
     expect(within(table).getByText('No failures in the window')).toBeInTheDocument();

@@ -63,11 +63,11 @@ describe('ProductionPlanSection', () => {
     state.totals = [row('total', 't', { plan: '1234.5', actual: '1100', shortfall: '134.5', explained: '90.5', unexplained: '44' })];
     state.buckets = [];
     renderSection();
-    expect(tile('plan')).toHaveTextContent('1,234.50 t');
-    expect(tile('actual')).toHaveTextContent('1,100.00 t');
-    expect(tile('shortfall')).toHaveTextContent('134.50 t');
-    expect(tile('explained')).toHaveTextContent('90.50 t');
-    expect(tile('unexplained')).toHaveTextContent('44.00 t');
+    expect(tile('plan')).toHaveTextContent('1,234.5 t');
+    expect(tile('actual')).toHaveTextContent('1,100 t');
+    expect(tile('shortfall')).toHaveTextContent('134.5 t');
+    expect(tile('explained')).toHaveTextContent('90.5 t');
+    expect(tile('unexplained')).toHaveTextContent('44 t');
     expect(screen.getByTestId('plan-unexplained-of-plan')).toHaveTextContent('4 % of plan');
     expect(screen.getByTestId('plan-unexplained-of-shortfall')).toHaveTextContent('40 % of below plan');
     expect(screen.queryByTestId('plan-above-target')).not.toBeInTheDocument();
@@ -84,7 +84,7 @@ describe('ProductionPlanSection', () => {
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Production vs plan' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Explained by causes + Not explained by a cause = Below plan')).toBeInTheDocument();
-    expect(dialog).toHaveTextContent(/60\.00\st \+ 40\.00\st = 100\.00\st/);
+    expect(dialog).toHaveTextContent(/60\st \+ 40\st = 100\st/);
   });
 
   it('at plant level the help follows the scope rule (anyDeclared), never a plant-wide mode read (4.10b, P4 exit concern 3)', async () => {
@@ -111,10 +111,10 @@ describe('ProductionPlanSection', () => {
     state.totals = [row('total', 'm', { plan: '50', actual: '45' }), row('total', 't', { plan: '1000', actual: '900' }), row('total', null, { plan: '5000' })];
     renderSection();
     expect(screen.getByTestId('plan-uom-picker')).toBeInTheDocument();
-    expect(tile('plan')).toHaveTextContent('1,000.00 t');
+    expect(tile('plan')).toHaveTextContent('1,000 t');
     await userEvent.click(screen.getByRole('button', { name: 'm' }));
-    expect(tile('plan')).toHaveTextContent('50.00 m');
-    expect(tile('actual')).toHaveTextContent('45.00 m');
+    expect(tile('plan')).toHaveTextContent('50 m');
+    expect(tile('actual')).toHaveTextContent('45 m');
     expect(screen.queryByText(/1,050/)).not.toBeInTheDocument();
   });
 
@@ -127,10 +127,10 @@ describe('ProductionPlanSection', () => {
     await screen.findByTestId('plan-bars-mock');
     expect(lastBars().uom).toBe('t');
     expect(lastBars().rows).toEqual([expect.objectContaining({ actual: '300', explained: '20', unexplained: '10' })]);
-    expect(screen.getAllByTestId('plan-top-reason').map((li) => li.textContent)).toEqual(['Jam30.00 t']);
+    expect(screen.getAllByTestId('plan-top-reason').map((li) => li.textContent)).toEqual(['Jam30 t']);
     await userEvent.click(screen.getByRole('button', { name: 'm' }));
     expect(lastBars().rows).toEqual([expect.objectContaining({ actual: '15', explained: '2', unexplained: '1' })]);
-    expect(screen.getAllByTestId('plan-top-reason').map((li) => li.textContent)).toEqual(['Wear3.00 m']);
+    expect(screen.getAllByTestId('plan-top-reason').map((li) => li.textContent)).toEqual(['Wear3 m']);
   });
 
   it('asks for five reasons (the server limits per unit of measure) and lists all five of the selected unit', async () => {
@@ -141,7 +141,7 @@ describe('ProductionPlanSection', () => {
     expect(state.lossQueries.at(-1)).toMatchObject({ groupBy: 'reason', metric: 'qty', limit: 5 });
     expect(screen.getAllByTestId('plan-top-reason')).toHaveLength(5);
     await userEvent.click(screen.getByRole('button', { name: 'm' }));
-    expect(screen.getAllByTestId('plan-top-reason').map((li) => li.textContent)).toEqual(['v1.00 m', 'w1.00 m', 'x1.00 m', 'y1.00 m', 'z1.00 m']);
+    expect(screen.getAllByTestId('plan-top-reason').map((li) => li.textContent)).toEqual(['v1 m', 'w1 m', 'x1 m', 'y1 m', 'z1 m']);
   });
 
   it('offers the Production loss analysis link only with canViewOperations', () => {

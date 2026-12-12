@@ -5,6 +5,8 @@ import type { RateKind } from '@/api/v2/types/profiles';
 import { DataTable, SplitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { RateCell, RatioCell, StepCell } from './capacity-gap-cells';
 import { CHAIN_KINDS, kindLabel, productLabel, RATIO_HEADINGS, REFERENCE_KINDS, STEP_HEADINGS, type RatioHeading, type StepHeading } from './capacity-gap-model';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 type Column = DataTableColumn<CapacityGapRowView>;
 
@@ -61,7 +63,7 @@ const productColumn = (profileTo: CapacityGapTableProps['profileTo']): Column =>
   cell: (row) => (
     <span className="inline-block min-w-[11rem]">
       {profileTo ? (
-        <Link to={profileTo(row)} className="font-medium text-primary underline underline-offset-4">
+        <Link to={profileTo(row)} className={cn(LINK_CLASS, 'font-medium')}>
           {productLabel(row)}
         </Link>
       ) : (

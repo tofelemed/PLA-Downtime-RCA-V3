@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { WarningNote } from '@/features/ux-kit/report-look';
 import { StatusIcon } from '@/lib/icons';
 import type { DefinitionEditorDraft } from './use-definition-draft';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 /** The kept draft can be restored: an info note in the warning note's geometry, its two buttons at its end. */
 function RestoreNote({ draft }: { draft: DefinitionEditorDraft }) {
@@ -26,7 +27,7 @@ function CapacityNote({ draft }: { draft: DefinitionEditorDraft }) {
       <ul className="space-y-2">
         {draft.otherDrafts.map((item) => (
           <li key={item.caseId} className="flex flex-wrap items-center gap-2">
-            <Link to={`/rca/${item.caseId}/definition`} className="underline">{item.form.title}</Link>
+            <Link to={`/rca/${item.caseId}/definition`} className={LINK_CLASS}>{item.form.title}</Link>
             <Button size="sm" variant="outline" onClick={() => draft.discardOther(item.caseId)}>Discard draft</Button>
           </li>
         ))}

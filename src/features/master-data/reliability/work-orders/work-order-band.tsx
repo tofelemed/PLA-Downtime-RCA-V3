@@ -3,6 +3,8 @@ import { Button } from '@/components/ui/button';
 import { ObjectSearchSelect, PageBand, type ObjectSearchOption } from '@/features/ux-kit/band';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { useAssetLookup } from '../shared/use-asset-lookup';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 export interface WorkOrderBandProps {
   /** '' = every asset */
@@ -28,7 +30,7 @@ function StopScope({ eventId, onLeave }: { eventId: string; onLeave: () => void 
     <p className="flex min-h-9 flex-wrap items-center gap-2 text-sm" role="status">
       <span>
         Operations of{' '}
-        <Link className="font-medium text-primary underline underline-offset-4" to={`/events/${eventId}?tab=repair`}>
+        <Link className={cn(LINK_CLASS, 'font-medium')} to={`/events/${eventId}?tab=repair`}>
           one stop
           <ExitGlyph />
         </Link>

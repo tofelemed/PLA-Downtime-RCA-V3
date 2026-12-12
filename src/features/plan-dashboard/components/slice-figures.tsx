@@ -11,6 +11,7 @@ import { residualStateOf } from '../model/residual-state';
 import { sliceFlagGroups } from '../model/slice-flags';
 import { ResidualStateBadge } from './residual-state-badge';
 import { ToleranceBadge } from './tolerance-badge';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 type FigureKey = keyof Pick<SliceReconciliationView, 'target' | 'actual' | 'gap' | 'attributed' | 'toleranceAdjustment' | 'residual' | 'overAccounted' | 'overproduction' | 'tolerance'>;
 
@@ -119,7 +120,7 @@ function StopsCrossCheck({ slice, view }: { slice: SliceReconciliationView; view
   if (!check) return null;
   return (
     <p className="text-xs">
-      <Link className="text-primary underline underline-offset-2" to={periodStopsHref(view, 'all')} data-testid="stops-cross-check">
+      <Link className={LINK_CLASS} to={periodStopsHref(view, 'all')} data-testid="stops-cross-check">
         Stops cross-check: <Quantity value={check.quantity} uom={check.uom} /> recorded in stops
       </Link>
     </p>

@@ -6,6 +6,8 @@ import { type NumberFormat, useNumberFormat } from '@/features/ux-kit/use-number
 import { amountFigure, amountHeading, amountText, shareText } from '../model/display';
 import { ValueFlags } from './value-flags';
 import { ReasonText } from './reason-text';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 export interface LossTableProps {
   groups: readonly LossTreeGroupView[];
@@ -33,7 +35,7 @@ function GroupLabel({ group, to, reason }: { group: LossTreeGroupView; to: To | 
       </span>
     );
   }
-  return <Link to={to} className="font-medium text-primary underline underline-offset-4" title="Show the records behind this row" {...testProps}><ReasonText label={groupLabel(group)} /></Link>;
+  return <Link to={to} className={cn(LINK_CLASS, 'font-medium')} title="Show the records behind this row" {...testProps}><ReasonText label={groupLabel(group)} /></Link>;
 }
 
 type Links = Pick<LossTableProps, 'rowLink' | 'noLinkReason'>;

@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router-dom';
 import { V2ApiError } from '@/api/v2/errors';
 import { Button } from '@/components/ui/button';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 const authError = () =>
   new V2ApiError(401, { code: 'UNAUTHORIZED', message: 'Session expired (test)', correlationId: null, retryable: false });
@@ -29,8 +30,8 @@ export function DevErrorTest() {
       <PageHeader title="Error handling test" description="Development only. Each link or button triggers one kind of failure." />
       <Thrower kind={kind} />
       <ul className="list-disc space-y-1 pl-5 text-sm">
-        <li><a className="underline" href="/dev/error-test?kind=render">Render error</a> — the error page inside the shell</li>
-        <li><a className="underline" href="/dev/error-test?kind=auth">Authentication failure (401)</a> — signs out to the login screen</li>
+        <li><a className={LINK_CLASS} href="/dev/error-test?kind=render">Render error</a> — the error page inside the shell</li>
+        <li><a className={LINK_CLASS} href="/dev/error-test?kind=auth">Authentication failure (401)</a> — signs out to the login screen</li>
       </ul>
       <Button type="button" className="mt-4" onClick={reject}>Unhandled promise rejection</Button>
     </Page>

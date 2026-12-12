@@ -7,6 +7,7 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { MATCH_LABELS } from './model/knowledge-filters';
 import { LessonStatusBadge } from './components/lesson-status-badge';
 import { QualityBadge } from './components/quality-score';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 export interface SimilarKnowledgePanelProps {
   eventId: string;
@@ -55,7 +56,7 @@ export function SimilarKnowledgePanel({ eventId, headingHidden = false, emptyTex
         <ul className="space-y-1 text-sm">
           {items.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center gap-1">
-              <Link className="underline" to={`/rca-knowledge-base/${item.id}`}>
+              <Link className={LINK_CLASS} to={`/rca-knowledge-base/${item.id}`}>
                 {item.title}
               </Link>
               {item.matchedOn.map((match) => (

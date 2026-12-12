@@ -10,6 +10,8 @@ import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { PLANT_TILES, RCA_TILES, type PlantRecordTile } from './plant-record-tiles';
 import { ReachablePagesOverview } from './reachable-pages-overview';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 function TileGrid({ tiles, summary, loading }: { tiles: readonly PlantRecordTile[]; summary?: MasterDataSummaryView; loading: boolean }) {
   const { number } = useNumberFormat();
@@ -56,7 +58,7 @@ function PlantRecordsOverview() {
   return (
     <MasterDataLayout title="Master data" description="Reference data of the selected plant: units, assets, products and RCA settings.">
       {summary.isError && <FriendlyErrorAlert error={summary.error} onRetry={() => void summary.refetch()} />}
-      <Section title="Equipment setup" description="Start here for one extruder or production unit, from plant records through its first approved period."><Link className="underline font-medium" to="/equipment-setup">Open step-by-step equipment setup</Link></Section>
+      <Section title="Equipment setup" description="Start here for one extruder or production unit, from plant records through its first approved period."><Link className={cn(LINK_CLASS, 'font-medium')} to="/equipment-setup">Open step-by-step equipment setup</Link></Section>
       <Section title="Plant records" description="Active records; retired ones stay in history and can be restored.">
         <TileGrid tiles={PLANT_TILES} summary={summary.data} loading={summary.isLoading} />
       </Section>
@@ -66,10 +68,10 @@ function PlantRecordsOverview() {
       <Section title="Hierarchy and code libraries">
         <ul className="list-inside list-disc space-y-1 text-sm">
           <li>
-            <Link className="underline" to="/master-data/hierarchy">Plant hierarchy</Link> — organization, plants, units and assets as a tree.
+            <Link className={LINK_CLASS} to="/master-data/hierarchy">Plant hierarchy</Link> — organization, plants, units and assets as a tree.
           </li>
           <li>
-            <Link className="underline" to="/master-data/codes-rules">Codes & rules</Link> — reason and cost codes and rules.
+            <Link className={LINK_CLASS} to="/master-data/codes-rules">Codes & rules</Link> — reason and cost codes and rules.
           </li>
         </ul>
       </Section>

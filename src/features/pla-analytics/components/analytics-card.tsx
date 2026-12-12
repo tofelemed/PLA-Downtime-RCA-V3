@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf, type QueryLike } from '@/features/ux-kit/data-state-of';
-import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
+import { HelpAfterTitle, type CardHelpContent, type HelpSection } from '@/features/ux-kit/card-help';
 import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
 import { snapshotBasisText } from '../model/snapshot-basis';
 
@@ -127,8 +127,7 @@ function PlainAnalyticsCard(props: AnalyticsCardProps) {
     <Card data-testid={testId} aria-busy={refreshing || undefined} {...attributes}>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-2">
         <div className="flex flex-wrap items-center gap-2">
-          <CardTitle className="text-base">{title}</CardTitle>
-          {info && <KpiInfo label={title} text={info} />}
+          {info ? <HelpAfterTitle title={<CardTitle className="inline text-base">{title}</CardTitle>} help={<KpiInfo label={title} text={info} />} /> : <CardTitle className="text-base">{title}</CardTitle>}
           {badge}
           {shownAsProvisional(response, approvedOnly) && <Badge variant="secondary">Provisional</Badge>}
         </div>

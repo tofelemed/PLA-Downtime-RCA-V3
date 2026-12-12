@@ -108,10 +108,10 @@ describe('declared candidate and slice', () => {
     expect(screen.getByTestId('candidate-row')).toHaveTextContent('Declared · from production loss event');
     fireEvent.click(screen.getByText('How was this calculated?'));
     const declared = screen.getByTestId('derivation-declared');
-    expect(screen.getByTestId('derivation-shortfall')).toHaveTextContent('32.00 t declared by OT');
-    expect(screen.getByTestId('derivation-share')).toHaveTextContent('25.0 % of the shortfall');
+    expect(screen.getByTestId('derivation-shortfall')).toHaveTextContent('32 t declared by OT');
+    expect(screen.getByTestId('derivation-share')).toHaveTextContent('25 % of the shortfall');
     expect(declared).toHaveTextContent('Quantity');
-    expect(screen.getByTestId('derivation-stops-cross-check')).toHaveTextContent('30.00 t recorded in stops');
+    expect(screen.getByTestId('derivation-stops-cross-check')).toHaveTextContent('30 t recorded in stops');
     expect(declared).not.toHaveTextContent('Rate');
     expect(screen.queryByTestId('derivation-flag')).toBeNull();
   });
@@ -174,8 +174,8 @@ describe('declared candidate and slice', () => {
   it('the Checks row shows the declared recovery the reconciliation took off (23 + 11 + 6 − 8)', () => {
     const slice = { sliceId: 's1', uom: 't', target: '240', actual: '208', gap: '32', attributed: '32', declaredGain: '8', toleranceAdjustment: '0', residual: '0', overAccounted: '0', overproduction: '0', tolerance: '1', flags: [] } as unknown as SliceReconciliationView;
     wrap(<ReconciliationSummary view={{ slices: [slice] } as unknown as ReconciliationView} />);
-    // tonnes with 2 decimals everywhere (UI review 1.13)
-    expect(screen.getByTestId('figure-declaredGain')).toHaveTextContent(/^Recovery−8\.00\s?t$/);
+    // tonnes with at most 1 decimal everywhere (UI review 1.13)
+    expect(screen.getByTestId('figure-declaredGain')).toHaveTextContent(/^Recovery−8\s?t$/);
     expect(screen.getByTestId('figure-overAccounted')).toHaveAttribute('data-value', '0');
   });
 });

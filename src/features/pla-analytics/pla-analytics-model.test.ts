@@ -104,8 +104,8 @@ describe('PLA analytics display (plan 3.6, T41)', () => {
 
   it('unvalued amounts say why and are never 0; quantities keep their unit', () => {
     expect(amountText({ amount: null, unit: 'USD', reasons: ['policy_unapproved'], status: 'unvalued' }, 'margin')).toMatch(/^Not valued \(Valuation policy not approved/);
-    expect(amountText({ amount: '1234.567', unit: 'USD', reasons: [], status: 'valued' }, 'margin')).toBe('1,234.57 USD');
-    expect(amountText({ amount: '90', unit: 't', reasons: [], status: 'quantity' }, 'qty')).toBe('90.00 t');
+    expect(amountText({ amount: '1234.567', unit: 'USD', reasons: [], status: 'valued' }, 'margin')).toBe('1,235 USD');
+    expect(amountText({ amount: '90', unit: 't', reasons: [], status: 'quantity' }, 'qty')).toBe('90 t');
     expect(notValuedReason(['not_valued'])).toBe('no valuation recorded');
     expect(ageText(-1)).toBe('not ended');
     expect(ageText(3 * 86_400 + 7200)).toBe('3 d 2 h');

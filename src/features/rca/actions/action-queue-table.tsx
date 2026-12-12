@@ -9,6 +9,7 @@ import { actionHrefOf } from '../model/action-anchor';
 import { useRcaFormat } from '../use-rca-format';
 import { ActionOverdueBadge } from './action-meta';
 import { ActionStatusBadge } from './action-status-badge';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 type Row = RcaActionListItemView;
 
@@ -34,7 +35,7 @@ function DueCell({ action, shortDay }: { action: Row; shortDay: ColumnContext['s
 
 function CaseLink({ action }: { action: Row }) {
   return (
-    <Link className="underline" to={actionsPath(action)} data-testid="action-case-link">
+    <Link className={LINK_CLASS} to={actionsPath(action)} data-testid="action-case-link">
       {caseTitle(action)}
     </Link>
   );

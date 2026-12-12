@@ -37,7 +37,7 @@ describe('applied rate of a scaled plan candidate (UX D-2)', () => {
   it('shows the applied rate with the planning rate it was scaled from', () => {
     row({ ...CANDIDATE, derivation: { ...DERIVATION, appliedRate: { value: '6.25', timebase: 'h' } } });
     const box = screen.getByTestId('candidate-derivation');
-    expect(within(box).getByTestId('derivation-rate-applied')).toHaveTextContent('Applied rate 6.25 t/h (planning rate 12.50 t/h, scaled to target)');
+    expect(within(box).getByTestId('derivation-rate-applied')).toHaveTextContent('Applied rate 6.25 t/h (planning rate 12.5 t/h, scaled to target)');
     expect(within(box).queryByTestId('derivation-rate-scaled')).toBeNull();
   });
 
@@ -56,7 +56,7 @@ describe('candidate row order on phones (UI review 10.18)', () => {
     expect(groups).toHaveLength(3);
     expect(lines).toHaveClass('flex-col', 'sm:flex-row', 'sm:flex-wrap');
     for (const group of groups) expect(group).toHaveClass('sm:contents');
-    expect(groups[0]).toHaveTextContent('9.38 t');
+    expect(groups[0]).toHaveTextContent('9.4 t');
     expect(groups[0]).toContainElement(screen.getByRole('link', { name: 'from a recorded event' }));
     expect(groups[1]).toContainElement(screen.getByTestId('line-codes'));
     expect(groups[2]).toContainElement(screen.getByTestId('candidate-state'));

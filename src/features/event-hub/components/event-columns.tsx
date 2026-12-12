@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { Checkbox } from '@/components/ui/checkbox';
 import { unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 import { labelOf, PHYSICAL_TYPE_LABELS, SCHEDULE_CLASS_LABELS, SOURCE_KIND_LABELS, sourceNameText } from '@/features/ux-kit/labels';
 import { DurationSortHeader, StartSortHeader, type EventSortControl } from './event-sort-headers';
 import { sameName } from '../model/name-repeats';
@@ -110,7 +111,7 @@ export function startCell(event: ProductionEventView, context: EventColumnContex
         to={`/events/${event.id}`}
         state={{ listSearch: context.listSearch }}
         aria-label={`Open ${eventRowLabel(event, context)}`}
-        className="underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2"
+        className={LINK_CLASS}
         onMouseEnter={() => context.prefetch(event.id)}
         onFocus={() => context.prefetch(event.id)}
       >

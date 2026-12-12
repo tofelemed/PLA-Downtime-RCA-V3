@@ -19,6 +19,7 @@ import { waterfallBarLabel } from '@/features/plan-dashboard/model/display';
 import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { DeclaredUnavailable } from '../components/declared-unavailable';
 import { CLOSING, OPENING, waterfallHelp } from '../model/waterfall-help';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 const WaterfallChart = lazy(() => import('@/features/plan-dashboard/components/waterfall-chart').then((m) => ({ default: m.WaterfallChart })));
 
@@ -27,7 +28,7 @@ type WaterfallResponse = AnalyticsResponse<ScopeWaterfallView>;
 
 function BarLabel({ bar, to }: { bar: Bar; to: To | null }) {
   const testProps = { 'data-testid': 'waterfall-bar', 'data-key': bar.key, 'data-delta': bar.delta ?? '', 'data-end': bar.end };
-  return to ? <Link to={to} className="text-primary underline underline-offset-4" {...testProps}>{waterfallBarLabel(bar)}</Link> : <span {...testProps}>{waterfallBarLabel(bar)}</span>;
+  return to ? <Link to={to} className={LINK_CLASS} {...testProps}>{waterfallBarLabel(bar)}</Link> : <span {...testProps}>{waterfallBarLabel(bar)}</span>;
 }
 
 /** The bars that lead somewhere (loss events of an OEE component, reconciliation), for the drill row under the chart. */

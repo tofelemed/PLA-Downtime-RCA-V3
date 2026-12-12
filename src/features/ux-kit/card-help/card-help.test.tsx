@@ -21,10 +21,20 @@ const CONTENT: CardHelpContent = {
 };
 
 describe('CardHelp (owner D10: one help button per card, a dialog with all its help)', () => {
-  it('is one outlined button named after its card, with no dialog until it is pressed', () => {
+  it('is one plain "?" ring named after its card, with no dialog until it is pressed', () => {
     render(<CardHelp cardTitle="Total" content={CONTENT} />);
-    expect(screen.getByRole('button', { name: 'About this card: Total' })).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'About this card: Total' });
+    expect(button).toHaveClass('border-0', 'bg-transparent', 'focus-visible:outline-none');
+    expect(button.firstElementChild).toHaveClass('group-focus-visible:ring-2', 'group-hover:text-primary', 'group-hover:border-primary');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('the ring and "?" turn to the action colour while its dialog is open', async () => {
+    render(<CardHelp cardTitle="Total" content={CONTENT} />);
+    const button = screen.getByRole('button', { name: 'About this card: Total' });
+    expect(button.firstElementChild).not.toHaveClass('text-primary');
+    await userEvent.click(button);
+    expect(button.firstElementChild).toHaveClass('border-primary', 'text-primary');
   });
 
   it('opens a dialog with the eyebrow, the title, every section and the figure meanings as a definition list', async () => {

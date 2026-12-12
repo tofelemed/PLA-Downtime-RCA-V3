@@ -248,9 +248,9 @@ describe('page 18: empty and failed states (ruling 18) and the foot strip (rulin
     expect(screen.queryByText('No investigations yet.')).toBeNull();
   });
 
-  it('the foot strip hands on to Actions', () => {
+  it('no foot strip "Next" link (owner 9 Dec 2026)', () => {
     stubList();
     renderList('/rca');
-    expect(screen.getByRole('link', { name: 'Next: Actions →' })).toHaveAttribute('href', '/rca?tab=actions');
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 });

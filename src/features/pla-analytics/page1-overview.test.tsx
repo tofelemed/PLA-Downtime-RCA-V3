@@ -159,7 +159,7 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     const headings = within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(headings).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'When figures are missing', 'Data basis']);
     const fit = within(dialog).getByText('How the figures fit together').parentElement as HTMLElement;
-    for (const line of ['Plan target 1,392.00 t', '− Equipment downtime loss 121.00 t', '= Actual good production 1,252.00 t']) expect(fit).toHaveTextContent(line);
+    for (const line of ['Plan target 1,392 t', '− Equipment downtime loss 121 t', '= Actual good production 1,252 t']) expect(fit).toHaveTextContent(line);
     const terms = within(dialog).getAllByRole('term').map((t) => t.textContent);
     expect(terms).toEqual(expect.arrayContaining(['Loss bars', 'Unaccounted', 'Over-accounted', 'Closes to actual']));
     expect(within(dialog).getByText('When figures are missing').parentElement).toHaveTextContent('Accounting statement counts whole periods');
@@ -181,12 +181,14 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     await screen.findByTestId('waterfall');
     const closes = screen.getByTestId('waterfall-closes');
     expect(closes).toHaveTextContent('Closes to actual');
-    // UI review 1.10 (X4): both badges by the title; the help button alone at the header's end
+    // UI review 1.10 (X4): both badges by the title; the help button right after the title text
     const card = screen.getByTestId('pla-waterfall');
     const heading = within(card).getByRole('heading', { level: 2 });
-    expect(closes.parentElement).toBe(heading.parentElement);
-    expect(within(card).getByTestId('provisional-mark').parentElement).toBe(heading.parentElement);
-    expect((card.firstElementChild as HTMLElement).lastElementChild).toBe(within(card).getByRole('button', { name: /^About this card: / }));
+    const titleRow = heading.parentElement?.parentElement;
+    expect(closes.parentElement).toBe(titleRow);
+    expect(within(card).getByTestId('provisional-mark').parentElement).toBe(titleRow);
+    expect(heading.nextElementSibling).toBe(within(card).getByTestId('title-help'));
+    expect(within(card).getByTestId('title-help')).toContainElement(within(card).getByRole('button', { name: /^About this card: / }));
     expect(closes).toHaveAttribute('data-tone', 'success');
     expect(closes.querySelector('svg')).not.toBeNull();
     const drills = screen.getAllByRole('link', { name: 'Per day' });
@@ -194,12 +196,11 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     for (const drill of drills) expect(drill.getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*units=u1/);
   });
 
-  it('11 · the foot strip states the window once and links to the next page', async () => {
+  it('11 · no foot strip and no "Next" link: the window is the band\'s (owner 9 Dec 2026)', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
-    const foot = screen.getByTestId('pla-foot-strip');
-    await waitFor(() => expect(foot).toHaveTextContent('1 – 7 Oct 2026'));
-    expect(within(foot).getByRole('link', { name: 'Next: Accounting statement →' }).getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*units=u1/);
+    expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
   // Task 1.8b: a picked window is the server's (`GET /v2/plant-clock` range), never midnight or a browser boundary

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASE_SECTIONS, caseDatesText, listExitOf, nextSectionOf, sectionOf, subPathOf } from './case-sections';
+import { CASE_SECTIONS, caseDatesText, listExitOf, sectionOf, subPathOf } from './case-sections';
 
 const day = (value: string) => `day(${value})`;
 
@@ -26,17 +26,7 @@ describe('page 19: the investigation sections (Ask 1 A, rulings 5 and 6)', () =>
     expect(sectionOf('/evidencex').label).toBe('Overview');
   });
 
-  it('the next tab for the foot strip, none after History', () => {
-    expect(nextSectionOf('')?.label).toBe('Evidence');
-    expect(nextSectionOf('/definition')?.label).toBe('Evidence');
-    expect(nextSectionOf('/evidence/e1')?.label).toBe('Analysis');
-    expect(nextSectionOf('/analysis')?.label).toBe('Recommendations & actions');
-    expect(nextSectionOf('/actions')?.label).toBe('Links & outcome');
-    expect(nextSectionOf('/links')?.label).toBe('History');
-    expect(nextSectionOf('/history')).toBeNull();
-  });
-
-  it('the dates of the foot strip: only the set ones', () => {
+  it('the dates of the case strip: only the set ones', () => {
     expect(caseDatesText({ createdAt: 'c', targetCloseDate: 't', actualCloseDate: 'a' }, day)).toBe('Opened day(c) · target day(t) · closed day(a)');
     expect(caseDatesText({ createdAt: 'c', targetCloseDate: null, actualCloseDate: null }, day)).toBe('Opened day(c)');
   });

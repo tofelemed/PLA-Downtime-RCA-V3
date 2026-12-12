@@ -117,32 +117,33 @@ describe('page 32: header, band and views (rulings 1–3)', () => {
     expect(within(screen.getByRole('group', { name: 'RCA trigger scope' })).getByRole('button', { name: 'RCA trigger scope: Whole plant' })).toBeInTheDocument();
   });
 
-  it('views: a manager approver gets In force · New version · Version history and "Next: New version →"', async () => {
+  it('views: a manager approver gets In force · New version · Version history; no foot strip "Next" link', async () => {
     renderPage();
     await triggersCard();
     const views = screen.getByRole('navigation', { name: 'RCA trigger views' });
     expect(within(views).getAllByRole('link').map((link) => link.textContent)).toEqual(['In force', 'New version', 'Version history']);
     expect(within(views).getByRole('link', { name: 'In force' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Next: New version →' })).toHaveAttribute('href', '/events/rca-triggers?view=new');
+    expect(within(views).getByRole('link', { name: 'New version' })).toHaveAttribute('href', '/events/rca-triggers?view=new');
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
-  it('filter race review: a scope chosen just before "Next" is clicked is kept on the next view', async () => {
+  it('filter race review: a scope chosen just before a view link is clicked is kept on that view', async () => {
     renderPage();
     await triggersCard();
     act(() => {
       fireEvent.change(screen.getByRole('combobox', { name: 'Applies to' }), { target: { value: 'u1' } });
-      fireEvent.click(screen.getByRole('link', { name: 'Next: New version →' }));
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'RCA trigger views' })).getByRole('link', { name: 'New version' }));
     });
     await waitFor(() => expect(where()).toBe('/events/rca-triggers?unit=u1&view=new'));
   });
 
-  it('views: a reader gets no New version, "Next: Version history →", and ?view=new shows In force', async () => {
+  it('views: a reader gets no New version, and ?view=new shows In force', async () => {
     actAs('reliability_engineer');
     renderPage('/events/rca-triggers?view=new');
     await triggersCard();
     const views = screen.getByRole('navigation', { name: 'RCA trigger views' });
     expect(within(views).queryByRole('link', { name: 'New version' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Next: Version history →' })).toBeInTheDocument();
+    expect(within(views).getByRole('link', { name: 'Version history' })).toBeInTheDocument();
     expect(screen.queryByTestId('rca-policy-form')).toBeNull();
   });
 });
@@ -155,12 +156,12 @@ describe('page 32: In force (rulings 4–9, Ask 2)', () => {
     expect(within(card).getByRole('button', { name: 'About this card: Triggers' })).toBeInTheDocument();
     expect(rowsOf(card)).toEqual([
       ['Long unplanned stop', 'An unplanned stop of 2 h or longer'],
-      ['Large lost quantity', 'Approved lost quantity of one stop from 1.0 % of the unit’s daily plan'],
+      ['Large lost quantity', 'Approved lost quantity of one stop from 1 % of the unit’s daily plan'],
       ['Same failure repeating', '3 incidents of the same asset and failure mode within 30 days'],
       ['Bad-actor trigger', '8 h of same-mode unplanned downtime on one asset within 90 days'],
       ['High valued loss', 'Off'],
       ['Safety or critical consequence', 'Always, on an event marked Safety or Critical'],
-      ['Critical assets', 'Criticality critical: the stop, quantity and bad-actor limits × 0.50'],
+      ['Critical assets', 'Criticality critical: the stop, quantity and bad-actor limits × 0.5'],
       ['When a trigger fires', 'Recommend an investigation'],
     ]);
     expect(card.textContent).not.toMatch(/no (duration|lost-quantity|cumulative) trigger|no money limit/);
@@ -178,7 +179,7 @@ describe('page 32: In force (rulings 4–9, Ask 2)', () => {
     actAs('manager_approver', 'u-reza');
     current = DEMO_V2;
     renderPage();
-    expect(await screen.findByText('Approved value from 3,000.00 USD')).toBeInTheDocument();
+    expect(await screen.findByText('Approved value from 3,000 USD')).toBeInTheDocument();
   });
 
   it('the Investigation rules card: the three values that were hidden, the FMEA priority table and the methods table', async () => {

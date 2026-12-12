@@ -104,7 +104,7 @@ describe('month-close contracts retained during section restructuring', () => {
     mount(); expect(await screen.findByTestId('step-materiality-review')).toBeEnabled();
     expect(screen.queryByTestId('step-finance-sign-off')).not.toBeInTheDocument();
     expect(screen.queryByTestId('step-close-quantities')).not.toBeInTheDocument();
-    expect(screen.getByTestId('materiality-findings')).toHaveTextContent('2.50 t adjusted, threshold 1.00 t');
+    expect(screen.getByTestId('materiality-findings')).toHaveTextContent('2.5 t adjusted, threshold 1 t');
   });
 
   it('blocks finance sign-off until the required review exists even for an independent signer', async () => {

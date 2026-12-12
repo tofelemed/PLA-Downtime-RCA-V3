@@ -45,18 +45,9 @@ describe('page 36: header, tabs and foot strip (rulings 1–3)', () => {
     expect(tab('Tasks')).toHaveAttribute('aria-current', 'page');
   });
 
-  it.each([
-    ['/my-queue', 'Next: RCA actions →'],
-    ['/my-queue?tab=rca-actions', 'Next: Tasks →'],
-  ])('the foot strip at %s reads "%s"', (entry, label) => {
+  it.each(['/my-queue', '/my-queue?tab=rca-actions', '/my-queue?tab=tasks'])('no foot strip "Next" link at %s (owner 9 Dec 2026)', (entry) => {
     stubMyWork();
     renderMyWork(entry);
-    expect(screen.getByRole('link', { name: label })).toBeInTheDocument();
-  });
-
-  it('no foot strip link on Tasks, the last tab', () => {
-    stubMyWork();
-    renderMyWork('/my-queue?tab=tasks');
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 });
@@ -71,16 +62,13 @@ describe('page 36: the first tab by role (Ask 1, ruling 19)', () => {
     expect(tab('Periods')).toHaveAttribute('href', '/my-queue?tab=periods');
   });
 
-  it('UI review 36.3 (Ask 1 (b)): a reader without a period role reads RCA actions · Periods · Tasks, and the foot strip follows', () => {
+  it('UI review 36.3 (Ask 1 (b)): a reader without a period role reads RCA actions · Periods · Tasks', () => {
     actAs('reliability_engineer', 'farid');
     stubMyWork();
-    const first = renderMyWork();
+    renderMyWork();
     expect(within(tabRow()).getAllByRole('link').map((link) => link.textContent)).toEqual(['RCA actions', 'Periods', 'Tasks']);
-    expect(screen.getByRole('link', { name: 'Next: Periods →' })).toHaveAttribute('href', '/my-queue?tab=periods');
-    first.unmount();
-    stubMyWork();
-    renderMyWork('/my-queue?tab=periods');
-    expect(screen.getByRole('link', { name: 'Next: Tasks →' })).toHaveAttribute('href', '/my-queue?tab=tasks');
+    expect(tab('Periods')).toHaveAttribute('href', '/my-queue?tab=periods');
+    expect(tab('Tasks')).toHaveAttribute('href', '/my-queue?tab=tasks');
   });
 
   it.each(['production_accountant', 'production_engineer'])('%s opens on Periods', (role) => {
@@ -90,13 +78,13 @@ describe('page 36: the first tab by role (Ask 1, ruling 19)', () => {
     expect(tab('Periods')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('an operator: no Periods, RCA actions first, then "Next: Tasks →"', () => {
+  it('an operator: no Periods, RCA actions first, then Tasks', () => {
     actAs('operator', 'omid');
     stubMyWork();
     renderMyWork();
     expect(tab('Periods')).toBeNull();
     expect(tab('RCA actions')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Next: Tasks →' })).toHaveAttribute('href', '/my-queue?tab=tasks');
+    expect(tab('Tasks')).toHaveAttribute('href', '/my-queue?tab=tasks');
   });
 
   it('an explicit ?tab=periods wins', () => {

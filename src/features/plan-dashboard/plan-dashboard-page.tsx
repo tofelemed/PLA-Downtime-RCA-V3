@@ -6,7 +6,6 @@ import type { DataStateKind } from '@/features/ux-kit/data-state-of';
 import { Page, PageHeader, useDocumentTitle } from '@/features/ux-kit/page-layout';
 import { PeriodGrid, type PeriodOpen } from './components/period-grid';
 import { PlanBand } from './components/plan-band';
-import { PlanSummary } from './components/plan-summary';
 import { usePlanContext } from './hooks/use-plan-context';
 import { gridRowHref } from './model/period-grid-params';
 import { periodGridTitle } from './model/period-title';
@@ -25,8 +24,8 @@ function PlanLoadState({ plan, state }: { plan: PlanQuery; state: DataStateKind 
 /**
  * `/plans/:planId` — Period accounting of one plan (page 9): the eyebrow and title, the band (plan selector, version,
  * the grid's filters, exits), the paged grid of its production periods with the server's figures (a row opens the
- * period at `/plans/:planId/periods/:periodId`) and the foot strip. The browser tab keeps the plan's name. Opening it
- * never writes; every command is a user action.
+ * period at `/plans/:planId/periods/:periodId`); the plan's window, basis and header target are in the grid's help.
+ * The browser tab keeps the plan's name. Opening it never writes; every command is a user action.
  */
 export function PlanDashboardPage() {
   const { planId = '' } = useParams();
@@ -42,10 +41,7 @@ export function PlanDashboardPage() {
         <PageHeader eyebrow="Production loss analysis" title="Period accounting" breadcrumbs={false} documentTitle={false} />
         <PlanBand planId={planId} plan={data} unitName={unitName} timezone={zone.timezone} />
         {data ? (
-          <>
-            <PeriodGrid unitId={data.version.unitId} from={data.version.validFrom} to={data.version.validTo} timezone={zone.timezone} generated={data.version.periodsGeneratedAt !== null} onOpen={open} />
-            <PlanSummary plan={data} timezone={zone.timezone} />
-          </>
+          <PeriodGrid unitId={data.version.unitId} from={data.version.validFrom} to={data.version.validTo} timezone={zone.timezone} generated={data.version.periodsGeneratedAt !== null} plan={data.version} onOpen={open} />
         ) : (
           <PlanLoadState plan={plan} state={state} />
         )}

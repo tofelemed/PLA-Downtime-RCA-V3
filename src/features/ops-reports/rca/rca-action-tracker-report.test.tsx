@@ -30,7 +30,7 @@ describe('RcaActionTrackerReport (R10)', () => {
     expect(screen.getByTestId('rca-open-cases')).toHaveTextContent('3');
     expect(screen.getByTestId('rca-actions-due')).toHaveTextContent('Overdue');
     expect(screen.getByTestId('rca-cases-age')).toHaveTextContent('Over 90 days');
-    expect(screen.getByTestId('rca-on-time')).toHaveTextContent('75.0 %');
+    expect(screen.getByTestId('rca-on-time')).toHaveTextContent('75 %');
   });
 
   it('shows no Provisional marker with Revision = Provisional (actions and cases are not period revisions)', () => {

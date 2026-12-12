@@ -111,7 +111,7 @@ describe('page 10 UI review — a period outside its plan’s window (owner 10.1
 
   const P30: Json = { ...P29, periodId: 'p30', utcStart: P29.utcEnd, utcEnd: '2026-10-30T20:30:00.000Z', localDate: '2026-10-30' };
 
-  it('10.10 · both steps read the unit’s periods by date, each without its far bound; the foot strip says it once', async () => {
+  it('10.10 · both steps read the unit’s periods by date, each without its far bound; the facts line says it once', async () => {
     const version = { ...(PLAN.version as object), validFrom: '2026-10-16T20:30:00.000Z', validTo: '2026-10-18T20:30:00.000Z' };
     server.plan = () => json({ ...PLAN, version });
     server.rows = { list: [P30, P29, P28], older: [P28], newer: [P30] };
@@ -126,9 +126,9 @@ describe('page 10 UI review — a period outside its plan’s window (owner 10.1
     for (const call of newer) expect([call.searchParams.get('from'), call.searchParams.get('to')]).toEqual([P29.utcEnd, null]);
     expect(older.length).toBeGreaterThan(0);
     expect(newer.length).toBeGreaterThan(0);
-    const strip = await screen.findByTestId('period-foot-strip');
-    await waitFor(() => expect(strip).toHaveTextContent('outside the plan’s window (17 – 18 Oct 2026)'));
-    expect(strip.textContent?.match(/outside the plan/g)).toHaveLength(1);
+    const facts = await screen.findByTestId('period-facts');
+    await waitFor(() => expect(facts).toHaveTextContent('outside the plan’s window (17 – 18 Oct 2026)'));
+    expect(facts.textContent?.match(/outside the plan/g)).toHaveLength(1);
   });
 
   it('10.10 · inside the window nothing changes: plan-bound steps and no outside note', async () => {
@@ -137,7 +137,7 @@ describe('page 10 UI review — a period outside its plan’s window (owner 10.1
     await ready();
     const newer = await screen.findByTestId('period-next');
     expect(newer).toHaveAttribute('title', 'No newer period of this unit in the plan');
-    expect(await screen.findByTestId('period-foot-strip')).not.toHaveTextContent('outside the plan');
+    expect(await screen.findByTestId('period-facts')).not.toHaveTextContent('outside the plan');
     expect(P28.periodId).toBe('p28');
   });
 });

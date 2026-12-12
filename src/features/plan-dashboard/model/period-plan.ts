@@ -1,7 +1,7 @@
 import type { PlanView } from '@/api/v2/types/plans';
 import type { DataStateKind } from '@/features/ux-kit/data-state-of';
 
-/** The plan a period is opened under, as the period page uses it: band (unit, window), foot strip (name, version). */
+/** The plan a period is opened under, as the period page uses it: band (unit, window), facts line (name, version). */
 export interface PeriodPlan {
   name: string;
   version: number;
@@ -15,7 +15,7 @@ export interface PeriodPlan {
 /**
  * What the period page is opened with: the period's unit and, at `/plans/:planId/periods/:periodId`, the plan. At
  * `/periods/:periodId` (a period without a plan, owner 8 Dec 2026) `plan` is null: the selector lists the unit's
- * periods with no plan bound and the foot strip names no plan.
+ * periods with no plan bound and the facts line names no plan.
  */
 export interface PeriodScope {
   unitId: string;

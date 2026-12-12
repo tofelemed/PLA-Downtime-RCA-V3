@@ -17,6 +17,7 @@ import { cardHelpOf } from '@/features/pla-analytics/reports/report-help';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { OPS_REPORT_HELP } from '../model/ops-report-help';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 const AGE_LABELS: Readonly<Record<string, string>> = { '0-30': 'Up to 30 days', '31-60': '31–60 days', '61-90': '61–90 days', '90+': 'Over 90 days' };
 const DUE_LABELS: Readonly<Record<string, string>> = { overdue: 'Overdue', due_7_days: 'Due within 7 days', later: 'Due later', no_due_date: 'No due date' };
@@ -134,7 +135,7 @@ export function RcaActionTrackerReport({ scope }: { scope: AnalyticsScope }) {
               </div>
               <p className="text-xs text-muted-foreground">
                 Late actions: <NumberText value={data.closedActions.late} /> of <NumberText value={data.closedActions.withDueDate} /> with a due date. Savings claimed and realised are in the{' '}
-                <Link className="underline" to="/reliability/portfolio">cause portfolio</Link>.
+                <Link className={LINK_CLASS} to="/reliability/portfolio">cause portfolio</Link>.
               </p>
             </ReportCard>
           </div>

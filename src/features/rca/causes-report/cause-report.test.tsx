@@ -83,7 +83,7 @@ describe('item 1.1 recurring-cause ranking', () => {
     expect(within(rows[1]).getByTestId('cause-report-retired')).toHaveTextContent('Retired');
     expect(within(rows[0]).queryByTestId('cause-report-retired')).toBeNull();
     const losses = screen.getAllByTestId('cause-report-loss');
-    expect(losses[0]).toHaveTextContent('1,500.50');
+    expect(losses[0]).toHaveTextContent('1,501');
     expect(losses[0]).not.toHaveTextContent('USD');
     expect(losses[0]).not.toHaveTextContent('IRR');
     expect(losses[1]).toHaveTextContent('Not valued');
@@ -95,7 +95,7 @@ describe('item 1.1 recurring-cause ranking', () => {
   it('the request names no currency (USD only, owner decision 9); ranking by approved loss is the server sort', async () => {
     renderAt('/reliability/causes?sort=approvedLoss');
     await screen.findByTestId('cause-report');
-    expect(screen.getAllByTestId('cause-report-loss')[0]).toHaveTextContent('1,500.50');
+    expect(screen.getAllByTestId('cause-report-loss')[0]).toHaveTextContent('1,501');
     expect(screen.getByRole('columnheader', { name: 'Approved loss (USD)' })).toBeInTheDocument();
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/rca-causes'));
     expect(request?.searchParams.get('sort')).toBe('approvedLoss');

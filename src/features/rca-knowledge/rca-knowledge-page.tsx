@@ -2,7 +2,6 @@ import { Navigate } from 'react-router-dom';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { ViewRow } from '@/features/pla-analytics/components/view-row';
 import { resolveView } from '@/features/pla-analytics/model/view-modes';
-import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { applyFilterUpdate, useLatestSearchParams, type FilterUpdate } from '@/features/ux-kit/use-latest-search-params';
@@ -11,7 +10,7 @@ import { KnowledgeBand } from './components/knowledge-filters-bar';
 import { KnowledgeTable } from './components/knowledge-table';
 import { filtersFromParams, KNOWLEDGE_VIEWS, paramsFromFilters, type KnowledgeFilterState } from './model/knowledge-filters';
 
-/** Entries: the band, the entries card and the foot strip to the next view (page 24 rulings 3, 7, 16). */
+/** Entries: the band and the entries card (page 24 rulings 3, 7). */
 function EntriesView() {
   const [params, setParams] = useLatestSearchParams();
   const filters = filtersFromParams(params);
@@ -24,7 +23,6 @@ function EntriesView() {
       <EntriesCard>
         <KnowledgeTable filters={filters} onClear={() => setParams({}, { replace: true })} />
       </EntriesCard>
-      <PageFootStrip testId="knowledge-foot-strip" next={{ to: `/rca-knowledge-base?${new URLSearchParams({ ...paramsFromFilters(filters), view: 'shared' })}`, label: 'From other plants' }} />
     </>
   );
 }

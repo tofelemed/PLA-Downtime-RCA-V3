@@ -49,7 +49,7 @@ describe('AnalyticsCard on the PLA pages (page 5 O2 and the Data basis)', () => 
     const heading = within(screen.getByTestId('card')).getByRole('heading', { level: 2 });
     const badge = screen.getByTestId('own-badge');
     const mark = screen.getByTestId('provisional-mark');
-    expect(badge.parentElement).toBe(heading.parentElement);
+    expect(badge.previousElementSibling).toContainElement(heading);
     expect(badge.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();
     onPlaPage(<AnalyticsCard title="Loss value" testId="card" query={query} response={response}>figures</AnalyticsCard>);

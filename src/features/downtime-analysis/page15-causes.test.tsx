@@ -113,22 +113,17 @@ describe('page 15: the views row (rulings 1–3, 25)', () => {
     expect(await screen.findByTestId('reason-pareto', {}, LONG)).toBeInTheDocument();
   });
 
-  it('foot strip', async () => {
-    const next = async () => within(await screen.findByTestId('downtime-foot-strip', {}, LONG)).getByRole('link', { name: /^Next: / });
+  it('no foot strip and no "Next" link on any view (owner 9 Dec 2026)', async () => {
     let view = open();
-    const toReasons = await next();
-    expect(toReasons).toHaveTextContent('Next: Downtime reasons →');
-    expect(paramsOf(toReasons).get('units')).toBe('u1');
+    await screen.findByTestId('lost-production', {}, LONG);
+    expect(screen.queryByTestId('downtime-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     view.unmount();
-    view = open('&analysis=assets');
-    expect(await next()).toHaveTextContent('Next: Trends & comparisons →');
+    view = open('&analysis=reasons');
+    await screen.findByTestId('reason-pareto', {}, LONG);
+    expect(screen.queryByTestId('downtime-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     view.unmount();
-    accounting.declared = true;
-    view = open();
-    expect(await next()).toHaveTextContent('Next: Assets →');
-    view.unmount();
-    open('&analysis=lost-production');
-    expect(await next()).toHaveTextContent('Next: Trends & comparisons →');
   });
 });
 
@@ -243,7 +238,7 @@ describe('page 15: the reason card (rulings 6, 10–12, 19, 20)', () => {
     expect(uncoded).toHaveAccessibleName('List the stops of Not coded');
     expect(within(uncoded.closest('tr') as HTMLElement).queryByTestId('start-rca')).toBeNull();
     expect(table).not.toHaveTextContent('Σ');
-    expect(within(table).getAllByTestId('pareto-cumulative').at(-1)).toHaveTextContent(/^100\.0 %$/);
+    expect(within(table).getAllByTestId('pareto-cumulative').at(-1)).toHaveTextContent(/^100 %$/);
     fireEvent.click(within(mech.closest('tr') as HTMLElement).getByTestId('pareto-value'));
     await waitFor(() => expect(new URLSearchParams(search).get('reasons')).toBe('mech'));
   });

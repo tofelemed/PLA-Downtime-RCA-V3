@@ -3,6 +3,8 @@ import type { ApprovedValuationView } from '@/api/v2/types/reconciliation';
 import { Button } from '@/components/ui/button';
 import { DEFAULT_BASIS_LABELS, labelOf } from '@/features/ux-kit/labels';
 import { policyVersionText, type ValuationShown } from '../model/valuation-basis';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 interface Props {
   approved: ApprovedValuationView;
@@ -19,7 +21,7 @@ function RestatementNote({ approved, historyHref }: Pick<Props, 'approved' | 'hi
       {approved.restatementProposalId ? (
         <>
           Restatement pending under {policyVersionText(approved.current.policyVersion)}:{' '}
-          <Link className="font-medium underline" to={historyHref} data-testid="valuation-restatement-link" data-proposal-id={approved.restatementProposalId}>
+          <Link className={cn(LINK_CLASS, 'font-medium')} to={historyHref} data-testid="valuation-restatement-link" data-proposal-id={approved.restatementProposalId}>
             open change proposal
           </Link>
           .

@@ -7,6 +7,7 @@ import { formatShortDate, useCalendarPreference, type CalendarPreference } from 
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { HeadExitLink } from '../head-exit-link';
 import { uncoveredHelp } from '../model/close-list-help';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 /** Owner decision 2026-10-19 (QA P-0): the words and the way out for a period no approved plan covers. */
 export const NO_PLAN_TEXT = 'No approved plan covers this period';
@@ -40,7 +41,7 @@ export function NoPlanLink({ text = NO_PLAN_TEXT, inheritTone = false }: NoPlanL
       {canViewAnalysis && (
         <>
           {text && ' · '}
-          <Link to="/planning" className="underline underline-offset-2" onClick={(event) => event.stopPropagation()}>
+          <Link to="/planning" className={LINK_CLASS} onClick={(event) => event.stopPropagation()}>
             Plans
             <ExitGlyph />
           </Link>

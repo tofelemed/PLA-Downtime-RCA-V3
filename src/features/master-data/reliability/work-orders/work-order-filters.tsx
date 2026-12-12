@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { AssetSelect } from '../shared/asset-select';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 export interface WorkOrderFiltersBarProps {
   assetId: string;
@@ -17,7 +18,7 @@ export function WorkOrderFiltersBar({ assetId, eventId, onChange }: WorkOrderFil
       </div>
       {eventId && (
         <p className="flex h-9 items-center gap-2 text-sm" role="status">
-          Operations of <Link className="underline" to={`/events/${eventId}?tab=repair`}>one stop</Link>
+          Operations of <Link className={LINK_CLASS} to={`/events/${eventId}?tab=repair`}>one stop</Link>
           <Button size="sm" variant="ghost" onClick={() => onChange('eventId', '')}>Show every stop</Button>
         </p>
       )}

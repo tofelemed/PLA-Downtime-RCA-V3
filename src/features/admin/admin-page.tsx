@@ -3,11 +3,10 @@ import { Link, Navigate } from 'react-router-dom';
 import { Skeleton } from '@/components/ui/skeleton';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { PageFootStrip } from '@/features/ux-kit/band';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { TAB_ROW_CLASSES, tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
 import { useSelectedInView } from '@/features/ux-kit/use-selected-in-view';
-import { activeAdminTab, adminTabHref, nextAdminTab, visibleAdminTabs, type AdminTab, type AdminTabSpec } from './model/admin-tabs';
+import { activeAdminTab, adminTabHref, visibleAdminTabs, type AdminTab, type AdminTabSpec } from './model/admin-tabs';
 import { PageGate } from './shared/page-gate';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
@@ -67,7 +66,6 @@ function AdminScreen() {
   const [params] = useLatestSearchParams();
   const tabs = visibleAdminTabs(capabilities);
   const active = activeAdminTab(params.get('tab'), tabs);
-  const next = active ? nextAdminTab(active.key, tabs) : undefined;
   const level = params.get('level');
   return (
     <Page width="wide">
@@ -80,7 +78,6 @@ function AdminScreen() {
           </div>
         </Suspense>
       )}
-      {next && <PageFootStrip next={{ to: adminTabHref(next.key, level), label: next.label }} />}
     </Page>
   );
 }

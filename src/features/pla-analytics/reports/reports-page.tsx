@@ -7,7 +7,6 @@ import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { ReportExportProvider } from '@/features/ops-reports/components/report-export-slot';
-import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { Page } from '@/features/ux-kit/page-layout';
@@ -19,7 +18,7 @@ import type { AnalyticsScope } from '../model/analytics-scope';
 import { unitsLabel } from '../model/links';
 import type { PlantDay } from '@/api/v2/types/plant-clock';
 import { ReportChrome } from '../components/report-chrome';
-import { defaultViewFor, nextReportOf, OPERATOR_VIEW, reportTypesFor, viewOf } from './report-catalog';
+import { defaultViewFor, OPERATOR_VIEW, reportTypesFor, viewOf } from './report-catalog';
 import { ReportBand } from './report-band';
 import { ReportViewBody } from './report-view-body';
 import { ReportsHeader } from './reports-header';
@@ -104,12 +103,7 @@ function useReportView() {
       copy.set('view', next);
       return copy;
     });
-  const nextSearch = (key: string) => {
-    const copy = new URLSearchParams(params);
-    copy.set('view', key);
-    return `?${copy}`;
-  };
-  return { view, types, params, chooseView, nextSearch, allowed: types.some((type) => type.views.includes(view)) };
+  return { view, types, params, chooseView, allowed: types.some((type) => type.views.includes(view)) };
 }
 
 function ReportsBody({ dayStart, days }: { dayStart: string; days: readonly PlantDay[] | undefined }) {
@@ -117,14 +111,13 @@ function ReportsBody({ dayStart, days }: { dayStart: string; days: readonly Plan
   // SME R12: management reports default to approved figures; provisional is an explicit choice.
   // DECISIONS 2026-10-19: a rolling window is whole production days (never the current clock time), cut by the server.
   const { scope, change } = useAnalyticsScope({ approvedByDefault: true, productionDays: days });
-  const { view, types, params, chooseView, nextSearch, allowed } = useReportView();
+  const { view, types, params, chooseView, allowed } = useReportView();
   const allUnits = env.units.map((unit) => unit.id).sort();
   const named: AnalyticsScope = { ...scope, unitIds: scope.unitIds.length > 0 || allUnits.length > MAX_UNITS ? scope.unitIds : allUnits };
   const snapshot = useMemo(
     () => ({ scopeLabel: `${unitsLabel(scope.unitIds, env.unitName)} · ${scope.windowLabel}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }),
     [scope.unitIds, scope.windowLabel, env],
   );
-  const next = allowed ? nextReportOf(view, types) : null;
   return (
     <Page width="wide">
       <ReportsHeader />
@@ -139,7 +132,6 @@ function ReportsBody({ dayStart, days }: { dayStart: string; days: readonly Plan
               {allowed ? <ReportViewBody view={view} scope={named} dayStart={dayStart} /> : <OnlyShiftHandover params={params} />}
             </ReportChrome>
           </AnalysisSnapshotContext.Provider>
-          {next && <PageFootStrip testId="reports-foot" next={{ to: { search: nextSearch(next.key) }, label: next.label }} />}
         </div>
       </ReportExportProvider>
     </Page>

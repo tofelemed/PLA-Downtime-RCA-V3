@@ -127,31 +127,31 @@ describe('page 43 setup guide', () => {
     expect(screen.queryByRole('region', { name: 'Plant records' })).toBeNull();
   });
 
-  it('phase views: six phases, the first current; one phase shows; the foot strip leads to the next, keeping the unit', () => {
+  it('phase views: six phases, the first current; one phase shows; the views keep the unit; no foot strip', () => {
     show(`/equipment-setup?unitId=${unitId}&phase=rules`);
     const views = screen.getByRole('navigation', { name: 'Setup phases' });
     expect(within(views).getAllByRole('link').map((link) => link.textContent)).toEqual(['Define the equipment', 'Define production rules', 'Connect the data', 'Validate inputs', 'Complete the first production period', 'Review the results']);
     expect(within(views).getByRole('link', { name: 'Define production rules' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(expect.arrayContaining(['Codes & rules', 'Stop and plan policy', 'Shift calendar and crews', 'Profiles and production rates']));
     expect(document.getElementById('setup-step-plant')).toBeNull();
-    const next = screen.getByRole('link', { name: 'Next: Connect the data →' });
-    expect(next.getAttribute('href')).toBe(`/equipment-setup?unitId=${unitId}&phase=connection`);
+    expect(within(views).getByRole('link', { name: 'Connect the data' }).getAttribute('href')).toBe(`/equipment-setup?unitId=${unitId}&phase=connection`);
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 
-  it('filter race review: a unit chosen just before "Next" is clicked is kept on the next phase', () => {
+  it('filter race review: a unit chosen just before a phase link is clicked is kept on that phase', () => {
     show('/equipment-setup?phase=rules');
     fireEvent.click(within(band()).getByRole('button', { name: 'Open the production unit list' }));
     const option = screen.getByRole('option', { name: 'Extruder1 — HDPE Extruder 1' });
     act(() => {
       fireEvent.click(option);
-      fireEvent.click(screen.getByRole('link', { name: 'Next: Connect the data →' }));
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Setup phases' })).getByRole('link', { name: 'Connect the data' }));
     });
     const address = new URL(screen.getByTestId('location').textContent ?? '', 'http://x');
     expect(address.searchParams.get('phase')).toBe('connection');
     expect(address.searchParams.get('unitId')).toBe(unitId);
   });
 
-  it('the first phase is the default; the last has no foot strip', () => {
+  it('the first phase is the default; no phase has a "Next" link', () => {
     const { unmount } = show();
     expect(within(screen.getByRole('navigation', { name: 'Setup phases' })).getByRole('link', { name: 'Define the equipment' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByText('4 steps')).toBeInTheDocument();

@@ -94,7 +94,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(await within(table).findByRole('columnheader', { name: 'Amount (t)' })).toBeInTheDocument();
     const footer = within(table).getByTestId('loss-total');
     expect(footer.tagName).toBe('TR');
-    expect(footer).toHaveTextContent(/^Total \(6 groups\)140\.00\s*12$/);
+    expect(footer).toHaveTextContent(/^Total \(6 groups\)140\s*12$/);
     expect(within(table).getAllByTestId('loss-group')[0]).toHaveTextContent(/^MECH-GEARBOX Gearbox failure$/);
     // UI review 3.1 (X5): the group name and the footer's "Total" stay at the start edge while the figures scroll sideways
     expect(within(table).getByRole('columnheader', { name: 'Reason' })).toHaveClass('sticky', 'start-0');

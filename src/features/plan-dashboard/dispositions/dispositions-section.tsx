@@ -21,6 +21,8 @@ import { DispositionActions } from './disposition-actions';
 import { FocusedListNotice } from '@/features/ux-kit/focused-list-notice';
 import { useAnchorFocus } from '@/features/ux-kit/use-anchor-focus';
 import { pageListState, useSeekAnchor } from '@/features/ux-kit/use-seek-anchor';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 function correctionPath(path: string, search: string, id: string): string {
   const params = new URLSearchParams(search);
@@ -56,7 +58,7 @@ function ActionCell({ row, options }: { row: LotDispositionView; options: Column
   if (row.state === 'proposed' && options.canDecide) return <DispositionActions disposition={row} />;
   if (options.correctLink && canCorrect(row, options.rows)) {
     return (
-      <Link className="text-sm underline" to={options.correctLink(row.id)} state={state} data-testid="disposition-correct">
+      <Link className={cn(LINK_CLASS, 'text-sm')} to={options.correctLink(row.id)} state={state} data-testid="disposition-correct">
         Correct this disposition…
       </Link>
     );

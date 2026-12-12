@@ -6,8 +6,7 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { ProfilesAreaTabs } from './components/profiles-area-tabs';
 import { useUnitParam } from './hooks/use-unit-param';
-import { profilesTabPath, type ProfilesAreaTab } from './model/profiles-area';
-import { PageFootStrip } from '@/features/ux-kit/band';
+import type { ProfilesAreaTab } from './model/profiles-area';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
@@ -38,18 +37,6 @@ const VIEWS = {
 } satisfies Record<string, { path: string; tabs: readonly TabValue[]; title: string }>;
 
 export type PlanningView = keyof typeof VIEWS;
-
-/** The foot strip of each Profiles & rates tab but the last (page 53 ruling 2). */
-const NEXT_TAB: Partial<Record<TabValue, { tab: ProfilesAreaTab; label: string }>> = {
-  profiles: { tab: 'transitions', label: 'Grade transitions' },
-  transitions: { tab: 'streams', label: 'Streams' },
-};
-
-function ProfilesFoot({ tab, unitId }: { tab: TabValue; unitId: string }) {
-  const next = NEXT_TAB[tab];
-  if (!next) return null;
-  return <PageFootStrip next={{ to: profilesTabPath(next.tab, unitId), label: next.label }} testId="profiles-foot" />;
-}
 
 /** The page a tab lives on (old `/planning?tab=calendars` links are sent there). */
 function viewOfTab(tab: string | null): PlanningView | null {
@@ -98,7 +85,6 @@ export function PlanningPage({ view = 'plans' }: { view?: PlanningView }) {
             <active.Component />
           </Suspense>
         </div>
-        {view === 'profiles' && <ProfilesFoot tab={tab} unitId={unitId} />}
       </div>
     </Page>
   );

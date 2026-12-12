@@ -2,7 +2,6 @@ import { Navigate } from 'react-router-dom';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { applyFilterUpdate, useLatestSearchParams, type FilterUpdate } from '@/features/ux-kit/use-latest-search-params';
@@ -17,7 +16,7 @@ import { RcaListTabs, type RcaListTab } from './rca-list-tabs';
 /** The tab a `?tab=` value names; anything else is Investigations (the default, Ask 2). */
 const tabOf = (value: string | null): RcaListTab => (value === 'actions' || value === 'recommended' ? value : 'cases');
 
-/** The tab's band, card and foot strip; the URL holds every filter (page 18 rulings 2–8, 19). */
+/** The tab's band and card; the URL holds every filter (page 18 rulings 2–8). */
 function TabBody({ tab }: { tab: RcaListTab }) {
   const [params, setParams] = useLatestSearchParams();
   // the filters are read from the latest address and only the keys a choice changes are written (filter race)
@@ -26,14 +25,7 @@ function TabBody({ tab }: { tab: RcaListTab }) {
   const setActionFilters = (next: FilterUpdate<ActionQueueFilters>) =>
     setParams((latest) => applyFilterUpdate(latest, actionFiltersFromParams, paramsFromActionFilters, next), { replace: true });
   if (tab === 'recommended') return <RecommendedTab />;
-  if (tab === 'actions') {
-    return (
-      <>
-        <ActionQueueTab filters={actionFiltersFromParams(params)} onChange={setActionFilters} />
-        <PageFootStrip next={{ to: '/rca?tab=recommended', label: 'Recommended' }} />
-      </>
-    );
-  }
+  if (tab === 'actions') return <ActionQueueTab filters={actionFiltersFromParams(params)} onChange={setActionFilters} />;
   return <CasesTab filters={filtersFromParams(params)} onChange={setFilters} onClear={() => setParams({}, { replace: true })} />;
 }
 

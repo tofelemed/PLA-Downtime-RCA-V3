@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import type { TaskView } from '@/api/v2/types/administration';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { labelOf, TASK_LINK_LABELS } from '@/features/ux-kit/labels';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 /** Where a linked record opens (only links with a screen of their own). */
 export function linkTargetOf(task: Pick<TaskView, 'linkType' | 'linkId' | 'rcaActionId'>): string | null {
@@ -21,7 +23,7 @@ export function LinkedTo({ task }: { task: Pick<TaskView, 'linkType' | 'linkId' 
   const target = linkTargetOf(task);
   if (!target) return <span>{label}</span>;
   return (
-    <Link to={target} className="whitespace-nowrap font-medium text-primary underline underline-offset-4" onClick={(event) => event.stopPropagation()}>
+    <Link to={target} className={cn(LINK_CLASS, 'whitespace-nowrap font-medium')} onClick={(event) => event.stopPropagation()}>
       {label}
       <ExitGlyph />
     </Link>

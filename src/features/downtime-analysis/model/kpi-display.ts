@@ -1,6 +1,6 @@
 import type { DataCoverageView, KpiAggregateView, ReliabilityRowView } from '@/api/v2/types/reports';
 import { type DigitSystem, localizeNumber } from '@/lib/dates';
-import { formatDecimal, roundDecimal } from '@/features/ux-kit/format/decimal';
+import { dropTrailingZeros, formatDecimal, roundDecimal } from '@/features/ux-kit/format/decimal';
 import { formatDuration } from '@/features/ux-kit/format/duration';
 
 /** How a summary tile shows its server value (the browser formats, it never computes). */
@@ -142,7 +142,7 @@ export function tileInfo(spec: TileSpec, view: KpiAggregateView | undefined): st
   return `${spec.note}. ${reason ? `${quality}: ${reason}` : quality}.`;
 }
 
-/** `"0.875"` → `"87.5 %"`: the decimal point moved on the digits, never through a float; in the plant's `digits`. */
+/** `"0.875"` → `"87.5 %"`, `"0.5"` → `"50 %"`: the decimal point moved on the digits, never through a float; in the plant's `digits`. */
 export function formatRatio(value: string | null | undefined, fractionDigits = 1, digits?: DigitSystem): string {
   if (value === null || value === undefined || value === '') return '—';
   const match = /^(-?)(\d+)(?:\.(\d*))?$/.exec(value.trim());
@@ -151,7 +151,7 @@ export function formatRatio(value: string | null | undefined, fractionDigits = 1
   const padded = frac.padEnd(2, '0');
   const shifted = `${sign}${int}${padded.slice(0, 2)}.${padded.slice(2) || '0'}`;
   const rounded = roundDecimal(shifted, fractionDigits);
-  return localizeNumber(`${rounded ?? shifted} %`, digits);
+  return localizeNumber(`${rounded === null ? shifted : dropTrailingZeros(rounded)} %`, digits);
 }
 
 /** A count from the API ("3.0000000000" → "3"), in the plant's `digits`. */

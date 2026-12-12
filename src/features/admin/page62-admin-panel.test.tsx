@@ -44,24 +44,26 @@ describe('page 62: the Admin panel', () => {
   it('a super administrator: Plant settings (current at bare /admin) · Custom attributes · Branding; no Status automation', async () => {
     actAs('SuperAdmin');
     show();
-    await screen.findByRole('heading', { name: 'Date and number display' });
+    // the plant-settings chunk is lazy; wait for a card of that tab (not the Suspense skeleton)
+    await screen.findByTestId('plant-display-settings', undefined, { timeout: 15_000 });
+    expect(screen.getByRole('heading', { name: 'Date and number display' })).toBeInTheDocument();
     expect(tabLinks().map((link) => link.textContent)).toEqual(['Plant settings', 'Custom attributes', 'Branding']);
     expect(screen.getByRole('link', { name: 'Plant settings' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByText('Status automation')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Next: Custom attributes →' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 
   it('a plant administrator: Plant settings · Custom attributes', async () => {
     actAs('TenantAdmin');
     show();
-    await screen.findByRole('heading', { name: 'Date and number display' });
+    await screen.findByTestId('plant-display-settings', undefined, { timeout: 15_000 });
     expect(tabLinks().map((link) => link.textContent)).toEqual(['Plant settings', 'Custom attributes']);
   });
 
   it.each(['manager_approver', 'production_accountant', 'integration_admin'])('%s: no tab row, Plant settings only', async (role) => {
     actAs(role);
     show();
-    expect(await screen.findByRole('heading', { name: 'Loss accounting' })).toBeInTheDocument();
+    expect(await screen.findByTestId('plant-loss-accounting', undefined, { timeout: 15_000 })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Admin panel' })).toBeNull();
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
@@ -88,7 +90,7 @@ describe('page 62: the Admin panel', () => {
     expect(screen.getByText('Your roles in this plant do not include Admin panel.')).toBeInTheDocument();
   });
 
-  it('the last tab has no foot strip', async () => {
+  it('no tab has a foot strip (owner 9 Dec 2026)', async () => {
     actAs('SuperAdmin');
     show('/admin?tab=branding');
     expect(await screen.findByRole('heading', { name: 'Branding' })).toBeInTheDocument();

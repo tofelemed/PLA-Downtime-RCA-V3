@@ -11,6 +11,8 @@ import { SnapshotStatus } from '../components/snapshot-status';
 import { repeatQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { eventsByReasonLink } from '../model/links';
 import { inSentence, LOSS_BREAKDOWN_EYEBROW, shareText } from '../model/display';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 type Group = DowntimeReportView['groups'][number];
 
@@ -29,7 +31,7 @@ function GroupCell({ group, title, link }: { group: Group; title: string; link: 
   const props = { 'data-testid': 'repeat-row', 'data-key': group.key ?? '', 'data-count': group.value, 'data-periods': group.periods };
   if (link && group.key) {
     return (
-      <Link to={link(group.key)} className="font-medium text-primary underline underline-offset-4" {...props}>
+      <Link to={link(group.key)} className={cn(LINK_CLASS, 'font-medium')} {...props}>
         {label}
       </Link>
     );

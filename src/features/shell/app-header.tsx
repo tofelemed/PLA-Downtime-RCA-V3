@@ -5,14 +5,12 @@ import { UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { HeaderApprovals } from './header-approvals';
 import { HeaderBrand } from './header-brand';
-import { PlantTimezoneReadout } from './plant-timezone-readout';
 import { CONTENT_INSET_CLASS, sidebarWidthClass } from './sidebar-width';
 import { ThemeToggle } from './theme-toggle';
 import { UserBadge } from './user-badge';
 
 /**
- * The one-row app header (h-14, sticky): brand, plant scope, plant timezone,
- * pending approvals, in-app notifications (SLA escalations) and the user. No dead controls: search and settings return only when they work.
+ * The one-row app header (h-14, sticky): brand, plant scope, pending approvals, in-app notifications (SLA escalations) and the user. No dead controls: search and settings return only when they work.
  * The app name is not a heading — every page owns its single `<h1>` (PageHeader).
  */
 export interface AppHeaderProps {
@@ -82,9 +80,8 @@ export function AppHeader({ navigation, branding, rail }: AppHeaderProps) {
       )}
     >
       {rail ? <RailStart branding={branding} collapsed={rail.collapsed} /> : <DrawerStart branding={branding} navigation={navigation} />}
-      {/* below 640 px the 40 px buttons sit 4 px apart, so the plant switcher keeps room beside the time-zone warning (UI review 33.5) */}
+      {/* below 640 px the 40 px buttons sit 4 px apart, so the plant switcher keeps its room (UI review 33.5) */}
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
-        <PlantTimezoneReadout />
         <ThemeToggle />
         <HeaderApprovals />
         <NotificationBell />

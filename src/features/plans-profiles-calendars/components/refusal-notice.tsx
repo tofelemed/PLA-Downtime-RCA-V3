@@ -3,6 +3,8 @@ import { describeError, FieldMessageList, SupportReference } from '@/features/ux
 import { PlantTime } from '@/features/ux-kit/plant-time';
 import { StatusIcon } from '@/lib/icons';
 import { refusalOf } from '../model/refusal';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 export interface RefusalNoticeProps {
   error: unknown;
@@ -39,7 +41,7 @@ export function RefusalNotice({ error, timezone, onReload }: RefusalNoticeProps)
         )}
         <FieldMessageList fieldMessages={friendly.fieldMessages} />
         {refusal.kind === 'stale' && onReload && (
-          <button type="button" className="text-sm underline" onClick={onReload}>
+          <button type="button" className={cn(LINK_CLASS, 'text-sm')} onClick={onReload}>
             Reload the latest version
           </button>
         )}

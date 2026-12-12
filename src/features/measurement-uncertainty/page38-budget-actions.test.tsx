@@ -202,6 +202,6 @@ describe('page 38 — steps, the new budget and phones', () => {
     budgets = [IN_FORCE];
     renderUncertainty(); const block = await screen.findByTestId('budget-card');
     expect(within(block).getAllByRole('columnheader')).toHaveLength(1);
-    expect(within(block).getAllByTestId('component-stacked')[0]).toHaveTextContent('u 3.000 t · c 1 · |c·u| 3.000 t');
+    expect(within(block).getAllByTestId('component-stacked')[0]).toHaveTextContent('u 3 t · c 1 · |c·u| 3 t');
   });
 });

@@ -79,7 +79,6 @@ describe('page 9 — Period accounting: plan dashboard', () => {
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.queryByTestId('tab-periods')).toBeNull();
     expect(screen.queryByTestId('tab-plan')).toBeNull();
-    expect(screen.getByTestId('plan-foot-strip')).toBeInTheDocument();
   });
 
   it('4 · choosing a plan opens it with the same filters, without the date', async () => {
@@ -184,15 +183,15 @@ describe('page 9 — Period accounting: plan dashboard', () => {
       const header = screen.getByRole('columnheader', { name: `${name} (t)` });
       expect(header.querySelector('span.normal-case')).toHaveTextContent(/^\(t\)$/);
     }
-    expect(screen.getAllByTestId('cell-target')[0]).toHaveTextContent(/^224\.00$/);
+    expect(screen.getAllByTestId('cell-target')[0]).toHaveTextContent(/^224$/);
     unmount();
     server.rows = [ROW_A, row(['pK', 'B', '2026-10-17T10:30:00.000Z'], figures('223', '1', { uom: 'kg' }))];
     renderAt('/plans/plan1');
     await waitFor(() => expect(screen.getAllByTestId('period-row')).toHaveLength(2));
     expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toContain('Target');
     const targets = screen.getAllByTestId('cell-target');
-    expect(targets[0]).toHaveTextContent('224.00 t');
-    expect(targets[1]).toHaveTextContent('224.00 kg');
+    expect(targets[0]).toHaveTextContent('224 t');
+    expect(targets[1]).toHaveTextContent('224 kg');
   });
 
   it('9 · Unaccounted: signed figure and a state badge, no red text', async () => {
@@ -205,11 +204,11 @@ describe('page 9 — Period accounting: plan dashboard', () => {
     await waitFor(() => expect(screen.getAllByTestId('cell-residual')).toHaveLength(3));
     const [balanced, unaccounted, unknown] = screen.getAllByTestId('cell-residual');
     const badgeOf = (cell: HTMLElement) => cell.querySelector('[data-tone]');
-    expect(balanced).toHaveTextContent('0.00');
+    expect(balanced).toHaveTextContent(/^0/);
     expect(badgeOf(balanced)).toHaveAttribute('data-tone', 'success');
     expect(badgeOf(balanced)).toHaveTextContent('Balanced');
     expect(badgeOf(balanced)?.querySelector('svg')).not.toBeNull();
-    expect(unaccounted).toHaveTextContent('12.00');
+    expect(unaccounted).toHaveTextContent(/^12/);
     expect(badgeOf(unaccounted)).toHaveAttribute('data-tone', 'danger');
     expect(badgeOf(unknown)).toHaveAttribute('data-tone', 'neutral');
     expect(badgeOf(unknown)?.querySelector('svg')).toBeNull();
@@ -277,15 +276,21 @@ describe('page 9 — Period accounting: plan dashboard', () => {
     await waitFor(() => expect(location()).toHaveTextContent(/^\/plans\/plan1\/periods\/pA$/));
   });
 
-  it('14 · the foot strip states the window and basis once and leads to Month close (UI review 9.12)', async () => {
+  it('14 · no foot strip: the help\'s data basis states the window, basis and header target once (UI review 9.12, owner 9 Dec 2026)', async () => {
+    const user = userEvent.setup();
+    const openHelp = async () => {
+      await screen.findAllByTestId('period-row');
+      await user.click(screen.getByRole('button', { name: 'About this card: Production periods' }));
+      return screen.findByRole('dialog', { name: 'About production periods' });
+    };
     const { unmount } = renderAt('/plans/plan1');
-    const strip = await screen.findByTestId('plan-foot-strip');
-    expect(strip).toHaveTextContent('17 Oct 2026 06:00 – 18 Oct 2026 06:00 · Quantity-based · header target 224.00 (profile unit)');
-    expect(within(strip).getByRole('link', { name: 'Next: Month close →' })).toHaveAttribute('href', '/month-close');
+    expect(await openHelp()).toHaveTextContent('plan window 17 Oct 2026 06:00 – 18 Oct 2026 06:00 · Quantity-based · header target 224 (profile unit)');
+    expect(screen.queryByTestId('plan-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Next: Month close →' })).toBeNull();
     unmount();
     server.planReply = () => json({ ...PLAN1, version: { ...(PLAN1.version as Json), headerTarget: null } });
     renderAt('/plans/plan1');
-    expect(await screen.findByTestId('plan-foot-strip')).toHaveTextContent('header target —');
+    expect(await openHelp()).toHaveTextContent('header target — (profile unit)');
   });
 
   it('15 · not generated: the empty state says so', async () => {

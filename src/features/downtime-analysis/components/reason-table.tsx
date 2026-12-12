@@ -9,6 +9,8 @@ import { useRcaWindowText } from '../hooks/use-rca-window-text';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import { formatCount, formatRatio } from '../model/kpi-display';
 import { reasonStartRca } from '../model/start-rca-context';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 export interface ReasonTableProps {
   groups: readonly DowntimeGroupView[];
@@ -39,7 +41,7 @@ function ReasonButton({ group, context }: { group: DowntimeGroupView; context: C
   return (
     <button
       type="button"
-      className="rounded-sm text-left font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(LINK_CLASS, 'text-left font-medium')}
       data-testid="pareto-bar"
       data-key={group.origin ? `origin:${group.origin.unitId}` : (group.key ?? '')}
       data-value={group.value}

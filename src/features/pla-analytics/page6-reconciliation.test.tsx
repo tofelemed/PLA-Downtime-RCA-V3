@@ -66,8 +66,6 @@ function reportData(url: URL): object {
 }
 
 const href = (link: HTMLElement) => link.getAttribute('href') ?? '';
-const nextLink = () => within(screen.getByTestId('pla-foot-strip')).queryByRole('link', { name: /^Next: / });
-
 describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () => {
   let client: QueryClient;
   const open = (path: string) =>
@@ -113,8 +111,6 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     const { unmount } = open(`/pla-analytics/reconciliation?${WINDOW}&periods=draft`);
     await screen.findByTestId('pla-period-list');
     expect(href(views().getByRole('link', { name: 'Actuals quality coverage' }))).not.toContain('periods=');
-    expect(href(nextLink() as HTMLElement)).not.toContain('periods=');
-    expect(href(nextLink() as HTMLElement)).toContain('inspection=quality');
     unmount();
     open(`/pla-analytics/reconciliation?${WINDOW}&inspection=quality&periods=draft`);
     await screen.findByTestId('quality-coverage');
@@ -277,7 +273,10 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
   it('6.4 and 6.6 · linked counts are underlined, tall enough to tap on a phone; ages in short units', async () => {
     open(`/pla-analytics/reconciliation?${WINDOW}`);
     const status = await screen.findByTestId('reconciliation-status');
-    for (const link of within(status).getAllByTestId('workflow-count-link')) expect(link).toHaveClass('underline', 'min-h-8', 'sm:min-h-0');
+    for (const link of within(status).getAllByTestId('workflow-count-link')) {
+      expect(link).toHaveClass('text-primary', 'hover:underline', 'font-semibold', 'min-h-8', 'sm:min-h-0');
+      expect(link).not.toHaveClass('underline');
+    }
     expect(within(status).getAllByTestId('age-count').map((chip) => chip.textContent)).toEqual(['Not ended yet: 0', '3–7 d: 4', 'Over 7 d: 34']);
   });
 
@@ -321,7 +320,7 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     for (const words of ['Periods (43)', 'Without actuals: 3', 'Quality state (40 product parts)', 'Lowest coverage', 'Output (t)', 'Output (m³)', 'Output (unit unknown)']) expect(within(figures).getByText(words)).toBeInTheDocument();
     expect(within(figures).getByText('Lowest coverage').parentElement).toHaveTextContent('62 %');
     const output = within(figures).getByText('Output (t)').parentElement as HTMLElement;
-    expect(output).toHaveTextContent('Measured 1,826.40 · Estimated 41.20');
+    expect(output).toHaveTextContent('Measured 1,826.4 · Estimated 41.2');
     expect(output.textContent).not.toMatch(/\d t/);
     expect(within(figures).getAllByTestId('quality-state').map((chip) => chip.getAttribute('data-key'))).toEqual(['complete', 'partial', 'missing', 'conflict']);
     expect(within(figures).getAllByTestId('coverage-band')).toHaveLength(5);
@@ -359,26 +358,16 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     expect(within(list).getAllByTestId('period-list-row')[0]).toHaveTextContent(/^9 Nov A · 06:00$/);
   });
 
-  it('14 · the foot strip steps the views, then the next tab of the role', async () => {
+  it('14 · no foot strip and no "Next" link on either view (owner 9 Dec 2026)', async () => {
     const first = open(`/pla-analytics/reconciliation?${WINDOW}`);
     await screen.findByTestId('reconciliation-status');
-    expect(nextLink()).toHaveTextContent('Next: Actuals quality coverage →');
+    expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     first.unmount();
-    const money = open(`/pla-analytics/reconciliation?${WINDOW}&inspection=quality`);
-    await screen.findByTestId('pla-quality');
-    expect(nextLink()).toHaveTextContent('Next: Loss valuation →');
-    expect(href(nextLink() as HTMLElement)).toMatch(/^\/pla-analytics\/valuation/);
-    money.unmount();
-    actAs('operator');
-    mode.isDeclared = true;
-    const declared = open(`/pla-analytics/reconciliation?${WINDOW}&inspection=quality`);
-    await screen.findByTestId('pla-quality');
-    expect(nextLink()).toBeNull();
-    declared.unmount();
-    mode.isDeclared = false;
     open(`/pla-analytics/reconciliation?${WINDOW}&inspection=quality`);
     await screen.findByTestId('pla-quality');
-    expect(nextLink()).toHaveTextContent('Next: Capacity gap →');
+    expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
   it('15 · operator: same cards and drills, no exit link', async () => {

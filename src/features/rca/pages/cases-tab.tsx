@@ -1,5 +1,4 @@
 import { Button } from '@/components/ui/button';
-import { PageFootStrip } from '@/features/ux-kit/band';
 import type { DataTableEmpty } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout';
 import type { FilterUpdate } from '@/features/ux-kit/use-latest-search-params';
@@ -31,7 +30,7 @@ function emptyOf(filters: CaseListFilters, onClear: () => void): DataTableEmpty 
 
 /**
  * The Investigations tab (page 18): the band, one titleless card with the counts in its head and one help button
- * (rulings 7–9), and the foot strip to Actions at its defaults (ruling 19).
+ * (rulings 7–9).
  */
 export function CasesTab({ filters, onChange, onClear }: CasesTabProps) {
   return (
@@ -40,7 +39,6 @@ export function CasesTab({ filters, onChange, onClear }: CasesTabProps) {
       <Section framed titleHidden title="Investigations" help={casesHelp()} titleAside={<CaseSummary filters={filters} onPick={(chip) => onChange(filtersOfChip(chip))} />}>
         <CaseTable filters={filters} empty={emptyOf(filters, onClear)} />
       </Section>
-      <PageFootStrip next={{ to: '/rca?tab=actions', label: 'Actions' }} />
     </>
   );
 }

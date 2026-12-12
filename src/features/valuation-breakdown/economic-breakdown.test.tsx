@@ -32,7 +32,7 @@ describe('VA-04 economic breakdown (display only: the server sums)', () => {
       ['displaced_contribution', 'Displaced output at a sold-out unit', '3000'],
       ['unvalued', 'Not valued', null],
     ]);
-    expect(breakdownFigure(rows[0])).toBe('600.00');
+    expect(breakdownFigure(rows[0])).toBe('600');
     expect(breakdownFigure({ key: 'displaced_contribution', value: value('USD', null) })).toBe('Not valued');
     expect(breakdownFigure(rows[2])).toBe('—');
     expect(breakdownFigure({ key: 'rework_cost', value: null })).toBe('—');
@@ -44,7 +44,7 @@ describe('VA-04 economic breakdown (display only: the server sums)', () => {
     const legacyOnly: EconomicComponentGroupView = { key: 'rework_cost', currencies: [value('IRR', '360000000')], quantities: [] };
     const { unmount } = render(<EconomicBreakdownTable components={GROUPS} caption="Breakdown" />);
     const usdRow = screen.getAllByTestId('breakdown-row').find((el) => el.dataset.key === 'rework_cost')?.closest('tr');
-    expect(usdRow && within(usdRow).getByText('600.00')).toBeTruthy();
+    expect(usdRow && within(usdRow).getByText('600')).toBeTruthy();
     expect(screen.getByText('Value (USD)')).toBeTruthy();
     expect(screen.queryByText('360,000,000')).toBeNull();
     unmount();
@@ -72,7 +72,7 @@ const headers = () => screen.getAllByRole('columnheader').map((cell) => cell.get
 describe('page 7 economic table (rulings 12, 13, 14)', () => {
   it('figure only under Value (USD)', () => {
     const { unmount } = render(<EconomicBreakdownTable components={GROUPS} caption="Breakdown" />);
-    expect(within(rowOf('rework_cost')).getByText('600.00')).toBeInTheDocument();
+    expect(within(rowOf('rework_cost')).getByText('600')).toBeInTheDocument();
     expect(rowOf('rework_cost')).not.toHaveTextContent('USD');
     expect(headers()[1]).toBe('Value (USD)');
     unmount();
@@ -101,7 +101,7 @@ describe('page 7 economic table (rulings 12, 13, 14)', () => {
     const footer = screen.getByTestId('breakdown-total');
     expect(footer.closest('tfoot')).not.toBeNull();
     const cells = within(footer).getAllByRole('cell');
-    expect(cells.map((cell) => cell.textContent)).toEqual(['Total (3 components)', '3,600.00', '', 'partly valued']);
+    expect(cells.map((cell) => cell.textContent)).toEqual(['Total (3 components)', '3,600', '', 'partly valued']);
     unmount();
     const one = render(<EconomicBreakdownTable components={[GROUPS[0]]} caption="Breakdown" total={total('600')} />);
     expect(screen.queryByTestId('breakdown-total')).toBeNull();

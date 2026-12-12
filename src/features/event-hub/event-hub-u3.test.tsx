@@ -159,9 +159,9 @@ describe('G-2(b) attributed losses of an event', () => {
     expect(approved.getByTestId('attributed-status')).toHaveTextContent('Approved');
     expect(approved.getByTestId('attributed-status')).toHaveAttribute('data-tone', 'success');
     expect(approved.getByTestId('attributed-period-link')).toHaveAttribute('href', '/plans/plan-1/periods/p1?view=approved');
-    expect(approved.getByTestId('attributed-quantity')).toHaveTextContent('Availability 12.50 t');
+    expect(approved.getByTestId('attributed-quantity')).toHaveTextContent('Availability 12.5 t');
     expect(approved.getAllByTestId('attributed-value')).toHaveLength(1);
-    expect(approved.getByTestId('attributed-value')).toHaveTextContent('1,500.00 USD');
+    expect(approved.getByTestId('attributed-value')).toHaveTextContent('1,500 USD');
     const provisional = within(rows[1]);
     expect(provisional.getByTestId('attributed-status')).toHaveAttribute('data-tone', 'warning');
     expect(provisional.getByTestId('attributed-period-link')).toHaveAttribute('href', '/periods/p2');
@@ -176,7 +176,7 @@ describe('G-2(b) attributed losses of an event', () => {
     const { valuationView: _view, ...rest } = LOSSES;
     losses.query = stub({ ...rest, items: [withoutMoney] });
     wrap(<AttributedLossesCard event={STOP} />);
-    expect(screen.getByTestId('attributed-quantity')).toHaveTextContent('Availability 12.50 t');
+    expect(screen.getByTestId('attributed-quantity')).toHaveTextContent('Availability 12.5 t');
     expect(screen.queryByTestId('attributed-value')).toBeNull();
     expect(screen.queryByTestId('attributed-no-value')).toBeNull();
     expect(screen.queryByTestId('attributed-valuation-view')).toBeNull();
@@ -194,7 +194,7 @@ describe('G-2(b) attributed losses of an event', () => {
     losses.query = stub({ ...LOSSES, items: [LOSSES.items[0], legacyOnly] });
     wrap(<AttributedLossesCard event={STOP} />);
     const [first, second] = screen.getAllByTestId('attributed-period').map((row) => within(row));
-    expect(first.getByTestId('attributed-value')).toHaveTextContent('1,500.00 USD');
+    expect(first.getByTestId('attributed-value')).toHaveTextContent('1,500 USD');
     expect(screen.getByTestId('attributed-losses')).not.toHaveTextContent('63,000,000');
     expect(second.getByTestId('attributed-no-value')).toHaveTextContent('No value stated for this period.');
   });

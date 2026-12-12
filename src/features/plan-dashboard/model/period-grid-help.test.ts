@@ -68,6 +68,14 @@ describe('period grid help', () => {
     }
   });
 
+  it('names the plan basis and header target in the data basis, after the window, when known (page 9 ruling 20)', () => {
+    const basis = 'Quantity-based · header target 224 (profile unit)';
+    const help = periodGridHelp({ regime: COMPUTED, window: WINDOW, planBasis: basis, slaVersion: null, timezone: 'Asia/Tehran' });
+    expect(textOf(section(help, 'Data basis')?.text)).toContain(`plan window ${WINDOW} · ${basis} · revision`);
+    expect(allText(help).split(basis).length - 1).toBe(1);
+    expect(textOf(section(periodGridHelp({ regime: COMPUTED, window: WINDOW, slaVersion: null, timezone: 'Asia/Tehran' }), 'Data basis')?.text)).toContain(`plan window ${WINDOW} · revision`);
+  });
+
   it('gives the declared meaning of Attributed and Unaccounted only for declared rows', () => {
     const term = (regime: typeof COMPUTED, name: string) => textOf(section(periodGridHelp({ regime, window: WINDOW, slaVersion: null, timezone: 'Asia/Tehran' }), 'Figures')?.terms?.find((entry) => entry.term === name)?.text);
     expect(term(DECLARED_DAY, 'Attributed')).toContain('reasons coded on the production loss event');

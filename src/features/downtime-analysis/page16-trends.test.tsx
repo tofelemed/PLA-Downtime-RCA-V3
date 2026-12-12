@@ -237,30 +237,15 @@ describe('page 16: previous-period comparison (rulings 7, 8, 14–16)', () => {
   });
 });
 
-describe('page 16: foot strip (ruling 20)', () => {
-  it('foot strip', async () => {
-    const next = async () => within(await screen.findByTestId('downtime-foot-strip', {}, LONG)).getByRole('link', { name: /^Next: / });
-    let view = open();
-    const strip = await screen.findByTestId('downtime-foot-strip', {}, LONG);
-    await waitFor(() => expect(strip).toHaveTextContent('13 Oct – 11 Nov 2026'));
-    expect(strip.textContent?.match(/13 Oct – 11 Nov 2026/g)).toHaveLength(1);
-    const toCrew = await next();
-    expect(toCrew).toHaveTextContent('Next: Crew comparison →');
-    expect(paramsOf(toCrew).get('comparison')).toBe('crew');
-    expect(paramsOf(toCrew).get('units')).toBe('u1');
-    expect(paramsOf(toCrew).get('window')).toBe('30d');
-    view.unmount();
-    view = open('&comparison=crew');
-    const toPrevious = await next();
-    expect(toPrevious).toHaveTextContent('Next: Previous-period comparison →');
-    expect(paramsOf(toPrevious).get('comparison')).toBe('calendar');
-    view.unmount();
-    open('&comparison=calendar');
-    const toReliability = await next();
-    expect(toReliability).toHaveTextContent('Next: Reliability (MTBF/MTTR) →');
-    expect(pathOf(toReliability)).toBe('/downtime/reliability');
-    expect(paramsOf(toReliability).get('units')).toBe('u1');
-    expect(paramsOf(toReliability).get('window')).toBe('30d');
+describe('page 16: no foot strip (owner 9 Dec 2026, was ruling 20)', () => {
+  it('no foot strip and no "Next" link on any comparison', async () => {
+    for (const extra of ['', '&comparison=crew', '&comparison=calendar']) {
+      const view = open(extra);
+      await screen.findByTestId('downtime-view-trends', {}, LONG);
+      expect(screen.queryByTestId('downtime-foot-strip')).toBeNull();
+      expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
+      view.unmount();
+    }
   });
 });
 

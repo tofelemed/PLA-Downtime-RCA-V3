@@ -101,15 +101,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('page 23: frame and band (rulings 23.1, 23.12)', () => {
-  it('frame: eyebrow, title, Cause portfolio current, the window opened in the foot strip and no Next', async () => {
+  it('frame: eyebrow, title, Cause portfolio current; no foot strip, the window opened in the help', async () => {
     await loaded();
     expect(screen.getByText('Asset reliability')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Cause portfolio' })).toBeInTheDocument();
     expect(within(screen.getByRole('navigation', { name: 'Reliability analysis pages' })).getByRole('link', { name: 'Cause portfolio' })).toHaveAttribute('aria-current', 'page');
-    const strip = screen.getByTestId('reliability-foot-strip');
-    // [15 Aug 06:31, 13 Nov 06:31): both bounds at the same plant time, so the last day is 12 Nov (P7 window end)
-    expect(strip).toHaveTextContent('Investigations opened 15 Aug – 12 Nov 2026');
-    expect(strip).not.toHaveTextContent('Next');
+    expect(screen.queryByTestId('reliability-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Loss, cause, action and outcome' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(/Investigations opened 15 Aug – 1[23] Nov 2026/);
   });
 
   it('band: one line — Units, the window opened and the cause kind, named by their options', async () => {
@@ -174,8 +174,8 @@ describe('page 23: card, columns and drills (rulings 23.2–23.5, 23.11, Ask 23-
       '#', 'Cause', 'Investigations', 'Approved loss (USD)', 'Actions', 'Effectiveness', 'Claimed avoided (USD)', 'Realized difference',
     ]);
     const first = bodyRows()[0];
-    expect(within(first).getByTestId('portfolio-approved').textContent).toBe('1,500.50');
-    expect(within(first).getByTestId('portfolio-claimed').textContent?.startsWith('900.00')).toBe(true);
+    expect(within(first).getByTestId('portfolio-approved').textContent).toBe('1,501');
+    expect(within(first).getByTestId('portfolio-claimed').textContent?.startsWith('900')).toBe(true);
     expect(within(first).getByTestId('portfolio-claimed')).not.toHaveTextContent('USD');
     expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('+1 in another currency');
     expect(within(first).getAllByRole('cell')[1].textContent).toBe('RC-b · Cause b');
@@ -256,7 +256,7 @@ describe('page 23: actions, verdicts, claims, realised (rulings 23.6–23.10)', 
   it('realised (F3b): the word carries the direction against what the baseline expected, no minus; durations; claims', async () => {
     await loaded();
     const realized = screen.getAllByTestId('portfolio-realized');
-    expect(realized[0]).toHaveTextContent('3.00 fewer recurrences than expected · 1 investigation');
+    expect(realized[0]).toHaveTextContent('3 fewer recurrences than expected · 1 investigation');
     expect(realized[0]).not.toHaveTextContent('(1 investigations)');
     expect(realized[1]).toHaveTextContent('1 h 05 min more downtime than expected · 1 investigation');
     expect(realized[1]).not.toHaveTextContent(' s downtime');
@@ -279,7 +279,7 @@ describe('page 23: phones and states (rulings 23.13, 23.15)', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: !query.includes('min-width'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
     renderPage();
     const rows = await screen.findAllByTestId('portfolio-stacked');
-    for (const words of ['#1 · RC-b · Cause b', '1 investigation · 1 Closed · 1 Monitoring', 'Approved loss 1,500.50 USD', '4 actions · 2 open · 1 done · 1 cancelled', '1 overdue', '1 Effective · 2 Not verified yet', 'Claimed 900.00 USD', 'Realized 3.00 fewer recurrences than expected · 1 investigation']) {
+    for (const words of ['#1 · RC-b · Cause b', '1 investigation · 1 Closed · 1 Monitoring', 'Approved loss 1,501 USD', '4 actions · 2 open · 1 done · 1 cancelled', '1 overdue', '1 Effective · 2 Not verified yet', 'Claimed 900 USD', 'Realized 3 fewer recurrences than expected · 1 investigation']) {
       expect(rows[0]).toHaveTextContent(words);
     }
     expect(rows[1]).toHaveTextContent('2 actions · 2 done');

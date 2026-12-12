@@ -7,6 +7,8 @@ import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { useCalendarPreference, type DigitSystem } from '@/lib/dates';
 import { breakdownFigure, breakdownNotes, breakdownRows, breakdownStatus, type BreakdownRow } from './breakdown-model';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 export interface EconomicBreakdownTableProps {
   components: readonly EconomicComponentGroupView[];
@@ -30,7 +32,7 @@ function ComponentLabel({ row, to }: { row: BreakdownRow; to: To | null }) {
   const testProps = { 'data-testid': 'breakdown-row', 'data-key': row.key };
   if (!to) return <span {...testProps}>{row.label}</span>;
   return (
-    <Link to={to} className="font-medium text-primary underline underline-offset-4" title="Show the records behind this row" {...testProps}>
+    <Link to={to} className={cn(LINK_CLASS, 'font-medium')} title="Show the records behind this row" {...testProps}>
       {row.label}
     </Link>
   );

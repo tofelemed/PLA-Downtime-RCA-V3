@@ -19,6 +19,8 @@ import { periodStopsHref } from './period-stops-href';
 import { verifyBlockedReason } from './verify-reason';
 import { verifyOutcomeText } from './verify-outcome-text';
 import { plural } from '@/features/ux-kit/format/plural';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 /** The failed rules in the plant's digits, from the server's counts (never computed here). */
 function GateIssues({ gate, view, declared }: { gate: CodingGateView; view: ReconciliationView; declared: boolean }) {
@@ -28,14 +30,14 @@ function GateIssues({ gate, view, declared }: { gate: CodingGateView; view: Reco
     <ul className="list-disc pl-5" data-testid="coding-gate-issues">
       {declared && gate.uncoded > 0 && (
         <li data-code="LOSS_EVENT_UNCODED">
-          <Link className="underline underline-offset-2" to={periodStopsHref(view, 'uncoded', true)} data-testid="coding-gate-uncoded-link">
+          <Link className={LINK_CLASS} to={periodStopsHref(view, 'uncoded', true)} data-testid="coding-gate-uncoded-link">
             {gateWording(true).noReason}
           </Link>
         </li>
       )}
       {!declared && codes.has('STOPS_UNCODED') && (
         <li data-code="STOPS_UNCODED">
-          <Link className="underline underline-offset-2" to={periodStopsHref(view, 'uncoded')} data-testid="coding-gate-uncoded-link">
+          <Link className={LINK_CLASS} to={periodStopsHref(view, 'uncoded')} data-testid="coding-gate-uncoded-link">
             {plural(gate.uncoded, 'stop', 'stops', number)} uncoded
           </Link>{' '}
           — neither a reason nor “investigation pending”
@@ -75,7 +77,7 @@ function VerifyShiftButton({ view, gate, declared }: { view: ReconciliationView;
         confirmLabel={`Verify ${plural(unverified, unit.one, unit.many, number)}`}
         onConfirm={() => verify.submit({ periodId: view.periodId }).catch(() => undefined)}
       >
-        <Link className="text-sm underline underline-offset-2" to={periodStopsHref(view, 'not_verified', declared)} data-testid="verify-shift-review-link">
+        <Link className={cn(LINK_CLASS, 'text-sm')} to={periodStopsHref(view, 'not_verified', declared)} data-testid="verify-shift-review-link">
           Review the {plural(unverified, unit.one, unit.many, number)} waiting for verification in the Event Hub
         </Link>
       </ConfirmDialog>

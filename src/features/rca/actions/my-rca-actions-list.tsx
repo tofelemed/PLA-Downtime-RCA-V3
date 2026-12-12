@@ -4,6 +4,8 @@ import type { RcaActionQueueFilters } from '@/api/v2/queries/rca-pickers';
 import { ALL_MY_ACTIONS_PATH, DEFAULT_ACTION_FILTERS, ownerActionQuery, paramsFromActionFilters, type OwnerStatus } from '../model/action-queue-filters';
 import { ActionQueueTable } from './action-queue-table';
 import { OwnerStatusFilter } from './owner-status-filter';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 export interface MyRcaActionsListProps {
   /** default true: only the signed-in user's actions */
@@ -74,7 +76,7 @@ export function MyRcaActionsList(props: MyRcaActionsListProps) {
         empty={{ title: 'No actions', text: emptyTextOf(overdue, shown) }}
       />
       {showAllLink && (
-        <Link className="text-sm underline" to={allPathOf(mine, overdue)} data-testid="all-rca-actions-link">
+        <Link className={cn(LINK_CLASS, 'text-sm')} to={allPathOf(mine, overdue)} data-testid="all-rca-actions-link">
           All RCA actions
         </Link>
       )}

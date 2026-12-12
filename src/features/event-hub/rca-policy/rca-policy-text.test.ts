@@ -19,11 +19,11 @@ describe('page 32: trigger rows (rulings 5, 6)', () => {
       'When a trigger fires',
     ]);
     expect(row(rows, 'duration')?.value).toBe('An unplanned stop of 2 h or longer');
-    expect(row(rows, 'quantity')?.value).toBe('Approved lost quantity of one stop from 1.0 % of the unit’s daily plan');
+    expect(row(rows, 'quantity')?.value).toBe('Approved lost quantity of one stop from 1 % of the unit’s daily plan');
     expect(row(rows, 'repeat')?.value).toBe('3 incidents of the same asset and failure mode within 30 days');
     expect(row(rows, 'cumulative')?.value).toBe('8 h of same-mode unplanned downtime on one asset within 90 days');
     expect(row(rows, 'consequence')?.value).toBe('Always, on an event marked Safety or Critical');
-    expect(row(rows, 'critical')?.value).toBe('Criticality critical: the stop, quantity and bad-actor limits × 0.50');
+    expect(row(rows, 'critical')?.value).toBe('Criticality critical: the stop, quantity and bad-actor limits × 0.5');
     expect(row(rows, 'auto')?.value).toBe('Recommend an investigation');
   });
 
@@ -38,7 +38,7 @@ describe('page 32: trigger rows (rulings 5, 6)', () => {
 
   it('the money row only for roles that see money (no empty slot)', () => {
     expect(row(triggerRows(DEMO_V2, FORMAT, { money: false }), 'cost')).toBeUndefined();
-    expect(row(triggerRows(DEMO_V2, FORMAT, { money: true }), 'cost')?.value).toBe('Approved value from 3,000.00 USD');
+    expect(row(triggerRows(DEMO_V2, FORMAT, { money: true }), 'cost')?.value).toBe('Approved value from 3,000 USD');
   });
 
   it('the bad-actor row has one name, the recommendations’ too: no second name to explain', () => {
@@ -48,12 +48,12 @@ describe('page 32: trigger rows (rulings 5, 6)', () => {
   });
 
   it('the critical row lists every criticality', () => {
-    expect(row(triggerRows(DEMO_V2, FORMAT, { money: true }), 'critical')?.value).toBe('Criticality critical, high: the stop, quantity and bad-actor limits × 0.50');
+    expect(row(triggerRows(DEMO_V2, FORMAT, { money: true }), 'critical')?.value).toBe('Criticality critical, high: the stop, quantity and bad-actor limits × 0.5');
   });
 
   it('short values for the history lines', () => {
     const rows = triggerRows(DEMO_V2, FORMAT, { money: true });
-    expect(rows.slice(0, 5).map((entry) => entry.short)).toEqual(['2 h', '1.0 % of the daily plan', '3 in 30 days', '8 h in 90 days', 'from 3,000.00 USD']);
+    expect(rows.slice(0, 5).map((entry) => entry.short)).toEqual(['2 h', '1 % of the daily plan', '3 in 30 days', '8 h in 90 days', 'from 3,000 USD']);
   });
 });
 

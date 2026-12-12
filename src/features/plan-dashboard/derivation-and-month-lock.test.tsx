@@ -84,7 +84,7 @@ describe('candidate derivation and month lock (UX D-2, D-7)', () => {
     const box = screen.getByTestId('candidate-derivation');
     expect(within(box).getByText('How was this calculated?')).toBeInTheDocument();
     expect(within(box).getByTestId('derivation-basis')).toHaveTextContent('Plan ledger');
-    expect(within(box).getByTestId('derivation-rate')).toHaveTextContent('12.50 t/h');
+    expect(within(box).getByTestId('derivation-rate')).toHaveTextContent('12.5 t/h');
     expect(box).toHaveTextContent('1 h 30 min');
     expect(within(box).getByTestId('derivation-evidence')).toHaveTextContent('12.5 % share');
     expect(within(box).getAllByTestId('event-link')[0]).toHaveAttribute('href', '/events/event-1');

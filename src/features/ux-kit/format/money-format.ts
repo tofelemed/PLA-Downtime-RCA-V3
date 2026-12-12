@@ -8,12 +8,18 @@ import { withUnit } from './units';
  */
 export const REPORTING_CURRENCY = 'USD';
 
-/** Fraction digits money is shown with (USD has a two-digit minor unit). */
-export const USD_DIGITS = 2;
+/**
+ * Fraction digits money is shown with: whole dollars (owner 9 Dec 2026). Display only: stored amounts, inputs and
+ * exports keep their cents.
+ */
+export const USD_DIGITS = 0;
 
-/** `"1234.5", "USD"` → `"1,234.50 USD"` (rounded for display only; two decimals for every code). */
-export function formatCurrencyAmount(amount: string, currency: string, digits?: DigitSystem): string {
-  return withUnit(formatDecimal(amount, USD_DIGITS, digits), currency);
+/** Most fraction digits money per unit (a valuation rate, USD/t) is shown with: whole dollars would misstate every rate. */
+export const USD_RATE_DIGITS = 2;
+
+/** `"13165.05", "USD"` → `"13,165 USD"` (rounded for display only). */
+export function formatCurrencyAmount(amount: string, currency: string, digits?: DigitSystem, fractionDigits = USD_DIGITS): string {
+  return withUnit(formatDecimal(amount, fractionDigits, digits), currency);
 }
 
 /**

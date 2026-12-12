@@ -3,6 +3,7 @@ import { useRestatement } from '@/api/v2/queries/restatement';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { usdEntries, formatCurrencyAmount } from '@/features/ux-kit/format/money-format';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 const amount = (value: string | null, currency: string, digits: ReturnType<typeof useNumberFormat>['digits']) =>
   value === null ? `— ${currency} (not valued)` : formatCurrencyAmount(value, currency, digits);
@@ -22,7 +23,7 @@ export function RestatedValueNote({ view, reviewHref }: { view: ReconciliationVi
   return (
     <p className="rounded-md border p-2 text-sm" data-testid="restated-value-note">
       Restated from approved revision {query.data.supersededRevision}: loss value was {amount(row.old, row.currency, digits)}, now {amount(row.new, row.currency, digits)}.{' '}
-      <Link className="underline underline-offset-2" to={`${reviewHref}#restatement`}>
+      <Link className={LINK_CLASS} to={`${reviewHref}#restatement`}>
         See the restatement in Review &amp; close
       </Link>
     </p>

@@ -50,7 +50,7 @@ const setWidth = (wide: boolean) =>
 
 const visibleLabel = (text: string) => screen.queryAllByText(text, { selector: 'label' }).filter((label) => !label.classList.contains('sr-only'));
 
-// Page 50 (owner D24): Codes & rules — header, tab row, band, library card, flat table, empty words, phone, foot strip
+// Page 50 (owner D24): Codes & rules — header, tab row, band, library card, flat table, empty words, phone, no foot strip
 describe('page 50 · Code libraries', () => {
   beforeEach(() => {
     actAs('SuperAdmin');
@@ -185,15 +185,13 @@ describe('page 50 · Code libraries', () => {
     expect(within(table).getAllByRole('columnheader')).toHaveLength(1);
   });
 
-  it('foot strip: "Next: Rules →" on Code libraries; "Next: Failure dictionary →" on Rules for its readers only', async () => {
+  it('no foot strip on Code libraries or Rules (owner 9 Dec 2026)', () => {
     const first = show();
-    expect(within(screen.getByTestId('codes-foot')).getByRole('link', { name: /Next: Rules/ })).toHaveAttribute('href', '/master-data/codes-rules?tab=rules');
+    expect(screen.queryByTestId('codes-foot')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
     first.unmount();
-    const rules = show('/master-data/codes-rules?tab=rules');
-    expect(within(screen.getByTestId('codes-foot')).getByRole('link', { name: /Next: Failure dictionary/ })).toHaveAttribute('href', '/master-data/failure-dictionary');
-    rules.unmount();
-    actAs('operator');
     show('/master-data/codes-rules?tab=rules');
-    await waitFor(() => expect(screen.queryByTestId('codes-foot')).toBeNull());
+    expect(screen.queryByTestId('codes-foot')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 });

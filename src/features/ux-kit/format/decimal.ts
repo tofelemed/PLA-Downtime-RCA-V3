@@ -34,24 +34,46 @@ export function roundDecimal(value: string, digits: number): string | null {
   return `${sign && !isZero ? '-' : ''}${intPart}${fracPart}`;
 }
 
+/** `"12.50"` → `"12.5"`, `"5.00"` → `"5"`: a plain decimal string without needless fraction zeros. */
+export function dropTrailingZeros(plain: string): string {
+  return plain.includes('.') ? plain.replace(/\.?0+$/, '') : plain;
+}
+
+/** The value is exactly zero (`"0"`, `"-0.000"`), whatever digits it is later shown with. */
+export function isExactZero(value: string): boolean {
+  return /^-?0+(?:\.0+)?$/.test(value.trim());
+}
+
+export interface DecimalDisplayOptions {
+  /** opt-in for breakdown tables: an exact zero reads "—" instead of "0" */
+  zeroAsDash?: boolean;
+}
+
 /**
- * `"12345.678"` → `"12,345.68"` (Persian `digits`: `"۱۲٬۳۴۵٫۶۸"`); non-decimal input is returned
- * unchanged, null/empty → "—". Display only: inputs, exports and payloads keep the canonical string.
+ * `"12345.678"` → `"12,345.68"` (Persian `digits`: `"۱۲٬۳۴۵٫۶۸"`): rounded to at most `fractionDigits`, with no
+ * trailing fraction zeros (`"3696.00"` → `"3,696"`, `"12.50"` → `"12.5"`, owner 9 Dec 2026); non-decimal input is
+ * returned unchanged, null/empty → "—". Display only: inputs, exports and payloads keep the canonical string.
  */
-export function formatDecimal(value: string | null | undefined, fractionDigits = 2, digits?: DigitSystem): string {
+export function formatDecimal(value: string | null | undefined, fractionDigits = 2, digits?: DigitSystem, options?: DecimalDisplayOptions): string {
   if (value === null || value === undefined || value.trim() === '') return '—';
+  if (options?.zeroAsDash && isExactZero(value)) return '—';
   const rounded = roundDecimal(value, fractionDigits);
   if (rounded === null) return value;
-  const [int, frac] = rounded.split('.');
+  return localizeNumber(groupThousands(dropTrailingZeros(rounded)), digits);
+}
+
+/** `"-1234567.5"` → `"-1,234,567.5"` (Latin digits). */
+function groupThousands(plain: string): string {
+  const [int, frac] = plain.split('.');
   const negative = int.startsWith('-');
   const grouped = (negative ? int.slice(1) : int).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return localizeNumber(`${negative ? '-' : ''}${grouped}${frac !== undefined ? `.${frac}` : ''}`, digits);
+  return `${negative ? '-' : ''}${grouped}${frac !== undefined ? `.${frac}` : ''}`;
 }
 
 /** A JS number (a count, a length) as display text: `1234` → `"1,234"`; not finite or absent → "—". */
-export function formatNumber(value: number | null | undefined, fractionDigits = 0, digits?: DigitSystem): string {
+export function formatNumber(value: number | null | undefined, fractionDigits = 0, digits?: DigitSystem, options?: DecimalDisplayOptions): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return formatDecimal(String(value), fractionDigits, digits);
+  return formatDecimal(String(value), fractionDigits, digits, options);
 }
 
 /** `9.50001` → `"9.5"` with `significant` digits, trailing zeros dropped (no grouping); not finite → "—". */

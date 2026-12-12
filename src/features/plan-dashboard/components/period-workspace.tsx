@@ -20,11 +20,13 @@ import { ActualsProvenance } from './actuals-provenance';
 import { LedgerComparison } from './ledger-comparison';
 import type { PeriodPlan } from '../model/period-plan';
 import { PeriodDraftNotices } from './period-draft-notices';
-import { PeriodFootStrip } from './period-foot-strip';
+import { PeriodFactsLine } from './period-facts-line';
 import { PeriodHeader } from './period-header';
 import { ReconciliationSummary } from './reconciliation-summary';
 import { ReviewSection } from './review-section';
 import { ValuationTiles } from './valuation-tiles';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 const WaterfallPanel = lazy(() => import('./waterfall-panel').then((m) => ({ default: m.WaterfallPanel })));
 const PeriodHistory = lazy(() => import('../workflow/period-history').then((m) => ({ default: m.PeriodHistory })));
@@ -70,9 +72,9 @@ function SectionHeading({ section }: { section: PeriodSection }) {
 }
 
 /**
- * One period's sections under the band (page 10 rulings 8–12): the workflow strip and its notes, the tabs, the section
- * (its heading for screen readers, visible for a single section) and the foot strip. A single draft owner survives
- * section changes.
+ * One period's sections under the band (page 10 rulings 8–12): the workflow strip, its notes and the period's facts,
+ * the tabs and the section (its heading for screen readers, visible for a single section). A single draft owner
+ * survives section changes.
  */
 export function PeriodWorkspace(props: Props) {
   const { planId, periodId, section, plan, timezone, data, accounting, selection, nav } = props;
@@ -89,7 +91,8 @@ export function PeriodWorkspace(props: Props) {
       <StickyWorkflowBar view={data} actions={actions} unsavedLines={editor.draft.dirty} {...stickyPlacement(section, selection.view)} />
       <PeriodHeader view={data} />
       <PeriodDraftNotices retained={retained} editable={editable} />
-      {editor.draft.dirty && editable && section !== '' && <p role="status" className="rounded-md border border-warning/40 p-3 text-sm">Unsaved loss-line changes. <Link className="font-medium underline" to={`${basePath}${selection.query}`} state={state}>Return to Reconciliation to save or discard.</Link></p>}
+      <PeriodFactsLine view={data} plan={plan} run={accounting?.data.run ?? null} timezone={timezone} />
+      {editor.draft.dirty && editable && section !== '' && <p role="status" className="rounded-md border border-warning/40 p-3 text-sm">Unsaved loss-line changes. <Link className={cn(LINK_CLASS, 'font-medium')} to={`${basePath}${selection.query}`} state={state}>Return to Reconciliation to save or discard.</Link></p>}
       {nav}
       <SectionHeading section={section} />
       {/* Keep the editor subtree alive too: unfinished manual-line fields and conflict dialogs are local state. */}
@@ -101,7 +104,6 @@ export function PeriodWorkspace(props: Props) {
         {section === '' && <Suspense fallback={<Skeleton className="h-48 w-full" />}><WaterfallPanel periodId={periodId} ledger={selection.ledger} view={selection.view} /></Suspense>}
       </div>
       <OtherSection props={props} actions={actions} basePath={basePath} />
-      <PeriodFootStrip view={data} plan={plan} run={accounting?.data.run ?? null} section={section} basePath={basePath} search={selection.query} timezone={timezone} />
     </section>
   );
 }

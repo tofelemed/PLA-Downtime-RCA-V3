@@ -240,14 +240,11 @@ describe('page 13: trend, foot strip and roles', () => {
     expect(within(trendCard()).getByRole('heading', { level: 2 })).toHaveTextContent(/^Stops by day$/);
   });
 
-  it('foot strip: the window once and the next tab with the same filters', async () => {
+  it('no foot strip and no "Next" link: the window is the band\'s (owner 9 Dec 2026)', async () => {
     openDowntime(WINDOW);
-    const strip = await screen.findByTestId('downtime-foot-strip');
-    await waitFor(() => expect(strip).toHaveTextContent('13 Oct – 11 Nov 2026'));
-    const next = new URL(within(strip).getByRole('link', { name: 'Next: Stops & timeline →' }).getAttribute('href') ?? '', 'http://app');
-    expect(next.pathname).toBe('/downtime/stops');
-    expect(next.searchParams.get('units')).toBe('u1');
-    expect(next.searchParams.get('from')).toBe('2026-10-13T02:30:00.000Z');
+    await loaded();
+    expect(screen.queryByTestId('downtime-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
   it('roles: no export or Plans for an operator; the accountant sees the export disabled with its reason', async () => {

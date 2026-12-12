@@ -212,10 +212,10 @@ describe('change proposals panel: manual correction (SME R4)', () => {
     const text = comparison.textContent ?? '';
     expect(screen.getByTestId('proposal-group-reconciliation').textContent).toContain('Unaccounted');
     expect(screen.getByTestId('proposal-group-plan').textContent).toContain('Plan ledger (calculated)');
-    expect(text).toContain('224.00 t');
+    expect(text).toContain('224 t');
     expect(text).not.toMatch(/residual|uom|exclusion|over accounted|unadjusted/i);
-    expect(screen.getByTestId('proposal-value-after').textContent).toContain('5,250.00 USD');
+    expect(screen.getByTestId('proposal-value-after').textContent).toContain('5,250 USD');
     expect(screen.getByTestId('proposal-values').textContent).toContain('revision 3, approved, contribution margin');
-    expect(screen.getByTestId('proposal-values').textContent).toContain('5,040.00 USD');
+    expect(screen.getByTestId('proposal-values').textContent).toContain('5,040 USD');
   });
 });

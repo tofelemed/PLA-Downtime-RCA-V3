@@ -68,7 +68,7 @@ describe('Unit state page (SME D1 / D2)', () => {
     const versions = await screen.findByRole('table', { name: 'State mapping versions' });
     await waitFor(() => expect(within(versions).getByText('RUN → Running')).toBeInTheDocument());
     const facts = await screen.findByTestId('coverage-facts');
-    expect(facts).toHaveTextContent('between 75.0 % and 87.5 %');
+    expect(facts).toHaveTextContent('between 75 % and 87.5 %');
     expect(within(facts).queryByText('Provisional')).toBeNull();
     expect(facts).toHaveTextContent('Scheduled availability');
     expect(facts).toHaveTextContent('87.5 %');

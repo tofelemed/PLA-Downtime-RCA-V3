@@ -2,21 +2,27 @@ import { describe, expect, it } from 'vitest';
 import type { CurrencyValueView } from '@/api/v2/types/period-overview';
 import { formatMoney } from '@/features/plan-dashboard/model/display';
 import { VALUATION_REASON_LABELS } from '@/features/ux-kit/labels/workflow-labels';
-import { REPORTING_CURRENCY, USD_DIGITS, formatCurrencyAmount, usdEntries, usdOrNotValued } from './money-format';
+import { REPORTING_CURRENCY, USD_DIGITS, USD_RATE_DIGITS, formatCurrencyAmount, usdEntries, usdOrNotValued } from './money-format';
 
-describe('money format (USD only, owner decision 9)', () => {
-  it('formats USD with two decimals', () => {
-    expect(formatCurrencyAmount('8400', 'USD')).toBe('8,400.00 USD');
-    expect(formatCurrencyAmount('1000', REPORTING_CURRENCY)).toBe('1,000.00 USD'); // 12.5 t downgrade × 80 USD/t
-    expect(formatCurrencyAmount('1285.125', 'USD')).toBe('1,285.13 USD');
-    expect(formatCurrencyAmount('-0.004', 'USD')).toBe('0.00 USD');
-    expect(USD_DIGITS).toBe(2);
+describe('money format (USD only, owner decision 9; whole dollars, owner 9 Dec 2026)', () => {
+  it('formats USD in whole dollars', () => {
+    expect(formatCurrencyAmount('8400', 'USD')).toBe('8,400 USD');
+    expect(formatCurrencyAmount('1000', REPORTING_CURRENCY)).toBe('1,000 USD'); // 12.5 t downgrade × 80 USD/t
+    expect(formatCurrencyAmount('13165.05', 'USD')).toBe('13,165 USD');
+    expect(formatCurrencyAmount('1285.5', 'USD')).toBe('1,286 USD');
+    expect(formatCurrencyAmount('-0.004', 'USD')).toBe('0 USD');
+    expect(USD_DIGITS).toBe(0);
+  });
+
+  it('a rate per unit keeps up to two decimals, without trailing zeros', () => {
+    expect(formatCurrencyAmount('125.45', 'USD', undefined, USD_RATE_DIGITS)).toBe('125.45 USD');
+    expect(formatCurrencyAmount('80.00', 'USD', undefined, USD_RATE_DIGITS)).toBe('80 USD');
   });
 
   it('formats valuation totals the same way and never shows a missing amount as 0', () => {
     const usd: CurrencyValueView = { currency: 'USD', amount: '8400', status: 'valued', reasons: [] };
     const missing: CurrencyValueView = { currency: 'USD', amount: null, status: 'unvalued', reasons: ['rate_missing'] };
-    expect(formatMoney(usd)).toBe('8,400.00 USD');
+    expect(formatMoney(usd)).toBe('8,400 USD');
     expect(formatMoney(missing)).toBe('— USD (not valued)');
     expect(VALUATION_REASON_LABELS.currency_not_usd).toBe('Priced in a currency other than USD');
   });

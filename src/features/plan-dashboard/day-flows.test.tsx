@@ -100,9 +100,9 @@ describe('day certification panel (SME R2, owner decision 14 Oct)', () => {
     fireEvent.click(await screen.findByTestId('day-certify'));
     const dialog = await screen.findByRole('alertdialog');
     const summary = within(dialog).getByTestId('day-certify-summary').textContent ?? '';
-    expect(summary).toContain('Good 300.00 t of target 3,000.00 t');
-    expect(summary).toContain('loss 2,700.00 t');
-    expect(summary).toContain('residual 0.00 t');
+    expect(summary).toContain('Good 300 t of target 3,000 t');
+    expect(summary).toContain('loss 2,700 t');
+    expect(summary).toContain('residual 0 t');
     expect(within(dialog).getByTestId('day-coding-gate').textContent).toContain('shown as a warning');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());

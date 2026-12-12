@@ -6,10 +6,12 @@ import { PlantRulesSection } from '@/features/plant-policies/plant-rules-section
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useCrumbReach } from '@/features/ux-kit/page-layout/crumb-reach';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { type PlantTimezone, usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
+import { cn } from '@/lib/utils';
 import { CadenceCard } from './cadence/cadence-card';
 import { LossAccountingCard } from './loss-accounting/loss-accounting-card';
 import { CalendarSettingsForm } from './calendar-settings-form';
@@ -53,7 +55,7 @@ function PlantsLink() {
   const canReach = useCrumbReach();
   if (!canReach(PLANTS_PAGE)) return null;
   return (
-    <Link to={PLANTS_PAGE} className="text-sm font-medium text-action-primary hover:underline">
+    <Link to={PLANTS_PAGE} className={cn(LINK_CLASS, 'text-sm font-medium')}>
       Organizations &amp; plants
       <ExitGlyph />
     </Link>

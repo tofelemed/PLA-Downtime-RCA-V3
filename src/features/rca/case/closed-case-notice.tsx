@@ -4,6 +4,8 @@ import { StatusIcon } from '@/lib/icons';
 import { CLOSED_CASE_NOTICE, READ_ONLY_REASON } from '../model/closed-case';
 import { useCaseWorkspace } from './case-context';
 import { WORKFLOW_ANCHOR } from './workflow/workflow-anchor';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 const CHIP_CLASS = 'ms-auto inline-flex items-center gap-2 whitespace-nowrap text-muted-foreground';
 
@@ -23,7 +25,7 @@ export function CaseLockChip() {
       <span className={CHIP_CLASS} data-testid="case-lock">
         <StatusIcon.locked className="h-4 w-4 shrink-0" aria-hidden />
         {CLOSED_CASE_NOTICE}
-        <Link className="font-medium text-primary underline underline-offset-4" to={`${basePath}${search}#${WORKFLOW_ANCHOR}`} state={state}>
+        <Link className={cn(LINK_CLASS, 'font-medium')} to={`${basePath}${search}#${WORKFLOW_ANCHOR}`} state={state}>
           Go to workflow
         </Link>
       </span>

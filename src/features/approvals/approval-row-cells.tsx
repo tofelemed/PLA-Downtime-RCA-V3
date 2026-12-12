@@ -8,6 +8,8 @@ import { approvalHref } from './approval-links';
 import { ChangeHeadline } from './changes/change-headline';
 import { approvalTitleText, type TitleDates } from './model/approval-titles';
 import { useWorkspaceLink } from './use-workspace-link';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 /** Decisions that keep the record (shown first); the others retire, reject or return it and stand apart. */
 const POSITIVE: ReadonlySet<ApprovalAction> = new Set(['approve', 'activate']);
@@ -16,7 +18,7 @@ const stop = (event: MouseEvent) => event.stopPropagation();
 /** The title as the link to the approval page, the inbox address handed over for the way back (rulings 9, 18). */
 export function ApprovalTitleLink({ item, dates, returnTo }: { item: ApprovalItem; dates: TitleDates; returnTo: string }) {
   return (
-    <Link className="font-medium underline underline-offset-4" to={withReturnTo(approvalHref(item), returnTo)} onClick={stop}>
+    <Link className={cn(LINK_CLASS, 'font-medium')} to={withReturnTo(approvalHref(item), returnTo)} onClick={stop}>
       {approvalTitleText(item.title, dates)}
     </Link>
   );

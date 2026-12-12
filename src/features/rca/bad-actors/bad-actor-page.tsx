@@ -12,7 +12,6 @@ import { ReportLookContext, WarningNote } from '@/features/ux-kit/report-look';
 import { useCalendarPreference } from '@/lib/dates';
 import { RELIABILITY_LOOK } from '../components/reliability-look';
 import { RankToggle } from '../reliability/rank-toggle';
-import { ReliabilityFootStrip } from '../reliability/reliability-foot-strip';
 import { ReliabilityFrame } from '../reliability/reliability-frame';
 import { BadActorBand } from './bad-actor-band';
 import { badActorHelp } from './bad-actor-help';
@@ -59,7 +58,7 @@ function useBadActorScreen(latestMonth: string) {
  * `/reliability/bad-actors` (CA8, SME 14 Oct 2026; page 21): the monthly review of the top assets or asset failure modes
  * over the RCA policy's rolling window, ranked on the server by approved lost quantity, approved value or incidents,
  * with each asset's bad-actor trigger and investigation. In the Asset reliability frame: the band (review month, then
- * grouping and top), one card with the rank toggle and one help, the window once in the foot strip. Choices live in
+ * grouping and top; the window's dates beside the month), one card with the rank toggle and one help. Choices live in
  * the URL.
  */
 export function BadActorPage() {
@@ -68,7 +67,7 @@ export function BadActorPage() {
     // a failed clock is an error with Retry; only a 422 "not set up" refusal or a clock without a month is "not configured"
     const failed = !loading && Boolean(error) && !isPlantNotConfigured(error);
     return (
-      <ReliabilityFrame title="Bad actors" foot={<ReliabilityFootStrip />}>
+      <ReliabilityFrame title="Bad actors">
         {failed ? (
           <DataState state="error" error={error} onRetry={refetch} />
         ) : (
@@ -84,8 +83,8 @@ function BadActorScreen({ latestMonth }: { latestMonth: string }) {
   const { filters, query, report, windowText, digits, change } = useBadActorScreen(latestMonth);
   const help = report && windowText ? badActorHelp({ report, windowText, digits }) : undefined;
   return (
-    <ReliabilityFrame title="Bad actors" foot={<ReliabilityFootStrip scope={windowText} />}>
-      <BadActorBand filters={filters} latestMonth={latestMonth} onChange={change} />
+    <ReliabilityFrame title="Bad actors">
+      <BadActorBand filters={filters} latestMonth={latestMonth} windowText={windowText} onChange={change} />
       <ReportLookContext.Provider value={RELIABILITY_LOOK}>
         <ReportCard title="Top bad actors" titleHidden help={help} actions={<RankToggle value={filters.rankBy} options={RANK_OPTIONS} onChange={(rankBy) => change({ rankBy })} />}>
           {report && <ExcludedNote report={report} />}

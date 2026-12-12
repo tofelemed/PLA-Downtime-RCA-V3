@@ -92,14 +92,18 @@ describe('page 37 — Month close: header, band, tabs, foot strip', () => {
     expect(within(nav).getByRole('link', { name: 'Periods' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('foot strip: the month’s dates once, in the short form, and the next tab; none after History', async () => {
+  it('no foot strip: the month’s dates once, in the short form, beside the month; no "Next" link (owner 9 Dec 2026)', async () => {
     const first = renderClose(); await screen.findByTestId('close-prerequisites');
-    const strip = screen.getByTestId('close-foot-strip');
-    expect(strip).toHaveTextContent('23 Sep – 22 Oct 2026');
-    expect(within(strip).getByRole('link', { name: 'Next: Periods →' })).toBeInTheDocument();
+    const dates = screen.getByTestId('close-month-dates');
+    expect(dates).toHaveTextContent(/^23 Sep – 22 Oct 2026$/);
+    expect(dates).toHaveClass('text-sm', 'text-muted-foreground');
+    expect(document.body.textContent?.match(/23 Sep – 22 Oct 2026/g)).toHaveLength(1);
+    expect(screen.queryByTestId('close-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     first.unmount();
     renderClose('?month=1405-07&section=history'); await screen.findByTestId('close-history-empty');
-    expect(within(screen.getByTestId('close-foot-strip')).queryByRole('link')).toBeNull();
+    expect(screen.getByTestId('close-month-dates')).toHaveTextContent('23 Sep – 22 Oct 2026');
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 });
 
@@ -179,8 +183,8 @@ describe('page 37 — Overview', () => {
     view.policy = { ...view.policy, materialityEnabled: true };
     view.materiality = { adjustmentTotals: [{ uom: 't', quantity: '3.2' }], findings: [{ quantity: '12.5', threshold: '10', uom: 't' }] };
     renderClose(); await screen.findByTestId('close-prerequisites');
-    expect(screen.getByTestId('materiality-totals')).toHaveTextContent('Adjusted this month: 3.20 t');
-    expect(screen.getByTestId('materiality-findings')).toHaveTextContent('12.50 t adjusted, threshold 10.00 t');
+    expect(screen.getByTestId('materiality-totals')).toHaveTextContent('Adjusted this month: 3.2 t');
+    expect(screen.getByTestId('materiality-findings')).toHaveTextContent('12.5 t adjusted, threshold 10 t');
   });
 
   it('roles: an engineer has no step; finance sees its steps disabled with reasons and none primary', async () => {

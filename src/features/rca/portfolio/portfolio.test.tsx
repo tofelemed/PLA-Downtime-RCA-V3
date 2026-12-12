@@ -112,11 +112,11 @@ describe('item 2.1 cause portfolio', () => {
     expect(drills.map((link) => link.dataset.code)).toEqual(['RC-b', 'RC-a']);
     expect(drills[1]).toHaveAttribute('href', '/rca?causeCodeId=a');
     const first = screen.getAllByRole('row')[1];
-    expect(within(first).getByTestId('portfolio-approved').textContent).toBe('1,500.50');
-    expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('900.00');
+    expect(within(first).getByTestId('portfolio-approved').textContent).toBe('1,501');
+    expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('900');
     expect(within(first).getByTestId('portfolio-claimed')).not.toHaveTextContent('USD');
     expect(within(first).getByTestId('portfolio-claimed')).toHaveTextContent('+1 in another currency');
-    expect(within(first).getByTestId('portfolio-realized')).toHaveTextContent('3.00 fewer recurrences than expected · 1 investigation');
+    expect(within(first).getByTestId('portfolio-realized')).toHaveTextContent('3 fewer recurrences than expected · 1 investigation');
     expect(within(first).getByTestId('portfolio-actions')).toHaveTextContent('1 overdue');
     const details = within(first).getByText('Newest investigations').closest('details') as HTMLDetailsElement;
     details.open = true;
@@ -135,7 +135,7 @@ describe('item 2.1 cause portfolio', () => {
     const first = screen.getAllByRole('row')[1];
     const request = urls.find((url) => url.pathname.endsWith('/v2/reports/rca-portfolio'));
     expect(request?.searchParams.has('currency')).toBe(false);
-    expect(within(first).getByTestId('portfolio-approved').textContent).toBe('1,500.50');
+    expect(within(first).getByTestId('portfolio-approved').textContent).toBe('1,501');
     expect(screen.queryByText(/Not reported in IRR/)).toBeNull();
     expect(screen.getByRole('columnheader', { name: 'Approved loss (USD)' })).toBeInTheDocument();
   });

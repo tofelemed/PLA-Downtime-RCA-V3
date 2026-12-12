@@ -3,6 +3,8 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { WarningNote } from '@/features/ux-kit/report-look';
 import { RecommendationBadges } from '../../components/recommendation-badges';
 import { useCaseWorkspace } from '../case-context';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 /**
  * D-T3 on the case: the open "re-evaluate" recommendation of a closed investigation whose failure mode
@@ -21,7 +23,7 @@ export function ReevaluateNotice() {
       <RecommendationBadges items={items} canDismiss={canWriteRca} linkToCase={false} />
       <p>
         The investigation is not reopened automatically.{' '}
-        <a href="#rca-workflow" className="font-medium underline underline-offset-4" data-testid="reevaluate-reopen-link">
+        <a href="#rca-workflow" className={cn(LINK_CLASS, 'font-medium')} data-testid="reevaluate-reopen-link">
           Reopen it in the workflow
         </a>{' '}
         (an independent manager approver, with a reason), or dismiss the recommendation with a reason.

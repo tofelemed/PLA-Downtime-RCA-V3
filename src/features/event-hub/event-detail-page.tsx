@@ -14,7 +14,6 @@ import { DayAccountingCard } from './components/day-accounting-card';
 import { EventPageBand } from './components/event-band';
 import { EventCard } from './components/event-card';
 import { EventDetailViews } from './components/event-detail-views';
-import { EventFootStrip } from './components/event-foot-strip';
 import { EventStrip } from './components/event-strip';
 import { EventVerificationPanel } from './components/event-verification-panel';
 import { ImpactedPeriodsCard } from './components/impacted-periods-card';
@@ -24,7 +23,7 @@ import { useScrollToTop } from './hooks/use-scroll-to-top';
 import { latestRevisionNumber } from './model/source-facts';
 import { useEventHubEnv } from './use-event-hub-env';
 
-/** `/events/:eventId`: one production event as a page (page 30): band, state strip, cards, detail views, foot strip. */
+/** `/events/:eventId`: one production event as a page (page 30): band, state strip, cards, detail views. */
 export function EventDetailPage() {
   const { eventId = '' } = useParams();
   return (
@@ -75,7 +74,7 @@ function EventBody({ event }: { event: ProductionEventView }) {
   const stop = event.classification.physicalType === 'downtime';
   return (
     <>
-      <EventStrip event={event} reviewItems={history.data?.reviewItems ?? []} />
+      <EventStrip event={event} reviewItems={history.data?.reviewItems ?? []} latestRevision={latest} />
       <ReplacedNote event={event} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <EventCard event={event} />
@@ -92,7 +91,6 @@ function EventBody({ event }: { event: ProductionEventView }) {
         <DayAccountingCard event={event} />
       </div>
       <EventDetailViews event={event} />
-      <EventFootStrip event={event} latestRevision={latest} />
     </>
   );
 }

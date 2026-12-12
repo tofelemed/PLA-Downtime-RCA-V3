@@ -12,6 +12,8 @@ export interface PeriodGridHelpArgs {
   regime: PeriodRegime;
   /** the plan window as text, e.g. "17 Oct 2026 06:00 – 18 Oct 2026 06:00" */
   window: string;
+  /** the plan's basis and header target, e.g. "Quantity-based · header target 224 (profile unit)"; left out when unknown */
+  planBasis?: string;
   /** the reconciliation SLA policy version the rows were timed with; null when no row has an SLA */
   slaVersion: number | null;
   timezone: string;
@@ -74,9 +76,11 @@ const MISSING =
  * The help of the "Production periods" card (page 9 rulings 10, 16–18; owner D10): the rows and the listed rows'
  * regime, how Gap, Attributed, Tolerance adjustment and Unaccounted fit together (the only place with formulas, UI
  * review 9.11), every column and filter, where a row leads, why a figure is missing and the data basis (the only place
- * with the window). Only the window and the SLA policy version carry numbers, both as stored.
+ * with the window, the plan's basis and header target). Only the window, the header target and the SLA policy version
+ * carry numbers.
  */
-export function periodGridHelp({ regime, window, slaVersion, timezone }: PeriodGridHelpArgs): CardHelpContent {
+export function periodGridHelp({ regime, window, planBasis, slaVersion, timezone }: PeriodGridHelpArgs): CardHelpContent {
+  const basis = planBasis ? ` · ${planBasis}` : '';
   const sections: HelpSection[] = [
     {
       heading: 'What it shows',
@@ -93,7 +97,7 @@ export function periodGridHelp({ regime, window, slaVersion, timezone }: PeriodG
     { heading: 'When figures are missing', text: MISSING },
     {
       heading: 'Data basis',
-      text: `Plan ledger · plan window ${window} · revision: as chosen under "Figures of" · each row in its own regime (shift or day, computed or declared) · plant time, ${timezone}.`,
+      text: `Plan ledger · plan window ${window}${basis} · revision: as chosen under "Figures of" · each row in its own regime (shift or day, computed or declared) · plant time, ${timezone}.`,
     },
   ];
   return { eyebrow: 'Period accounting', title: 'About production periods', sections };

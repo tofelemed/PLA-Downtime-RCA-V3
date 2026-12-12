@@ -260,17 +260,20 @@ describe('page 29: window figures and current stops', () => {
 });
 
 describe('page 29: the Events card', () => {
-  it('events head: toolbar, its reason, New event, the help last; "n selected" once ticked', async () => {
+  it('events head: the help after the title, then toolbar, its reason, New event; "n selected" once ticked', async () => {
     actAs('Operator');
     openHub();
     const card = listCard();
-    expect(within(card).getByRole('heading', { level: 2, name: 'Events' })).toBeInTheDocument();
+    const heading = within(card).getByRole('heading', { level: 2, name: 'Events' });
+    const help = within(card).getByRole('button', { name: 'About this card: Events' });
+    expect(heading.nextElementSibling).toBe(within(card).getByTestId('title-help'));
+    expect(within(card).getByTestId('title-help')).toContainElement(help);
     const merge = within(card).getByRole('button', { name: 'Merge' });
     expect(merge).toBeDisabled();
     expect(within(card).getByRole('button', { name: 'Bulk code' })).toBeDisabled();
     const reason = within(card).getByTestId('selection-reason');
     expect(reason).toHaveTextContent('Tick events to merge or code them.');
-    const parts = [merge, reason, within(card).getByTestId('code-all-matching'), within(card).getByRole('link', { name: 'New event' }), within(card).getByRole('button', { name: 'About this card: Events' })];
+    const parts = [help, merge, reason, within(card).getByTestId('code-all-matching'), within(card).getByRole('link', { name: 'New event' })];
     expect(parts.slice(1).every((part, i) => follows(parts[i], part))).toBe(true);
     expect(within(card).queryByTestId('selection-count')).toBeNull();
     const day = await rowOf(/^Open production loss on HDPE Extruder 1, starting 30 Oct 00:00$/i);
@@ -298,8 +301,8 @@ describe('page 29: the Events card', () => {
     const headers = within(listCard()).getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim());
     expect(headers.slice(1)).toEqual(['Start', 'Duration', 'Unit · asset', 'Kind', 'Reason', 'Declared loss (t)', 'States', 'Source']);
     expect(within(day).getByTestId('event-duration')).toHaveTextContent(/^Production day$/);
-    expect(within(day).getByTestId('event-declared-shortfall')).toHaveTextContent(/^25\.00$/);
-    expect(day).toHaveTextContent('Planned 240.00 · Actual 215.00');
+    expect(within(day).getByTestId('event-declared-shortfall')).toHaveTextContent(/^25$/);
+    expect(day).toHaveTextContent('Planned 240 · Actual 215');
     const stop = await rowOf(/starting 29 Oct 09:30$/);
     expect(within(stop).queryByTestId('event-declared-shortfall')).toBeNull();
     expect(within(stop).getByTestId('event-asset')).toHaveTextContent('Main drive and gearbox');
@@ -337,14 +340,14 @@ describe('page 29: the Events card', () => {
     expect(kind).toHaveTextContent('Production loss');
     expect(within(kind).getByTestId('event-kind-detail')).toHaveTextContent(/^External · MQTT$/);
     expect(within(kind).getByTestId('event-origin')).toHaveAttribute('title', 'From a connected source');
-    expect(within(day).getByTestId('event-declared-shortfall')).toHaveTextContent(/^25\.00$/);
+    expect(within(day).getByTestId('event-declared-shortfall')).toHaveTextContent(/^25$/);
     const planned = within(day).getByTestId('event-declared-planned');
     const actual = within(day).getByTestId('event-declared-actual');
-    expect(planned).toHaveTextContent(/^Planned 240\.00$/);
-    expect(actual).toHaveTextContent(/^Actual 215\.00$/);
+    expect(planned).toHaveTextContent(/^Planned 240$/);
+    expect(actual).toHaveTextContent(/^Actual 215$/);
     expect(planned).toHaveClass('block');
     expect(actual).toHaveClass('block');
-    expect(day).not.toHaveTextContent('Planned 240.00 · Actual 215.00');
+    expect(day).not.toHaveTextContent('Planned 240 · Actual 215');
   });
 
   it('below 1280 px the table fits its card: the states fold under the Kind cell, one chip per line; the declared heading may wrap (fix round 2, 29.3)', async () => {
@@ -371,7 +374,7 @@ describe('page 29: the Events card', () => {
     expect(within(day).getByTestId('event-state-cell')).toHaveClass('min-w-[10rem]');
     expect(within(listCard()).getAllByRole('columnheader').at(-1)).toHaveTextContent('Source');
     expect(within(day).queryByTestId('event-kind-detail')).toHaveTextContent(/^External$/);
-    expect(day).toHaveTextContent('Planned 240.00 · Actual 215.00');
+    expect(day).toHaveTextContent('Planned 240 · Actual 215');
   });
 
   it('phone rows: a tick box column and one stacked column', async () => {
@@ -380,7 +383,7 @@ describe('page 29: the Events card', () => {
     const day = await rowOf(/starting 30 Oct 00:00$/);
     expect(within(day).getByRole('checkbox')).toBeInTheDocument();
     const stack = within(day).getByTestId('event-stacked');
-    for (const text of ['30 Oct 00:00', 'Production day', 'Production loss · External', 'Declared loss 25.00 t · planned 240.00 · actual 215.00', 'View accounting']) expect(stack).toHaveTextContent(text);
+    for (const text of ['30 Oct 00:00', 'Production day', 'Production loss · External', 'Declared loss 25 t · planned 240 · actual 215', 'View accounting']) expect(stack).toHaveTextContent(text);
   });
 });
 

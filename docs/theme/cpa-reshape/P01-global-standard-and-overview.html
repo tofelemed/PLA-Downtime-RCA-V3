@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traverse Forge · P01 Global UI standard and Overview dashboard (proposal)</title>
+<style>
+:root,[data-theme=day]{--page:#F3F6FA;--panel:#FFFFFF;--raised:#E8EEF5;--hover:#E5ECF4;--selected:#DDF3F6;--bsub:#D3DCE8;--bstr:#75879C;--tx:#152238;--tx2:#4B5D73;--mut:#596B81;--act:#006B83;--acth:#00576B;--on:#FFFFFF;--dan:#B42332;--danbg:#FDECEE;--war:#8A5700;--warbg:#FFF3D6;--suc:#16724A;--sucbg:#E5F5ED;--inf:#1764C0;--infbg:#E9F1FC;--unk:#4B5D73;--unkbg:#E8EEF5;--c-actual:#245EB8;--c-plan:#53657B;--c-loss:#B42332;--c-planned:#1764C0;--c-ext:#9EAEC2;--c-oee:#006B83;--grid:#D3DCE8;--scrim:rgba(243,246,250,.6)}
+[data-theme=night]{--page:#0B1220;--panel:#111C2E;--raised:#18263B;--hover:#213149;--selected:#143540;--bsub:#2A3A52;--bstr:#6F849F;--tx:#EAF1FA;--tx2:#A8B7CC;--mut:#8D9FB7;--act:#54D6E8;--acth:#81E4F0;--on:#0B1220;--dan:#FF7A85;--danbg:#351E2B;--war:#F5C451;--warbg:#332A16;--suc:#56D6A1;--sucbg:#163329;--inf:#7EB1FF;--infbg:#1B2D46;--unk:#A8B7CC;--unkbg:#18263B;--c-actual:#80ABFF;--c-plan:#9EAEC2;--c-loss:#FF7A85;--c-planned:#7EB1FF;--c-ext:#53657B;--c-oee:#54D6E8;--grid:#2A3A52;--scrim:rgba(11,18,32,.6)}
+*{box-sizing:border-box}
+html{font-size:14px}
+body{margin:0;background:var(--page);color:var(--tx);font:14px/1.5 Inter,"Noto Sans","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,h4,p{margin:0}
+a{color:var(--act);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--act);outline-offset:3px}
+.doc{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:20px 12px;border-right:1px solid var(--bsub);background:var(--panel)}
+.toc h1{font-size:15px;font-weight:700;padding:0 8px 4px}
+.toc .sub{font-size:12px;color:var(--tx2);padding:0 8px 14px}
+.toc a{display:block;padding:6px 8px;border-radius:6px;color:var(--tx2);font-size:13px}
+.toc a:hover{background:var(--hover);color:var(--tx);text-decoration:none}
+.toc .grp{font-size:12px;font-weight:700;color:var(--mut);padding:12px 8px 4px}
+.toc .theme{margin:16px 8px 0}
+main{padding:24px 32px 80px;max-width:1360px}
+section.part{margin-bottom:40px;scroll-margin-top:16px}
+.part>h2{font-size:20px;font-weight:700;margin-bottom:4px}
+.part>.lede{color:var(--tx2);max-width:90ch;margin-bottom:16px}
+h3.t{font-size:15px;font-weight:700;margin:20px 0 8px}
+.card{background:var(--panel);border:1px solid var(--bsub);border-radius:12px;padding:16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.lab{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.lab.before::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dan)}
+.lab.after::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--suc)}
+.note{font-size:12px;color:var(--tx2)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.spec{width:100%;border-collapse:collapse;font-size:13px}
+.spec th{text-align:left;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--tx2);background:var(--raised);padding:8px 10px;border-bottom:1px solid var(--bstr)}
+.spec td{padding:8px 10px;border-bottom:1px solid var(--bsub);vertical-align:top}
+.spec td code,.mono{font-family:"Noto Sans Mono",Consolas,monospace;font-size:12px}
+.badge-n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--act);color:var(--on);font-size:11px;font-weight:700;vertical-align:middle}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:0 8px;min-height:20px;border-radius:6px;font-size:12px;font-weight:600}
+.pill.rec{background:var(--infbg);color:var(--inf)}
+.pill.ask{background:var(--warbg);color:var(--war)}
+.pill.done{background:var(--raised);color:var(--tx)}
+.decision{border:1px solid var(--bsub);border-left:3px solid var(--act);border-radius:8px;background:var(--panel);padding:12px 14px;margin-bottom:10px}
+.decision h4{font-size:14px;font-weight:700;margin-bottom:4px}
+.decision ol,.decision ul{margin:4px 0 0;padding-left:20px}
+.decision li{margin:2px 0}
+
+/* ===== Global standard components (what the app will use) ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:6px;border:1px solid transparent;font:500 13px/1 inherit;font-family:inherit;white-space:nowrap;cursor:pointer;transition:background .12s,border-color .12s}
+.btn-p{background:var(--act);color:var(--on)}.btn-p:hover{background:var(--acth)}
+.btn-s{background:var(--raised);color:var(--tx);border-color:var(--bsub)}.btn-s:hover{background:var(--hover);border-color:var(--bstr)}
+.btn-g{background:transparent;color:var(--tx2)}.btn-g:hover{background:var(--hover);color:var(--tx)}
+.btn-d{background:var(--dan);color:var(--on)}
+.btn-sm{height:28px;padding:0 10px;font-size:12.5px}
+.btn[disabled]{background:var(--raised);color:var(--mut);border-color:var(--bsub);cursor:not-allowed}
+.sel,.inp{height:32px;border:1px solid var(--bstr);border-radius:6px;background:var(--panel);color:var(--tx);font:13px/1 inherit;font-family:inherit;padding:0 10px}
+[data-theme=night] .sel,[data-theme=night] .inp{background:var(--raised)}
+.sel{appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2375879C' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;cursor:pointer}
+.sel:hover,.inp:hover{border-color:var(--tx2)}
+.sel-sm{height:28px;font-size:12.5px}
+.field{display:flex;flex-direction:column;gap:4px}.field>span{font-size:12px;color:var(--tx2)}
+.trig{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid var(--bstr);border-radius:6px;background:var(--panel);color:var(--tx);font-size:13px;cursor:pointer;white-space:nowrap}
+[data-theme=night] .trig{background:var(--raised)}
+.trig svg{color:var(--tx2)}
+.stepper{display:inline-flex;align-items:center;height:32px;border:1px solid var(--bstr);border-radius:6px;background:var(--panel);overflow:hidden}
+[data-theme=night] .stepper{background:var(--raised)}
+.stepper button{height:100%;width:28px;border:0;background:transparent;color:var(--tx2);cursor:pointer;font-size:16px}
+.stepper button:hover{background:var(--hover);color:var(--tx)}
+.stepper span{padding:0 10px;font-size:13px;border-left:1px solid var(--bsub);border-right:1px solid var(--bsub);height:100%;display:flex;align-items:center;white-space:nowrap}
+
+/* help glyphs */
+.gl{position:relative;display:inline-grid;place-items:center;width:16px;height:16px;border:0;padding:0;background:transparent;cursor:pointer;vertical-align:-3px;margin-left:4px;color:var(--mut)}
+.gl::before{content:"";position:absolute;inset:-8px}/* 32px hit area */
+.gl+.tipwrap,.gl+.gl{margin-left:8px}
+.gl-q i{display:grid;place-items:center;width:14px;height:14px;border:1px solid var(--bstr);border-radius:50%;font:normal 400 10px/1 inherit;font-family:inherit}
+.gl-q:hover i,.gl-q[aria-expanded=true] i{border-color:var(--act);color:var(--act)}
+.gl-w{color:var(--war)}
+.gl-w svg{width:15px;height:15px}
+.tipwrap{position:relative;display:inline-flex;align-items:center}
+.tip{position:absolute;z-index:30;left:50%;top:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis;background:var(--panel);color:var(--tx);border:1px solid var(--bstr);border-radius:6px;padding:6px 10px;font-size:12px;font-weight:400;box-shadow:0 4px 14px rgba(0,0,0,.12);opacity:0;pointer-events:none;transition:opacity .12s .3s}
+.tipwrap:hover .tip,.tipwrap:focus-within .tip{opacity:1}
+.pop{position:absolute;z-index:40;top:calc(100% + 8px);left:-8px;width:340px;background:var(--panel);border:1px solid var(--bsub);border-radius:12px;padding:14px 16px;box-shadow:0 8px 28px rgba(0,0,0,.16);font-size:13px;color:var(--tx);display:none;text-align:left;font-weight:400;text-transform:none;letter-spacing:0;white-space:normal}
+.pop.open{display:block}
+.pop h5{font-size:13px;font-weight:700;margin:0 0 8px}
+.pop .f{font-family:"Noto Sans Mono",Consolas,monospace;font-size:12px;background:var(--raised);border-radius:6px;padding:6px 8px;margin:4px 0;line-height:1.5}
+.pop .live{font-size:12px;color:var(--tx2);margin-top:6px}
+
+/* KPI card (CPA headed card) */
+.kgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px 14px;background:var(--panel);border:1px solid var(--bsub);border-radius:12px;cursor:pointer;color:var(--tx);text-decoration:none;transition:border-color .12s,box-shadow .12s}
+.kpi:hover{border-color:var(--act);box-shadow:0 1px 0 var(--act);text-decoration:none}
+.kpi.edge-warn{box-shadow:inset 3px 0 0 var(--war)}.kpi.edge-dan{box-shadow:inset 3px 0 0 var(--dan)}
+.kpi .kh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;min-height:28px}
+.kpi .kl{font-size:13px;font-weight:600;line-height:1.3;color:var(--tx)}
+.kpi .ki{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--unkbg);color:var(--unk)}
+.kpi .ki.inf{background:var(--infbg);color:var(--inf)}.kpi .ki.war{background:var(--warbg);color:var(--war)}.kpi .ki.dan{background:var(--danbg);color:var(--dan)}.kpi .ki.act{background:var(--selected);color:var(--act)}
+.kpi .ki svg{width:16px;height:16px}
+.kpi .kv{font-size:22px;font-weight:600;line-height:1.15}
+.kpi .kv small{font-size:13px;font-weight:500;color:var(--tx2);margin-left:3px}
+.kpi .ks{font-size:12px;color:var(--tx2)}
+.kpi .kcap{position:absolute;z-index:20;left:12px;right:12px;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--bstr);border-radius:6px;padding:6px 10px;font-size:12px;font-weight:400;color:var(--tx);box-shadow:0 4px 14px rgba(0,0,0,.12);opacity:0;pointer-events:none;transition:opacity .12s .3s}
+.kpi:hover .kcap,.kpi:focus-visible .kcap{opacity:1}
+.tag-dan{display:inline-flex;align-items:center;gap:3px;padding:0 6px;min-height:18px;border-radius:6px;background:var(--danbg);color:var(--dan);font-size:11.5px;font-weight:600}
+
+/* panel / section standard */
+.panel{background:var(--panel);border:1px solid var(--bsub);border-radius:12px;padding:16px;min-width:0}
+.ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:12px}
+.pt{font-size:15px;font-weight:700;display:flex;align-items:center}
+.ph .end{display:flex;align-items:center;gap:12px;font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--tx2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:2px}
+.legend i.ln{height:0;border-top:2px solid}
+.legend i.dash{height:0;border-top:2px dashed}
+.chart{position:relative;width:100%;height:220px}
+.chart svg{display:block;width:100%;height:100%}
+.chart .ro{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--bstr);border-radius:6px;padding:6px 10px;font-size:12px;white-space:nowrap;display:none;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.chart .ro b{display:block;font-weight:600;margin-bottom:2px}
+
+/* table standard */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{height:36px;padding:0 12px;text-align:left;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--tx2);background:var(--raised);border-bottom:1px solid var(--bstr);white-space:nowrap}
+.tbl td{height:40px;padding:0 12px;border-bottom:1px solid var(--bsub);white-space:nowrap}
+.tbl td.n,.tbl th.n{text-align:right}
+.tbl tr.go{cursor:pointer}.tbl tr.go:hover td{background:var(--hover)}
+.tbl tr.go td:first-child{font-weight:500}
+.tbl .chev{color:var(--mut);text-align:right;width:28px}
+
+/* dialog standard */
+dialog.dlg{padding:0;border:1px solid var(--bsub);border-radius:12px;background:var(--panel);color:var(--tx);width:min(480px,calc(100vw - 16px));max-height:calc(100vh - 64px);box-shadow:0 18px 50px rgba(0,0,0,.25);overflow:hidden}
+dialog.dlg.wide{width:min(880px,calc(100vw - 16px))}
+dialog.dlg::backdrop{background:var(--scrim)}
+.dlg-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 12px 12px 20px;background:var(--act);color:var(--on)}
+.dlg-h h3{font-size:16px;font-weight:600}.dlg-h p{font-size:13px;opacity:.9}
+.dlg-h .x{width:32px;height:32px;border:0;border-radius:6px;background:transparent;color:var(--on);cursor:pointer;font-size:18px}
+.dlg-h .x:hover{background:rgba(255,255,255,.15)}
+.dlg-b{padding:16px 20px;overflow:auto;max-height:calc(100vh - 64px - 120px)}
+.kvgrid{display:grid;grid-template-columns:minmax(6rem,max-content) minmax(0,1fr);gap:8px 16px;font-size:13px}
+.kvgrid dt{color:var(--tx2)}.kvgrid dd{margin:0}
+.dlg-f{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--bsub)}
+
+/* back link */
+.back{display:inline-flex;align-items:center;gap:2px;height:28px;padding:0 8px 0 4px;margin-left:-4px;border-radius:6px;color:var(--tx2);font-size:13px}
+.back:hover{background:var(--hover);color:var(--tx);text-decoration:none}
+
+/* app shell mock */
+.shell{border:1px solid var(--bstr);border-radius:12px;overflow:hidden;background:var(--page)}
+.sh-h{display:flex;align-items:center;gap:8px;height:56px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--bsub)}
+.sh-brand{width:188px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
+.sh-brand b{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--act);color:var(--on);font-size:13px}
+.sh-right{margin-left:auto;display:flex;align-items:center;gap:12px;color:var(--tx2);font-size:13px}
+.av{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--raised);font-size:12px;font-weight:600;color:var(--tx)}
+.sh-b{display:grid;grid-template-columns:204px minmax(0,1fr)}
+.sh-nav{background:var(--panel);border-right:1px solid var(--bsub);padding:12px 8px;font-size:13px;min-height:100%}
+.sh-nav .g{font-size:12px;font-weight:700;color:var(--tx2);padding:10px 10px 4px}
+.sh-nav a{display:block;padding:6px 10px;border-radius:6px;color:var(--tx2)}
+.sh-nav a.cur{background:var(--selected);color:var(--act);font-weight:600;box-shadow:inset 3px 0 0 var(--act)}
+.sh-main{padding:20px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.tz{font-size:12px;color:var(--mut)}
+.mk{position:relative}
+.mk>.badge-n{position:absolute;top:-8px;left:-8px;z-index:5;box-shadow:0 0 0 2px var(--page)}
+
+/* "before" recreations */
+.old-h .eb{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+.old-h h1{font-size:24px;font-weight:700}
+.old-band{display:flex;align-items:center;gap:16px;padding:12px 16px;background:var(--panel);border:1px solid var(--bsub);border-radius:8px;font-size:14px}
+.old-sel{height:40px;padding:0 36px 0 12px;border:1px solid var(--bstr);border-radius:6px;display:inline-flex;align-items:center;min-width:150px;background:var(--panel)}
+.old-warn{display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #E9C46A;background:var(--warbg);color:var(--war);border-radius:6px;font-size:13px}
+.old-tile{border:1px solid var(--bsub);border-radius:6px;background:var(--page);padding:12px}
+.old-tile .t{font-size:12px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+.old-tile .v{font-size:24px;font-weight:600;margin-top:8px}
+.old-tile .d{font-size:14px;color:var(--act);margin-top:8px}
+.old-q{display:inline-grid;place-items:center;width:28px;height:28px;border:1px solid var(--bstr);border-radius:6px}
+.old-q i{display:grid;place-items:center;width:14px;height:14px;border:1px solid var(--bstr);border-radius:50%;font-style:normal;font-size:10px}
+.old-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:6px;font-size:14px;font-weight:500}
+.old-dlg{border:1px solid var(--bsub);border-radius:8px;background:var(--panel);padding:18px;font-size:13px;color:var(--tx2);max-height:300px;overflow:hidden;position:relative}
+.old-dlg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(transparent,var(--panel))}
+.old-dlg h4{color:var(--tx);font-size:16px;margin-bottom:8px}.old-dlg b{color:var(--tx);display:block;margin-top:8px}
+@media (max-width:1100px){.cols,.cols3{grid-template-columns:1fr}.kgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.doc{grid-template-columns:1fr}.toc{position:static;height:auto}.sh-b{grid-template-columns:1fr}.sh-nav{display:none}}
+</style>
+</head>
+<body>
+<div class="doc">
+<nav class="toc" aria-label="Proposal sections">
+  <h1>P01 · Global UI standard + Overview</h1>
+  <div class="sub">Traverse Forge · CPA reshape · proposal for approval · 12 Dec 2026</div>
+  <a href="#decisions">0 · Decisions for you</a>
+  <div class="grp">Global standard</div>
+  <a href="#tokens">1 · Type, spacing, sizes</a>
+  <a href="#buttons">2 · Buttons</a>
+  <a href="#fields">3 · Dropdowns, inputs, dates</a>
+  <a href="#help">4 · ! and ? icons</a>
+  <a href="#kpi">5 · KPI cards</a>
+  <a href="#dialog">6 · Dialogs</a>
+  <a href="#tables">7 · Tables and clickable rows</a>
+  <a href="#charts">8 · Charts and long windows</a>
+  <a href="#nav">9 · Page header, back, global window</a>
+  <div class="grp">Overview dashboard</div>
+  <a href="#ov-before">10 · Today</a>
+  <a href="#ov-after">11 · Proposed (recommended)</a>
+  <a href="#ov-map">12 · What goes / what stays</a>
+  <div class="grp">Delivery</div>
+  <a href="#audit">13 · Frontend audit</a>
+  <a href="#sme">14 · SME and functional check</a>
+  <a href="#plan">15 · Rollout plan</a>
+  <div class="theme"><button class="btn btn-s btn-sm" id="themeBtn" type="button">Night theme</button></div>
+</nav>
+
+<main>
+<!-- ================= 0 ================= -->
+<section class="part" id="decisions">
+  <h2>0 · Decisions for you</h2>
+  <p class="lede">Your analysis is applied throughout. These nine points need your call before I build. Each has a recommendation; reply with the numbers you accept, or what you want instead. Nothing has been built yet.</p>
+
+  <div class="decision"><h4>D1 · What the Overview dashboard shows <span class="pill rec">Recommended: A</span></h4>
+    <ol type="A">
+      <li><b>Slim executive overview (recommended).</b> One strip of 10 KPI cards (production, OEE, availability, downtime, follow-up), one trend (Plan vs production), and the Latest loss events table you like. All other charts and tiles stay on their module pages (PLA overview, Downtime overview, RCA). Every card opens its module page. <a href="#ov-after">See the sample</a>.</li>
+      <li><b>Keep every section and fix it in place.</b> Same six cards as today, with the new KPI, icon, chart and button standard. Longer page; it repeats the module overviews.</li>
+    </ol>
+    <p class="note">A removes figures from this page only; nothing is deleted from the app (<a href="#ov-map">map</a>). Removing a figure from a page is your call under the page rules, so I need an explicit yes.</p>
+  </div>
+
+  <div class="decision"><h4>D2 · One global time window <span class="pill rec">Recommended: yes</span></h4>
+    <ul>
+      <li>The window dropdown moves into the header, beside the hierarchy selector: <b>[HDPE Plant ▾] [30 days ▾] ‹ 12 Nov – 12 Dec ›</b>. Every page with a window reads it.</li>
+      <li>A page's own date range overrides it for that page only and shows a <b>Custom range ×</b> chip; × returns the page to the global window.</li>
+      <li>Kept in the URL (<span class="mono">?window=30d</span>) so a shared link opens the same window. Default 30 days, as today. It reuses the cross-module link format the app already has, so no API change.</li>
+      <li>Today there are four different window pickers with four preset lists. They become one list: <b>24 h · 7 days · 30 days · 3 months · 6 months · 1 year</b>. Downtime and PLA lose their "90 days" option (3 months replaces it). Event Hub keeps "8 h" and its shift choices as page-only extras.</li>
+      <li>The ‹ › steppers move the window back or forward by its own length (CPA pattern). <span class="pill ask">Optional</span> This adds behaviour: today the dashboard window always ends now. Say if you want the steppers or only the dropdown.</li>
+    </ul>
+  </div>
+
+  <div class="decision"><h4>D3 · Control size <span class="pill rec">Recommended: 32 px default, 28 px compact</span></h4>
+    <p>Buttons, dropdowns, inputs and date fields are 32 px tall everywhere (13 px text, 12 px side padding). Inside compact areas (panel heads, table toolbars, filter rows inside a card) they are 28 px. Today most are 40 px. On phones (&lt; 768 px) they go back to 40 px so they stay easy to tap. CPA itself uses 40 / 32; you asked for smaller, so this is one step down from CPA.</p>
+  </div>
+
+  <div class="decision"><h4>D4 · What the ? shows <span class="pill rec">Recommended: small popover, formula only</span></h4>
+    <p>The ? opens a 340 px popover next to the label (not a full dialog) with the formula and, where it helps, the live figures in it. No definitions, no "What it shows", no "Where the tiles lead", no data-basis paragraph. This replaces the owner rule of 12 Nov (D10: one help dialog per card); I will record it in <span class="mono">plans/DECISIONS.md</span>.</p>
+  </div>
+
+  <div class="decision"><h4>D5 · Page titles <span class="pill rec">Recommended: no title on top-level pages</span></h4>
+    <p>The sidebar already names the page, so top-level pages (Dashboard, PLA overview, Downtime overview, RCA analysis …) show no eyebrow and no title; the controls take the top row. Sub-pages (a period, an event, an investigation, a report) keep a one-line title with a <b>‹ Back</b> link before it. The page still has a hidden heading for screen readers.</p>
+  </div>
+
+  <div class="decision"><h4>D6 · Dialog head <span class="pill rec">Recommended: CPA colour band</span></h4>
+    <p>CPA dialogs have a solid primary-colour head with the title in white and the object under it. The alternative is a plain white head with a bottom rule. The band is the CPA standard and makes the dialog's subject obvious; the plain head is quieter. <a href="#dialog">Both are in section 6</a>.</p>
+  </div>
+
+  <div class="decision"><h4>D7 · Time zone in the header <span class="pill rec">Recommended: once, after the window</span></h4>
+    <p>The Phase 1 work (uncommitted) removed the "Asia/Tehran" readout from the header. With the window moving there, I suggest naming the zone once, small and muted, after the range: <span class="mono">‹ 12 Nov – 12 Dec › Asia/Tehran</span>. Pages then never repeat dates or the zone.</p>
+  </div>
+
+  <div class="decision"><h4>D9 · Font <span class="pill rec">Recommended: keep the system font for now</span></h4>
+    <p>The app sets no font today, so Windows shows Segoe UI. CPA bundles Noto Sans for offline plants. Bundling it means adding font files (not an npm package). I suggest keeping the system font in this round and deciding on Noto Sans together with the other Traverse modules. The root size stays 16 px; the smaller sizes come through the shared components, so spacing does not jump app-wide.</p>
+  </div>
+
+  <div class="decision"><h4>D8 · The uncommitted Phase 1 work <span class="pill rec">Recommended: commit it first</span></h4>
+    <p>Branch <span class="mono">ui/cpa-reshape</span> holds about 290 changed files from the 9 Dec Phase 1 kit (no foot strip, plain ? ring, number and link rules). I build on top of it. I suggest committing it as Phase 1 before starting, so this work is a separate, reviewable commit. A separate <span class="mono">ui-reshape-proposal.html</span> from an earlier session is in the repo root; I have not used or changed it.</p>
+  </div>
+</section>
+
+<!-- ================= 1 ================= -->
+<section class="part" id="tokens">
+  <h2>1 · Type, spacing and sizes</h2>
+  <p class="lede">One scale for the whole app, taken from CPA and reduced where you asked. Colours stay the Traverse tokens already in the app; no new colours.</p>
+  <div class="cols">
+    <div class="card">
+      <div class="lab">Type scale</div>
+      <table class="spec">
+        <tr><th>Role</th><th>Size / weight</th><th>Sample</th></tr>
+        <tr><td>Sub-page title</td><td>18 px / 700</td><td style="font-size:18px;font-weight:700">Period 11 Dec · Day</td></tr>
+        <tr><td>Panel title</td><td>15 px / 700</td><td style="font-size:15px;font-weight:700">Plan vs production</td></tr>
+        <tr><td>Dialog title</td><td>16 px / 600</td><td style="font-size:16px;font-weight:600">Propose adjustment</td></tr>
+        <tr><td>KPI value</td><td>22 px / 600, tabular</td><td style="font-size:22px;font-weight:600">5,010 t</td></tr>
+        <tr><td>KPI label</td><td>13 px / 600, sentence case</td><td style="font-size:13px;font-weight:600">Below plan</td></tr>
+        <tr><td>Body, table cells, controls</td><td>13 px / 400</td><td style="font-size:13px">HDPE Extruder 1</td></tr>
+        <tr><td>Table head, captions</td><td>12 px / 600 caps</td><td style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--tx2)">Downtime</td></tr>
+        <tr><td>Meta, tooltips, chart ticks</td><td>12 px / 400</td><td style="font-size:12px;color:var(--tx2)">as of 12 Dec 08:59</td></tr>
+      </table>
+      <p class="note" style="margin-top:8px">Floor: nothing under 12 px. Today KPI values are 24 px and labels are 12 px uppercase.</p>
+    </div>
+    <div class="card">
+      <div class="lab">Spacing and geometry</div>
+      <table class="spec">
+        <tr><th>Token</th><th>Value</th><th>Use</th></tr>
+        <tr><td>Page padding</td><td>24 px</td><td>edge of the content area</td></tr>
+        <tr><td>Block gap</td><td>16 px</td><td>between header row, KPI strip, panels</td></tr>
+        <tr><td>Panel</td><td>padding 16, radius 12, 1 px subtle border</td><td>every card / section</td></tr>
+        <tr><td>Panel head → content</td><td>12 px</td><td></td></tr>
+        <tr><td>KPI grid gap</td><td>12 px</td><td>5 per row ≥ 1280, 2 per row &lt; 960</td></tr>
+        <tr><td>Control height</td><td>32 px · compact 28 px · phone 40 px</td><td>buttons, selects, inputs, date fields</td></tr>
+        <tr><td>Control radius</td><td>6 px</td><td></td></tr>
+        <tr><td>Table rows</td><td>head 36 px, row 40 px</td><td>compact 32 px rows in dense tables</td></tr>
+        <tr><td>Chart plot height</td><td>220 px (one standard)</td><td>today 160–256 px, varies</td></tr>
+        <tr><td>Dialog width</td><td>480 · 720 · 880 px</td><td>small · form · wide table</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="part" id="buttons">
+  <h2>2 · Buttons</h2>
+  <p class="lede">Primary = primary colour, white text. Secondary = neutral grey, dark text, same size. No arrow on buttons; arrows stay only on links that open another page (↗). One primary per panel or dialog, placed last.</p>
+  <div class="cols">
+    <div class="card">
+      <div class="lab before">Today</div>
+      <div class="row">
+        <span class="old-btn" style="background:var(--act);color:var(--on)">Open period →</span>
+        <span class="old-btn" style="border:1px solid var(--bstr)">View report <span>→</span></span>
+        <span class="old-btn" style="border:1px solid var(--bstr)">Cancel</span>
+      </div>
+      <p class="note" style="margin-top:10px">40 px tall, 16 px side padding, 14 px text, arrows on many buttons, outlined secondaries.</p>
+    </div>
+    <div class="card">
+      <div class="lab after">Proposed</div>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn btn-s">Cancel</button>
+        <button class="btn btn-p">Open period</button>
+        <button class="btn btn-g">Clear</button>
+        <button class="btn btn-d">Retire</button>
+        <button class="btn btn-p" disabled title="Approve the plan first">Submit</button>
+      </div>
+      <div class="row">
+        <span class="note" style="width:110px">Compact (28 px):</span>
+        <button class="btn btn-s btn-sm">Export CSV</button>
+        <button class="btn btn-p btn-sm">Save</button>
+      </div>
+      <p class="note" style="margin-top:10px">Default 32 px; compact 28 px inside panel heads, toolbars and filter rows. A disabled button says why on hover and focus.</p>
+    </div>
+  </div>
+  <table class="spec" style="margin-top:12px">
+    <tr><th>Variant</th><th>Look</th><th>Hover</th><th>Use</th></tr>
+    <tr><td>Primary</td><td>action colour fill, white text, 500</td><td>darker action</td><td>the one main step of a panel / dialog</td></tr>
+    <tr><td>Secondary</td><td>raised grey fill, 1 px subtle border, dark text</td><td>hover grey, strong border</td><td>every other action</td></tr>
+    <tr><td>Ghost</td><td>transparent, secondary text</td><td>hover grey</td><td>icon buttons, close, clear</td></tr>
+    <tr><td>Destructive</td><td>danger fill, white text</td><td>—</td><td>confirming delete / retire only</td></tr>
+    <tr><td>Link</td><td>action colour, no underline until hover, ends in ↗ when it opens another page</td><td>underline</td><td>navigation, never a button look</td></tr>
+  </table>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="part" id="fields">
+  <h2>3 · Dropdowns, inputs, date and date-time</h2>
+  <p class="lede">Matched to your CPA reference: compact, as wide as the longest option, no visible label in filter rows (the first option names it), labels above fields only in forms.</p>
+  <div class="cols">
+    <div class="card">
+      <div class="lab before">Today (dashboard band)</div>
+      <div class="row"><span class="old-sel">Time period: 30 days ▾</span><span class="old-sel">All units ▾</span></div>
+      <p class="note" style="margin-top:10px">40 px, 12 px padding, label inside or above, fixed widths (sm:w-36), full-width band row.</p>
+    </div>
+    <div class="card">
+      <div class="lab after">Proposed (your CPA reference)</div>
+      <div class="row">
+        <select class="sel" aria-label="Unit"><option>All units</option><option>HDPE Extruder 1</option></select>
+        <select class="sel" aria-label="Window"><option>30 days</option></select>
+        <span class="stepper"><button aria-label="Earlier">‹</button><span>12 Nov – 12 Dec</span><button aria-label="Later">›</button></span>
+        <button class="btn btn-s">Now</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input class="inp" placeholder="Search events" style="flex:1 1 168px">
+        <select class="sel sel-sm" aria-label="Class"><option>All classes</option></select>
+        <button class="btn btn-s btn-sm">Export CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="t">One date picker and one date-time picker for the whole app</h3>
+  <div class="cols">
+    <div class="card">
+      <div class="lab">Date range (closed trigger → open)</div>
+      <button class="trig"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>12 Nov – 12 Dec 2026</button>
+      <div style="margin-top:8px;display:grid;grid-template-columns:132px 1fr;border:1px solid var(--bsub);border-radius:12px;background:var(--panel);box-shadow:0 8px 28px rgba(0,0,0,.12);max-width:440px;overflow:hidden">
+        <div style="border-right:1px solid var(--bsub);padding:8px;font-size:13px">
+          <div style="padding:6px 8px;border-radius:6px">Last 24 h</div><div style="padding:6px 8px;border-radius:6px">Last 7 days</div>
+          <div style="padding:6px 8px;border-radius:6px;background:var(--selected);color:var(--act);font-weight:600">Last 30 days</div>
+          <div style="padding:6px 8px">This month</div><div style="padding:6px 8px">Last month</div><div style="padding:6px 8px">Custom</div>
+        </div>
+        <div style="padding:10px 12px" id="cal"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lab">Date-time (event start, stop end)</div>
+      <div class="row" style="align-items:flex-end">
+        <label class="field"><span>Start</span><button class="trig"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>11 Dec 2026 <b style="font-weight:500">06:40</b></button></label>
+        <label class="field"><span>End</span><button class="trig"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>11 Dec 2026 <b style="font-weight:500">08:15</b></button></label>
+        <span class="note" style="padding-bottom:7px">1.6 h</span>
+      </div>
+      <ul class="note" style="margin:12px 0 0;padding-left:18px">
+        <li>Same trigger and calendar as the date range, plus an hh:mm field under the calendar.</li>
+        <li>Dates in the plant's calendar, digits and week start (Saturday by default, Thursday + Friday weekend shaded).</li>
+        <li>Shows the dates in force, never an empty placeholder when a default window applies.</li>
+        <li>Built on the app's existing calendar component; no new dependency.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="part" id="help">
+  <h2>4 · The ! and ? icons</h2>
+  <p class="lede">Hover the ! and click the ? below. The full-width yellow row goes everywhere; the warning stays visible as an amber ! after the label it concerns.</p>
+  <div class="cols">
+    <div class="card">
+      <div class="lab before">Today</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:16px">Production vs plan</b><span class="old-q"><i>?</i></span></div>
+      <div class="old-warn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg><span><b>Totals are incomplete:</b> 0 % of periods approved (12 periods not approved yet).</span></div>
+      <div class="old-dlg" style="margin-top:12px"><h4>About production vs plan</h4>
+        <b>What it shows</b>Planned and actual output of the approved periods in the window, how much fell below plan and how much of that the recorded causes explain.
+        <b>How the figures fit together</b>Explained by causes + Not explained by a cause = Below plan
+        <b>Figures</b>Plan — Planned output of the approved plans over the calculated periods, in the selected unit. Actual — Output actually recorded over the same periods. Below plan — Planned output that was not produced: each period's output under its plan, added up…
+      </div>
+    </div>
+    <div class="card">
+      <div class="lab after">Proposed</div>
+      <div class="ph" style="margin-bottom:0">
+        <div class="pt">Plan vs production
+          <button class="gl gl-q" data-pop="p-prod" aria-label="Formula: plan vs production" aria-expanded="false"><i>?</i>
+            <div class="pop" id="p-prod" role="dialog" aria-label="Plan vs production formula"><h5>Plan vs production</h5>
+              <div class="f">Explained by causes + Not explained = Below plan</div>
+              <div class="f">300 t + 120 t = 420 t</div>
+              <div class="live">Below plan adds each period's gap under its plan; a period above plan does not offset another.</div>
+            </div>
+          </button>
+          <span class="tipwrap"><span class="gl gl-w" tabindex="0" aria-label="Totals are incomplete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg></span><span class="tip">Totals are incomplete: 0 % of periods approved (12 not approved yet)</span></span>
+        </div>
+        <span class="end"><a href="#">Production loss analysis ↗</a></span>
+      </div>
+      <table class="spec" style="margin-top:14px">
+        <tr><th>Icon</th><th>Look</th><th>Opens on</th><th>Holds</th></tr>
+        <tr><td><b style="color:var(--war)">!</b></td><td>amber triangle 15 px, no box, no row, right after the label</td><td>hover / focus (300 ms)</td><td>one line, e.g. the incomplete-totals reason</td></tr>
+        <tr><td><b>?</b></td><td>14 px ring, no square around it, right after the label; ! follows it</td><td>click / Enter</td><td>formula (+ live figures); one line of hard context at most</td></tr>
+      </table>
+      <p class="note" style="margin-top:8px">Both have a 32 px invisible hit area (easy to hit, line height unchanged) and sit 8 px apart, so the ! never covers the ?. CPA uses 40 px for a lone ?; next to each other the 40 px areas overlap, which this sample caught. A ? with nothing hard to say is not shown.</p>
+    </div>
+  </div>
+  <h3 class="t">What each dashboard ? will hold (complete text)</h3>
+  <table class="spec">
+    <tr><th>Card</th><th>Popover content</th></tr>
+    <tr><td>Plan vs production</td><td class="mono">Explained by causes + Not explained = Below plan · with live figures</td></tr>
+    <tr><td>OEE</td><td class="mono">OEE = Availability × Performance × Quality<br>Performance = Output at sustained rate ÷ Run time<br>Quality = Good ÷ Total output<br>Reconciled PLA OEE = Capacity-ledger good ÷ Capacity<br>+ one line: this Availability is the OEE component, not Downtime's scheduled availability</td></tr>
+    <tr><td>Downtime</td><td class="mono">Scheduled availability = Run time ÷ Scheduled time<br>Controllable availability = Run time ÷ (Scheduled time − External stop time)<br>+ one line: micro-stops are left out of the causes</td></tr>
+    <tr><td>Asset reliability</td><td class="mono">MTBF = Calendar run time ÷ Failures (micro-stops count as run time)<br>MTTR = Active repair time ÷ Repairs, from work orders</td></tr>
+    <tr><td>Reconciliation</td><td>No ? (nothing hard to explain; the state names are the tiles)</td></tr>
+  </table>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="part" id="kpi">
+  <h2>5 · KPI cards</h2>
+  <p class="lede">The CPA headed card from your reference: label top-left, a small icon top-right tinted by what it measures, the value, an optional one-line sub value. The whole card is the link (pointer cursor, border turns primary on hover). Hover shows a one-line caption. No "Per day ↗" link inside.</p>
+  <div class="cols">
+    <div class="card">
+      <div class="lab before">Today</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="old-tile"><div class="t">Below plan</div><div class="v">420 t</div><div class="d">Per day ↗</div></div>
+        <div class="old-tile"><div class="t">Not explained by a cause</div><div class="v">120 t</div><div style="font-size:12px;color:var(--tx2)">2.2 % of plan<br>28.6 % of below plan</div><div class="d">Periods ↗</div></div>
+      </div>
+      <p class="note" style="margin-top:10px">Uppercase 12 px label, 24 px value, a link per tile, only the link is clickable, help text in a dialog.</p>
+    </div>
+    <div class="card">
+      <div class="lab after">Proposed — hover a card</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <a class="kpi" href="#"><div class="kh"><span class="kl">Below plan</span><span class="ki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></svg></span></div><div class="kv">420<small>t</small></div><div class="ks">of 5,430 t plan</div><span class="kcap">Planned output that was not produced</span></a>
+        <a class="kpi edge-dan" href="#"><div class="kh"><span class="kl">Not explained by a cause</span><span class="ki war"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></span></div><div class="kv">120<small>t</small></div><div class="ks">28.6 % of below plan <span class="tag-dan">✕ Above target</span></div><span class="kcap">Part of below plan no cause has been given for yet</span></a>
+      </div>
+      <p class="note" style="margin-top:10px">A 3 px coloured edge only when the value is a problem with a label (here: "Above target" from the server). Normal stays neutral. A missing value reads "—" with its reason in the caption.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 6 ================= -->
+<section class="part" id="dialog">
+  <h2>6 · Dialogs</h2>
+  <p class="lede">One dialog shell for the app: three widths, a head that states the subject once, a body that scrolls inside, a foot with Secondary then Primary on the right. Only what the task needs.</p>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn btn-p" data-open="dlgA">Open sample: CPA band head</button>
+    <button class="btn btn-s" data-open="dlgB">Open sample: plain head</button>
+  </div>
+  <table class="spec">
+    <tr><th>Part</th><th>Standard</th></tr>
+    <tr><td>Width</td><td>480 px (confirm, small form) · 720 px (form) · 880 px (table, comparison); max 100 vw − 16 px; height max 100 vh − 64 px</td></tr>
+    <tr><td>Head</td><td>title 16 px / 600 + the object on one line under it (unit · period); close button 32 px at the right</td></tr>
+    <tr><td>Body</td><td>padding 16 × 20, scrolls inside, label/value rows in two aligned columns, form labels above fields</td></tr>
+    <tr><td>Foot</td><td>top rule, right-aligned, gap 8, Secondary then the one Primary; labels never wrap</td></tr>
+    <tr><td>Behaviour</td><td>focus trapped, Esc and scrim click close, focus returns to the button that opened it; below 640 px it fills the width</td></tr>
+    <tr><td>Not in a dialog</td><td>definitions, documentation, build or engine metadata, the object's facts repeated from the head</td></tr>
+  </table>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="part" id="tables">
+  <h2>7 · Tables and clickable rows</h2>
+  <p class="lede">Global rule: anything clickable shows the pointer. A row that opens something is clickable across its whole width, with a hover tint and a quiet chevron; the name is not underlined. Hover a row.</p>
+  <div class="cols">
+    <div class="card">
+      <div class="lab before">Today (Most stopped assets)</div>
+      <table class="tbl"><thead><tr><th>Asset</th><th class="n">Stops</th><th class="n">Downtime</th></tr></thead>
+        <tbody><tr><td><span style="color:var(--act);text-decoration:underline">Pelletizer</span></td><td class="n">9</td><td class="n">6.4 h</td></tr><tr><td><span style="color:var(--act);text-decoration:underline">Screen changer</span></td><td class="n">6</td><td class="n">3.1 h</td></tr></tbody></table>
+      <p class="note" style="margin-top:8px">Only the underlined name is the link.</p>
+    </div>
+    <div class="card">
+      <div class="lab after">Proposed</div>
+      <table class="tbl"><thead><tr><th>Asset</th><th class="n">Stops</th><th class="n">Downtime</th><th></th></tr></thead>
+        <tbody><tr class="go" tabindex="0"><td>Pelletizer</td><td class="n">9</td><td class="n">6.4 h</td><td class="chev">›</td></tr><tr class="go" tabindex="0"><td>Screen changer</td><td class="n">6</td><td class="n">3.1 h</td><td class="chev">›</td></tr></tbody></table>
+      <p class="note" style="margin-top:8px">Keyboard: Tab to the row, Enter opens it. Head 36 px, rows 40 px, numbers right-aligned.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 8 ================= -->
+<section class="part" id="charts">
+  <h2>8 · Charts and long windows</h2>
+  <p class="lede">One chart frame for the app: 220 px plot, legend in the panel head, unit on the axis, the hover readout kept inside the chart, one chart per row. The step follows the window so 1 year reads as 12 months, not 365 squeezed bars. Change the window below.</p>
+  <div class="panel">
+    <div class="ph">
+      <div class="pt">Plan vs production <button class="gl gl-q" aria-label="Formula" data-pop="p-c1" aria-expanded="false"><i>?</i><div class="pop" id="p-c1"><h5>Plan vs production</h5><div class="f">Below plan = Σ max(Plan − Actual, 0) per step</div></div></button></div>
+      <div class="end"><div class="legend" id="lg1"></div><select class="sel sel-sm" id="winDemo" aria-label="Window"><option value="24h">24 h</option><option value="7d">7 days</option><option value="30d" selected>30 days</option><option value="3m">3 months</option><option value="6m">6 months</option><option value="1y">1 year</option></select></div>
+    </div>
+    <div class="chart" id="chDemo"></div>
+  </div>
+  <table class="spec" style="margin-top:12px">
+    <tr><th>Window</th><th>Step (already the app's rule)</th><th>Bars</th><th>Axis labels</th></tr>
+    <tr><td>24 h</td><td>shift</td><td>2–3</td><td>every bar: "Day 11 Dec", "Night 11 Dec"</td></tr>
+    <tr><td>7 days</td><td>day</td><td>7</td><td>every bar: "Sat 6", "Sun 7" …</td></tr>
+    <tr><td>30 days</td><td>day</td><td>30</td><td>every 5th day; month name at the first and at month change</td></tr>
+    <tr><td>3 months</td><td>week</td><td>13</td><td>every 2nd week: "14 Sep"</td></tr>
+    <tr><td>6 months / 1 year</td><td>month</td><td>6 / 12</td><td>every month: "Jan" … with the year under the first label and under January</td></tr>
+  </table>
+  <h3 class="t">Per-chart standard</h3>
+  <table class="spec">
+    <tr><th>Chart</th><th>Proposed form</th><th>Why</th></tr>
+    <tr><td>Plan vs production</td><td>Actual bars, below plan stacked in red up to the plan, plan as a dashed step line (shown above)</td><td>the gap reads directly as red; plan stays visible on every step</td></tr>
+    <tr><td>OEE trend</td><td>OEE as one bold line; Availability, Performance and Quality as thin lines, off by default and switched on from the legend; y-axis fixed 0–100 %; a dashed target line only when the plant has one configured</td><td>today four equal lines compete; the component that dragged OEE down shows when you switch it on</td></tr>
+    <tr><td>Downtime trend</td><td>Stacked bars per step: unplanned (red), planned (blue), external (grey), not classified (hatched); stop count in the hover readout, not on a second axis. 1 year = 12 monthly stacks</td><td>one axis is easier to read than bars plus a count line; not-classified stays visibly different</td></tr>
+    <tr><td>MTBF / MTTR</td><td>Two separate rows, one line each, by plant month (they have different units)</td><td>CPA rule: one trend per row, never two units on one chart</td></tr>
+  </table>
+  <p class="note" style="margin-top:8px">Colours follow industry convention (your rule): actual = blue, plan = grey dashed, below plan / unplanned = red, planned stops = blue, external = grey. A gap in the data stays a gap. The "View values" toggle under charts is removed from the Overview (it stays on report pages, where the table is the point).</p>
+</section>
+
+<!-- ================= 9 ================= -->
+<section class="part" id="nav">
+  <h2>9 · Page header, back link and the global window</h2>
+  <div class="cols">
+    <div class="card">
+      <div class="lab">Header (all pages)</div>
+      <div class="shell" style="border-radius:8px"><div class="sh-h" style="height:52px">
+        <div class="sh-brand" style="width:auto"><b>TF</b></div>
+        <button class="trig">HDPE Plant · Whole plant <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+        <select class="sel" aria-label="Window"><option>30 days</option></select>
+        <span class="stepper"><button>‹</button><span>12 Nov – 12 Dec</span><button>›</button></span>
+        <span class="tz">Asia/Tehran</span>
+        <span class="sh-right"><span class="av">AD</span></span>
+      </div></div>
+      <p class="note" style="margin-top:8px">The hierarchy and window are chosen once for the app. Pages never repeat them ("HDPE Plant · Whole plant", the chosen dates).</p>
+    </div>
+    <div class="card">
+      <div class="lab">Sub-page with back link and a page override</div>
+      <a class="back" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>Production loss analysis</a>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;flex-wrap:wrap">
+        <h1 style="font-size:18px;font-weight:700">Period 11 Dec · Day shift</h1>
+        <div class="row"><span class="pill done" style="background:var(--selected);color:var(--act)">Custom range ×</span><button class="btn btn-s">Export</button><button class="btn btn-p">Submit for review</button></div>
+      </div>
+      <p class="note" style="margin-top:8px">Back link 13 px with an 18 px chevron, first on the page, named by the parent page. No breadcrumb trail.</p>
+    </div>
+  </div>
+  <h3 class="t">How the global window reaches pages</h3>
+  <table class="spec">
+    <tr><th>Situation</th><th>Behaviour</th></tr>
+    <tr><td>Open any windowed page</td><td>It uses the header window (and hierarchy).</td></tr>
+    <tr><td>Change the header window</td><td>Every windowed page follows, including pages already open in the session.</td></tr>
+    <tr><td>Set a custom range on a page</td><td>Only that page changes; a "Custom range ×" chip shows; × goes back to the header window.</td></tr>
+    <tr><td>Open a shared link with ?window= or from/to</td><td>The link's window wins for that page.</td></tr>
+    <tr><td>Pages that are about one object (a period, an event)</td><td>Ignore the window; their own dates apply.</td></tr>
+  </table>
+</section>
+
+<!-- ================= 10 ================= -->
+<section class="part" id="ov-before">
+  <h2>10 · Overview dashboard today</h2>
+  <p class="lede">Recreated from the code (<span class="mono">src/features/pla-analytics/dashboard/</span>) and your screenshots. Six framed cards, 27 tiles, five charts, two tables, each card with its own incomplete-totals row and a long help dialog.</p>
+  <div class="shell">
+    <div class="sh-h"><div class="sh-brand"><b>TF</b>Traverse Forge</div><span class="trig">HDPE Plant ▾</span><span class="tz">Asia/Tehran</span><span class="sh-right"><span class="av">AD</span></span></div>
+    <div class="sh-b">
+      <div class="sh-nav"><div class="g">Overview</div><a class="cur">Dashboard</a><a>Reports</a><a>Pending approvals</a><div class="g">Daily operations</div><a>Event Hub</a><div class="g">Production loss analysis (PLA)</div><a>PLA overview</a><div class="g">Downtime analysis</div><a>Downtime overview</a><div class="g">Asset reliability</div><a>RCA analysis</a></div>
+      <div class="sh-main">
+        <div class="old-h mk"><span class="badge-n">1</span><div class="eb">Overview</div><h1>Dashboard</h1></div>
+        <div class="old-band mk"><span class="badge-n">2</span><b>HDPE Plant · Whole plant</b><span class="old-sel">Time period: 30 days ▾</span></div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">Production vs plan</b><span class="row"><span class="old-sel" style="min-width:60px;height:34px">t ▾</span><a href="#">Production loss analysis ↗</a><span class="old-q mk"><span class="badge-n">4</span><i>?</i></span></span></div>
+          <div class="old-warn mk" style="margin-top:12px"><span class="badge-n">3</span><b>Totals are incomplete:</b> 0 % of periods approved (12 periods not approved yet).</div>
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:12px" class="mk"><span class="badge-n">5</span>
+            <div class="old-tile"><div class="t">Plan</div><div class="v">5,430 t</div><div class="d">Per day ↗</div></div>
+            <div class="old-tile"><div class="t">Actual</div><div class="v">5,010 t</div><div class="d">Per day ↗</div></div>
+            <div class="old-tile"><div class="t">Below plan</div><div class="v">420 t</div><div class="d">Per day ↗</div></div>
+            <div class="old-tile"><div class="t">Explained by causes</div><div class="v">300 t</div><div class="d">Breakdown ↗</div></div>
+            <div class="old-tile"><div class="t">Not explained by a cause</div><div class="v">120 t</div><div class="d">Periods ↗</div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:12px"><div style="height:120px;border:1px dashed var(--bstr);border-radius:6px;display:grid;place-items:center;color:var(--tx2)">Plan trend (256 px)</div><div style="height:120px;border:1px dashed var(--bstr);border-radius:6px;display:grid;place-items:center;color:var(--tx2);text-align:center">Where production was lost<br>+ Top loss reasons</div></div>
+        </div>
+        <div class="card"><b style="font-size:16px">OEE</b><p class="note" style="margin:8px 0">Totals are incomplete … · OEE from meter readings for HDPE Extruder 1 (declares its losses; the losses stay declared). <span class="badge-n">6</span></p><p class="note">5 tiles · OEE trend · View values <span class="badge-n">7</span></p></div>
+        <div class="card"><b style="font-size:16px">Downtime</b> <span class="note">[ ] Show controllable view <span class="badge-n">8</span></span><p class="note" style="margin-top:8px">Totals are incomplete … · 5 tiles · Downtime trend · Top unplanned causes · "Show what is behind a bar: MECH-VIBRATION … ELEC-TRIP" <span class="badge-n">9</span></p></div>
+        <div class="card"><b style="font-size:16px">Asset reliability</b><p class="note" style="margin-top:8px">5 tiles · MTBF trend · Most stopped assets (underlined names) <span class="badge-n">10</span></p></div>
+        <div class="cols"><div class="card"><b style="font-size:16px">Reconciliation</b><p class="note" style="margin-top:8px">6 tiles · "1 period without an approved plan or declared target is not counted · Plans ↗" <span class="badge-n">11</span></p></div><div class="card"><b style="font-size:16px">Latest loss events</b><p class="note" style="margin-top:8px">Table (kept as is)</p></div></div>
+      </div>
+    </div>
+  </div>
+  <table class="spec" style="margin-top:12px">
+    <tr><th>#</th><th>Your finding</th><th>Change</th></tr>
+    <tr><td><span class="badge-n">1</span></td><td>"Overview / Dashboard" repeats the sidebar</td><td>Removed (D5); hidden heading kept for screen readers</td></tr>
+    <tr><td><span class="badge-n">2</span></td><td>Full-width band with "HDPE Plant · Whole plant" and a large dropdown</td><td>Band removed; window goes to the header (D2); scope text not repeated</td></tr>
+    <tr><td><span class="badge-n">3</span></td><td>Full-width "Totals are incomplete" row on every card</td><td>Amber ! after the panel title, line on hover</td></tr>
+    <tr><td><span class="badge-n">4</span></td><td>? inside a square; long documentation dialog</td><td>Plain ring (already done in the uncommitted Phase 1 code; your screenshot is the older deployed build); formula-only popover (D4)</td></tr>
+    <tr><td><span class="badge-n">5</span></td><td>Tiles too big, "Per day ↗" links, not clickable</td><td>CPA KPI card, whole card clickable, hover caption</td></tr>
+    <tr><td><span class="badge-n">6</span></td><td>"OEE from meter readings for …" line</td><td>Moves into the OEE card's hover caption</td></tr>
+    <tr><td><span class="badge-n">7</span></td><td>"View values"</td><td>Removed from the Overview</td></tr>
+    <tr><td><span class="badge-n">8</span></td><td>"Show controllable view" toggle</td><td>Toggle removed; Controllable availability shown by default (on the Downtime overview under option A)</td></tr>
+    <tr><td><span class="badge-n">9</span></td><td>"Show what is behind a bar: …" code list</td><td>Removed; each bar is clickable instead</td></tr>
+    <tr><td><span class="badge-n">10</span></td><td>Underlined names, only the name clickable</td><td>Whole row clickable, no underline (global rule)</td></tr>
+    <tr><td><span class="badge-n">11</span></td><td>"1 period without an approved plan … · Plans" line</td><td>Removed from the card; the count goes in the ! hover line</td></tr>
+  </table>
+</section>
+
+<!-- ================= 11 ================= -->
+<section class="part" id="ov-after">
+  <h2>11 · Overview dashboard — proposed (option A)</h2>
+  <p class="lede">Answers the manager's question in one screen: are we on plan, where are we losing, what needs attention. Sample values; every figure is an existing server figure (nothing new is computed in the browser). Hover cards, the !, the chart and table rows; click the ?.</p>
+  <div class="shell">
+    <div class="sh-h">
+      <div class="sh-brand"><b>TF</b>Traverse Forge</div>
+      <button class="trig mk"><span class="badge-n">1</span>HDPE Plant · Whole plant <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button>
+      <select class="sel" id="winOv" aria-label="Window"><option value="24h">24 h</option><option value="7d">7 days</option><option value="30d" selected>30 days</option><option value="3m">3 months</option><option value="6m">6 months</option><option value="1y">1 year</option></select>
+      <span class="stepper"><button aria-label="Earlier">‹</button><span id="rangeOv">12 Nov – 12 Dec</span><button aria-label="Later">›</button></span>
+      <span class="tz">Asia/Tehran</span>
+      <span class="sh-right"><span>☾</span><span>🔔︎</span><span class="av">AD</span></span>
+    </div>
+    <div class="sh-b">
+      <div class="sh-nav"><div class="g">Overview</div><a class="cur">Dashboard</a><a>Reports</a><a>Pending approvals</a><div class="g">Daily operations</div><a>Event Hub</a><div class="g">Production loss analysis (PLA)</div><a>PLA overview</a><div class="g">Downtime analysis</div><a>Downtime overview</a><div class="g">Asset reliability</div><a>RCA analysis</a></div>
+      <div class="sh-main">
+        <div class="mk"><span class="badge-n">2</span>
+          <div class="kgrid" id="ovKpis"></div>
+        </div>
+        <div class="panel mk"><span class="badge-n">3</span>
+          <div class="ph">
+            <div class="pt">Plan vs production
+              <button class="gl gl-q" data-pop="p-ov1" aria-label="Formula: plan vs production" aria-expanded="false"><i>?</i><div class="pop" id="p-ov1"><h5>Plan vs production</h5><div class="f">Explained by causes + Not explained = Below plan</div><div class="f">300 t + 120 t = 420 t</div></div></button>
+              <span class="tipwrap"><span class="gl gl-w" tabindex="0" aria-label="Totals are incomplete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg></span><span class="tip">Totals are incomplete: 0 % of periods approved (12 not approved yet) · 1 period has no approved plan</span></span>
+            </div>
+            <div class="end"><div class="legend" id="lgOv"></div><a href="#">Production loss analysis ↗</a></div>
+          </div>
+          <div class="chart" id="chOv"></div>
+        </div>
+        <div class="panel mk"><span class="badge-n">4</span>
+          <div class="ph"><div class="pt">Latest loss events</div><div class="end"><a href="#">Event Hub ↗</a></div></div>
+          <table class="tbl"><thead><tr><th>Start</th><th>Unit</th><th>Asset</th><th>Reason</th><th>Class</th><th class="n">Duration</th><th class="n">Lost</th><th></th></tr></thead>
+            <tbody>
+              <tr class="go" tabindex="0"><td>12 Dec 06:40</td><td>HDPE Extruder 1</td><td>Pelletizer</td><td>Pelletizer knife wear</td><td>Unplanned</td><td class="n">1.6 h</td><td class="n">14.2 t</td><td class="chev">›</td></tr>
+              <tr class="go" tabindex="0"><td>11 Dec 22:15</td><td>HDPE Extruder 1</td><td>Screen changer</td><td>Screen pack change</td><td>Planned</td><td class="n">0.8 h</td><td class="n">7.1 t</td><td class="chev">›</td></tr>
+              <tr class="go" tabindex="0"><td>11 Dec 13:05</td><td>HDPE Reactor</td><td>Main drive</td><td>Electrical trip</td><td>Unplanned</td><td class="n">2.3 h</td><td class="n">20.4 t</td><td class="chev">›</td></tr>
+              <tr class="go" tabindex="0"><td>10 Dec 09:50</td><td>HDPE Extruder 1</td><td>Gearbox</td><td>High vibration trip</td><td>Unplanned</td><td class="n">0.6 h</td><td class="n">5.3 t</td><td class="chev">›</td></tr>
+            </tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <table class="spec" style="margin-top:12px">
+    <tr><th>#</th><th>Region</th><th>Detail</th></tr>
+    <tr><td><span class="badge-n">1</span></td><td>Header</td><td>Hierarchy, then the global window with its range and the zone, once for the app. No band, no title on the page.</td></tr>
+    <tr><td><span class="badge-n">2</span></td><td>10 KPI cards, 5 × 2</td><td>Row 1 production and efficiency, row 2 losses and follow-up. Each opens its module page with the same scope and window. Order follows the manager's reading: output → gap → why → follow-up.</td></tr>
+    <tr><td><span class="badge-n">3</span></td><td>Plan vs production</td><td>The one trend: actual bars, plan dashed, below plan in red on top. Bars are clickable (open that day / week / month in the statement).</td></tr>
+    <tr><td><span class="badge-n">4</span></td><td>Latest loss events</td><td>Kept as you asked; only the row-click rule and the table style change.</td></tr>
+  </table>
+</section>
+
+<!-- ================= 12 ================= -->
+<section class="part" id="ov-map">
+  <h2>12 · What goes / what stays (option A)</h2>
+  <p class="lede">Nothing leaves the app. Everything taken off the Overview already exists on a module page, which each KPI card opens.</p>
+  <table class="spec">
+    <tr><th>Today on the Overview</th><th>Option A</th><th>Where it still lives</th></tr>
+    <tr><td>Plan, Actual, Below plan, Explained by causes, Not explained by a cause</td><td>Actual (with "of … plan"), Below plan, Not explained by a cause stay as cards; Explained by causes moves into the ? formula</td><td>PLA overview, Accounting statement</td></tr>
+    <tr><td>Plan trend</td><td>Stays (the one chart)</td><td>PLA trends</td></tr>
+    <tr><td>Where production was lost · Top loss reasons</td><td>Off the Overview</td><td>PLA › Loss breakdown</td></tr>
+    <tr><td>Operational OEE, Availability, Performance, Quality, Reconciled PLA OEE, OEE trend</td><td>Operational OEE card (A, P, Q in its hover line)</td><td>PLA › OEE</td></tr>
+    <tr><td>Total, Planned, Unplanned downtime, Stops, Scheduled availability, Controllable toggle</td><td>Scheduled availability, Unplanned downtime, Stops as cards</td><td>Downtime overview (Controllable availability shown by default there)</td></tr>
+    <tr><td>Downtime trend · Top unplanned causes</td><td>Off the Overview</td><td>Downtime overview · Downtime causes</td></tr>
+    <tr><td>Open / Overdue investigations, Open critical, Overdue actions, Effectiveness pending</td><td>Overdue investigations, Overdue actions as cards</td><td>RCA analysis</td></tr>
+    <tr><td>MTBF trend · Most stopped assets</td><td>Off the Overview</td><td>Reliability (MTBF/MTTR) · Bad actors</td></tr>
+    <tr><td>Reconciliation: 5 workflow-state tiles + Overdue</td><td>Overdue periods as a card</td><td>PLA › Reconciliation &amp; data quality</td></tr>
+    <tr><td>Latest loss events</td><td>Stays</td><td>Event Hub</td></tr>
+  </table>
+  <p class="note" style="margin-top:8px">Under option B every row stays on the Overview, restyled. Either way the same fixes reach the module pages (OEE, Downtime, Reliability and Reconciliation points in your analysis), because they use the same shared components.</p>
+</section>
+
+<!-- ================= 13 ================= -->
+<section class="part" id="audit">
+  <h2>13 · Frontend audit</h2>
+  <p class="lede">Where today's code differs from the standard, and the shared component that fixes each one everywhere.</p>
+  <div id="auditBody"><table class="spec">
+    <tr><th>Area</th><th>Today in the code (working tree)</th><th>Size of the change</th><th>Shared fix (one place, reaches every page)</th></tr>
+    <tr><td>Buttons</td><td><span class="mono">components/ui/button.tsx</span>: default h-10 px-4, sm h-9; non-primary actions use the white <i>outline</i> look; about 40 one-off height overrides (h-7/h-8/h-9)</td><td>~539 buttons · 268 outline · 163 default</td><td>New sizes 32 / 28 px; outline restyled as the grey secondary; overrides removed</td></tr>
+    <tr><td>Arrows</td><td>"↗" (<span class="mono">ExitGlyph</span>) on links, 99 uses in 87 files; chevrons only in pagers; no arrows found on buttons themselves in the new code</td><td>87 files checked</td><td>↗ stays only on links that open another page; it goes from KPI tiles (their links go) and card heads where the card is already the link</td></tr>
+    <tr><td>Dropdowns, inputs</td><td>SelectTrigger and Input h-10; <span class="mono">SELECT_CLASS</span> h-9 (50 files); <span class="mono">FORM_SELECT_CLASS</span> h-10; BandSelect; ObjectSearchSelect h-9; two duplicate native-select wrappers; 84 native selects</td><td>~250 controls, 7 styles</td><td>One control-size class (32 / 28) used by all of them; the duplicate wrappers merge</td></tr>
+    <tr><td>Time window</td><td>Four separate pickers with different presets: Dashboard (24 h … 1 year, segmented), Downtime (24 h / 7 / 30 / 90 days), PLA pages (same + From/To), Event Hub (8 h … 90 days + shifts + Custom). No shared state; a URL contract (<span class="mono">analysis-context.ts</span>) already carries <span class="mono">from / to / window</span> between modules</td><td>4 pickers, ~10 pages</td><td>One header window built on that existing URL contract (D2). One preset list: 24 h, 7 days, 30 days, 3 months, 6 months, 1 year. Event Hub keeps its shift options as page-only presets</td></tr>
+    <tr><td>Dates</td><td>DateRangeInput (10 pages), PlantDaysInput, PlantMonthInput / MonthNav, DateTimeInput (20 forms)</td><td>4 components</td><td>Same components, restyled trigger and popover; presets column on the range picker</td></tr>
+    <tr><td>Dialogs</td><td>Base dialog max-w-lg p-6; ConfirmDialog (69 uses, 420 / 560 px); AddDialog (7); EditorSheet (12); five widths in use</td><td>~110 dialogs</td><td>One DialogShell with 480 / 720 / 880 px, head and foot standard; ConfirmDialog and AddDialog use it</td></tr>
+    <tr><td>? help</td><td>The ? is already the plain 14 px ring with no square in the Phase 1 code (your screenshot shows the older deployed build). It opens CardHelp, a max-w-2xl dialog, reached through the <span class="mono">help=</span> prop (~311 uses, 249 files); ~85 <span class="mono">*-help.ts</span> files, 150–300 words each</td><td><b>The largest content job</b>: ~85 help texts cut to formulas</td><td>HelpPopover (340 px) replaces the dialog behind the same <span class="mono">help=</span> prop; texts cut page by page as each page is done</td></tr>
+    <tr><td>! warnings</td><td>WarningNote (full-width row with bar and triangle) at 42 sites in 34 files; "Totals are incomplete" from SnapshotStatus (7 files) plus two Downtime copies</td><td>42 sites</td><td>WarnGlyph after the title for information. A full-width row stays only where it blocks an action (locked month, refused change)</td></tr>
+    <tr><td>KPI tiles</td><td>KpiTile (23 sites, 14 files), FigureTile, OeeTile, ToCodeTile, ValueTile and three local "Figure" blocks: six styles; 24 px value, only the link clickable</td><td>6 styles → 1</td><td>One KpiCard; the others become thin wrappers or go</td></tr>
+    <tr><td>Charts</td><td>Shared ChartFigure; plot heights 160 / 256 / 288 / 320 px; Recharts' default tick thinning; month step for 6 months and 1 year already in place</td><td>12 chart files</td><td>ChartFrame with 220 px plot and the tick rule per step (section 8)</td></tr>
+    <tr><td>Page header, back</td><td>PageHeader h1 24 px (91 uses), eyebrow on 119; BackLink exists, plus 55 breadcrumb trails and some "Back to …" outline buttons</td><td>~90 pages</td><td>No title on top-level pages (D5); one BackLink style; breadcrumbs and "Back to …" buttons become the BackLink</td></tr>
+    <tr><td>Type</td><td>Traverse type tokens exist but nothing uses them; root font size 16 px; no font set (system font); text sizes are ad-hoc Tailwind classes</td><td>app-wide</td><td>The type scale of section 1 applied through the shared components. The root stays 16 px, because changing it would rescale every spacing in the app at once (D9)</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= 14 ================= -->
+<section class="part" id="sme">
+  <h2>14 · SME and functional check (PLA · Downtime · RCA)</h2>
+  <table class="spec">
+    <tr><th>Check</th><th>Result</th><th>How the proposal meets it</th></tr>
+    <tr><td>U1/U2 Reader and first screenful</td><td>pass</td><td>Manager (reza): the KPI strip answers "on plan, losing where, what is overdue" before any chart. Engineer, accountant and reliability readers go one click deeper to their module page.</td></tr>
+    <tr><td>U3 Every element serves a reader</td><td>ask (D1)</td><td>Removing figures from this page is your call; nothing is deleted from the app.</td></tr>
+    <tr><td>O1/O3 Scope once, before the figures</td><td>pass</td><td>Hierarchy and window once, in the header; never repeated in cards.</td></tr>
+    <tr><td>M1 Glossary words</td><td>pass</td><td>Labels unchanged: Below plan, Not explained by a cause, Scheduled availability (not "Unexplained", not "Unaccounted loss").</td></tr>
+    <tr><td>M5 Every percentage names its whole</td><td>pass</td><td>"28.6 % of below plan", "of 5,430 t plan".</td></tr>
+    <tr><td>M7 OEE kind and availability scope labelled</td><td>pass</td><td>"Operational OEE", "Scheduled availability"; Controllable shown on the Downtime overview.</td></tr>
+    <tr><td>C2 Warnings stay visible</td><td>pass</td><td>Incomplete totals: amber ! stays on screen next to the affected title; the sentence is on hover / focus. "Above target" stays a labelled badge.</td></tr>
+    <tr><td>C3 Identity still checkable</td><td>pass</td><td>Explained + Not explained = Below plan with live figures in the ? popover.</td></tr>
+    <tr><td>Downtime C2/C3 Uncoded and not-classified time</td><td>pass (option A: on Downtime overview)</td><td>The Overview's Unplanned card counts not-classified as today; "Not coded" stays on the causes chart where it lives.</td></tr>
+    <tr><td>Business numbers in the browser</td><td>pass</td><td>Every card value is an existing server field; no ratio is computed client-side.</td></tr>
+  </table>
+</section>
+
+<!-- ================= 15 ================= -->
+<section class="part" id="plan">
+  <h2>15 · Rollout plan (after your approval)</h2>
+  <table class="spec">
+    <tr><th>Step</th><th>What</th><th>Proof</th></tr>
+    <tr><td>0</td><td>Commit Phase 1 as is (D8)</td><td>its existing test set, lint, typecheck</td></tr>
+    <tr><td>1 · Global kit</td><td>Button sizes and variants (no arrows) · compact Select / Input · one DateRange and one DateTime picker · WarnGlyph (!) and HelpPopover (?) · KpiCard (whole-card link, hover caption) · DialogShell (3 widths) · ClickableRow in DataTable · ChartFrame (220 px, axis rule per step) · BackLink · global window context in the header with page override</td><td>unit tests per component; old variants kept as aliases until every call site moves, then removed</td></tr>
+    <tr><td>2 · Overview</td><td>Dashboard rebuilt on the kit, option A or B per D1</td><td>page tests, screenshots at 1440 / 1000 / 768 / 390, Day + Night, as admin, reza, omid, sara, leila, farid</td></tr>
+    <tr><td>3 · Module overviews</td><td>PLA overview, Downtime overview (Controllable by default, no code list), RCA, Reconciliation: the same KPI, icon, chart and table rules</td><td>same</td></tr>
+    <tr><td>4 · All other pages</td><td>Page-by-page on the forge-ui-review list, then every remaining route; each sends a short before/after</td><td>same, plus the e2e smoke at the end</td></tr>
+  </table>
+  <p class="note" style="margin-top:8px">Visual and copy only: no API, route, data or calculation change, no new dependency. Shared-component changes reach every page that uses them, and each step says which pages moved.</p>
+</section>
+</main>
+</div>
+
+<!-- dialogs -->
+<dialog class="dlg" id="dlgA" aria-labelledby="dA">
+  <div class="dlg-h"><div><h3 id="dA">Propose adjustment</h3><p>HDPE Extruder 1 · 11 Dec, Day shift</p></div><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="dlg-b">
+    <dl class="kvgrid"><dt>Current actual</dt><dd>162.4 t</dd><dt>Plan</dt><dd>170.0 t</dd></dl>
+    <div style="display:grid;gap:12px;margin-top:16px">
+      <label class="field"><span>New actual (t)</span><input class="inp" value="164.0"></label>
+      <label class="field"><span>Reason</span><select class="sel"><option>Meter correction</option></select></label>
+    </div>
+  </div>
+  <div class="dlg-f"><button class="btn btn-s" data-close>Cancel</button><button class="btn btn-p" data-close>Submit for approval</button></div>
+</dialog>
+<dialog class="dlg" id="dlgB" aria-labelledby="dB">
+  <div class="dlg-h" style="background:var(--panel);color:var(--tx);border-bottom:1px solid var(--bsub)"><div><h3 id="dB">Propose adjustment</h3><p style="color:var(--tx2)">HDPE Extruder 1 · 11 Dec, Day shift</p></div><button class="x" data-close aria-label="Close" style="color:var(--tx2)">×</button></div>
+  <div class="dlg-b">
+    <dl class="kvgrid"><dt>Current actual</dt><dd>162.4 t</dd><dt>Plan</dt><dd>170.0 t</dd></dl>
+    <div style="display:grid;gap:12px;margin-top:16px">
+      <label class="field"><span>New actual (t)</span><input class="inp" value="164.0"></label>
+      <label class="field"><span>Reason</span><select class="sel"><option>Meter correction</option></select></label>
+    </div>
+  </div>
+  <div class="dlg-f"><button class="btn btn-s" data-close>Cancel</button><button class="btn btn-p" data-close>Submit for approval</button></div>
+</dialog>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+/* theme */
+$('#themeBtn').addEventListener('click',()=>{const h=document.documentElement;const n=h.dataset.theme==='day'?'night':'day';h.dataset.theme=n;$('#themeBtn').textContent=n==='day'?'Night theme':'Day theme';redraw();});
+/* ? popovers */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-pop]');
+  if(e.target.closest('.pop'))return;
+  $$('.pop.open').forEach(p=>{if(!b||p.id!==b.dataset.pop){p.classList.remove('open');const t=document.querySelector('[data-pop="'+p.id+'"]');if(t)t.setAttribute('aria-expanded','false');}});
+  if(b){e.preventDefault();const p=document.getElementById(b.dataset.pop);const o=p.classList.toggle('open');b.setAttribute('aria-expanded',String(o));}
+  const op=e.target.closest('[data-open]');if(op)document.getElementById(op.dataset.open).showModal();
+  const cl=e.target.closest('[data-close]');if(cl)cl.closest('dialog').close();
+  if(e.target.tagName==='DIALOG')e.target.close();
+  if(e.target.closest('a[href="#"]'))e.preventDefault();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.pop.open').forEach(p=>p.classList.remove('open'));});
+/* calendar mock (Saturday week start, Thu+Fri weekend shaded) */
+(function(){const days=['Sa','Su','Mo','Tu','We','Th','Fr'];let h='<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px"><span>‹</span><span>December 2026</span><span>›</span></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:12px;text-align:center">';
+days.forEach((d,i)=>h+='<span style="color:var(--mut);'+(i>4?'opacity:.8':'')+'">'+d+'</span>');
+const first=new Date(Date.UTC(2026,11,1)).getUTCDay();const off=(first+1)%7;for(let i=0;i<off;i++)h+='<span></span>';
+for(let d=1;d<=31;d++){const col=(off+d-1)%7;const inR=d<=12;const end=d===12;h+='<span style="height:24px;line-height:24px;border-radius:6px;'+(end?'background:var(--act);color:var(--on);font-weight:600;':inR?'background:var(--selected);':'')+(col>4&&!inR?'background:var(--raised);':'')+'">'+d+'</span>';}
+h+='</div>';$('#cal').innerHTML=h;})();
+
+/* ===== sample series (proposal only) ===== */
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const END=Date.UTC(2026,11,12);const DAY=864e5;
+function wave(i){return Math.sin(i*0.9)*0.5+Math.cos(i*0.37)*0.5;}
+function series(win){
+  const rows=[];
+  if(win==='24h'){[['Day','11 Dec'],['Night','11 Dec'],['Day','12 Dec']].forEach((s,i)=>{const p=90;const a=p-[6,2,11][i];rows.push({l:s[0]+' '+s[1],p,a,tip:s[0]+' shift · '+s[1]});});return {rows,step:'shift',every:1};}
+  if(win==='7d'||win==='30d'){const n=win==='7d'?7:30;for(let k=n-1;k>=0;k--){const t=END-k*DAY;const d=new Date(t);const i=n-k;const p=181;const a=Math.round(p-8-9*wave(i+d.getUTCDate()));const dd=d.getUTCDate();const lbl=win==='7d'?DOW[d.getUTCDay()]+' '+dd:(dd===1||k===n-1?dd+' '+MON[d.getUTCMonth()]:String(dd));rows.push({l:lbl,p,a:Math.min(a,p+4),tip:DOW[d.getUTCDay()]+' '+dd+' '+MON[d.getUTCMonth()]+' 2026'});}return {rows,step:'day',every:win==='7d'?1:5};}
+  if(win==='3m'){for(let k=12;k>=0;k--){const t=END-k*7*DAY;const d=new Date(t);const p=1267;const a=Math.round(p-55-60*wave(13-k));rows.push({l:d.getUTCDate()+' '+MON[d.getUTCMonth()],p,a,tip:'Week of '+d.getUTCDate()+' '+MON[d.getUTCMonth()]+' 2026'});}return {rows,step:'week',every:2};}
+  const n=win==='6m'?6:12;for(let k=n-1;k>=0;k--){const m=(11-k+12)%12;const y=11-k<0?2025:2026;const p=5430;const a=Math.round(p-260-300*wave(m+3));rows.push({l:MON[m],y:(k===n-1||m===0)?String(y):'',p,a,tip:MON[m]+' '+y});}return {rows,step:'month',every:1};
+}
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function fmt(n){return n.toLocaleString('en-US');}
+function legend(el){el.innerHTML='<span><i style="background:'+css('--c-actual')+'"></i>Actual</span><span><i class="dash" style="border-color:'+css('--c-plan')+'"></i>Plan</span><span><i style="background:'+css('--c-loss')+'"></i>Below plan</span>';}
+function drawPlan(el,win){
+  const {rows,every}=series(win);const W=el.clientWidth||800,H=220,L=48,R=12,T=16,B=rows.some(r=>r.y)?40:28;const pw=W-L-R,ph=H-T-B;
+  const max=Math.max(...rows.map(r=>Math.max(r.p,r.a)))*1.08;const raw=max/4;const mag=10**Math.floor(Math.log10(raw));const st=[1,2,2.5,5,10].find(s=>s*mag>=raw)*mag;const top=Math.ceil(max/st)*st;
+  const y=v=>T+ph-ph*v/top;const bw=pw/rows.length;const bar=Math.min(bw*0.62,42);
+  const g=css('--grid'),tx=css('--tx2'),ca=css('--c-actual'),cp=css('--c-plan'),cl=css('--c-loss');
+  let s='';for(let v=0;v<=top+1e-9;v+=st){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+g+'" stroke-dasharray="'+(v?'2 4':'')+'"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" font-size="12" fill="'+tx+'" text-anchor="end">'+fmt(v)+'</text>';}
+  s+='<text x="'+(L-6)+'" y="'+(T-1)+'" font-size="11" fill="'+tx+'" text-anchor="end">t</text>';
+  let pl='';
+  rows.forEach((r,i)=>{const cx=L+bw*i+bw/2;const x0=cx-bar/2;const short=Math.max(r.p-r.a,0);
+    s+='<g class="hit" data-i="'+i+'" style="cursor:pointer"><rect x="'+(L+bw*i)+'" y="'+T+'" width="'+bw+'" height="'+ph+'" fill="transparent"/>';
+    s+='<rect x="'+x0+'" y="'+y(r.a)+'" width="'+bar+'" height="'+(y(0)-y(r.a))+'" rx="2" fill="'+ca+'"/>';
+    if(short>0)s+='<rect x="'+x0+'" y="'+y(r.p)+'" width="'+bar+'" height="'+(y(r.a)-y(r.p))+'" rx="2" fill="'+cl+'" opacity=".9"/>';
+    s+='</g>';
+    pl+=(i?'L':'M')+(L+bw*i)+' '+y(r.p)+' L'+(L+bw*(i+1))+' '+y(r.p)+' ';
+    if(i%every===0||i===rows.length-1&&every===1){s+='<text x="'+cx+'" y="'+(T+ph+16)+'" font-size="12" fill="'+tx+'" text-anchor="middle">'+r.l+'</text>';}
+    if(r.y)s+='<text x="'+cx+'" y="'+(T+ph+31)+'" font-size="11" fill="'+tx+'" text-anchor="middle">'+r.y+'</text>';
+  });
+  s+='<path d="'+pl+'" fill="none" stroke="'+cp+'" stroke-width="2" stroke-dasharray="6 4"/>';
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Plan vs production chart">'+s+'</svg><div class="ro"></div>';
+  const ro=el.querySelector('.ro');
+  el.querySelectorAll('.hit').forEach(h=>{h.addEventListener('mousemove',ev=>{const r=rows[+h.dataset.i];const short=Math.max(r.p-r.a,0);ro.innerHTML='<b>'+r.tip+'</b>Plan '+fmt(r.p)+' t<br>Actual '+fmt(r.a)+' t<br>Below plan '+fmt(short)+' t';ro.style.display='block';const bx=el.getBoundingClientRect();let lx=ev.clientX-bx.left+12;if(lx+160>bx.width)lx-=180;ro.style.left=lx+'px';ro.style.top='12px';});h.addEventListener('mouseleave',()=>ro.style.display='none');});
+}
+/* KPI strip */
+const ICON={
+ out:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+ gap:'<path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>',
+ q:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+ gauge:'<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',
+ clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+ stop:'<rect x="5" y="5" width="14" height="14" rx="2"/>',
+ pause:'<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+ task:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+ cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'
+};
+const KPIS=[
+ {l:'Actual production',v:'5,010',u:'t',s:'of 5,430 t plan',i:'out',t:'act',c:'Output recorded over the approved periods'},
+ {l:'Below plan',v:'420',u:'t',s:'300 t explained by causes',i:'gap',t:'',c:'Planned output that was not produced'},
+ {l:'Not explained by a cause',v:'120',u:'t',s:'28.6 % of below plan',i:'q',t:'war',c:'Part of below plan with no cause given yet',edge:'dan',tag:true},
+ {l:'Operational OEE',v:'78.4',u:'%',s:'A 94 · P 87 · Q 96 %',i:'gauge',t:'inf',c:'Availability × Performance × Quality · from meter readings on HDPE Extruder 1'},
+ {l:'Scheduled availability',v:'94.2',u:'%',s:'Controllable 95.1 %',i:'clock',t:'inf',c:'Run time ÷ scheduled time'},
+ {l:'Unplanned downtime',v:'18.6',u:'h',s:'of 31.2 h total',i:'pause',t:'dan',c:'Stops classed unplanned or not classified'},
+ {l:'Stops',v:'23',u:'',s:'2 carry-in',i:'stop',t:'',c:'Stop occurrences starting in the window'},
+ {l:'Overdue investigations',v:'2',u:'',s:'of 7 open',i:'search',t:'war',c:'Open investigations past their due date'},
+ {l:'Overdue actions',v:'5',u:'',s:'3 effectiveness pending',i:'task',t:'war',c:'Open or in-progress actions past their due date'},
+ {l:'Overdue periods',v:'4',u:'',s:'12 not approved yet',i:'cal',t:'war',c:'Periods past their approval deadline'}
+];
+$('#ovKpis').innerHTML=KPIS.map(k=>'<a class="kpi'+(k.edge?' edge-'+k.edge:'')+'" href="#"><div class="kh"><span class="kl">'+k.l+'</span><span class="ki '+k.t+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'+ICON[k.i]+'</svg></span></div><div class="kv">'+k.v+(k.u?'<small>'+k.u+'</small>':'')+'</div><div class="ks">'+k.s+(k.tag?' <span class="tag-dan">✕ Above target</span>':'')+'</div><span class="kcap">'+k.c+'</span></a>').join('');
+const RANGE={'24h':'11 Dec 09:00 – 12 Dec 09:00','7d':'6 Dec – 12 Dec','30d':'12 Nov – 12 Dec','3m':'12 Sep – 12 Dec','6m':'Jul – Dec 2026','1y':'Jan – Dec 2026'};
+function redraw(){legend($('#lg1'));legend($('#lgOv'));drawPlan($('#chDemo'),$('#winDemo').value);drawPlan($('#chOv'),$('#winOv').value);$('#rangeOv').textContent=RANGE[$('#winOv').value];}
+$('#winDemo').addEventListener('change',redraw);$('#winOv').addEventListener('change',redraw);
+window.addEventListener('resize',redraw);
+redraw();
+</script>
+</body>
+</html>

@@ -175,7 +175,7 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     // UI review 4.2: at 1000 px the long figure headings wrap to two lines; the grain and the cells stay on one line
     for (const header of headers.slice(1, 6)) expect(header).toHaveClass('whitespace-normal');
     expect(headers[0]).toHaveClass('whitespace-nowrap');
-    expect(within(card).getAllByRole('cell', { name: '60.00' }).length).toBeGreaterThan(0);
+    expect(within(card).getAllByRole('cell', { name: '60' }).length).toBeGreaterThan(0);
     expect(card).not.toHaveTextContent('60.00 t');
     const first = within(card).getAllByTestId('residual-bucket')[0];
     expect(first).toHaveTextContent(/^17 Oct 2026$/);
@@ -248,14 +248,15 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     expect(leads).toHaveTextContent('no product filter');
   });
 
-  it('12 · the foot strip steps through the views, then OEE', async () => {
+  it('12 · no foot strip and no "Next" link on any view (owner 9 Dec 2026)', async () => {
     const { unmount } = open(`/pla-analytics/trends?${WINDOW}`);
     await screen.findByTestId('pla-oee-trend');
-    expect(within(screen.getByTestId('pla-foot-strip')).getByRole('link', { name: 'Next: Unaccounted over time →' }).getAttribute('href')).toContain('series=residual');
+    expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
     unmount();
     open(`/pla-analytics/trends?${WINDOW}&series=products`);
     await screen.findByTestId('pla-oee-products');
-    expect(within(screen.getByTestId('pla-foot-strip')).getByRole('link', { name: 'Next: OEE →' }).getAttribute('href')).toMatch(/^\/pla-analytics\/oee\?/);
+    expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
   it('13 · declared plant (owner 2026-12-08): the four views and the OEE request; the unaccounted help says Declared accounting', async () => {

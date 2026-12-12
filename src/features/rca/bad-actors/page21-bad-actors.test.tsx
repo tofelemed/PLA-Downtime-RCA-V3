@@ -121,7 +121,7 @@ describe('page 21: band and rank toggle (rulings 21.1, 21.2, S3, S5)', () => {
     await loaded();
     const band = screen.getByTestId('reliability-band');
     expect(within(band).getAllByRole('button')).toHaveLength(1);
-    expect(within(band).getByRole('button', { name: /March 2027 · By asset · Top 5/ })).toBeInTheDocument();
+    expect(within(band).getByRole('button', { name: /March 2027 · window 1 Jan – 31 Mar 2027 · By asset · Top 5/ })).toBeInTheDocument();
   });
 
   it('rank toggle in the card head: "Incidents" asks for rankBy=stops; no "Rank by" select', async () => {
@@ -180,11 +180,11 @@ describe('page 21: the table (rulings S7, S8, 21.5–21.7)', () => {
       '#', 'Asset', 'Approved lost quantity (t)', 'Approved value (USD)', 'Incidents', 'Unplanned downtime', 'Bad-actor trigger', 'Investigation',
     ]);
     const value = screen.getAllByTestId('bad-actor-value')[0];
-    expect(value.textContent?.startsWith('30,000.00')).toBe(true);
+    expect(value.textContent?.startsWith('30,000')).toBe(true);
     expect(value).not.toHaveTextContent('USD');
     expect(value).not.toHaveTextContent(/exchange rate/);
     const firstRow = within(bodyRows()[0]).getAllByRole('cell');
-    expect(firstRow[2].textContent).toBe('100.00');
+    expect(firstRow[2].textContent).toBe('100');
     expect(screen.getAllByTestId('bad-actor-value')[1]).toHaveTextContent('Not valued');
     expect(screen.getAllByTestId('bad-actor-value')[2]).toHaveTextContent('(partly valued)');
     expect(within(bodyRows()[2]).getByText('No approved value')).toBeInTheDocument();
@@ -248,17 +248,20 @@ describe('page 21: phones, foot strip and states (rulings 21.13–21.15, S13)', 
     const rows = await screen.findAllByTestId('bad-actor-stacked');
     expect(rows).toHaveLength(4);
     const first = rows[0];
-    for (const words of ['#1', 'EXT-1 · Extruder', 'Approved 100.00 t · 30,000.00 USD', '10 incidents', '2 h 30 min unplanned', 'Over the limit']) expect(first).toHaveTextContent(words);
+    for (const words of ['#1', 'EXT-1 · Extruder', 'Approved 100 t · 30,000 USD', '10 incidents', '2 h 30 min unplanned', 'Over the limit']) expect(first).toHaveTextContent(words);
     const lines = Array.from(first.children);
     expect(within(lines[lines.length - 1] as HTMLElement).getByTestId('start-rca')).toBeInTheDocument();
     expect(rows[2]).toHaveTextContent('No approved loss');
   });
 
-  it('foot strip: the window once in the short form and "Next: Recurring causes →"', async () => {
+  it('no foot strip: the window once in the short form beside the month, no "Next" link (owner 9 Dec 2026)', async () => {
     await loaded();
-    const strip = screen.getByTestId('reliability-foot-strip');
-    expect(strip).toHaveTextContent('1 Jan – 31 Mar 2027');
-    expect(within(strip).getByRole('link', { name: 'Next: Recurring causes →' })).toBeInTheDocument();
+    expect(screen.queryByTestId('reliability-foot-strip')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
+    const window = screen.getByTestId('bad-actor-review-window');
+    expect(window).toHaveTextContent('Window 1 Jan – 31 Mar 2027');
+    expect(window).toHaveClass('text-sm', 'text-muted-foreground');
+    expect(within(screen.getByRole('group', { name: 'Reliability scope' })).getByTestId('bad-actor-review-window')).toBe(window);
   });
 
   it('error: the message and Retry, never the empty text', async () => {

@@ -95,19 +95,14 @@ describe('page 14: views and band', () => {
     expect(screen.queryByLabelText('Schedule class')).toBeNull();
   });
 
-  it('foot strip: the window once, then the next view, then the next tab', async () => {
-    const { unmount } = openStops('&units=u1');
-    const strip = await screen.findByTestId('downtime-foot-strip');
-    await waitFor(() => expect(strip).toHaveTextContent('11 Oct – 10 Nov 2026'));
-    const next = new URL(within(strip).getByRole('link', { name: 'Next: Stop timeline →' }).getAttribute('href') ?? '', 'http://app');
-    expect(next.searchParams.get('presentation')).toBe('timeline');
-    unmount();
-    openStops('&units=u1&presentation=timeline');
-    const after = await screen.findByTestId('downtime-foot-strip');
-    const causes = new URL(within(after).getByRole('link', { name: 'Next: Causes & Pareto →' }).getAttribute('href') ?? '', 'http://app');
-    expect(causes.pathname).toBe('/downtime/causes');
-    expect(causes.searchParams.get('units')).toBe('u1');
-    expect(causes.searchParams.get('to')).toBe(TO);
+  it('no foot strip and no "Next" link on either presentation (owner 9 Dec 2026)', async () => {
+    for (const extra of ['&units=u1', '&units=u1&presentation=timeline']) {
+      const { unmount } = openStops(extra);
+      await screen.findByRole('group', { name: 'Downtime scope' });
+      expect(screen.queryByTestId('downtime-foot-strip')).toBeNull();
+      expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
+      unmount();
+    }
   });
 });
 

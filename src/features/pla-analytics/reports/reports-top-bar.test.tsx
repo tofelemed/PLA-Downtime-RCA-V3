@@ -106,10 +106,11 @@ describe('page 40 Reports: header and band (rulings 1–3)', () => {
   });
 });
 
-describe('page 40 Reports: foot strip and operators (rulings 5, 23; Ask 3)', () => {
-  it('the foot strip hands on to the next report of the type; the last report has none', () => {
+describe('page 40 Reports: no foot strip, and operators (rulings 5, 23; Ask 3)', () => {
+  it('no report has a foot strip or a "Next" link (owner 9 Dec 2026)', () => {
     const { unmount } = open('?view=daily');
-    expect(screen.getByRole('link', { name: 'Next: Monthly statement →' }).getAttribute('href')).toContain('view=monthly');
+    expect(screen.queryByTestId('reports-foot')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
     unmount();
     open('?view=transitions');
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();

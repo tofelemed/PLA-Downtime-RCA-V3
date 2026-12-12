@@ -16,6 +16,7 @@ import { sectionSearch, type CloseSection } from '../model/close-section';
 import { UNCOVERED_DAYS_TITLE, UncoveredDays } from './no-plan-notice';
 import { dayColumns, pendingColumns, proposalColumns, shiftText } from './prerequisite-columns';
 import { pendingStackedColumns, proposalStackedColumns } from './prerequisite-stacked';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 const useWide = () => useMediaQuery('(min-width: 640px)', true);
 
@@ -43,7 +44,7 @@ function PendingPeriods({ view, params }: { view: MonthCloseView; params: URLSea
   const withShift = sharedValueOf(pending, shiftText) === undefined;
   // UI review 37.10: the card head's exit in the shared head-link look (page 36), not underlined text
   const myWork = <HeadExitLink to="/my-queue" label="My work" />;
-  const daysLink = <Link to={{ search: sectionSearch(params, 'days') }} className="underline underline-offset-2">Days<ExitGlyph /></Link>;
+  const daysLink = <Link to={{ search: sectionSearch(params, 'days') }} className={LINK_CLASS}>Days<ExitGlyph /></Link>;
   return (
     <Section framed title="Periods not approved" actions={myWork} help={periodsHelp()} attributes={{ 'data-testid': 'pending-periods' }}>
       {pendingCount === 0 ? <EmptyLine view={view} list="periods" testId="pending-none" link={daysLink} /> : (
@@ -60,7 +61,7 @@ function UncertifiedDays({ view }: { view: MonthCloseView }) {
   const pref = useCalendarPreference();
   const { uncertifiedDayCount: count, uncertifiedDays } = view.prerequisites;
   const below = (
-    <a href="#uncovered-days" className="underline underline-offset-2">
+    <a href="#uncovered-days" className={LINK_CLASS}>
       {UNCOVERED_DAYS_TITLE}
       <UiIcon.inPage aria-hidden="true" className="ms-1 inline-block h-3.5 w-3.5 align-[-0.125em]" />
     </a>

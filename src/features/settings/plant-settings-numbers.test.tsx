@@ -98,7 +98,7 @@ describe('the digits setting applies to every displayed number', () => {
         <Screen />
       </QueryClientProvider>,
     );
-    expect(screen.getByTestId('quantity')).toHaveTextContent('12,345.68 t');
+    expect(screen.getByTestId('quantity')).toHaveTextContent('12,345.7 t');
     expect(tickTexts()).toContain('1,300');
     // the pager's position is "Page 2 of 62" (the range text goes where a page count exists, owner D11)
     expect(screen.getByText('Page 2 of 62')).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('the digits setting applies to every displayed number', () => {
     server.plant = plant('persian');
     await act(() => applyPlantSettings(client, 'tenant-a', server.plant as PlantView));
 
-    await waitFor(() => expect(screen.getByTestId('quantity')).toHaveTextContent('۱۲٬۳۴۵٫۶۸ t'));
+    await waitFor(() => expect(screen.getByTestId('quantity')).toHaveTextContent('۱۲٬۳۴۵٫۷ t'));
     expect(tickTexts()).toContain('۱٬۳۰۰');
     expect(screen.getByText('Page ۲ of ۶۲')).toBeInTheDocument();
     expect(screen.getByText('۴٬۳۲۱')).toBeInTheDocument();

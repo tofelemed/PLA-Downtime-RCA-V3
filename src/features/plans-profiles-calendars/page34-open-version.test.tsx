@@ -104,7 +104,7 @@ describe('page 34 — open version', () => {
       const badge = await screen.findByTestId('sum-badge');
       expect(badge.getAttribute('data-tone')).toBe('success');
       expect(badge.querySelector('svg')).not.toBeNull();
-      expect(badge.textContent).toBe('Σ 672.00 t = plan target');
+      expect(badge.textContent).toBe('Σ 672 t = plan target');
       expect(screen.getByTestId('preview-warnings').textContent).toMatch(/^Preview warnings:/);
       first.unmount();
       narrow();
@@ -113,7 +113,7 @@ describe('page 34 — open version', () => {
       fireEvent.click(await screen.findByTestId('plan-preview'));
       const mismatch = await screen.findByTestId('sum-badge');
       expect(mismatch.getAttribute('data-tone')).toBe('danger');
-      expect(mismatch.textContent).toBe('Σ 650.00 t ≠ plan target 672.00 t');
+      expect(mismatch.textContent).toBe('Σ 650 t ≠ plan target 672 t');
       expect(within(screen.getByTestId('period-preview')).getAllByRole('columnheader')).toHaveLength(1);
     });
   });

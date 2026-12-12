@@ -5,6 +5,7 @@ import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { WarningNote } from '@/features/ux-kit/report-look';
 import { CreateTaskButton } from '../case/actions/create-task-button';
 import { useOptionalCaseWorkspace, type CaseWorkspaceValue } from '../case/case-context';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 const CLOSED_TASK = new Set(['Completed', 'Cancelled']);
 
@@ -22,7 +23,7 @@ function TaskLine({ action, canCreate }: { action: LinkedAction; canCreate: bool
       {task && (
         <span>
           Task:{' '}
-          <Link to={withReturnTo(`/tasks/${encodeURIComponent(task.id)}`, here)} className="underline">
+          <Link to={withReturnTo(`/tasks/${encodeURIComponent(task.id)}`, here)} className={LINK_CLASS}>
             {labelOf(TASK_STATUS_LABELS, task.status)}
           </Link>
         </span>

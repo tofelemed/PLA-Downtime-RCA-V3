@@ -143,7 +143,7 @@ describe('PLA Accounting statement page (Task 13; redesign D8, D10, D11)', () =>
       'Data basis',
       'When figures are missing',
     ]);
-    expect(dialog).toHaveTextContent('Net accounted 32.00 t + unaccounted 0.00 t = shortfall 32.00 t');
+    expect(dialog).toHaveTextContent('Net accounted 32 t + unaccounted 0 t = shortfall 32 t');
     expect(dialog).toHaveTextContent('labels from the reason code');
   });
 
@@ -159,15 +159,15 @@ describe('PLA Accounting statement page (Task 13; redesign D8, D10, D11)', () =>
     expect(within(rows[1]).getByTestId('statement-row-toggle')).toHaveTextContent('Day');
     expect(within(rows[1]).getByText('Provisional')).toBeInTheDocument();
     const cells = within(rows[1]).getAllByTestId(/^statement-cell-/).map((cell) => cell.textContent);
-    // one tonnage precision on every PLA page: the plant's 2 decimals (owner D16, UI review 1.13)
-    expect(cells).toEqual(['240.00', '208.00', '32.00', '23.00', '11.00', '6.00', '40.00', '−8.00', '32.00', '0.00']);
+    // one tonnage precision on every PLA page: at most 1 decimal, trailing zeros dropped (owner D16, UI review 1.13)
+    expect(cells).toEqual(['240', '208', '32', '23', '11', '6', '40', '−8', '32', '0']);
     fireEvent.click(within(rows[1]).getByTestId('statement-row-toggle'));
     const expansion = screen.getByTestId('statement-expansion');
     expect(within(expansion).getByTestId('statement-period-link')).toHaveAttribute('href', '/plans/plan-1/periods/p-29');
     expect(within(expansion).getByTestId('statement-period-link')).toHaveTextContent(/^Open the period$/);
     expect(within(expansion).getByTestId('statement-period-link').querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(within(expansion).getAllByTestId('statement-row')).toHaveLength(10);
-    expect(within(expansion).getAllByTestId('statement-row')[0]).toHaveTextContent(/240\.00$/);
+    expect(within(expansion).getAllByTestId('statement-row')[0]).toHaveTextContent(/240$/);
     expect(within(expansion).queryByTestId('statement-marker')).toBeNull();
   });
 

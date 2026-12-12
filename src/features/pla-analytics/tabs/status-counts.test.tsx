@@ -16,7 +16,8 @@ describe('CountRow', () => {
     const links = screen.getAllByTestId('workflow-count-link');
     expect(links.map((link) => link.getAttribute('data-key'))).toEqual(['draft', 'none']);
     expect(links[0].tagName).toBe('A');
-    expect(links[0]).toHaveClass('text-action-primary');
+    expect(links[0]).toHaveClass('text-primary', 'hover:underline');
+    expect(links[0]).not.toHaveClass('underline');
     expect(links[0]).toHaveAccessibleName('List the 37 periods: Draft');
     expect(links[1]).toHaveAccessibleName('List the 1 period: Not calculated');
     expect(links[0].getAttribute('href')).toBe('/x?units=u1&periods=draft');

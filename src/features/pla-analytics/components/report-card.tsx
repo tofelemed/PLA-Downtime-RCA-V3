@@ -1,6 +1,7 @@
 import { useId, type HTMLAttributes, type ReactNode } from 'react';
-import { CardHelp, type CardHelpContent } from '@/features/ux-kit/card-help';
+import { CardHelp, HelpAfterTitle, type CardHelpContent } from '@/features/ux-kit/card-help';
 import { ProvisionalMark } from '@/features/ux-kit/report-look';
+import { cn } from '@/lib/utils';
 import { KpiInfo } from '../dashboard/kpi-info';
 
 /** `data-*` attributes of the card element (e.g. what end-to-end tests read). */
@@ -11,9 +12,9 @@ export interface ReportCardProps extends Pick<HTMLAttributes<HTMLElement>, 'aria
   testId?: string;
   /** an anchor others link to (e.g. `per-day`) */
   id?: string;
-  /** what an operator needs to read the figures, behind an ⓘ beside the title (cards not yet on card help) */
+  /** what an operator needs to read the figures, behind a "?" after the title (cards not yet on card help) */
   info?: ReactNode;
-  /** all of the card's help, behind one button at the end of the header (owner D10); replaces `info` */
+  /** all of the card's help, behind one "?" right after the title (owner D10); replaces `info` */
   help?: CardHelpContent;
   /** the title repeats the band's choices: a heading for screen readers only (owner page rules) */
   titleHidden?: boolean;
@@ -29,12 +30,13 @@ export interface ReportCardProps extends Pick<HTMLAttributes<HTMLElement>, 'aria
   children: ReactNode;
 }
 
+const FRAME_CLASS = 'relative min-w-0 rounded-lg border bg-card p-4';
+
 /**
- * One card of the Reports page, in the dashboard's card look (`KpiSection`): a titled section, the title with
- * its markers on the left, actions and export on the right, the card's help button last, then the content. The
- * title and the actions shrink and wrap; the help button never does, so it stays at the card's top right on the
- * title's line at every width (UI review X4). A title for screen readers only leaves the badges no title to sit
- * by: they open the right-hand cluster instead (UI review 6.3).
+ * One card of the Reports page, in the dashboard's card look (`KpiSection`): a titled section, the title with its "?"
+ * right after it and its markers on the left, actions and export on the right, then the content. A title for screen
+ * readers only leaves the badges no title to sit by: they open the right-hand cluster instead (UI review 6.3); with no
+ * actions either there is no head row at all, the badges and the "?" sit in the card's top-right corner (cross-app 4).
  */
 export function ReportCard({ title, testId, id, info, help, titleHidden, badge, basis, provisional, actions, attributes, children, ...rest }: ReportCardProps) {
   const headingId = useId();
@@ -44,31 +46,46 @@ export function ReportCard({ title, testId, id, info, help, titleHidden, badge, 
       <ProvisionalMark when={provisional} />
     </>
   ) : null;
+  const tail = help ? <CardHelp cardTitle={title} content={help} /> : info ? <KpiInfo label={title} text={info} /> : null;
+  const corner = Boolean(titleHidden) && !actions && !basis;
+  if (corner) {
+    return (
+      <section id={id} aria-labelledby={headingId} data-testid={testId} className={cn(FRAME_CLASS, cornerPadding(marks, tail))} {...attributes} {...rest}>
+        <CornerHead title={title} headingId={headingId} marks={marks} tail={tail} />
+        <div className="space-y-3">{children}</div>
+      </section>
+    );
+  }
   return (
-    <section id={id} aria-labelledby={headingId} data-testid={testId} className="relative min-w-0 space-y-3 rounded-lg border bg-card p-4" {...attributes} {...rest}>
-      <CardHeader title={title} headingId={headingId} titleHidden={titleHidden} info={info} marks={marks} actions={actions} help={help} basis={basis} />
+    <section id={id} aria-labelledby={headingId} data-testid={testId} className={cn(FRAME_CLASS, 'space-y-3')} {...attributes} {...rest}>
+      <CardHeader title={title} headingId={headingId} titleHidden={titleHidden} tail={tail} marks={marks} actions={actions} basis={basis} />
       {children}
     </section>
   );
 }
 
-interface CardHeaderProps extends Pick<ReportCardProps, 'title' | 'titleHidden' | 'info' | 'actions' | 'help' | 'basis'> {
+/** The top padding that holds the corner: 24 px for the "?" alone, 28 px with a badge. */
+function cornerPadding(marks: ReactNode, tail: ReactNode): string | false {
+  if (marks) return 'pt-7';
+  return Boolean(tail) && 'pt-6';
+}
+
+interface CardHeaderProps extends Pick<ReportCardProps, 'title' | 'titleHidden' | 'actions' | 'basis'> {
   headingId: string;
   /** the card's badges (its own badge, then Provisional) */
   marks: ReactNode;
+  /** the card's one "?" (its help dialog, else its toggletip) */
+  tail: ReactNode;
 }
 
-/** The title area (title, markers, actions; shrinks and wraps) and, last, the help button, which never wraps (UI review X4). */
-function CardHeader({ title, headingId, titleHidden, info, marks, actions, help, basis }: CardHeaderProps) {
+/** The title area (title with its "?", markers, actions; shrinks and wraps); with the title hidden the "?" closes the row. */
+function CardHeader({ title, headingId, titleHidden, tail, marks, actions, basis }: CardHeaderProps) {
   const cluster = titleHidden ? marks || actions : actions;
   return (
     <div className="flex items-start gap-x-3">
       <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h2 id={headingId} className={titleHidden ? 'sr-only' : 'text-base font-semibold text-heading'}>
-            {title}
-          </h2>
-          {info && <KpiInfo label={title} text={info} />}
+          <CardTitle title={title} headingId={headingId} titleHidden={titleHidden} tail={tail} />
           {!titleHidden && marks}
           {basis && (
             <p className="text-sm text-muted-foreground" data-testid="card-basis">
@@ -83,7 +100,35 @@ function CardHeader({ title, headingId, titleHidden, info, marks, actions, help,
           </div>
         )}
       </div>
-      {help && <CardHelp cardTitle={title} content={help} />}
+      {titleHidden && tail && <div className="flex h-8 shrink-0 items-center">{tail}</div>}
     </div>
+  );
+}
+
+/** The h2; a visible title has its "?" right after it. */
+function CardTitle({ title, headingId, titleHidden, tail }: Pick<CardHeaderProps, 'title' | 'headingId' | 'titleHidden' | 'tail'>) {
+  const visibleTail = titleHidden ? null : tail;
+  const heading = (
+    <h2 id={headingId} className={titleHidden ? 'sr-only' : cn('text-base font-semibold text-heading', visibleTail && 'inline')}>
+      {title}
+    </h2>
+  );
+  return visibleTail ? <HelpAfterTitle title={heading} help={visibleTail} /> : heading;
+}
+
+/** No head row: the heading for screen readers, the badges and the "?" in the top-right corner, inside the padding. */
+function CornerHead({ title, headingId, marks, tail }: Pick<CardHeaderProps, 'title' | 'headingId' | 'marks' | 'tail'>) {
+  return (
+    <>
+      <h2 id={headingId} className="sr-only">
+        {title}
+      </h2>
+      {(marks || tail) && (
+        <div className="absolute right-1 top-1 flex items-center gap-3" data-testid="corner-help">
+          {marks}
+          {tail}
+        </div>
+      )}
+    </>
   );
 }

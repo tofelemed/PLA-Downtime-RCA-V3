@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { plural } from '@/features/ux-kit/format/plural';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { cn } from '@/lib/utils';
 import { withPeriodList } from '../model/period-list';
@@ -16,7 +17,7 @@ export interface CountItem {
 const CHIP = 'inline-flex items-center whitespace-nowrap rounded-md border bg-surface-raised px-2.5 py-0.5 text-xs tabular-nums';
 
 /**
- * One count as "Draft: 37". With `linked` a non-zero count is a link that looks like one (action colour, underlined) and opens the periods behind it (`?periods=<state>`, UX D-6); a zero count is muted, other counts plain.
+ * One count as "Draft: 37". With `linked` a non-zero count is a link that looks like one (action colour, semibold) and opens the periods behind it (`?periods=<state>`, UX D-6); a zero count is muted, other counts plain.
  */
 export function CountChip({ item, testId, linked }: { item: CountItem; testId: string; linked: boolean }) {
   const { number, text } = useNumberFormat();
@@ -34,8 +35,8 @@ export function CountChip({ item, testId, linked }: { item: CountItem; testId: s
     <Link
       to={withPeriodList(search, item.key)}
       aria-label={`List the ${plural(item.count, 'period', 'periods', number)}: ${text(item.label)}`}
-      // underlined at rest, so the link is not told by colour alone; tall enough to tap on a phone (UI review 6.4)
-      className={cn(CHIP, 'min-h-8 font-semibold text-action-primary underline underline-offset-2 sm:min-h-0')}
+      // semibold, so the link is not told by colour alone; tall enough to tap on a phone (UI review 6.4)
+      className={cn(LINK_CLASS, CHIP, 'min-h-8 font-semibold sm:min-h-0')}
       data-testid={`${testId}-link`}
       data-key={item.key}
     >

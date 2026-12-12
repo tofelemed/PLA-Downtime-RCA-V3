@@ -47,8 +47,8 @@ describe('bad-actor table (QA PLA M5 / M6, unit spacing)', () => {
     await waitFor(() => expect(screen.getByText('Gearbox failure (dictionary)')).toBeInTheDocument());
     expect(screen.getByText('Seal leak')).toBeInTheDocument();
     expect(screen.queryByText(/gearbox_failure/)).toBeNull();
-    expect(screen.getAllByTestId('bad-actor-value')[0].textContent).toBe('4,200.00');
-    expect(screen.getAllByText('28.00')[0].textContent).toBe('28.00');
+    expect(screen.getAllByTestId('bad-actor-value')[0].textContent).toBe('4,200');
+    expect(screen.getAllByText('28')[0].textContent).toBe('28');
     expect(screen.getByRole('columnheader', { name: 'Approved lost quantity (t)' })).toBeInTheDocument();
     const region = screen.getByRole('region', { name: /Bad actors/ });
     expect(region.getAttribute('tabindex')).toBe('0');

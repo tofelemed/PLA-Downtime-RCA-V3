@@ -13,6 +13,7 @@ import { DismissRecommendation } from '../components/dismiss-recommendation';
 import { recommendationDetail, recommendationText } from '../model/rca-labels';
 import { useRcaFormat } from '../use-rca-format';
 import { useUnitNames } from '../use-unit-names';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 type Rec = RcaRecommendationView;
 
@@ -55,7 +56,7 @@ function Decide({ rec }: { rec: Rec }) {
 
 function EventLink({ rec, context }: { rec: Rec; context: Context }) {
   return (
-    <Link className="underline" to={`/events/${encodeURIComponent(rec.eventId)}`} data-testid="recommendation-event">
+    <Link className={LINK_CLASS} to={`/events/${encodeURIComponent(rec.eventId)}`} data-testid="recommendation-event">
       {capitalizedNoun(eventNoun(rec.event?.physicalType))} on {context.unitName(rec.unitId)}
     </Link>
   );

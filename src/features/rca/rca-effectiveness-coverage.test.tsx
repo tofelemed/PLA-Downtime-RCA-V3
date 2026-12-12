@@ -33,7 +33,7 @@ const EVALUATED = {
 describe('RCA effectiveness verdict coverage (owner, 18 Oct 2026)', () => {
   it('shows the post-action coverage against the policy minimum, the baseline coverage and the server reason', () => {
     render(<ActionVerdict action={EVALUATED} />);
-    expect(screen.getByTestId('verdict-coverage')).toHaveTextContent('State-data coverage: after the action 94.0 % (minimum 95.0 %) · baseline 90.0 %');
+    expect(screen.getByTestId('verdict-coverage')).toHaveTextContent('State-data coverage: after the action 94 % (minimum 95 %) · baseline 90 %');
     expect(screen.getByText(/a verdict needs at least 95 % coverage/)).toBeInTheDocument();
   });
 
@@ -42,7 +42,7 @@ describe('RCA effectiveness verdict coverage (owner, 18 Oct 2026)', () => {
     const action = { ...EVALUATED, postAction: { ...EVALUATED.postAction, effectiveness } } as unknown as RcaActionView;
     render(<ActionVerdict action={action} />);
     expect(screen.getByText('needs a state mapping for this unit')).toBeInTheDocument();
-    expect(screen.getByTestId('verdict-coverage')).toHaveTextContent('after the action 0.0 % (minimum 95.0 %)');
+    expect(screen.getByTestId('verdict-coverage')).toHaveTextContent('after the action 0 % (minimum 95 %)');
   });
 
   it('verdicts stored before the coverage was recorded show no coverage line', () => {

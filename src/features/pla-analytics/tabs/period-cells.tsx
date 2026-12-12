@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { NoPlanLink } from '@/features/month-close/components/no-plan-notice';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 /** The owner's no-plan wording (2026-10-19, QA P-0) for a whole list, said once above its table (page 6 ruling 10). */
 const NO_PLAN_FOR_ALL = 'No approved plan covers these periods';
@@ -30,7 +31,7 @@ export function PeriodCell({ label, href, noPlan, periodId, testIds, quietNoPlan
     </span>
   );
   const link = (
-    <Link className="underline underline-offset-2" to={href} data-testid={testIds.link} data-period-id={periodId}>
+    <Link className={LINK_CLASS} to={href} data-testid={testIds.link} data-period-id={periodId}>
       {text}
     </Link>
   );

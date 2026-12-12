@@ -203,14 +203,14 @@ describe('page 41: rows (rulings 9–14, 18)', () => {
     expect(screen.queryByText('Suggested duplicate stop')).toBeNull();
   });
 
-  it('dates and digits: the short plant form without the zone; tonnes in two digits, the stored value on hover', async () => {
+  it('dates and digits: the short plant form without the zone; tonnes in one digit, the stored value on hover', async () => {
     stubInbox(world());
     renderInbox();
     await ready();
     expect(within(rowOf('finance-posting')).getByText('18 Oct 19:39')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/2026-|\(\+/);
     const headline = within(rowOf('change-proposal', 2)).getByTestId('approval-headline');
-    expect(headline.textContent?.replace(/\s+/g, ' ')).toMatch(/^Attributed 15\.00 t ?→ ?(changes to )?56\.07 t$/);
+    expect(headline.textContent?.replace(/\s+/g, ' ')).toMatch(/^Attributed 15 t ?→ ?(changes to )?56\.1 t$/);
     expect(within(headline).getByTitle('56.0667')).toBeInTheDocument();
     expect(within(rowOf('stop-merge')).getByTestId('approval-headline').textContent).toBe('Start 25\u00a0Oct\u00a006:12');
   });

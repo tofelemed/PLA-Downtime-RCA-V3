@@ -33,7 +33,7 @@ describe('Economic impact card (page 7 rulings 9, 12, 13, 17, every host)', () =
     respond(PARTS);
     onReports(<EconomicBreakdownCard scope={SCOPE} />);
     expect(within(card()).getByRole('heading', { level: 2 })).not.toHaveClass('sr-only');
-    expect(within(card()).getByTestId('breakdown-total')).toHaveTextContent('Total (2 components)12,700.00');
+    expect(within(card()).getByTestId('breakdown-total')).toHaveTextContent('Total (2 components)12,700');
     expect(within(card()).queryByRole('link')).toBeNull();
   });
 

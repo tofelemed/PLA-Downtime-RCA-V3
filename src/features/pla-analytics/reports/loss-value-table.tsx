@@ -6,6 +6,8 @@ import { LocalizedNumber } from '@/features/ux-kit/localized-number';
 import { ValueFlags } from '../components/value-flags';
 import { valueFigure } from '../model/display';
 import { rankedByValue } from '../model/valuation-card';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 type ValueRow = LossValueReportView['groups'][number];
 
@@ -24,7 +26,7 @@ function UnitName({ row, name, to }: { row: ValueRow; name: string; to: To | nul
   const testProps = { 'data-testid': 'report-value-row', 'data-key': row.key };
   if (!to) return <span {...testProps}>{name}</span>;
   return (
-    <Link to={to} className="font-medium text-primary underline underline-offset-4" title="Show the records behind this row" {...testProps}>
+    <Link to={to} className={cn(LINK_CLASS, 'font-medium')} title="Show the records behind this row" {...testProps}>
       {name}
     </Link>
   );

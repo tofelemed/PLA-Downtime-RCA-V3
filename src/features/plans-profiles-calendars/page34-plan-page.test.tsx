@@ -68,7 +68,7 @@ describe('page 34 — Plan page (approved version)', () => {
     await waitFor(() => expect(within(version).getByTestId('version-head-line').textContent).toBe('Drafted by Leila · 16 Oct 09:12 · Baseline (accounting baseline)'));
     const facts = within(version).getByTestId('plan-facts');
     for (const fact of ['Quantity-based', 'Proportional to scheduled planning capacity', '17 Oct 06:00 – 18 Oct 06:00', 'Generated 18 Oct 15:40']) expect(facts.textContent).toContain(fact);
-    await waitFor(() => expect(within(version).getByTestId('plan-header-target').textContent).toBe('672.00 t'));
+    await waitFor(() => expect(within(version).getByTestId('plan-header-target').textContent).toBe('672 t'));
     expect(document.body.textContent).not.toMatch(/\(\+03:30/);
     fireEvent.click(within(version).getByRole('button', { name: 'About this card: Version 1' }));
     const dialog = await screen.findByRole('dialog', { name: 'About plan versions' });
@@ -113,7 +113,7 @@ describe('page 34 — Plan page (approved version)', () => {
     expect(tr.textContent).toContain('Not stated');
     expect(tr.textContent).toContain('Shown');
     // 34.14: basis and distribution are the same on every listed version, so Content names only the plan target
-    expect(within(tr).getByTestId('history-content').textContent).toBe('plan target 672.00');
+    expect(within(tr).getByTestId('history-content').textContent).toBe('plan target 672');
     expect(within(history).queryByRole('columnheader', { name: 'Approval reason' })).toBeNull();
     await waitFor(() => expect(document.getElementById('plan-version-1')?.dataset.highlighted).toBe('true'));
   });
@@ -156,7 +156,7 @@ describe('page 34 — earlier version read-only (Ask 34.3)', () => {
     const version = card('Version 1');
     expect(within(version).getAllByTestId('version-state')[0].textContent).toMatch(/Superseded/);
     expect(within(version).getByTestId('earlier-version-note').textContent).toBe('Version 1 is superseded: version 2 is in force.');
-    await waitFor(() => expect(within(version).getByTestId('plan-header-target').textContent).toBe('11,132.00 t'));
+    await waitFor(() => expect(within(version).getByTestId('plan-header-target').textContent).toBe('11,132 t'));
     expect(within(version).queryByTestId('frozen-version')).toBeNull();
     expect(screen.queryByTestId('open-version-actions')).toBeNull();
     expect(screen.queryByTestId('approval-card')).toBeNull();
@@ -170,7 +170,7 @@ describe('page 34 — earlier version read-only (Ask 34.3)', () => {
   it('history content: only the plan target while every version shares basis and distribution; the full content once one differs (34.14)', async () => {
     const first = openPlanPage('/planning/plans/p1');
     const history = await screen.findByTestId('version-history', undefined, { timeout: 15000 });
-    await waitFor(() => expect(within(history).getAllByTestId('history-content').map((cell) => cell.textContent)).toEqual(['plan target 11,299.00', 'plan target 11,132.00']));
+    await waitFor(() => expect(within(history).getAllByTestId('history-content').map((cell) => cell.textContent)).toEqual(['plan target 11,299', 'plan target 11,132']));
     first.unmount();
     vi.unstubAllGlobals();
     const timed = version({ ...DEMO_V1, basis: 'time', distribution: 'equal' });
@@ -178,8 +178,8 @@ describe('page 34 — earlier version read-only (Ask 34.3)', () => {
     openPlanPage('/planning/plans/p1');
     const mixed = await screen.findByTestId('version-history', undefined, { timeout: 15000 });
     await waitFor(() => expect(within(mixed).getAllByTestId('history-content').map((cell) => cell.textContent)).toEqual([
-      'Quantity-based · Proportional to scheduled planning capacity · plan target 11,299.00',
-      'Time-based · Equal per eligible shift · plan target 11,132.00',
+      'Quantity-based · Proportional to scheduled planning capacity · plan target 11,299',
+      'Time-based · Equal per eligible shift · plan target 11,132',
     ]));
   });
 

@@ -14,6 +14,7 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { actionTask, caseTask, recommendationTask } from '../../model/task-payload';
 import { useCaseWorkspace } from '../case-context';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 type TaskAction = Pick<RcaActionView, 'id' | 'title' | 'ownerId' | 'dueDate' | 'linkedTask'>;
 
@@ -44,7 +45,7 @@ function ExistingTaskNote({ action }: { action: TaskAction }) {
   return (
     <p role="status" className="text-sm" data-testid="action-task-exists">
       This action already has an open task.{' '}
-      <Link to={task ? withReturnTo(`/tasks/${encodeURIComponent(task.id)}`, here) : '/tasks'} className="underline">
+      <Link to={task ? withReturnTo(`/tasks/${encodeURIComponent(task.id)}`, here) : '/tasks'} className={LINK_CLASS}>
         {task ? 'Open the task' : 'Open Task Management'}
       </Link>
     </p>

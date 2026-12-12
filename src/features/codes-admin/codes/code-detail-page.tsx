@@ -5,7 +5,6 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { MasterDataLayout } from '@/features/master-data/components/master-data-layout';
 import { ViewRow } from '@/features/pla-analytics/components/view-row';
 import type { ViewMode } from '@/features/pla-analytics/model/view-modes';
-import { PageFootStrip } from '@/features/ux-kit/band';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { isCodeLibrary, singularLabel } from '../model/code-fields';
@@ -25,23 +24,21 @@ function viewsOf(library: CodeLibraryPath): ViewMode[] {
   ];
 }
 
-function useCurrentView(views: readonly ViewMode[]): { view: CodeView; next: ViewMode | undefined } {
+function useCurrentView(views: readonly ViewMode[]): CodeView {
   const asked = new URLSearchParams(useLocation().search).get('tab');
   const index = Math.max(0, views.findIndex((mode) => mode.value === asked));
-  return { view: views[index].value as CodeView, next: views[index + 1] };
+  return views[index].value as CodeView;
 }
 
 function CodeViews({ library, code }: { library: CodeLibraryPath; code: CodeDetailView }) {
   const views = viewsOf(library);
-  const { view, next } = useCurrentView(views);
-  const { pathname } = useLocation();
+  const view = useCurrentView(views);
   return (
     <>
       <ViewRow param="tab" options={views} label="Views of this code" />
       {view === 'details' && <CodeDetailsCard key={`${code.id}:${code.rowVersion}`} library={library} code={code} />}
       {view === 'mappings' && <CodeMappingsTab reasonId={code.id} active={code.active} />}
       {view === 'versions' && <CodeVersions library={library} code={code} />}
-      {next && <PageFootStrip next={{ to: `${pathname}?tab=${next.value}`, label: next.label }} testId="code-foot" />}
     </>
   );
 }
@@ -67,7 +64,7 @@ function CodePage({ library, codeId }: { library: CodeLibraryPath; codeId: strin
 
 /**
  * `/master-data/codes-rules/:library/:codeId` (page 50 rulings 1, 3, 16, 17): the eyebrow and the library's singular as
- * the title, the code band, the view row (Details · Default mappings · Versions) and a foot strip.
+ * the title, the code band and the view row (Details · Default mappings · Versions).
  */
 export function CodeDetailPage() {
   const { library, codeId } = useParams();

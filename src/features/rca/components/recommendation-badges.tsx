@@ -8,6 +8,8 @@ import { StatusIcon } from '@/lib/icons';
 import { recommendationDetail, recommendationText, ruleNameOf } from '../model/rca-labels';
 import { DismissRecommendation } from './dismiss-recommendation';
 import { ReevaluateBadge } from './reevaluate-badge';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 
 export interface RecommendationBadgesProps {
   items: readonly RcaRecommendationView[];
@@ -22,7 +24,7 @@ function ReevaluateLabel({ rec, linkToCase }: { rec: RcaRecommendationView; link
     <>
       <ReevaluateBadge title={recommendationText(rec)} />
       {linkToCase && rec.rcaId && (
-        <Link className="text-xs underline" to={`/rca/${encodeURIComponent(rec.rcaId)}#rca-workflow`} data-testid="reevaluate-case-link">
+        <Link className={cn(LINK_CLASS, 'text-xs')} to={`/rca/${encodeURIComponent(rec.rcaId)}#rca-workflow`} data-testid="reevaluate-case-link">
           Open the investigation to reopen it
         </Link>
       )}

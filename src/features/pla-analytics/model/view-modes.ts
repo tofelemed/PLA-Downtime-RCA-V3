@@ -46,12 +46,6 @@ export function resolveView(options: readonly ViewMode[], asked: string | null):
   return options.find((option) => option.value === asked)?.value ?? options[0].value;
 }
 
-/** The view after the current one (`null` or unknown = the first), for the foot strip; null after the last. */
-export function nextViewMode<T extends ViewMode>(options: readonly T[], current: string | null): T | null {
-  const index = Math.max(0, options.findIndex((option) => option.value === current));
-  return options[index + 1] ?? null;
-}
-
 /** A page's row of views: the URL parameter, the views (the first is the default) and what a switch closes. */
 export interface ViewChoice {
   param: string;

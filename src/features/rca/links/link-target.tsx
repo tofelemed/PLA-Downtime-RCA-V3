@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 import type { RcaLinkView } from '@/api/v2/types/rca';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
+import { cn } from '@/lib/utils';
 import { useTraceFormat } from '../case/use-trace-format';
 import { linkTargetText, lossLineCauseHref, lossLineTargetText, NO_CAUSE_STOP, occurrenceFirstStopHref } from '../model/case-trace';
 
-const LINK_CLASS = 'font-medium text-primary underline underline-offset-4';
-const DRILL_CLASS = 'block w-fit text-xs text-primary underline underline-offset-4';
+const TARGET_CLASS = cn(LINK_CLASS, 'font-medium');
+const DRILL_CLASS = cn(LINK_CLASS, 'block w-fit text-xs');
 
 /** The drill under a loss line or an occurrence: a link to its stop, or why there is none (pla-sme D3). */
 function Drill({ href, label, absent }: { href: string | null; label: string; absent?: string }) {
@@ -30,7 +32,7 @@ export function LinkTarget({ link }: { link: RcaLinkView }) {
   const name = linkTargetText(link, format);
   if (link.linkType === 'event') {
     return (
-      <Link className={LINK_CLASS} to={`/events/${encodeURIComponent(link.targetId)}`}>
+      <Link className={TARGET_CLASS} to={`/events/${encodeURIComponent(link.targetId)}`}>
         {name}
         <ExitGlyph />
       </Link>

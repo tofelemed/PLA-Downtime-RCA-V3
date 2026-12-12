@@ -22,7 +22,7 @@ export interface PeriodPreviewProps {
 }
 
 /**
- * Σ of the server totals against the plan target (ruling 10): success "= plan target", danger "≠ plan target 672.00 t"
+ * Σ of the server totals against the plan target (ruling 10): success "= plan target", danger "≠ plan target 672 t"
  * (generation refuses a mismatch), neutral with nothing to compare. The match compares the API's decimals; no sum here.
  */
 function SumBadge({ preview, headerTarget }: Pick<PeriodPreviewProps, 'preview' | 'headerTarget'>) {

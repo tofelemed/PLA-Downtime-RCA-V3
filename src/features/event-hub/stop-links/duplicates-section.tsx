@@ -6,6 +6,7 @@ import { toneIcon } from '@/features/ux-kit/status-tone';
 import { usePlantFormat } from '../hooks/use-plant-format';
 import { ReasonAction } from './reason-action';
 import { fieldList, PAIR_STATE_LABELS, SOURCE_KIND_LABELS, SUGGESTION_LABELS } from './stop-links-text';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 interface PairProps {
   pair: StopReconciliationView;
@@ -18,7 +19,7 @@ function OtherStop({ other, role }: { other: StopEventSummaryView | null; role: 
   if (!other) return <span className="text-muted-foreground">The other stop is not visible to you.</span>;
   return (
     <span>
-      {role}: <Link className="underline" to={`/events/${other.id}`}>{other.endTime ? format.shortSpan(other.startTime, other.endTime) : format.shortDateTime(other.startTime)}</Link>
+      {role}: <Link className={LINK_CLASS} to={`/events/${other.id}`}>{other.endTime ? format.shortSpan(other.startTime, other.endTime) : format.shortDateTime(other.startTime)}</Link>
       {other.endTime ? '' : ' · Ongoing'} · {SOURCE_KIND_LABELS[other.sourceKind] ?? other.sourceKind}
     </span>
   );

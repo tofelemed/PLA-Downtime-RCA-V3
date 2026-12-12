@@ -14,6 +14,7 @@ import { periodLabel } from '../model/period-label';
 import { LOSS_BREAKDOWN_EYEBROW } from '../model/display';
 import { oneUnitScope, rowsUnit, windowCrossesYear } from '../model/reconciliation-card';
 import { ReportCard } from '../components/report-card';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 /** Columns the band has already fixed, or that are the same on every row, are left out (owner page rules, UI review X6): one unit, one loss kind left by the component. */
 interface LineColumns {
@@ -32,7 +33,7 @@ function columnsOf(env: { timezone: string; unitName: (id: string) => string }, 
       cell: (line) => {
         const label = periodLabel({ localDate: line.localDate, shiftName: line.shiftName, utcStart: line.periodStart }, env.timezone, pref, hide.withYear);
         return (
-          <Link className="underline underline-offset-2" to={periodPath(line.planId, line.periodId)} data-testid="line-without-event-period">
+          <Link className={LINK_CLASS} to={periodPath(line.planId, line.periodId)} data-testid="line-without-event-period">
             {label}
           </Link>
         );

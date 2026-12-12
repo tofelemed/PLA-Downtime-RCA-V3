@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { ReportLookContext } from '@/features/ux-kit/report-look/use-report-look';
 import { ReportCard } from './report-card';
 
-describe('ReportCard help (owner D10)', () => {
-  it('puts one help button at the end of the header and no "?" beside the title', () => {
+const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('ReportCard help (owner D10; place owner 9 Dec 2026)', () => {
+  it('puts the one help "?" right after the title, before the actions, and no second "?"', () => {
     render(
       <ReportCard title="Total" testId="card" help={{ sections: [{ heading: 'What it shows', text: 'The statement.' }] }} actions={<button type="button">Export</button>}>
         <p>figures</p>
@@ -12,26 +14,27 @@ describe('ReportCard help (owner D10)', () => {
     );
     const card = screen.getByTestId('card');
     const buttons = within(card).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
-    expect(buttons).toEqual(['Export', 'About this card: Total']);
+    expect(buttons).toEqual(['About this card: Total', 'Export']);
     expect(within(card).queryByRole('button', { name: 'About Total' })).not.toBeInTheDocument();
   });
 
-  it('keeps the title toggletip for cards that have not moved to card help yet', () => {
+  it('keeps the title toggletip for cards that have not moved to card help yet, after the title', () => {
     render(
       <ReportCard title="Per day" info="One row per day.">
         <p>rows</p>
       </ReportCard>,
     );
-    expect(screen.getByRole('button', { name: 'About Per day' })).toBeInTheDocument();
+    const info = screen.getByRole('button', { name: 'About Per day' });
+    expect(screen.getByTestId('title-help')).toContainElement(info);
     expect(screen.queryByRole('button', { name: /About this card/ })).not.toBeInTheDocument();
   });
 });
 
-/** UI review X4 (owner D15/D16, D10): the help button stays at the card's top right, on the title's line, at every width. */
+/** UI review X4 (owner D15/D16, D10): the help stays on the title's line at every width. */
 describe('ReportCard header at every width (UI review X4)', () => {
   const help = { sections: [{ heading: 'What it shows', text: 'The statement.' }] };
 
-  it('the title group shrinks and wraps; the help button is the last element of the header and never wraps under the title', () => {
+  it('the title group shrinks and wraps; the "?" is joined to the title’s last word, so it never wraps alone', () => {
     render(
       <ReportCard title="Unaccounted loss by period of the window" testId="card" help={help} badge={<span>Closes to actual</span>} provisional actions={<button type="button">Export</button>}>
         <p>figures</p>
@@ -40,13 +43,14 @@ describe('ReportCard header at every width (UI review X4)', () => {
     const card = screen.getByTestId('card');
     const header = card.firstElementChild as HTMLElement;
     expect(header).toHaveClass('flex', 'items-start');
-    expect(header).not.toHaveClass('flex-wrap');
-    const helpButton = within(card).getByRole('button', { name: /^About this card: / });
-    expect(header.lastElementChild).toBe(helpButton);
-    expect(helpButton).toHaveClass('shrink-0');
     const titleArea = header.firstElementChild as HTMLElement;
     expect(titleArea).toHaveClass('min-w-0', 'flex-1', 'flex-wrap');
-    expect(titleArea).toContainElement(within(card).getByRole('heading', { level: 2 }));
+    const heading = within(card).getByRole('heading', { level: 2 });
+    expect(heading).toHaveClass('inline');
+    const tail = within(card).getByTestId('title-help');
+    expect(heading.nextElementSibling).toBe(tail);
+    expect(tail).toHaveClass('whitespace-nowrap');
+    expect(tail).toContainElement(within(card).getByRole('button', { name: /^About this card: / }));
     expect(titleArea).toContainElement(within(card).getByRole('button', { name: 'Export' }));
   });
 
@@ -61,7 +65,8 @@ describe('ReportCard header at every width (UI review X4)', () => {
     const actions = within(screen.getByTestId('card')).getByTestId('card-actions');
     expect(actions).toContainElement(screen.getByTestId('own-badge'));
     expect(actions).toContainElement(screen.getByTestId('provisional-mark'));
-    expect(screen.getByTestId('provisional-mark').compareDocumentPosition(screen.getByRole('link', { name: 'Periods' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(follows(screen.getByTestId('provisional-mark'), screen.getByRole('link', { name: 'Periods' }))).toBe(true);
+    expect(follows(screen.getByRole('link', { name: 'Periods' }), screen.getByRole('button', { name: 'About this card: Status counts' }))).toBe(true);
   });
 
   it('with a visible title the badges stay beside it', () => {
@@ -70,6 +75,39 @@ describe('ReportCard header at every width (UI review X4)', () => {
         <p>figures</p>
       </ReportCard>,
     );
-    expect(screen.getByTestId('own-badge').parentElement).toBe(within(screen.getByTestId('card')).getByRole('heading', { level: 2 }).parentElement);
+    const titleLine = within(screen.getByTestId('card')).getByTestId('title-help').parentElement as HTMLElement;
+    expect(screen.getByTestId('own-badge').parentElement).toBe(titleLine.parentElement);
+  });
+});
+
+describe('ReportCard with a hidden title and no actions (UI review cross-app 4)', () => {
+  const help = { sections: [{ heading: 'What it shows', text: 'The statement.' }] };
+
+  it('no head row: the "?" sits in the top-right corner inside the padding, the heading stays for screen readers', () => {
+    render(
+      <ReportCard title="Loss events" titleHidden testId="card" help={help}>
+        <p>figures</p>
+      </ReportCard>,
+    );
+    const card = screen.getByTestId('card');
+    expect(within(card).queryByTestId('card-actions')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Loss events' })).toHaveClass('sr-only');
+    expect(screen.getByRole('region', { name: 'Loss events' })).toBe(card);
+    expect(within(card).getByTestId('corner-help')).toHaveClass('absolute', 'right-1', 'top-1');
+    expect(card).toHaveClass('relative', 'pt-6');
+  });
+
+  it('a Provisional badge joins the "?" in the corner, with room for it above the content', () => {
+    render(
+      <ReportLookContext.Provider value={{ provisional: true }}>
+        <ReportCard title="Loss events" titleHidden testId="card" help={help} provisional>
+          <p>figures</p>
+        </ReportCard>
+      </ReportLookContext.Provider>,
+    );
+    const corner = within(screen.getByTestId('card')).getByTestId('corner-help');
+    expect(corner).toContainElement(screen.getByTestId('provisional-mark'));
+    expect(follows(screen.getByTestId('provisional-mark'), screen.getByRole('button', { name: 'About this card: Loss events' }))).toBe(true);
+    expect(screen.getByTestId('card')).toHaveClass('pt-7');
   });
 });

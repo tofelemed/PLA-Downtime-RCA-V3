@@ -69,7 +69,7 @@ describe('page 55 — the layout items left out (owner D24)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: eyebrow and title only; the add button and the help in the Policy versions card head (F4, F25); foot strip', async () => {
+  it('header: eyebrow and title only; the add button and the help in the Policy versions card head (F4, F25); no foot strip', async () => {
     open('/finance');
     const header = (await screen.findByRole('heading', { level: 1, name: 'Valuation' })).closest('header') as HTMLElement;
     expect(within(header).queryByTestId('recalculation-notice')).toBeNull();
@@ -78,7 +78,7 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     expect(within(head).getByTestId('policy-new')).toBeInTheDocument();
     fireEvent.click(within(head).getByRole('button', { name: 'About this card: Policy versions' }));
     expect(await screen.findByRole('dialog')).toHaveTextContent('Approving revalues the periods it covers');
-    expect(screen.getByTestId('finance-foot')).toHaveTextContent('Next: Demand');
+    expect(screen.queryByTestId('finance-foot')).toBeNull();
   });
 
   // UI review 51.4: "In force" takes the status badge's place on the version in force; others keep their status
@@ -190,7 +190,7 @@ describe('page 55 — fix round 5', () => {
     expect(version).toHaveTextContent('From the start – 17 Oct 2026 06:00');
   });
 
-  it('55.5 (owner D28): the two cards show their titles to a reader, the help still last in the head', async () => {
+  it('55.5 (owner D28): the two cards show their titles to a reader, the help still in the head', async () => {
     for (const [tab, title] of [['policies', 'Policy versions'], ['demand', 'Demand statuses']]) {
       const { unmount } = open(`/finance?tab=${tab}`);
       const heading = await screen.findByRole('heading', { level: 2, name: title });

@@ -1,8 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useSiteList } from '@/api/v2/queries/sites';
 import { Button } from '@/components/ui/button';
-import { useCapabilities } from '@/features/auth/use-capabilities';
-import { PageFootStrip } from '@/features/ux-kit/band';
 import { UNIT_STATUS_FILTER_LABELS } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { ReadOnlyHint } from '@/features/ux-kit/read-only-hint';
@@ -41,12 +39,11 @@ function useSitesToShow() {
 
 /**
  * `/master-data/units` (page 45): eyebrow header, the area tabs, the band (search, status, sort in the URL), one framed
- * card "Unit list" with "Add unit" and its help, and "Next: Assets →".
+ * card "Unit list" with "Add unit" and its help.
  */
 export function UnitsPage() {
   const { filters, update } = useListFilters();
   const canWrite = useMasterDataWriter();
-  const { canManageMasterData } = useCapabilities();
   const units = useRecordPage<MasterUnitView>(UNITS, listQueryOf(filters));
   const sites = useSitesToShow();
   return (
@@ -55,7 +52,6 @@ export function UnitsPage() {
       <Section framed title="Unit list" actions={<CardAction canWrite={canWrite} />} help={unitsHelp({ showSite: sites !== null })} attributes={{ 'data-testid': 'units-card' }}>
         <UnitTable units={units} filters={filters} sites={sites} />
       </Section>
-      {canManageMasterData && <PageFootStrip next={{ to: '/master-data/assets', label: 'Assets' }} />}
     </MasterDataLayout>
   );
 }

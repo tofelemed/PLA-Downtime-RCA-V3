@@ -32,13 +32,6 @@ export function viewOf(raw: string | null, isStop: boolean): EventView {
   return viewsOf(isStop).find((view) => view.value === value)?.value ?? 'details';
 }
 
-/** The view after `view` in work order (the foot strip's "Next"), none after the last. */
-export function nextViewOf(view: EventView, isStop: boolean): EventViewMode | null {
-  const views = viewsOf(isStop);
-  const index = views.findIndex((entry) => entry.value === view);
-  return views[index + 1] ?? null;
-}
-
 /** The label of a view ("Values", "Source conflicts", …). */
 export function viewLabel(view: EventView): string {
   return EVENT_VIEWS.find((entry) => entry.value === view)?.label ?? 'Values';

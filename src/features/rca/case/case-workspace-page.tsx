@@ -11,7 +11,6 @@ import { CaseBand } from './case-band';
 import { CaseWorkspaceContext, useCaseWorkspace, type CaseWorkspaceValue } from './case-context';
 import { CaseExportMenu } from './case-export-menu';
 import { CaseExportPdf } from './case-export-pdf';
-import { CaseFootStrip } from './case-foot-strip';
 import { CaseHeader } from './case-header';
 import { CaseNav } from './case-nav';
 import { CaseNotes } from './case-notes';
@@ -83,8 +82,7 @@ function Frame({ children }: { children: ReactNode }) {
 }
 
 /**
- * One investigation (page 19 phase A): header, band, case strip, notes, the six tabs, the tab's page and the foot
- * strip. While the investigation loads or fails, the header and the band stay (ruling 45): the selector still offers
+ * One investigation (page 19 phase A): header, band, case strip, notes, the six tabs and the tab's page. While the investigation loads or fails, the header and the band stay (ruling 45): the selector still offers
  * another one, and a failure shows its error with Retry and nothing else.
  */
 function Workspace({ caseId }: { caseId: string }) {
@@ -110,7 +108,6 @@ function Workspace({ caseId }: { caseId: string }) {
         <CaseNotes />
         <CaseNav />
         <CaseRoutes />
-        <CaseFootStrip />
       </Frame>
     </CaseWorkspaceContext.Provider>
   );

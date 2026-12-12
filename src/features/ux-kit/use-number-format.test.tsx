@@ -26,8 +26,22 @@ describe('useNumberFormat', () => {
     expect(format.percent(87.5, 1)).toBe('۸۷٫۵ %');
     expect(format.percent(-12)).toBe('-۱۲ %');
     expect(format.axis(2500)).toBe('۲٬۵۰۰');
-    expect(format.decimal('-1234.5')).toBe('-۱٬۲۳۴٫۵۰');
+    expect(format.decimal('-1234.5')).toBe('-۱٬۲۳۴٫۵');
     expect(format.text('87.5 %')).toBe('۸۷٫۵ %');
+  });
+
+  it('no needless decimals: trailing zeros dropped, percentages at most 1 decimal', () => {
+    const format = formatIn('latin');
+    expect(format.decimal('3696.00')).toBe('3,696');
+    expect(format.decimal('12.50')).toBe('12.5');
+    expect(format.percent(87.46, 2)).toBe('87.5 %');
+    expect(format.percent(50, 1)).toBe('50 %');
+  });
+
+  it('zeroAsDash: an exact zero reads "—" in a breakdown, in either digit system', () => {
+    expect(formatIn('latin').decimal('0.00', 2, { zeroAsDash: true })).toBe('—');
+    expect(formatIn('persian').number(0, 0, { zeroAsDash: true })).toBe('—');
+    expect(formatIn('persian').decimal('0.00', 2)).toBe('۰');
   });
 
   it('shows "—" for absent values', () => {

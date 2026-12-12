@@ -1,4 +1,5 @@
 import { Link, type To } from 'react-router-dom';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 /** One line or bar of a chart that leads to the records behind it. */
 export interface ChartDrillItem {
@@ -26,7 +27,7 @@ export function ChartDrills({ lead, items, testId, itemTestId }: ChartDrillsProp
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" data-testid={testId}>
       <span className="text-muted-foreground">{lead}</span>
       {items.map((item) => (
-        <Link key={item.key} to={item.to} className="text-primary underline underline-offset-4" data-testid={itemTestId} data-key={item.key}>
+        <Link key={item.key} to={item.to} className={LINK_CLASS} data-testid={itemTestId} data-key={item.key}>
           {item.label}
         </Link>
       ))}

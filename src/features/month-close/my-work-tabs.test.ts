@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { defaultTabFor, MY_WORK_TABS, myWorkHref, myWorkTabOf, myWorkTabsFor, nextTabOf } from './my-work-tabs';
+import { defaultTabFor, MY_WORK_TABS, myWorkHref, myWorkTabOf, myWorkTabsFor } from './my-work-tabs';
 
 const keys = (tabs: readonly { key: string }[]) => tabs.map((tab) => tab.key);
 
-describe('My work tabs (page 36 rulings 2, 3, 19)', () => {
+describe('My work tabs (page 36 rulings 2, 19)', () => {
   it('myWorkTabsFor: analysis readers get the three tabs, operators no Periods', () => {
     expect(keys(myWorkTabsFor({ canViewAnalysis: true, hasPeriodRole: true }))).toEqual(['periods', 'rca-actions', 'tasks']);
     expect(keys(myWorkTabsFor({ canViewAnalysis: false, hasPeriodRole: false }))).toEqual(['rca-actions', 'tasks']);
@@ -35,15 +35,5 @@ describe('My work tabs (page 36 rulings 2, 3, 19)', () => {
     expect(myWorkHref('periods', 'rca-actions')).toBe('/my-queue?tab=periods');
     expect(myWorkHref('rca-actions', 'periods', { status: 'done' })).toBe('/my-queue?tab=rca-actions&status=done');
     expect(myWorkHref('rca-actions', 'rca-actions', { status: 'all' })).toBe('/my-queue?status=all');
-  });
-
-  it('nextTabOf: the next tab in the row, none after the last', () => {
-    expect(nextTabOf(MY_WORK_TABS, 'periods')?.key).toBe('rca-actions');
-    expect(nextTabOf(MY_WORK_TABS, 'rca-actions')?.key).toBe('tasks');
-    expect(nextTabOf(MY_WORK_TABS, 'tasks')).toBeNull();
-    expect(nextTabOf(myWorkTabsFor({ canViewAnalysis: false, hasPeriodRole: false }), 'rca-actions')?.label).toBe('Tasks');
-    const reliability = myWorkTabsFor({ canViewAnalysis: true, hasPeriodRole: false });
-    expect(nextTabOf(reliability, 'rca-actions')?.label).toBe('Periods');
-    expect(nextTabOf(reliability, 'periods')?.label).toBe('Tasks');
   });
 });

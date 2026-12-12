@@ -41,12 +41,13 @@ describe('page 52 — Calendars & crews list', () => {
     expect(header.querySelector('[data-testid="calendar-new"]')).toBeNull();
   });
 
-  it('views: Calendar versions (current) and Crews; the foot strip hands on to Crews on the first view only', async () => {
+  it('views: Calendar versions (current) and Crews; no foot strip on either view (owner 9 Dec 2026)', async () => {
     start();
     openAt('/setup/calendars');
     const row = await screen.findByRole('navigation', { name: 'Views' });
     expect(within(row).getByRole('link', { current: 'page' })).toHaveTextContent('Calendar versions');
-    expect(screen.getByTestId('calendars-foot')).toHaveTextContent('Next: Crews');
+    expect(screen.queryByTestId('calendars-foot')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
     fireEvent.click(within(row).getByRole('link', { name: 'Crews' }));
     await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent('/setup/calendars?view=crews'));
     expect(screen.queryByTestId('calendars-foot')).toBeNull();

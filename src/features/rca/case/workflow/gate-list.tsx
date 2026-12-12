@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { RcaGateIssue } from '@/api/v2/types/rca-workflow';
 import { StatusIcon } from '@/lib/icons';
 import { gateMessage, type GateLinks } from '../../model/gate-messages';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 export interface GateListProps {
   title: string;
@@ -27,7 +28,7 @@ function IssueText({ issue, links }: { issue: RcaGateIssue; links?: GateLinks })
       {message.links.map((link) => (
         <span key={link.to}>
           {' '}
-          <Link to={link.to} className="underline" data-testid={link.testId}>
+          <Link to={link.to} className={LINK_CLASS} data-testid={link.testId}>
             {link.label}
           </Link>
         </span>

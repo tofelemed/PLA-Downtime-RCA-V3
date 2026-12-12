@@ -89,7 +89,8 @@ describe('Profiles & rates cleanup', () => {
     expect(card.querySelector('[data-testid="profile-new"]')).toBeTruthy();
     expect(card.querySelector('[data-testid="rate-import"]')).toBeTruthy();
     expect(within(card).getByRole('button', { name: 'About this card: Profiles' })).toBeInTheDocument();
-    expect(screen.getByTestId('profiles-foot')).toHaveTextContent('Next: Grade transitions');
+    expect(screen.queryByTestId('profiles-foot')).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
     expect(screen.getByTestId('profiles-tab').textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
     expect(screen.getByLabelText('Unit')).toHaveClass('h-9');
   });

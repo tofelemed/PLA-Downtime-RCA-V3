@@ -30,7 +30,7 @@ describe('event page: Day accounting card (Task 13)', () => {
     expect(within(head).getByRole('button', { name: 'About this card: Day accounting' })).toBeInTheDocument();
     const card = within(screen.getByTestId('day-accounting-statement'));
     expect(card.getByText('Recovery (unverified)')).toBeInTheDocument();
-    expect(card.getAllByTestId('statement-row').find((r) => r.getAttribute('data-key') === 'recovery')).toHaveTextContent('−8.00');
+    expect(card.getAllByTestId('statement-row').find((r) => r.getAttribute('data-key') === 'recovery')).toHaveTextContent(/−8$/);
     expect(screen.queryByTestId('day-accounting-link')).toBeNull();
     expect(screen.queryByText(/Open the period in the Accounting statement/)).toBeNull();
   });

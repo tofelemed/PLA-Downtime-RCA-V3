@@ -3,6 +3,7 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Section } from '@/features/ux-kit/page-layout';
 import { MasterDataLayout } from '../components/master-data-layout';
 import { visibleMasterDataSections } from '../components/master-data-sections';
+import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 /**
  * `/master-data` for a user who is not a master-data administrator but writes one of its reliability
@@ -17,7 +18,7 @@ export function ReachablePagesOverview() {
         <ul className="space-y-1 text-sm" aria-label="Master data pages you can open">
           {pages.map((page) => (
             <li key={page.to}>
-              <Link className="underline" to={page.to}>{page.label}</Link> — {page.text}
+              <Link className={LINK_CLASS} to={page.to}>{page.label}</Link> — {page.text}
             </li>
           ))}
         </ul>

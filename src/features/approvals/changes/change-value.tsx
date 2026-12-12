@@ -8,7 +8,7 @@ import { Quantity } from '@/features/ux-kit/quantity';
 import { useNumberFormat, type NumberFormat } from '@/features/ux-kit/use-number-format';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { formatOperationalDate, useCalendarPreference } from '@/lib/dates';
-import { changeDigits, wordsOf } from './change-format';
+import { changeDigits, moneyDigits, wordsOf } from './change-format';
 
 interface Formatters {
   pref: ReturnType<typeof useCalendarPreference>;
@@ -22,7 +22,7 @@ const withUnit = (text: string, unit: string | null) => <span>{text}{unit && <sp
 /** One renderer per server format, so every value reads as it does elsewhere in the app. */
 const RENDER: Record<ApprovalChangeField['format'], Render> = {
   quantity: (field, value) => <Quantity value={value} uom={field.unit} fractionDigits={changeDigits(field)} />,
-  money: (field, value, f) => withUnit(field.currency ? formatCurrencyAmount(value, field.currency, f.pref.digits) : f.numbers.decimal(value), field.unit),
+  money: (field, value, f) => withUnit(field.currency ? formatCurrencyAmount(value, field.currency, f.pref.digits, moneyDigits(field)) : f.numbers.decimal(value), field.unit),
   number: (field, value, f) => <span title={value}>{withUnit(f.numbers.decimal(value, changeDigits(field)), field.unit)}</span>,
   instant: (_field, value, f) => <time dateTime={value} title={value}>{f.shortDateTime(value)}</time>,
   date: (_field, value, f) => <span>{formatOperationalDate(value, f.pref)}</span>,
