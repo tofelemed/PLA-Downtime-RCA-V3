@@ -64,11 +64,13 @@ export function planCards(total: ReconciliationTrendBucketView | undefined, digi
 
 /** Operational OEE, its components in the hover line; a unit that declares its losses says its OEE is from meter readings. */
 export function oeeCard(total: readonly KpiAggregateView[] | undefined, readings: string | null, digits?: DigitSystem): OverviewCard {
+  const view = findKpi(total, 'oee');
+  // with an OEE figure, a component the server leaves out reads "—" (a declared unit's P and Q); without one, none show
   const part = (metric: string, letter: string) => {
     const text = oeeTileValue(findKpi(total, metric), digits);
-    return text ? `${letter} ${text}` : null;
+    if (text) return `${letter} ${text}`;
+    return oeeTileValue(view, digits) ? `${letter} —` : null;
   };
-  const view = findKpi(total, 'oee');
   const reason = unavailableReason(view);
   return {
     id: 'oee',

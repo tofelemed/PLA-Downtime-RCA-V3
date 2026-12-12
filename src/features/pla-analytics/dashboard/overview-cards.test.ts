@@ -50,6 +50,12 @@ describe('Overview cards (owner P01 D1: ten server figures, the rest on hover)',
     expect(card.caption).toMatch(/^Availability × Performance × Quality · A 94.* · P 87.* · Q 96.* · OEE from meter readings for HDPE Extruder 1$/);
   });
 
+  it('a declared unit (KPI engine 2.15): OEE from declared production, P and Q unavailable read "—" on hover', () => {
+    const card = oeeCard([kpi('oee', '0.812'), kpi('availability', '0.94'), kpi('performance', null, 'not_applicable'), kpi('quality', null, 'not_applicable')], 'OEE from declared production for Extruder1', undefined);
+    expect(card.value).toMatch(/81\.2/);
+    expect(card.caption).toMatch(/· A 94.* · P — · Q — · OEE from declared production for Extruder1$/);
+  });
+
   it('OEE without a figure says why in the hover line', () => {
     const card = oeeCard([kpi('oee', null, 'no_slices')], null, undefined);
     expect(card.value).toBeNull();
