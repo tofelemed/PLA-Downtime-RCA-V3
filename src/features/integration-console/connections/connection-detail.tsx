@@ -12,7 +12,7 @@ export interface ConnectionDetailProps {
 const UNSUPPORTED_TEXT = 'No adapter for this source type is installed yet; it cannot be tested or run from here.';
 
 /**
- * One connection under its band: an MQTT connection gets the subscription panel and its tabs (page 56 ruling 7). Any
+ * One connection under its band: an MQTT connection gets the subscription panel (page 56 ruling 7). Any
  * other stored source is read-only; a PI Web API row says the PI connector is gone (P8 8.1a).
  */
 export function ConnectionDetail({ connection, timezone }: ConnectionDetailProps) {

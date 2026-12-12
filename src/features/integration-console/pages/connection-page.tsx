@@ -8,15 +8,13 @@ import { useDocumentTitle } from '@/features/ux-kit/page-layout/use-document-tit
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { ConnectionBand } from '../connections/connection-band';
 import { ConnectionDetail } from '../connections/connection-detail';
-import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
 /**
  * `/connectivity/connections/:connectionId` (page 56 rulings 1, 5): the eyebrow and "Connection", the object band (also
- * while the connection loads or failed), then its tabs (`?tab=`). The browser tab reads "<connection> · Connection".
+ * while the connection loads or failed), then its cards (no tabs since 12 Dec 2026; an old `?tab=` is ignored). The browser tab reads "<connection> · Connection".
  */
 export function ConnectionPage() {
   const { connectionId = '' } = useParams();
-  const [params] = useLatestSearchParams();
   const tenantId = useV2TenantId();
   const { timezone } = usePlantTimezone();
   const query = useConnection(tenantId ? connectionId : null);
@@ -29,7 +27,7 @@ export function ConnectionPage() {
         <DataState state="no-permission" detail="Choose a plant (tenant) to manage its integrations." />
       ) : (
         <div className="space-y-4">
-          <ConnectionBand connectionId={connectionId} connection={connection} tab={params.get('tab')} />
+          <ConnectionBand connectionId={connectionId} connection={connection} />
           <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
             {connection && <ConnectionDetail key={connection.id} connection={connection} timezone={timezone} />}
           </DataState>

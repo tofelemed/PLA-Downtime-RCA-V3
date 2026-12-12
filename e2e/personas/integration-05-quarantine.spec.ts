@@ -1,14 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
 import { expectRefused } from './support/hidden-controls';
-import { heartbeat, openStop, publishGateway, type GatewayMessage } from './support/gateway-world';
+import { openStop, publishGateway, type GatewayMessage } from './support/gateway-world';
 import { apiLogin, BROKER, call, command, CONSOLE_ADMIN, DEMO_UNIT_CODE, exceptionsOf, INT_USERS, loadState, NOAH, openConsole, selectConnection, subscribeJob, uiLogin, type IntSession, type IntState } from './support/integration-world';
 
 /**
- * INTEGRATION ADMIN persona — journey 6, the quarantine. Omar publishes, as the simulated gateway in the connection's
+ * INTEGRATION ADMIN persona — journey 6, Rejected messages (called Quarantine before 12 Dec 2026). Omar publishes, as the simulated gateway in the connection's
  * topic prefix, a stop with a second that does not exist, a stop published an hour in the future and a message on a
  * topic no message type has: each is quarantined (schema_invalid / future_timestamp / topic_shape) while the session
- * stays connected and the fourth, healthy heartbeat is accepted. The Quarantine tab of the connection is filtered to
- * it and shows the three rows; one is closed as irrecoverable with an audited reason (a state change, never a
+ * stays connected. The connection's Rejected link opens Rejected messages filtered to it, which shows the three rows;
+ * one is dismissed (closed as irrecoverable) with an audited reason (a state change, never a
  * delete). Noah (plain Engineer) has no console (the server still refuses a resolve with 403 and hides the raw
  * payload). Owner 18 Oct 2026: Integration is SuperAdmin-only, so the console UI steps run as CONSOLE_ADMIN; the API
  * checks keep Omar's and Noah's tokens. Contract 1.0 messages since P8 8.1c (the contract-v1 simulator is deleted).
@@ -21,21 +21,21 @@ test.describe.configure({ mode: 'serial', timeout: 240_000 });
 
 const row = (page: Page, code: string) => page.locator(`[data-testid="exception-row"][data-code="${code}"]`).first();
 
-/** Page 56 ruling 23: the connection's Quarantine tab is pinned to it, so it has no connection select. */
-async function expectPinnedQuarantine(page: Page): Promise<void> {
-  await expect(page).toHaveURL(new RegExp(`/connectivity/connections/${state.connectionId}\\?tab=quarantine`));
-  await expect(page.getByTestId('q-connection')).toHaveCount(0);
+/** The connection's Rejected link opens Rejected messages with the connection chosen in the band. */
+async function expectConnectionRejected(page: Page): Promise<void> {
+  await expect(page).toHaveURL(new RegExp(`/connectivity\\?tab=rejected&connection=${state.connectionId}`));
+  await expect(page.locator('#q-connection')).toHaveValue(state.connectionId);
 }
 
 async function openConnectionQuarantine(page: Page): Promise<void> {
   await uiLogin(page, CONSOLE_ADMIN);
   await openConsole(page);
   await selectConnection(page, state.connectionName);
-  await page.getByTestId('tab-mqtt-quarantine').click();
-  await expectPinnedQuarantine(page);
+  await page.getByTestId('mqtt-rejected-link').click();
+  await expectConnectionRejected(page);
 }
 
-/** The three refused messages and the healthy heartbeat, in the journey's own topic prefix and event-id namespace. */
+/** The three refused messages, in the journey's own topic prefix and event-id namespace. */
 function poisonMessages(): GatewayMessage[] {
   const namespace = { topicPrefix: state.namespace, eventIdPrefix: state.eventIdPrefix ?? 'P-INT-', unitCode: DEMO_UNIT_CODE };
   const start = new Date(Date.now() - 10 * 60_000);
@@ -43,16 +43,16 @@ function poisonMessages(): GatewayMessage[] {
   unreal.payload.start_time = `${start.toISOString().slice(0, 17)}60Z`;
   const future = openStop({ ...namespace, key: `FUT-${state.suffix}`.toUpperCase(), start, publishedAt: new Date(Date.now() + 3_600_000) });
   const unknownTopic = { topic: `${state.namespace}/alarms`, payload: { schema_version: '1.0', message_type: 'alarm' } };
-  return [unreal, future, unknownTopic, heartbeat(state.namespace, `p-int-gw-${state.suffix}`.toLowerCase(), '20261208T000000Z')];
+  return [unreal, future, unknownTopic];
 }
 
-test.describe('Integration admin — quarantine', () => {
+test.describe('Integration admin — Rejected messages', () => {
   test.beforeAll(async () => {
     state = loadState();
     omar = await apiLogin(INT_USERS.omar);
   });
 
-  test('INT-06a (omar): refused gateway messages fill the quarantine of the connection; the session survives; one row is closed as irrecoverable', async ({ page }) => {
+  test('INT-06a (omar): refused messages fill Rejected messages of the connection; the session survives; one is dismissed', async ({ page }) => {
     await uiLogin(page, CONSOLE_ADMIN);
     await openConsole(page);
     await selectConnection(page, state.connectionName);
@@ -69,15 +69,16 @@ test.describe('Integration admin — quarantine', () => {
     const job = await subscribeJob(omar.token, state.connectionId);
     expect(job?.state).toBe('running');
     expect(job?.health.connected).toBe(true);
-    expect(job?.health.counters.received).toBeGreaterThanOrEqual(before.received + 4);
+    expect(job?.health.counters.received).toBeGreaterThanOrEqual(before.received + 3);
 
-    await page.getByTestId('tab-mqtt-quarantine').click();
-    await expectPinnedQuarantine(page);
+    await page.reload();
+    await page.getByTestId('mqtt-rejected-link').click();
+    await expectConnectionRejected(page);
     await expect(async () => {
       await page.getByTestId('quarantine-refresh').click();
       for (const code of POISON_CODES) await expect(row(page, code)).toBeVisible({ timeout: 3_000 });
     }).toPass({ timeout: 60_000 });
-    await page.screenshot({ path: test.info().outputPath('int-06a-quarantine.png'), fullPage: true });
+    await page.screenshot({ path: test.info().outputPath('int-06a-rejected.png'), fullPage: true });
 
     // the row opens the item's own page (/connectivity/quarantine/:id)
     const exceptionId = await row(page, 'schema_invalid').getAttribute('data-exception-id');
@@ -90,10 +91,10 @@ test.describe('Integration admin — quarantine', () => {
     await expect(page.getByTestId('exception-irrecoverable')).toBeDisabled(); // a reason is required
     await page.fill('#resolve-reason', 'P-INT: a stop with a second that does not exist, nothing to replay');
     await page.getByTestId('exception-irrecoverable').click();
-    // closing for good is confirmed first
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Mark irrecoverable' }).click();
-    // the actions say "Closed as irrecoverable." until the detail refetches, then the detail says "This item is irrecoverable."
-    await expect(page.getByText(/Closed as irrecoverable\.|This item is irrecoverable\./)).toBeVisible({ timeout: 20_000 });
+    // dismissing for good is confirmed first
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Dismiss' }).click();
+    // the actions say "Dismissed." until the detail refetches, then the detail says "This message was dismissed."
+    await expect(page.getByText(/Dismissed\.|This message was dismissed\./)).toBeVisible({ timeout: 20_000 });
     await expect(detail).toHaveAttribute('data-state', 'irrecoverable', { timeout: 20_000 });
     await expect.poll(async () => (await exceptionsOf(omar.token, state.connectionId, 'irrecoverable')).some((item) => item.id === exceptionId), { intervals: [2_000], timeout: 30_000 }).toBe(true);
     const stillOpen = await exceptionsOf(omar.token, state.connectionId, 'open');
@@ -123,7 +124,7 @@ test.describe('Integration admin — quarantine', () => {
     expect(detail.body.raw?.payloadVisible ?? false).toBe(false);
   });
 
-  test('INT-06p (SuperAdmin console): the closed row stays irrecoverable and the others stay open after a fresh login', async ({ page }) => {
+  test('INT-06p (SuperAdmin console): the dismissed row stays irrecoverable and the others stay open after a fresh login', async ({ page }) => {
     await openConnectionQuarantine(page);
     await page.locator('#q-state').selectOption('irrecoverable');
     await expect(async () => {
@@ -132,7 +133,7 @@ test.describe('Integration admin — quarantine', () => {
     }).toPass({ timeout: 30_000 });
     await row(page, 'schema_invalid').click();
     await expect(page.getByTestId('exception-detail')).toHaveAttribute('data-state', 'irrecoverable');
-    await expect(page.getByText('This item is irrecoverable.')).toBeVisible();
+    await expect(page.getByText('This message was dismissed.')).toBeVisible();
     await page.goBack();
     await page.locator('#q-state').selectOption('open');
     await expect(row(page, 'topic_shape')).toBeVisible({ timeout: 20_000 });

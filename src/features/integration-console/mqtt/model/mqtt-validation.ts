@@ -4,7 +4,7 @@ import { MIN_SESSION_EXPIRY_SECONDS, type MqttTransportForm } from './mqtt-form'
 /**
  * Client-side mirror of the adapter's validation (`mqtt-config.ts`, `gateway-profile.ts`, `gateway-transport.ts`)
  * for instant feedback. The server stays the judge: its 422 field errors are mapped onto the same fields
- * (`mqtt-steps.ts`).
+ * (`server-field-errors.ts`).
  */
 const LABEL = '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?';
 const BROKER_URL = new RegExp(`^(mqtts?)://(?:\\[[0-9A-Fa-f:.]+\\]|${LABEL}(?:\\.${LABEL})*)(?::(\\d{1,5}))?$`);
@@ -14,9 +14,6 @@ const CA_REF_PATTERN = /^secrets:[0-9a-f-]{36}$/;
 const MAX_PEM_LENGTH = 65_536;
 /** mirrors of `gateway-profile.ts` */
 export const TOPIC_PREFIX_PATTERN = /^proact\/[a-z0-9_-]+\/[a-z0-9_-]+$/;
-export const EVENT_ID_PREFIX_PATTERN = /^[A-Z0-9]+(-[A-Z0-9]+)*-$/;
-const UNIT_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
-const MAX_PLA_UNITS = 20;
 
 export function isSecureBrokerUrl(brokerUrl: string): boolean {
   return /^mqtts:\/\//i.test(brokerUrl.trim());
@@ -59,17 +56,15 @@ export function tlsProblems(form: Pick<MqttTransportForm, 'brokerUrl' | 'tlsMode
   return errors;
 }
 
-type IntField = 'sessionExpirySeconds' | 'keepaliveSeconds' | 'connectTimeoutSeconds' | 'reconnectMinSeconds' | 'reconnectMaxSeconds' | 'plaDueMinutes' | 'confirmDueMinutes';
+type IntField = 'sessionExpirySeconds' | 'keepaliveSeconds' | 'connectTimeoutSeconds' | 'reconnectMinSeconds' | 'reconnectMaxSeconds';
 
-/** Session expiry from a day up (P3 3.8a: the gateway outage budget); due minutes as `gateway-profile.ts` limits them. */
+/** Session expiry from a day up (P3 3.8a: the outage budget). */
 const INT_RANGES: ReadonlyArray<[IntField, number, number]> = [
   ['sessionExpirySeconds', MIN_SESSION_EXPIRY_SECONDS, 4_294_967_295],
   ['keepaliveSeconds', 1, 65_535],
   ['connectTimeoutSeconds', 1, 300],
   ['reconnectMinSeconds', 1, 3600],
   ['reconnectMaxSeconds', 1, 3600],
-  ['plaDueMinutes', 1, 1440],
-  ['confirmDueMinutes', 1, 10_080],
 ];
 
 function rangeProblems(form: GatewayConnectionForm): GatewayFormErrors {
@@ -84,21 +79,9 @@ function rangeProblems(form: GatewayConnectionForm): GatewayFormErrors {
   return errors;
 }
 
-/** The problem with the PLA unit list, or null (codes, unique, at most 20). */
-export function plaUnitsProblem(units: readonly string[]): string | null {
-  if (units.length > MAX_PLA_UNITS) return `At most ${MAX_PLA_UNITS} units`;
-  const bad = units.find((unit) => !UNIT_CODE_PATTERN.test(unit));
-  if (bad !== undefined) return `"${bad}" is not a unit code`;
-  const duplicate = units.find((unit, index) => units.indexOf(unit) !== index);
-  return duplicate === undefined ? null : `"${duplicate}" is listed twice`;
-}
-
 function gatewayProblems(form: GatewayConnectionForm): GatewayFormErrors {
   const errors: GatewayFormErrors = {};
   if (!TOPIC_PREFIX_PATTERN.test(form.topicPrefix.trim())) errors.topicPrefix = 'Must be proact/<site>/<plant> (lower case letters, digits, - and _)';
-  if (!EVENT_ID_PREFIX_PATTERN.test(form.eventIdPrefix.trim())) errors.eventIdPrefix = 'Upper-case letters and digits in groups ending with -, e.g. MRN-HDPE-';
-  const units = plaUnitsProblem(form.plaUnits);
-  if (units) errors.plaUnits = units;
   return errors;
 }
 

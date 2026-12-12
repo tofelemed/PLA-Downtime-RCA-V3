@@ -63,9 +63,9 @@ function WhatHappened({ exception, connectionName, timezone }: ExceptionDetailPr
 }
 
 /**
- * One quarantined delivery (page 56 ruling 17): What happened (the usual fix first, then what was recorded), Resolve for
- * writers (dry-run replay, replay, irrecoverable) and the technical detail, closed. Binding a source to a unit went
- * with source mappings (P8 8.1d): a gateway names its unit by code, fixed with a unit alias on the connection.
+ * One rejected message (page 56 ruling 17): What happened (the usual fix first, then what was recorded), Resolve for
+ * writers (dry run, Try again, Dismiss) and the technical detail, closed. Binding a source to a unit went
+ * with source mappings (P8 8.1d): a message names its unit by code.
  */
 export function ExceptionDetail(props: ExceptionDetailProps) {
   const { exception } = props;

@@ -3,7 +3,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Field } from '../../components/field';
 import { NativeSelect } from '../../components/native-select';
 import { TLS_MODES, type TlsMode } from '../model/mqtt-form';
-import type { StepProps } from './step-props';
+import type { FormProps } from './form-props';
 
 const MODE_LABELS: Record<TlsMode, string> = {
   system: 'System trust store',
@@ -13,7 +13,7 @@ const MODE_LABELS: Record<TlsMode, string> = {
 };
 
 /** TLS trust block of an mqtts:// broker: exactly one trust mode; the PEM may never hold a private key. */
-export function TlsFields({ form, errors, onChange }: StepProps) {
+export function TlsFields({ form, errors, onChange }: FormProps) {
   return (
     <fieldset className="space-y-3 rounded-md border p-3" data-testid="mqtt-tls">
       <legend className="px-1 text-sm font-medium">TLS (mqtts://)</legend>

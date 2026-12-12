@@ -124,7 +124,7 @@ export interface ConnectionRow {
   configVersion: number;
   isActive: boolean;
   hasSecret: boolean;
-  endpointConfig: { mqtt?: { topics: string[]; brokerUrl: string; tls?: { mode: string } }; payloadProfile?: GatewayProfileRow };
+  endpointConfig: { mqtt?: { topics: string[]; brokerUrl: string; keepaliveSeconds?: number; tls?: { mode: string } }; payloadProfile?: GatewayProfileRow };
 }
 
 export async function connections(token: string, tenantId?: string): Promise<ConnectionRow[]> {
@@ -197,8 +197,6 @@ export interface IntState {
   connectionName: string;
   /** the gateway's event-id prefix of the connection (P3 3.11) */
   eventIdPrefix?: string;
-  /** the measurement point published only while the subscription was paused (INT-04b) */
-  queuedPoint?: string;
 }
 
 const stateScope = process.env.HDPE_UI_RUN?.replace(/[^a-z0-9-]/gi, '');

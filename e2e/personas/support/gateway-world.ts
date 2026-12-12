@@ -3,49 +3,44 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { call } from '../../test-utils/downtime-world';
 
 /**
- * The gateway side of the MQTT journeys (P3 3.11, contract 1.0 = docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md): the
- * three-step gateway wizard of the console (gateway → basics → connection), contract messages built for a journey's
- * own topic prefix and event-id namespace, a publisher (`scripts/mqtt/publish-gateway.ts`, as the simulated
- * gateway user of the Compose broker) and the connection's gateway health read.
+ * The gateway side of the MQTT journeys (P3 3.11; one-page connection form since 12 Dec 2026): the console's connection
+ * form, messages built for a journey's own topic prefix and event-id namespace, and a publisher
+ * (`scripts/mqtt/publish-gateway.ts`, as the simulated gateway user of the Compose broker).
  */
 const BACKEND = join(process.cwd(), 'server', 'pro-act-backend');
 
 export interface GatewayWizardInput {
   name: string;
-  /** `proact/<site>/<plant>`, lower case; subscribed as `<prefix>/#` */
+  /** `proact/<site>/<plant>`, lower case; subscribed as `<prefix>/pla` and `<prefix>/downtime` */
   topicPrefix: string;
-  /** upper case, ends with `-` */
+  /** the event-id prefix the form derives from the topic prefix (`proact/p-int/x` → `P-INT-X-`); not typed */
   eventIdPrefix: string;
   brokerUrl: string;
   username: string;
   password: string;
 }
 
-/** A journey's own gateway namespace: `proact/p-int/<suffix>` and `PINT-<SUFFIX>-` (never another lab feed's). */
+/** A journey's own namespace: `proact/p-int/<label>-<suffix>` and the event-id prefix the form derives from it. */
 export function gatewayNamespace(label: string, suffix: string): { topicPrefix: string; eventIdPrefix: string } {
   const plant = `${label}-${suffix}`.toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-  return { topicPrefix: `proact/p-int/${plant}`, eventIdPrefix: `${plant.toUpperCase().replace(/[^A-Z0-9]+/g, '-')}-` };
+  const topicPrefix = `proact/p-int/${plant}`;
+  const words = topicPrefix.split('/').slice(1).join('-').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+  return { topicPrefix, eventIdPrefix: `${words.join('-')}-` };
 }
 
-/** gateway → basics → connection; leaves the wizard on the connection step, ready to save. */
+/** The one-page connection form: name, broker, user, password, topic prefix; leaves it ready to save. */
 export async function fillGatewayWizard(page: Page, input: GatewayWizardInput): Promise<void> {
-  await expect(page.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', 'gateway');
-  await page.fill('#gateway-topic-prefix', input.topicPrefix);
-  await page.fill('#gateway-event-id-prefix', input.eventIdPrefix);
-  await page.getByTestId('mqtt-next').click();
-  await expect(page.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', 'basics');
+  await expect(page.getByTestId('mqtt-connection-form')).toBeVisible();
   await page.fill('#mqtt-name', input.name);
   await page.fill('#mqtt-broker', input.brokerUrl);
-  await page.getByTestId('mqtt-next').click();
-  await expect(page.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', 'connection');
   await page.fill('#mqtt-user', input.username);
   await page.fill('#mqtt-secret', input.password);
+  await page.fill('#gateway-topic-prefix', input.topicPrefix);
 }
 
-/** New connection → the gateway wizard → save; returns once the detail of the new connection shows. */
+/** New connection → the connection form → save; returns once the detail of the new connection shows. */
 export async function createGatewayConnection(page: Page, input: GatewayWizardInput): Promise<void> {
   await page.getByTestId('new-connection').click();
   await fillGatewayWizard(page, input);
@@ -142,19 +137,4 @@ export function publishGateway(messages: readonly GatewayMessage[], broker: { ur
       else reject(new Error(`gateway publish exited ${code}: ${output}`));
     });
   });
-}
-
-export interface GatewayHealthRead {
-  gateways: Array<{ gatewayId: string; offline: boolean }>;
-  arrivals: Array<{ messageType: string; unitCode: string; messages: number }>;
-  pointIssues: Array<{ point: string; issue: string; samples: number }>;
-  alerts: unknown[];
-  alertsNextCursor: string | null;
-}
-
-/** `GET /v2/connections/:id/gateway-health` (throws unless 200). */
-export async function gatewayHealth(token: string, connectionId: string): Promise<GatewayHealthRead> {
-  const read = await call<GatewayHealthRead>(token, 'GET', `/v2/connections/${connectionId}/gateway-health`);
-  if (read.status !== 200) throw new Error(`gateway health: ${read.status} ${JSON.stringify(read.body)}`);
-  return read.body;
 }

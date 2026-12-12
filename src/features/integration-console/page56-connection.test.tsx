@@ -13,8 +13,6 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
 
 const { ConnectionPage } = await import('./pages/connection-page');
-const { UnitReadiness } = await import('./mqtt/mqtt-unit-readiness');
-const { DERIVED_STOPS_HELP } = await import('./mqtt/model/setup-help');
 
 const CONNECTION: ConnectionView = {
   ...MQTT_CONNECTION,
@@ -23,23 +21,27 @@ const CONNECTION: ConnectionView = {
     mqtt: { ...(MQTT_CONNECTION.endpointConfig.mqtt as Record<string, unknown>), topics: ['proact/marun/hdpe/#'] },
     payloadProfile: { kind: 'gateway', schemaVersion: '1.0', topicPrefix: 'proact/marun/hdpe', eventIdPrefix: 'MRN-HDPE-', monitoring: { plaUnits: ['Extruder1'], plaDueMinutes: 30, confirmDueMinutes: 120 } },
   },
+  lastMessages: [
+    { messageType: 'pla_declared', receivedAt: '2026-10-28T16:05:00Z', count: 12 },
+    { messageType: 'measurement', receivedAt: '2026-10-28T16:09:00Z', count: 400 },
+  ],
 };
+let connection = CONNECTION;
 const UNIT = { id: 'u1', code: 'Extruder1', name: 'Extruder 1' };
 
 const JOB = {
   id: 'j1', connectionId: 'c1', scope: { mode: 'subscribe' }, state: 'running', leaseOwner: 'host-1', leaseExpiry: '2099-01-01T00:00:00Z', heartbeatAt: '2026-10-28T16:10:00Z',
   committedCursor: null, lastObservationAt: '2026-10-28T16:09:00Z', lastSuccessAt: null, retryCount: 0, lastError: null, cadence: null, nextRunAt: null,
-  health: { connected: true, configVersion: 1, lastMessageAt: '2026-10-28T16:09:00Z', lastPersistAt: '2026-10-28T16:09:00Z', counters: { received: 15, accepted: 14, duplicate: 1, stale: 0, conflict: 0, quarantined: 0, quarantined_open: 0, parked: 1 } },
+  health: { connected: true, configVersion: 1, lastMessageAt: '2026-10-28T16:09:00Z', lastPersistAt: '2026-10-28T16:09:00Z', counters: { received: 15, accepted: 14, duplicate: 1, stale: 0, conflict: 0, quarantined: 0, quarantined_open: 2, parked: 1 } },
   rowVersion: 1, createdAt: '2026-10-28T10:00:00Z', updatedAt: null,
 } as unknown as IngestionJobView;
 
 function reply(call: V2Call) {
   const path = call.url.pathname;
-  if (path.endsWith('/connections/c1')) return jsonResponse(200, CONNECTION);
-  if (path.endsWith('/connections')) return jsonResponse(200, listPage([CONNECTION]));
+  if (path.endsWith('/connections/c1')) return jsonResponse(200, connection);
+  if (path.endsWith('/connections')) return jsonResponse(200, listPage([connection]));
   if (path.endsWith('/ingestion-jobs')) return jsonResponse(200, listPage([JOB]));
   if (path.endsWith('/units')) return jsonResponse(200, listPage([UNIT]));
-  if (path.endsWith('/intake/capabilities')) return jsonResponse(200, { gateway: { schemaVersion: '1.0', messageTypes: [{ messageType: 'pla_declared', topic: '<prefix>/pla', retained: false, schemaId: 'pla_declared.schema.json' }] } });
   return undefined;
 }
 
@@ -58,6 +60,7 @@ const show = (search = '') =>
 describe('page 56 — one connection', () => {
   beforeEach(() => stubV2Fetch(reply));
   afterEach(() => {
+    connection = CONNECTION;
     vi.unstubAllGlobals();
     actAs('SuperAdmin');
   });
@@ -78,58 +81,50 @@ describe('page 56 — one connection', () => {
     expect(document.title).toMatch(/^Marun HDPE gateway \(UI e2e\) · Connection/);
   });
 
-  it('tabs: six links in work order, no Production loss events or Message profile tab; the old tab opens Subscription', async () => {
-    show('?tab=production-loss-events');
-    const nav = await screen.findByRole('navigation', { name: 'Connection tabs' });
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Subscription', 'Gateway health', 'Message types', 'Code aliases', 'Quarantine', 'Setup readiness']);
-    expect(within(nav).getByRole('link', { name: 'Subscription' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.queryByRole('link', { name: /^Production loss events$/, current: 'page' })).toBeNull();
-  });
-
-  it('subscription card: one framed card with the status beside the title and the commands in its head; no "worker"', async () => {
-    show();
-    const card = await screen.findByRole('region', { name: 'Subscription health' });
-    const head = within(card).getByTestId('section-head');
-    expect(within(head).getByTestId('mqtt-status-badge')).toHaveTextContent('Connected');
-    expect(within(head).getAllByRole('button').map((button) => button.textContent)).toEqual(expect.arrayContaining(['Pause', 'Drain', 'Stop']));
-    expect(card).toHaveTextContent('(since the data intake last restarted)');
-    expect(card.textContent).not.toMatch(/worker/i);
-  });
-
-  it('counters: eight tiles; the two open counts list their items on the Quarantine tab, the others open nothing', async () => {
-    show();
-    const counters = await screen.findByTestId('mqtt-counters');
-    expect(counters.querySelectorAll('[data-counter]')).toHaveLength(8);
-    const links = within(counters).getAllByRole('link');
-    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['List the open quarantined items', 'List the parked items']);
-    for (const link of links) expect(link.getAttribute('href')).toBe('/connectivity/connections/c1?tab=quarantine');
-  });
-
-  it('words: no payload, server or worker on Subscription and Message types', async () => {
-    for (const tab of ['', '?tab=message-types']) {
+  it('no tabs (12 Dec 2026): an old ?tab= link opens the same card stack', async () => {
+    for (const tab of ['?tab=gateway-health', '?tab=code-aliases', '?tab=quarantine', '?tab=setup']) {
       const view = show(tab);
-      await screen.findByRole('navigation', { name: 'Connection tabs' });
-      await screen.findByText(tab === '?tab=message-types' ? 'proact/marun/hdpe/pla' : 'Subscription health');
-      expect(document.body.textContent, tab).not.toMatch(/payload|server|worker/i);
+      await screen.findByRole('region', { name: 'Subscription' });
+      expect(screen.queryByRole('navigation', { name: 'Connection tabs' }), tab).toBeNull();
+      expect(screen.queryByText(/Gateway health|Message types|Code aliases|Setup readiness/), tab).toBeNull();
       view.unmount();
     }
   });
 
-  it('words (UI review 56.6, page 51.2): Setup readiness names the stop settings "Stop detection" as page 51 does; the help says no "engine"', () => {
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter>
-          <UnitReadiness unitId="u1" timezone="Asia/Tehran" />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-    const remaining = screen.getByRole('navigation', { name: 'Remaining extruder setup' });
-    const names = within(remaining).getAllByRole('link').map((link) => link.textContent);
-    expect(names).toEqual(['Stop detection', 'Profiles and approved rates', 'Published calendars', 'Plans and period accounting', 'Valuation']);
-    expect(within(remaining).getByRole('link', { name: 'Stop detection' })).toHaveAttribute('href', '/master-data/stop-policy?unitId=u1');
-    expect(remaining.textContent).not.toMatch(/engine/i);
-    expect(DERIVED_STOPS_HELP.sections[0].text).toBe('The stops and slowdowns Traverse Forge would derive from the stored state samples of the period. Nothing is written.');
-    expect(JSON.stringify(DERIVED_STOPS_HELP)).not.toMatch(/engine/);
+  it('subscription card: the status beside the title, the commands in its head, four facts; no "worker"', async () => {
+    show();
+    const card = await screen.findByRole('region', { name: 'Subscription' });
+    const head = within(card).getByTestId('section-head');
+    expect(within(head).getByTestId('mqtt-status-badge')).toHaveTextContent('Connected');
+    expect(within(head).getAllByRole('button').map((button) => button.textContent)).toEqual(expect.arrayContaining(['Pause', 'Drain', 'Stop']));
+    expect(card.textContent).not.toMatch(/worker/i);
   });
 
+  it('last PLA message on the plant clock; no downtime message reads "None received"', async () => {
+    show();
+    expect(await screen.findByTestId('mqtt-last-pla')).toHaveTextContent(/28 Oct.*19:35.*ago/);
+    expect(screen.getByTestId('mqtt-last-downtime')).toHaveTextContent('None received');
+  });
+
+  it('received since restart, and rejected = open quarantined + parked, listed on Rejected messages for this connection', async () => {
+    show();
+    expect(await screen.findByTestId('mqtt-received')).toHaveTextContent('15');
+    expect(screen.getByTestId('mqtt-rejected')).toHaveTextContent('3');
+    expect(screen.getByRole('link', { name: 'List the open rejected messages of this connection' })).toHaveAttribute('href', '/connectivity?tab=rejected&connection=c1');
+    for (const gone of ['Heartbeat', 'In flight', 'Reconnects', 'Last observation', 'Technical connection details']) expect(screen.queryByText(gone)).toBeNull();
+    expect(screen.queryByTestId('mqtt-counters')).toBeNull();
+  });
+
+  it('a connection that never received a message reads "None received" twice', async () => {
+    connection = { ...CONNECTION, lastMessages: [] };
+    show();
+    expect(await screen.findByTestId('mqtt-last-pla')).toHaveTextContent('None received');
+    expect(screen.getByTestId('mqtt-last-downtime')).toHaveTextContent('None received');
+  });
+
+  it('words: no payload, server, worker or gateway on the page', async () => {
+    show();
+    await screen.findByRole('region', { name: 'Subscription' });
+    expect(document.body.textContent).not.toMatch(/payload|server|worker|gateway health/i);
+  });
 });

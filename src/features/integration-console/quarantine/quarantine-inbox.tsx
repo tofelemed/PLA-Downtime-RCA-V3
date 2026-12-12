@@ -15,17 +15,15 @@ import { QuarantineFilters } from './quarantine-filters';
 
 export interface QuarantineInboxProps {
   timezone: string;
-  /** pins the connection filter (a connection's own quarantine tab) */
-  connectionId?: string;
 }
 
 /**
- * Quarantine (ING05; page 56 rulings 3, 9–12): the band with connection, problem and state, then the items newest first
- * with problem, connection, occurrences and last seen, in keyset pages of 20. A row opens the item's own page, where it
- * is resolved. Unmapped PI events and rejected MQTT messages wait here.
+ * Rejected messages (ING05; page 56 rulings 3, 9–12; renamed from Quarantine 12 Dec 2026): the band with connection,
+ * problem and state, then the items newest first with problem, connection, occurrences and last seen, in keyset pages
+ * of 20. A row opens the item's own page, where it is tried again or dismissed.
  */
-export function QuarantineInbox({ timezone, connectionId }: QuarantineInboxProps) {
-  const [filters, setFilters] = useQuarantineFilters(connectionId);
+export function QuarantineInbox({ timezone }: QuarantineInboxProps) {
+  const [filters, setFilters] = useQuarantineFilters();
   const connections = useConnections(true);
   const list = useIngestionExceptionsPage(filters);
   const prefetch = usePrefetchIngestionException();
@@ -46,16 +44,16 @@ export function QuarantineInbox({ timezone, connectionId }: QuarantineInboxProps
   );
   return (
     <>
-      <QuarantineFilters filters={filters} connections={connections.items} fixedConnection={Boolean(connectionId)} onChange={setFilters} />
-      <IntegrationCard title="Quarantined items" help={connectionId ? { ...QUARANTINE_HELP, eyebrow: 'Connection' } : QUARANTINE_HELP} actions={refresh} testId="quarantine-inbox">
+      <QuarantineFilters filters={filters} connections={connections.items} onChange={setFilters} />
+      <IntegrationCard title="Rejected messages" help={QUARANTINE_HELP} actions={refresh} testId="quarantine-inbox">
         <DataTable
-          caption="Quarantined items"
+          caption="Rejected messages"
           columns={columns}
           rows={list.rows}
           getRowKey={(item) => item.id}
           pager={list.pager}
           status={list.status}
-          empty={{ title: 'Nothing quarantined', text: 'Nothing is waiting for these filters.' }}
+          empty={{ title: 'No rejected messages', text: 'Nothing is waiting for these filters.' }}
         />
       </IntegrationCard>
     </>

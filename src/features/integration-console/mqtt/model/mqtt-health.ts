@@ -118,3 +118,8 @@ export function subscriptionStatus(job: IngestionJobView | null, health: MqttHea
 export function secondsSince(iso: string | null, now: number): number | null {
   return iso ? Math.round((now - Date.parse(iso)) / 1000) : null;
 }
+
+/** The connection's open rejected messages: every open item of its Rejected messages list (quarantined and parked). */
+export function rejectedOpenOf(health: MqttHealthView): number {
+  return health.counters.quarantined_open + health.counters.parked;
+}

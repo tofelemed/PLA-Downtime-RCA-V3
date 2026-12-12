@@ -36,6 +36,21 @@ export interface ConnectionView {
    * subscribe job and last heartbeat; null for sources without a subscription (PI and others)
    */
   feed?: ConnectionFeed | null;
+  /**
+   * the last accepted message per message type (backend `connection-last-messages.ts`, 12 Dec 2026); empty when none
+   * arrived or the source is not MQTT; absent from servers before that change
+   */
+  lastMessages?: ConnectionLastMessage[];
+}
+
+export type ConnectionMessageType = 'pla_declared' | 'downtime_stop' | 'measurement';
+
+export interface ConnectionLastMessage {
+  messageType: ConnectionMessageType;
+  /** ISO instant the newest accepted message of this type was received */
+  receivedAt: string;
+  /** accepted messages of this type since the connection's first one, all units together */
+  count: number;
 }
 
 export type ConnectionFeedStatus =

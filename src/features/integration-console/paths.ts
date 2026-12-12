@@ -2,10 +2,13 @@
 export const CONSOLE_PATH = '/connectivity';
 export const NEW_CONNECTION_PATH = '/connectivity/connections/new';
 
-export type ConsoleTab = 'connections' | 'quarantine';
+/** `rejected` is the Rejected messages tab; an old `?tab=quarantine` link opens it too. */
+export type ConsoleTab = 'connections' | 'rejected';
 
 export const consolePath = (tab: ConsoleTab = 'connections'): string => (tab === 'connections' ? CONSOLE_PATH : `${CONSOLE_PATH}?tab=${tab}`);
-export const connectionPath = (id: string, tab?: string): string => `/connectivity/connections/${id}${tab ? `?tab=${tab}` : ''}`;
+/** The Rejected messages tab, filtered to one connection. */
+export const rejectedMessagesPath = (connectionId: string): string => `${consolePath('rejected')}&connection=${encodeURIComponent(connectionId)}`;
+export const connectionPath = (id: string): string => `/connectivity/connections/${id}`;
 export const editConnectionPath = (id: string): string => `/connectivity/connections/${id}/edit`;
 export const exceptionPath = (id: string): string => `/connectivity/quarantine/${id}`;
 
