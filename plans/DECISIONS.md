@@ -2120,3 +2120,11 @@ Proposal `docs/theme/cpa-reshape/P01-global-standard-and-overview.html`; owner: 
 - **D8** Phase 1 committed first as its own commit.
 - **D9 Font:** system font kept this round; root size stays 16 px, sizes come through the shared components.
 - Rows anywhere that open something are clickable across the whole row (pointer, hover tint, no underline). Charts: one 220 px plot frame, tick rule per step (1 year = 12 months).
+
+## 2026-12-13 — P01 follow-ups (owner)
+
+- D7 revised: the header no longer names the time zone (owner: "on the top header remove Asia/Tehran"). The header range stays in plant dates.
+- Reports and Pending approvals are built directly on the P01 kit and decisions, with no HTML draft first (owner, 13 Dec).
+- Old Overview section files stay in the repo for now, even though nothing uses them (owner, 13 Dec).
+- Stops that arrive without a schedule class ("unknown", MQTT branch): no change until the OT feed is live and understood (owner, 13 Dec).
+- Testing per page: only the spec files of the changed code, once; the wide suites run at phase end.

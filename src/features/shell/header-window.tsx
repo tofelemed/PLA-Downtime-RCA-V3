@@ -20,8 +20,9 @@ function useMinute(): number {
 }
 
 /**
- * The header time window (owner P01 D2, D7): the preset, ‹ range › to step a window length back or forward, and the
- * plant zone named once. Shown only while a page that reads the window is open.
+ * The header time window (owner P01 D2): the preset and ‹ range › to step a window length back or forward, in plant
+ * dates (the zone is not named: owner 13 Dec 2026). Shown only while a page that reads the window is open, from 640 px (a phone header has no room;
+ * the remembered window still applies).
  */
 export function HeaderWindow() {
   const api = useGlobalWindowControl();
@@ -37,7 +38,7 @@ function WindowControl({ api }: { api: GlobalWindowApi }) {
   const end = windowEnd(api.key, api.offset, now);
   const range = zone.source === 'loading' ? null : windowRangeText(api.key, end, { timeZone: zone.timezone, ...pref });
   return (
-    <div className="flex min-w-0 items-center gap-2" data-testid="header-window">
+    <div className="hidden shrink-0 items-center gap-2 sm:flex" data-testid="header-window">
       <select
         aria-label="Time window"
         className={cn(CONTROL, 'cursor-pointer px-2.5')}
@@ -68,11 +69,6 @@ function WindowControl({ api }: { api: GlobalWindowApi }) {
         <button type="button" className={cn(CONTROL, 'hidden bg-surface-raised px-3 font-medium hover:bg-surface-hover lg:block')} onClick={api.toNow}>
           Now
         </button>
-      )}
-      {zone.source !== 'loading' && (
-        <span className="hidden whitespace-nowrap text-xs text-muted-foreground xl:inline" data-testid="header-window-zone">
-          {zone.source === 'plant' ? zone.timezone : 'UTC (plant zone not set)'}
-        </span>
       )}
     </div>
   );

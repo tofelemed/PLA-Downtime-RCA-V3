@@ -32,7 +32,7 @@ const TOOLTIP_STYLE = {
 const toNumber = (value: string | null) => (value === null ? null : Number(value));
 
 /** Per bucket one stacked bar: actual, explained by causes and not explained by a cause as the server states them (drawn, never summed here; page 39 Ask 1). */
-export function PlanTrendBars({ rows, uom }: { rows: readonly PlanBar[]; uom: string }) {
+export function PlanTrendBars({ rows, uom, grain }: { rows: readonly PlanBar[]; uom: string; grain?: string }) {
   const { axis, number } = useNumberFormat();
   const points = rows.map((row) => ({ label: row.label, actual: toNumber(row.actual), explained: toNumber(row.explained), unexplained: toNumber(row.unexplained) }));
   const drawn = plural(rows.filter((row) => !row.gap).length, 'period', 'periods');
@@ -41,10 +41,10 @@ export function PlanTrendBars({ rows, uom }: { rows: readonly PlanBar[]; uom: st
       <ResponsiveContainer>
         <BarChart data={points} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="label" tick={{ fontSize: 12 }} interval={tickInterval(rows.length)} tickFormatter={tickFormatterOf(rows)} />
+          <XAxis dataKey="label" tick={{ fontSize: 12 }} interval={tickInterval(rows.length, grain)} tickFormatter={tickFormatterOf(rows)} />
           <YAxis tick={{ fontSize: 12 }} tickFormatter={axis} />
           <Tooltip {...TOOLTIP_STYLE} formatter={(value: unknown) => (typeof value === 'number' ? `${number(value, 2)} ${uom}` : String(value))} />
-          <Legend formatter={legendText} />
+          <Legend formatter={legendText} wrapperStyle={{ fontSize: 12 }} />
           {PLAN_BAR_SERIES.map((s) => (
             <Bar key={s.key} dataKey={s.key} name={s.label} stackId="plan" fill={s.colour} isAnimationActive={false} />
           ))}

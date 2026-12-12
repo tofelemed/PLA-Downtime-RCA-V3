@@ -4,9 +4,9 @@
  */
 export const CHART_PLOT_CLASS = 'h-[220px] w-full';
 
-/** Recharts' `interval` for a category axis of `count` steps: 0 shows every label. */
-export function tickInterval(count: number): number {
-  if (count <= 12) return 0;
+/** Recharts' `interval` for a category axis of `count` steps: 0 shows every label (a month axis up to the 13 months a 1-year window touches). */
+export function tickInterval(count: number, grain?: string): number {
+  if (count <= 12 || (grain === 'month' && count <= 13)) return 0;
   if (count <= 16) return 1;
   return Math.ceil(count / 7) - 1;
 }

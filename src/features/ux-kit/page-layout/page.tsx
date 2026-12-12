@@ -23,5 +23,6 @@ const WIDTH: Record<PageWidth, string> = {
  * @example <Page width="wide"><PageHeader title="Units" actions={…} /><Section title="Active">…</Section></Page>
  */
 export function Page({ children, width = 'default', className }: PageProps) {
-  return <div className={cn('mx-auto w-full space-y-6', WIDTH[width], className)}>{children}</div>;
+  // a page whose title is for screen readers only (P01 D5) adds no gap above its first block
+  return <div className={cn('mx-auto w-full space-y-6 [&>header.sr-only+*]:!mt-0', WIDTH[width], className)}>{children}</div>;
 }

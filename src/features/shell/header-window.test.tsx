@@ -24,7 +24,7 @@ function renderHeader(withPage = true) {
   );
 }
 
-describe('HeaderWindow (owner P01 D2, D7)', () => {
+describe('HeaderWindow (owner P01 D2; no zone name, owner 13 Dec)', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -38,12 +38,12 @@ describe('HeaderWindow (owner P01 D2, D7)', () => {
     expect(screen.queryByTestId('header-window')).toBeNull();
   });
 
-  it('the preset drives the page; the range is in plant dates and the zone is named once', () => {
+  it('the preset drives the page; the range is in plant dates and the zone is not named', () => {
     renderHeader();
     const select = screen.getByRole('combobox', { name: 'Time window' });
     expect(select).toHaveDisplayValue('30 days');
     expect(screen.getByTestId('header-window-range')).toHaveTextContent('12 Nov – 12 Dec 2026');
-    expect(screen.getAllByText('Asia/Tehran')).toHaveLength(1);
+    expect(screen.queryByText('Asia/Tehran')).toBeNull();
     fireEvent.change(select, { target: { value: '1y' } });
     expect(screen.getByTestId('page-window')).toHaveTextContent('1y:0');
   });
@@ -59,11 +59,5 @@ describe('HeaderWindow (owner P01 D2, D7)', () => {
     expect(later).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Now' }));
     expect(screen.getByTestId('page-window')).toHaveTextContent('30d:0');
-  });
-
-  it('says when the plant has no zone set', () => {
-    zone.value = { timezone: 'UTC', source: 'fallback' };
-    renderHeader();
-    expect(screen.getByTestId('header-window-zone')).toHaveTextContent('UTC (plant zone not set)');
   });
 });

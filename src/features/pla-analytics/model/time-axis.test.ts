@@ -60,8 +60,18 @@ describe('axisSlots', () => {
     expect(axisSlots(['2026-10-17'], 'day', { calendar: 'persian' })[0]).toMatchObject({ label: '25 Mehr 1405', tick: '25 Mehr' });
   });
 
-  it('months and ISO weeks keep their labels as ticks', () => {
-    expect(axisSlots(['2026-10'], 'month', {})[0]).toMatchObject({ label: '1 – 31 Oct 2026', tick: '1 – 31 Oct 2026' });
+  it('Gregorian months tick as the short month (P01), with the year when the axis spans years; ISO weeks keep their label', () => {
+    expect(axisSlots(['2026-10'], 'month', {})[0]).toMatchObject({ label: '1 – 31 Oct 2026', tick: 'Oct' });
+    expect(axisSlots(['2025-12', '2026-01'], 'month', {}).map((slot) => slot.tick)).toEqual(['Dec 2025', 'Jan 2026']);
+    expect(axisSlots(['1405-07'], 'month', { calendar: 'persian' })[0].tick).toBe(axisSlots(['1405-07'], 'month', { calendar: 'persian' })[0].label);
     expect(axisSlots(['2026-W41'], 'week', {})[0]).toMatchObject({ label: 'Week 41 of 2026', tick: 'Week 41 of 2026' });
+  });
+
+  it('a window span pads the axis to the window with empty slots, never zero (a 1-year window shows its months)', () => {
+    const slots = axisSlots(['2026-10', '2026-11'], 'month', {}, { first: '2025-12', last: '2026-12' });
+    expect(slots).toHaveLength(13);
+    expect(slots.map((slot) => slot.tick)).toEqual(['Dec 2025', 'Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026', 'Jul 2026', 'Aug 2026', 'Sep 2026', 'Oct 2026', 'Nov 2026', 'Dec 2026']);
+    expect(slots.filter((slot) => !slot.gap).map((slot) => slot.key)).toEqual(['2026-10', '2026-11']);
+    expect(axisSlots([], 'month', {}, { first: '2025-12', last: '2026-12' })).toEqual([]);
   });
 });
