@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { RCA_LINK_TYPES, type RcaLinkType } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { LINK_TYPE_LABELS } from '../model/rca-labels';
 
 export interface RawReferenceFormProps {
@@ -22,7 +22,7 @@ export function RawReferenceForm({ busy, onLink }: RawReferenceFormProps) {
       <summary className="cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Advanced: link by reference</summary>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <select
-          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+          className="h-8 rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10"
           aria-label="Reference type"
           value={linkType}
           onChange={(e) => setLinkType(RCA_LINK_TYPES.find((type) => type === e.target.value) ?? 'event')}
@@ -33,8 +33,8 @@ export function RawReferenceForm({ busy, onLink }: RawReferenceFormProps) {
             </option>
           ))}
         </select>
-        <Input className="h-9 max-w-sm" aria-label="Reference" placeholder="Reference copied from the record" value={targetId} onChange={(e) => setTargetId(e.target.value)} />
-        <Button type="button" className="h-9" disabled={targetId.trim() === '' || busy} onClick={() => void submit()} data-testid="link-reference">
+        <Input className="max-w-sm" aria-label="Reference" placeholder="Reference copied from the record" value={targetId} onChange={(e) => setTargetId(e.target.value)} />
+        <Button type="button" disabled={targetId.trim() === '' || busy} onClick={() => void submit()} data-testid="link-reference">
           Link reference
         </Button>
       </div>

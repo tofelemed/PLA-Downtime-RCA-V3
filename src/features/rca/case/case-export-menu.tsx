@@ -1,7 +1,7 @@
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useState } from 'react';
 import { useRcaActions, useRcaAnalyses, useRcaCauses, useRcaLinks, useRcaOutcome } from '@/api/v2/queries/rca-cases';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyToastContent } from '@/features/ux-kit/errors';

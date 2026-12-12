@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';

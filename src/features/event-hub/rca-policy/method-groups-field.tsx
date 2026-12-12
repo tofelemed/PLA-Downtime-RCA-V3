@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { labelOf } from '@/features/ux-kit/labels';
 import { RCA_CONSEQUENCE_LABELS } from '@/features/ux-kit/labels/rca-labels';

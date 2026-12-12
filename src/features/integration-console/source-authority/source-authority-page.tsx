@@ -4,7 +4,7 @@ import { useSourceAuthorityInForce, useSourceAuthorityVersions } from '@/api/v2/
 import { useUnits } from '@/api/v2/queries/units';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { approvalAccess } from '@/features/auth/approval-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useCurrentUserId } from '@/features/auth/use-current-user-id';

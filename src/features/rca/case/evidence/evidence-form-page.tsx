@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import type { RcaEvidenceItem } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';

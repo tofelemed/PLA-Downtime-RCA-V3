@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { AssetSelect } from '../shared/asset-select';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';
 

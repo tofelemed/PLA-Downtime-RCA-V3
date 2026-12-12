@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useCreatePolicyDraft } from '@/api/v2/queries/plant-policies';
 import type { PlantPolicyKind } from '@/api/v2/types/plant-policies';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Field } from '@/features/integration-console/components/field';
 import { BackdateOverlapList } from '@/features/policy-backdate/backdate-overlap-list';

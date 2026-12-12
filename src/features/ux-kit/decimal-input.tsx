@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { MAX_SCALE, parseDecimalInput } from './format/decimal';
 
 export interface DecimalInputProps {

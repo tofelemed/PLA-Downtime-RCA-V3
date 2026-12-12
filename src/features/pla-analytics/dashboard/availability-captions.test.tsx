@@ -43,7 +43,7 @@ describe('dashboard: two availabilities, each with its scope caption (QA PLA re-
     );
     const oee = await helpText('OEE');
     expect(within(oee).getByText(OEE_AVAILABILITY_CAPTION)).toBeInTheDocument();
-    await userEvent.click(within(oee).getAllByRole('button', { name: 'Close' })[0]);
+    await userEvent.keyboard('{Escape}');
     const downtime = await helpText('Downtime');
     expect(within(downtime).getByText(SCHEDULED_AVAILABILITY_CAPTION)).toBeInTheDocument();
   });

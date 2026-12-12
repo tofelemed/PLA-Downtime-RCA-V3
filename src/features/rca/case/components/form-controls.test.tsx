@@ -11,7 +11,7 @@ describe('RCA form controls', () => {
         <ChoiceField id="c" label="Kind" value="" options={[{ value: 'a', label: 'A' }]} onChange={() => undefined} />
       </>,
     );
-    expect(screen.getByLabelText('Title')).toHaveClass('h-10');
-    expect(screen.getByLabelText('Kind')).toHaveClass('h-10');
+    expect(screen.getByLabelText('Title')).toHaveClass('h-8');
+    expect(screen.getByLabelText('Kind')).toHaveClass('h-8');
   });
 });

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/features/ux-kit/controls/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { Textarea } from '@/components/ui/textarea';
 import { FormField } from '@/features/ux-kit/form-field';
 
@@ -32,7 +32,7 @@ export function TextField(props: TextFieldProps) {
     <Field id={props.id} label={props.label} wide={props.wide} required={props.required} error={props.error}>
       <Input
         id={props.id}
-        className="h-10"
+       
         value={props.value}
         maxLength={props.maxLength}
         placeholder={props.placeholder}
@@ -64,7 +64,7 @@ export function ChoiceField(props: { id: string; label: string; value: string; o
   return (
     <Field id={props.id} label={props.label}>
       <Select value={props.value === '' ? NONE : props.value} onValueChange={(next) => props.onChange(next === NONE ? '' : next)}>
-        <SelectTrigger id={props.id} className="h-10">
+        <SelectTrigger id={props.id}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

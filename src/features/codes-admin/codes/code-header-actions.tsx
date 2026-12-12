@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { ActionIcon } from '@/lib/icons';
 import { LIBRARIES } from '../model/code-fields';

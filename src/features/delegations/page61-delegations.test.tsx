@@ -130,7 +130,7 @@ describe('page 61: Approval delegations', () => {
     expect(within(confirm).getByRole('button', { name: 'Revoke delegation' })).toBeDisabled();
     expect(confirm).toHaveTextContent('Enter the reason.');
     const reason = within(confirm).getByLabelText('Reason');
-    expect(reason).toHaveClass('h-10');
+    expect(reason).toHaveClass('h-8');
     fireEvent.change(reason, { target: { value: 'Back early' } });
     fireEvent.click(within(confirm).getByRole('button', { name: 'Revoke delegation' }));
     await waitFor(() => expect(calls.find((call) => call.url.pathname.endsWith('/revoke'))?.body).toEqual({ reason: 'Back early' }));

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { WeekStart } from '@/api/v2/types/administration';
 import { type CalendarSystem, type DigitSystem, useCalendarPreference } from '@/lib/dates';
@@ -26,8 +26,6 @@ export interface CalendarPopoverProps {
   /** the date shown when `value` is empty; defaults to today on the plant clock (read only while the calendar is open) */
   fallbackDate?: string;
   disabled?: boolean;
-  /** a 36 px button, for toolbars where every control is h-9 */
-  compact?: boolean;
 }
 
 /**
@@ -35,7 +33,7 @@ export interface CalendarPopoverProps {
  * Hijri) and digits. Choosing a day (click or Enter) writes it and closes; Esc closes; focus returns to
  * the button.
  */
-export function CalendarPopover({ label, value, onSelect, weekStart, fallbackDate, disabled, compact, ...shown }: CalendarPopoverProps) {
+export function CalendarPopover({ label, value, onSelect, weekStart, fallbackDate, disabled, ...shown }: CalendarPopoverProps) {
   const preference = useCalendarPreference();
   const [open, setOpen] = useState(false);
   const opening = value || fallbackDate;
@@ -52,7 +50,7 @@ export function CalendarPopover({ label, value, onSelect, weekStart, fallbackDat
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="icon" className={compact ? 'h-9 w-9 shrink-0' : 'h-10 w-10 shrink-0'} aria-label={`Open calendar for ${label}`} disabled={disabled}>
+        <Button type="button" variant="outline" size="icon" className="shrink-0" aria-label={`Open calendar for ${label}`} disabled={disabled}>
           <UiIcon.datePicker className="h-4 w-4" aria-hidden />
         </Button>
       </PopoverTrigger>

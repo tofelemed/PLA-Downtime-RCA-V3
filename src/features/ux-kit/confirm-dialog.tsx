@@ -1,21 +1,22 @@
 import { useId, useRef, useState, type ReactNode, type RefObject } from 'react';
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+import { Cancel as AlertDialogCancel } from '@radix-ui/react-alert-dialog';
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { StatusIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
+import { Button } from './controls/button';
+import {
+  DIALOG_BODY_CLASS,
+  DIALOG_FOOT_CLASS,
+  DIALOG_FRAME_CLASS,
+  DIALOG_HEAD_CLASS,
+  DIALOG_SUBTITLE_CLASS,
+  DIALOG_TITLE_CLASS,
+  DIALOG_WIDTH_CLASS,
+} from './controls/dialog-shell-classes';
 import { DisabledReason } from './disabled-reason';
 
-/** Dialog widths: sm 420 px for confirms (default), md 560 px when the body holds a short form or a summary. */
-const SIZE_CLASS = { sm: 'sm:max-w-[420px]', md: 'sm:max-w-[560px]' } as const;
+/** Dialog widths (P01 D6): sm 480 px for confirms (default), md 720 px when the body holds a short form or a summary. */
+const SIZE_CLASS = { sm: DIALOG_WIDTH_CLASS.sm, md: DIALOG_WIDTH_CLASS.md } as const;
 const sizeClass = (size: keyof typeof SIZE_CLASS = 'sm') => SIZE_CLASS[size];
 
 export interface ConfirmDialogProps {
@@ -25,6 +26,8 @@ export interface ConfirmDialogProps {
   /** uncontrolled usage: the element that opens the dialog (rendered `asChild`) */
   trigger?: ReactNode;
   title: string;
+  /** opt-in: the object the action is about, on one line under the title in the head */
+  subtitle?: ReactNode;
   description?: ReactNode;
   /** the verb of the action, e.g. "Retire profile" (never "OK" / "Yes") */
   confirmLabel: string;
@@ -74,12 +77,24 @@ function usePendingConfirm(onConfirm: ConfirmDialogProps['onConfirm'], close: ()
   return { pending, confirm };
 }
 
+function ConfirmDialogHead({ title, subtitle }: Pick<ConfirmDialogProps, 'title' | 'subtitle'>) {
+  return (
+    <div className={DIALOG_HEAD_CLASS}>
+      <div className="min-w-0 flex-1 py-1">
+        <AlertDialogTitle className={DIALOG_TITLE_CLASS}>{title}</AlertDialogTitle>
+        {subtitle && <p className={DIALOG_SUBTITLE_CLASS}>{subtitle}</p>}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Confirmation for destructive or irreversible actions, on ui/alert-dialog. The confirm button names
  * the action; while `onConfirm`'s promise runs it shows a spinner and the dialog cannot be dismissed.
  * Destructive dialogs focus Cancel first (safer default); others focus the confirm button; `initialFocus`
- * overrides both. 420 px wide by default (`size="md"` 560 px for a form body); the body scrolls so the
- * buttons always stay on screen.
+ * overrides both. The P01 D6 look: primary-colour head, a body that scrolls so the buttons always stay on
+ * screen, the foot with Cancel then the action on the right; 480 px wide by default (`size="md"` 720 px for a
+ * form body). It stays on AlertDialog (no close button in the head: Cancel is the way out).
  *
  * @example
  * <ConfirmDialog trigger={<Button variant="outline">Retire</Button>} title="Retire this profile?"
@@ -98,7 +113,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     <AlertDialog open={isOpen} onOpenChange={(next) => !busy && setOpen(next)}>
       {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
       <AlertDialogContent
-        className={cn('flex max-h-[min(90vh,44rem)] flex-col', sizeClass(props.size))}
+        className={cn(DIALOG_FRAME_CLASS, sizeClass(props.size))}
         onOpenAutoFocus={(event) => {
           const target = props.initialFocus?.current ?? (destructive ? null : confirmRef.current);
           if (!target) return;
@@ -108,10 +123,8 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         onEscapeKeyDown={(event) => busy && event.preventDefault()}
         {...(description ? {} : { 'aria-describedby': undefined })}
       >
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-        </AlertDialogHeader>
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+        <ConfirmDialogHead title={title} subtitle={props.subtitle} />
+        <div className={cn(DIALOG_BODY_CLASS, 'space-y-4')}>
           {description && (
             <AlertDialogDescription asChild>
               <div>{description}</div>
@@ -119,9 +132,13 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           )}
           {children}
         </div>
-        <DisabledReason id={reasonId} reason={disabledReason} />
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>{cancelLabel}</AlertDialogCancel>
+        <div className={DIALOG_FOOT_CLASS}>
+          <DisabledReason id={reasonId} reason={disabledReason} />
+          <AlertDialogCancel asChild>
+            <Button type="button" variant="secondary" disabled={busy}>
+              {cancelLabel}
+            </Button>
+          </AlertDialogCancel>
           <Button
             ref={confirmRef}
             type="button"
@@ -134,7 +151,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
             {busy && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}
             {confirmLabel}
           </Button>
-        </AlertDialogFooter>
+        </div>
       </AlertDialogContent>
     </AlertDialog>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { UiIcon } from '@/lib/icons';

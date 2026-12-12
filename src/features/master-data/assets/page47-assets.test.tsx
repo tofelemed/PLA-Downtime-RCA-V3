@@ -90,7 +90,7 @@ describe('page 47 · Assets list', () => {
     show('/master-data/assets?unitId=u1');
     await screen.findByText('Main drive and gearbox');
     const card = screen.getByTestId('assets-card');
-    expect(card).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(within(card).getByRole('heading', { level: 2, name: 'Assets' })).toHaveClass('sr-only');
     expect(within(card).getAllByRole('button', { name: 'About this card: Assets' })).toHaveLength(1);
     expect(within(card).getByRole('link', { name: /Add asset/ })).toHaveAttribute('href', '/master-data/assets/new?unitId=u1');

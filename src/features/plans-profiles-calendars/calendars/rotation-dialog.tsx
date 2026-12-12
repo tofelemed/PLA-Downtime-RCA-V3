@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { useCreateCrewRotation } from '@/api/v2/queries/calendars';
 import { DateInput } from '@/features/ux-kit/date-inputs';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';

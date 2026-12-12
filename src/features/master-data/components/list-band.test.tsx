@@ -40,8 +40,8 @@ describe('ListBand, the master-data list band', () => {
     expect(status.selectedOptions[0].textContent).toBe('Active');
     expect(sort.selectedOptions[0].textContent).toBe('Code (A–Z)');
     for (const word of ['Search', 'Status', 'Sort']) expect(screen.queryByText(word, { selector: 'label:not(.sr-only)' })).toBeNull();
-    expect(status).toHaveClass('h-9', 'sm:w-48');
-    expect(sort).toHaveClass('h-9', 'sm:w-44');
+    expect(status).toHaveClass('h-8', 'sm:w-48');
+    expect(sort).toHaveClass('h-8', 'sm:w-44');
   });
 
   it('the choices write the URL filters through onChange; the search after its pause', () => {

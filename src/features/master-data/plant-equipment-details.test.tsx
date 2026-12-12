@@ -76,7 +76,7 @@ describe('Plant & equipment record pages (cleanup 25 Oct 2026)', () => {
     expect(await within(screen.getByRole('group', { name: 'Production unit' })).findByText('Active')).toBeTruthy();
     expect(screen.queryByText(/The site sets the unit’s time zone/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'About Site' })).toBeNull();
-    expect(screen.getByRole('heading', { level: 2, name: 'Assets of this unit' }).closest('section')).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(screen.getByRole('heading', { level: 2, name: 'Assets of this unit' }).closest('section')).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(screen.queryByText(/Kept from the previous version/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'About Legacy values' })).toBeNull();
   });
@@ -97,7 +97,7 @@ describe('Plant & equipment record pages (cleanup 25 Oct 2026)', () => {
     show(<UnitDetailPage />, '/master-data/units/u1', '/master-data/units/:unitId');
     fireEvent.click(await screen.findByRole('button', { name: 'Retire unit' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Retire Extruder 1?' });
-    expect(dialog).toHaveClass('sm:max-w-[420px]');
+    expect(dialog).toHaveClass('max-w-[480px]');
     expect(within(dialog).getByRole('button', { name: 'Retire unit' })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -111,7 +111,7 @@ describe('Plant & equipment record pages (cleanup 25 Oct 2026)', () => {
     expect(within(dialog).queryByText('Where the unit stands.')).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'About Room' })).toBeTruthy();
     const field = within(dialog).getByLabelText('Room');
-    expect(field).toHaveClass('h-9');
+    expect(field).toHaveClass('h-8');
     await waitFor(() => expect(document.activeElement).toBe(field));
     const buttons = within(dialog).getAllByRole('button').filter((button) => /Cancel|Save/.test(button.textContent ?? ''));
     expect(buttons.map((button) => button.textContent)).toEqual(['Cancel', 'Save']);

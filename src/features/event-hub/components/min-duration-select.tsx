@@ -23,7 +23,7 @@ export function MinDurationSelect({ value, onChange }: MinDurationSelectProps) {
     <select
       aria-label="Min duration"
       data-testid="filter-min-duration"
-      className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+      className="h-8 rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10"
       value={value === null ? '' : String(value)}
       onChange={(event) => onChange(event.target.value === '' ? null : Number(event.target.value))}
     >

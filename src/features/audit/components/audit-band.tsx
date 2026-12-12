@@ -32,14 +32,14 @@ function EntryFilters({ values, entries, onChange }: Required<Pick<AuditBandProp
   return (
     <>
       <DebouncedSearchInput
-        className="max-w-none sm:w-64 [&_input]:h-9"
+        className="max-w-none sm:w-64"
         label="Search actions, records and details"
         placeholder="Search entries"
         value={values.q}
         onChange={(q) => onChange({ q })}
       />
-      <FilterSelect label="Action" className="h-9" value={values.action} options={entries.actions} onChange={(action) => onChange({ action })} />
-      <FilterSelect label="Record" className="h-9" value={values.entity} options={entries.entities} onChange={(entity) => onChange({ entity })} />
+      <FilterSelect label="Action" value={values.action} options={entries.actions} onChange={(action) => onChange({ action })} />
+      <FilterSelect label="Record" value={values.entity} options={entries.entities} onChange={(entity) => onChange({ entity })} />
       <div className="flex min-h-9 items-center gap-2">
         <Switch id={switchId} checked={values.signins === '1'} onCheckedChange={(on) => onChange({ signins: on ? '1' : '' })} />
         <Label htmlFor={switchId} className="text-sm font-normal">

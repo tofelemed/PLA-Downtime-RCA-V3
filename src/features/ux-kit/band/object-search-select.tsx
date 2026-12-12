@@ -28,8 +28,8 @@ export interface ObjectSearchSelectProps {
    */
   widthClass?: string;
   /**
-   * opt-in `form`: the 40 px height of the form controls beside it (page 35's plan copy field, UI review 35.1), as
-   * `NativeSelect size="form"`; default `band`, the 36 px band control
+   * opt-in `form`: a form field (page 35's plan copy field, UI review 35.1), as `NativeSelect size="form"`; default
+   * `band`. Both are 32 px now (40 px below 768 px, P01 D3)
    */
   size?: 'band' | 'form';
   /** opens the list when the field takes focus (an object page with nothing chosen yet, UI review 9.1) */
@@ -72,7 +72,7 @@ export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
   return (
     <div ref={ref} className={cn('relative', single && 'max-w-full')} onKeyDown={search.onKeyDown} data-testid={testId}>
       {/* one object's name (a plan) needs more room than a summary ("2 units"); it narrows with a narrow band */}
-      <div className={cn(FIELD_CLASS, props.size === 'form' ? 'h-10' : 'h-9', fieldWidth(single, props.widthClass))}>
+      <div className={cn(FIELD_CLASS, 'h-8 max-md:h-10', fieldWidth(single, props.widthClass))}>
         <ActionIcon.search className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <input
           role="combobox"
@@ -87,7 +87,7 @@ export function ObjectSearchSelect(props: ObjectSearchSelectProps) {
           value={search.query}
           onChange={(event) => search.type(event.target.value)}
           onFocus={props.openOnFocus ? search.openList : undefined}
-          className="h-full min-w-0 flex-1 text-ellipsis bg-transparent px-2 text-sm outline-none placeholder:text-ellipsis placeholder:text-foreground"
+          className="h-full min-w-0 flex-1 text-ellipsis bg-transparent px-2 text-[13px] outline-none placeholder:text-ellipsis placeholder:text-foreground"
         />
         <button type="button" aria-label={single ? `Open the ${label.toLowerCase()} list` : `Show all ${label.toLowerCase()}`} onClick={search.showAll} className="grid h-full w-8 shrink-0 place-items-center text-muted-foreground hover:text-foreground">
           <UiIcon.chevronDown className="h-4 w-4" aria-hidden />

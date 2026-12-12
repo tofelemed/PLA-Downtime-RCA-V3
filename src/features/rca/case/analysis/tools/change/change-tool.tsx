@@ -1,5 +1,5 @@
 import type { ChangeContent, ChangeRecord } from '@/api/v2/types/rca-analyses';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { DateInput } from '@/features/ux-kit/date-inputs';
@@ -71,7 +71,7 @@ function Editor({ record, save }: { record: ToolRecord<'change'>; save: (body: C
           {plural(content.changes.length, 'change', 'changes', number)}, {number(related)} related to the incident
         </p>
         {!readOnly && (
-          <Button type="button" variant="outline" className="h-9" onClick={add}>
+          <Button type="button" variant="outline" onClick={add}>
             <ActionIcon.add aria-hidden="true" className="h-4 w-4" />
             Add change
           </Button>

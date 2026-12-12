@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 
 /** What every link picker receives from the add-link form. */

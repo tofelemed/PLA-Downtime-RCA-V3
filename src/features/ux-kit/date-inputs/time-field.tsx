@@ -14,7 +14,6 @@ export interface TimeFieldProps {
   /** the whole date-time field is disabled: no reason of its own */
   disabled?: boolean;
   required?: boolean;
-  compact?: boolean;
   /** receives a valid `HH:MM` only */
   onChange: (time: string) => void;
 }
@@ -24,7 +23,7 @@ export interface TimeFieldProps {
  * control). Disabled until a date is chosen; then it carries "Choose the date first" as a tooltip on its wrapper (a
  * disabled input gets no pointer events) and as its accessible description.
  */
-export function TimeField({ label, value, hasDate, disabled, required, compact, onChange }: TimeFieldProps) {
+export function TimeField({ label, value, hasDate, disabled, required, onChange }: TimeFieldProps) {
   const reasonId = useId();
   const waiting = !disabled && !hasDate;
   return (
@@ -34,7 +33,6 @@ export function TimeField({ label, value, hasDate, disabled, required, compact, 
         value={value}
         disabled={disabled || !hasDate}
         required={required}
-        compact={compact}
         title={waiting ? TIME_WAITS_FOR_DATE : undefined}
         aria-describedby={waiting ? reasonId : undefined}
         onChange={onChange}

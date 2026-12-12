@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCalendarPreview } from '@/api/v2/queries/calendars';
 import type { CalendarPreviewView } from '@/api/v2/types/calendars';
 import { DateInput } from '@/features/ux-kit/date-inputs';

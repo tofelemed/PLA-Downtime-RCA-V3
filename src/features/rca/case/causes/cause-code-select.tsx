@@ -39,7 +39,7 @@ export function CauseCodeSelect({ id, value, assigned, onChange }: CauseCodeSele
   const retired = kept !== null && !kept.active && value === kept.id;
   return (
     <FormField id={id} label="Cause code" hint={codes.isLoading ? 'Loading the cause library…' : 'Active codes of the cause library'}>
-      <select id={id} className="h-10 w-full rounded border bg-background px-2 text-sm" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} className="h-8 w-full rounded border bg-background px-2 text-[13px] max-md:h-10" value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">No code</option>
         {kept && <option value={kept.id}>{kept.text}</option>}
         {codes.items.map((code) => (

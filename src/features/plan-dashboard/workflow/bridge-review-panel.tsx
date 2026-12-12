@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useBridgeReview } from '@/api/v2/queries/period-workflow';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useCurrentUserId } from '@/features/auth/use-current-user-id';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';

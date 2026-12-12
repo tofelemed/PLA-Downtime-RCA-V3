@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { StatusIcon } from '@/lib/icons';
@@ -17,7 +17,7 @@ export interface FmeaValueProps<T> {
 /** Free text of a row: an input named by its column and row while editable, the words when read-only. */
 export function TextValue({ label, value, readOnly, maxLength, onChange }: FmeaValueProps<string> & { maxLength?: number }) {
   if (readOnly) return value ? <>{value}</> : <span className="text-muted-foreground">—</span>;
-  return <Input aria-label={label} className="h-9 min-w-[10rem]" value={value} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />;
+  return <Input aria-label={label} className="min-w-[10rem]" value={value} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />;
 }
 
 /** A 1–10 rating; empty stays empty ("Not rated"), never a neutral default. */
@@ -25,7 +25,7 @@ export function ScoreValue({ label, value, readOnly, onChange }: FmeaValueProps<
   const { number } = useNumberFormat();
   if (readOnly) return value === null ? <span className="text-muted-foreground">Not rated</span> : <>{number(value)}</>;
   return (
-    <select aria-label={label} className="h-9 w-20 rounded-md border bg-background px-2 text-right text-sm" value={value === null ? '' : String(value)} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}>
+    <select aria-label={label} className="h-8 w-20 rounded-md border bg-background px-2 text-right text-[13px] max-md:h-10" value={value === null ? '' : String(value)} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}>
       <option value="">Not rated</option>
       {SCORES.map((score) => (
         <option key={score} value={score}>

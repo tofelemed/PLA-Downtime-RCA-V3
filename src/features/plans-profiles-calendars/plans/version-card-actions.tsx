@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { PlanVersionView } from '@/api/v2/types/plans';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';

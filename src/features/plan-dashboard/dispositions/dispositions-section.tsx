@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useLotDispositions } from '@/api/v2/queries/lot-dispositions';
 import { useProductionPeriod } from '@/api/v2/queries/production-periods';
 import type { LotDispositionView } from '@/api/v2/types/periods';

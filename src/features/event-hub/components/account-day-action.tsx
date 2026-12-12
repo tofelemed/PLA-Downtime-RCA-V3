@@ -1,7 +1,7 @@
 import { useRequestCadence } from '@/api/v2/queries/unit-cadence';
 import type { EventReviewItemView, ProductionEventView } from '@/api/v2/types/events';
 import type { CreateUnitCadenceBody } from '@/api/v2/types/unit-cadence';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { addCalendarDays } from '@/lib/dates';
 import { CommandError } from './command-error';

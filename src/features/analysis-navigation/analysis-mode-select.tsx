@@ -18,7 +18,7 @@ export function AnalysisModeSelect({ param, label, options, stacked = false, fal
   return (
     <div className={stacked ? 'flex flex-col gap-1.5' : 'flex flex-wrap items-center gap-2'}>
       <Label htmlFor={`analysis-${param}`}>{label}</Label>
-      <select id={`analysis-${param}`} value={value} className="h-9 rounded-md border border-input bg-background px-2 text-sm" onChange={(event) => setParams((current) => {
+      <select id={`analysis-${param}`} value={value} className="h-8 rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10" onChange={(event) => setParams((current) => {
         const next = new URLSearchParams(current);
         if (event.target.value === (fallback ?? options[0].value)) next.delete(param);
         else next.set(param, event.target.value);

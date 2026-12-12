@@ -132,7 +132,7 @@ describe('page 35 — plan form', () => {
     expect(within(copy).getByText('Choose a plan to copy first.')).toBeTruthy();
     const field = within(copy).getByRole('combobox', { name: 'Plan to copy' });
     // 35.1: the plan search is a 40 px form field, level with "Copy into this plan" and the fields below
-    expect(field.parentElement).toHaveClass('h-10');
+    expect(field.parentElement).toHaveClass('h-8');
     expect(field.parentElement).not.toHaveClass('h-9');
     fireEvent.click(within(copy).getByRole('button', { name: 'Open the plan to copy list' }));
     await within(copy).findByRole('option', { name: /Extruder1/ });

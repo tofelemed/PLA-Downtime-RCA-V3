@@ -81,14 +81,14 @@ describe('page 49 · Product page', () => {
   it('details: framed, Retire and one help in its head, Identity only (no unit of measure or standard cost, 6.4c), 40 px, no plant field (UI review 49.2)', async () => {
     show('p1');
     const card = await details();
-    expect(card).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(within(card).getByRole('button', { name: 'Retire product' })).toBeInTheDocument();
     expect(within(card).getAllByRole('button', { name: 'About this card: Details' })).toHaveLength(1);
     const legends = Array.from(card.querySelectorAll('fieldset > legend')).map((legend) => legend.textContent);
     expect(legends).toEqual(['Identity']);
     expect(within(card).queryByText(/Legacy values|Standard cost/)).toBeNull();
     expect(within(card).queryByLabelText(/Unit of measure/)).toBeNull();
-    for (const input of within(card).getAllByRole('textbox').filter((box) => box.tagName === 'INPUT')) expect(input).toHaveClass('h-10');
+    for (const input of within(card).getAllByRole('textbox').filter((box) => box.tagName === 'INPUT')) expect(input).toHaveClass('h-8');
     expect(within(card).queryByRole('group', { name: 'Plant' })).toBeNull();
     expect(within(card).queryByText('Marun › HDPE plant')).toBeNull();
   });

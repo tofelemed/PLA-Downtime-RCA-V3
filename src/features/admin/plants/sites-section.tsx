@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSiteList } from '@/api/v2/queries/sites';
 import type { SiteV2View } from '@/api/v2/types/sites';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';

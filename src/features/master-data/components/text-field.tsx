@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { RequiredMarker } from '@/features/ux-kit/form-field';
 import { Textarea } from '@/components/ui/textarea';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { RcaEvidenceAttachment } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { ActionIcon } from '@/lib/icons';

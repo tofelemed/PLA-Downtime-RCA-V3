@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import type { RcaRecommendationItem } from '@/api/v2/types/rca';
 import { useCreateRcaAction } from '@/api/v2/queries/rca-commands';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { DateInput } from '@/features/ux-kit/date-inputs';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';

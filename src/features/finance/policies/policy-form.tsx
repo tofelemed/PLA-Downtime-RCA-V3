@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCreateValuationPolicy } from '@/api/v2/queries/valuation';
 import type { DefaultBasis, ValuationPolicyView } from '@/api/v2/types/valuation';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';

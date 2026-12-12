@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { useCreateStreamRun } from '@/api/v2/queries/plant-model';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { FormButtons } from '../components/form-buttons';

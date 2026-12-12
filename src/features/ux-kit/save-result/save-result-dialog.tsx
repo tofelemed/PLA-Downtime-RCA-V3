@@ -1,6 +1,6 @@
 import { useRef, type RefObject } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { StatusIcon } from '@/lib/icons';
 import { saveResultActions, type SaveAction, type SaveResult } from './save-result';

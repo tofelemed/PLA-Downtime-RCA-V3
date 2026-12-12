@@ -64,7 +64,7 @@ describe('page 62: custom attributes', () => {
     for (const part of ['Field', 'Value', 'Rules']) expect(screen.getByRole('group', { name: part })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Internal name/)).toBeNull();
     expect(screen.queryByRole('combobox', { name: /Hierarchy level/ })).toBeNull();
-    expect(screen.getByLabelText(/Display name/)).toHaveClass('h-10');
+    expect(screen.getByLabelText(/Display name/)).toHaveClass('h-8');
     const buttons = screen.getAllByRole('button').map((button) => button.textContent?.trim());
     expect(buttons.indexOf('Delete attribute')).toBeGreaterThan(buttons.indexOf('Save changes'));
   });
@@ -80,7 +80,7 @@ describe('page 62: custom attributes', () => {
   it('a new attribute keeps the level and internal name fields', async () => {
     renderAt(<AttributeFormPage />, '/admin/attributes/new?level=Unit', '/admin/attributes/new');
     expect(await screen.findByRole('heading', { level: 1, name: 'Add custom attribute' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Internal name/)).toHaveClass('h-10');
+    expect(screen.getByLabelText(/Internal name/)).toHaveClass('h-8');
     expect(screen.getByRole('combobox', { name: /Hierarchy level/ })).toBeInTheDocument();
   });
 

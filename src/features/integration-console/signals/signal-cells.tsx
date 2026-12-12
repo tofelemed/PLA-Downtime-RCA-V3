@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { SignalView } from '@/api/v2/types/integration-mappings';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { historianPath } from '../paths';
 import type { SignalColumnContext } from './signal-columns';

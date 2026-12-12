@@ -104,8 +104,8 @@ describe('page 50 · code page', () => {
     expect(within(schedule).getByRole('option', { name: 'Not classified' })).toBeInTheDocument();
     expect(within(schedule).queryByRole('option', { name: 'Unknown' })).toBeNull();
     expect(within(within(card).getByTestId('code-oee')).getByRole('option', { name: 'No OEE impact' })).toBeInTheDocument();
-    expect(schedule).toHaveClass('h-10');
-    expect(within(card).getByLabelText('Name')).toHaveClass('h-10');
+    expect(schedule).toHaveClass('h-8');
+    expect(within(card).getByLabelText('Name')).toHaveClass('h-8');
   });
 
   it('retire apart: "Retire code…" at the foot, not in the head; "Save as version 3" the one primary', async () => {

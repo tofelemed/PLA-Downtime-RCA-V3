@@ -242,7 +242,7 @@ describe('page 32: New version (rulings 10–15, Ask 4)', () => {
     // UI review 32.8: the factor is named in words, no label ends in a lone "×"
     expect(within(card).getByLabelText('Critical-asset threshold factor')).toHaveAccessibleDescription('0.5 halves the duration, quantity and bad-actor thresholds.');
     for (const label of card.querySelectorAll('label')) expect(label.textContent?.trim()).not.toMatch(/×$/);
-    for (const select of card.querySelectorAll('select')) expect(select).toHaveClass('h-10');
+    for (const select of card.querySelectorAll('select')) expect(select).toHaveClass('h-8');
     expect(within(card).getByLabelText('Critical asset criticalities')).not.toHaveAttribute('inputmode');
     const badActor = within(card).getByLabelText('Bad-actor trigger: same-mode unplanned downtime (hours)');
     expect(badActor).toHaveAccessibleDescription('Unplanned downtime of one asset and failure mode, summed back over the window from each stop; empty = off.');

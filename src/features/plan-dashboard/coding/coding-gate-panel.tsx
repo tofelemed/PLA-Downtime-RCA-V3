@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useVerifyStops } from '@/api/v2/queries/stop-verification';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import type { CodingGateView } from '@/api/v2/types/stop-coding';

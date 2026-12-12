@@ -40,8 +40,8 @@ export interface SectionProps {
 }
 
 const HEADING_CLASS = 'text-lg font-semibold tracking-tight';
-const FRAMED_HEADING_CLASS = 'text-base font-semibold text-heading';
-const FRAMED_CLASS = 'min-w-0 space-y-3 rounded-lg border bg-card p-4';
+const FRAMED_HEADING_CLASS = 'text-[15px] font-bold text-heading';
+const FRAMED_CLASS = 'min-w-0 space-y-3 rounded-xl border bg-card p-4';
 /** a framed card's "?" without a head row: in the frame's top-right corner, inside the padding (24 px on top for it) */
 const CORNER_FRAME_CLASS = 'relative pt-6';
 const CORNER_HELP_CLASS = 'absolute right-1 top-1 flex';

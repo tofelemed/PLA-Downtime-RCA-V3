@@ -1,6 +1,6 @@
 import { useDecidePolicyVersion } from '@/api/v2/queries/plant-policies';
 import type { PolicyVersionView } from '@/api/v2/types/plant-policies';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { approvalAccess } from '@/features/auth/approval-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useCurrentUserId } from '@/features/auth/use-current-user-id';

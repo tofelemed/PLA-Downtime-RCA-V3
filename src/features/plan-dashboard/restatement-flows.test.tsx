@@ -62,7 +62,7 @@ describe('restatement delta and posting (SME R5)', () => {
     expect(screen.getByTestId('restatement-panel').textContent).toContain('correction after month close');
     expect(screen.queryByTestId('posting-form')).toBeNull();
     // UI review 10.4: a framed card with its one help button (D10)
-    expect(screen.getByTestId('restatement-panel')).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
+    expect(screen.getByTestId('restatement-panel')).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
     expect(screen.getByRole('button', { name: 'About this card: Restatement of approved revision 1 — correction after month close' })).toBeInTheDocument();
   });
 
@@ -104,7 +104,7 @@ describe('restatement delta and posting (SME R5)', () => {
     expect(treatment).toHaveClass('block', 'leading-5');
     expect(treatment.compareDocumentPosition(screen.getByTestId('posting-treatment')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // recapture fix: the select and the button take the 40 px field height of the date entry, so the two labels share a line
-    expect(screen.getByTestId('posting-treatment')).toHaveClass('h-10');
+    expect(screen.getByTestId('posting-treatment')).toHaveClass('h-8');
     expect(screen.getByTestId('posting-save')).not.toHaveClass('h-9');
     fireEvent.change(date, { target: { value: '2026-11-03' } });
     fireEvent.blur(date);

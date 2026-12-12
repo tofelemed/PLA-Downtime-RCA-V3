@@ -64,7 +64,7 @@ export function KnowledgeBand({ value, onChange }: KnowledgeBandProps) {
       second={{ label: 'Filters', summary, content: <SecondLine value={value} onChange={onChange} reasons={options.reasons} />, note: <KnowledgeExportNote exporter={exporter} /> }}
     >
       <DebouncedSearchInput
-        className="max-w-none sm:w-72 [&_input]:h-9"
+        className="max-w-none sm:w-72"
         label="Search knowledge entries"
         placeholder="Search title, root cause or problem"
         value={value.text}

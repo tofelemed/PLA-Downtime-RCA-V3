@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Textarea } from '@/components/ui/textarea';
 import { DateInput } from '@/features/ux-kit/date-inputs';
 import { FormField } from '@/features/ux-kit/form-field';

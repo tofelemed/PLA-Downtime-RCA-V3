@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { ActionIcon } from '@/lib/icons';

@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { HeadExitLink } from '@/features/month-close/head-exit-link';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { Toggle as BandSwitch } from '@/features/tasks/components/tasks-filter-bar';

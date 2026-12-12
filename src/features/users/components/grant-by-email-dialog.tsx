@@ -2,8 +2,8 @@ import { useId, useState, type FormEvent } from 'react';
 import { useGrantScope, useUserLookup } from '@/api/v2/queries/administration-users';
 import { V2ApiError } from '@/api/v2/errors';
 import type { UserView } from '@/api/v2/types/administration';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { AdminDialog } from '@/features/admin/shared/admin-dialog';
 import { FormField } from '@/features/admin/shared/form-field';
 import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback';
@@ -98,7 +98,7 @@ export function GrantByEmailDialog() {
       <form onSubmit={find}>
         <FormField htmlFor={emailId} label="E-mail">
           <div className="flex gap-2">
-            <Input id={emailId} type="email" className="h-10" value={draft} autoComplete="off" onChange={(e) => setDraft(e.target.value)} />
+            <Input id={emailId} type="email" value={draft} autoComplete="off" onChange={(e) => setDraft(e.target.value)} />
             <Button type="submit" variant="outline" disabled={!draft.trim()}>
               Find
             </Button>

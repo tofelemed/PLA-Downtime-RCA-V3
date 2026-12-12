@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useDraftLossAccountingVersion } from '@/api/v2/queries/loss-accounting';
 import type { LossAccountingPolicyView } from '@/api/v2/types/loss-accounting';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConsoleRefusal } from '@/features/integration-console/components/console-refusal';
 import { Field } from '@/features/integration-console/components/field';
 import { NativeSelect } from '@/features/integration-console/components/native-select';

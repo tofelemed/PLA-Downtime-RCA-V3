@@ -1,7 +1,6 @@
 import { Label } from '@/components/ui/label';
 import { RequiredMarker } from '@/features/ux-kit/form-field';
-import { cn } from '@/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { ReadOnlyField } from './read-only-field';
 import type { MasterUnitView } from '../api/master-data-types';
 import { UNITS } from '../api/record-resource';
@@ -59,7 +58,7 @@ function UnitPicker({ id, label, value, onChange, allowAll, allLabel = 'All unit
         {required && <RequiredMarker />}
       </Label>
       <Select value={current} onValueChange={(next) => onChange(next === ALL ? '' : next)} disabled={disabled}>
-        <SelectTrigger id={id} className={cn({ 'h-9': compact }, triggerClassName)} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}>
+        <SelectTrigger id={id} className={triggerClassName} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}>
           <SelectValue placeholder={units.isLoading ? 'Loading units…' : 'Choose a unit'} />
         </SelectTrigger>
         <SelectContent>

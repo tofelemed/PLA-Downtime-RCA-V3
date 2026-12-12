@@ -1,8 +1,8 @@
 import type { WeekStart } from '@/api/v2/types/administration';
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import type { CalendarVersionView } from '@/api/v2/types/calendars';
 import { DateInput } from '@/features/ux-kit/date-inputs';
 import { ReadOnlyField } from '@/features/master-data/components/read-only-field';

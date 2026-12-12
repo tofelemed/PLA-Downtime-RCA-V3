@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useCreateValuationRate } from '@/api/v2/queries/profile-commands';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';
 import { DecimalInput } from '@/features/ux-kit/decimal-input';
 import { FormField } from '@/features/ux-kit/form-field';

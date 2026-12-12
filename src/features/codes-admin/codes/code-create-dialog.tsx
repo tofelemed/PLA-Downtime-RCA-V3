@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { useCodeList, useCreateCode } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Field } from '@/features/integration-console/components/field';
 import { ObjectSearchSelect } from '@/features/ux-kit/band';

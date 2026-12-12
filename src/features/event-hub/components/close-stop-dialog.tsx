@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';

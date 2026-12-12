@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAttributeDefinitionsPage } from '@/api/v2/queries/administration-config';
 import { ATTRIBUTE_ENTITY_TYPES, type AttributeDefinitionView, type AttributeEntityType } from '@/api/v2/types/administration';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { PageBand } from '@/features/ux-kit/band';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
@@ -84,7 +84,7 @@ export function AttributeDefinitionsPanel() {
   return (
     <>
       <PageBand label="Custom attributes scope" testId="attributes-band">
-        <FilterSelect label="Hierarchy level" className="h-9 sm:w-44" value={level} options={LEVEL_OPTIONS} onChange={(next) => setValues({ level: next })} />
+        <FilterSelect label="Hierarchy level" className="sm:w-44" value={level} options={LEVEL_OPTIONS} onChange={(next) => setValues({ level: next })} />
       </PageBand>
       <Section framed title="Attribute list" actions={canManageMasterData ? <AddAttribute level={level} /> : undefined} help={attributesHelp()} attributes={{ 'data-testid': 'custom-attributes' }}>
         <DataTable

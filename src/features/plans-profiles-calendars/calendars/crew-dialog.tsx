@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { useCreateCrew } from '@/api/v2/queries/calendars';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { FormButtons } from '../components/form-buttons';

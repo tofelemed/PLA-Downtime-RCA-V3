@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type { WeekStart } from '@/api/v2/types/administration';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/features/ux-kit/controls/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { Textarea } from '@/components/ui/textarea';
 import { isWeekStart, WEEK_START_CHOICES } from '@/features/settings/week-start-choices';
 import { WeekendDaysField } from '@/features/settings/weekend-days-field';

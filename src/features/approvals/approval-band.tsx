@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ApprovalItem } from '@/api/v2/types/approvals';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { HeadExitLink } from '@/features/month-close/head-exit-link';
 import { PageBand } from '@/features/ux-kit/band';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';

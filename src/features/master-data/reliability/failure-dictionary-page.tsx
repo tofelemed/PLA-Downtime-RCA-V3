@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useDictionaryClasses, useFailureDictionaryPage, useRetireDictionaryEntry } from '@/api/v2/queries/failure-dictionary';
 import type { FailureDictionaryEntryView } from '@/api/v2/types/failure-dictionary';
 import { useCapabilities } from '@/features/auth/use-capabilities';

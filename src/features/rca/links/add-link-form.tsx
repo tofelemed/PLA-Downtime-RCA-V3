@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { useRcaLinks } from '@/api/v2/queries/rca-cases';
 import { useLinkTargetToRca } from '@/api/v2/queries/rca-commands';
 import type { RcaLinkType } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { SELECT_CLASS } from '@/features/pla-analytics/components/filter-classes';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
@@ -35,9 +35,9 @@ function WorkOrderField({ busy, onLink }: { busy: boolean; onLink: (targetId: st
     <div className="flex flex-wrap items-end gap-2">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="link-work-order">Work order number</Label>
-        <Input id="link-work-order" className="h-9 w-64" value={number} onChange={(e) => setNumber(e.target.value)} />
+        <Input id="link-work-order" className="w-64" value={number} onChange={(e) => setNumber(e.target.value)} />
       </div>
-      <Button type="button" className="h-9" disabled={number.trim() === '' || busy} onClick={() => void onLink(number.trim()).then((ok) => ok && setNumber(''))}>
+      <Button type="button" disabled={number.trim() === '' || busy} onClick={() => void onLink(number.trim()).then((ok) => ok && setNumber(''))}>
         Link
       </Button>
     </div>

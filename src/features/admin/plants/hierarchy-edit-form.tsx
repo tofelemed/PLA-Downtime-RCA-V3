@@ -3,7 +3,7 @@ import { useOrganization, usePlant, useUpdateOrganization, useUpdatePlant } from
 import type { OrganizationView, PlantDetailView } from '@/api/v2/types/administration';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';

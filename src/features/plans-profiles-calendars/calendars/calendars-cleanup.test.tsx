@@ -103,7 +103,7 @@ describe('Calendars & crews cleanup', () => {
     expect(within(dialog).getByText('Shift names separated by commas; “-” is a day off.')).toBeInTheDocument();
     const anchor = within(dialog).getByLabelText(/^Cycle day 1/);
     expect(anchor).toHaveAttribute('type', 'text');
-    expect(anchor).toHaveClass('h-10');
+    expect(anchor).toHaveClass('h-8');
     expect(anchor).not.toHaveClass('h-9');
     expect(within(dialog).getAllByRole('button', { name: /calendar/i }).length).toBeGreaterThan(0);
     expect(footerLabels(dialog)).toEqual(['Cancel', 'Add rotation']);
@@ -117,7 +117,7 @@ describe('Calendars & crews cleanup', () => {
     open('/planning/calendars/new');
     const from = await screen.findByLabelText(/^Effective from/);
     expect(from).toHaveAttribute('type', 'text');
-    expect(from).toHaveClass('h-10');
+    expect(from).toHaveClass('h-8');
     expect(from).not.toHaveClass('h-9');
     expect(screen.getByTestId('preview-empty')).toHaveTextContent('No preview yet');
   });

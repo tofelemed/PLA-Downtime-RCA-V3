@@ -1,5 +1,5 @@
 import type { FishboneCategory } from '@/api/v2/types/rca-analyses';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { ActionIcon } from '@/lib/icons';
@@ -57,7 +57,7 @@ export function FishboneCategoryCard({ category, readOnly, onAdd, onChange }: Fi
         ))}
       </ul>
       {!readOnly && (
-        <Button type="button" size="sm" variant="outline" className="mt-auto h-9 self-start" onClick={onAdd} aria-label={`Add cause to ${category.name}`}>
+        <Button type="button" size="sm" variant="outline" className="mt-auto self-start" onClick={onAdd} aria-label={`Add cause to ${category.name}`}>
           <ActionIcon.add aria-hidden="true" className="h-4 w-4" />
           Add cause
         </Button>

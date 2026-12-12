@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { PeriodDetailView } from '@/api/v2/types/periods';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';

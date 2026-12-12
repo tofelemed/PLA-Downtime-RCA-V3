@@ -68,8 +68,8 @@ describe('DateTimeInput date part in the plant format (X23)', () => {
 
   it('compact: the date and its calendar button are h-9 and the date is sized to its 10 characters', () => {
     render(<DateTimeInput label="Start" value="2026-10-29T08:30:00.000Z" timeZone="UTC" compact onChange={vi.fn()} />);
-    expect(screen.getByLabelText('Start date')).toHaveClass('h-9', 'md:w-[7.5rem]');
-    expect(screen.getByRole('button', { name: 'Open calendar for Start date' })).toHaveClass('h-9');
+    expect(screen.getByLabelText('Start date')).toHaveClass('h-8', 'md:w-[7.5rem]');
+    expect(screen.getByRole('button', { name: 'Open calendar for Start date' })).toHaveClass('h-8');
   });
 });
 

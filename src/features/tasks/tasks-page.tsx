@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTaskSummary, useTasksPage } from '@/api/v2/queries/administration-tasks';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { PageGate } from '@/features/admin/shared/page-gate';
 import { useUrlFilters } from '@/features/admin/shared/use-url-filters';
 import { useCapabilities } from '@/features/auth/use-capabilities';

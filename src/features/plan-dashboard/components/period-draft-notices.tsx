@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import type { useRetainedDraft } from '../hooks/use-retained-draft';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';

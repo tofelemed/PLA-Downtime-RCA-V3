@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSignalsPage } from '@/api/v2/queries/signals';
 import type { SignalView } from '@/api/v2/types/integration-mappings';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { useUnitNames } from '@/features/ux-kit/labels';

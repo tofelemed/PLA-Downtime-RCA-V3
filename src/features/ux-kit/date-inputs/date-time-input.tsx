@@ -20,7 +20,7 @@ export interface DateTimeInputProps {
   required?: boolean;
   /** an error owned by the caller, shown under the date */
   error?: string | null;
-  /** opt-in h-9 date, calendar and time controls (forms of 36 px controls); default height otherwise */
+  /** opt-in toolbar layout: the date sized to its 10 characters (every control is 32 px since P01 D3) */
   compact?: boolean;
   /** opt-in (page 59): the legend is read by assistive technology only; the fields keep "<label> date" / "<label> time" */
   hideLegend?: boolean;
@@ -78,7 +78,7 @@ export function DateTimeInput({ label, value, timeZone, onChange, calendar, disa
             onChange={(date) => update({ date, time: date ? local.time : '' })}
           />
         </div>
-        <TimeField label={`${label} time`} value={local.time} hasDate={Boolean(local.date)} disabled={disabled} required={required} compact={compact} onChange={(time) => update({ ...local, time })} />
+        <TimeField label={`${label} time`} value={local.time} hasDate={Boolean(local.date)} disabled={disabled} required={required} onChange={(time) => update({ ...local, time })} />
       </div>
     </fieldset>
   );

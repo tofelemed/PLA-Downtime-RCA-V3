@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useJobCommand } from '@/api/v2/queries/ingestion-jobs';
 import type { IngestionJobView, JobAction } from '@/api/v2/types/integrations';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { ConsoleRefusal } from '../components/console-refusal';

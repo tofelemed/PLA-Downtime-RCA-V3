@@ -1,5 +1,5 @@
 import { useId, useMemo, type ReactNode } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { DataState } from '@/features/ux-kit/data-state';
 import { FormField } from '@/features/ux-kit/form-field';
 import { FORM_SELECT_CLASS, FormPart } from '@/features/ux-kit/form-part';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLossAccountingInForce, useLossAccountingVersions } from '@/api/v2/queries/loss-accounting';
 import type { LossAccountingInForceView } from '@/api/v2/types/loss-accounting';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { CardHelp } from '@/features/ux-kit/card-help';
 import { DataState } from '@/features/ux-kit/data-state';

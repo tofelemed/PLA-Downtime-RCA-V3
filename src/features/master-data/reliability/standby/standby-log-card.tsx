@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useStandbyRecordsPage, type StandbyWindow } from '@/api/v2/queries/reliability-standby';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';

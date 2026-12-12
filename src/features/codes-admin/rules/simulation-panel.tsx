@@ -3,7 +3,7 @@ import { useUnits } from '@/api/v2/queries/units';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import { useSimulateRule } from '@/api/v2/queries/rules';
 import type { RulesSchemaView, RuleView } from '@/api/v2/types/rules';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Field } from '@/features/integration-console/components/field';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
 import { useCapabilities } from '@/features/auth/use-capabilities';

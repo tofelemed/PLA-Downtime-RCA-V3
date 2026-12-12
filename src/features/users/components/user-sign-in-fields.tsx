@@ -1,6 +1,6 @@
 import { useGrantableRoles } from '@/api/v2/queries/administration-users';
 import { usePlantOptions } from '@/api/v2/queries/administration-config';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { FormField } from '@/features/admin/shared/form-field';
 import { fieldDescribedBy } from '@/features/ux-kit/form-field-ids';
 import { roleLabel } from '@/features/ux-kit/labels';
@@ -29,7 +29,7 @@ export function SignInTypeField({ id, mode, value, current, error, onChange }: S
   return (
     <FormField htmlFor={id} label="Sign-in type" error={error} hint={SIGN_IN_TYPE_HINT} required={mode === 'create'}>
       <Select value={value} onValueChange={(role) => onChange(role as UserFormValues['role'])} disabled={grantable.isLoading}>
-        <SelectTrigger id={id} className="h-10" aria-invalid={error ? true : undefined} aria-describedby={fieldDescribedBy(id, { hint: SIGN_IN_TYPE_HINT, error })}>
+        <SelectTrigger id={id} aria-invalid={error ? true : undefined} aria-describedby={fieldDescribedBy(id, { hint: SIGN_IN_TYPE_HINT, error })}>
           <SelectValue placeholder={grantable.isLoading ? 'Loading sign-in types…' : 'Choose a sign-in type'} />
         </SelectTrigger>
         <SelectContent>
@@ -51,7 +51,7 @@ export function PlantField({ id, value, onChange }: { id: string; value: string;
   return (
     <FormField htmlFor={id} label="Plant">
       <Select value={value} onValueChange={onChange} disabled={plants.isLoading}>
-        <SelectTrigger id={id} className="h-10">
+        <SelectTrigger id={id}>
           <SelectValue placeholder="The selected plant" />
         </SelectTrigger>
         <SelectContent>

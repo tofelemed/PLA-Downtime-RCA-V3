@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';

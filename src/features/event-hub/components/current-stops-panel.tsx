@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';

@@ -27,6 +27,11 @@ export interface PageHeaderProps {
   breadcrumbs?: readonly Crumb[] | false;
   /** default true: set `document.title` to `${title} · <app name>` (the only place tab titles are set) */
   documentTitle?: boolean;
+  /**
+   * opt-in (owner P01 D5, 12 Dec 2026): a top-level page the sidebar already names shows no eyebrow and no title; the
+   * h1 stays for screen readers and the tab title is unchanged. Actions, if any, keep the top row.
+   */
+  titleHidden?: boolean;
 }
 
 /**
@@ -35,8 +40,9 @@ export interface PageHeaderProps {
  *
  * @example <PageHeader title="Production plans" description="Plans and versions per unit" actions={<Button>New plan</Button>} />
  */
-export function PageHeader({ title, eyebrow, description, actions, meta, titleAside, back, breadcrumbs, documentTitle = true }: PageHeaderProps) {
+export function PageHeader({ title, eyebrow, description, actions, meta, titleAside, back, breadcrumbs, documentTitle = true, titleHidden = false }: PageHeaderProps) {
   useDocumentTitle(eyebrow ? `${eyebrow} · ${title}` : title, documentTitle);
+  if (titleHidden) return <HiddenTitleHeader title={title} actions={actions} />;
   return (
     <header className="space-y-2">
       <HeaderTrail title={title} back={back} breadcrumbs={breadcrumbs} />
@@ -56,6 +62,16 @@ export function PageHeader({ title, eyebrow, description, actions, meta, titleAs
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {meta && <div className="text-sm text-muted-foreground">{meta}</div>}
+    </header>
+  );
+}
+
+/** A top-level page the sidebar names (owner P01 D5): the h1 for screen readers, and the actions row if there is one. */
+function HiddenTitleHeader({ title, actions }: Pick<PageHeaderProps, 'title' | 'actions'>) {
+  return (
+    <header className={actions ? 'flex flex-wrap items-center justify-end gap-2' : 'sr-only'}>
+      <h1 className="sr-only">{title}</h1>
+      {actions}
     </header>
   );
 }

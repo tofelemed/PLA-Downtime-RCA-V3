@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { EXCLUSION_KINDS, type ExclusionKind } from '@/api/v2/types/calendars';
 import { EXCLUSION_KIND_LABELS } from '@/features/ux-kit/labels';
 import { NativeSelect } from '../components/native-select';

@@ -106,7 +106,7 @@ describe('page 47 · Standby equipment', () => {
     show();
     await screen.findByText('In duty');
     const registrations = card('Registrations');
-    expect(registrations).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(registrations).toHaveClass('rounded-xl', 'border', 'bg-card');
     // UI review 47.5: the view row names the view; the card's heading is for screen readers only, the region keeps its name
     expect(within(registrations).getByRole('heading', { level: 2, name: 'Registrations' })).toHaveClass('sr-only');
     expect(screen.getByRole('region', { name: 'Registrations' })).toBe(registrations);

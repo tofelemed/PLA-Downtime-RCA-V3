@@ -15,7 +15,6 @@ import { formatShortDateTime, useCalendarPreference, type CalendarPreference } f
 import { lossEventsQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { windowCrossesYear } from '../model/reconciliation-card';
 import { CardLink } from './card-link';
-import { latestEventsHelp } from './dashboard-help';
 import { eventsHref } from './dashboard-links';
 
 const LATEST = 5;
@@ -84,7 +83,7 @@ export function LatestEvents({ scope }: { scope: AnalyticsScope }) {
   const context = { env, pref, withYear: windowCrossesYear(scope) };
   const link = <CardLink to={eventsHref(scope)} label="Event Hub" testId="dashboard-events-link" />;
   return (
-    <Section framed title="Latest loss events" actions={link} help={latestEventsHelp()} className="overflow-x-clip">
+    <Section framed title="Latest loss events" actions={link} className="overflow-x-clip">
       <div data-testid="dashboard-latest-events" className="min-w-0 max-w-full overflow-x-auto">
         <DataTable
           caption="Latest loss events"

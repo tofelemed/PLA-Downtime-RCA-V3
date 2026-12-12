@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useGrantScope } from '@/api/v2/queries/administration-users';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { AdminDialog } from '@/features/admin/shared/admin-dialog';
 import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback';
 import { ActionIcon, StatusIcon } from '@/lib/icons';

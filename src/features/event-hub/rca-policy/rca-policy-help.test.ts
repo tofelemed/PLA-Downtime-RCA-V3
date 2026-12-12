@@ -38,7 +38,7 @@ describe('page 32: the card helps (ruling 17)', () => {
     expect(fire).toContain('never changes the event’s own state');
     expect(fire).toContain('With “Open an investigation automatically” it opens a Draft investigation instead');
     expect(part(help, 'Trigger rules')).toContain('“RCA trigger hint” rules in Codes & rules');
-    expect(part(help, 'Critical assets')).toContain('× 0.50');
+    expect(part(help, 'Critical assets')).toContain('× 0.5 ');
   });
 
   it('the bad-actor part in page 21’s words', () => {

@@ -35,8 +35,8 @@ describe('page 19 phase E: add action (ruling 37)', () => {
     for (const label of ['Action', 'Owner', 'Type of action', 'Implements recommendation', 'Due']) expect(within(action).getByLabelText(new RegExp(`^${label}`))).toBeInTheDocument();
     for (const label of ['Verification method', 'Verifier', 'Verify from', 'Verify until', 'Baseline metric', 'Baseline lookback (days)']) expect(within(plan).getByLabelText(label)).toBeInTheDocument();
     for (const label of ['Claimed avoided loss', 'Claim currency']) expect(within(claim).getByLabelText(label)).toBeInTheDocument();
-    expect(within(action).getByLabelText(/^Action/)).toHaveClass('h-10');
-    expect(within(action).getByLabelText('Type of action')).toHaveClass('h-10');
+    expect(within(action).getByLabelText(/^Action/)).toHaveClass('h-8');
+    expect(within(action).getByLabelText('Type of action')).toHaveClass('h-8');
     expect(within(form).queryByRole('button', { name: 'About Baseline metric' })).toBeNull();
     expect(describedBy(within(plan).getByLabelText('Baseline metric'))).toContain('Counted from the same-mode history before the verification window.');
   });
@@ -85,7 +85,7 @@ describe('page 19 phase E: edit action (ruling 37)', () => {
     const save = within(form).getByTestId('save-action-edit');
     expect(save).toBeDisabled();
     expect(describedBy(save)).toBe('Change a field to save.');
-    expect(within(form).getByLabelText(/^Action/)).toHaveClass('h-10');
+    expect(within(form).getByLabelText(/^Action/)).toHaveClass('h-8');
   });
 });
 
@@ -97,7 +97,7 @@ describe('page 19 phase E: recommendation form (ruling 38; Ask 7)', () => {
     const [recommendation, plan] = within(card).getAllByRole('group');
     expect(within(recommendation).getByLabelText(/^Title/)).toBeInTheDocument();
     expect(within(recommendation).getByLabelText('Description')).toBeInTheDocument();
-    for (const label of ['Priority', 'Status', 'Owner', 'Due', 'Estimated cost']) expect(within(plan).getByLabelText(label)).toHaveClass('h-10');
+    for (const label of ['Priority', 'Status', 'Owner', 'Due', 'Estimated cost']) expect(within(plan).getByLabelText(label)).toHaveClass('h-8');
     expect(within(card).queryByLabelText('Due date')).toBeNull();
     expect(describedBy(within(plan).getByLabelText('Estimated cost'))).toContain('No currency is recorded with it.');
     const save = within(card).getByTestId('save-recommendation');

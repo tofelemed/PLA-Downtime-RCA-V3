@@ -234,7 +234,7 @@ describe('page 11 — Propose an actuals adjustment', () => {
     for (const id of ['adjSlice', 'adjKind', 'adjQuantity', 'adjBasis']) expect(parts[0]).toContainElement(document.getElementById(id));
     for (const id of ['adjReason', 'adjEvidence']) expect(parts[1]).toContainElement(document.getElementById(id));
     for (const name of ['Measured from', 'Measured to']) expect(within(parts[2]).getByRole('group', { name })).toBeInTheDocument();
-    for (const id of ['adjSlice', 'adjKind', 'adjBasis']) expect(document.getElementById(id)).toHaveClass('h-10');
+    for (const id of ['adjSlice', 'adjKind', 'adjBasis']) expect(document.getElementById(id)).toHaveClass('h-8');
     expect(document.getElementById('adjReason')?.parentElement).toHaveClass('sm:col-span-2');
   });
 

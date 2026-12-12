@@ -20,7 +20,7 @@ const CONTENT: CardHelpContent = {
   ],
 };
 
-describe('CardHelp (owner D10: one help button per card, a dialog with all its help)', () => {
+describe('CardHelp (owner P01 D4: one plain "?" per card, a small popover beside it)', () => {
   it('is one plain "?" ring named after its card, with no dialog until it is pressed', () => {
     render(<CardHelp cardTitle="Total" content={CONTENT} />);
     const button = screen.getByRole('button', { name: 'About this card: Total' });
@@ -29,7 +29,7 @@ describe('CardHelp (owner D10: one help button per card, a dialog with all its h
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('the ring and "?" turn to the action colour while its dialog is open', async () => {
+  it('the ring and "?" turn to the action colour while its popover is open', async () => {
     render(<CardHelp cardTitle="Total" content={CONTENT} />);
     const button = screen.getByRole('button', { name: 'About this card: Total' });
     expect(button.firstElementChild).not.toHaveClass('text-primary');
@@ -37,7 +37,7 @@ describe('CardHelp (owner D10: one help button per card, a dialog with all its h
     expect(button.firstElementChild).toHaveClass('border-primary', 'text-primary');
   });
 
-  it('opens a dialog with the eyebrow, the title, every section and the figure meanings as a definition list', async () => {
+  it('opens a popover with the eyebrow, the title, every section and the figure meanings as a definition list', async () => {
     render(<CardHelp cardTitle="Total" content={CONTENT} />);
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Total' }));
     const dialog = screen.getByRole('dialog', { name: 'About the total' });
@@ -49,28 +49,23 @@ describe('CardHelp (owner D10: one help button per card, a dialog with all its h
     expect(within(dialog).getAllByRole('definition')[1]).toHaveTextContent('Shortfall nobody has explained yet.');
   });
 
-  it('names the dialog "About <card>" when the content gives no title, and closes with Escape and with Close', async () => {
+  it('names the popover "About <card>" when the content gives no title, and closes with Escape (no Close button)', async () => {
     render(<CardHelp cardTitle="Per day" content={{ sections: [{ heading: 'What it shows', text: 'One row per day.' }] }} />);
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Per day' }));
-    expect(screen.getByRole('dialog', { name: 'About Per day' })).toBeInTheDocument();
+    const popover = screen.getByRole('dialog', { name: 'About Per day' });
+    expect(within(popover).queryByRole('button', { name: 'Close' })).toBeNull();
     await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'About this card: Per day' }));
-    const footer = screen.getAllByRole('button', { name: 'Close' }).find((b) => b.textContent === 'Close');
-    await userEvent.click(footer as HTMLElement);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('the body scrolls while the title and Close stay in view (UI review X7 a)', async () => {
+  it('is a 340 px popover whose body scrolls inside it, the title above the body', async () => {
     render(<CardHelp cardTitle="Total" content={CONTENT} />);
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Total' }));
-    const dialog = screen.getByRole('dialog', { name: 'About the total' });
-    const body = within(dialog).getByTestId('card-help-body');
-    expect(body).toHaveClass('overflow-y-auto', 'min-h-0');
-    expect(dialog).toHaveClass('flex', 'flex-col', 'overflow-hidden');
-    const close = within(dialog).getAllByRole('button', { name: 'Close' }).find((b) => b.textContent === 'Close') as HTMLElement;
-    expect(body).not.toContainElement(close);
-    expect(body).not.toContainElement(within(dialog).getByRole('heading', { level: 2, name: 'About the total' }));
+    const popover = screen.getByRole('dialog', { name: 'About the total' });
+    expect(popover).toHaveClass('w-[340px]', 'max-w-[calc(100vw-16px)]');
+    const body = within(popover).getByTestId('card-help-body');
+    expect(body).toHaveClass('overflow-y-auto', 'max-h-[60vh]');
+    expect(body).not.toContainElement(within(popover).getByRole('heading', { level: 2, name: 'About the total' }));
     expect(body).toHaveTextContent('What it shows');
   });
 

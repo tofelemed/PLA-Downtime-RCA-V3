@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { toast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';

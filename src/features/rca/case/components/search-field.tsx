@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 
 export interface SearchFieldProps {
@@ -14,7 +14,7 @@ export function SearchField({ id, label, value, onChange, placeholder }: SearchF
   return (
     <div className="flex w-full flex-col gap-1.5 sm:w-72">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type="search" className="h-9" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      <Input id={id} type="search" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }

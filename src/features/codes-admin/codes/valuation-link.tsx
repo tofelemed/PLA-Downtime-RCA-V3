@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useImpactValuationRates } from '@/api/v2/queries/codes-admin';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';

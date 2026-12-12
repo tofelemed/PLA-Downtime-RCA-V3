@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';
 import { plantLocalToUtc, useCalendarPreference, utcToPlantLocal } from '@/lib/dates';
 import type { EventFormValues } from '../model/event-form';
@@ -35,7 +35,7 @@ export function PlantTimeField({ field, label, form, withNow = false, nowSlot = 
         <DateTimeInput label={label} required={required} value={value} timeZone={env.timezone} calendar={preference.calendar} error={form.errors[field] ?? null} onChange={set} />
       </div>
       {withNow && (
-        <Button type="button" variant="outline" className={`h-10 px-0 ${NOW_WIDTH}`} data-testid={`now-${field}`} onClick={() => set(new Date().toISOString())}>
+        <Button type="button" variant="outline" className={`px-0 ${NOW_WIDTH}`} data-testid={`now-${field}`} onClick={() => set(new Date().toISOString())}>
           Now
         </Button>
       )}

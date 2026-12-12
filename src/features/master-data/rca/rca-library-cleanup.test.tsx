@@ -61,8 +61,8 @@ describe('RCA library lists', () => {
     expect(screen.queryByText('Logic trees and verification checklists an RCA can start from.')).toBeNull();
     expect(screen.queryByText('Search', { selector: 'label' })).toBeNull();
     expect(screen.getByRole('searchbox', { name: 'Search templates' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Status')).toHaveClass('h-9');
-    expect(screen.getByLabelText('Sort')).toHaveClass('h-9');
+    expect(screen.getByLabelText('Status')).toHaveClass('h-8');
+    expect(screen.getByLabelText('Sort')).toHaveClass('h-8');
     const card = screen.getByTestId('rca-templates');
     expect(within(card).getByRole('heading', { level: 2, name: 'Templates' })).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'About this card: Templates' })).toBeInTheDocument();
@@ -132,7 +132,7 @@ describe('RCA library dialogs', () => {
     expect(within(dialog).getByText('Unique in the cause library.')).toBeInTheDocument();
     await waitFor(() => expect(within(dialog).getByLabelText(/^Code/)).toHaveFocus());
     expect(dialog.querySelector('form')?.className).not.toContain('h-9');
-    expect(within(dialog).getByLabelText(/^Code/)).toHaveClass('h-10');
+    expect(within(dialog).getByLabelText(/^Code/)).toHaveClass('h-8');
     expect(within(dialog).getByRole('button', { name: 'Create' })).not.toHaveClass('h-9');
     const names = buttonNames(dialog);
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Create'));

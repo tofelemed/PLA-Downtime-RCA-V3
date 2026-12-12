@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { SEPARATION_OF_DUTIES_HINT, type ApprovalAccess } from '@/features/auth/approval-gate';
 import { ConfirmDialog, type ConfirmDialogProps } from './confirm-dialog';

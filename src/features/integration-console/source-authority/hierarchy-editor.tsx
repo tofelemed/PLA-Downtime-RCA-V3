@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useDraftSourceAuthorityVersion, useSourceAuthorityInForce } from '@/api/v2/queries/source-authority';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';

@@ -1,6 +1,6 @@
 import { useRcaPortfolio } from '@/api/v2/queries/rca-portfolio';
 import type { RcaPortfolioCauseKind } from '@/api/v2/types/rca-portfolio';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { usePlantDates } from '@/features/codes-admin/hooks/use-plant-dates';

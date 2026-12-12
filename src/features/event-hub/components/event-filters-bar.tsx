@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
 import { EVENT_TYPE_LABELS, SEVERITY_LABELS } from '@/features/ux-kit/labels/event-hub-labels';
 import {
@@ -106,7 +106,7 @@ export function EventFilterLine({ filters, onChange, onReset }: EventFilterLineP
     <>
       {line.primary.map(select)}
       <OpenSelect value={filters.isOpen} onChange={(value) => set('isOpen', value)} />
-      <DebouncedSearchInput label="Search description or source id" placeholder="Search events" value={filters.q} onChange={(q) => set('q', q)} className="w-56 [&_input]:h-9" />
+      <DebouncedSearchInput label="Search description or source id" placeholder="Search events" value={filters.q} onChange={(q) => set('q', q)} className="w-56" />
       <Button variant="outline" size="sm" aria-expanded={showMore} onClick={() => setShowMore((open) => !open)} data-testid="more-filters">
         More filters{line.moreActive > 0 ? ` (${line.moreActive})` : ''}
       </Button>

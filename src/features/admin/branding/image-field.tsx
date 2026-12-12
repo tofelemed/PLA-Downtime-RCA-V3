@@ -1,5 +1,5 @@
 import { useId, useState, type ChangeEvent } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { FormField } from '../shared/form-field';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';
@@ -37,11 +37,11 @@ export function ImageField({ label, value, disabled, onChange }: ImageFieldProps
   return (
     <div className="space-y-2">
       <FormField htmlFor={ids.url} label={`${label} address`} hint={inline ? 'An uploaded image is used. Clear to use an address.' : undefined} error={error}>
-        <Input id={ids.url} className="h-10" placeholder="https://…" value={inline ? 'Uploaded image' : value} disabled={disabled || inline} onChange={(e) => onChange(e.target.value)} />
+        <Input id={ids.url} placeholder="https://…" value={inline ? 'Uploaded image' : value} disabled={disabled || inline} onChange={(e) => onChange(e.target.value)} />
       </FormField>
       <div className="flex flex-wrap items-center gap-3">
         <Label htmlFor={ids.file} className="sr-only">{`Upload ${label.toLowerCase()}`}</Label>
-        <Input id={ids.file} type="file" accept={WEB_IMAGES.join(',')} className="h-10 max-w-xs" disabled={disabled} onChange={upload} />
+        <Input id={ids.file} type="file" accept={WEB_IMAGES.join(',')} className="max-w-xs" disabled={disabled} onChange={upload} />
         {value && (
           <button type="button" className={cn(LINK_CLASS, 'text-sm')} disabled={disabled} onClick={() => onChange('')}>
             Clear

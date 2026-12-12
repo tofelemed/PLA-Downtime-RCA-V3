@@ -1,5 +1,5 @@
 import { useSourceAuthorityInForce } from '@/api/v2/queries/source-authority';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { effectiveFromText } from '@/features/ux-kit/format/built-in-default';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 

@@ -29,7 +29,7 @@ describe('page 62: the Change loss accounting sheet', () => {
   it('titled parts at 40 px, no field ⓘ; the sheet’s one help holds the four meanings', async () => {
     const sheet = await openSheet();
     for (const part of ['Loss basis', 'Effective from']) expect(within(sheet).getByRole('group', { name: part })).toBeInTheDocument();
-    for (const id of ['loss-basis', 'loss-target', 'loss-product', 'loss-tolerance']) expect(within(sheet).getByTestId(id)).toHaveClass('h-10');
+    for (const id of ['loss-basis', 'loss-target', 'loss-product', 'loss-tolerance']) expect(within(sheet).getByTestId(id)).toHaveClass('h-8');
     // P4 4.2b: no grain, day start or accounting unit field; the PLA cadence owns them
     for (const id of ['loss-grain', 'loss-unit', 'loss-day-start']) expect(within(sheet).queryByTestId(id)).toBeNull();
     expect(within(sheet).queryByRole('button', { name: /^About (Grain|Loss basis|Target|Effective from)$/ })).toBeNull();

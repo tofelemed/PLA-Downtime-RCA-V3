@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { RcaLinkView } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { StackedCell } from '@/features/ux-kit/data-table';
 import { labelOf } from '@/features/ux-kit/labels';

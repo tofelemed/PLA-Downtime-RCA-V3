@@ -9,6 +9,7 @@ import { useBranding } from '@/features/shell/use-branding';
 import { useResponsiveNav, useShellMode } from '@/features/shell/use-shell-mode';
 import { PlantAccessGuard } from '@/features/v2-foundation/plant-access-guard';
 import { RouteErrorBoundary } from '@/features/ux-kit/errors/route-error-boundary';
+import { GlobalWindowProvider } from '@/features/ux-kit/global-window';
 import { HighlightTarget } from '@/features/ux-kit/highlight-target';
 import { useSyncAppName } from '@/features/ux-kit/page-layout/app-name';
 import { useBrandAppearance } from '@/features/shell/use-brand-appearance';
@@ -63,37 +64,39 @@ export const Layout = ({ children }: LayoutProps) => {
 
   if (!session) return <div>{children}</div>;
   return (
-    <div className="min-h-screen bg-canvas">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-toast focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:shadow"
-      >
-        Skip to content
-      </a>
-      <AppHeader
-        branding={branding}
-        navigation={mode === 'drawer' ? { open: drawer.open, onOpen: () => drawer.setOpen(true) } : undefined}
-        rail={mode === 'drawer' ? undefined : { collapsed: nav.collapsed }}
-      />
-      {mode === 'drawer' && <NavigationDrawer open={drawer.open} onOpenChange={drawer.setOpen} nav={nav} />}
-      <div className="flex">
-        {mode !== 'drawer' && (
-          <aside
-            className={cn(
-              'sticky top-14 z-sidebar h-[calc(100vh-3.5rem)] shrink-0 border-r border-sidebar-border bg-sidebar transition-[width] duration-200 print:hidden',
-              sidebarWidthClass(nav.collapsed),
-            )}
-          >
-            <AppSidebar nav={nav} />
-          </aside>
-        )}
-        <main ref={mainRef} id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 outline-none md:p-6">
-          <RouteErrorBoundary resetKey={pathname} onAuthFailure={expireSession}>
-            <PlantAccessGuard>{children}</PlantAccessGuard>
-          </RouteErrorBoundary>
-          <HighlightTarget />
-        </main>
+    <GlobalWindowProvider>
+      <div className="min-h-screen bg-canvas">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-toast focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:shadow"
+        >
+          Skip to content
+        </a>
+        <AppHeader
+          branding={branding}
+          navigation={mode === 'drawer' ? { open: drawer.open, onOpen: () => drawer.setOpen(true) } : undefined}
+          rail={mode === 'drawer' ? undefined : { collapsed: nav.collapsed }}
+        />
+        {mode === 'drawer' && <NavigationDrawer open={drawer.open} onOpenChange={drawer.setOpen} nav={nav} />}
+        <div className="flex">
+          {mode !== 'drawer' && (
+            <aside
+              className={cn(
+                'sticky top-14 z-sidebar h-[calc(100vh-3.5rem)] shrink-0 border-r border-sidebar-border bg-sidebar transition-[width] duration-200 print:hidden',
+                sidebarWidthClass(nav.collapsed),
+              )}
+            >
+              <AppSidebar nav={nav} />
+            </aside>
+          )}
+          <main ref={mainRef} id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 outline-none md:p-6">
+            <RouteErrorBoundary resetKey={pathname} onAuthFailure={expireSession}>
+              <PlantAccessGuard>{children}</PlantAccessGuard>
+            </RouteErrorBoundary>
+            <HighlightTarget />
+          </main>
+        </div>
       </div>
-    </div>
+    </GlobalWindowProvider>
   );
 };

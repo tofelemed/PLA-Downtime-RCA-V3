@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { ChartFigure } from '@/features/ux-kit/chart-figure';
 import { legendText } from '@/features/ux-kit/chart-legend';
 import { tickFormatterOf } from '@/features/ux-kit/chart-text';
+import { CHART_PLOT_CLASS, tickInterval } from '@/features/ux-kit/chart-frame';
 import { plural } from '@/features/ux-kit/format/plural';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 
@@ -36,12 +37,12 @@ export function PlanTrendBars({ rows, uom }: { rows: readonly PlanBar[]; uom: st
   const points = rows.map((row) => ({ label: row.label, actual: toNumber(row.actual), explained: toNumber(row.explained), unexplained: toNumber(row.unexplained) }));
   const drawn = plural(rows.filter((row) => !row.gap).length, 'period', 'periods');
   return (
-    <ChartFigure caption={`Stacked bar chart in ${uom} of actual output, loss explained by causes and loss not explained by a cause over ${drawn}.`} chartClassName="h-64 w-full" testId="plan-trend-chart">
+    <ChartFigure caption={`Stacked bar chart in ${uom} of actual output, loss explained by causes and loss not explained by a cause over ${drawn}.`} chartClassName={CHART_PLOT_CLASS} testId="plan-trend-chart">
       <ResponsiveContainer>
         <BarChart data={points} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="label" tick={{ fontSize: 11 }} tickFormatter={tickFormatterOf(rows)} />
-          <YAxis tick={{ fontSize: 11 }} tickFormatter={axis} />
+          <XAxis dataKey="label" tick={{ fontSize: 12 }} interval={tickInterval(rows.length)} tickFormatter={tickFormatterOf(rows)} />
+          <YAxis tick={{ fontSize: 12 }} tickFormatter={axis} />
           <Tooltip {...TOOLTIP_STYLE} formatter={(value: unknown) => (typeof value === 'number' ? `${number(value, 2)} ${uom}` : String(value))} />
           <Legend formatter={legendText} />
           {PLAN_BAR_SERIES.map((s) => (

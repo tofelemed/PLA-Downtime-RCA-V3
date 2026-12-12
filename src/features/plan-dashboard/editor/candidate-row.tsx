@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import type { CandidateView, ManualKind, ReconciliationLineView, RevisionLifecycle } from '@/api/v2/types/reconciliation';
 import { EventRcaChip } from '@/features/rca/components/event-rca-chip';
 import { StartRcaLink } from '@/features/rca/components/start-rca-link';
@@ -105,7 +105,7 @@ export function CandidateRow({ candidate, lifecycle, uom, saved, decision, setDr
             <DecimalInput aria-label="Quantity" value={decision.quantity ?? null} onChange={(q) => patch({ quantity: q ?? undefined })} />
           )}
           {decision.action === 'replace' && (
-            <select aria-label="Replacement kind" className="h-9 rounded-md border border-input bg-background px-2" value={decision.kind ?? ''} onChange={(e) => patch({ kind: e.target.value as ManualKind })}>
+            <select aria-label="Replacement kind" className="h-8 rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10" value={decision.kind ?? ''} onChange={(e) => patch({ kind: e.target.value as ManualKind })}>
               <option value="">Kind…</option>
               {REPLACE_KINDS.map((k) => (
                 <option key={k} value={k}>

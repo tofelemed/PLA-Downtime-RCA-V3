@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { eventNoun } from '@/features/ux-kit/labels';
 import { ActionIcon } from '@/lib/icons';

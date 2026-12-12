@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import type { DataTableEmpty } from '@/features/ux-kit/data-table';

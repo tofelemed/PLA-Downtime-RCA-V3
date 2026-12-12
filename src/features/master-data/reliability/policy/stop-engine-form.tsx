@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useRecordStopEnginePolicy } from '@/api/v2/queries/reliability-policies';
 import type { StopEnginePolicy, StopEngineSettings } from '@/api/v2/types/stop-policy';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { Field } from '@/features/integration-console/components/field';
 import { BackdateOverlapList } from '@/features/policy-backdate/backdate-overlap-list';

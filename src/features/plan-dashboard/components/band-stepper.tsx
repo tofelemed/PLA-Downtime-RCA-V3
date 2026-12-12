@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { cn } from '@/lib/utils';
 
 /** Where a step goes: an address (a link, so it opens in a new tab too) or a command. */
@@ -16,8 +16,6 @@ export interface BandStepperProps {
   attrs?: Readonly<Record<string, string>>;
 }
 
-const STEP_CLASS = 'h-9 w-9';
-
 interface ButtonStepProps extends Omit<BandStepperProps, 'action'> {
   onClick?: () => void;
 }
@@ -32,7 +30,7 @@ function ButtonStep({ label, reason, onClick, children, attrs }: ButtonStepProps
         type="button"
         variant="outline"
         size="icon"
-        className={cn(STEP_CLASS, blocked && 'cursor-not-allowed opacity-50')}
+        className={cn(blocked && 'cursor-not-allowed opacity-50')}
         aria-label={label}
         aria-disabled={blocked || undefined}
         title={reason ?? undefined}
@@ -59,7 +57,7 @@ function ButtonStep({ label, reason, onClick, children, attrs }: ButtonStepProps
 export function BandStepper({ label, reason, action, children, attrs }: BandStepperProps) {
   if (reason === null && 'to' in action) {
     return (
-      <Button asChild variant="outline" size="icon" className={STEP_CLASS}>
+      <Button asChild variant="outline" size="icon">
         <Link to={action.to} state={action.state} aria-label={label} {...attrs}>
           {children}
         </Link>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateDemandStatus } from '@/api/v2/queries/demand-statuses';
 import { useProducts } from '@/api/v2/queries/profiles';

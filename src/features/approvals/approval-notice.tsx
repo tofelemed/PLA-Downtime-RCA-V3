@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { HeadExitLink } from '@/features/month-close/head-exit-link';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';

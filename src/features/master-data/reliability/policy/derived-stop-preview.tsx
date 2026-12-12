@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useDerivedStopPreview } from '@/api/v2/queries/reliability-policies';
 import { rollingWindow, DAY_MS } from '@/api/v2/queries/time-window';
 import type { DerivedStopPreview as PreviewView } from '@/api/v2/types/stop-policy';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DateRangeInput, type InstantRange } from '@/features/ux-kit/date-inputs';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';

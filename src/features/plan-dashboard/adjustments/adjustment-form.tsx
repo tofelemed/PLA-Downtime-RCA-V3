@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Textarea } from '@/components/ui/textarea';
 import type { PeriodAdjustmentView, PeriodDetailView } from '@/api/v2/types/periods';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';

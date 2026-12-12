@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import type { LossStatementRowView } from '@/api/v2/types/loss-statement';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { LossAccountingStatement } from '@/features/plan-dashboard/components/loss-accounting-statement';
 import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 import { STICKY_FIRST_CELL } from '@/features/ux-kit/data-table';

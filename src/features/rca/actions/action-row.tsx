@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { RcaActionView } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ActionIcon } from '@/lib/icons';
 import { actionAnchorOf } from '../model/action-anchor';
 import { ActionCancelInfo } from './action-cancel-info';

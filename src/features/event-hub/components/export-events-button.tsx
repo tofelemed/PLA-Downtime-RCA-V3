@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { v2Request } from '@/api/v2/client';
 import type { QueryParams } from '@/api/v2/request-url';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { friendlyToastContent } from '@/features/ux-kit/errors';
 import { useToast } from '@/hooks/use-toast';
 import { ActionIcon, StatusIcon } from '@/lib/icons';

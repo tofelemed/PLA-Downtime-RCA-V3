@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { useFlowRoutes } from '@/api/v2/queries/plant-model';
 import type { PlanningRefs } from '@/features/plans-profiles-calendars/hooks/use-planning-refs';
 import { DataTable } from '@/features/ux-kit/data-table';

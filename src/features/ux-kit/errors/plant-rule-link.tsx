@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCrumbReach } from '../page-layout/crumb-reach';
 import { isPolicyNotApproved } from './policy-not-approved';
 

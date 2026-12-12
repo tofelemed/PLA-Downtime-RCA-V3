@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useOlderGatewayAlerts } from '@/api/v2/queries/gateway';
 import type { GatewayAlertView } from '@/api/v2/types/gateway';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { InlineError } from '@/features/ux-kit/errors';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { alertText, dateTimeOf, type HealthClock } from '../model/gateway-health-text';

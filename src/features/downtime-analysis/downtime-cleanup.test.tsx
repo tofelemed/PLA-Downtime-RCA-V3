@@ -101,7 +101,7 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
     expect(screen.getByTestId('downtime-export-reason')).toHaveAttribute('title', expect.stringContaining('choose “Approved only”'));
     expect(document.body.textContent).not.toMatch(/tick “Approved only”/);
     // page 13 ruling 8: the badge sits on the summary card's title line, not in the page header
-    expect(screen.getByRole('heading', { level: 2, name: 'Downtime summary' }).parentElement).toContainElement(status);
+    expect(screen.getByRole('heading', { level: 2, name: 'Downtime summary' }).closest('[data-testid="section-head"]')).toContainElement(status);
   });
 
   it('filters: the band card — Units, window, Revision on line 1; what, class, trend step, micro-stops on line 2; h-9 controls named by their options', async () => {
@@ -115,7 +115,7 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
     expect(found).toEqual(order);
     for (const label of ['Schedule class', 'Window', 'Trend by', 'Revision']) {
       const control = screen.getByLabelText(label);
-      expect(control.className).toContain('h-9');
+      expect(control.className).toContain('h-8');
       expect(document.querySelector(`label[for="${control.id}"]`)).toHaveClass('sr-only');
     }
     // page 16 ruling 3: no Downtime page keeps a mode select; "Compare" is the Trends & comparisons views row

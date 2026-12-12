@@ -66,7 +66,7 @@ describe('Standby log import page (SETUP_UX_FIXES Phase 4)', () => {
     expect(within(header).getByRole('heading', { level: 1, name: 'Import standby log' })).toBeInTheDocument();
     expect(screen.queryByTestId('page-back')).toBeNull();
     const columns = screen.getByRole('heading', { level: 2, name: 'Expected columns' }).closest('section') as HTMLElement;
-    expect(columns).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(columns).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/master-data/standby-equipment');
     fireEvent.click(within(columns).getByRole('button', { name: 'About this card: Expected columns' }));
     const help = screen.getByRole('dialog');

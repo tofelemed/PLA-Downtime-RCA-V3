@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useCodeChildren } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { DataState } from '@/features/ux-kit/data-state';
 import { StatusBadge } from '@/features/ux-kit/status-badge';

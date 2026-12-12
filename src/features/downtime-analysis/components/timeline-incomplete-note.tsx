@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { WarningNote } from '@/features/ux-kit/report-look';
 import { StatusIcon } from '@/lib/icons';
 

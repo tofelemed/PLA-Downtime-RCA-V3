@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { useRevokeDelegation } from '@/api/v2/queries/role-delegations';
 import type { RoleDelegationView } from '@/api/v2/types/role-delegations';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 
@@ -33,7 +33,7 @@ export function RevokeButton({ delegation }: { delegation: RoleDelegationView })
     >
       <div className="space-y-1.5">
         <Label htmlFor={id}>Reason</Label>
-        <Input ref={field} id={id} className="h-10" data-testid="delegation-revoke-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <Input ref={field} id={id} data-testid="delegation-revoke-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
       </div>
     </ConfirmDialog>
   );

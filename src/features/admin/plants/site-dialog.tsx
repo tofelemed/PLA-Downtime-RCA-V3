@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useCreateSite, useRenameSite } from '@/api/v2/queries/sites';
 import { V2ApiError } from '@/api/v2/errors';
 import type { SiteV2View } from '@/api/v2/types/sites';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { focusFirstFieldOf } from '@/features/ux-kit/focus-first-field';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';

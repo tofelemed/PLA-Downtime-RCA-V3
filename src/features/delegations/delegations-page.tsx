@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useRoleDelegations } from '@/api/v2/queries/role-delegations';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { RoleDelegationView } from '@/api/v2/types/role-delegations';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useCurrentUserId } from '@/features/auth/use-current-user-id';
 import { DataTable } from '@/features/ux-kit/data-table';

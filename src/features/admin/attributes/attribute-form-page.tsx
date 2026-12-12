@@ -3,7 +3,7 @@ import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAttributeDefinition, useCreateAttribute, useDeleteAttribute, useUpdateAttribute } from '@/api/v2/queries/administration-config';
 import { ATTRIBUTE_ENTITY_TYPES, type AttributeDefinitionView, type AttributeEntityType } from '@/api/v2/types/administration';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DataState } from '@/features/ux-kit/data-state';

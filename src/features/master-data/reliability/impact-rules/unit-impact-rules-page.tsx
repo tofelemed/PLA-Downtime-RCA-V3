@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useUnitImpactRules } from '@/api/v2/queries/unit-impact-rules';
 import type { UnitImpactRuleView } from '@/api/v2/types/unit-impact';
 import { useCapabilities } from '@/features/auth/use-capabilities';

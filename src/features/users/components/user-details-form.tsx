@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { hasUnsavedChanges, useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { FormField } from '@/features/admin/shared/form-field';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FormPart } from '@/features/ux-kit/form-part';
@@ -74,10 +74,10 @@ export function UserDetailsForm({ mode, initial, choosePlant, readOnly = false, 
     <form onSubmit={onFormSubmit} className="max-w-2xl space-y-4" noValidate>
       <FormPart title="Profile">
         <FormField htmlFor={ids.name} label="Name" error={form.errors.name} required>
-          <Input id={ids.name} className="h-10" value={values.name} autoComplete="off" onChange={(e) => set({ name: e.target.value })} />
+          <Input id={ids.name} value={values.name} autoComplete="off" onChange={(e) => set({ name: e.target.value })} />
         </FormField>
         <FormField htmlFor={ids.email} label="E-mail" error={form.errors.email} required>
-          <Input id={ids.email} type="email" className="h-10" value={values.email} autoComplete="off" onChange={(e) => set({ email: e.target.value })} />
+          <Input id={ids.email} type="email" value={values.email} autoComplete="off" onChange={(e) => set({ email: e.target.value })} />
         </FormField>
       </FormPart>
       <FormPart title="Sign-in">
@@ -89,7 +89,7 @@ export function UserDetailsForm({ mode, initial, choosePlant, readOnly = false, 
           error={form.errors.password}
           required={mode === 'create'}
         >
-          <Input id={ids.password} type="password" className="h-10" value={values.password} autoComplete="new-password" onChange={(e) => set({ password: e.target.value })} />
+          <Input id={ids.password} type="password" value={values.password} autoComplete="new-password" onChange={(e) => set({ password: e.target.value })} />
         </FormField>
         {mode === 'create' && choosePlant && <PlantField id={ids.plant} value={values.tenantId} onChange={(tenantId) => set({ tenantId })} />}
       </FormPart>

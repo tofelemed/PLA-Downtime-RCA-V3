@@ -46,7 +46,7 @@ describe('page 52 — editing a draft and a new version', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Edit draft' })).toBeTruthy();
     const details = (await screen.findByRole('heading', { level: 2, name: 'Details' })).closest('section') as HTMLElement;
     for (const part of ['Calendar', 'Shifts', 'Holidays', 'Exclusions']) expect(within(details).getByRole('group', { name: new RegExp(`^${part}`) })).toBeTruthy();
-    for (const input of within(details).getAllByRole('textbox')) expect(input).toHaveClass('h-10');
+    for (const input of within(details).getAllByRole('textbox')) expect(input).toHaveClass('h-8');
     for (const label of [/^Production day starts at/, /^Effective from/, /^Effective to/]) expect(within(details).getByLabelText(label)).toBeTruthy();
   });
 

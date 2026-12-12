@@ -101,7 +101,7 @@ describe('coding gate panel (SME D12 / D13)', () => {
     wrap(<CodingGatePanel view={view({ ...GATE, passes: true, issues: [] })} declared />);
     expect(screen.getByTestId('coding-gate-verdict')).toHaveTextContent(/^Complete$/);
     expect(screen.getAllByText(/Production loss coding/)).toHaveLength(1);
-    expect(screen.getByTestId('coding-gate').closest('section')).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(screen.getByTestId('coding-gate').closest('section')).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(screen.getByTestId('coding-gate')).not.toHaveClass('border');
   });
 

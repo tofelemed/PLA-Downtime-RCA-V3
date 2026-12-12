@@ -1,6 +1,6 @@
 import type { WeekStart } from '@/api/v2/types/administration';
 import type { ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { CalendarVersionView as Version } from '@/api/v2/types/calendars';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { PersonName } from '@/features/ux-kit/labels/person-name';

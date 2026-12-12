@@ -1,5 +1,5 @@
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { OWNER_STATUS_LABELS, OWNER_STATUSES, type OwnerStatus } from '../model/action-queue-filters';
 
 export interface OwnerStatusFilterProps {
@@ -14,7 +14,7 @@ export function OwnerStatusFilter({ id, value, onChange }: OwnerStatusFilterProp
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>Status</Label>
       <Select value={value} onValueChange={(next) => onChange(OWNER_STATUSES.find((s) => s === next) ?? 'open')}>
-        <SelectTrigger id={id} className="h-9 w-full sm:w-56" data-testid="owner-action-status">
+        <SelectTrigger id={id} className="w-full sm:w-56" data-testid="owner-action-status">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

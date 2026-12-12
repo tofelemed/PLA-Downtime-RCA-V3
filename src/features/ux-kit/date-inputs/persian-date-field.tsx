@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { useCalendarPreference, type CalendarSystem } from '@/lib/dates';
 import { boundsError, dateToText, isCompleteDateText, parseDateText } from './date-input-model';
 import { describedBy } from './described-by';
@@ -23,7 +23,7 @@ export interface PersianDateFieldProps {
   calendar?: CalendarSystem;
   /** shown after the input on the same line (e.g. a calendar button) */
   trailing?: ReactNode;
-  /** a 36 px field sized to a 10-character date, for toolbars where every control is h-9 */
+  /** a field sized to a 10-character date, for toolbars (32 px like every control since P01 D3) */
   compact?: boolean;
 }
 
@@ -60,7 +60,7 @@ export function PersianDateField({ id, value, onChange, ariaLabel, min, max, dis
           id={id}
           type="text"
           // a toolbar date is as wide as its 10 characters, not its column (UI review X1)
-          className={compact ? 'h-9 w-[8.5rem] md:w-[7.5rem]' : undefined}
+          className={compact ? 'w-[8.5rem] md:w-[7.5rem]' : undefined}
           inputMode="numeric"
           autoComplete="off"
           placeholder={calendar === 'persian' ? 'YYYY/MM/DD' : 'YYYY-MM-DD'}

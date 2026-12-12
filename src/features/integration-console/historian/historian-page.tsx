@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { useSignalCatalog, useSignalSamples } from '@/api/v2/queries/signals';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { SignalView } from '@/api/v2/types/integration-mappings';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';

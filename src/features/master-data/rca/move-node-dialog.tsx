@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { focusFirstField } from '@/features/ux-kit/focus-first-field';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors/friendly-error-alert';
 
 const TOP = '__top__';

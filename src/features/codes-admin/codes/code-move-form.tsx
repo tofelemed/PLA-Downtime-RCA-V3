@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useChangeCode, useCodeList } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Label } from '@/components/ui/label';
 import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { useCodesSaveFeedback } from '../hooks/use-codes-save-feedback';

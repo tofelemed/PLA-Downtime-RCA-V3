@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 
 export interface FormButtonsProps {
   /** the primary button's label, e.g. "Add draft rate" */

@@ -1,5 +1,5 @@
 import type { RulesSchemaView } from '@/api/v2/types/rules';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { Option } from '../hooks/use-reference-options';
 import type { RuleDraftState } from '../hooks/use-rule-draft';
 import type { ConditionList, RowErrors } from '../model/rule-form';

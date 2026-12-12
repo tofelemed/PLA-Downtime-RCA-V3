@@ -6,7 +6,7 @@ import { useCreateTask } from '@/api/v2/queries/administration-tasks';
 import type { ListResponse } from '@/api/v2/types/envelopes';
 import type { CreateTaskInput, TaskView } from '@/api/v2/types/administration';
 import type { RcaActionView, RcaRecommendationItem } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyToastContent } from '@/features/ux-kit/errors';

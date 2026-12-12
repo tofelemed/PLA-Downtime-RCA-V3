@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { RevisionSelector } from '@/api/v2/types/period-overview';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { approvalAccess } from '@/features/auth/approval-gate';

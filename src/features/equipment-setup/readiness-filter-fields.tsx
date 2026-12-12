@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { SELECT_CLASS } from '@/features/pla-analytics/components/filter-classes';
 import { DateRangeInput } from '@/features/ux-kit/date-inputs';
@@ -46,7 +46,7 @@ function ModeField({ filters, onChange }: FieldProps) {
       <Label htmlFor="readiness-mode" className="whitespace-nowrap">Operating mode</Label>
       <Input
         id="readiness-mode"
-        className="h-9 w-40"
+        className="w-40"
         value={modeDraft}
         maxLength={64}
         onChange={(event) => setModeDraft(event.target.value)}

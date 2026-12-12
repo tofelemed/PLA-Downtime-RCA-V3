@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useIngestionExceptionsPage, usePrefetchIngestionException } from '@/api/v2/queries/ingestion-exceptions';
 import { useConnections } from '@/api/v2/queries/integration-connections';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';

@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useUpdateRcaAction, useVerifyRcaAction } from '@/api/v2/queries/rca-commands';
 import type { RcaActionView } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FormField } from '@/features/ux-kit/form-field';
@@ -76,7 +76,7 @@ interface StatusSelectProps {
 function StatusSelect({ action, onChange }: StatusSelectProps) {
   const access = useActionAccess(action);
   return (
-    <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" aria-label={`Status of ${action.title}`} value={action.status} onChange={(e) => onChange(asActionStatus(e.target.value) ?? 'open')}>
+    <select className="h-8 rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10" aria-label={`Status of ${action.title}`} value={action.status} onChange={(e) => onChange(asActionStatus(e.target.value) ?? 'open')}>
       {statusChoices(ACTION_STATUSES, access, action.status).map((status) => (
         <option key={status} value={status}>
           {RCA_ACTION_STATUS_LABELS[status]}

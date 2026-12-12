@@ -97,7 +97,7 @@ describe('page 48 · Plant hierarchy', () => {
     show();
     const tree = await screen.findByRole('list', { name: 'Plant hierarchy' });
     const card = screen.getByTestId('hierarchy-card');
-    expect(card).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(card).toContainElement(tree);
     expect(within(card).getByRole('heading', { level: 2, name: 'Plant hierarchy' })).toHaveClass('sr-only');
     expect(within(card).getAllByRole('button', { name: 'About this card: Plant hierarchy' })).toHaveLength(1);

@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { FormField } from '@/features/ux-kit/form-field';
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';

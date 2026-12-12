@@ -7,7 +7,7 @@ import { usePagedQuery } from '@/api/v2/queries/use-paged-query';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { RcaKnowledgeView } from '@/api/v2/types/rca-knowledge';
 import { v2 } from '@/api/v2/v2';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataTable, type DataTableEmpty } from '@/features/ux-kit/data-table';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ALL, hasAnyFilter, toKnowledgeQuery, type KnowledgeFilterState } from '../model/knowledge-filters';

@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { StatusIcon } from '@/lib/icons';
 import type { EventFormState } from '../hooks/use-event-form';
 import { useEventHubEnv } from '../use-event-hub-env';

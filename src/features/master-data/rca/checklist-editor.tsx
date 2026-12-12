@@ -1,5 +1,5 @@
 import type { FormEvent, ReactNode } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { Section } from '@/features/ux-kit/page-layout';

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useCreateShiftNote } from '@/api/v2/queries/shift-handover';
 import type { ShiftInstanceView } from '@/api/v2/types/ops-reports';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Textarea } from '@/components/ui/textarea';
 import { InlineError } from '@/features/ux-kit/errors/inline-error';
 import { FormField } from '@/features/ux-kit/form-field';

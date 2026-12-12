@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { startRcaHref, type StartRcaContext } from '../model/start-rca';
 
@@ -27,7 +27,7 @@ export function StartRcaLink({ context, label = 'Start investigation', flat = fa
     );
   }
   return (
-    <Button asChild variant="outline" size="sm" className="h-7 px-2 text-xs">
+    <Button asChild variant="outline" size="sm">
       <Link to={startRcaHref(context)} aria-label={label} data-testid="start-rca" onClick={(e) => e.stopPropagation()}>
         Start investigation
       </Link>

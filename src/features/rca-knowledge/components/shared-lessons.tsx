@@ -1,6 +1,6 @@
 import { useSharedLessons } from '@/api/v2/queries/rca-knowledge';
 import type { SharedLessonView } from '@/api/v2/types/rca-knowledge';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { humanize } from '@/features/ux-kit/labels';

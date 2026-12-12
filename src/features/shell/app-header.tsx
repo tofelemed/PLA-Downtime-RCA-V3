@@ -5,12 +5,13 @@ import { UiIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { HeaderApprovals } from './header-approvals';
 import { HeaderBrand } from './header-brand';
+import { HeaderWindow } from './header-window';
 import { CONTENT_INSET_CLASS, sidebarWidthClass } from './sidebar-width';
 import { ThemeToggle } from './theme-toggle';
 import { UserBadge } from './user-badge';
 
 /**
- * The one-row app header (h-14, sticky): brand, plant scope, pending approvals, in-app notifications (SLA escalations) and the user. No dead controls: search and settings return only when they work.
+ * The one-row app header (h-14, sticky): brand, plant scope with the time window (owner P01 D2), pending approvals, in-app notifications (SLA escalations) and the user. No dead controls: search and settings return only when they work.
  * The app name is not a heading — every page owns its single `<h1>` (PageHeader).
  */
 export interface AppHeaderProps {
@@ -49,8 +50,9 @@ function RailStart({ branding, collapsed }: { branding: BrandingView | undefined
       >
         <HeaderBrand branding={branding} compact={collapsed} />
       </div>
-      <div className={cn('min-w-0', CONTENT_INSET_CLASS)}>
+      <div className={cn('flex min-w-0 items-center gap-2', CONTENT_INSET_CLASS)}>
         <PlantSelector />
+        <HeaderWindow />
       </div>
     </>
   );
@@ -63,8 +65,9 @@ function DrawerStart({ branding, navigation }: Pick<AppHeaderProps, 'branding' |
       {navigation && <MenuButton open={navigation.open} onOpen={navigation.onOpen} />}
       <HeaderBrand branding={branding} />
       <span className="h-6 w-px shrink-0 bg-border" aria-hidden />
-      <div className="min-w-0">
+      <div className="flex min-w-0 items-center gap-2">
         <PlantSelector />
+        <HeaderWindow />
       </div>
     </>
   );

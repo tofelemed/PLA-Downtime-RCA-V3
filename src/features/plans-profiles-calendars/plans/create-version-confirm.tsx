@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { PlanVersionView, PlanView } from '@/api/v2/types/plans';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 

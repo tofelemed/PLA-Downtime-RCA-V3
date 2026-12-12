@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { RcaCaseReadinessView } from '@/api/v2/types/rca-workflow';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';

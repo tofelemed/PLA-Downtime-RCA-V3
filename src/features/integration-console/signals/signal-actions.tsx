@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSignalBackfill, useSignalBackfillRun, useSignalPreview } from '@/api/v2/queries/signals';
 import { DAY_MS, rollingWindow } from '@/api/v2/queries/time-window';
 import type { SignalView } from '@/api/v2/types/integration-mappings';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DateRangeInput, type InstantRange } from '@/features/ux-kit/date-inputs';
 import { humanize, labelOf, REPLAY_STATE_LABELS, SIGNAL_ENGINE_LABELS } from '@/features/ux-kit/labels';

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import type { EventHubState } from '../hooks/use-event-hub-state';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useRcaCases, type RcaCaseFilters } from '@/api/v2/queries/rca-cases';
 import type { RcaCaseSummaryView } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { DataState } from '@/features/ux-kit/data-state';

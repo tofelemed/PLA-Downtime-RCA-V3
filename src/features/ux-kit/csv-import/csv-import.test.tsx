@@ -41,7 +41,7 @@ describe('shared CSV import (SETUP_UX_FIXES Phase 4)', () => {
     );
     const columns = screen.getByRole('region', { name: 'Expected columns' });
     const rows = screen.getByRole('region', { name: 'Rows to import' });
-    for (const card of [columns, rows]) expect(card).toHaveClass('rounded-lg', 'border', 'bg-card');
+    for (const card of [columns, rows]) expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(columns.compareDocumentPosition(rows) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(columns).queryByText(/their order does not matter/)).toBeNull();
     expect(within(columns).getByText('code,name')).toBeInTheDocument();

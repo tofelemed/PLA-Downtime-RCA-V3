@@ -59,9 +59,9 @@ describe('page 60: the user page', () => {
     const details = await card('Details');
     expect(within(details).getByRole('group', { name: 'Profile' })).toBeInTheDocument();
     expect(within(details).getByRole('group', { name: 'Sign-in' })).toBeInTheDocument();
-    within(details).getAllByRole('textbox').forEach((input) => expect(input).toHaveClass('h-10'));
-    expect(within(details).getByRole('combobox', { name: /Sign-in type/ })).toHaveClass('h-10');
-    expect(within(details).getByLabelText('New password')).toHaveClass('h-10');
+    within(details).getAllByRole('textbox').forEach((input) => expect(input).toHaveClass('h-8'));
+    expect(within(details).getByRole('combobox', { name: /Sign-in type/ })).toHaveClass('h-8');
+    expect(within(details).getByLabelText('New password')).toHaveClass('h-8');
     expect(within(details).getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
     expect(within(details).getByText('Gives the user a plant role in the home plant while no other role is granted there.')).toBeInTheDocument();
     fireEvent.click(within(details).getByRole('button', { name: 'About this card: Details' }));

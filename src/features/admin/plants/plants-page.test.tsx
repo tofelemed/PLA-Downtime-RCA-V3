@@ -59,7 +59,7 @@ describe('Organizations & plants', () => {
     expect(screen.queryByText(/Units are placed on a site/)).toBeNull();
     for (const [id, title] of [['organizations-card', 'Organizations'], ['plants-card', 'Plants'], ['sites-card', 'Sites of Own plant']]) {
       const card = screen.getByTestId(id);
-      expect(card).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
+      expect(card).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
       expect(within(card).getByRole('button', { name: `About this card: ${title}` })).toBeTruthy();
     }
     expect(screen.queryByTestId('record-list-count')).toBeNull();
@@ -73,7 +73,7 @@ describe('Organizations & plants', () => {
     page();
     fireEvent.click(await screen.findByRole('button', { name: 'Delete plant Own plant' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete plant Own plant?' });
-    expect(dialog).toHaveClass('sm:max-w-[420px]');
+    expect(dialog).toHaveClass('max-w-[480px]');
     expect(within(dialog).getByText(/Only an empty plant/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());

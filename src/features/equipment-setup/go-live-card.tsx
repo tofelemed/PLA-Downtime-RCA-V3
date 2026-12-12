@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useGoLive, useGoLiveCheck } from '@/api/v2/queries/go-live';
 import type { GoLiveCheckV2View, ReadinessCheckView } from '@/api/v2/types/equipment-readiness';
 import { useCapabilities } from '@/features/auth/use-capabilities';

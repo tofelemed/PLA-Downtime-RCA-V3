@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useDocumentTitle } from '@/features/ux-kit/page-layout/use-document-title';
 
 interface NotFoundProps {

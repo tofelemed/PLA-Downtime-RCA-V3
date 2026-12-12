@@ -49,8 +49,8 @@ describe('automatic equipment readiness', () => {
     expect(screen.getByText(/^As of /)).not.toHaveTextContent('Asia/Dubai');
     expect(screen.queryByText(/Updates on return and every minute/)).toBeNull();
     expect(screen.queryByText(/Must match the production profile/)).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'Product grade' })).toHaveClass('h-9');
-    expect(screen.getByLabelText('Operating mode')).toHaveClass('h-9');
+    expect(screen.getByRole('combobox', { name: 'Product grade' })).toHaveClass('h-8');
+    expect(screen.getByLabelText('Operating mode')).toHaveClass('h-8');
     expect(screen.getByTestId('readiness-filters')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Pending approvals/ })).toHaveAttribute('href', '/approvals');
     expect(within(screen.getByRole('list', { name: 'Equipment readiness checks' })).getAllByRole('link', { name: `Go to ${setupStep('profiles').page}` })[0]).toHaveAttribute('href', '/setup/profiles');

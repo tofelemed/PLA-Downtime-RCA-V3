@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNotifications, useUnreadNotificationCount } from '@/api/v2/queries/notifications';
 import type { NotificationFilter, NotificationView } from '@/api/v2/types/notifications';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { toDigits, useCalendarPreference } from '@/lib/dates';

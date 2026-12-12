@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { REEVALUATE_TRIGGER } from '@/api/v2/queries/rca-reevaluations';
 import { usePagedQuery } from '@/api/v2/queries/use-paged-query';
 import type { RcaRecommendationView } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { capitalizedNoun, eventNoun } from '@/features/ux-kit/labels/event-labels';

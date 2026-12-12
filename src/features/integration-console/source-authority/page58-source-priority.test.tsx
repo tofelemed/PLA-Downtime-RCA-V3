@@ -193,9 +193,9 @@ describe('page 58 — Source priority', () => {
     await findBlock('v2');
     const card = screen.getByRole('region', { name: 'Versions' });
     expect(primaries(card).map((button) => button.textContent)).toEqual(['Approve version 2']);
-    expect(within(card).getByTestId('authority-new').className).toContain('border-input');
-    // UI review 57.7: Reject… has the default 40 px size, level with Approve
-    expect(within(card).getByRole('button', { name: 'Reject…' }).className).toContain('h-10');
+    expect(within(card).getByTestId('authority-new').className).toContain('bg-surface-raised');
+    // UI review 57.7, P01 D3: Reject… has the default 32 px size, level with Approve
+    expect(within(card).getByRole('button', { name: 'Reject…' }).className).toContain('h-8');
     first.unmount();
     actAs('production_accountant', 'neda');
     show();
@@ -257,7 +257,7 @@ describe('page 58 — Source priority', () => {
     const sheet = await screen.findByRole('dialog');
     await within(sheet).findByTestId('authority-save');
     expect(Array.from(sheet.querySelectorAll('fieldset > legend.float-left')).map((legend) => legend.textContent).filter((text) => !text?.startsWith('Rank'))).toEqual(['Applies to', 'Boundary and step-down', 'Sources, best first', 'Late data', 'Commissioning backdate', 'Notes']);
-    for (const select of within(sheet).getAllByRole('combobox')) if (select.tagName === 'SELECT') expect(select.className).toContain('h-10');
+    for (const select of within(sheet).getAllByRole('combobox')) if (select.tagName === 'SELECT') expect(select.className).toContain('h-8');
     const remove = within(sheet).getByRole('button', { name: 'Remove' });
     expect(remove).toBeDisabled();
     expect(document.getElementById(remove.getAttribute('aria-describedby') ?? '')).toHaveTextContent('A version needs at least one source.');

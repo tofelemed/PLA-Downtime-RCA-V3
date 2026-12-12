@@ -1,6 +1,6 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import type { ManualKind, ReconciliationView } from '@/api/v2/types/reconciliation';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -24,7 +24,7 @@ export interface ManualLineFormProps {
 }
 
 const KINDS: ManualKind[] = ['availability', 'performance', 'quality', 'bridge', 'gain', 'unaccounted_classified', 'reversal'];
-const SELECT = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
+const SELECT = 'h-8 w-full rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10';
 
 /** A bridge is production accounting's (SME R8); an Unaccounted line only where the tolerance policy allows it (R7). */
 function kindsFor(view: ReconciliationView, canWriteBridges: boolean): ManualKind[] {

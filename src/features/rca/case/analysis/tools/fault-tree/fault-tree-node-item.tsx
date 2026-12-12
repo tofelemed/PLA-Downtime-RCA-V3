@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FaultTreeNode } from '@/api/v2/types/rca-analyses';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { FormField } from '@/features/ux-kit/form-field';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { RCA_FAULT_TREE_NODE_LABELS } from '@/features/ux-kit/labels/rca-labels';
@@ -36,7 +36,7 @@ function ProbabilityField({ node, index, readOnly, onChange }: { node: FaultTree
   if (readOnly) return <ReadField label={label} value={hasProbability && node.probability !== null ? text(String(node.probability)) : hasProbability ? '' : 'Not used for this kind'} />;
   return (
     <FormField id={`ft-prob-${index}`} label={label} hint={hasProbability ? undefined : 'Basic and intermediate events only'}>
-      <Input id={`ft-prob-${index}`} className="h-9" inputMode="decimal" disabled={!hasProbability} value={node.probability === null ? '' : String(node.probability)} onChange={(e) => onChange(probabilityOf(e.target.value))} />
+      <Input id={`ft-prob-${index}`} inputMode="decimal" disabled={!hasProbability} value={node.probability === null ? '' : String(node.probability)} onChange={(e) => onChange(probabilityOf(e.target.value))} />
     </FormField>
   );
 }

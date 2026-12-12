@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useDeleteRotation } from '@/api/v2/queries/calendars';
 import type { CrewRotationView } from '@/api/v2/types/calendars';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';

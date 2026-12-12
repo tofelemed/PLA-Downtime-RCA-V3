@@ -1,5 +1,5 @@
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { EventTable } from '@/features/event-hub/components/event-table';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';

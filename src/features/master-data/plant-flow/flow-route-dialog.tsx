@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCreateFlowRoute } from '@/api/v2/queries/plant-model';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';

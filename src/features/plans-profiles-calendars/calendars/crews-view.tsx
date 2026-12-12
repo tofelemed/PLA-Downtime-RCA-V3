@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import { useCrewRotations, useCrews } from '@/api/v2/queries/calendars';
 import type { CrewRotationView } from '@/api/v2/types/calendars';

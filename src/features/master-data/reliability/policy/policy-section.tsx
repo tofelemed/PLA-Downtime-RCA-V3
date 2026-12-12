@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { EditorSheet } from '@/features/ux-kit/editor-sheet';
 import { Section } from '@/features/ux-kit/page-layout';

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useExportJob } from '@/api/v2/queries/period-overview';
 import { downloadReportExport, useCreateReportExport, type ReportExportFormat } from '@/api/v2/queries/report-exports';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { exportFileName, plantFileDay } from '@/features/ux-kit/format/export-file-name';
 import { labelOf } from '@/features/ux-kit/labels';

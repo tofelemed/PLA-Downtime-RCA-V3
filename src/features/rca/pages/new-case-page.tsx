@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCreateRcaCase } from '@/api/v2/queries/rca-commands';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';

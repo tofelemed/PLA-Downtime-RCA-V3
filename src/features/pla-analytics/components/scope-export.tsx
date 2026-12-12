@@ -4,7 +4,7 @@ import { useCreateExport } from '@/api/v2/queries/exports';
 import { useExportJob } from '@/api/v2/queries/period-overview';
 import { downloadExportFile } from '@/api/v2/queries/period-workflow';
 import type { ExportRequest } from '@/api/v2/queries/reports';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { createLogger } from '@/lib/logger';
 import { ActionIcon } from '@/lib/icons';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';

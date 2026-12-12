@@ -60,8 +60,8 @@ describe('page 47 · Register standby form', () => {
 
   it('40 px fields; "Standby from" with the hint "Leave empty to start now."', () => {
     show();
-    expect(screen.getByLabelText(/^Asset/)).toHaveClass('h-10');
-    expect(screen.getByLabelText('Evaluated')).toHaveClass('h-10');
+    expect(screen.getByLabelText(/^Asset/)).toHaveClass('h-8');
+    expect(screen.getByLabelText('Evaluated')).toHaveClass('h-8');
     const from = screen.getByRole('group', { name: 'Standby from' });
     for (const box of within(from).getAllByRole('textbox')) expect(box.className).not.toContain('h-9');
     expect(screen.getByText('Leave empty to start now.')).toBeInTheDocument();

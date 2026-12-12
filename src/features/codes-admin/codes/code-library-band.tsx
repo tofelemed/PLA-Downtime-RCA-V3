@@ -28,7 +28,7 @@ export function CodeLibraryBand() {
         onChange={setLibrary}
         widthClass="sm:w-56"
       />
-      <DebouncedSearchInput className="max-w-none sm:w-72 [&_input]:h-9" label="Search codes" value={query} onChange={setQuery} />
+      <DebouncedSearchInput className="max-w-none sm:w-72" label="Search codes" value={query} onChange={setQuery} />
       <div className="flex h-9 items-center gap-2">
         <Switch id="codes-retired" checked={shown === 'all'} onCheckedChange={(on) => setShown(on ? 'all' : 'active')} />
         <Label htmlFor="codes-retired">Show retired</Label>

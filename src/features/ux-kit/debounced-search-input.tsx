@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { ActionIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { IconButton } from './icon-button';
@@ -52,7 +52,7 @@ export function DebouncedSearchInput({ value, onChange, label, placeholder, dela
         className="pl-8 pr-10 [&::-webkit-search-cancel-button]:appearance-none"
       />
       {text !== '' && (
-        <IconButton icon={ActionIcon.close} label="Clear search" tooltip={false} className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2" onClick={clear} />
+        <IconButton icon={ActionIcon.close} label="Clear search" tooltip={false} className="absolute right-0.5 top-1/2 h-7 w-7 -translate-y-1/2" onClick={clear} />
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DecimalInput } from '@/features/ux-kit/decimal-input';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { FormField } from '../components/form-field';

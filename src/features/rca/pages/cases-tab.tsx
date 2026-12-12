@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { DataTableEmpty } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout';
 import type { FilterUpdate } from '@/features/ux-kit/use-latest-search-params';

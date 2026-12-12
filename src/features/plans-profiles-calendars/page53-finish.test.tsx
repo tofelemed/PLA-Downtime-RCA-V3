@@ -200,7 +200,7 @@ describe('page 53 — the layout items left out (owner D24)', () => {
     const details = card('Details');
     expect(within(details).getByRole('button', { name: 'About this card: Details' })).toBeInTheDocument();
     expect(partTitles(details)).toEqual(['Profile', 'Rates', 'Validity']);
-    for (const id of ['unitId', 'productId', 'rateTimebase', 'capacityModel', 'quantityUom', 'operatingMode']) expect(document.getElementById(id)).toHaveClass('h-10');
+    for (const id of ['unitId', 'productId', 'rateTimebase', 'capacityModel', 'quantityUom', 'operatingMode']) expect(document.getElementById(id)).toHaveClass('h-8');
   });
 
   it('edit (P18): "Edit draft", the read-only band, no Unit, Product or Operating mode fields; the PATCH body keeps its shape', async () => {
@@ -271,8 +271,10 @@ describe('page 53 — fix round 5', () => {
     await screen.findByTestId('rate-table');
     for (const [title, add] of [['Rates', 'rate-add'], ['Valuation rates', 'valuation-rate-add']]) {
       const head = within(card(title)).getByTestId('section-head');
+      // P01: the "?" sits right after the title; the add button stays on the same head row
       const help = within(head).getByRole('button', { name: `About this card: ${title}` });
-      expect(help.previousElementSibling).toContainElement(within(head).getByTestId(add));
+      expect(within(head).getByTestId('title-help')).toContainElement(help);
+      expect(head).toContainElement(within(head).getByTestId(add));
     }
   });
 });

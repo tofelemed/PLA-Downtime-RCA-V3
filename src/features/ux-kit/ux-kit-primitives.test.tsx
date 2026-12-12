@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useRef } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ActionIcon } from '@/lib/icons';
@@ -56,12 +56,21 @@ describe('ConfirmDialog', () => {
     expect(screen.getByRole('button', { name: 'Retire profile' })).toBeEnabled();
   });
 
-  it('is 420 px wide by default (confirm size) and 560 px with size="md"', async () => {
+  it('is 480 px wide by default (confirm size) and 720 px with size="md" (P01 D6)', async () => {
     const view = render(<ConfirmDialog open onOpenChange={() => undefined} title="Retire?" confirmLabel="Retire" onConfirm={() => undefined} />);
-    expect(screen.getByRole('alertdialog').className).toContain('sm:max-w-[420px]');
+    expect(screen.getByRole('alertdialog')).toHaveClass('max-w-[480px]', 'max-h-[calc(100vh-64px)]');
     view.unmount();
     render(<ConfirmDialog open size="md" onOpenChange={() => undefined} title="Approve?" confirmLabel="Approve" onConfirm={() => undefined} />);
-    expect(screen.getByRole('alertdialog').className).toContain('sm:max-w-[560px]');
+    expect(screen.getByRole('alertdialog')).toHaveClass('max-w-[720px]');
+  });
+
+  it('heads the dialog with the title and the object, Cancel then the action in the foot', () => {
+    render(<ConfirmDialog open onOpenChange={() => undefined} title="Retire?" subtitle="HDPE Extruder 1" confirmLabel="Retire" onConfirm={() => undefined} />);
+    const dialog = screen.getByRole('alertdialog', { name: 'Retire?' });
+    expect(screen.getByText('HDPE Extruder 1')).toBeInTheDocument();
+    const buttons = within(dialog).getAllByRole('button').map((button) => button.textContent);
+    expect(buttons).toEqual(['Cancel', 'Retire']);
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveClass('bg-surface-raised', 'h-8');
   });
 
   it('focuses the initialFocus element on open, even for destructive actions', async () => {

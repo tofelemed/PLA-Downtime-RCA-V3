@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useRecordMicroStopPolicy } from '@/api/v2/queries/reliability-policies';
 import type { MicroStopPolicyView } from '@/api/v2/types/reliability';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { BackdateOverlapList } from '@/features/policy-backdate/backdate-overlap-list';
 import { backdateBodyOf, backdateErrors, EMPTY_BACKDATE, type BackdateErrors } from '@/features/policy-backdate/backdate-model';
 import { CommissioningBackdateFields } from '@/features/policy-backdate/commissioning-backdate-fields';

@@ -76,7 +76,7 @@ describe('page 49 · Products list', () => {
     show();
     await screen.findByText('HDPE grade A');
     const card = screen.getByTestId('products-card');
-    expect(card).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(within(card).getByRole('link', { name: /Add product/ })).toHaveAttribute('href', '/master-data/products/new');
     const help = within(card).getAllByRole('button', { name: 'About this card: Products' });
     expect(help).toHaveLength(1);

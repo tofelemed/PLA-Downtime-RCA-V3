@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Field } from '../../components/field';
 import { NativeSelect } from '../../components/native-select';
 import { isSecureBrokerUrl } from '../model/mqtt-validation';

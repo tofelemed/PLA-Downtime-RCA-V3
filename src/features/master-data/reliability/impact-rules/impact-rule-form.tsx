@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FormPart } from '@/features/ux-kit/form-part';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { useCreateUnitImpactRule } from '@/api/v2/queries/unit-impact-rules';
 import type { UnitImpactMode, UnitImpactRuleView } from '@/api/v2/types/unit-impact';
 import { FormField } from '@/features/plans-profiles-calendars/components/form-field';

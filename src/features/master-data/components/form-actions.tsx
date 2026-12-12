@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 
 export interface FormActionsProps {

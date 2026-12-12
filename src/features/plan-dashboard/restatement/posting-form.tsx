@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Label } from '@/components/ui/label';
 import { usePostingDecision } from '@/api/v2/queries/restatement';
 import type { PostingTreatment, RestatementView } from '@/api/v2/types/restatement';
@@ -12,7 +12,7 @@ import { POSTING_TREATMENT_LABELS, POSTING_TREATMENT_OPTIONS } from '../model/re
 
 const TREATMENTS: PostingTreatment[] = ['correction', 'estimate_change', 'other_adjustment', 'no_posting'];
 /** the 40 px field height of the date entry beside it (design system §7), so the labels share a line */
-const SELECT = 'h-10 rounded-md border border-input bg-background px-2';
+const SELECT = 'h-8 rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10';
 
 export interface PostingFormProps {
   data: RestatementView;

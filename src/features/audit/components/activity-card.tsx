@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import type { useAuditSummary } from '@/api/v2/queries/administration-audit';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePlantDates } from '@/features/admin/shared/use-plant-dates';
 import { DataState } from '@/features/ux-kit/data-state';

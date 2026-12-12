@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { RcaEvidenceItem } from '@/api/v2/types/rca';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataTable, type DataTableEmpty } from '@/features/ux-kit/data-table';
 import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
 import { useUserNames } from '@/features/ux-kit/labels';

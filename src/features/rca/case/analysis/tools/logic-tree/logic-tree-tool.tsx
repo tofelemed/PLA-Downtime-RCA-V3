@@ -4,7 +4,7 @@ import { v2Keys } from '@/api/v2/queries/query-keys';
 import { useResetRcaLogicTree } from '@/api/v2/queries/rca-commands';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { RcaLogicNode } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { ActionIcon } from '@/lib/icons';
@@ -28,7 +28,7 @@ function ResetToTemplate() {
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="outline" className="h-9">
+        <Button variant="outline">
           <ActionIcon.reset aria-hidden="true" className="h-4 w-4" />
           Reset to template
         </Button>
@@ -69,13 +69,13 @@ function Toolbar({ tree, onAdd }: { tree: TreeNode[]; onAdd: () => void }) {
   return (
     <>
       {!readOnly && (
-        <Button className="h-9" onClick={onAdd} data-testid="add-root-node">
+        <Button onClick={onAdd} data-testid="add-root-node">
           <ActionIcon.add aria-hidden="true" className="h-4 w-4" />
           Add top-level node
         </Button>
       )}
       {!readOnly && <ResetToTemplate />}
-      <Button variant="outline" className="h-9" disabled={rca.logicTree.length === 0} onClick={() => downloadText(JSON.stringify(tree, null, 2), exportName(rca, 'logic-tree.json'), 'application/json')}>
+      <Button variant="outline" disabled={rca.logicTree.length === 0} onClick={() => downloadText(JSON.stringify(tree, null, 2), exportName(rca, 'logic-tree.json'), 'application/json')}>
         <ActionIcon.export aria-hidden="true" className="h-4 w-4" />
         Export
       </Button>

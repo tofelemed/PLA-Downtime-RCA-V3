@@ -1,6 +1,6 @@
 import { useResolveReviewItem, type EventRef, type ResolveReviewInput } from '@/api/v2/queries/event-commands';
 import type { EventReviewItemView, EventRevisionView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DISMISS_ONLY_REVIEW_KIND_LABELS, humanize, labelOf, REVIEW_ITEM_STATE_LABELS } from '@/features/ux-kit/labels';
 import { StatusBadge } from '@/features/ux-kit/status-badge';

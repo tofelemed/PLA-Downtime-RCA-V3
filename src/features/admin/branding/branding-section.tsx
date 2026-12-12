@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useBranding, useResetBranding, useSaveBranding } from '@/api/v2/queries/administration-config';
 import type { BrandingInput, BrandingView } from '@/api/v2/types/administration';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { v2Request } from '@/api/v2/client';
 import { useV2Command } from '@/api/v2/queries/use-v2-command';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Textarea } from '@/components/ui/textarea';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';
 import { ConsoleRefusal } from '../components/console-refusal';

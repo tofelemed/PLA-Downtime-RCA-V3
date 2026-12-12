@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useRcaCase, useRcaRecommendations } from '@/api/v2/queries/rca-cases';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { SimilarKnowledgePanel } from '@/features/rca-knowledge/similar-knowledge-panel';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';

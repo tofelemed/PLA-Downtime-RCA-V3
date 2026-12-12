@@ -1,5 +1,5 @@
 import { useToleranceInForce, useUncertaintyBudgets } from '@/api/v2/queries/uncertainty-budgets';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { Section } from '@/features/ux-kit/page-layout/section';

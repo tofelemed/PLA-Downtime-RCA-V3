@@ -4,7 +4,7 @@ import { useProfiles } from '@/api/v2/queries/profiles';
 import { useUnitPeriodGrains } from '@/api/v2/queries/unit-cadence';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { UnitPeriodGrainView } from '@/api/v2/types/unit-cadence';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';

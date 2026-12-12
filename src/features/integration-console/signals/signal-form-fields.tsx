@@ -1,5 +1,5 @@
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';
 import { INTERPOLATION_LABELS, SIGNAL_TIMEBASE_LABELS, RESET_POLICY_LABELS, SIGNAL_TYPE_LABELS } from '@/features/ux-kit/labels';

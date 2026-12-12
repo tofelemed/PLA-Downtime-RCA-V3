@@ -26,7 +26,7 @@ const renderAt = (entry: string) =>
 /** The band select look of pages 1–17: a native select, its name read by screen readers only (page 18 rulings 3–5). */
 const expectBandSelect = (select: HTMLElement) => {
   expect(select.tagName).toBe('SELECT');
-  expect(select.className).toContain('h-9');
+  expect(select.className).toContain('h-8');
   expect(document.querySelector(`label[for="${select.id}"]`)).toHaveClass('sr-only');
 };
 

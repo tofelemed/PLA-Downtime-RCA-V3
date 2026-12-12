@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { WorkflowProblem } from '../model/workflow-errors';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';

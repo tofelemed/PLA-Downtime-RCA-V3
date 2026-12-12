@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ApprovedValuationView } from '@/api/v2/types/reconciliation';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DEFAULT_BASIS_LABELS, labelOf } from '@/features/ux-kit/labels';
 import { policyVersionText, type ValuationShown } from '../model/valuation-basis';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';

@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { StatusIcon, UiIcon, type AppIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { useNumberFormat } from '../use-number-format';
@@ -33,7 +33,7 @@ function PageSizeSelect({ pager }: { pager: PagerModel }) {
     <div className="flex items-center gap-2">
       <span className="text-muted-foreground" aria-hidden="true">Rows per page</span>
       <Select value={String(pager.pageSize)} onValueChange={(value) => pager.setPageSize(Number(value))}>
-        <SelectTrigger className="h-9 w-[76px]" aria-label="Rows per page">
+        <SelectTrigger className="w-[76px]" aria-label="Rows per page">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -59,7 +59,7 @@ interface StepButtonProps {
 function StepButton({ icon: Icon, label, disabled, busy = false, onClick }: StepButtonProps) {
   const Glyph = busy ? StatusIcon.loading : Icon;
   return (
-    <Button type="button" variant="outline" size="icon" className="h-9 w-9" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+    <Button type="button" variant="outline" size="icon" aria-label={label} title={label} disabled={disabled} onClick={onClick}>
       <Glyph aria-hidden="true" className={cn(busy && 'animate-spin')} />
     </Button>
   );

@@ -1,5 +1,5 @@
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { labelOf, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
@@ -13,7 +13,7 @@ export function CodeButton({ event, label, onCode }: { event: ProductionEventVie
     <Button
       size="sm"
       variant="outline"
-      className="h-7 px-2"
+     
       data-testid="event-code"
       aria-label={`Code ${label}`}
       onClick={(e) => {

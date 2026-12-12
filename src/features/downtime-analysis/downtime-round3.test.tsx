@@ -131,8 +131,8 @@ describe('Downtime round-3 QA fixes', () => {
     expect(button).toBeDisabled();
     expect(screen.queryByTestId('disabled-reason')).toBeNull();
     expect(button).toHaveAttribute('title', expect.stringContaining('choose “Approved only”'));
-    // page 13 ruling 7: a band control, 36 px like the band's other controls
-    expect(button.className).toContain('h-9');
+    // page 13 ruling 7, P01 D3: a compact band button, 28 px
+    expect(button.className).toContain('h-7');
     const reason = document.getElementById(button.getAttribute('aria-describedby') ?? '');
     expect(reason).toHaveClass('sr-only');
     expect(reason).toHaveTextContent('approved figures only');

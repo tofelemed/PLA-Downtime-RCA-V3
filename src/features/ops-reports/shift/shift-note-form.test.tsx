@@ -33,7 +33,7 @@ describe('page 40 Reports: the handover note form (ruling 19)', () => {
   it('one titled part "Note for the next shift", 40 px controls and one primary "Add note"', () => {
     open([unit('u1', 'Extruder 1'), unit('u2', 'Extruder 2')]);
     const part = screen.getByRole('group', { name: 'Note for the next shift' });
-    expect(within(part).getByRole('combobox', { name: 'Unit' })).toHaveClass('h-10');
+    expect(within(part).getByRole('combobox', { name: 'Unit' })).toHaveClass('h-8');
     expect(within(part).getByRole('textbox', { name: 'Note' })).toHaveAttribute('maxLength', '2000');
     const add = screen.getByRole('button', { name: 'Add note' });
     expect(add).not.toHaveClass('h-9');

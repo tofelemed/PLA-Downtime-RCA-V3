@@ -50,7 +50,7 @@ export function ListBand({ label, filters, onChange, searchLabel, sortLabels = M
   return (
     <PageBand label={label} summary={listBandSummary(filters, sortLabels, leading?.summary, status.labels)} end={end} testId={testId}>
       {leading?.content}
-      <DebouncedSearchInput className={cn('max-w-none [&_input]:h-9', searchWidthClass)} label={searchLabel} value={filters.q} onChange={(q) => onChange({ q })} />
+      <DebouncedSearchInput className={cn('max-w-none', searchWidthClass)} label={searchLabel} value={filters.q} onChange={(q) => onChange({ q })} />
       <BandSelect<RecordStatusFilter>
         id="md-status"
         label="Status"

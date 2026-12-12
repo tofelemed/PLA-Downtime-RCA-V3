@@ -75,7 +75,7 @@ describe('evidence list (RCA detail redesign)', () => {
   it('sits in a card without a count (page 19 ruling 18), a search named by its placeholder and type counts that do not wrap', async () => {
     render(app('/rca/c1/evidence'));
     const card = await screen.findByTestId('evidence-card');
-    expect(card).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
+    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
     expect(within(card).getByRole('heading', { level: 2, name: 'Evidence' })).toBeInTheDocument();
     expect(within(card).queryByTestId('card-count')).toBeNull();
     expect(within(card).getByRole('searchbox', { name: 'Search evidence' })).toBeInTheDocument();
@@ -173,8 +173,8 @@ describe('evidence form (RCA detail redesign)', () => {
   it('labels above aligned 40 px controls (h-10) and a footer with Cancel left of the primary', async () => {
     render(app('/rca/c1/evidence/new'));
     const form = await screen.findByTestId('evidence-form');
-    expect(within(form).getByLabelText(/^Title/)).toHaveClass('h-10');
-    expect(within(form).getByLabelText(/^Source/)).toHaveClass('h-10');
+    expect(within(form).getByLabelText(/^Title/)).toHaveClass('h-8');
+    expect(within(form).getByLabelText(/^Source/)).toHaveClass('h-8');
     expect(within(form).getByLabelText('Description')).toHaveAttribute('rows', '3');
     const footer = within(form).getByTestId('form-footer');
     expect(within(footer).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cancel', 'Add evidence']);
@@ -186,8 +186,8 @@ describe('evidence form (RCA detail redesign)', () => {
     render(app('/rca/c1/evidence/ev-1/edit'));
     const form = await screen.findByTestId('evidence-form');
     for (const label of ['Observed at', 'From', 'To']) {
-      expect(within(form).getByLabelText(`${label} date`)).toHaveClass('h-10');
-      expect(within(form).getByLabelText(`${label} time`)).toHaveClass('h-10');
+      expect(within(form).getByLabelText(`${label} date`)).toHaveClass('h-8');
+      expect(within(form).getByLabelText(`${label} time`)).toHaveClass('h-8');
     }
   });
 

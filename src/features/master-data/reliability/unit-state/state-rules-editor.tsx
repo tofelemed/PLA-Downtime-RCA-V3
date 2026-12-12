@@ -1,6 +1,6 @@
 import type { PhysicalState, StateRule } from '@/api/v2/types/reliability';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { PHYSICAL_STATES, STATE_LABELS } from './mapping-editor-model';
 

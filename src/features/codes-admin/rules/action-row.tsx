@@ -2,7 +2,7 @@ import { IconButton } from '@/features/ux-kit/icon-button';
 import { humanize } from '@/features/ux-kit/labels/humanize';
 import { ActionIcon } from '@/lib/icons';
 import type { RuleKind, RulesSchemaView } from '@/api/v2/types/rules';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
 import type { Option } from '../hooks/use-reference-options';
 import type { ActionRow } from '../model/rule-form';

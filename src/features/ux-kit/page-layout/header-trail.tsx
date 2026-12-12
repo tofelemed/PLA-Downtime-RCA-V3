@@ -1,5 +1,5 @@
 import { Link, useInRouterContext, useLocation } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { UiIcon } from '@/lib/icons';
 import { useCrumbReach } from './crumb-reach';
 import { PageBreadcrumbs } from './page-breadcrumbs';
@@ -29,7 +29,7 @@ function BackButton({ back }: { back: BackTarget }) {
   const canReach = useCrumbReach();
   if (!canReach(back.to)) return null;
   return (
-    <Button asChild variant="outline" size="sm" className="h-8">
+    <Button asChild variant="outline" size="sm">
       <Link to={back.to} data-testid="page-back">
         <UiIcon.previous aria-hidden="true" className="h-4 w-4" />
         Back to {back.label}

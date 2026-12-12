@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { cn } from '@/lib/utils';
 import type { SourceOverrides } from '../hooks/use-source-overrides';
 import { OVERRIDABLE_FORM_FIELDS, ownedFieldsOf } from '../model/source-ownership';
@@ -51,7 +51,7 @@ export function SourceOwnedField({ fields, overrides, className, origin, group =
           {unlocked ? ' · your change is recorded as an override of the source value.' : ''}
         </span>
         {!unlocked && (
-          <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => overrides.unlock(owned)} data-testid="source-override">
+          <Button type="button" size="sm" variant="outline" onClick={() => overrides.unlock(owned)} data-testid="source-override">
             Override…
           </Button>
         )}

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { FormField } from '@/features/ux-kit/form-field';
 import { FORM_SELECT_CLASS, FormPart } from '@/features/ux-kit/form-part';
 import { DISPOSITION_CLASS_LABELS, EVENT_DISPOSITION_CLASSES } from '@/features/ux-kit/disposition-labels';

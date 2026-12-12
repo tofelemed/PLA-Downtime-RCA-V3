@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useBufferLevels } from '@/api/v2/queries/plant-model';
 import type { BufferLevelView } from '@/api/v2/types/plant-model';
 import type { PlanningRefs } from '@/features/plans-profiles-calendars/hooks/use-planning-refs';

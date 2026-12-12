@@ -121,7 +121,7 @@ describe('page 50 · failure dictionary', () => {
     expect(add).toBeDisabled();
     expect(within(dialog).getByText('Enter the code and the name first.')).toBeInTheDocument();
     expect(within(dialog).getByText('Pending (failure not known yet)')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Code')).toHaveClass('h-10');
+    expect(within(dialog).getByLabelText('Code')).toHaveClass('h-8');
     fireEvent.change(within(dialog).getByLabelText('Code'), { target: { value: 'PU' } });
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Pumps' } });
     expect(add).toBeEnabled();

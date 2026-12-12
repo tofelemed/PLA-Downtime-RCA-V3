@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { RcaRecommendationItem } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ActionStatusBadge } from '../../actions/action-status-badge';
 import { ACTION_FOR_RECOMMENDATION_PARAM } from '../../actions/actions-tab';
 import { actionAnchorOf } from '../../model/action-anchor';

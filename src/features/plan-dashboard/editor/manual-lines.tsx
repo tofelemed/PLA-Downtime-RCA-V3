@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { EventRcaView, ReconciliationView } from '@/api/v2/types/reconciliation';
 import { EventRcaChip } from '@/features/rca/components/event-rca-chip';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';

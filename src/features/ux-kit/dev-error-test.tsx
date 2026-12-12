@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { V2ApiError } from '@/api/v2/errors';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';
 

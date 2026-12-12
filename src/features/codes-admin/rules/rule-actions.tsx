@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useActivateRule, useRetireRule } from '@/api/v2/queries/rules';
 import type { RuleView } from '@/api/v2/types/rules';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { approvalAccess, SEPARATION_OF_DUTIES_HINT } from '@/features/auth/approval-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { ApproveButton } from '@/features/ux-kit/approve-button';

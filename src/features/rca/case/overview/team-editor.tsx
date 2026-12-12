@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { useUserNames } from '@/features/ux-kit/labels';
 import { ActionIcon } from '@/lib/icons';
@@ -36,7 +36,7 @@ function TeamText({ value, nameOf }: { value: TeamValue; nameOf: (id: string) =>
 function PersonSelect({ id, value, options, noneLabel, onChange }: { id: string; value: string; options: readonly PersonOption[]; noneLabel: string; onChange: (id: string) => void }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger id={id} className="h-9 sm:w-72">
+      <SelectTrigger id={id} className="sm:w-72">
         <SelectValue placeholder={noneLabel} />
       </SelectTrigger>
       <SelectContent>
@@ -59,7 +59,7 @@ function AddMember({ addable, onAdd }: { addable: readonly PersonOption[]; onAdd
         <Label htmlFor="team-add">Add a team member</Label>
         <PersonSelect id="team-add" value={candidate} options={addable} noneLabel="Choose a person" onChange={setCandidate} />
       </div>
-      <Button type="button" variant="outline" className="h-9" disabled={candidate === NONE} onClick={() => { onAdd(candidate); setCandidate(NONE); }}>
+      <Button type="button" variant="outline" disabled={candidate === NONE} onClick={() => { onAdd(candidate); setCandidate(NONE); }}>
         Add member
       </Button>
     </div>

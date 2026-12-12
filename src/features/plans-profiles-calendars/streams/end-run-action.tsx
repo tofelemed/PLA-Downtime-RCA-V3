@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { usePatchStreamRun } from '@/api/v2/queries/plant-model';
 import { useSaveFeedback } from '@/features/ux-kit/save-result';
 import { plantLocalToUtc } from '@/lib/dates';

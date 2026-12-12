@@ -1,5 +1,5 @@
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { StatusIcon } from '@/lib/icons';
 import { describeError } from './describe-error';
 import type { ErrorMessage } from './error-message';

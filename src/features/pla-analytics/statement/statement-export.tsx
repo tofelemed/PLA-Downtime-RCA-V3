@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { fetchAllStatementRows, type LossStatementQuery } from '@/api/v2/queries/loss-statement';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { withByteOrderMark } from '@/features/event-hub/model/csv-text';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { exportFileName, plantFileDay } from '@/features/ux-kit/format/export-file-name';

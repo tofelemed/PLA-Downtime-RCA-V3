@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { AddDialog, useAddDialog } from '@/features/ux-kit/add-dialog';
 import { Section } from '@/features/ux-kit/page-layout';

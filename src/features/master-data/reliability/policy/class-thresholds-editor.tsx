@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { useAssetLookup } from '../shared/use-asset-lookup';
 import type { ClassThreshold } from './micro-stop-form-model';
 

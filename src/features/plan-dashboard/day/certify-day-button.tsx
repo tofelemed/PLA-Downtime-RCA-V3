@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { DayView } from '@/api/v2/types/production-day';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';

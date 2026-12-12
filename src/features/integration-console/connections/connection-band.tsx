@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useConnections, useUpdateConnection } from '@/api/v2/queries/integration-connections';
 import type { ConnectionView } from '@/api/v2/types/integrations';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { ObjectSearchSelect, PageBand, type ObjectSearchOption } from '@/features/ux-kit/band';
 import { BandFacts } from '@/features/ux-kit/band/band-read-only-field';

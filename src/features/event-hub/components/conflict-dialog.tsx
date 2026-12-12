@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useProductionEvent } from '@/api/v2/queries/production-events';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DataState } from '@/features/ux-kit/data-state';

@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { cn } from '@/lib/utils';
 import { describeError } from './describe-error';
 

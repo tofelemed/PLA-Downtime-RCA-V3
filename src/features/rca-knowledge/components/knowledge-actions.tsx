@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { usePublishKnowledge, useShareKnowledge, useVoteKnowledge } from '@/api/v2/queries/rca-knowledge';
 import type { RcaKnowledgeView } from '@/api/v2/types/rca-knowledge';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';

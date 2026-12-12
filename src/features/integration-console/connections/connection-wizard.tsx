@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import type { ConnectionView } from '@/api/v2/types/integrations';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataState } from '@/features/ux-kit/data-state';
 import { PI_RETIRED_TEXT } from '../model/source-types';
 import { LazyMqttWizardBody } from '../mqtt/mqtt-lazy';

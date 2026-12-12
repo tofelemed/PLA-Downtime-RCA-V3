@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { ActionIcon } from '@/lib/icons';
 import type { SupportReferenceInfo } from './describe-error';
 import { supportReferenceText } from './support-reference-text';
@@ -37,7 +37,7 @@ export function SupportReference({ reference, className }: SupportReferenceProps
   const Icon = ActionIcon.copy;
   return (
     <div className={className}>
-      <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={copy}>
+      <Button type="button" variant="ghost" size="sm" onClick={copy}>
         <Icon className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
         Copy support reference
       </Button>

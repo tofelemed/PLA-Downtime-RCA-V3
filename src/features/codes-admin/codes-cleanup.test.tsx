@@ -93,9 +93,9 @@ describe('Codes & rules cleanup', () => {
   it('the code filters are a band: the library unlabelled, the search, Show retired', () => {
     show(<CodesAdminPage />);
     const filters = screen.getByTestId('code-library-filters');
-    expect(within(filters).getByRole('combobox', { name: 'Library' })).toHaveClass('h-9');
+    expect(within(filters).getByRole('combobox', { name: 'Library' })).toHaveClass('h-8');
     expect(within(filters).queryByText('Search')).toBeNull();
-    expect(within(filters).getByRole('searchbox', { name: 'Search codes' }).parentElement?.className).toContain('[&_input]:h-9');
+    expect(within(filters).getByRole('searchbox', { name: 'Search codes' })).toHaveClass('h-8');
     expect(within(filters).getByLabelText('Show retired')).toBeInTheDocument();
   });
 
@@ -106,8 +106,8 @@ describe('Codes & rules cleanup', () => {
     expect(within(card).getByRole('button', { name: 'About this card: Rule list' })).toBeInTheDocument();
     expect(await within(card).findByText('Draft a rule with New rule; it applies after a second person activates it.')).toBeInTheDocument();
     expect(screen.queryByText(/Rules become active only when/)).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'State' })).toHaveClass('h-9');
-    expect(screen.getByRole('combobox', { name: 'Kind' })).toHaveClass('h-9');
+    expect(screen.getByRole('combobox', { name: 'State' })).toHaveClass('h-8');
+    expect(screen.getByRole('combobox', { name: 'Kind' })).toHaveClass('h-8');
   });
 
   it('New rule keeps no description paragraph and no title ⓘ; the activation rule is in the card help', async () => {
@@ -136,8 +136,8 @@ describe('Codes & rules dialogs', () => {
     await waitFor(() => expect(within(dialog).getByLabelText(/^Code/)).toHaveFocus());
     const names = buttonNames(dialog);
     expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Create'));
-    expect(within(dialog).getByRole('button', { name: 'Create' })).toHaveClass('h-10');
-    expect(within(dialog).getByLabelText(/^Code/)).toHaveClass('h-10');
+    expect(within(dialog).getByRole('button', { name: 'Create' })).toHaveClass('h-8');
+    expect(within(dialog).getByLabelText(/^Code/)).toHaveClass('h-8');
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByTestId('code-create-dialog')).toBeNull());
   });
@@ -149,7 +149,7 @@ describe('Codes & rules dialogs', () => {
     fireEvent.click(screen.getByTestId('mapping-new'));
     const dialog = await screen.findByTestId('mapping-dialog');
     expect(within(dialog).queryByRole('button', { name: 'About default mappings' })).toBeNull();
-    expect(within(dialog).getByLabelText('Mapping')).toHaveClass('h-10');
+    expect(within(dialog).getByLabelText('Mapping')).toHaveClass('h-8');
     expect(within(dialog).queryByText('Saved as the next version of this mapping.')).toBeNull();
     await waitFor(() => expect(within(dialog).getByLabelText('Mapping')).toHaveFocus());
     const names = buttonNames(dialog);

@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { newIdempotencyKey } from '@/api/v2/idempotency';
 import { v2Request } from '@/api/v2/client';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';

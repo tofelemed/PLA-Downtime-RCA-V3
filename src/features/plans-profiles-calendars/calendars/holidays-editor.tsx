@@ -1,5 +1,5 @@
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { HOLIDAY_TREATMENTS, type Holiday, type HolidayTreatment, type WorkingInterval } from '@/api/v2/types/calendars';
 import { DateInput, TimeInput } from '@/features/ux-kit/date-inputs';
 import { HOLIDAY_TREATMENT_LABELS } from '@/features/ux-kit/labels';

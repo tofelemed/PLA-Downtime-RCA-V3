@@ -1,6 +1,6 @@
 import { useRevokeScope, useUserScopes } from '@/api/v2/queries/administration-users';
 import type { UserScopeView } from '@/api/v2/types/administration';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';

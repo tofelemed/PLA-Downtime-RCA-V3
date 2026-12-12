@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { ViewRow } from '@/features/pla-analytics/components/view-row';
 import { resolveView, type ViewMode } from '@/features/pla-analytics/model/view-modes';

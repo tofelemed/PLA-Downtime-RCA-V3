@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { flattenPages, useV2InfiniteList } from '@/api/v2/queries/use-v2-list';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { plural } from '@/features/ux-kit/format/plural';
 

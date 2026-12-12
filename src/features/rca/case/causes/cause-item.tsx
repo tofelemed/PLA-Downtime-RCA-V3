@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useDeleteRcaCause } from '@/api/v2/queries/rca-commands';
 import type { RcaCaseCauseView } from '@/api/v2/types/rca-causes';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { RcaErrorAlert } from '../../components/rca-error-alert';

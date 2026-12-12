@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DateInput } from '@/features/ux-kit/date-inputs';

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { useCalendarPreference } from '@/lib/dates';
 import { FieldMessages } from './field-messages';
 import { isCompleteTimeText, parseTimeText, timeToText } from './time-text';
@@ -15,8 +15,6 @@ export interface TimeInputProps {
   onChange: (time: string) => void;
   disabled?: boolean;
   required?: boolean;
-  /** h-9 instead of the default height */
-  compact?: boolean;
   /** tooltip on the field's wrapper (a disabled input gets no pointer events) */
   title?: string;
   /** set by `FormField` or the caller: a hint, an error or a disabled reason */
@@ -33,7 +31,7 @@ const joinIds = (...ids: (string | false | undefined)[]): string | undefined => 
  * or `HHMM` is taken as it is typed; `8:30` is read when the field is left or Enter is pressed; anything else stays
  * visible with "Enter the time as HH:MM (24-hour)." and changes nothing. A cleared field keeps the time it had.
  */
-export function TimeInput({ id, ariaLabel, value, onChange, disabled, required, compact, title, ...aria }: TimeInputProps) {
+export function TimeInput({ id, ariaLabel, value, onChange, disabled, required, title, ...aria }: TimeInputProps) {
   const { digits } = useCalendarPreference();
   const errorId = useId();
   const entry = useTypedEntry({
@@ -51,7 +49,7 @@ export function TimeInput({ id, ariaLabel, value, onChange, disabled, required, 
       <Input
         id={id}
         type="text"
-        className={compact ? 'h-9 w-[8rem]' : 'w-[8rem]'}
+        className="w-[8rem]"
         inputMode="numeric"
         autoComplete="off"
         placeholder="HH:MM"

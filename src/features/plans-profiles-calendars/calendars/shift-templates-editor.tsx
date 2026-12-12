@@ -1,8 +1,8 @@
 import type { WeekStart } from '@/api/v2/types/administration';
 import { useId } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { TimeInput } from '@/features/ux-kit/date-inputs';
 import { cn } from '@/lib/utils';

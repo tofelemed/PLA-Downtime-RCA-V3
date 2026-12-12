@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/features/ux-kit/controls/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { Textarea } from '@/components/ui/textarea';
 import { FormField } from '@/features/ux-kit/form-field';
 import { cn } from '@/lib/utils';
@@ -41,7 +41,7 @@ export function TextInputField({ id, label, value, onChange, multiline, maxLengt
       {multiline ? (
         <Textarea id={id} rows={3} value={value} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />
       ) : (
-        <Input id={id} className="h-9" value={value} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />
+        <Input id={id} value={value} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />
       )}
     </FormField>
   );
@@ -72,7 +72,7 @@ export function ChoiceSelect({ id, label, value, options, onChange, allowNone, c
   return (
     <FormField id={id} label={label} className={className}>
       <Select value={value === '' ? NONE : value} onValueChange={(next) => onChange(next === NONE ? '' : next)}>
-        <SelectTrigger id={id} className="h-9">
+        <SelectTrigger id={id}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

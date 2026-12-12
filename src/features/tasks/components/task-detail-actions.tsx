@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useCompleteTask, useDeleteTask } from '@/api/v2/queries/administration-tasks';
 import type { TaskView } from '@/api/v2/types/administration';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCommandFeedback } from '@/features/admin/shared/use-command-feedback';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';

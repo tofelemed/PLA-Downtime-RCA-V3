@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 
 export interface TreeErrorProps {
   /** "The units could not be loaded." */

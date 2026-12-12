@@ -1,6 +1,6 @@
 import { useTestConnection } from '@/api/v2/queries/integration-connections';
 import type { ConnectionView } from '@/api/v2/types/integrations';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useShortForms } from '@/features/ux-kit/format/use-short-forms';
 import { ConsoleRefusal } from '../components/console-refusal';
 import { IntegrationCard } from '../components/integration-card';

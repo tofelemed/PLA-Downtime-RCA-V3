@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCodeList, useCreateCodeMappingRule } from '@/api/v2/queries/codes-admin';
 import type { CodeMappingRuleKind } from '@/api/v2/types/codes-admin';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Field } from '@/features/integration-console/components/field';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
 import { CODE_MAPPING_RULE_KIND_LABELS } from '@/features/ux-kit/labels';

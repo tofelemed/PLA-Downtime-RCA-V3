@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import type { ValuationPolicyView, WithRevaluation } from '@/api/v2/types/valuation';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Section } from '@/features/ux-kit/page-layout';
 import { ActionIcon } from '@/lib/icons';

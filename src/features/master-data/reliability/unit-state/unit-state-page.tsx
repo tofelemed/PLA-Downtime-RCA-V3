@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useUnitStateMappingsPage } from '@/api/v2/queries/reliability-unit-state';
 import type { UnitStateMappingView } from '@/api/v2/types/reliability';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Section } from '@/features/ux-kit/page-layout';
 import { OwnEmptyMessage } from '@/features/ux-kit/data-table/data-table-states';

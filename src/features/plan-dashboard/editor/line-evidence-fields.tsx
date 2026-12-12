@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import type { EvidenceType } from '@/api/v2/types/reconciliation';
 import type { ManualDraft } from '../model/draft-lines';

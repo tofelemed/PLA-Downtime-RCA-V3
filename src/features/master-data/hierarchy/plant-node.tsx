@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { withReturnTo } from '@/features/ux-kit/page-layout';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useV2InfiniteList, flattenPages } from '@/api/v2/queries/use-v2-list';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { EntityIcon } from '@/lib/icons';

@@ -23,8 +23,8 @@ const show = (node: JSX.Element, path: string) =>
     </QueryClientProvider>,
   );
 
-/** the search box is h-9 through its wrapper (`[&_input]:h-9`) */
-const compactSearch = (box: HTMLElement) => expect(box.parentElement).toHaveClass('[&_input]:h-9');
+/** the search box is the 32 px kit input (P01 D3) */
+const compactSearch = (box: HTMLElement) => expect(box).toHaveClass('h-8');
 const headers = (name: string) => within(screen.getByRole('table', { name })).getAllByRole('columnheader').map((cell) => cell.textContent);
 
 // Plant & equipment cleanup (25 Oct 2026): no header description, one card per list, one h-9 filter row
@@ -50,11 +50,11 @@ describe('Plant & equipment lists', () => {
     expect(screen.queryByText('Lines and units of the selected plant.')).toBeNull();
     const card = screen.getByTestId('units-card');
     expect(within(card).getByRole('heading', { level: 2, name: 'Unit list' })).toBeTruthy();
-    expect(card).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
+    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
     const band = screen.getByRole('group', { name: 'Units scope' });
     compactSearch(within(band).getByRole('searchbox', { name: 'Search units' }));
-    expect(within(band).getByRole('combobox', { name: 'Status' })).toHaveClass('h-9');
-    expect(within(band).getByRole('combobox', { name: 'Sort' })).toHaveClass('h-9');
+    expect(within(band).getByRole('combobox', { name: 'Status' })).toHaveClass('h-8');
+    expect(within(band).getByRole('combobox', { name: 'Sort' })).toHaveClass('h-8');
     expect(within(card).getByRole('link', { name: /Add unit/ })).toHaveAttribute('href', '/master-data/units/new');
   });
 
@@ -83,7 +83,7 @@ describe('Plant & equipment lists', () => {
     expect(screen.queryByText('Equipment and instruments of the selected plant, each under a unit.')).toBeNull();
     const band = screen.getByRole('group', { name: 'Assets scope' });
     const unit = within(band).getByRole('combobox', { name: 'Unit' });
-    expect(unit.parentElement).toHaveClass('h-9');
+    expect(unit.parentElement).toHaveClass('h-8');
     const search = within(band).getByRole('searchbox', { name: 'Search assets' });
     expect(unit.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(headers('Assets')).toContain('Unit');

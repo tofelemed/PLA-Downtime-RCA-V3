@@ -4,7 +4,7 @@ import { ASSETS } from '../../api/record-resource';
 import { useRecordLookup } from '../../api/use-record-queries';
 
 /** Native select styling of the reliability forms (matches the shadcn inputs). */
-export const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
+export const SELECT_CLASS = 'h-8 w-full rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10';
 
 /** Active assets of the plant by code (every page followed) and `code — name` of an id for table cells. */
 export function useAssetLookup() {

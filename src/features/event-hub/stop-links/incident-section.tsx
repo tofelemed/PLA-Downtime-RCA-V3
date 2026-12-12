@@ -2,7 +2,7 @@ import { plural } from '@/features/ux-kit/format/plural';
 import { Link } from 'react-router-dom';
 import { useNewFailureMark } from '@/api/v2/queries/stop-events';
 import type { StopIncidentView } from '@/api/v2/types/stop-events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { usePlantFormat } from '../hooks/use-plant-format';
 import { CommandError } from '../components/command-error';
 import { ReasonAction } from './reason-action';

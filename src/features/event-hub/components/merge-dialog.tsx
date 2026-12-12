@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useMergeEvents } from '@/api/v2/queries/event-commands';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { PlantTime } from '@/features/ux-kit/plant-time';

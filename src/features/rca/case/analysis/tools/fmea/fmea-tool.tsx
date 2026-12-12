@@ -1,5 +1,5 @@
 import type { FmeaCause, FmeaContent, FmeaEffect } from '@/api/v2/types/rca-analyses';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { ActionIcon, StatusIcon } from '@/lib/icons';
@@ -31,7 +31,7 @@ const CAUSE_COLUMNS: FmeaColumn[] = [
 
 function AddRowButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Button type="button" variant="outline" className="h-9 justify-self-start" onClick={onClick}>
+    <Button type="button" variant="outline" className="justify-self-start" onClick={onClick}>
       <ActionIcon.add aria-hidden="true" className="h-4 w-4" />
       {label}
     </Button>

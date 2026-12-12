@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useConnectionsPage } from '@/api/v2/queries/integration-connections';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Toggle as BandSwitch } from '@/features/tasks/components/tasks-filter-bar';
 import { PageBand } from '@/features/ux-kit/band';

@@ -1,6 +1,6 @@
 import type { RuleFieldSpecView, RuleOperatorView } from '@/api/v2/types/rules';
 import { humanize } from '@/features/ux-kit/labels/humanize';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
 import type { Option } from '../hooks/use-reference-options';
 

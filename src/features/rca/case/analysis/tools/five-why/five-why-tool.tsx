@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { FiveWhyContent } from '@/api/v2/types/rca-analyses';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
@@ -41,7 +41,7 @@ function AskAnotherWhy({ content, onAsk }: { content: FiveWhyContent; onAsk: () 
   const reason = askAnotherReason(content.whyLevels);
   return (
     <div className="space-y-1">
-      <Button type="button" variant="outline" className="h-9" disabled={reason !== null} aria-describedby={reason ? reasonId : undefined} onClick={onAsk}>
+      <Button type="button" variant="outline" disabled={reason !== null} aria-describedby={reason ? reasonId : undefined} onClick={onAsk}>
         <ActionIcon.add aria-hidden="true" className="h-4 w-4" />
         Ask another why
       </Button>
@@ -88,7 +88,7 @@ function Editor({ record, save }: { record: ToolRecord<'fiveWhy'>; save: (body: 
       <ToolPart title="Root cause">
         <ToolTextField id="why-root-cause" label="Root cause" value={content.rootCause} maxLength={4000} multiline onChange={(rootCause) => setContent({ ...content, rootCause })} />
         {!readOnly && last?.answer.trim() && (
-          <Button type="button" variant="ghost" className="h-9" onClick={() => setContent({ ...content, rootCause: last.answer })}>
+          <Button type="button" variant="ghost" onClick={() => setContent({ ...content, rootCause: last.answer })}>
             Use the last answer
           </Button>
         )}

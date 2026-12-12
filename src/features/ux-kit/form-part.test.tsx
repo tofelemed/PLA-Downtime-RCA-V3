@@ -57,7 +57,7 @@ describe('FormPart (a titled part of a form, page 11 ruling 6)', () => {
     expect(screen.getByLabelText('Change reason').parentElement).toHaveClass('grid', 'gap-3', 'sm:grid-cols-2');
   });
 
-  it('gives a form select the 40 px height of the inputs beside it (pages 11, 12)', () => {
-    expect(FORM_SELECT_CLASS.split(' ')).toEqual(expect.arrayContaining(['h-10', 'w-full', 'rounded-md', 'border-input']));
+  it('gives a form select the 32 px height of the inputs beside it, 40 px below 768 px (P01 D3)', () => {
+    expect(FORM_SELECT_CLASS.split(' ')).toEqual(expect.arrayContaining(['h-8', 'max-md:h-10', 'w-full', 'rounded-md', 'border-input']));
   });
 });

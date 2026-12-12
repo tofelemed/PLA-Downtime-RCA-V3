@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { LossStatementRowView } from '@/api/v2/types/loss-statement';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { HEAD_CELL, OverflowRegion, STICKY_FIRST_CELL } from '@/features/ux-kit/data-table';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { formatShortDate, useCalendarPreference } from '@/lib/dates';

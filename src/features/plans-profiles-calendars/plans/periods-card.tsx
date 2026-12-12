@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useGeneratePeriods, usePreviewPeriods } from '@/api/v2/queries/plans';
 import { DISTRIBUTIONS, type Distribution, type PlanVersionView } from '@/api/v2/types/plans';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';

@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { VersionResource } from '@/api/v2/queries/profile-commands';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';

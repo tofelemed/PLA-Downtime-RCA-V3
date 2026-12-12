@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { SignalView } from '@/api/v2/types/integration-mappings';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
 import { DateRangeInput, type InstantRange } from '@/features/ux-kit/date-inputs';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';

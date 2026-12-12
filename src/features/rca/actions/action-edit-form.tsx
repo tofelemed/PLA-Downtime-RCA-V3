@@ -1,8 +1,8 @@
 import { useId, useState } from 'react';
 import { useUpdateRcaAction } from '@/api/v2/queries/rca-commands';
 import type { RcaActionView } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { DateInput } from '@/features/ux-kit/date-inputs';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FormField } from '@/features/ux-kit/form-field';

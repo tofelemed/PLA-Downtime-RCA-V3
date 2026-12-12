@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { DirectoryPlant } from '@/api/v2/types/plant-directory';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { usePlantDirectory, type PlantDirectory } from '@/features/plant-selector/use-plant-directory';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';

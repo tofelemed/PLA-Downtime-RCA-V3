@@ -13,7 +13,7 @@ export interface ConnectionDialogProps {
 function EventSelect({ id, label, value, diagram, error, onChange }: { id: string; label: string; value: string; diagram: RcaEventDiagram; error?: string | null; onChange: (id: string) => void }) {
   return (
     <FormField id={id} label={label} required error={error}>
-      <select id={id} className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} className="h-8 w-full rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10" value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Choose an event</option>
         {diagram.nodes.map((node) => (
           <option key={node.id} value={node.id}>

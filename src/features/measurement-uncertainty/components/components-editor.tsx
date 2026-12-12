@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { DecimalInput } from '@/features/ux-kit/decimal-input';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
@@ -106,7 +106,7 @@ export function ComponentsEditor({ rows, uom, invalidRows, onChange }: Component
       {rows.map((row, index) => (
         <div key={index} className={`grid gap-2 ${ROW_GRID}`} data-testid="budget-component">
           <ComponentFields row={row} idBase={`${baseId}-${index}`} headings={headings} invalid={invalidRows.includes(index) || undefined} update={(patch) => update(index, patch)} />
-          <Button type="button" size="sm" variant="ghost" className="h-10 self-end justify-self-start" disabled={last} aria-describedby={last ? reasonId : undefined} onClick={() => onChange(rows.filter((_, i) => i !== index))}>
+          <Button type="button" variant="ghost" className="self-end justify-self-start" disabled={last} aria-describedby={last ? reasonId : undefined} onClick={() => onChange(rows.filter((_, i) => i !== index))}>
             Remove
           </Button>
         </div>

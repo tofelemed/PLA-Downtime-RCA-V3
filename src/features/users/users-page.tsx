@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useUsersPage } from '@/api/v2/queries/administration-users';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ALL, FilterSelect } from '@/features/admin/shared/filter-select';
 import { PageGate } from '@/features/admin/shared/page-gate';
 import { SectionPage } from '@/features/admin/shared/section-page';
@@ -38,14 +38,14 @@ function UsersBand({ values, onChange }: UsersBandProps) {
   return (
     <PageBand label="Users scope" summary={bandSummary(values)} testId="users-band">
       <DebouncedSearchInput
-        className="max-w-none sm:w-64 [&_input]:h-9"
+        className="max-w-none sm:w-64"
         label="Search users by name or e-mail"
         placeholder="Search name or e-mail"
         value={values.q}
         onChange={(q) => onChange({ q })}
       />
-      <FilterSelect label="Role" className="h-9" value={values.role} options={ROLE_FILTER_OPTIONS} onChange={(role) => onChange({ role })} />
-      <FilterSelect label="Status" className="h-9" value={values.status} options={STATUS_OPTIONS} onChange={(status) => onChange({ status })} />
+      <FilterSelect label="Role" value={values.role} options={ROLE_FILTER_OPTIONS} onChange={(role) => onChange({ role })} />
+      <FilterSelect label="Status" value={values.status} options={STATUS_OPTIONS} onChange={(status) => onChange({ status })} />
     </PageBand>
   );
 }

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useExportJob } from '@/api/v2/queries/period-overview';
 import { downloadExportFile, useExportApprovedRevision } from '@/api/v2/queries/period-workflow';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useDecideBaselineCorrection, useProposeBaselineCorrection } from '@/api/v2/queries/rca-commands';
 import type { RcaActionView } from '@/api/v2/types/rca';
 import type { RcaActionBaseline, RcaBaselineCorrection } from '@/api/v2/types/rca-workflow';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -61,11 +61,11 @@ function ProposeForm({ action }: { action: RcaActionView }) {
       <summary className="cursor-pointer text-xs text-muted-foreground">Propose a correction of the baseline</summary>
       <div className="mt-2 grid gap-2 md:grid-cols-[14rem_1fr_auto] md:items-start">
         <FormField id={`${prefix}-value`} label="Corrected value" hint={CORRECTION_INFO}>
-          <Input id={`${prefix}-value`} className="h-9" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+          <Input id={`${prefix}-value`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
         </FormField>
         <div className="space-y-1">
           <Label htmlFor={`${prefix}-reason`}>Reason (at least {MIN_REASON} characters)</Label>
-          <Input id={`${prefix}-reason`} className="h-9" value={reason} maxLength={2000} onChange={(e) => setReason(e.target.value)} />
+          <Input id={`${prefix}-reason`} value={reason} maxLength={2000} onChange={(e) => setReason(e.target.value)} />
         </div>
         <Button size="sm" className="md:mt-6" disabled={!ready} aria-describedby={blocked ? `${prefix}-blocked` : undefined} onClick={submit} data-testid="propose-correction">
           Propose
@@ -86,7 +86,7 @@ function DecideButtons({ action }: { action: RcaActionView }) {
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
           <Label htmlFor={`decision-${action.id}`}>Decision note (optional)</Label>
-          <Input id={`decision-${action.id}`} className="h-9" value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
+          <Input id={`decision-${action.id}`} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} />
         </div>
         <Button size="sm" disabled={decide.isPending} onClick={() => run(true)} data-testid="approve-correction">
           Approve correction

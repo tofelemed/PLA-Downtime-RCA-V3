@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { ProfileView } from '@/api/v2/types/profiles';
 import { useVersionCommands, useVersionRights } from './use-version-commands';
 import { retireInForceNote } from './version-actions-model';

@@ -194,7 +194,7 @@ describe('DateRangeInput', () => {
     expect(screen.getByLabelText('From time')).toHaveValue('10:00');
     expect(screen.getByLabelText('To date')).toHaveValue('2026-11-14');
     expect(screen.getByLabelText('To time')).toHaveValue('10:00');
-    expect(screen.getByLabelText('From date').className).toContain('h-9');
+    expect(screen.getByLabelText('From date').className).toContain('h-8');
   });
 
   it('datetime mode without the opt-ins keeps its visible legend and field legends', () => {

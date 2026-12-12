@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useRecordTransitionAllowance, useTransitionAllowance } from '@/api/v2/queries/reliability-policies';
 import type { TransitionAllowanceView } from '@/api/v2/types/reliability';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { DataState } from '@/features/ux-kit/data-state';

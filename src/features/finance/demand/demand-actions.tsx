@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useDemandTransition } from '@/api/v2/queries/demand-statuses';
 import type { DemandStatusView, RevaluationRequested } from '@/api/v2/types/valuation';
 import { approvalAccess } from '@/features/auth/approval-gate';

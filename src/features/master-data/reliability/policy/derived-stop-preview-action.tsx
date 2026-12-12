@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { EditorSheet } from '@/features/ux-kit/editor-sheet';
 import { ActionIcon } from '@/lib/icons';

@@ -1,5 +1,5 @@
 import type { IngestionJobView } from '@/api/v2/types/integrations';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DANGER_APART } from '../components/band-links';
 import { JobCommandDialog } from '../jobs/job-command-dialog';

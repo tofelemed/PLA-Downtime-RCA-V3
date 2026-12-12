@@ -1,5 +1,5 @@
 import { useRef, type FormEvent, type ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 
@@ -52,10 +52,10 @@ export function ToolDialog({ title, description, size = 'md', submitLabel, submi
         <form ref={form} className="space-y-4" onSubmit={submit} noValidate>
           <div className="grid gap-3">{children}</div>
           <DialogFooter>
-            <Button type="button" variant="outline" className="h-9" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" className="h-9" disabled={submitDisabled} data-testid={submitTestId}>
+            <Button type="submit" disabled={submitDisabled} data-testid={submitTestId}>
               {submitLabel}
             </Button>
           </DialogFooter>

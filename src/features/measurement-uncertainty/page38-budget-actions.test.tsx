@@ -141,7 +141,7 @@ describe('page 38 — steps, the new budget and phones', () => {
     const parts = ['Boundary', 'Components', 'Correlations (optional)', 'Result', 'Evidence and dates'];
     expect(Array.from(form.querySelectorAll('legend')).map((l) => l.textContent ?? '').filter((text) => parts.includes(text))).toEqual(parts);
     expect(within(form).getByLabelText('Unit of measure')).toBeInTheDocument();
-    for (const kind of within(form).getAllByLabelText('Kind')) expect(kind.className).toContain('h-10');
+    for (const kind of within(form).getAllByLabelText('Kind')) expect(kind.className).toContain('h-8');
     const rows = within(form).getAllByTestId('budget-component');
     fireEvent.click(within(rows[1]).getByRole('button', { name: 'Remove' }));
     expect(within(form).getByRole('button', { name: 'Remove' })).toBeDisabled();

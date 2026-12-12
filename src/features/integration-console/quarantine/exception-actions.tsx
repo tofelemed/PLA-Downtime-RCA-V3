@@ -1,8 +1,8 @@
 import { useId, useReducer, useState } from 'react';
 import { useReplayRun, useRequestReplay, useResolveException } from '@/api/v2/queries/ingestion-exceptions';
 import type { IngestionExceptionDetailView } from '@/api/v2/types/integrations';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { DANGER_APART } from '../components/band-links';

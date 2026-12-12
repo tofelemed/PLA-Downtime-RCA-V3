@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { RcaCaseCauseView } from '@/api/v2/types/rca-causes';
 import { RCA_CAUSE_KINDS } from '@/api/v2/types/rca-causes';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Textarea } from '@/components/ui/textarea';
 import { FormField } from '@/features/ux-kit/form-field';
 import { RCA_CAUSE_KIND_LABELS } from '@/features/ux-kit/labels/rca-labels';
@@ -48,7 +48,7 @@ export function CauseEditor({ cause, onDone }: CauseEditorProps) {
     <fieldset className="grid min-w-0 gap-3 rounded border p-3 md:grid-cols-2" disabled={isPending} data-testid="cause-editor">
       <legend className="px-1 text-sm font-medium">{cause ? 'Edit cause' : 'New cause'}</legend>
       <FormField id={`${prefix}-kind`} label="Kind">
-        <select id={`${prefix}-kind`} className="h-10 w-full rounded border bg-background px-2 text-sm" value={form.kind} onChange={(e) => set({ kind: asCauseKind(e.target.value) })}>
+        <select id={`${prefix}-kind`} className="h-8 w-full rounded border bg-background px-2 text-[13px] max-md:h-10" value={form.kind} onChange={(e) => set({ kind: asCauseKind(e.target.value) })}>
           {RCA_CAUSE_KINDS.map((kind) => (
             <option key={kind} value={kind}>
               {RCA_CAUSE_KIND_LABELS[kind]}

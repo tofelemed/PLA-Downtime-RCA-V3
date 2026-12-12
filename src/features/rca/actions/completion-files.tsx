@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { RcaCompletionAttachment } from '@/api/v2/types/rca-workflow';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { uploadRcaFile } from '../api/rca-files';

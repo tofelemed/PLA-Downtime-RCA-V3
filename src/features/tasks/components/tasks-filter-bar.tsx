@@ -30,9 +30,9 @@ export function Toggle({ id, label, checked, onChange }: { id: string; label: st
 export function TasksFilterBar({ values, onChange }: TasksFilterBarProps) {
   return (
     <PageBand label="Tasks scope" summary={bandSummary(values)} testId="tasks-band">
-      <DebouncedSearchInput id="tasks-search" label="Search tasks" placeholder="Search tasks" className="sm:w-64 [&_input]:h-9" value={values.q} onChange={(q) => onChange({ q })} />
-      <FilterSelect id="tasks-status" label="Status" className="h-9 sm:w-44" value={values.status} options={TASK_STATUS_OPTIONS} onChange={(status) => onChange({ status })} />
-      <FilterSelect id="tasks-priority" label="Priority" className="h-9 sm:w-44" value={values.priority} options={TASK_PRIORITY_OPTIONS} onChange={(priority) => onChange({ priority })} />
+      <DebouncedSearchInput id="tasks-search" label="Search tasks" placeholder="Search tasks" className="sm:w-64" value={values.q} onChange={(q) => onChange({ q })} />
+      <FilterSelect id="tasks-status" label="Status" className="sm:w-44" value={values.status} options={TASK_STATUS_OPTIONS} onChange={(status) => onChange({ status })} />
+      <FilterSelect id="tasks-priority" label="Priority" className="sm:w-44" value={values.priority} options={TASK_PRIORITY_OPTIONS} onChange={(priority) => onChange({ priority })} />
       <Toggle id="tasks-mine" label="My tasks" checked={values.mine === '1'} onChange={(on) => onChange({ mine: on ? '1' : '' })} />
       <Toggle id="tasks-overdue" label="Overdue only" checked={values.overdue === '1'} onChange={(on) => onChange({ overdue: on ? '1' : '' })} />
     </PageBand>

@@ -138,18 +138,18 @@ describe('Section with a hidden title (UI review cross-app 4: no head row that h
 });
 
 describe('Section framed (UI review X20, 10.4)', () => {
-  it('renders the PLA report card: frame, the h3 with its "?", then its badge and the actions inside it', () => {
+  it('renders the PLA report card (P01 CPA card: 12 px radius, 15 px bold title): frame, the h3 with its "?", then its badge and the actions inside it', () => {
     render(
       <Section framed title="Approval" headingLevel={3} titleAside={<span data-testid="badge">Approved</span>} actions={<button type="button">Reopen</button>} help={HELP} attributes={{ 'data-testid': 'approval-card', 'data-state': 'approved' }}>
         <p>Body</p>
       </Section>,
     );
     const card = screen.getByRole('region', { name: 'Approval' });
-    expect(card).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
+    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
     expect(card).toHaveAttribute('data-testid', 'approval-card');
     expect(card).toHaveAttribute('data-state', 'approved');
     const heading = within(card).getByRole('heading', { level: 3, name: 'Approval' });
-    expect(heading).toHaveClass('text-base', 'font-semibold');
+    expect(heading).toHaveClass('text-[15px]', 'font-bold');
     const head = within(card).getByTestId('section-head');
     const help = within(card).getByRole('button', { name: 'About this card: Approval' });
     expect(head).toContainElement(screen.getByTestId('badge'));

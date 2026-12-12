@@ -4,7 +4,7 @@ import { refreshApprovalInbox } from '@/api/v2/queries/approval-inbox-cache';
 import { useApprovalDecision } from '@/api/v2/queries/approvals';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { ApprovalAction, ApprovalItem } from '@/api/v2/types/approvals';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { ACTION_LABELS, needsReason } from './approval-command';

@@ -1,15 +1,10 @@
+import { WINDOW_PRESETS, type WindowPresetKey } from '@/features/ux-kit/global-window';
 import { parseScope, presetWindowOf, type AnalyticsScope } from './analytics-scope';
 import type { TrendGroup } from '@/api/v2/types/pla-analytics';
 
-export const DASHBOARD_PRESETS = [
-  { key: '24h', label: '24 h', hours: 24 },
-  { key: '7d', label: '7 days', hours: 168 },
-  { key: '30d', label: '30 days', hours: 720 },
-  { key: '3m', label: '3 months', hours: 2184 },
-  { key: '6m', label: '6 months', hours: 4368 },
-  { key: '1y', label: '1 year', hours: 8760 },
-] as const;
-export type DashboardPresetKey = (typeof DASHBOARD_PRESETS)[number]['key'];
+/** The dashboard's windows are the header's (owner P01 D2): one preset list for the app. */
+export const DASHBOARD_PRESETS = WINDOW_PRESETS;
+export type DashboardPresetKey = WindowPresetKey;
 const DEFAULT_KEY: DashboardPresetKey = '30d';
 
 /** The hierarchy node the dashboard is scoped to: a unit, an asset, or neither (the whole plant). */

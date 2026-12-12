@@ -165,7 +165,7 @@ describe('Standby equipment cleanup', () => {
     expect(screen.queryByText('No data for these dates')).toBeNull();
     const window = screen.getByTestId('standby-window');
     expect(window.querySelector('input[type=date]')).toBeNull();
-    expect(within(window).getAllByRole('textbox').every((input) => input.className.includes('h-9'))).toBe(true);
+    expect(within(window).getAllByRole('textbox').every((input) => input.className.includes('h-8'))).toBe(true);
   });
 
   it('Register standby: Asset focused, Cancel before Register, Cancel closes and Esc closes', async () => {

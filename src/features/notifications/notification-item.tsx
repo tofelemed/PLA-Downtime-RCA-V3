@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { NotificationView } from '@/api/v2/types/notifications';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { PlantTime } from '@/features/ux-kit/plant-time';
 import { useCalendarPreference } from '@/lib/dates';
 import { notificationText } from './notification-text';

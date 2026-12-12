@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DecimalInput } from '@/features/ux-kit/decimal-input';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
@@ -36,7 +36,7 @@ export function CorrelationsEditor({ rows, components, invalidRows, onChange }: 
             {choose(row.a, (a) => update(index, { a }), 'First component', (invalid && row.a === row.b) || undefined)}
             {choose(row.b, (b) => update(index, { b }), 'Second component', (invalid && row.a === row.b) || undefined)}
             <DecimalInput aria-label="Correlation coefficient" aria-invalid={(invalid && row.coefficient === null) || undefined} placeholder="r" allowNegative value={row.coefficient} onChange={(v) => update(index, { coefficient: v })} />
-            <Button type="button" size="sm" variant="ghost" className="h-10" onClick={() => onChange(rows.filter((_, i) => i !== index))}>
+            <Button type="button" variant="ghost" onClick={() => onChange(rows.filter((_, i) => i !== index))}>
               Remove
             </Button>
           </div>

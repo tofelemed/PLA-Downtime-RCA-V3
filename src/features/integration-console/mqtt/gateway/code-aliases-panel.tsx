@@ -1,6 +1,6 @@
 import { useCodeAliases, useDeleteCodeAlias } from '@/api/v2/queries/gateway';
 import type { CodeAliasView } from '@/api/v2/types/gateway';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { ConsoleRefusal } from '../../components/console-refusal';

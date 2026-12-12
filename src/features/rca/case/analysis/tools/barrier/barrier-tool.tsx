@@ -1,5 +1,5 @@
 import type { Barrier, BarrierContent } from '@/api/v2/types/rca-analyses';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { plural } from '@/features/ux-kit/format/plural';
 import { IconButton } from '@/features/ux-kit/icon-button';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
@@ -50,7 +50,7 @@ function Editor({ record, save }: { record: ToolRecord<'barrier'>; save: (body: 
           {plural(content.barriers.length, 'barrier', 'barriers', number)}, {number(failed)} failed
         </p>
         {!readOnly && (
-          <Button type="button" variant="outline" className="h-9" onClick={add}>
+          <Button type="button" variant="outline" onClick={add}>
             <ActionIcon.add aria-hidden="true" className="h-4 w-4" />
             Add barrier
           </Button>

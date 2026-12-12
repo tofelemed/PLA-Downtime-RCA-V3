@@ -2,7 +2,7 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { RcaRecommendationItem } from '@/api/v2/types/rca';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { DataTable, type DataTableEmpty } from '@/features/ux-kit/data-table';
 import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
@@ -49,7 +49,7 @@ function AddRecommendationLink({ to, testId }: { to: string; testId?: string }) 
 function FilterBar({ filters, onChange }: { filters: Filters; onChange: (next: Filters) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="rec-filters">
-      <DebouncedSearchInput id="rec-search" label="Search recommendations" placeholder="Title or description" className="sm:w-72 [&_input]:h-9" value={filters.text} onChange={(text) => onChange({ ...filters, text })} />
+      <DebouncedSearchInput id="rec-search" label="Search recommendations" placeholder="Title or description" className="sm:w-72" value={filters.text} onChange={(text) => onChange({ ...filters, text })} />
       <BandSelect id="rec-status-filter" label="Status" value={filters.status} options={STATUS_VALUES} labelOf={statusWord} onChange={(status) => onChange({ ...filters, status })} widthClass="w-full sm:w-44" />
       <BandSelect id="rec-priority-filter" label="Priority" value={filters.priority} options={PRIORITY_VALUES} labelOf={priorityWord} onChange={(priority) => onChange({ ...filters, priority })} widthClass="w-full sm:w-40" />
     </div>

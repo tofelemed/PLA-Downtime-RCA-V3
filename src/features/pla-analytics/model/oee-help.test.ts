@@ -39,10 +39,10 @@ describe('OEE page card help (page 5, rulings 10 and 11)', () => {
     const fit = section(oeeCardHelp('operational', TOTAL, OPTIONS).help.sections, 'How the figures fit together');
     const figures = String(fit?.lines?.at(-1));
     expect(figures).toContain('OEE 62.1 %');
-    expect(figures).toContain('Availability 85.0 %');
-    expect(figures).toContain('Performance 80.0 %');
+    expect(figures).toContain('Availability 85 %');
+    expect(figures).toContain('Performance 80 %');
     expect(figures).toContain('Quality 91.3 %');
-    expect(textOf(fit).match(/\d+(\.\d+)? %/g)).toEqual(['62.1 %', '85.0 %', '80.0 %', '91.3 %']);
+    expect(textOf(fit).match(/\d+(\.\d+)? %/g)).toEqual(['62.1 %', '85 %', '80 %', '91.3 %']);
     expect(textOf(fit)).toContain('OEE = Availability × Performance × Quality');
     const missing = section(oeeCardHelp('operational', [kpi('oee', null), ...TOTAL.slice(0, 3)], OPTIONS).help.sections, 'How the figures fit together');
     expect(String(missing?.lines?.at(-1))).toContain('OEE not available');

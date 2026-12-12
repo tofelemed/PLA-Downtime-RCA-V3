@@ -49,7 +49,7 @@ describe('plant hierarchy page', () => {
     expect(within(card).getByRole('button', { name: 'About this card: Plant hierarchy' })).toBeTruthy();
     const band = screen.getByRole('group', { name: 'Hierarchy scope' });
     expect(within(band).getByRole('link', { name: 'Organizations & plants' })).toHaveAttribute('href', '/setup/plants');
-    expect(within(band).getByRole('searchbox', { name: 'Search units and assets' }).parentElement).toHaveClass('[&_input]:h-9');
+    expect(within(band).getByRole('searchbox', { name: 'Search units and assets' })).toHaveClass('h-8');
   });
 
   // page 48 ruling 5: the name is the link ("Open" goes), the other actions stay

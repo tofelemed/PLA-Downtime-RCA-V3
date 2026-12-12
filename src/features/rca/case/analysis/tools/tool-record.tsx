@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { RcaAnalysisBodies, RcaRecordTool } from '@/api/v2/types/rca-analyses';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
@@ -101,7 +101,7 @@ export function SaveBar({ onSave, disabled, hint, label = 'Save', updatedAt, dir
     <div className="space-y-2">
       {save.error ? <FriendlyErrorAlert error={save.error} /> : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" className="h-9" disabled={disabled || save.busy} onClick={() => void save.run()} data-testid="save-tool">
+        <Button type="button" disabled={disabled || save.busy} onClick={() => void save.run()} data-testid="save-tool">
           {save.busy ? 'Saving…' : label}
         </Button>
         {!headed && <BarSaveState {...view} />}

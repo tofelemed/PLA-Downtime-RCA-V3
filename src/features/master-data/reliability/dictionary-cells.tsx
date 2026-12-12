@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { FailureDictionaryEntryView } from '@/api/v2/types/failure-dictionary';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { dictionaryEntryName } from './dictionary-entry-name';
 
 type Entry = FailureDictionaryEntryView;

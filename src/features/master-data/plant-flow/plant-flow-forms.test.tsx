@@ -185,7 +185,7 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     const refs = { timezone: TZ, unitName: (id: string) => (id === 'u1' ? 'Reactor' : 'Extruder') } as unknown as Parameters<typeof BufferLevelsSection>[0]['refs'];
     wrap(<BufferLevelsSection refs={refs} bufferOptions={BUFFERS} canWrite />);
     const table = await screen.findByRole('table', { name: 'Buffer levels' });
-    expect(screen.getByTestId('buffer-levels-card')).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
+    expect(screen.getByTestId('buffer-levels-card')).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
     expect(screen.queryByText(/replaces the configured usable inventory/)).toBeNull();
     expect(screen.getByRole('button', { name: 'About this card: Buffer levels' })).toBeTruthy();
     await waitFor(() => expect(within(table).getByText(/06:00/)).toBeTruthy());
@@ -214,7 +214,7 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     const row = document.getElementById('flow-route-fr2') as HTMLElement;
     fireEvent.click(within(row).getByRole('button', { name: 'Retire…' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Retire this flow route?' });
-    expect(dialog).toHaveClass('sm:max-w-[420px]');
+    expect(dialog).toHaveClass('max-w-[480px]');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
@@ -226,7 +226,7 @@ describe('plant flow save feedback (DECISIONS 2026-10-22)', () => {
     const form = screen.getByTestId('flow-route-form');
     const legends = Array.from(form.querySelectorAll('fieldset > legend')).map((legend) => legend.textContent ?? '');
     expect(legends.filter((text) => ['Route', 'Buffer between them', 'Validity'].includes(text))).toEqual(['Route', 'Buffer between them', 'Validity']);
-    for (const select of within(form).getAllByRole('combobox')) expect(select).toHaveClass('h-10');
+    for (const select of within(form).getAllByRole('combobox')) expect(select).toHaveClass('h-8');
     for (const input of within(form).getAllByRole('textbox')) expect(input.className.split(' ')).not.toContain('h-9');
     for (const label of [FROM, TO]) expect(screen.getByLabelText(label)).toHaveAttribute('aria-required', 'true');
     expect(within(screen.getByTestId('field-routeEffectiveFrom')).getByText('*')).toBeTruthy();

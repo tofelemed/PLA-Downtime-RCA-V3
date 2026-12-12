@@ -2,7 +2,7 @@ import { useId, useMemo } from 'react';
 import { useGrantableRoles } from '@/api/v2/queries/administration-users';
 import { useUnits } from '@/api/v2/queries/units';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { FormField } from '@/features/admin/shared/form-field';
 import { roleLabel } from '@/features/ux-kit/labels';
 import { WHOLE_PLANT, type ScopeChoice } from '../model/scope-choice';
@@ -17,7 +17,7 @@ export function GrantScopeFields({ value, onChange }: { value: ScopeChoice; onCh
     <>
       <FormField htmlFor={ids.role} label="Role" required>
         <Select value={value.role} onValueChange={(role) => onChange({ ...value, role })}>
-          <SelectTrigger id={ids.role} className="h-10">
+          <SelectTrigger id={ids.role}>
             <SelectValue placeholder="Choose a role" />
           </SelectTrigger>
           <SelectContent>
@@ -31,7 +31,7 @@ export function GrantScopeFields({ value, onChange }: { value: ScopeChoice; onCh
       </FormField>
       <FormField htmlFor={ids.where} label="Where">
         <Select value={value.where} onValueChange={(where) => onChange({ ...value, where })}>
-          <SelectTrigger id={ids.where} className="h-10">
+          <SelectTrigger id={ids.where}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

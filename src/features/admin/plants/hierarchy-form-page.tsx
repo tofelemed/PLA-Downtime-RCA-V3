@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { OrganizationView } from '@/api/v2/types/administration';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { Page, PageHeader, Section } from '@/features/ux-kit/page-layout';

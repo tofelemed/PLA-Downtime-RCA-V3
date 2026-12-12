@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useRegisterStandby } from '@/api/v2/queries/reliability-standby';
 import type { StandbyEquipmentView, StandbyEvaluation } from '@/api/v2/types/reliability';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Label } from '@/components/ui/label';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { focusFirstFieldOf } from '@/features/ux-kit/focus-first-field';
 import { KpiInfo } from '@/features/pla-analytics/dashboard/kpi-info';
 import { DateInput } from '@/features/ux-kit/date-inputs';
@@ -34,7 +34,7 @@ function ValueInput({ definition, value, onChange }: { definition: CustomAttribu
       <div className="space-y-1.5">
         <Label htmlFor={id}>{definition.displayName}</Label>
         <Select value={value || undefined} onValueChange={onChange}>
-          <SelectTrigger id={id} className="h-9">
+          <SelectTrigger id={id}>
             <SelectValue placeholder="Choose a value" />
           </SelectTrigger>
           <SelectContent>
@@ -53,7 +53,7 @@ function ValueInput({ definition, value, onChange }: { definition: CustomAttribu
       <Label htmlFor={id}>{definition.displayName}</Label>
       <Input
         id={id}
-        className="h-9"
+       
         value={value}
         inputMode={definition.dataType === 'number' ? 'decimal' : undefined}
         onChange={(event) => onChange(event.target.value)}
@@ -80,10 +80,10 @@ export function AttributeValueDialog({ definition, value, saving, onSave, onClos
         {invalidNumber && <p className="text-sm text-destructive">Enter a number.</p>}
         {missing && <p className="text-sm text-destructive">This attribute is required.</p>}
         <DialogFooter>
-          <Button variant="outline" className="h-9" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button className="h-9" disabled={saving || invalidNumber || missing} onClick={() => void onSave(draft).then(onClose, () => undefined)}>
+          <Button disabled={saving || invalidNumber || missing} onClick={() => void onSave(draft).then(onClose, () => undefined)}>
             Save
           </Button>
         </DialogFooter>

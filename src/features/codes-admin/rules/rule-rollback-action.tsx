@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useRollbackRule } from '@/api/v2/queries/rules';
 import type { RuleView } from '@/api/v2/types/rules';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { WhyField } from '../components/why-field';
 import { useCodesSaveFeedback } from '../hooks/use-codes-save-feedback';

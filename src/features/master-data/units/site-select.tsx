@@ -1,6 +1,6 @@
 import { useSiteList } from '@/api/v2/queries/sites';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import type { SiteV2View } from '@/api/v2/types/sites';
 import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';

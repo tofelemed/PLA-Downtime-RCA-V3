@@ -75,7 +75,7 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     const bar = screen.getByTestId('quarantine-filters');
     expect(bar.className).toContain('items-end');
     expect(within(bar).queryAllByText(/^(Connection|Problem|State)$/)).toHaveLength(0);
-    for (const name of ['Connection', 'Problem', 'State']) expect(within(bar).getByRole('combobox', { name }).className).toContain('h-9');
+    for (const name of ['Connection', 'Problem', 'State']) expect(within(bar).getByRole('combobox', { name }).className).toContain('h-8');
     expect(await within(card).findByText('Nothing is waiting for these filters.')).toBeInTheDocument();
   });
 
@@ -151,7 +151,7 @@ describe('Connectivity dialogs and wizard steps open and close', () => {
     fireEvent.click(screen.getByTestId('connection-toggle'));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Deactivate Gateway sim?')).toBeInTheDocument();
-    expect(dialog.className).toContain('sm:max-w-[420px]');
+    expect(dialog.className).toContain('max-w-[480px]');
     expect(buttonsOf(dialog)).toEqual(['Cancel', 'Deactivate']);
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());

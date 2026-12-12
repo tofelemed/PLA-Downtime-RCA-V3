@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useCreateExport } from '@/api/v2/queries/exports';
 import type { reportSnapshot } from '@/api/v2/queries/reports';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { friendlyToastContent } from '@/features/ux-kit/errors';
 import { useToast } from '@/hooks/use-toast';

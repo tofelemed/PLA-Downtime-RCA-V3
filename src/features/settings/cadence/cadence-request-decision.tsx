@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useDecideCadence } from '@/api/v2/queries/unit-cadence';
 import type { UnitPeriodGrainView } from '@/api/v2/types/unit-cadence';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Textarea } from '@/components/ui/textarea';
 import { approvalAccess, SEPARATION_OF_DUTIES_HINT } from '@/features/auth/approval-gate';
 import { useCapabilities } from '@/features/auth/use-capabilities';

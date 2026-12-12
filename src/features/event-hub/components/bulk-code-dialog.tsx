@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { BulkCodePreviewView } from '@/api/v2/types/event-operations';
 import type { BulkTarget } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { OEE_COMPONENTS, SCHEDULE_CLASSES } from '../model/event-filters';
@@ -31,7 +31,7 @@ export interface BulkCodeDialogProps {
 /** Batches up to this size are applied atomically and refused whole on any exclusion (API, DT10). */
 const ATOMIC_BULK_LIMIT = 500;
 
-const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
+const SELECT_CLASS = 'h-8 w-full rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10';
 
 interface EnumSelectProps {
   id: string;

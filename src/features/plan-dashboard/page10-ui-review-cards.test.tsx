@@ -17,7 +17,7 @@ const open = (path = BASE) => renderPage10(<PeriodPage />, path);
 const reply = (suffix: string, body: unknown) => {
   server.replies[suffix] = () => json(body);
 };
-const FRAME = ['rounded-lg', 'border', 'bg-card', 'p-4'];
+const FRAME = ['rounded-xl', 'border', 'bg-card', 'p-4'];
 const GATE = { mode: 'warn', target: '0.95', stops: 1, coded: 1, investigationPending: 0, uncoded: 0, codedRatio: '1', codedSeconds: null, stoppedSeconds: null, passes: true, issues: [], verification: { verified: 1, unverified: 0, failureDetailed: 0, validated: 0, unvalidated: 0 } };
 const RESTATEMENT = {
   periodId: 'p29', revision: 2, lifecycle: 'in_review', afterClose: false, supersededRevision: 1, operationalEffectiveDate: '2026-10-29', posting: null,
@@ -29,7 +29,7 @@ const action = (patch: Json): Json => ({ id: 'a1', revisionId: 'rev2', action: '
 /** Every card title of the tab (dialogs closed) sits in a framed card. */
 async function expectFramedCards(path: string, titles: string[]) {
   const page = open(path);
-  for (const name of titles) expect(await screen.findByRole('heading', { level: 3, name })).toBeInTheDocument();
+  for (const name of titles) expect(await screen.findByRole('heading', { level: 3, name }, { timeout: 10_000 })).toBeInTheDocument();
   const headings = [...screen.getByTestId('period-detail').querySelectorAll('h3')];
   expect(headings.length).toBeGreaterThanOrEqual(titles.length);
   for (const heading of headings) expect(heading.closest('section'), heading.textContent ?? '').toHaveClass(...FRAME);
@@ -57,7 +57,7 @@ describe('page 10 UI review — one card look (10.4 X20, 10.12)', () => {
       reply('/reports/loss-value', LOSS_VALUE);
       await expectFramedCards(`${BASE}${path}`, titles);
       // the first render of a file loads the lazy cards (waterfall, history): slow under a loaded run, not a defect
-    }, 15_000);
+    }, 30_000);
   }
 
   it('recapture fix (D10) · each History & exports card has its one help button in its head', async () => {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { useRecordUnitStateMapping, useUnitStateSignals } from '@/api/v2/queries/reliability-unit-state';
 import type { UnitStateMappingView } from '@/api/v2/types/reliability';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Label } from '@/components/ui/label';
 import { DateTimeInput } from '@/features/ux-kit/date-inputs';
 import { SaveFailureAlert, type SaveFeedback, type SaveResult } from '@/features/ux-kit/save-result';

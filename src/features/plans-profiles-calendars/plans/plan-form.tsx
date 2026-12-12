@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Section } from '@/features/ux-kit/page-layout';
 import { WarningNote } from '@/features/ux-kit/report-look';
 import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';

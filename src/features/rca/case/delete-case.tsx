@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useRcaLinks } from '@/api/v2/queries/rca-cases';
 import { useDeleteRcaCase } from '@/api/v2/queries/rca-commands';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { ActionIcon } from '@/lib/icons';

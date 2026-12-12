@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FaultTreeContent, FaultTreeNode } from '@/api/v2/types/rca-analyses';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { ActionIcon } from '@/lib/icons';
 import { rowId } from '../../../../model/analysis-settings';
@@ -58,7 +58,7 @@ function RemoveNodeConfirm({ removing, onClose, onRemove }: { removing: Removing
 
 function FaultTreeCanvas({ content, actions, onAdd }: { content: FaultTreeContent; actions: FaultTreeActions; onAdd: () => void }) {
   const toolbar = actions.readOnly ? undefined : (
-    <Button type="button" variant="outline" className="h-9" onClick={onAdd}>
+    <Button type="button" variant="outline" onClick={onAdd}>
       <ActionIcon.add aria-hidden="true" className="h-4 w-4" />
       Add event or gate under the top event
     </Button>

@@ -1,6 +1,6 @@
 import { type ReactNode, useId } from 'react';
 import type { WeekStart } from '@/api/v2/types/administration';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { type CalendarSystem, useCalendarPreference } from '@/lib/dates';
 import { describedBy } from './described-by';
@@ -44,7 +44,7 @@ export interface DateInputProps {
   textEntry?: boolean;
   /** the calendar button that opens a month grid in the plant calendar (default on, X25); `false` hides it */
   calendarPicker?: CalendarPickerOptions | false;
-  /** a 36 px field and button, for toolbars where every control is h-9 */
+  /** opt-in toolbar field: the Solar Hijri field sized to its 10 characters (every control is 32 px since P01 D3) */
   compact?: boolean;
 }
 
@@ -59,14 +59,14 @@ export function DateInput({ id, label, hideLabel = false, calendar, error, textE
   const inputId = id ?? generatedId;
   const shown = calendar ?? preference.calendar;
   const ariaLabel = hideLabel ? label : undefined;
-  const trailing = calendarButton(calendarPicker, { label, value: field.value, onSelect: field.onChange, calendar: shown, disabled: field.disabled, compact });
+  const trailing = calendarButton(calendarPicker, { label, value: field.value, onSelect: field.onChange, calendar: shown, disabled: field.disabled });
   return (
     <div className="space-y-1">
       {!hideLabel && <FieldLabel htmlFor={inputId} label={label} required={field.required} />}
       {shown === 'persian' || textEntry ? (
         <PersianDateField id={inputId} ariaLabel={ariaLabel} error={error} calendar={shown} trailing={trailing} compact={compact} {...field} />
       ) : (
-        <NativeDateField id={inputId} ariaLabel={ariaLabel} error={error} trailing={trailing} compact={compact} {...field} />
+        <NativeDateField id={inputId} ariaLabel={ariaLabel} error={error} trailing={trailing} {...field} />
       )}
     </div>
   );
@@ -91,10 +91,9 @@ type NativeDateFieldProps = Omit<DateInputProps, 'label' | 'hideLabel' | 'calend
   id: string;
   ariaLabel?: string;
   trailing?: ReactNode;
-  compact?: boolean;
 };
 
-function NativeDateField({ id, value, onChange, ariaLabel, error, trailing, compact, ...rest }: NativeDateFieldProps) {
+function NativeDateField({ id, value, onChange, ariaLabel, error, trailing, ...rest }: NativeDateFieldProps) {
   const hintId = useId();
   const errorId = useId();
   const messages = { hintId, errorId, error };
@@ -104,7 +103,6 @@ function NativeDateField({ id, value, onChange, ariaLabel, error, trailing, comp
         <Input
           id={id}
           type="date"
-          className={compact ? 'h-9' : undefined}
           value={value}
           aria-label={ariaLabel}
           aria-invalid={Boolean(error)}

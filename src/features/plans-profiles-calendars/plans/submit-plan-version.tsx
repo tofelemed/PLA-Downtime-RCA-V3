@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { PlanVersionView } from '@/api/v2/types/plans';
 import { ActionIcon } from '@/lib/icons';
 import { RefusalNotice } from '../components/refusal-notice';

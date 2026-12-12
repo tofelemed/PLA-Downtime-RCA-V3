@@ -25,8 +25,8 @@ function expectFooter(dialog: HTMLElement, primary: string) {
   const submit = within(dialog).getByRole('button', { name: primary });
   expect(cancel.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(submit).toHaveAttribute('type', 'submit');
-  expect(cancel.className).toContain('h-9');
-  expect(submit.className).toContain('h-9');
+  expect(cancel.className).toContain('h-8');
+  expect(submit.className).toContain('h-8');
   return { cancel, submit };
 }
 
@@ -67,7 +67,7 @@ describe('analysis dialogs: title, labelled fields, Cancel / primary, Esc', () =
     await waitFor(() => expect(dialog.querySelector('#node-label')).toHaveFocus());
     for (const label of [/^Name/, 'Code', 'Category', 'Analysis / finding', 'Note']) expect(within(dialog).getByLabelText(label)).toBeInTheDocument();
     expect(within(dialog).getByLabelText('Note')).toHaveAttribute('rows', '3');
-    expect(within(dialog).getByLabelText('Code').className).toContain('h-9');
+    expect(within(dialog).getByLabelText('Code').className).toContain('h-8');
     const { submit } = expectFooter(dialog, 'Save node');
     expect(submit).toHaveAttribute('data-testid', 'save-node');
     fireEvent.submit(dialog.querySelector('form') as HTMLFormElement);
@@ -89,8 +89,8 @@ describe('analysis dialogs: title, labelled fields, Cancel / primary, Esc', () =
     await waitFor(() => expect(within(dialog).getByLabelText(/^What happened/)).toHaveFocus());
     for (const label of ['Kind', 'Severity', 'Asset or unit', 'Description']) expect(within(dialog).getByLabelText(label)).toBeInTheDocument();
     expect(within(dialog).getByText('When')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('When date').className).toContain('h-9');
-    expect(within(dialog).getByLabelText('When time').className).toContain('h-9');
+    expect(within(dialog).getByLabelText('When date').className).toContain('h-8');
+    expect(within(dialog).getByLabelText('When time').className).toContain('h-8');
     const { submit, cancel } = expectFooter(dialog, 'Save event');
     fireEvent.click(submit);
     expect(screen.getByTestId('field-error-event-label')).toHaveTextContent('Describe what happened.');
@@ -106,7 +106,7 @@ describe('analysis dialogs: title, labelled fields, Cancel / primary, Esc', () =
     const dialog = screen.getByRole('dialog', { name: 'Add connection' });
     expect(dialog.className).toContain('sm:max-w-[560px]');
     expect(dialog).toHaveAccessibleDescription(/^Connect a cause to the event it led to/);
-    expect(within(dialog).getByLabelText(/From \(cause\)/).className).toContain('h-9');
+    expect(within(dialog).getByLabelText(/From \(cause\)/).className).toContain('h-8');
     const { submit } = expectFooter(dialog, 'Add connection');
     expect(submit).toBeDisabled();
     fireEvent.change(within(dialog).getByLabelText(/From \(cause\)/), { target: { value: 'n1' } });
@@ -199,7 +199,7 @@ describe('analysis dialogs: title, labelled fields, Cancel / primary, Esc', () =
 
   it('event diagram: the toolbar (h-9, icon + words) opens add and connect; the legend reads severity as a neutral word (R-1)', async () => {
     renderInCase(<EventDiagramTool />, false);
-    expect(screen.getByTestId('add-event').className).toContain('h-9');
+    expect(screen.getByTestId('add-event').className).toContain('h-8');
     const legend = screen.getByTestId('diagram-legend');
     expect(legend).toHaveTextContent('Low, Medium, High or Critical');
     expect(within(legend).getByText('Severity')).toHaveAttribute('data-tone', 'neutral');
@@ -214,7 +214,7 @@ describe('analysis dialogs: title, labelled fields, Cancel / primary, Esc', () =
   it('5-Why: "Use the last answer" is an h-9 button that copies the last answer to the root cause', async () => {
     renderInCase(<FiveWhyTool />, false, { ...KIT_CASE, status: 'Analysis' });
     const use = await screen.findByRole('button', { name: 'Use the last answer' });
-    expect(use.className).toMatch(/(^| )h-9( |$)/);
+    expect(use.className).toMatch(/(^| )h-8( |$)/);
     fireEvent.click(use);
     expect(screen.getByLabelText('Root cause')).toHaveValue('Gear teeth worn');
   });

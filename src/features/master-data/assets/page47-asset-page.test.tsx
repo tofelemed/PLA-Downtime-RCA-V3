@@ -124,7 +124,7 @@ describe('page 47 · Asset page', () => {
   it('details card: framed, one help in its head (Retire is in the band), the parts in order, 40 px fields, the code, the plant read-only', async () => {
     show('/master-data/assets/a1');
     const card = (await screen.findByRole('heading', { level: 2, name: 'Details' })).closest('section') as HTMLElement;
-    expect(card).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(within(card).queryByRole('button', { name: 'Retire asset' })).toBeNull();
     expect(within(card).getAllByRole('button', { name: 'About this card: Details' })).toHaveLength(1);
     await waitFor(() => expect(within(card).getByLabelText(/^Code/)).toHaveValue('EXT1-Main'));
@@ -135,7 +135,7 @@ describe('page 47 · Asset page', () => {
     const make = within(card).getByRole('group', { name: 'Make and location' });
     expect(classification.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(description.compareDocumentPosition(make) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    for (const input of within(card).getAllByRole('textbox').filter((box) => box.tagName === 'INPUT')) expect(input).toHaveClass('h-10');
+    for (const input of within(card).getAllByRole('textbox').filter((box) => box.tagName === 'INPUT')) expect(input).toHaveClass('h-8');
     expect(within(within(card).getByRole('group', { name: 'Plant' })).getByText('Marun › HDPE plant')).toBeInTheDocument();
   });
 
@@ -190,7 +190,7 @@ describe('page 47 · Asset page', () => {
   it('cards: custom attributes framed, folded, one help; no data source mappings card (P8 8.1d)', async () => {
     show('/master-data/assets/a1');
     const attributes = (await screen.findByRole('button', { name: 'Custom attributes' })).closest('section') as HTMLElement;
-    expect(attributes).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(attributes).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(within(attributes).getAllByRole('button', { name: /^About this card:/ })).toHaveLength(1);
     expect(within(attributes).getByRole('button', { name: 'Custom attributes' })).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(within(attributes).getByRole('button', { name: 'Custom attributes' }));

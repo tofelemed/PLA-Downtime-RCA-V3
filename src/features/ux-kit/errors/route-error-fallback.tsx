@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { cn } from '@/lib/utils';
 import { ActionIcon, StatusIcon } from '@/lib/icons';
 import { isChunkLoadError } from './chunk-load-error';

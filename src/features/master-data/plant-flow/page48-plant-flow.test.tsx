@@ -88,7 +88,7 @@ describe('page 48 · Plant flow', () => {
   it('routes card: framed, "Add route" and one help in its head, no toggletip', async () => {
     show();
     await screen.findAllByTestId('flow-route-row');
-    expect(routesCard()).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(routesCard()).toHaveClass('rounded-xl', 'border', 'bg-card');
     expect(within(routesCard()).getByRole('button', { name: /Add route/ })).toBeInTheDocument();
     expect(within(routesCard()).getAllByRole('button', { name: /^About this card:/ })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'About Routes' })).toBeNull();

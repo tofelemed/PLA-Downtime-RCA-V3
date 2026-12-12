@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useOrganizations, usePlantsPage } from '@/api/v2/queries/administration-config';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout';

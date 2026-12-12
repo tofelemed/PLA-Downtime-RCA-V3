@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DecimalInput } from '@/features/ux-kit/decimal-input';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { FormPart } from '@/features/ux-kit/form-part';

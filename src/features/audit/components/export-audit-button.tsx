@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { fetchAuditCsv, type AuditFilters } from '@/api/v2/queries/administration-audit';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useToast } from '@/hooks/use-toast';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
 import { friendlyToastContent } from '@/features/ux-kit/errors';

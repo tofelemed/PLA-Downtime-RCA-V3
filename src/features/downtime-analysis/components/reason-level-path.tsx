@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { drillCrumbs } from '../model/reason-drill';
 

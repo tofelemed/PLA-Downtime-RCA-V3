@@ -3,7 +3,7 @@ import { useProductionEventHistory } from '@/api/v2/queries/production-events';
 import { useValidateFailure, useVerifyStops } from '@/api/v2/queries/stop-verification';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import type { VerificationOutcomeView } from '@/api/v2/types/stop-coding';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { actorText } from '@/features/ux-kit/labels/actor-labels';

@@ -3,7 +3,7 @@ import { StatusIcon } from '@/lib/icons';
 import { V2ApiError } from '@/api/v2/errors';
 import { useSites } from '@/api/v2/queries/reference-data';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import { isTenantRefusal } from './tenant-refusal';

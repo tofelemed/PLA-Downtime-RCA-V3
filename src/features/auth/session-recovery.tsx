@@ -1,5 +1,5 @@
 import { useAuth } from '@/contexts/AuthContext';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 
 export function SessionRecovery() {
   const { startupError, restoreSession, logout } = useAuth();

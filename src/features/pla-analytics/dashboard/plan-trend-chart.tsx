@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import type { ReconciliationTrendBucketView } from '@/api/v2/types/pla-analytics';
 import { Skeleton } from '@/components/ui/skeleton';
+import { CHART_PLOT_CLASS } from '@/features/ux-kit/chart-frame';
 import { useCalendarPreference } from '@/lib/dates';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { axisSlots } from '../model/time-axis';
@@ -19,9 +20,8 @@ export function PlanTrendChart({ scope, buckets, uom }: { scope: AnalyticsScope;
     return { label: slot.label, tick: slot.tick, gap: slot.gap, actual: bucket?.actual ?? null, explained: bucket?.explained ?? null, unexplained: bucket?.unexplained ?? null };
   });
   return (
-    <div className="space-y-2" data-testid="plan-trend">
-      <h3 className="text-sm font-medium">Plan trend</h3>
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <div data-testid="plan-trend">
+      <Suspense fallback={<Skeleton className={CHART_PLOT_CLASS} />}>
         <PlanTrendBars rows={rows} uom={uom} />
       </Suspense>
     </div>

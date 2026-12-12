@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { PlanVersionView } from '@/api/v2/types/plans';
 import { DataState } from '@/features/ux-kit/data-state';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';

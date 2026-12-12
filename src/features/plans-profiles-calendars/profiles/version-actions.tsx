@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import type { VersionResource } from '@/api/v2/queries/profile-commands';
 import type { VersionState } from '@/api/v2/types/profiles';
 import { SaveRefusalAlert } from '../components/save-refusal-alert';

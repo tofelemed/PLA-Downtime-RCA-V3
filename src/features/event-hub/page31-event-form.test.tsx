@@ -115,7 +115,7 @@ describe('page 31: header and card', () => {
     const event = screen.getByTestId('part-event');
     const ids = Array.from(event.querySelectorAll('#unitId, #physicalType, #assetId')).map((node) => node.id);
     expect(ids).toEqual(['unitId', 'physicalType', 'assetId']);
-    for (const select of Array.from(card().querySelectorAll('select'))) expect(select.className).toContain('h-10');
+    for (const select of Array.from(card().querySelectorAll('select'))) expect(select.className).toContain('h-8');
   });
 
   it('time part: the zone once, Now on the Start line, the start error on the date control', async () => {

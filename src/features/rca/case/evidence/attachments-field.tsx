@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { RcaEvidenceAttachment } from '@/api/v2/types/rca';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Label } from '@/components/ui/label';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { FormPart } from '@/features/ux-kit/form-part';
@@ -43,7 +43,7 @@ export function AttachmentsField({ rcaId, value, onChange, onBusy }: Attachments
       <div className="space-y-2 sm:col-span-2">
         <div className="space-y-1">
           <Label htmlFor={inputId}>Add files</Label>
-          <Input id={inputId} type="file" multiple className="h-9 max-w-md" disabled={uploading} onChange={(e) => void upload(e.target.files)} />
+          <Input id={inputId} type="file" multiple className="max-w-md" disabled={uploading} onChange={(e) => void upload(e.target.files)} />
         </div>
         {uploading && (
           <p role="status" className="text-sm text-muted-foreground">

@@ -153,7 +153,7 @@ describe('page 55 — the layout items left out (owner D24)', () => {
     const parts = [...details.querySelectorAll('fieldset')].filter((f) => !f.parentElement?.closest('fieldset')).map((f) => f.querySelector('legend')?.textContent);
     expect(parts).toEqual(['Valuation view', 'Economic view', 'Start', 'Notes']);
     expect(details.querySelector('fieldset.rounded-md')).toBeNull();
-    for (const id of ['defaultBasis', 'timeBasisRule', 'demandRule']) expect(document.getElementById(id)).toHaveClass('h-10');
+    for (const id of ['defaultBasis', 'timeBasisRule', 'demandRule']) expect(document.getElementById(id)).toHaveClass('h-8');
     expect(screen.getByLabelText('Default valuation view')).toBeInTheDocument();
   });
 });

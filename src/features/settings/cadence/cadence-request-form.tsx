@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRequestCadence } from '@/api/v2/queries/unit-cadence';
 import type { CreateUnitCadenceBody, PeriodGrain } from '@/api/v2/types/unit-cadence';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Textarea } from '@/components/ui/textarea';
 import { CommandError } from '@/features/event-hub/components/command-error';
 import { NativeSelect } from '@/features/plans-profiles-calendars/components/native-select';

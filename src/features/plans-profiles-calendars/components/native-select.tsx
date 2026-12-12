@@ -1,6 +1,6 @@
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 
-export const SELECT_CLASS = 'h-9 w-full rounded-md border border-input bg-background px-2 text-sm';
+export const SELECT_CLASS = 'h-8 w-full rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10';
 
 export interface Option {
   value: string;
@@ -17,7 +17,7 @@ export interface NativeSelectProps {
   invalid?: boolean;
   /** accessible name when no visible `<label for>` points at the select */
   ariaLabel?: string;
-  /** opt-in `form`: the 40 px height of the inputs beside it (page 35 ruling 4); default `band`, 36 px */
+  /** opt-in `form`: a form's select (page 35 ruling 4); default `band`. Both 32 px (40 px below 768 px, P01 D3) */
   size?: 'band' | 'form';
   /** set by the enclosing `FormField` (required marker, hint / error ids) */
   'aria-required'?: boolean;

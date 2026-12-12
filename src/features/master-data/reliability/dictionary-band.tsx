@@ -29,7 +29,7 @@ export function DictionaryBand({ state, classes }: DictionaryBandProps) {
   const { filters } = state;
   return (
     <PageBand label="Failure dictionary" summary={summaryOf(filters)} testId="dictionary-filters">
-      <DebouncedSearchInput className="max-w-none sm:w-72 [&_input]:h-9" label="Search code or name" value={filters.q} onChange={state.setQ} />
+      <DebouncedSearchInput className="max-w-none sm:w-72" label="Search code or name" value={filters.q} onChange={state.setQ} />
       <BandSelect<DictionaryKind | ''> id="dictionary-kind" label="List" value={filters.kind} options={KINDS} labelOf={kindLabel} onChange={state.setKind} widthClass="sm:w-48" />
       <BandSelect<string> id="dictionary-class" label="Equipment class" value={filters.equipmentClass} options={['', ...classes]} labelOf={classLabel} onChange={state.setEquipmentClass} widthClass="sm:w-44" />
     </PageBand>

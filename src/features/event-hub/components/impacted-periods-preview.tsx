@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { usePeriodSummaries } from '@/api/v2/queries/period-overview';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { PeriodSummaryView } from '@/api/v2/types/period-overview';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataState } from '@/features/ux-kit/data-state';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';

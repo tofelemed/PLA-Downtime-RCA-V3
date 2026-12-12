@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { friendlyToastContent } from '@/features/ux-kit/errors';
 import { useToast } from '@/hooks/use-toast';

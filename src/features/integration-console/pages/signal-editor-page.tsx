@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useConnection } from '@/api/v2/queries/integration-connections';
 import { useCreateSignal } from '@/api/v2/queries/signals';
 import type { ConnectionView } from '@/api/v2/types/integrations';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';

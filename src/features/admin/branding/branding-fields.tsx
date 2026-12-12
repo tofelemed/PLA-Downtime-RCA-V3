@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { BrandingInput } from '@/api/v2/types/administration';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { FormField } from '../shared/form-field';
 import { ImageField } from './image-field';
@@ -40,7 +40,7 @@ function BrandingNumber({ field, draft, set, describedBy }: BrandingFieldsProps 
   const outside = value !== undefined && (value < field.min || value > field.max);
   return (
     <FormField htmlFor={id} label={field.label} error={outside ? `Enter ${field.min}–${field.max}.` : null}>
-      <Input id={id} className="h-10" type="number" min={field.min} max={field.max} step={field.step ?? 1} disabled={Boolean(describedBy)} aria-describedby={describedBy} value={value ?? ''} onChange={(e) => set({ [field.key]: e.target.value === '' ? undefined : Number(e.target.value) })} />
+      <Input id={id} type="number" min={field.min} max={field.max} step={field.step ?? 1} disabled={Boolean(describedBy)} aria-describedby={describedBy} value={value ?? ''} onChange={(e) => set({ [field.key]: e.target.value === '' ? undefined : Number(e.target.value) })} />
     </FormField>
   );
 }
@@ -51,13 +51,13 @@ function NamePart({ draft, set }: BrandingFieldsProps) {
   return (
     <FormPart title="Name">
       <FormField htmlFor={ids.name} label="Application name" required error={draft.appName.trim() ? null : 'Enter a name.'}>
-        <Input id={ids.name} className="h-10" value={draft.appName} maxLength={80} onChange={(e) => set({ appName: e.target.value })} />
+        <Input id={ids.name} value={draft.appName} maxLength={80} onChange={(e) => set({ appName: e.target.value })} />
       </FormField>
       <FormField htmlFor={ids.subtitle} label="Subtitle">
-        <Input id={ids.subtitle} className="h-10" value={draft.appSubtitle ?? ''} maxLength={120} onChange={(e) => set({ appSubtitle: e.target.value })} />
+        <Input id={ids.subtitle} value={draft.appSubtitle ?? ''} maxLength={120} onChange={(e) => set({ appSubtitle: e.target.value })} />
       </FormField>
       <FormField htmlFor={ids.initials} label="Initials">
-        <Input id={ids.initials} className="h-10" value={draft.logoInitials ?? ''} maxLength={4} onChange={(e) => set({ logoInitials: e.target.value })} />
+        <Input id={ids.initials} value={draft.logoInitials ?? ''} maxLength={4} onChange={(e) => set({ logoInitials: e.target.value })} />
       </FormField>
     </FormPart>
   );
@@ -73,10 +73,10 @@ function ColorsPart(props: BrandingFieldsProps) {
         {DESIGN_SYSTEM_COLORS}
       </p>
       <FormField htmlFor={ids.primary} label="Primary color">
-        <Input id={ids.primary} type="color" className="h-10" disabled aria-describedby={ids.hint} value={draft.primaryColor ?? ''} readOnly />
+        <Input id={ids.primary} type="color" disabled aria-describedby={ids.hint} value={draft.primaryColor ?? ''} readOnly />
       </FormField>
       <FormField htmlFor={ids.secondary} label="Secondary color">
-        <Input id={ids.secondary} type="color" className="h-10" disabled aria-describedby={ids.hint} value={draft.secondaryColor ?? ''} readOnly />
+        <Input id={ids.secondary} type="color" disabled aria-describedby={ids.hint} value={draft.secondaryColor ?? ''} readOnly />
       </FormField>
       <BrandingNumber {...props} field={OPACITY} describedBy={ids.hint} />
     </FormPart>

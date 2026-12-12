@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useStreamRuns } from '@/api/v2/queries/plant-model';
 import { useOperationTimes } from '@/features/master-data/reliability/work-orders/work-order-times';
 import { DataTable } from '@/features/ux-kit/data-table';

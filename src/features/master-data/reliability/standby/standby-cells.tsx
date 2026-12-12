@@ -1,5 +1,5 @@
 import type { StandbyEquipmentView, StandbyMetricsView } from '@/api/v2/types/reliability';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { mtbfText, type MetricFormat } from './standby-metrics-model';
 

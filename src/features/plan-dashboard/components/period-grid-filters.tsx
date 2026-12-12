@@ -1,5 +1,5 @@
 import type { GridWorkflowState, RevisionSelector } from '@/api/v2/types/period-overview';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Label } from '@/components/ui/label';
 import { DateInput } from '@/features/ux-kit/date-inputs';
 import { WORKFLOW_LABELS } from '../model/display';
@@ -15,7 +15,7 @@ export interface PeriodGridFiltersProps {
   bounds: { min: string; max: string };
 }
 
-const SELECT = 'h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm';
+const SELECT = 'h-8 max-w-full rounded-md border border-input bg-background px-2 text-[13px] max-md:h-10';
 
 /**
  * Server filters of the period grid, the band's second line (page 9 ruling 8, UI review 9.5): workflow state,

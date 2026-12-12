@@ -289,9 +289,9 @@ describe('page 12 — Record a product disposition', () => {
   it('7 · selects share the inputs’ height', async () => {
     open();
     await form();
-    for (const id of ['dispProduct', 'dispClass']) expect(document.getElementById(id)).toHaveClass('h-10');
+    for (const id of ['dispProduct', 'dispClass']) expect(document.getElementById(id)).toHaveClass('h-8');
     fireEvent.click(recoveryBox());
-    expect(document.getElementById('dispRecoveryOf')).toHaveClass('h-10');
+    expect(document.getElementById('dispRecoveryOf')).toHaveClass('h-8');
   });
 
   it('8 · labels name the field only', async () => {

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useSiteList } from '@/api/v2/queries/sites';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { UNIT_STATUS_FILTER_LABELS } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { ReadOnlyHint } from '@/features/ux-kit/read-only-hint';

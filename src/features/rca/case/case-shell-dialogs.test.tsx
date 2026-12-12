@@ -167,11 +167,11 @@ describe('RCA case shell dialogs: title, fields, buttons, Esc', () => {
     renderInCase(<AddLinkForm rcaId="c1" />);
     expect(screen.getByRole('group', { name: 'What to link' })).toContainElement(screen.getByLabelText('Link'));
     expect(screen.getByRole('group', { name: 'Find it' })).toContainElement(screen.getByLabelText('Unit'));
-    expect(screen.getByLabelText('Link').className).toMatch(/h-9/);
-    expect(screen.getByLabelText('Unit').className).toMatch(/h-9/);
-    expect(screen.getByTestId('link-reference').className).toMatch(/\bh-9\b/);
+    expect(screen.getByLabelText('Link').className).toMatch(/h-8/);
+    expect(screen.getByLabelText('Unit').className).toMatch(/h-8/);
+    expect(screen.getByTestId('link-reference').className).toMatch(/\bh-8\b/);
     fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'work_order' } });
-    expect(screen.getByRole('button', { name: 'Link' }).className).toMatch(/\bh-9\b/);
+    expect(screen.getByRole('button', { name: 'Link' }).className).toMatch(/\bh-8\b/);
     fireEvent.change(screen.getByLabelText('Link'), { target: { value: 'event' } });
     expect(screen.getByLabelText('From')).toBeInTheDocument();
     expect(screen.getByLabelText('To')).toBeInTheDocument();

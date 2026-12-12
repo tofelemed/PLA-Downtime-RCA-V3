@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { FormButtons } from './form-buttons';
 import { FormDialog } from './form-dialog';
 import { NativeSelect } from './native-select';
@@ -18,8 +18,8 @@ describe('Setup dialog at 40 px', () => {
     );
     const dialog = screen.getByTestId('dialog');
     expect(dialog.innerHTML).not.toContain('h-9');
-    expect(within(dialog).getByRole('textbox', { name: 'Rate' })).toHaveClass('h-10');
-    expect(within(dialog).getByRole('combobox', { name: 'Kind' })).toHaveClass('h-10');
+    expect(within(dialog).getByRole('textbox', { name: 'Rate' })).toHaveClass('h-8');
+    expect(within(dialog).getByRole('combobox', { name: 'Kind' })).toHaveClass('h-8');
   });
 
   it('says its info as one description line under the title, not behind an ⓘ (page 52 C10)', () => {
@@ -37,7 +37,7 @@ describe('Setup dialog at 40 px', () => {
     render(<FormButtons label="Add draft rate" onSave={vi.fn()} onCancel={vi.fn()} />);
     for (const name of ['Cancel', 'Add draft rate']) {
       const button = screen.getByRole('button', { name });
-      expect(button).toHaveClass('h-10');
+      expect(button).toHaveClass('h-8');
       expect(button).not.toHaveClass('h-9');
     }
   });

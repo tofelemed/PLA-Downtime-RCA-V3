@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { Switch } from '@/components/ui/switch';
 import { Field } from '@/features/integration-console/components/field';
 import { NativeSelect } from '@/features/integration-console/components/native-select';
@@ -28,7 +28,7 @@ export function NumberField({ form, name, label, hint, min, max, step = 'any' }:
     <Field id={idOf(name)} label={label} hint={hint} error={form.errors[name]}>
       <Input
         id={idOf(name)}
-        className="h-10"
+       
         type="number"
         inputMode="decimal"
         min={min}

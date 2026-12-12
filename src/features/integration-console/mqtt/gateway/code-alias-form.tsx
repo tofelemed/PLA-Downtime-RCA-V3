@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useCreateCodeAlias } from '@/api/v2/queries/gateway';
 import type { CodeAliasField } from '@/api/v2/types/gateway';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { ConsoleRefusal } from '../../components/console-refusal';
 import { Field } from '../../components/field';
 import { NativeSelect } from '../../components/native-select';

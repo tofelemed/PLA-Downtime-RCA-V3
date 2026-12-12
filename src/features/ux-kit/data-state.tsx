@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { V2ApiError } from '@/api/v2/errors';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatusIcon, type AppIcon } from '@/lib/icons';
 import type { DataStateKind } from './data-state-of';

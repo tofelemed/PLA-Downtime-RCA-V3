@@ -1,5 +1,5 @@
 import { useCodeList } from '@/api/v2/queries/codes-admin';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ReasonCodePicker } from '@/features/ux-kit/reason-code-picker/reason-code-picker';
 import { ActionIcon } from '@/lib/icons';
 import { tripReasonText } from './trip-reason-text';

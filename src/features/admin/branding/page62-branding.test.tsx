@@ -22,7 +22,7 @@ describe('page 62: branding', () => {
     expect(within(card).getAllByText('Colors come from the Traverse design system.')).toHaveLength(1);
     expect(card).not.toHaveTextContent(/colour/i);
     for (const label of [/Primary color/, /Secondary color/, /Frame background opacity/]) expect(within(card).getByLabelText(label)).toBeDisabled();
-    expect(within(card).getByLabelText(/Application name/)).toHaveClass('h-10');
+    expect(within(card).getByLabelText(/Application name/)).toHaveClass('h-8');
     const buttons = within(card).getAllByRole('button').map((button) => button.textContent?.trim());
     expect(buttons.indexOf('Reset to defaults')).toBeGreaterThan(buttons.indexOf('Save changes'));
     expect(within(card).getByRole('button', { name: 'About this card: Branding' })).toBeInTheDocument();

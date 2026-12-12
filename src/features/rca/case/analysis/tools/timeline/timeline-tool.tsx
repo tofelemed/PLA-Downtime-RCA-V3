@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useRcaLinks } from '@/api/v2/queries/rca-cases';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { IconButton } from '@/features/ux-kit/icon-button';
@@ -95,7 +95,7 @@ function TimelineList({ entries, readOnly, onEdit }: { entries: readonly Timelin
 
 function AddEventButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button className="h-9" onClick={onClick}>
+    <Button onClick={onClick}>
       <ActionIcon.add aria-hidden="true" className="h-4 w-4" />
       Add event
     </Button>

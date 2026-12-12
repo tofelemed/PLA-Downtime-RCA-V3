@@ -28,14 +28,14 @@ describe('ObjectSearchSelect', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 
-  it('is a 36 px band field by default; the opt-in form size is 40 px, level with the form controls beside it (page 35, 35.1)', () => {
+  it('is a 32 px field in a band and in a form, 40 px below 768 px (P01 D3)', () => {
     const { unmount } = render(<ObjectSearchSelect label="Units" allLabel="All units" options={OPTIONS} selected={[]} onChange={vi.fn()} />);
-    expect(screen.getByRole('combobox', { name: 'Units' }).parentElement).toHaveClass('h-9');
+    expect(screen.getByRole('combobox', { name: 'Units' }).parentElement).toHaveClass('h-8', 'max-md:h-10');
     unmount();
     render(<ObjectSearchSelect mode="single" size="form" label="Plan to copy" allLabel="Choose a plan" options={OPTIONS} selected={[]} onChange={vi.fn()} />);
     const field = screen.getByRole('combobox', { name: 'Plan to copy' }).parentElement;
-    expect(field).toHaveClass('h-10');
-    expect(field).not.toHaveClass('h-9');
+    expect(field).toHaveClass('h-8', 'max-md:h-10');
+    expect(field).not.toHaveClass('h-10');
   });
 
   it('typing filters the list', async () => {

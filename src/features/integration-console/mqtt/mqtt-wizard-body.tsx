@@ -1,5 +1,5 @@
 import type { ConnectionView } from '@/api/v2/types/integrations';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { tabLinkClass } from '@/features/ux-kit/page-layout/tab-link-class';
 import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
 import { cn } from '@/lib/utils';

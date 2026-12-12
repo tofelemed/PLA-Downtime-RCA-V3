@@ -31,7 +31,7 @@ export function HierarchyBand({ q, onSearch }: HierarchyBandProps) {
         onChange={onSearch}
         label="Search units and assets"
         placeholder="Search units and assets"
-        className="w-full max-w-none sm:w-72 [&_input]:h-9"
+        className="w-full max-w-none sm:w-72"
       />
     </PageBand>
   );

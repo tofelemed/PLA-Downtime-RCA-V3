@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
+import { GlobalWindowProvider } from '@/features/ux-kit/global-window';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reliabilityScope } from './reliability-model';
 import { useDashboardScope } from './use-dashboard-scope';
@@ -9,11 +10,20 @@ type Selection = { organization?: { id: string }; tenant?: { id: string }; unit?
 let selection: Selection = null;
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection }) }));
 
-const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={['/?window=6m']}>{children}</MemoryRouter>;
+const at = (entry: string) =>
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <MemoryRouter initialEntries={[entry]}>
+        <GlobalWindowProvider>{children}</GlobalWindowProvider>
+      </MemoryRouter>
+    );
+  };
+const wrapper = at('/?window=6m');
 
 describe('useDashboardScope', () => {
   beforeEach(() => {
     selection = null;
+    window.localStorage.clear();
   });
   afterEach(() => vi.useRealTimers());
 
@@ -21,8 +31,7 @@ describe('useDashboardScope', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-24T12:00:30Z'));
     selection = { tenant: { id: 't1' } };
-    const short = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={['/?window=7d']}>{children}</MemoryRouter>;
-    const { result } = renderHook(() => useDashboardScope(), { wrapper: short });
+    const { result } = renderHook(() => useDashboardScope(), { wrapper: at('/?window=7d') });
     const first = result.current.scope.to;
     expect(first).toBe('2026-10-24T12:01:00.000Z');
     act(() => {
@@ -32,7 +41,7 @@ describe('useDashboardScope', () => {
     expect(reliabilityScope(result.current.scope, result.current.node).scope.to).toBe(result.current.scope.to);
   });
 
-  it('reads the period from the URL and the node from the selection as it moves asset to plant to unit', () => {
+  it('takes a shared link ?window= into the header window, and the node from the selection as it moves asset to plant to unit', () => {
     const tenant = { id: 't1' };
     selection = { tenant, unit: { id: 'u1' }, asset: { id: 'a1' } };
     const { result, rerender } = renderHook(() => useDashboardScope(), { wrapper });

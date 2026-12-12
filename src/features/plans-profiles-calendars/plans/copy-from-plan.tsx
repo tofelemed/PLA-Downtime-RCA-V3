@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { usePlanVersion } from '@/api/v2/queries/plans';
 import { usePlanOptions } from '@/features/plan-dashboard/hooks/use-plan-options';
 import { ObjectSearchSelect } from '@/features/ux-kit/band';

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type MutableRefObject } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { Textarea } from '@/components/ui/textarea';
 import { RcaErrorAlert } from '@/features/rca/components/rca-error-alert';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';

@@ -122,7 +122,7 @@ describe('RCA knowledge base v2 screen', () => {
     expect(within(card).getByRole('button', { name: 'About this card: Knowledge entries' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'From other plants' })).toBeInTheDocument();
     expect(screen.getByTestId('knowledge-filters')).toBe(band);
-    for (const name of ['Unit', 'Asset', 'Reason code', 'State']) expect(within(band).getByRole('combobox', { name }).className).toContain('h-9');
+    for (const name of ['Unit', 'Asset', 'Reason code', 'State']) expect(within(band).getByRole('combobox', { name }).className).toContain('h-8');
   });
 
   it('page 24: an empty list without filters says no entry is written yet (not "No data for these dates")', async () => {

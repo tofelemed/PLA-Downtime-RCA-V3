@@ -45,7 +45,7 @@ describe('page 37 — Month close: header, band, tabs, foot strip', () => {
     expect(before(month, newer) && before(newer, older)).toBe(true);
     // UI review 37.3: the shared band stepper, 36 px like the month field and every band select
     for (const step of [newer, older]) {
-      expect(step).toHaveClass('h-9', 'w-9');
+      expect(step).toHaveClass('h-8', 'w-8');
       expect(step).not.toHaveClass('h-10');
     }
     fireEvent.click(newer);

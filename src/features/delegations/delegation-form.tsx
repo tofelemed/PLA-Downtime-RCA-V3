@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import { useCreateDelegation } from '@/api/v2/queries/role-delegations';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@/features/ux-kit/controls/button';
+import { Input } from '@/features/ux-kit/controls/input';
 import { AdminDialog } from '@/features/admin/shared/admin-dialog';
 import { PlantDateTimeField } from '@/features/plans-profiles-calendars/components/plant-date-time-field';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
@@ -41,7 +41,7 @@ function WhenWhyParts({ model, timezone }: { model: DelegationFormModel; timezon
       </FormPart>
       <FormPart title="Why">
         <FormField id="delegation-reason" label="Reason" required className="sm:col-span-2">
-          <Input id="delegation-reason" className="h-10" data-testid="delegation-reason" value={draft.reason} onChange={(e) => set({ reason: e.target.value })} />
+          <Input id="delegation-reason" data-testid="delegation-reason" value={draft.reason} onChange={(e) => set({ reason: e.target.value })} />
         </FormField>
       </FormPart>
     </>

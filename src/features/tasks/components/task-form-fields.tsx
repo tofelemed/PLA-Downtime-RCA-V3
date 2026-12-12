@@ -1,5 +1,5 @@
 import { useAssignableUsers } from '@/api/v2/queries/administration-users';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/features/ux-kit/controls/select';
 import { FormField } from '@/features/ux-kit/form-field';
 import { fieldDescribedBy } from '@/features/ux-kit/form-field-ids';
 import { labelOf } from '@/features/ux-kit/labels';

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { accountingHrefOf, NO_ACCOUNTING_PERIOD } from '../model/accounting-link';
 

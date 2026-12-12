@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 
-/** A form's native select at the 40 px height of the inputs and date fields beside it (pages 11 and 12, D2-2). */
-export const FORM_SELECT_CLASS = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
+/** A form's native select at the 32 px height of the inputs and date fields beside it (40 px below 768 px, P01 D3). */
+export const FORM_SELECT_CLASS = 'h-8 w-full rounded-md border border-input bg-background px-2.5 text-base max-md:h-10 md:text-[13px]';
 
 const PART_CLASS = 'min-w-0 border-t pt-4 first:border-t-0 first:pt-0';
 

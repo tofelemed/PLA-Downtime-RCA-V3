@@ -1,4 +1,4 @@
-import { Input } from '@/components/ui/input';
+import { Input } from '@/features/ux-kit/controls/input';
 import { CAPACITY_MODELS, RATE_TIMEBASES } from '@/api/v2/types/profiles';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { CAPACITY_MODEL_LABELS, RATE_TIMEBASE_LABELS } from '@/features/ux-kit/labels';
