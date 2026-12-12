@@ -95,6 +95,6 @@ Steps 1 and 2 remove API routes, so the OpenAPI snapshot changes. The new OT doc
 - [ ] T3 BE: flat parsers for `downtime` and `pla`; aliases, closed schemas, version / prefix / stale checks removed; two exact topics; content hash over read fields; seeders and tests on the new format
 - [ ] T4 BE: `measurement` intake, point issues and preview removed
 - [ ] T5 BE: declared OEE good output from PLA; source priority no longer needed to calculate or go live; readiness checks trimmed; unit-state cutover script
-- [ ] T6 FE: Signals, New signal, Enhanced historian, Source priority, Unit state pages and setup steps removed
+- [x] T6 FE: Signals, New signal, Enhanced historian, Source priority, Unit state pages and setup steps removed
 - [ ] T7 OpenAPI snapshot, generated types, e2e specs, docs
 - [ ] Phase exit: review, full suites in chunks, integration, role check on screen
