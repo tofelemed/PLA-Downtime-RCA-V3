@@ -31,9 +31,6 @@ export interface Window {
   to: string;
 }
 
-/** A span during which Extruder1 makes nothing (its own stop or an upstream one). */
-export type IdleSpan = Pick<ScheduledStop, 'start' | 'end'>;
-
 const MINUTE_MS = 60_000;
 const DAY_START_Z = 'T02:30:00Z';
 const SHIFT_SPLIT_Z = 'T14:30:00Z';
@@ -197,12 +194,6 @@ const isUpstream = (s: ScheduledStop) =>
   s.unitCode === 'POLY1' || s.unitCode === 'DRY1';
 const EXTRUDER_OWN_STOPS = STOPS.filter((s) => s.unitCode === 'Extruder1');
 const UPSTREAM_STOPS = STOPS.filter(isUpstream);
-
-/** The stops during which Extruder1 makes nothing: its own and every POLY1 / DRY1 stop (no powder reaches it). */
-export const EXTRUDER_IDLE_STOPS: readonly ScheduledStop[] = [
-  ...EXTRUDER_OWN_STOPS,
-  ...UPSTREAM_STOPS,
-];
 
 const covers = (stops: readonly ScheduledStop[], ms: number) =>
   stops.some((s) => Date.parse(s.start) <= ms && ms < Date.parse(s.end));

@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiHeader,
   ApiOperation,
   ApiTags,
@@ -74,20 +75,15 @@ export class SignalsV2Controller {
   @Roles(...INTEGRATION_WRITERS)
   @UseInterceptors(ETagInterceptor)
   @ApiOperation({
-    summary:
-      'Create a signal (or the next version of the signal of the same source key)',
+    summary: 'Create a signal: refused since 12 Dec 2026',
     description:
-      'Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must ' +
-      'belong to the tenant (422 INVALID_REFERENCE); a gateway point the gateway sends (or last sent) under ' +
-      'another plant unit is 422 POINT_UNIT_MISMATCH, also when it is already bound; binding marks the listed ' +
-      'issues of the point resolved; a next version starts after the current one.',
+      'Always 422 SIGNAL_BINDING_REMOVED: the MQTT intake takes only `pla` and `downtime` messages, so no ' +
+      'source delivers samples to bind. Stored signals stay readable (list, get, preview).',
   })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  create(
-    @Ctx() ctx: RequestContext,
-    @Body() body: SignalV2WriteDto,
-  ): Promise<SignalV2View> {
-    return this.service.create(ctx, body);
+  @ApiBody({ type: SignalV2WriteDto })
+  create(): Promise<SignalV2View> {
+    return this.service.create();
   }
 
   @ReadOnlyAllowed()

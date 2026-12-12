@@ -206,7 +206,6 @@ describe('validateMqttConfig (design §3 rules)', () => {
     expect(parseMqttConfig(stored).mqtt.topics).toEqual([
       'proact/marun/hdpe/pla',
       'proact/marun/hdpe/downtime',
-      'proact/marun/hdpe/measurement/+',
     ]);
   });
 

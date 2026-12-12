@@ -9,8 +9,7 @@ import {
 } from '../../../../../test/fixtures/mqtt/gateway';
 import { CanonicalEnvelope } from '../../../envelope/canonical-envelope';
 import { validateEnvelope } from '../../../envelope/envelope-validator';
-import { DecodeFailure, DecodeResult } from '../decode-result';
-import { decodeMqttMessage } from '../profiles';
+import { DecodeResult } from '../decode-result';
 import { gatewayDecoder } from './gateway.decoder';
 import { DowntimeStopMessage } from './message-types/downtime-stop';
 import { PlaDeclaredMessage } from './message-types/pla-declared';
@@ -53,11 +52,6 @@ const stopMessage = (envelope: CanonicalEnvelope) =>
   GATEWAY_MESSAGE_TYPES.downtime_stop.parse(
     envelope.provenance.rawPayload as Record<string, unknown>,
   ) as DowntimeStopMessage;
-
-function failureOf(result: DecodeResult, code: string): string {
-  expect(result).toMatchObject({ ok: false, code });
-  return (result as DecodeFailure).detail;
-}
 
 describe('gateway decoder: the flat OT messages (docs/MQTT_PAYLOADS_FOR_OT.md)', () => {
   it('the example fixtures are exactly the examples of the OT document', () => {
@@ -227,57 +221,5 @@ describe('gateway decoder: content hash over the fields read', () => {
     expect(decoded(pla({ actual_good_t: 321.5 })).messageId).not.toBe(
       decoded(pla()).messageId,
     );
-  });
-});
-
-describe('gateway decoder: measurement stays contract 1.0', () => {
-  it.each([8, 9])('sample %d decodes through the profile registry', (n) => {
-    const sample = contractSample(n);
-    const topic = TOPIC.measurement(String(sample.unit_code));
-    const e = decoded(decodeMqttMessage(gatewayPacket(topic, sample, LATE)));
-    expect(e.sourceControls?.mqtt).toMatchObject({
-      messageType: 'measurement',
-      publishedAt: new Date(String(sample.published_at)).toISOString(),
-      contentHash: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) as string,
-    });
-  });
-
-  it('a measurement batch is one source object per distinct content (06 §4.3)', () => {
-    const topic = TOPIC.measurement('Extruder1');
-    const e = ok(topic, contractSample(8), '2026-11-03T12:06:03Z');
-    const edited = contractSample(8);
-    (edited.samples as Array<Record<string, unknown>>)[4].value = 182734.7;
-    const f = ok(topic, edited, '2026-11-03T12:07:00Z');
-    expect(e.sourceObjectId).toMatch(
-      /^measurement:MRN-HDPE-EXT1-MEAS-20261103T120600Z:[0-9a-f]{16}$/,
-    );
-    expect(f.sourceObjectId).not.toBe(e.sourceObjectId);
-    expect(e.values?.samples).toHaveLength(5);
-  });
-
-  it.each([
-    [TOPIC.measurement('DRY1'), {}, 'TOPIC_SHAPE', 'unit_code'],
-    [
-      TOPIC.measurement('Extruder1'),
-      { schema_version: '1.1' },
-      'UNSUPPORTED_VERSION',
-      '1.1',
-    ],
-    [
-      TOPIC.measurement('Extruder1'),
-      { plant: 'MARUN' },
-      'SCHEMA_INVALID',
-      '/plant',
-    ],
-  ])('%s %j → %s naming %s', (topic, change, code, named) => {
-    const payload = { ...contractSample(8), ...change };
-    const failure = decode(topic, payload, '2026-11-04T08:13:02Z');
-    expect(failureOf(failure, code)).toContain(named);
-  });
-
-  it('a measurement published 31 days before receipt is STALE_TIMESTAMP', () => {
-    const topic = TOPIC.measurement('Extruder1');
-    const late = decode(topic, contractSample(8), '2026-12-05T00:00:00Z');
-    expect(late).toMatchObject({ ok: false, code: 'STALE_TIMESTAMP' });
   });
 });

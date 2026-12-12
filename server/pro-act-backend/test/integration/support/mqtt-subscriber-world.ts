@@ -144,7 +144,7 @@ export class MqttSubscriberWorld {
     return this.http().get(`/api/v2/${path}`).set(bearer(token));
   }
 
-  /** The topic of a message type under this run's prefix (`downtime`, `pla`, `status`, `measurement/<unit>`). */
+  /** The topic of a message type under this run's prefix (`downtime`, `pla`; any other is refused). */
   topic(suffix: string): string {
     return `${this.prefix}/${suffix}`;
   }
@@ -268,23 +268,6 @@ export class MqttSubscriberWorld {
   async relay(): Promise<void> {
     const relay = this.app.get(OutboxRelayService);
     while ((await relay.relayBatch()).published > 0);
-  }
-
-  /** A rate signal in tonnes bound to `sourceKey` on the connection. */
-  async registerSignal(
-    connectionId: string,
-    sourceKey: string,
-    unitId: string,
-  ): Promise<string> {
-    const id = randomUUID();
-    await this.rows(
-      `INSERT INTO signals (id, tenant_id, row_version, connection_id, name, source_key, source_binding, unit_id,
-              semantic_type, canonical_uom, rate_timebase, interpolation, max_gap_seconds, reset_policy,
-              quality_policy, is_authority, effective_from, version)
-       VALUES ($1, $2, 1, $3, $4::text, $4::text, '{}', $5, 'rate', 't', 'h', 'step', 3600, 'none', '{}', false, '2026-01-01T00:00:00Z', 1)`,
-      [id, this.world.tenantA, connectionId, sourceKey, unitId],
-    );
-    return id;
   }
 
   async rawOutcomes(sourceObjectId: string): Promise<string[]> {

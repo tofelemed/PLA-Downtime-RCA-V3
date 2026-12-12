@@ -88,7 +88,6 @@ function parse(json: Record<string, unknown>): PlaDeclaredMessage {
 export const PLA_DECLARED: GatewayMessageType<PlaDeclaredMessage> = {
   name: 'pla_declared',
   topicSuffix: 'pla',
-  unitLevel: false,
   retained: false,
   schemaId: 'docs/MQTT_PAYLOADS_FOR_OT.md#2-production-loss-pla',
   parse,

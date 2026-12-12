@@ -206,10 +206,11 @@ describe('gateway decoder: what is rejected', () => {
     [TOPIC.status, '"status"'],
     ['proact/marun/hdpe/alarm', 'alarm'],
     ['proact/marun/hdpe/pla/Extruder1', 'takes no further level'],
-    ['proact/marun/hdpe/measurement', 'takes exactly one <unit_code> level'],
+    ['proact/marun/hdpe/measurement', '"measurement"'],
+    ['proact/marun/hdpe/measurement/Extruder1', '"measurement"'],
     ['proact/other/hdpe/pla', 'not under the gateway prefix'],
   ])(
-    'a topic that is not pla, downtime or measurement/<unit> under the prefix (%s) is TOPIC_SHAPE',
+    'a topic that is not pla or downtime under the prefix (%s) is TOPIC_SHAPE',
     (topic, named) => {
       const failure = decode(topic, contractSample(1), LATE);
       expect(failureOf(failure, 'TOPIC_SHAPE')).toContain(named);

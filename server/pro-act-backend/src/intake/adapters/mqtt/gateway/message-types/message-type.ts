@@ -2,19 +2,15 @@ import { EnvelopeParts } from '../../envelope-base';
 
 /**
  * One message type the gateway decoder reads: its topic level and how a message becomes the parts of one canonical
- * envelope. `pla` and `downtime` are the flat OT messages of `docs/MQTT_PAYLOADS_FOR_OT.md` (12 Dec 2026);
- * `measurement` is still contract 1.0 (06 §3.3) until it is removed. The registry (`registry.ts`) holds them.
+ * envelope: the flat OT messages `pla` and `downtime` of `docs/MQTT_PAYLOADS_FOR_OT.md` (12 Dec 2026). The registry
+ * (`registry.ts`) holds them.
  */
 export const GATEWAY_MESSAGE_TYPE_NAMES = [
   'pla_declared',
   'downtime_stop',
-  'measurement',
 ] as const;
 export type GatewayMessageTypeName =
   (typeof GATEWAY_MESSAGE_TYPE_NAMES)[number];
-
-/** The `schema_version` a contract 1.0 `measurement` message carries (the flat messages carry none). */
-export const GATEWAY_SCHEMA_VERSION = '1.0';
 
 /** What the decoder knows of the packet beyond the message. */
 export interface GatewayEnvelopeContext {
@@ -32,17 +28,12 @@ export interface MessageInstant {
 
 export interface GatewayMessageType<T> {
   name: GatewayMessageTypeName;
-  topicSuffix: 'pla' | 'downtime' | 'measurement';
-  /** whether the topic carries `/<unit_code>` (only `measurement`) */
-  unitLevel: boolean;
+  topicSuffix: 'pla' | 'downtime';
   /** whether the gateway publishes it retained (none of the types read) */
   retained: boolean;
-  /** where its format is defined: a JSON Schema `$id` (measurement) or the OT document section */
+  /** where its format is defined: the OT document section */
   schemaId: string;
-  /**
-   * The typed message of a JSON object. A flat type validates while it reads and throws a `FieldProblem` naming
-   * the field; `measurement` reads a message its schema already passed.
-   */
+  /** The typed message of a JSON object; validates while it reads and throws a `FieldProblem` naming the field. */
   parse(json: Record<string, unknown>): T;
   /** `sha256:<hex>` of the content that identifies a revision (never a field the parser does not read) */
   contentHash(message: T, json: Record<string, unknown>): string;
@@ -57,7 +48,7 @@ export interface GatewayQuantity {
   uom: string;
 }
 
-/** The identity fields every PLA, downtime and measurement message carries. */
+/** The identity fields every PLA and downtime message carries. */
 export interface GatewayEventFields {
   eventId: string;
   eventRevision: number;
@@ -69,7 +60,7 @@ export function utcInstant(instant: string): string {
   return new Date(instant).toISOString();
 }
 
-/** `sourceControls.mqtt` facts of a PLA, downtime or measurement envelope. */
+/** `sourceControls.mqtt` facts of a PLA or downtime envelope. */
 export function eventControls(
   messageType: GatewayMessageTypeName,
   message: GatewayEventFields,

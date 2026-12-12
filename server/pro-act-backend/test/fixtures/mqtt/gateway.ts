@@ -8,8 +8,8 @@ import { parseMqttConfig } from '../../../src/intake/adapters/mqtt/mqtt-config';
 
 /**
  * Shared inputs of the MQTT gateway specs: the samples under `1.0/` (1–7 are the flat `pla` / `downtime` messages of
- * `docs/MQTT_PAYLOADS_FOR_OT.md` on the 3–4 Nov HDPE-TRAIN days, 8–9 the contract 1.0 `measurement` samples of 06
- * §3.3, 10–11 the retired `status` samples), the exact examples of the OT document under `ot/`, the HDPE-TRAIN
+ * `docs/MQTT_PAYLOADS_FOR_OT.md` on the 3–4 Nov HDPE-TRAIN days, 10–11 the retired `status` samples; the
+ * `measurement` samples 8–9 went with that topic on 12 Dec 2026), the exact examples of the OT document under `ot/`, the HDPE-TRAIN
  * gateway profile and a packet as mqtt.js hands it over.
  */
 
@@ -23,7 +23,6 @@ export const TOPIC = {
   pla: 'proact/marun/hdpe/pla',
   downtime: 'proact/marun/hdpe/downtime',
   status: 'proact/marun/hdpe/status',
-  measurement: (unit: string) => `proact/marun/hdpe/measurement/${unit}`,
 };
 
 export const HDPE_PLANNED_PER_SHIFT_T = 336;
@@ -34,7 +33,7 @@ export const GATEWAY_CONNECTION_ID = '7a1b2c3d-4e5f-4a6b-9c7d-8e9f0a1b2c3d';
 
 const SAMPLE_DIR = resolve(__dirname, '1.0');
 
-/** Sample `n` (1–11), read from `1.0/sample-NN-*.json` (a fresh copy on every call). */
+/** Sample `n` (1–7, 10–11), read from `1.0/sample-NN-*.json` (a fresh copy on every call). */
 export function contractSample(n: number): Record<string, unknown> {
   const prefix = `sample-${String(n).padStart(2, '0')}-`;
   const file = readdirSync(SAMPLE_DIR).find((name) => name.startsWith(prefix));
@@ -60,7 +59,7 @@ export function otExample(
   ) as Record<string, unknown>;
 }
 
-/** The measurement sample republished at `at` (`published_at` is not content, 06 §4.3). */
+/** The sample republished at `at` (`published_at` is not read, so not content). */
 export function withPublishedAt(
   sample: Record<string, unknown>,
   at: Date,

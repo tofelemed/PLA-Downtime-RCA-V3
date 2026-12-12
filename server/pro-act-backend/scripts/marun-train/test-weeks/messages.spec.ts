@@ -1,20 +1,9 @@
-import { validateGatewayPayload } from '../../../src/intake/adapters/mqtt/gateway/contract/gateway-validator';
 import { DOWNTIME_STOP } from '../../../src/intake/adapters/mqtt/gateway/message-types/downtime-stop';
 import { PLA_DECLARED } from '../../../src/intake/adapters/mqtt/gateway/message-types/pla-declared';
-import { counterSamples, measurementMessages } from './measurements';
 import { plaMessage, stopMessages } from './messages';
-import {
-  plaFigures,
-  shiftsOf,
-  STOPS,
-  TEST_DAYS,
-  WEIGHER_FAULT_DAYS,
-  WINDOW,
-} from './schedule';
+import { STOPS, TEST_DAYS, WEIGHER_FAULT_DAYS } from './schedule';
 
 describe('test-weeks gateway messages (P4 4.11a)', () => {
-  const at = new Date('2026-12-01T00:00:00Z');
-
   it('every PLA and downtime message of the two weeks parses as a flat OT message', () => {
     const pla = TEST_DAYS.flatMap((d) =>
       WEIGHER_FAULT_DAYS.includes(d)
@@ -74,37 +63,7 @@ describe('test-weeks gateway messages (P4 4.11a)', () => {
       });
   });
 
-  it('the measurement messages are valid and the counter rises by each window’s declared actual', () => {
-    const samples = counterSamples(WINDOW);
-    const messages = measurementMessages(samples, at);
-    messages.forEach((m) =>
-      expect(validateGatewayPayload('measurement', m)).toEqual([]),
-    );
-    const reading = (instant: string) =>
-      samples.find((s) => s.timestamp === instant)?.value ?? NaN;
-    const day = plaFigures('2026-11-03', 'Day').actual;
-    expect(
-      reading('2026-11-03T14:30:00.000Z') - reading('2026-11-03T02:30:00.000Z'),
-    ).toBeCloseTo(day, 2);
-    const declared = TEST_DAYS.flatMap((d) =>
-      shiftsOf(d).map((s) => plaFigures(d, s).actual),
-    ).reduce((a, b) => a + b, 0);
-    expect(samples[samples.length - 1].value - samples[0].value).toBeCloseTo(
-      declared,
-      1,
-    );
-  });
-
-  it('the counter stays flat while POLY1 or DRY1 is stopped: Extruder1 has no powder, with no stop of its own (7.7e)', () => {
-    const samples = counterSamples(WINDOW);
-    const reading = (instant: string) =>
-      samples.find((s) => s.timestamp === new Date(instant).toISOString())
-        ?.value ?? NaN;
-    const upstream = STOPS.filter(
-      (s) => s.unitCode === 'POLY1' || s.unitCode === 'DRY1',
-    );
-    expect(upstream).toHaveLength(6);
-    upstream.forEach((u) => expect(reading(u.end)).toBe(reading(u.start)));
+  it('27 stops go through the gateway', () => {
     expect(STOPS.filter((s) => s.via === 'gateway')).toHaveLength(27);
   });
 });

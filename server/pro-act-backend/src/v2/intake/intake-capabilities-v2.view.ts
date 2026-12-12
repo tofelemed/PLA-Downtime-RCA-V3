@@ -1,16 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-/** One message type of MQTT contract 1.0 (P3 3.3a). */
+/** One message type the MQTT gateway intake reads (`docs/MQTT_PAYLOADS_FOR_OT.md`). */
 export class GatewayMessageTypeV2View {
-  @ApiProperty({
-    enum: ['pla_declared', 'downtime_stop', 'measurement'],
-  })
+  @ApiProperty({ enum: ['pla_declared', 'downtime_stop'] })
   messageType: string;
 
   @ApiProperty({
     description:
       'Where the gateway publishes it; `<prefix>` is the connection topicPrefix (`<prefix>/pla`, ' +
-      '`<prefix>/measurement/{unit_code}`).',
+      '`<prefix>/downtime`).',
   })
   topic: string;
 
@@ -20,15 +18,14 @@ export class GatewayMessageTypeV2View {
   })
   retained: boolean;
 
-  @ApiProperty({ description: '`$id` of its closed JSON Schema.' })
+  @ApiProperty({
+    description: 'The section of the OT payload document that defines it.',
+  })
   schemaId: string;
 }
 
-/** The MQTT gateway contract this deployment decodes (P3 3.3a). */
+/** The MQTT gateway message types this deployment decodes (P3 3.3a; no schema version since 12 Dec 2026). */
 export class GatewayCapabilitiesV2View {
-  @ApiProperty({ enum: ['1.0'] })
-  schemaVersion: '1.0';
-
   @ApiProperty({ type: [GatewayMessageTypeV2View] })
   messageTypes: GatewayMessageTypeV2View[];
 }

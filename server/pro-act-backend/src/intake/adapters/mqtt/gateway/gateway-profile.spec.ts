@@ -78,11 +78,7 @@ describe('gateway payload profile (P3 3.3a, P3-5)', () => {
   });
 });
 
-const EXACT_TOPICS = [
-  'proact/marun/hdpe/pla',
-  'proact/marun/hdpe/downtime',
-  'proact/marun/hdpe/measurement/+',
-];
+const EXACT_TOPICS = ['proact/marun/hdpe/pla', 'proact/marun/hdpe/downtime'];
 
 describe('gateway transport defaults', () => {
   it('subscribes the exact topics of the prefix at QoS 1, clean start false, 64 KiB, when the block states nothing else', () => {

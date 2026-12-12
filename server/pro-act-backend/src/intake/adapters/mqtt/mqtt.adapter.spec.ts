@@ -63,7 +63,6 @@ describe('MqttAdapter (plan 1.8 step 1 skeleton)', () => {
       topics: [
         { filter: 'proact/marun/hdpe/pla', qos: 1 },
         { filter: 'proact/marun/hdpe/downtime', qos: 1 },
-        { filter: 'proact/marun/hdpe/measurement/+', qos: 1 },
       ],
       payloadProfile: 'gateway',
       topicPrefix: 'proact/marun/hdpe',

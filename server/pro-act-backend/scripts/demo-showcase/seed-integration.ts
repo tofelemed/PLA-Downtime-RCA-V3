@@ -1,7 +1,6 @@
 /**
- * Integration console activity on the contract 1.0 feed: checks that the demo gateway connection (scripts/demo-mqtt)
- * has a running subscribe job, publishes the morning feed snapshot (measurement batches and one closed
- * stop; `seed-hdpe-telemetry.ts`) and, when the connection has no quarantined message yet, publishes one malformed
+ * Integration console activity on the gateway feed: checks that the demo gateway connection (scripts/demo-mqtt)
+ * has a running subscribe job, publishes the morning's closed stop (`seed-hdpe-stop.ts`) and, when the connection has no quarantined message yet, publishes one malformed
  * message for the Quarantine tab. Nothing is started or reconfigured here. Legacy intake is off since P3, so the
  * legacy events / measurements connections are no longer used.
  */
@@ -13,7 +12,7 @@ import {
 } from '../demo-mqtt/demo-gateway-plan';
 import { publishGatewayMessages } from './gateway-publisher';
 import { ShowcaseContext } from './showcase-context';
-import { seedHdpeTelemetry } from './seed-hdpe-telemetry';
+import { seedHdpeStop } from './seed-hdpe-stop';
 
 interface ConnectionRow {
   id: string;
@@ -89,6 +88,6 @@ export async function seedIntegration(ctx: ShowcaseContext): Promise<void> {
     `${connection.displayName}: ${running ? 'running' : 'NOT running'}`,
   );
   if (ctx.dryRun) return;
-  await seedHdpeTelemetry(ctx, connection.id);
+  await seedHdpeStop(ctx);
   await ensureQuarantineExample(ctx, connection.id);
 }

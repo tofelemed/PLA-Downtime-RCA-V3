@@ -75,7 +75,6 @@ function instantsOf(message: DowntimeStopMessage): MessageInstant[] {
 export const DOWNTIME_STOP: GatewayMessageType<DowntimeStopMessage> = {
   name: 'downtime_stop',
   topicSuffix: 'downtime',
-  unitLevel: false,
   retained: false,
   schemaId: 'docs/MQTT_PAYLOADS_FOR_OT.md#1-downtime',
   parse,

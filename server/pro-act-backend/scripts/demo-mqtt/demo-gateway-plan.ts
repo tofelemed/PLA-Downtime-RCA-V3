@@ -1,7 +1,7 @@
 /**
  * The demo plants' MQTT feed: one gateway-profile connection per tenant, its topic and event-id namespace, and the
- * messages the demo seeders publish — contract 1.0 measurement batches (docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md)
- * and one closed stop in the flat OT format (docs/MQTT_PAYLOADS_FOR_OT.md). Pure: no I/O.
+ * messages the demo seeders publish — one closed stop in the flat OT format (docs/MQTT_PAYLOADS_FOR_OT.md) and one
+ * malformed message. No measurement batches since that topic was removed (12 Dec 2026). Pure: no I/O.
  */
 import { ConnectionBody } from './demo-mqtt-plan';
 
@@ -13,15 +13,11 @@ export const DEFAULT_SUBSCRIBER_BROKER_URL = 'mqtt://mqtt:1883';
 /** Where a publisher on the host reaches the same listener (the Compose port mapping). */
 export const DEFAULT_PUBLISHER_BROKER_URL = 'mqtt://localhost:1884';
 
-const SCHEMA_VERSION = '1.0';
 const EVENT_ID_PATTERN = /^[A-Z0-9]+(-[A-Z0-9]+){4,7}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const MAX_BATCH = 500;
-/** Samples per published batch: well under the gateway transport's 64 KiB message limit (about 130 bytes a sample). */
-const BATCH_SIZE = 200;
 
 export interface GatewayNamespace {
-  /** `proact/demo/t<8 hex>`: the connection subscribes to `<topicPrefix>/pla`, `/downtime` and `/measurement/+` */
+  /** `proact/demo/t<8 hex>`: the connection subscribes to `<topicPrefix>/pla` and `/downtime` */
   topicPrefix: string;
   /** `DEMO-T<8 HEX>-`: every event id of the feed starts with it (unique per plant; not checked by the intake) */
   eventIdPrefix: string;
@@ -30,14 +26,6 @@ export interface GatewayNamespace {
 export interface GatewayMessage {
   topic: string;
   payload: Record<string, unknown> | string;
-}
-
-export interface GatewaySample {
-  point: string;
-  value: number | string | null;
-  uom: string | null;
-  /** epoch ms */
-  at: number;
 }
 
 /** One namespace per tenant, so two demo plants on one broker never read each other's feed. */
@@ -81,7 +69,7 @@ export function gatewayConnectionBody(
 export function gatewayEventId(
   namespace: GatewayNamespace,
   unitCode: string,
-  type: 'MEAS' | 'DT',
+  type: 'DT',
   key: string,
 ): string {
   const level = (text: string) =>
@@ -95,68 +83,9 @@ export function gatewayEventId(
   return id;
 }
 
-/** `20261207T0230Z` of an instant: the batch or stop key of its event id. */
+/** `20261207T0230Z` of an instant: the stop key of its event id. */
 export function stampOf(at: number): string {
   return `${new Date(at).toISOString().slice(0, 16).replace(/[-:]/g, '')}Z`;
-}
-
-/** One `measurement` batch (06 §3.3) of one unit's samples, at most 500, in timestamp order. */
-export function measurementBatch(
-  namespace: GatewayNamespace,
-  unitCode: string,
-  samples: readonly GatewaySample[],
-  publishedAt: number,
-): GatewayMessage {
-  if (samples.length === 0 || samples.length > MAX_BATCH)
-    throw new Error(
-      `a measurement batch holds 1–${MAX_BATCH} samples, not ${samples.length}`,
-    );
-  const ordered = [...samples].sort((a, b) => a.at - b.at);
-  return {
-    topic: `${namespace.topicPrefix}/measurement/${unitCode}`,
-    payload: {
-      schema_version: SCHEMA_VERSION,
-      message_type: 'measurement',
-      event_id: gatewayEventId(
-        namespace,
-        unitCode,
-        'MEAS',
-        `${stampOf(ordered[0].at)}-${ordered.length}`,
-      ),
-      event_revision: 1,
-      published_at: new Date(publishedAt).toISOString(),
-      unit_code: unitCode,
-      samples: ordered.map((sample) => ({
-        point: sample.point,
-        value: sample.value,
-        uom: sample.uom,
-        timestamp: new Date(sample.at).toISOString(),
-        quality: { good: true },
-      })),
-    },
-  };
-}
-
-/** Samples split into batches of at most 200 (under the 64 KiB transport limit), each a `measurement` message. */
-export function measurementBatches(
-  namespace: GatewayNamespace,
-  unitCode: string,
-  samples: readonly GatewaySample[],
-  publishedAt: number,
-): GatewayMessage[] {
-  const ordered = [...samples].sort((a, b) => a.at - b.at);
-  const batches: GatewayMessage[] = [];
-  for (let start = 0; start < ordered.length; start += BATCH_SIZE) {
-    batches.push(
-      measurementBatch(
-        namespace,
-        unitCode,
-        ordered.slice(start, start + BATCH_SIZE),
-        publishedAt,
-      ),
-    );
-  }
-  return batches;
 }
 
 export interface DemoStop {

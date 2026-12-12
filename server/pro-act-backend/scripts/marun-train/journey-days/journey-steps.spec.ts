@@ -18,10 +18,7 @@ describe('journey days step order', () => {
     expect(published).toEqual([...PHASES]);
   });
 
-  it('sets the plant up and stores the totaliser and run state before any stop or loss arrives', () => {
-    expect(at('totaliser and run state')).toBeLessThan(
-      at('publish oct28-open'),
-    );
+  it('sets the plant up before any stop or loss arrives', () => {
     expect(at('per day accounting on 28–29 Oct')).toBeLessThan(
       at('publish oct28-open'),
     );

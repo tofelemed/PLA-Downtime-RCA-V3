@@ -58,7 +58,6 @@ describe('MQTT gateway subscription (P3 3.3a)', () => {
     expect(w.health(connection)?.subscribedTopics).toEqual([
       `${prefix}/pla`,
       `${prefix}/downtime`,
-      `${prefix}/measurement/+`,
     ]);
     prepare.mockRestore();
   });

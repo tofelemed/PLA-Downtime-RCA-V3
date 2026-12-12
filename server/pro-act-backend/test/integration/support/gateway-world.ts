@@ -17,7 +17,6 @@ import {
   contractSample,
   gatewayPacket,
   HDPE_GATEWAY_PROFILE,
-  withPublishedAt,
 } from '../../fixtures/mqtt/gateway';
 import { GatewayWorldReads } from './gateway-world-reads';
 
@@ -75,18 +74,12 @@ export class GatewayWorld extends GatewayWorldReads {
     );
   }
 
-  /**
-   * Sample `n` with `change` applied. A measurement sample is published at `WORLD_NOW`; a `pla` / `downtime` sample
-   * has no `published_at` (`docs/MQTT_PAYLOADS_FOR_OT.md`).
-   */
+  /** Sample `n` with `change` applied (a `pla` / `downtime` sample has no `published_at`). */
   fresh(
     n: number,
     change: Record<string, unknown> = {},
   ): Record<string, unknown> {
-    const message = { ...contractSample(n), ...change };
-    return message.message_type === 'measurement'
-      ? withPublishedAt(message, GatewayWorld.WORLD_NOW)
-      : message;
+    return { ...contractSample(n), ...change };
   }
 
   async deliver(

@@ -8,7 +8,7 @@ import { DecodeFailure, DecodeResult } from '../decode-result';
 import { gatewayDecoder } from './gateway.decoder';
 import { GATEWAY_MESSAGE_TYPES } from './message-types/registry';
 
-/** A copy of sample `n` with the value at a JSON path replaced (`samples/0/timestamp`). */
+/** A copy of sample `n` with the value at a JSON path replaced (`period_start`). */
 function withValue(
   n: number,
   path: string,
@@ -42,7 +42,6 @@ const NONEXISTENT = [
 const FIELDS: Array<[string, number, string]> = [
   [TOPIC.pla, 1, 'period_start'],
   [TOPIC.downtime, 4, 'start_time'],
-  [TOPIC.measurement('Extruder1'), 8, 'samples/0/timestamp'],
 ];
 
 describe('a readable message never makes the gateway decoder throw (P3 3.3a fix 1)', () => {
@@ -65,12 +64,6 @@ describe('a readable message never makes the gateway decoder throw (P3 3.3a fix 
     [TOPIC.pla, 1, 'period_start', '2026-11-03T02:30:00+03:60'],
     [TOPIC.downtime, 5, 'end_time', '2026-11-31T12:32:03Z'],
     [TOPIC.downtime, 5, 'end_time', '2026-11-03T23:59:60Z'],
-    [
-      TOPIC.measurement('DRY1'),
-      9,
-      'samples/2/timestamp',
-      '2025-02-29T08:13:00Z',
-    ],
   ])(
     '%s sample %d /%s = %s (no such date, clock or offset) → SCHEMA_INVALID',
     (topic, n, path, value) => {

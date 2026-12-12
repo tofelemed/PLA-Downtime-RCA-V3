@@ -2,7 +2,6 @@ import { ApprovalInboxV2Controller } from './approvals/approval-inbox-v2.control
 import { EquipmentReadinessV2Controller } from './equipment-setup/equipment-readiness-v2.controller';
 import { UnitGoLiveV2Controller } from './units/unit-go-live-v2.controller';
 import { IntakeCapabilitiesV2Controller } from './intake/intake-capabilities-v2.controller';
-import { MqttPreviewV2Controller } from './intake/mqtt-preview-v2.controller';
 import { RcaKnowledgeV2Controller } from './rca-knowledge/rca-knowledge-v2.controller';
 import { EventRcaLinkV2Controller } from './rca/event-rca-link-v2.controller';
 import { RcaActionsV2Controller } from './rca/rca-actions-v2.controller';
@@ -102,7 +101,6 @@ export const V2_CONTROLLERS = [
   CodeMappingRulesV2Controller,
   JobsV2Controller,
   ConnectionsV2Controller,
-  MqttPreviewV2Controller,
   IntakeCapabilitiesV2Controller,
   IngestionJobsV2Controller,
   IngestionExceptionsV2Controller,

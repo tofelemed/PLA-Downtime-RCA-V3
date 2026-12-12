@@ -43,28 +43,6 @@ export interface GatewayExceptionRow {
   occurrences: number;
 }
 
-/** A `measurement_samples` row of a gateway point (value as numeric text, quality as text). */
-export interface GatewaySampleRow {
-  observed_at: Date;
-  value: string | null;
-  state_name: string | null;
-  quality: string;
-  quality_flags: string[] | null;
-  source_revision: string;
-}
-
-/** A `gateway_point_issues` row (`samples` is a bigint, delivered as text). */
-export interface GatewayPointIssueRow {
-  connection_id: string;
-  point: string;
-  unit_code: string;
-  issue: string;
-  delivered_uom: string | null;
-  first_seen: Date;
-  last_seen: Date;
-  samples: string;
-}
-
 /** One `event_coding` revision of an event (author null = the connector or the system). */
 export interface GatewayCodingRow {
   revision: number;
@@ -143,33 +121,6 @@ export class GatewayWorldReads extends AccountingWorld {
       reason: 'code bound',
     }).expect(202);
     await this.app.get(ReplayService).runPending('gateway-world');
-  }
-
-  /**
-   * The samples of a gateway point (`signals.source_key`) of tenant A: the newest row per `observed_at` (an edited
-   * value is a new row, never an update), ordered by `observed_at`. Named apart from the actuals world's
-   * `samples(signalId, base, points)` writer.
-   */
-  storedSamples(point: string): Promise<GatewaySampleRow[]> {
-    return this.rows<GatewaySampleRow>(
-      `SELECT DISTINCT ON (m."observed_at") m."observed_at", m."value"::text AS "value", m."state_name",
-              m."quality"::text AS "quality", m."quality_flags", m."source_revision"
-         FROM "measurement_samples" m JOIN "signals" s ON s."id" = m."signal_id"
-        WHERE s."tenant_id" = $1 AND s."source_key" = $2
-        ORDER BY m."observed_at", m."inserted_at" DESC, m."id" DESC`,
-      [this.world.tenantA, point],
-    );
-  }
-
-  /** The open point issues of tenant A (unbound points, unit mismatches), by point and issue. */
-  pointIssues(): Promise<GatewayPointIssueRow[]> {
-    return this.rows<GatewayPointIssueRow>(
-      `SELECT "connection_id", "point", "unit_code", "issue", "delivered_uom", "first_seen", "last_seen",
-              "samples"::text AS "samples"
-         FROM "gateway_point_issues" WHERE "tenant_id" = $1 AND "resolved_at" IS NULL
-        ORDER BY "point", "issue", "connection_id"`,
-      [this.world.tenantA],
-    );
   }
 
   /** The coding history of an event row, oldest first (P3 3.4, N1). */

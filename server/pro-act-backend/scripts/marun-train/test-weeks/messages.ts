@@ -2,7 +2,7 @@
  * P4 4.11a: the PLA and downtime messages of the test weeks in the flat OT format (`docs/MQTT_PAYLOADS_FOR_OT.md`
  * §1 and §2, 12 Dec 2026). The messages carry no send time; the intake dates the delivery by its receive time. The
  * PLA messages carry no reason split (decision 15 allows both): leila codes the declared losses of 1–11 Nov by hand
- * and 12–14 Nov stay uncoded. `SCHEMA_VERSION` is the contract 1.0 version the measurement messages still carry.
+ * and 12–14 Nov stay uncoded.
  */
 import {
   plaFigures,
@@ -13,7 +13,6 @@ import {
   windowOf,
 } from './schedule';
 
-export const SCHEMA_VERSION = '1.0';
 export const PRODUCT_CODE = 'HD5502';
 
 const UNIT_TAG: Record<ScheduledStop['unitCode'], string> = {

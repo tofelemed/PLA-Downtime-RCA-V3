@@ -284,7 +284,7 @@ describe('IntakeQueriesV2Service last message per type (MQTT simplification T1)'
     expect(params).toEqual([
       TENANT,
       ['a', 'b'],
-      ['pla_declared', 'downtime_stop', 'measurement'],
+      ['pla_declared', 'downtime_stop'],
     ]);
   });
 
