@@ -1,7 +1,4 @@
-import {
-  GatewayMonitoring,
-  validateGatewayProfile,
-} from './gateway/gateway-profile';
+import { validateGatewayProfile } from './gateway/gateway-profile';
 
 /**
  * Payload profile of an MQTT connection: the decoder that reads its messages. Only the contract 1.0 gateway
@@ -11,13 +8,14 @@ import {
 export const PAYLOAD_PROFILE_KINDS = ['gateway'] as const;
 export type PayloadProfileKind = (typeof PAYLOAD_PROFILE_KINDS)[number];
 
-/** The stored profile; `gatewayProfileOf` in `gateway/gateway-profile.ts` applies the monitoring defaults. */
+/** The stored profile; `gatewayProfileOf` in `gateway/gateway-profile.ts` reads the gateway fields of it. */
 export interface PayloadProfile {
   kind: PayloadProfileKind;
   schemaVersion?: string;
   topicPrefix?: string;
   eventIdPrefix?: string;
-  monitoring?: Partial<GatewayMonitoring>;
+  /** legacy feed-monitor settings: accepted, never read (removed 12 Dec 2026) */
+  monitoring?: unknown;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

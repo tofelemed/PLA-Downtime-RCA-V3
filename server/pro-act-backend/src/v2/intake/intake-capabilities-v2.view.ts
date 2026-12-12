@@ -3,7 +3,7 @@ import { ApiProperty } from '@nestjs/swagger';
 /** One message type of MQTT contract 1.0 (P3 3.3a). */
 export class GatewayMessageTypeV2View {
   @ApiProperty({
-    enum: ['pla_declared', 'downtime_stop', 'measurement', 'gateway_status'],
+    enum: ['pla_declared', 'downtime_stop', 'measurement'],
   })
   messageType: string;
 
@@ -14,7 +14,10 @@ export class GatewayMessageTypeV2View {
   })
   topic: string;
 
-  @ApiProperty({ description: 'Published retained (gateway_status only).' })
+  @ApiProperty({
+    description:
+      'Published retained (none of the types read since 12 Dec 2026).',
+  })
   retained: boolean;
 
   @ApiProperty({ description: '`$id` of its closed JSON Schema.' })

@@ -25,7 +25,7 @@ export class MqttConfig {
   @Min(1)
   MQTT_MAX_PAST_DAYS = 400;
 
-  /** a message (not `gateway_status`) whose `published_at` is older than this when it arrives is refused stale (06 §4.1) */
+  /** a message whose `published_at` is older than this when it arrives is refused stale (06 §4.1) */
   @EnvInt()
   @IsInt()
   @Min(1)
@@ -37,7 +37,10 @@ export class MqttConfig {
   @Min(1)
   MQTT_SAMPLE_STALE_DAYS = 7;
 
-  /** the feed monitor reads shifts ending, and PLA events, within this many hours before now (I15) */
+  /**
+   * Read by nothing since the feed monitor was removed (12 Dec 2026); kept while `.env.example` and the Compose
+   * file still name it (T7 removes the three together).
+   */
   @EnvInt()
   @IsInt()
   @Min(1)

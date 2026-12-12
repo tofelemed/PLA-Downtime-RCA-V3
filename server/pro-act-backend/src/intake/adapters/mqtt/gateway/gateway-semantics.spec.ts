@@ -5,7 +5,8 @@ import { checkGatewaySemantics } from './gateway-semantics';
 
 /** The meaning checks of 06 §4.1 that a schema cannot express; each refusal is `SCHEMA_INVALID` naming its path. */
 describe('checkGatewaySemantics', () => {
-  it.each(Array.from({ length: 11 }, (_, i) => i + 1))(
+  // samples 10 and 11 are gateway_status, a topic the intake no longer reads
+  it.each(Array.from({ length: 9 }, (_, i) => i + 1))(
     'contract sample %d passes',
     (n) => {
       const sample = contractSample(n);

@@ -59,7 +59,7 @@ function isGatewayConfig(config: Readonly<Record<string, unknown>>): boolean {
 /**
  * The transport rules only a gateway connection has (P3 3.8a, 06 §1.2 and §4.6): the broker session must hold
  * messages at least `MQTT_SESSION_EXPIRY_SECONDS` (the outage budget; the parsed value defaults to it), and there
- * is no `availabilityTopic`, since `gateway_status` carries availability on the gateway's own topics.
+ * is no `availabilityTopic` (a gateway connection publishes no availability topic Traverse Forge reads).
  */
 export function gatewayTransportProblems(
   config: Readonly<Record<string, unknown>>,
@@ -76,7 +76,7 @@ export function gatewayTransportProblems(
   }
   if (mqtt.availabilityTopic !== undefined) {
     problems.push(
-      'mqtt.availabilityTopic: not allowed for a gateway connection (gateway_status carries availability)',
+      'mqtt.availabilityTopic: not allowed for a gateway connection',
     );
   }
   return problems;

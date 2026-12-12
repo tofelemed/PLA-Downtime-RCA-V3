@@ -1,6 +1,6 @@
 /**
  * Integration console activity on the contract 1.0 feed: checks that the demo gateway connection (scripts/demo-mqtt)
- * has a running subscribe job, publishes the morning feed snapshot (measurement batches, a heartbeat and one closed
+ * has a running subscribe job, publishes the morning feed snapshot (measurement batches and one closed
  * stop; `seed-hdpe-telemetry.ts`) and, when the connection has no quarantined message yet, publishes one malformed
  * message for the Quarantine tab. Nothing is started or reconfigured here. Legacy intake is off since P3, so the
  * legacy events / measurements connections are no longer used.

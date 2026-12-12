@@ -37,7 +37,7 @@ describe('checkGatewayTimes', () => {
     });
   });
 
-  it('published_at 31 days old is stale for PLA, not for a status message', () => {
+  it('published_at 31 days old is stale', () => {
     expect(
       checkGatewayTimes(
         'pla_declared',
@@ -46,14 +46,6 @@ describe('checkGatewayTimes', () => {
         RULES,
       ),
     ).toMatchObject({ code: 'STALE_TIMESTAMP', path: '/published_at' });
-    expect(
-      checkGatewayTimes(
-        'gateway_status',
-        contractSample(11),
-        new Date('2026-12-04T14:42:11Z'),
-        RULES,
-      ),
-    ).toEqual({ ok: true });
   });
 
   it('published_at exactly 30 days old is still accepted', () => {

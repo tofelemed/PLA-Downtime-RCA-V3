@@ -2,8 +2,8 @@ import { GatewayMessageTypeName } from './message-types/message-type';
 import { GATEWAY_MESSAGE_TYPES } from './message-types/registry';
 
 /**
- * Topics of contract 1.0 (06 §1.1): `<prefix>/<suffix>[/<unit_code>]` with the suffixes `pla`, `downtime`,
- * `measurement/<unit_code>` and `status`. The depth is fixed per type; levels are ASCII letters, digits, `-`, `_`.
+ * Topics of contract 1.0 (06 §1.1): `<prefix>/<suffix>[/<unit_code>]` with the suffixes `pla`, `downtime` and
+ * `measurement/<unit_code>` (`status` was dropped on 12 Dec 2026 and is refused like any unknown suffix). The depth is fixed per type; levels are ASCII letters, digits, `-`, `_`.
  */
 const LEVEL = /^[A-Za-z0-9_-]+$/;
 
@@ -31,7 +31,7 @@ export function gatewayTypeOfTopic(
   const levels = topic.slice(prefix.length + 1).split('/');
   const type = typeOfSuffix(levels[0]);
   if (!type) {
-    return `topic ${topic} matches no message type ("${levels[0]}" is not pla, downtime, measurement or status)`;
+    return `topic ${topic} matches no message type ("${levels[0]}" is not pla, downtime or measurement)`;
   }
   const depth = GATEWAY_MESSAGE_TYPES[type].unitLevel ? 2 : 1;
   if (levels.length !== depth) {

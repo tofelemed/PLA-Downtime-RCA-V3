@@ -3,7 +3,7 @@ import { GoLiveService } from '../../src/v2/equipment-setup/go-live.service';
 import { GoLiveCheckV2View } from '../../src/v2/equipment-setup/go-live-v2.view';
 import { check } from '../../src/v2/equipment-setup/readiness-checks';
 import { TOPIC } from '../fixtures/mqtt/gateway';
-import { approvedCadence } from './support/cadence-world';
+import { approvedCadence, unitVersion } from './support/cadence-world';
 import { GatewayWorld } from './support/gateway-world';
 import { signToken, TEST_NOW } from './support/test-app';
 
@@ -26,8 +26,8 @@ const AFTER_TEST_NOW = new Date(
 
 /**
  * P7 7.8 (R9, N18): a unit with a failing go-live check cannot be marked live. HDPE-TRAIN gateway world: connection A
- * names Extruder1 in its `plaUnits` and Extruder1 has no PLA cadence row, so `cadence` needs attention; POLY1's 4 Nov
- * stop with an unknown reason (PROC-KILL) leaves an open unknown_code item, so `code_mapping` needs attention. The
+ * is active, Extruder1's approved loss accounting is declared and Extruder1 has no PLA cadence row, so `cadence` needs
+ * attention; POLY1's 4 Nov stop with an unknown reason (PROC-KILL) leaves an open unknown_code item, so `code_mapping` needs attention. The
  * clock is WORLD_NOW (6 Nov). The world does not carry every approval the gate reads (codes, valuation policy and
  * margin, plant-rule sign-off, signals, state mapping, message types stay open), so the 200 path takes a passing
  * verdict from the gate (its rules are covered by go-live-gate.spec) and checks what is stored. Test data only.
@@ -66,6 +66,10 @@ describe('the go-live gate (7.8, R9)', () => {
       userId: randomUUID(),
       tenantId: env.world.tenantA,
       role: 'manager_approver',
+    });
+    await unitVersion(env, env.extruder1, {
+      lossBasis: 'declared',
+      targetSource: 'declared',
     });
   }, 600_000);
   afterAll(() => env.stop());

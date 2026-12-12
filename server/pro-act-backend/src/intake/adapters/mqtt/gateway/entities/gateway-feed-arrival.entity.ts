@@ -3,9 +3,9 @@ import { TenantScopedEntity } from '../../../../../common/entities/tenant-scoped
 
 /**
  * The newest accepted delivery of one connection, message type and unit (migration GatewayFeedMonitoring, P3 3.7):
- * written by `recordArrival` after every accepted gateway envelope, read by the connection's gateway health. A
- * `gateway_status` row has the unit code ''. `last_event_id` is the message's `event_id` (status: the gateway id);
- * `messages` is a running count. The unique key also serves the per-connection reads.
+ * written by `recordArrival` after every accepted gateway envelope, read by the connection view's `lastMessages`.
+ * Rows of the dropped `gateway_status` type (unit code '') may remain from before 12 Dec 2026 and are not read.
+ * `last_event_id` is the message's `event_id`; `messages` is a running count. The unique key also serves the per-connection reads.
  */
 @Entity('gateway_feed_arrivals')
 @Unique('UQ_gateway_feed_arrivals', [
@@ -21,7 +21,6 @@ export class GatewayFeedArrival extends TenantScopedEntity {
   @Column({ name: 'message_type', type: 'varchar', length: 32 })
   messageType: string;
 
-  /** '' for `gateway_status` */
   @Column({ name: 'unit_code', type: 'varchar', length: 64 })
   unitCode: string;
 

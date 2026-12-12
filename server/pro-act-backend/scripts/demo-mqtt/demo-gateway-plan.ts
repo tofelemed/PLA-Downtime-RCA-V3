@@ -1,7 +1,7 @@
 /**
  * The demo plants' MQTT feed under contract 1.0 (docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md): one gateway-profile
  * connection per tenant, its topic and event-id namespace, and the contract messages the demo seeders publish
- * (measurement batches, a gateway heartbeat, one closed stop). Legacy intake (attribute mappings, interval-event and
+ * (measurement batches, one closed stop). Legacy intake (attribute mappings, interval-event and
  * measurement JSON profiles) is off since P3, so the demo feed speaks the gateway contract only. Pure: no I/O.
  */
 import { ConnectionBody } from './demo-mqtt-plan';
@@ -78,7 +78,6 @@ export function gatewayConnectionBody(
         schemaVersion: SCHEMA_VERSION,
         topicPrefix: namespace.topicPrefix,
         eventIdPrefix: namespace.eventIdPrefix,
-        monitoring: { plaUnits: [], plaDueMinutes: 30, confirmDueMinutes: 120 },
       },
     },
   };
@@ -164,28 +163,6 @@ export function measurementBatches(
     );
   }
   return batches;
-}
-
-/** The retained `gateway_status` heartbeat (06 §3.4) of the demo gateway. */
-export function gatewayHeartbeat(
-  namespace: GatewayNamespace,
-  bootId: string,
-  publishedAt: number,
-): GatewayMessage {
-  return {
-    topic: `${namespace.topicPrefix}/status`,
-    payload: {
-      schema_version: SCHEMA_VERSION,
-      message_type: 'gateway_status',
-      gateway_id: 'demo-gateway',
-      boot_id: bootId,
-      state: 'ONLINE',
-      published_at: new Date(publishedAt).toISOString(),
-      heartbeat_interval_s: 60,
-      pi_connected: true,
-      buffered_messages: 0,
-    },
-  };
 }
 
 export interface DemoStop {

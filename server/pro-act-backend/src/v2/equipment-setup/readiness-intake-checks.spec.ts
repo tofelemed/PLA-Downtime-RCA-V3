@@ -5,7 +5,7 @@ import {
 } from './readiness-intake-checks';
 
 describe('intake readiness checks (7.8)', () => {
-  it('cadence: a row in force is ready; a PLA unit of a gateway without one needs attention; else the computed basis', () => {
+  it('cadence: a row in force is ready; a PLA unit (declared, gateway active) without one needs attention; else the computed basis', () => {
     expect(
       cadenceCheck({
         cadence: { grain: 'shift', fromDate: '2026-11-01' },
@@ -33,7 +33,7 @@ describe('intake readiness checks (7.8)', () => {
     });
   });
 
-  it('message types: no active gateway is missing; a declared unit must be among its PLA units; a computed unit needs a signal', () => {
+  it('message types: no active gateway is missing; a declared unit needs declared loss accounting; a computed unit needs a signal', () => {
     expect(
       messageTypesCheck({
         basis: 'declared',

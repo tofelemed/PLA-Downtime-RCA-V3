@@ -22,7 +22,6 @@ import { IngestionJob } from '../intake/entities/ingestion-job.entity';
 import { IntegrationConnection } from '../intake/entities/integration-connection.entity';
 import { ReplayRun } from '../intake/entities/replay-run.entity';
 import { CodeAliasesModule } from '../intake/adapters/mqtt/gateway/codes/code-aliases.module';
-import { GATEWAY_HEALTH_ENTITIES } from './intake/gateway-health-v2.service';
 import { Signal } from '../signals/entities/signal.entity';
 import { SignalsModule } from '../signals/signals.module';
 import { CalendarModule } from '../calendar/calendar.module';
@@ -88,7 +87,6 @@ import { V2_PROVIDERS } from './v2-providers';
       IngestionJobTransition,
       IngestionException,
       ReplayRun,
-      ...GATEWAY_HEALTH_ENTITIES,
       Signal,
       Site,
       CalendarVersion,

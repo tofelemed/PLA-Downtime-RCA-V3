@@ -82,7 +82,6 @@ export const IMPACT_RULE = {
 export const GATEWAY = {
   topicPrefix: 'proact/marun/hdpe',
   eventIdPrefix: 'MRN-HDPE-',
-  plaUnits: ['Extruder1'],
 } as const;
 
 /** PI points of Extruder1 the gateway's measurement messages carry (06 §3.3): unit state and the tonne totaliser. */
@@ -138,11 +137,6 @@ export function connectionBody(
         schemaVersion: '1.0',
         topicPrefix: GATEWAY.topicPrefix,
         eventIdPrefix: GATEWAY.eventIdPrefix,
-        monitoring: {
-          plaUnits: [...GATEWAY.plaUnits],
-          plaDueMinutes: 30,
-          confirmDueMinutes: 120,
-        },
       },
     },
   };

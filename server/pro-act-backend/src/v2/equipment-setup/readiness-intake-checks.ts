@@ -11,7 +11,10 @@ export interface CodeMappingCounts {
   unknown_product: number;
 }
 
-/** `cadence` (7.8): the PLA cadence row in force; a gateway's PLA unit without one cannot be accounted declared. */
+/**
+ * `cadence` (7.8): the PLA cadence row in force; a PLA unit (declared loss accounting while a gateway connection is
+ * active) without one cannot be accounted declared.
+ */
 export function cadenceCheck(facts: {
   cadence: { grain: PeriodGrain; fromDate: string } | null;
   plaUnit: boolean;
@@ -27,15 +30,15 @@ export function cadenceCheck(facts: {
     return check(
       'cadence',
       'needs_attention',
-      'A gateway connection sends PLA for this unit, but it has no approved PLA cadence: request one (per shift or per day).',
+      'Loss accounting is declared for this unit and a gateway connection is active, but the unit has no approved PLA cadence: request one (per shift or per day).',
     );
   }
   return check('cadence', 'ready', 'Computed basis: one period per shift');
 }
 
 /**
- * `message_types` (7.8): an active gateway connection, then on a declared unit its PLA units name the unit code, on a
- * computed unit at least one effective signal of the unit.
+ * `message_types` (7.8): an active gateway connection, then on a declared unit declared loss accounting (`plaUnit`),
+ * on a computed unit at least one effective signal of the unit.
  */
 export function messageTypesCheck(facts: {
   basis: LossBasis;
@@ -47,7 +50,7 @@ export function messageTypesCheck(facts: {
     return check(
       'message_types',
       'missing',
-      'No active gateway connection: add one in the guide (topic prefix and PLA units).',
+      'No active gateway connection: add one in the guide (broker and topic prefix).',
     );
   }
   if (facts.basis === 'declared') {
@@ -55,12 +58,12 @@ export function messageTypesCheck(facts: {
       ? check(
           'message_types',
           'ready',
-          'A gateway connection sends PLA for this unit.',
+          'An active gateway connection sends this unit’s PLA.',
         )
       : check(
           'message_types',
           'needs_attention',
-          'Declared unit: add its code to a gateway connection’s PLA units.',
+          'Declared unit: approve declared loss accounting for it so the gateway’s PLA messages are used.',
         );
   }
   return facts.signals > 0

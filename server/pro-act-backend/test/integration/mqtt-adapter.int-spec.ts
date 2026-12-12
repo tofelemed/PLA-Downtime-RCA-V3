@@ -306,7 +306,7 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
         .set('If-Match', `"${rowVersion}"`)
         .send(body);
 
-    it('merges monitoring settings into the stored profile without the password; topics and the rest survive', async () => {
+    it('merges a (legacy, ignored) monitoring block into the stored profile without the password; topics and the rest survive', async () => {
       const created = await createMqtt(
         'Lab broker',
         labConfig({ mqtt: { clientId: 'proact-lab-1' } }),
@@ -326,7 +326,7 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
       );
       expect(body.endpointConfig.payloadProfile).toEqual({
         ...HDPE_GATEWAY_PROFILE,
-        monitoring: { ...HDPE_GATEWAY_PROFILE.monitoring, plaDueMinutes: 45 },
+        monitoring: { plaDueMinutes: 45 },
       });
       expect(JSON.stringify(body)).not.toContain('lab-password');
 
@@ -336,21 +336,9 @@ describe('MQTT adapter API (plan 1.8 step 1)', () => {
       expect((unchanged.body as ConnectionBody).configVersion).toBe(2);
     });
 
-    it('refuses a monitoring setting out of range, an invalid merged profile, and the patch next to endpointConfig', async () => {
+    it('refuses an invalid merged profile and the patch next to endpointConfig', async () => {
       const created = await createMqtt('Lab broker', labConfig()).expect(201);
       const { id, rowVersion } = created.body as ConnectionBody;
-      const outOfRange = await patch(id, rowVersion, {
-        payloadProfilePatch: { monitoring: { plaDueMinutes: 0 } },
-      }).expect(422);
-      expect(outOfRange.body as ErrorBody).toMatchObject({
-        code: 'INVALID_ENDPOINT_CONFIG',
-        fieldErrors: [
-          {
-            field: 'endpointConfig.payloadProfile.monitoring.plaDueMinutes',
-            message: 'must be an integer between 1 and 1440',
-          },
-        ],
-      });
       const badPrefix = await patch(id, rowVersion, {
         payloadProfilePatch: { topicPrefix: 'other/hdpe' },
       }).expect(422);

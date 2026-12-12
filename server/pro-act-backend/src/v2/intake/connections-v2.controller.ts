@@ -73,7 +73,8 @@ export class ConnectionsV2Controller {
       'state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, ' +
       'stopped, failed, created, no_job), and `since`, when its last message arrived (ISO; the later of the live ' +
       'last message and the newest stored delivery, replays excluded; null when none arrived); null for other ' +
-      'source types.',
+      'source types. `lastMessages: [{ messageType, receivedAt, count }]`: the last accepted message per message ' +
+      'type (newest across units, count over all units); empty when none arrived or for other source types.',
   })
   list(
     @Ctx() ctx: RequestContext,
@@ -86,15 +87,18 @@ export class ConnectionsV2Controller {
   @ApiOperation({
     summary: 'One connection (redacted); foreign ids are 404',
     description:
-      'With the same `feed` as its list row (status and the time of its last message), so list and detail agree.',
+      'With the same `feed` and `lastMessages` as its list row, so list and detail agree.',
   })
   async get(
     @Ctx() ctx: RequestContext,
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<ConnectionListItemV2View> {
     const connection = await this.connections.get(ctx, id);
-    const feed = await this.queries.connectionFeed(ctx, connection);
-    return { ...toConnectionView(connection), feed };
+    const [feed, lastMessages] = await Promise.all([
+      this.queries.connectionFeed(ctx, connection),
+      this.queries.connectionLastMessages(ctx, connection),
+    ]);
+    return { ...toConnectionView(connection), feed, lastMessages };
   }
 
   @Post()

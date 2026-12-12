@@ -268,37 +268,9 @@ const MEASUREMENT_SCHEMA = {
   },
 } as const;
 
-const GATEWAY_STATUS_SCHEMA = {
-  $schema: DRAFT,
-  $id: `${BASE}/gateway_status.schema.json`,
-  type: 'object',
-  additionalProperties: false,
-  required: [
-    'schema_version',
-    'message_type',
-    'gateway_id',
-    'boot_id',
-    'state',
-    'published_at',
-    'heartbeat_interval_s',
-  ],
-  properties: {
-    schema_version: common('schema_version'),
-    message_type: { const: 'gateway_status' },
-    gateway_id: { type: 'string', pattern: '^[a-z0-9][a-z0-9_-]{0,63}$' },
-    boot_id: { type: 'string', minLength: 1, maxLength: 64 },
-    state: { enum: ['ONLINE', 'OFFLINE'] },
-    published_at: common('instant'),
-    heartbeat_interval_s: { type: 'integer', minimum: 10, maximum: 300 },
-    pi_connected: { type: 'boolean' },
-    buffered_messages: { type: 'integer', minimum: 0, maximum: 2147483647 },
-  },
-} as const;
-
 /** The schema of each message type; each `$ref`s `GATEWAY_COMMON_SCHEMA`. */
 export const GATEWAY_SCHEMAS = {
   pla_declared: PLA_DECLARED_SCHEMA,
   downtime_stop: DOWNTIME_STOP_SCHEMA,
   measurement: MEASUREMENT_SCHEMA,
-  gateway_status: GATEWAY_STATUS_SCHEMA,
 } as const satisfies Record<GatewayMessageTypeName, object>;

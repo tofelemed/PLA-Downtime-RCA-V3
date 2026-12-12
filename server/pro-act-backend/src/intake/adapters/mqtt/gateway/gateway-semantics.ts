@@ -135,7 +135,6 @@ const CHECKS: Readonly<Record<GatewayMessageTypeName, readonly Check[]>> = {
     productionDateNearStart('start_time'),
   ],
   measurement: [],
-  gateway_status: [],
 };
 
 /**

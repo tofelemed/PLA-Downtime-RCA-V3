@@ -2,13 +2,12 @@ import { EnvelopeParts } from '../../envelope-base';
 
 /**
  * One message type of contract 1.0 (06 §1.1): its topic level, its schema and how a validated message becomes the
- * parts of one canonical envelope. The registry (`registry.ts`) holds the four.
+ * parts of one canonical envelope. The registry (`registry.ts`) holds them.
  */
 export const GATEWAY_MESSAGE_TYPE_NAMES = [
   'pla_declared',
   'downtime_stop',
   'measurement',
-  'gateway_status',
 ] as const;
 export type GatewayMessageTypeName =
   (typeof GATEWAY_MESSAGE_TYPE_NAMES)[number];
@@ -26,10 +25,10 @@ export interface GatewayEnvelopeContext {
 
 export interface GatewayMessageType<T> {
   name: GatewayMessageTypeName;
-  topicSuffix: 'pla' | 'downtime' | 'measurement' | 'status';
+  topicSuffix: 'pla' | 'downtime' | 'measurement';
   /** whether the topic carries `/<unit_code>` (only `measurement`) */
   unitLevel: boolean;
-  /** whether the gateway publishes it retained (only `gateway_status`) */
+  /** whether the gateway publishes it retained (none of the types still read) */
   retained: boolean;
   /** the `$id` of its JSON Schema */
   schemaId: string;

@@ -56,7 +56,7 @@ export class GatewayPointIssue extends TenantScopedEntity {
   @Column({ name: 'samples', type: 'bigint', default: 0 })
   samples: string;
 
-  /** when a signal bound the point; null = open (listed in gateway health) */
+  /** when a signal bound the point; null = open */
   @Column({ name: 'resolved_at', type: 'timestamptz', nullable: true })
   resolvedAt: Date | null;
 }

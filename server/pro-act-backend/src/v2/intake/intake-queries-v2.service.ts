@@ -19,6 +19,10 @@ import { IntegrationConnection } from '../../intake/entities/integration-connect
 import { RawObservation } from '../../intake/entities/raw-observation.entity';
 import { ReplayRun } from '../../intake/entities/replay-run.entity';
 import { keysetPage } from '../common/keyset-page';
+import {
+  ConnectionLastMessageV2View,
+  lastMessagesOf,
+} from './connection-last-messages';
 import { listResponse, ListResponse } from '../common/response';
 import { parseSort } from '../common/sort-spec';
 import { ConnectionListQueryDto } from './connection-v2.dto';
@@ -90,10 +94,14 @@ export class IntakeQueriesV2Service {
       cursor: query.cursor,
       limit: query.limit,
     });
-    const feeds = await this.feedsOf(context, page.items);
+    const [feeds, messages] = await Promise.all([
+      this.feedsOf(context, page.items),
+      this.lastMessagesOf(context, page.items),
+    ]);
     const items = page.items.map((connection) => ({
       ...toConnectionView(connection),
       feed: feeds.get(connection.id) ?? null,
+      lastMessages: messages.get(connection.id) ?? [],
     }));
     return listResponse(items, page.nextCursor, {
       tenantId: requireTenantId(context),
@@ -107,6 +115,26 @@ export class IntakeQueriesV2Service {
   ): Promise<FeedStatusView | null> {
     const feeds = await this.feedsOf(context, [connection]);
     return feeds.get(connection.id) ?? null;
+  }
+
+  /** The last message per type of one connection, read exactly as its list row. */
+  async connectionLastMessages(
+    context: RequestContext,
+    connection: IntegrationConnection,
+  ): Promise<ConnectionLastMessageV2View[]> {
+    const messages = await this.lastMessagesOf(context, [connection]);
+    return messages.get(connection.id) ?? [];
+  }
+
+  /** The last message per type of the MQTT connections of a page, in one query; other source types have none. */
+  private lastMessagesOf(
+    context: RequestContext,
+    connections: readonly IntegrationConnection[],
+  ): Promise<Map<string, ConnectionLastMessageV2View[]>> {
+    const ids = connections
+      .filter((connection) => connection.sourceType === 'mqtt')
+      .map((connection) => connection.id);
+    return lastMessagesOf(this.jobs.manager, requireTenantId(context), ids);
   }
 
   /**

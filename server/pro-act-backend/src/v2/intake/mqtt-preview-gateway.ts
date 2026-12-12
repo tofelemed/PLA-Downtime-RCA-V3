@@ -15,7 +15,6 @@ export const GATEWAY_BINDING_STATUS: Readonly<
   pla_declared: 'pla_declaration',
   downtime_stop: 'downtime_stop',
   measurement: 'measurement_batch',
-  gateway_status: 'source_health_only',
 };
 
 /** The gateway message type of an envelope (contract 1.0), or null for the legacy profile kinds. */
@@ -28,7 +27,7 @@ export function messageTypeOf(
     : null;
 }
 
-/** What the gateway decoder identified: the event id (none for status), the revision and the content hash. */
+/** What the gateway decoder identified: the event id, the revision and the content hash. */
 export function gatewayFactsOf(envelope: CanonicalEnvelope) {
   if (messageTypeOf(envelope) === null) return null;
   const controls = envelope.sourceControls?.mqtt ?? {};

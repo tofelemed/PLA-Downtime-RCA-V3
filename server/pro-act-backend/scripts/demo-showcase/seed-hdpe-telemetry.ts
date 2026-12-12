@@ -1,12 +1,11 @@
 /**
  * Demo MQTT snapshot on the contract 1.0 gateway feed, in engineering units, one sample a minute from 06:00 plant
  * time: unit100's pellet totaliser (t) and run state, unit200's pellet rate (t/h, bound here with its rate bands),
- * a gateway heartbeat and unit100's closed die-pressure stop.
+ * and unit100's closed die-pressure stop.
  */
 import { setTimeout as sleep } from 'timers/promises';
 import {
   closedStop,
-  gatewayHeartbeat,
   GatewayMessage,
   gatewayNamespaceOf,
   GatewayNamespace,
@@ -154,7 +153,6 @@ function snapshotMessages(
   const published = start + (SNAPSHOT_MINUTES + 1) * MINUTE;
   const samples = snapshotSamples(start);
   return [
-    gatewayHeartbeat(namespace, `demo-${iso(start).slice(0, 10)}`, published),
     ...measurementBatches(
       namespace,
       codes.extruder1,

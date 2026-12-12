@@ -56,11 +56,24 @@ interface StoredRow {
   receivedAt: Date | null;
 }
 
+interface ArrivalRow {
+  connectionId: string;
+  messageType: string;
+  receivedAt: Date;
+  count: string;
+}
+
+const isArrivalsSql = (sql: string) => sql.includes('"gateway_feed_arrivals"');
+
 /**
  * A query builder stub: chained calls return itself; `getMany` resolves the jobs. `manager.query` resolves the
- * newest stored delivery of each connection (UI review 56.5).
+ * newest stored delivery of each connection (UI review 56.5), or the last message per type for the arrivals query.
  */
-function jobsRepository(jobs: IngestionJob[], stored: StoredRow[] = []) {
+function jobsRepository(
+  jobs: IngestionJob[],
+  stored: StoredRow[] = [],
+  arrivals: ArrivalRow[] = [],
+) {
   const qb = {
     where: jest.fn().mockReturnThis(),
     andWhere: jest.fn().mockReturnThis(),
@@ -69,7 +82,9 @@ function jobsRepository(jobs: IngestionJob[], stored: StoredRow[] = []) {
     getMany: jest.fn().mockResolvedValue(jobs),
   };
   const create = jest.fn().mockReturnValue(qb);
-  const query = jest.fn().mockResolvedValue(stored);
+  const query = jest.fn((sql: string) =>
+    Promise.resolve(isArrivalsSql(sql) ? arrivals : stored),
+  );
   const repository = { createQueryBuilder: create, manager: { query } };
   return {
     repository: repository as unknown as Repository<IngestionJob>,
@@ -83,6 +98,7 @@ function serviceWith(
   connections: IntegrationConnection[],
   jobs: IngestionJob[],
   stored: StoredRow[] = [],
+  arrivals: ArrivalRow[] = [],
 ) {
   const connectionQb = {
     where: jest.fn().mockReturnThis(),
@@ -95,7 +111,7 @@ function serviceWith(
     items: connections,
     nextCursor: null,
   });
-  const jobsRepo = jobsRepository(jobs, stored);
+  const jobsRepo = jobsRepository(jobs, stored, arrivals);
   const clock: Clock = { now: () => NOW };
   const service = new IntakeQueriesV2Service(
     connectionRepo,
@@ -166,8 +182,11 @@ describe('IntakeQueriesV2Service.listConnections feed (page 56 B1)', () => {
       page.items.map((item) => [item.id, item.feed?.since ?? null]),
     );
     expect(since).toEqual({ a: '2026-10-11T07:07:29.000Z', b: null, pi: null });
-    expect(jobsRepo.query).toHaveBeenCalledTimes(1);
-    const [sql, params] = jobsRepo.query.mock.calls[0] as [string, unknown[]];
+    const storedCalls = jobsRepo.query.mock.calls.filter(
+      ([sql]) => !isArrivalsSql(sql),
+    );
+    expect(storedCalls).toHaveLength(1);
+    const [sql, params] = storedCalls[0] as unknown as [string, unknown[]];
     expect(sql).toMatch(/FROM "raw_observations"/);
     expect(sql).toMatch(/"replay_run_id" IS NULL/);
     expect(params).toEqual([TENANT, ['a', 'b']]);
@@ -209,6 +228,83 @@ describe('IntakeQueriesV2Service.listConnections feed (page 56 B1)', () => {
     const page = await service.listConnections(context, {} as never);
     expect(page.items[0].feed).toBeNull();
     expect(jobsRepo.create).not.toHaveBeenCalled();
+    expect(jobsRepo.query).not.toHaveBeenCalled();
+  });
+});
+
+describe('IntakeQueriesV2Service last message per type (MQTT simplification T1)', () => {
+  const arrivals: ArrivalRow[] = [
+    {
+      connectionId: 'a',
+      messageType: 'downtime_stop',
+      receivedAt: new Date('2026-12-11T08:00:00Z'),
+      count: '12',
+    },
+    {
+      connectionId: 'a',
+      messageType: 'pla_declared',
+      receivedAt: new Date('2026-12-11T14:42:11Z'),
+      count: '4',
+    },
+  ];
+
+  it('gives each MQTT connection of a page its last message per type in one query; others get an empty list', async () => {
+    const connections = [
+      connection('a', 'mqtt'),
+      connection('b', 'mqtt'),
+      connection('pi', 'pi_web_api'),
+    ];
+    const { service, jobsRepo } = serviceWith(connections, [], [], arrivals);
+    const page = await service.listConnections(context, {} as never);
+    const byId = Object.fromEntries(
+      page.items.map((item) => [item.id, item.lastMessages]),
+    );
+    expect(byId).toEqual({
+      a: [
+        {
+          messageType: 'downtime_stop',
+          receivedAt: '2026-12-11T08:00:00.000Z',
+          count: 12,
+        },
+        {
+          messageType: 'pla_declared',
+          receivedAt: '2026-12-11T14:42:11.000Z',
+          count: 4,
+        },
+      ],
+      b: [],
+      pi: [],
+    });
+    const calls = jobsRepo.query.mock.calls.filter(([sql]) =>
+      isArrivalsSql(sql),
+    );
+    expect(calls).toHaveLength(1);
+    const [sql, params] = calls[0] as unknown as [string, unknown[]];
+    expect(sql).toMatch(/GROUP BY "connection_id", "message_type"/);
+    expect(params).toEqual([
+      TENANT,
+      ['a', 'b'],
+      ['pla_declared', 'downtime_stop', 'measurement'],
+    ]);
+  });
+
+  it('one connection gets the same last messages as its list row; a PI connection none, without a query', async () => {
+    const { service, jobsRepo } = serviceWith([], [], [], arrivals);
+    const messages = await service.connectionLastMessages(
+      context,
+      connection('a', 'mqtt'),
+    );
+    expect(messages.map((m) => m.messageType)).toEqual([
+      'downtime_stop',
+      'pla_declared',
+    ]);
+    jobsRepo.query.mockClear();
+    expect(
+      await service.connectionLastMessages(
+        context,
+        connection('pi', 'pi_web_api'),
+      ),
+    ).toEqual([]);
     expect(jobsRepo.query).not.toHaveBeenCalled();
   });
 });

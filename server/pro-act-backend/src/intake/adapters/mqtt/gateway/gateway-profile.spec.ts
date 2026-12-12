@@ -44,57 +44,19 @@ describe('gateway payload profile (P3 3.3a, P3-5)', () => {
     [{ schemaVersion: '1.1' }, 'payloadProfile.schemaVersion'],
     [{ schemaVersion: undefined }, 'payloadProfile.schemaVersion'],
     [{ topicTemplate: 'proact/{unit}' }, 'payloadProfile.topicTemplate'],
-    [
-      { monitoring: { plaUnits: 'Extruder1' } },
-      'payloadProfile.monitoring.plaUnits',
-    ],
-    [
-      {
-        monitoring: {
-          plaUnits: Array.from({ length: 21 }, (_, i) => `U${i}`),
-        },
-      },
-      'payloadProfile.monitoring.plaUnits: at most 20',
-    ],
-    [
-      { monitoring: { plaUnits: ['Extruder1', 'Extruder1'] } },
-      'payloadProfile.monitoring.plaUnits[1]',
-    ],
-    [
-      { monitoring: { plaDueMinutes: 0 } },
-      'payloadProfile.monitoring.plaDueMinutes',
-    ],
-    [
-      { monitoring: { plaDueMinutes: 1441 } },
-      'payloadProfile.monitoring.plaDueMinutes',
-    ],
-    [
-      { monitoring: { confirmDueMinutes: 10_081 } },
-      'payloadProfile.monitoring.confirmDueMinutes',
-    ],
-    [{ monitoring: { cadence: 'shift' } }, 'payloadProfile.monitoring.cadence'],
   ])('refuses %j naming %s', (change, named) => {
     const problems = validateGatewayProfile(profile(change));
     expect(problems.join('; ')).toContain(named);
   });
 
-  it('keeps the boundaries: 20 PLA units, 1–1440 and 1–10080 minutes', () => {
-    expect(
-      validateGatewayProfile(
-        profile({
-          monitoring: {
-            plaUnits: Array.from({ length: 20 }, (_, i) => `U${i}`),
-            plaDueMinutes: 1440,
-            confirmDueMinutes: 10_080,
-          },
-        }),
-      ),
-    ).toEqual([]);
-    expect(
-      validateGatewayProfile(
-        profile({ monitoring: { plaDueMinutes: 1, confirmDueMinutes: 1 } }),
-      ),
-    ).toEqual([]);
+  it('accepts a legacy monitoring block of any shape and ignores it (feed monitor removed 12 Dec 2026)', () => {
+    for (const monitoring of [
+      { plaUnits: ['Extruder1'], plaDueMinutes: 30, confirmDueMinutes: 120 },
+      { plaDueMinutes: 0, cadence: 'shift' },
+      'anything',
+    ]) {
+      expect(validateGatewayProfile(profile({ monitoring }))).toEqual([]);
+    }
   });
 
   it('refuses topic filters that cannot reach the prefix', () => {
@@ -108,18 +70,17 @@ describe('gateway payload profile (P3 3.3a, P3-5)', () => {
     ]);
   });
 
-  it('applies the monitoring defaults (30 and 120 minutes, no PLA unit)', () => {
-    expect(
-      gatewayProfileOf({
-        topicPrefix: 'proact/marun/hdpe',
-        eventIdPrefix: 'MRN-HDPE-',
-      }),
-    ).toEqual({
+  it('reads the gateway fields and drops a legacy monitoring block', () => {
+    const stored = {
+      topicPrefix: 'proact/marun/hdpe',
+      eventIdPrefix: 'MRN-HDPE-',
+      monitoring: { plaUnits: ['Extruder1'] },
+    };
+    expect(gatewayProfileOf(stored)).toEqual({
       kind: 'gateway',
       schemaVersion: '1.0',
       topicPrefix: 'proact/marun/hdpe',
       eventIdPrefix: 'MRN-HDPE-',
-      monitoring: { plaUnits: [], plaDueMinutes: 30, confirmDueMinutes: 120 },
     });
   });
 });

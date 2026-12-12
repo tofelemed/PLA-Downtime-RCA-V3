@@ -43,7 +43,6 @@ const FIELDS: Array<[string, number, string]> = [
   [TOPIC.pla, 1, 'published_at'],
   [TOPIC.downtime, 4, 'start_time'],
   [TOPIC.measurement('Extruder1'), 8, 'samples/0/timestamp'],
-  [TOPIC.status, 10, 'published_at'],
 ];
 
 describe('a schema-valid message never makes the gateway decoder throw (P3 3.3a fix 1)', () => {

@@ -12,7 +12,6 @@ import {
   STOP_IMPACTS,
   STOP_STATUSES,
 } from './downtime-stop';
-import { GATEWAY_STATES, GatewayStatusMessage } from './gateway-status';
 import {
   MEASUREMENT_QUALITY_FLAGS,
   PLA_CADENCES,
@@ -72,9 +71,6 @@ describe('message vocabularies are the schema enums (P3 3.3a fix 2)', () => {
     expect([...STOP_STATUSES]).toEqual(stopFile.status.enum);
     expect([...SCHEDULE_CLASSES]).toEqual(stopFile.schedule_class.enum);
     expect([...STOP_IMPACTS]).toEqual(stopFile.impact.enum);
-    expect([...GATEWAY_STATES]).toEqual(
-      contract('gateway_status').properties.state.enum,
-    );
   });
 
   it.each(PLA_STATUSES)('PLA status %s decodes', (status) => {
@@ -129,13 +125,5 @@ describe('message vocabularies are the schema enums (P3 3.3a fix 2)', () => {
       impact,
       capacityLossFraction: impact === 'partial' ? 0.4 : null,
     });
-  });
-
-  it.each(GATEWAY_STATES)('gateway state %s decodes', (state) => {
-    const message = messageOf<GatewayStatusMessage>(TOPIC.status, {
-      ...contractSample(10),
-      state,
-    });
-    expect(message.state).toBe(state);
   });
 });

@@ -52,11 +52,11 @@ describe('real instants of contract 1.0 (P3 3.3a fix 1; Phase 1 isInstant since 
       pla_declared: ['published_at', 'period_start', 'period_end'],
       downtime_stop: ['published_at', 'start_time', 'end_time'],
       measurement: ['published_at', 'samples/*/timestamp'],
-      gateway_status: ['published_at'],
     });
   });
 
-  it.each(Array.from({ length: 11 }, (_, i) => i + 1))(
+  // samples 10 and 11 are gateway_status, a topic the intake no longer reads
+  it.each(Array.from({ length: 9 }, (_, i) => i + 1))(
     'sample %d has only real instants',
     (n) => {
       const sample = contractSample(n);

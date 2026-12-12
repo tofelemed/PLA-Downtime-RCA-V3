@@ -76,13 +76,15 @@ describe('MQTT contract 1.0 parity (06 §2.4, §3)', () => {
     expect(plain(GATEWAY_COMMON_SCHEMA)).toEqual(
       readContract('common.schema.json'),
     );
+    // gateway_status.schema.json stays published with contract 1.0; the intake no longer reads it (12 Dec 2026)
     for (const [type, schema] of Object.entries(GATEWAY_SCHEMAS)) {
       expect(plain(schema)).toEqual(readContract(`${type}.schema.json`));
     }
     expect(readdirSync(SAMPLES)).toHaveLength(11);
   });
 
-  it.each(Array.from({ length: 11 }, (_, i) => i + 1))(
+  // samples 10 and 11 are gateway_status, a topic the intake no longer reads (owner decision 12 Dec 2026)
+  it.each(Array.from({ length: 9 }, (_, i) => i + 1))(
     'sample %d validates against the schema of its message_type',
     (n) => {
       const sample = contractSample(n);

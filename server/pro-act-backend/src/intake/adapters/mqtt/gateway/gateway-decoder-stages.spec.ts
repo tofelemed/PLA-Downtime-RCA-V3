@@ -41,14 +41,6 @@ describe('gateway decoder time and meaning stages (P3 3.5)', () => {
       'SCHEMA_INVALID',
       '/end_time',
     ],
-    [
-      TOPIC.status,
-      10,
-      { buffered_messages: 2_147_483_648 },
-      '2026-11-03T12:06:01Z',
-      'SCHEMA_INVALID',
-      '/buffered_messages',
-    ],
   ])(
     'time and meaning stages after the prefix (%s sample %d %j at %s → %s naming %s)',
     (topic, n, change, receivedAt, code, named) => {
@@ -70,17 +62,5 @@ describe('gateway decoder time and meaning stages (P3 3.5)', () => {
         gatewayPacket(TOPIC.pla, foreign, '2026-12-04T14:42:11Z'),
       ),
     ).toMatchObject({ ok: false, code: 'IDENTITY_MISMATCH' });
-  });
-
-  it('buffered_messages of 2 147 483 647 (the int column maximum) still decodes', () => {
-    expect(
-      gatewayDecoder.decode(
-        gatewayPacket(
-          TOPIC.status,
-          { ...contractSample(10), buffered_messages: 2_147_483_647 },
-          '2026-11-03T12:06:01Z',
-        ),
-      ),
-    ).toMatchObject({ ok: true });
   });
 });

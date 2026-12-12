@@ -10,11 +10,10 @@ import {
 
 const COUNTER_POINT = 'MRN.HDPE.EXT1.FQ1001.TOT';
 const UNBOUND_POINT = 'MRN.HDPE.EXT1.FQ9999.TOT';
-const GATEWAY_ID = 'mrn-hdpe-pi2mqtt-gw01';
 
 /**
  * Plan 1.8 WP3 step 3 (a): a gateway connection + subscribe job → contract 1.0 messages on the Compose broker →
- * raw observations, production events (create / close / retract), measurement samples, gateway status; and the v2
+ * raw observations, production events (create / close / retract), measurement samples; and the v2
  * read surface of the subscription job. Rewritten on the gateway contract in P8 8.1c.
  */
 describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
@@ -208,62 +207,6 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
         [events],
       ),
     ).toEqual([{ point: UNBOUND_POINT, issue: 'unmapped' }]);
-  });
-
-  it('a heartbeat and the Last Will update the gateway status and are never a stop', async () => {
-    const topic = w.topic('status');
-    // a status message is stored under its gateway (`status:<gateway_id>`), not under its topic
-    const statusRef = `status:${GATEWAY_ID}`;
-    const before = await countRows(w.harness.dataSource, 'production_events');
-    const status = { schema_version: '1.0', message_type: 'gateway_status' };
-    const boot = { gateway_id: GATEWAY_ID, boot_id: '20261101T043512Z' };
-    await w.publish(
-      topic,
-      {
-        ...status,
-        ...boot,
-        state: 'ONLINE',
-        published_at: recentIso(2),
-        heartbeat_interval_s: 60,
-        pi_connected: true,
-        buffered_messages: 0,
-      },
-      { retain: true },
-    );
-    await waitFor(
-      async () => (await w.rawOutcomes(statusRef)).length === 1,
-      'ONLINE',
-    );
-    await w.relay();
-    const stateOf = async () =>
-      (
-        await w.rows<{ state: string }>(
-          `SELECT state FROM gateway_status WHERE connection_id = $1 AND gateway_id = $2`,
-          [events, GATEWAY_ID],
-        )
-      ).map((row) => row.state);
-    expect(await stateOf()).toEqual(['ONLINE']);
-    await w.publish(
-      topic,
-      {
-        ...status,
-        ...boot,
-        state: 'OFFLINE',
-        published_at: recentIso(60),
-        heartbeat_interval_s: 60,
-      },
-      { retain: true },
-    );
-    await waitFor(
-      async () => (await w.rawOutcomes(statusRef)).length === 2,
-      'OFFLINE',
-    );
-    await w.relay();
-    expect(await stateOf()).toEqual(['OFFLINE']);
-    expect(w.health(events)?.connected).toBe(true);
-    expect(await countRows(w.harness.dataSource, 'production_events')).toBe(
-      before,
-    );
   });
 
   it('GET /v2/ingestion-jobs/:id exposes the live health; the job commands work on subscribe jobs', async () => {

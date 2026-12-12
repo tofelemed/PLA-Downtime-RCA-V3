@@ -90,13 +90,14 @@ describe('gateway decoder (P3 3.3a, contract 1.0)', () => {
     });
   });
 
-  it('status: heartbeat revision is published_at, a Last Will takes the receive time', () => {
-    expect(ok(TOPIC.status, 10, '2026-11-03T12:06:01Z').sourceRevision).toBe(
-      String(Date.parse('2026-11-03T12:06:00Z')),
-    );
-    expect(ok(TOPIC.status, 11, '2026-11-03T12:10:00Z').sourceRevision).toBe(
-      String(Date.parse('2026-11-03T12:10:00Z')),
-    );
+  it('the dropped status topic is refused like any unknown topic (12 Dec 2026)', () => {
+    for (const n of [10, 11]) {
+      const failure = gatewayDecoder.decode(
+        gatewayPacket(TOPIC.status, contractSample(n), '2026-11-03T12:10:00Z'),
+      );
+      expect(failure).toMatchObject({ ok: false, code: 'TOPIC_SHAPE' });
+      expect((failure as DecodeFailure).detail).toContain('"status"');
+    }
   });
 
   it.each([
@@ -176,7 +177,7 @@ describe('gateway decoder (P3 3.3a, contract 1.0)', () => {
     ).not.toMatchObject({ code: 'TOO_LARGE' });
   });
 
-  it.each(Array.from({ length: 11 }, (_, i) => i + 1))(
+  it.each(Array.from({ length: 9 }, (_, i) => i + 1))(
     'sample %d decodes through the profile registry into a valid canonical envelope',
     (n) => {
       const sample = contractSample(n);
@@ -246,34 +247,9 @@ describe('gateway decoder (P3 3.3a, contract 1.0)', () => {
     });
   });
 
-  it('status: one state per gateway; the Last Will is observed at its receive time', () => {
-    const will = ok(TOPIC.status, 11, '2026-11-03T12:10:00Z');
-    expect(will).toMatchObject({
-      kind: 'state',
-      sourceObjectId: 'status:mrn-hdpe-pi2mqtt-gw01',
-      observedAt: '2026-11-03T12:10:00.000Z',
-      values: {
-        state: { stateRef: 'status:mrn-hdpe-pi2mqtt-gw01', value: 'OFFLINE' },
-      },
-      sourceControls: {
-        mqtt: {
-          gatewayId: 'mrn-hdpe-pi2mqtt-gw01',
-          unitCode: null,
-          retained: true,
-        },
-      },
-    });
-    expect(will.messageId).toMatch(
-      /^status:mrn-hdpe-pi2mqtt-gw01:20261101T043512Z:2026-11-01T04:35:12\.000Z:[0-9a-f]{32}$/,
-    );
-    const again = ok(TOPIC.status, 11, '2026-11-03T12:20:00Z');
-    expect(again.messageId).toBe(will.messageId);
-  });
-
   it.each([
     [TOPIC.pla, 1, 'published_at', '2026-11-03T14:42Z'],
     [TOPIC.pla, 1, 'published_at', '2026-11-03T14:42:10'],
-    [TOPIC.status, 10, 'published_at', '2026-11-03 12:06:00Z'],
     [TOPIC.downtime, 5, 'end_time', '2026-11-03T12:32:03.1234Z'],
     [TOPIC.downtime, 5, 'end_time', '9999-12-31T23:59:59Z'],
     [TOPIC.downtime, 4, 'start_time', 1793707503000],
@@ -329,9 +305,7 @@ function topicOf(sample: Record<string, unknown>): string {
       return TOPIC.pla;
     case 'downtime_stop':
       return TOPIC.downtime;
-    case 'measurement':
-      return TOPIC.measurement(String(sample.unit_code));
     default:
-      return TOPIC.status;
+      return TOPIC.measurement(String(sample.unit_code));
   }
 }

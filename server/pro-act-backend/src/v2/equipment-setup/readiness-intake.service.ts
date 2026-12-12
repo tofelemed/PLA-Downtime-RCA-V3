@@ -4,9 +4,9 @@ import {
   RequestContext,
   requireTenantId,
 } from '../../common/context/request-context';
-import { gatewayProfileOf } from '../../intake/adapters/mqtt/gateway/gateway-profile';
 import { parseMqttConfig } from '../../intake/adapters/mqtt/mqtt-config';
 import {
+  LossAccountingPolicy,
   LossBasis,
   parseLossAccounting,
   unitLossBasis,
@@ -26,13 +26,14 @@ import { ReadinessCheckView } from './readiness-v2.view';
 export interface IntakeFacts {
   checks: ReadinessCheckView[];
   basis: LossBasis;
-  /** an active gateway connection whose PLA units name the unit; null when none */
+  /** the first active gateway connection when the unit's loss accounting is declared; null otherwise */
   plaConnectionId: string | null;
 }
 
 interface GatewayFacts {
   active: number;
-  plaConnectionId: string | null;
+  /** the first active gateway connection (by creation), null when none */
+  firstId: string | null;
 }
 
 const CONNECTIONS_SQL = `SELECT "id", "endpoint_config" AS "config" FROM "integration_connections"
@@ -59,7 +60,9 @@ const MAPPING_SQL = `SELECT x."error_code"::text AS "code", count(*)::int AS "n"
 
 /**
  * The intake checks of readiness (7.8, R9): `cadence`, `message_types` and `code_mapping`. Gateway connections are read
- * through P3's own parser (`parseMqttConfig`, `gatewayProfileOf`), as the feed monitor does.
+ * through P3's own parser (`parseMqttConfig`). A unit counts as a PLA unit when an active gateway connection exists
+ * and the unit's approved loss accounting is declared (the connection's own PLA unit list went with the feed
+ * monitor, 12 Dec 2026): the gateway sends PLA for every unit whose code it names in a message.
  */
 @Injectable()
 export class ReadinessIntakeService {
@@ -76,7 +79,7 @@ export class ReadinessIntakeService {
     const rowAt = await cadenceRowAt(manager, { tenantId, unitId: unit.id });
     const cadence = rowAt(from);
     const [gateways, policy, signals, counts] = await Promise.all([
-      gatewayFacts(manager, tenantId, unit.code),
+      gatewayFacts(manager, tenantId),
       manager.query<Array<{ body: unknown }>>(LOSS_POLICY_SQL, [
         tenantId,
         unit.id,
@@ -90,13 +93,12 @@ export class ReadinessIntakeService {
       ]),
       mappingCounts(manager, { tenantId, unitId: unit.id, query }),
     ]);
-    const basis = policy[0]
-      ? unitLossBasis(parseLossAccounting(policy[0].body), cadence)
-      : 'computed';
-    const plaUnit = gateways.plaConnectionId !== null;
+    const parsed = policy[0] ? parseLossAccounting(policy[0].body) : null;
+    const basis = parsed ? unitLossBasis(parsed, cadence) : 'computed';
+    const plaUnit = gateways.active > 0 && declaresLoss(parsed);
     return {
       basis,
-      plaConnectionId: gateways.plaConnectionId,
+      plaConnectionId: plaUnit ? gateways.firstId : null,
       checks: [
         cadenceCheck({ cadence, plaUnit }),
         messageTypesCheck({
@@ -111,36 +113,29 @@ export class ReadinessIntakeService {
   }
 }
 
-/** Active gateway connections of the plant, and the first whose PLA units name the unit code. */
+/** Whether the unit's approved loss accounting declares its losses (before the cadence row is checked). */
+function declaresLoss(policy: LossAccountingPolicy | null): boolean {
+  return policy?.lossBasis === 'declared';
+}
+
+/** Active gateway connections of the plant, and the first of them (by creation). */
 async function gatewayFacts(
   manager: EntityManager,
   tenantId: string,
-  unitCode: string,
 ): Promise<GatewayFacts> {
   const rows = await manager.query<
     Array<{ id: string; config: Record<string, unknown> }>
   >(CONNECTIONS_SQL, [tenantId]);
-  let active = 0;
-  let plaConnectionId: string | null = null;
-  for (const row of rows) {
-    const units = gatewayPlaUnits(row.config);
-    if (units === null) continue;
-    active += 1;
-    if (plaConnectionId === null && units.includes(unitCode))
-      plaConnectionId = row.id;
-  }
-  return { active, plaConnectionId };
+  const gateways = rows.filter((row) => isGatewayConfig(row.config));
+  return { active: gateways.length, firstId: gateways[0]?.id ?? null };
 }
 
-/** The PLA units of a gateway connection's profile; null for any other or an invalid configuration. */
-function gatewayPlaUnits(config: Record<string, unknown>): string[] | null {
+/** Whether a stored configuration is a valid gateway connection. */
+function isGatewayConfig(config: Record<string, unknown>): boolean {
   try {
-    const profile = parseMqttConfig(config).payloadProfile;
-    return profile.kind === 'gateway'
-      ? gatewayProfileOf(profile).monitoring.plaUnits
-      : null;
+    return parseMqttConfig(config).payloadProfile.kind === 'gateway';
   } catch {
-    return null;
+    return false;
   }
 }
 

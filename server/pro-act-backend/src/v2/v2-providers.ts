@@ -8,7 +8,6 @@ import { ProductionEventsV2Service } from './production-events/production-events
 import { ProductionEventsV2CommandService } from './production-events/production-events-v2-commands.service';
 import { StopVerificationService } from './production-events/stop-verification.service';
 import { ProductionEventOperationsV2Service } from './production-events/production-event-operations-v2.service';
-import { GatewayHealthV2Service } from './intake/gateway-health-v2.service';
 import { IntakeQueriesV2Service } from './intake/intake-queries-v2.service';
 import { SignalsV2Service } from './signals/signals-v2.service';
 import { CalendarsV2Service } from './calendars/calendars-v2.service';
@@ -59,7 +58,6 @@ export const V2_PROVIDERS = [
   EventReferencesValidator,
   IntakeQueriesV2Service,
   MqttPreviewV2Service,
-  GatewayHealthV2Service,
   SignalsV2Service,
   CalendarsV2Service,
   CalendarInForceV2Service,

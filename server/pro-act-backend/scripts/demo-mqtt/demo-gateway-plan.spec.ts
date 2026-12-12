@@ -5,7 +5,6 @@ import {
   closedStop,
   gatewayConnectionBody,
   gatewayEventId,
-  gatewayHeartbeat,
   gatewayNamespaceOf,
   GatewaySample,
   measurementBatch,
@@ -99,15 +98,7 @@ describe('demo gateway plan (contract 1.0)', () => {
     );
   });
 
-  it('the heartbeat and the closed stop conform to their schemas and topics', () => {
-    const heartbeat = gatewayHeartbeat(NS, 'boot-2026-12-07', AT);
-    expect(gatewayTypeOfTopic(heartbeat.topic, NS.topicPrefix)).toEqual({
-      type: 'gateway_status',
-      unitCode: null,
-    });
-    expect(validateGatewayPayload('gateway_status', heartbeat.payload)).toEqual(
-      [],
-    );
+  it('the closed stop conforms to its schema and topic', () => {
     const stop = closedStop(
       NS,
       {

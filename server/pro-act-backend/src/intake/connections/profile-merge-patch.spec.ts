@@ -53,11 +53,7 @@ describe('resolveProfilePatch', () => {
       kind: 'gateway',
       topicPrefix: 'proact/marun/hdpe',
       eventIdPrefix: 'MRN-HDPE-',
-      monitoring: {
-        plaUnits: ['Extruder1'],
-        plaDueMinutes: 45,
-        confirmDueMinutes: 120,
-      },
+      monitoring: { plaDueMinutes: 45 },
     });
   });
 

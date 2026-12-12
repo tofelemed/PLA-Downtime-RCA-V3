@@ -170,11 +170,6 @@ const CASES: Array<[string, Overrides, string]> = [
     'payloadProfile.schemaVersion:',
   ],
   [
-    'profile monitoring limit',
-    { payloadProfile: { monitoring: { plaDueMinutes: 0 } } },
-    'payloadProfile.monitoring.plaDueMinutes:',
-  ],
-  [
     'profile unknown key',
     { payloadProfile: { decoder: 'x' } },
     'payloadProfile.decoder:',
@@ -296,14 +291,12 @@ describe('validateMqttConfig (design §3 rules)', () => {
     ).toEqual([]);
   });
 
-  it('refuses an availabilityTopic on a gateway connection (gateway_status carries availability)', () => {
+  it('refuses an availabilityTopic on a gateway connection', () => {
     expect(
       validateMqttConfig(
         gatewayConfig({ availabilityTopic: 'proact/marun/hdpe/availability' }),
       ),
-    ).toEqual([
-      'mqtt.availabilityTopic: not allowed for a gateway connection (gateway_status carries availability)',
-    ]);
+    ).toEqual(['mqtt.availabilityTopic: not allowed for a gateway connection']);
     expect(() =>
       parseMqttConfig(
         gatewayConfig({ availabilityTopic: 'proact/marun/hdpe/availability' }),

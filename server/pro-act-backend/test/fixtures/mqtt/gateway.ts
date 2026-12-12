@@ -17,11 +17,6 @@ export const HDPE_GATEWAY_PROFILE = {
   schemaVersion: '1.0',
   topicPrefix: 'proact/marun/hdpe',
   eventIdPrefix: 'MRN-HDPE-',
-  monitoring: {
-    plaUnits: ['Extruder1'],
-    plaDueMinutes: 30,
-    confirmDueMinutes: 120,
-  },
 } as const;
 
 export const TOPIC = {
@@ -86,10 +81,6 @@ export function exampleMqttConfig(
     },
     payloadProfile: {
       ...HDPE_GATEWAY_PROFILE,
-      monitoring: {
-        ...HDPE_GATEWAY_PROFILE.monitoring,
-        plaUnits: [...HDPE_GATEWAY_PROFILE.monitoring.plaUnits],
-      },
       ...overrides.payloadProfile,
     },
   };
@@ -115,7 +106,7 @@ export function gatewayConnection(
   };
 }
 
-/** One packet as mqtt.js delivers it: an object payload is JSON-encoded; only status is retained (06 §1.2). */
+/** One packet as mqtt.js delivers it: an object payload is JSON-encoded; `/status` (no longer read) arrives retained. */
 export function gatewayPacket(
   topic: string,
   payload: unknown,

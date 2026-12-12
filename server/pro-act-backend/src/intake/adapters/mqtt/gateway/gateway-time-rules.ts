@@ -6,8 +6,7 @@ import { GatewayMessageTypeName } from './message-types/message-type';
  * The time rules of the gateway decoder (06 §4.1, §4.4, P3-4), checked after the schema and prefix stages on a
  * message whose every instant is real:
  * - every instant more than `maxFutureSkewSeconds` ahead of the receive time → `FUTURE_TIMESTAMP`;
- * - `published_at` older than `maxPublishedAgeDays` → `STALE_TIMESTAMP` (not `gateway_status`: a retained last will
- *   may be days old and is still the gateway's current state);
+ * - `published_at` older than `maxPublishedAgeDays` → `STALE_TIMESTAMP`;
  * - the start of the window or stop (`period_start`, `start_time`) older than `maxPastDays` → `STALE_TIMESTAMP`, so a
  *   late correction of an old stop still applies while it is published now.
  * A sample `timestamp` is never refused for its age: one old sample must not refuse a 500-sample batch; it is
@@ -62,13 +61,11 @@ export function checkGatewayTimes(
 ): GatewayTimeCheck {
   const future = futureInstant(type, message, receivedAt, rules);
   if (future) return future;
-  if (type !== 'gateway_status') {
-    const published = staleField(message, 'published_at', receivedAt, {
-      days: rules.maxPublishedAgeDays,
-      setting: 'MQTT_MAX_PUBLISHED_AGE_DAYS',
-    });
-    if (published) return published;
-  }
+  const published = staleField(message, 'published_at', receivedAt, {
+    days: rules.maxPublishedAgeDays,
+    setting: 'MQTT_MAX_PUBLISHED_AGE_DAYS',
+  });
+  if (published) return published;
   const start = START_FIELD[type];
   if (!start) return { ok: true };
   const stale = staleField(message, start, receivedAt, {

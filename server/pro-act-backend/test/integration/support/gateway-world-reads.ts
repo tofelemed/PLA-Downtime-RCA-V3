@@ -65,34 +65,6 @@ export interface GatewayPointIssueRow {
   samples: string;
 }
 
-/** A `gateway_status` row. */
-export interface GatewayStatusRow {
-  connection_id: string;
-  gateway_id: string;
-  boot_id: string;
-  state: string;
-  published_at: Date;
-  received_at: Date;
-  heartbeat_interval_s: number;
-  pi_connected: boolean | null;
-  buffered_messages: number | null;
-  offline_since: Date | null;
-}
-
-/** A `gateway_feed_alerts` row (P3 3.7; `production_date` as `YYYY-MM-DD` text). */
-export interface GatewayAlertRow {
-  connection_id: string;
-  kind: string;
-  dedupe_key: string;
-  unit_code: string;
-  production_date: string | null;
-  shift_name: string | null;
-  gateway_id: string | null;
-  due_at: Date;
-  raised_at: Date;
-  cleared_at: Date | null;
-}
-
 /** One `event_coding` revision of an event (author null = the connector or the system). */
 export interface GatewayCodingRow {
   revision: number;
@@ -197,35 +169,6 @@ export class GatewayWorldReads extends AccountingWorld {
          FROM "gateway_point_issues" WHERE "tenant_id" = $1 AND "resolved_at" IS NULL
         ORDER BY "point", "issue", "connection_id"`,
       [this.world.tenantA],
-    );
-  }
-
-  /** The one stored status of a gateway of tenant A, on `connectionId` when given (throws unless exactly one). */
-  async gatewayStatus(
-    gatewayId: string,
-    connectionId: string | null = null,
-  ): Promise<GatewayStatusRow> {
-    const rows = await this.rows<GatewayStatusRow>(
-      `SELECT "connection_id", "gateway_id", "boot_id", "state", "published_at", "received_at",
-              "heartbeat_interval_s", "pi_connected", "buffered_messages", "offline_since"
-         FROM "gateway_status"
-        WHERE "tenant_id" = $1 AND "gateway_id" = $2 AND ($3::uuid IS NULL OR "connection_id" = $3::uuid)`,
-      [this.world.tenantA, gatewayId, connectionId],
-    );
-    if (rows.length !== 1) {
-      throw new Error(`${rows.length} gateway_status rows for ${gatewayId}`);
-    }
-    return rows[0];
-  }
-
-  /** The feed alerts of tenant A whose dedupe key starts with `keyPrefix`, open and cleared, oldest first (P3 3.7). */
-  alerts(keyPrefix: string): Promise<GatewayAlertRow[]> {
-    return this.rows<GatewayAlertRow>(
-      `SELECT "connection_id", "kind", "dedupe_key", "unit_code", to_char("production_date", 'YYYY-MM-DD') AS "production_date",
-              "shift_name", "gateway_id", "due_at", "raised_at", "cleared_at"
-         FROM "gateway_feed_alerts"
-        WHERE "tenant_id" = $1 AND starts_with("dedupe_key", $2) ORDER BY "raised_at", "dedupe_key"`,
-      [this.world.tenantA, keyPrefix],
     );
   }
 
