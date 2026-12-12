@@ -95,7 +95,7 @@ test.describe('Manager persona — users and the MQTT demo connection', () => {
     await expect(page.locator('nav a[href="/planning"]')).toHaveCount(0);
   });
 
-  test('J9a the SuperAdmin opens the MQTT demo card: health shown, pause and resume audited, subscription left running, quarantine', async ({ page }) => {
+  test('J9a the SuperAdmin opens the MQTT demo card: health shown, pause and resume audited, subscription left running, rejected messages', async ({ page }) => {
     // owner 18 Oct 2026: Integration is SuperAdmin-only; the console UI runs as the SuperAdmin
     await loginViaUI(page, CONSOLE_ADMIN, PASSWORD);
     await expect(page.locator('nav a[href="/connectivity"]')).toBeVisible();
@@ -108,7 +108,8 @@ test.describe('Manager persona — users and the MQTT demo connection', () => {
     expect(connectionId).not.toBe('');
     await expect(page.getByTestId('mqtt-status')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('mqtt-status')).toHaveAttribute('data-job-state', 'running', { timeout: 30_000 });
-    await expect(page.getByTestId('mqtt-counters')).toBeVisible();
+    await expect(page.getByTestId('mqtt-received')).toBeVisible();
+    await expect(page.getByTestId('mqtt-last-pla')).toBeVisible();
     test.info().annotations.push({ type: 'health', description: `status=${await page.getByTestId('mqtt-status').getAttribute('data-status')}` });
     await page.screenshot({ path: test.info().outputPath('manager-mqtt-card.png'), fullPage: true });
 
@@ -124,10 +125,10 @@ test.describe('Manager persona — users and the MQTT demo connection', () => {
     const jobs = await api<{ items: Array<{ state: string; scope: { mode?: string } }> }>(benjamin.token, 'GET', `/v2/ingestion-jobs?connectionId=${connectionId}&limit=100`);
     expect(itemsOf(jobs.body).find((job) => job.scope.mode === 'subscribe')?.state).toBe('running');
 
-    await page.getByTestId('tab-mqtt-quarantine').click();
-    // page 56 ruling 23: the connection's Quarantine tab is pinned to it (no connection select)
-    await expect(page).toHaveURL(new RegExp(`/connectivity/connections/${connectionId}\\?tab=quarantine`));
-    await expect(page.getByTestId('q-connection')).toHaveCount(0);
+    await page.getByTestId('mqtt-rejected-link').click();
+    // the connection's Rejected link opens Rejected messages with the connection chosen
+    await expect(page).toHaveURL(new RegExp(`/connectivity\\?tab=rejected&connection=${connectionId}`));
+    await expect(page.locator('#q-connection')).toHaveValue(connectionId);
     await expect(page.getByTestId('quarantine-inbox')).toBeVisible();
   });
 

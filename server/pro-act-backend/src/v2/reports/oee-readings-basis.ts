@@ -1,11 +1,15 @@
 import { EntityManager } from 'typeorm';
 
-/** The label of OEE shown for a unit that declares its losses (owner decision 2026-12-08). */
-export const READINGS_LABEL = 'from meter readings';
+/**
+ * The label of OEE shown for a unit that declares its losses: its good output is the declared production (owner
+ * decision 2026-12-12, superseding "from meter readings" of 2026-12-08).
+ */
+export const READINGS_LABEL = 'from declared production';
 
 /**
  * The units of the shown runs that accounted on the declared basis (`calculation_runs.loss_basis`): their losses are
- * the OT system's declared figures, so their OEE stands on the meter readings alone (owner decision 2026-12-08).
+ * the OT system's declared figures, and their OEE takes its good output from the declared production (owner decision
+ * 2026-12-12).
  * One query over the report's run ids (primary key).
  */
 const DECLARED_UNITS_SQL = `SELECT DISTINCT p."unit_id"::text AS "unitId"

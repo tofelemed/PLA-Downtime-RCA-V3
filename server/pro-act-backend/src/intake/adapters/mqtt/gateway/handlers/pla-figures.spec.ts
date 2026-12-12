@@ -13,9 +13,9 @@ function message(
   }) as PlaDeclaredMessage;
 }
 
-/** 06 §3.1 / §5: the declared figures and the source facts of a `pla_declared` message. */
+/** The declared figures and the source facts of a flat PLA message (`docs/MQTT_PAYLOADS_FOR_OT.md` §2). */
 describe('plaDeclaredFigures', () => {
-  it('sample 1: the shift figures, the PI flag, the status and the totaliser tag', () => {
+  it('sample 1: the shift figures in tonnes, a measured actual and the status', () => {
     expect(plaDeclaredFigures(message(1))).toEqual({
       planned: 336,
       actual: 321.4,
@@ -26,45 +26,34 @@ describe('plaDeclaredFigures', () => {
       qualityNote: null,
       sourceStatus: 'DETECTED',
       plan: null,
-      piSource: {
-        actualTag: 'MRN.HDPE.EXT1.FQ1001.TOT',
-        eventFrameId: '3b9f6c2e-8d41-4f0a-9c7e-5a2d1e60b4f3',
-      },
+      piSource: null,
     });
   });
 
-  it('sample 2: a substituted actual keeps the weigher fault and the note', () => {
+  it('sample 2: estimated: true is a weigher fault with a substituted actual', () => {
     expect(plaDeclaredFigures(message(2))).toMatchObject({
       planned: 672,
       actual: 618,
       shortfall: 54,
       measurementQuality: 'SUBSTITUTED',
       weigherFault: true,
-      qualityNote: expect.stringContaining(
-        'WIT-1001 pellet belt weigher',
-      ) as string,
     });
   });
 
-  it('sample 3 has no PI source and no quality flag beyond GOOD; a missing quality block is null', () => {
-    expect(plaDeclaredFigures(message(3))).toMatchObject({
-      shortfall: 12.8,
-      sourceStatus: 'CONFIRMED',
-      piSource: null,
-    });
+  it('estimated left out: the measurement quality is not known', () => {
     expect(
-      plaDeclaredFigures(message(3, { measurement_quality: undefined })),
+      plaDeclaredFigures(message(3, { estimated: undefined })),
     ).toMatchObject({
+      sourceStatus: 'CONFIRMED',
       measurementQuality: null,
       weigherFault: null,
-      qualityNote: null,
     });
   });
 
   it('a negative shortfall stays signed (overproduction, P3-7)', () => {
     const over = message(1, {
-      actual_good: { value: 340, uom: 't' },
-      shortfall: { value: -4, uom: 't' },
+      actual_good_t: 340,
+      shortfall_t: -4,
       reasons: undefined,
     });
     expect(plaDeclaredFigures(over)).toMatchObject({
@@ -75,7 +64,7 @@ describe('plaDeclaredFigures', () => {
 });
 
 describe('plaSourceFacts', () => {
-  it('sample 1: date, shift, cadence, product, the quantity split and the PI provenance', () => {
+  it('sample 1: date, shift, cadence, product and the split in tonnes', () => {
     expect(plaSourceFacts(message(1))).toEqual({
       productionDate: '2026-11-03',
       shiftName: 'Day',
@@ -85,33 +74,19 @@ describe('plaSourceFacts', () => {
         { reasonCode: 'MECH-VIBRATION', quantity: 11.7, uom: 't' },
         { reasonCode: 'SPEED-LOSS', quantity: 2.9, uom: 't' },
       ],
-      piSource: {
-        dataArchive: 'PIDA-MARUN',
-        afServer: 'PIAF-MARUN',
-        afDatabase: 'HDPE',
-        elementPath: '\\\\PIAF-MARUN\\HDPE\\Marun\\Polymer\\Line1\\Extruder1',
-        eventFrameTemplate: 'PLA Shift Declaration',
-        eventFrameId: '3b9f6c2e-8d41-4f0a-9c7e-5a2d1e60b4f3',
-        points: 'MRN.HDPE.EXT1.FQ1001.TOT; MRN.HDPE.EXT1.PLAN.SHIFT',
-      },
     });
   });
 
-  it('sample 2: a day message has no shift; a share split keeps its shares', () => {
+  it('sample 2: a message without shift_name covers the day', () => {
     expect(plaSourceFacts(message(2))).toMatchObject({
       cadence: 'day',
       shiftName: null,
-      reasonSplit: [
-        { reasonCode: 'FEED-STARVED', share: 0.5 },
-        { reasonCode: 'PROC-SCREEN', share: 0.35 },
-      ],
     });
   });
 
-  it('no split and no PI source are stored as null', () => {
-    expect(plaSourceFacts(message(3, { reasons: undefined }))).toMatchObject({
-      reasonSplit: null,
-      piSource: null,
-    });
+  it('no split and no product are stored as null', () => {
+    expect(
+      plaSourceFacts(message(3, { reasons: undefined, product_code: null })),
+    ).toMatchObject({ reasonSplit: null, productCode: null });
   });
 });

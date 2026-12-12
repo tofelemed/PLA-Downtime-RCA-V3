@@ -59,7 +59,7 @@ describe('integration console flows (plan 3.7)', () => {
   it('New connection opens the MQTT gateway form directly: no source-type picker (P8 8.1a)', async () => {
     reply = () => json(200, { items: [], nextCursor: null });
     wrap(<ConnectionWizard connection={null} onClose={() => undefined} onSaved={() => undefined} />);
-    expect(await screen.findByTestId('mqtt-wizard', {}, { timeout: 5000 })).toHaveAttribute('data-step', 'gateway');
+    expect(await screen.findByTestId('mqtt-connection-form', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByTestId('source-type-pi_web_api')).toBeNull();
     expect(screen.queryByTestId('source-type-mqtt')).toBeNull();
   });
@@ -67,7 +67,7 @@ describe('integration console flows (plan 3.7)', () => {
   it('a stored PI Web API row reads "PI Web API — no longer supported" and offers no edit, even to an integration admin', () => {
     reply = () => json(200, { items: [], nextCursor: null });
     actAs('integration_admin');
-    const band = wrap(<ConnectionBand connectionId={PI_CONNECTION.id} connection={PI_CONNECTION} tab={null} />);
+    const band = wrap(<ConnectionBand connectionId={PI_CONNECTION.id} connection={PI_CONNECTION} />);
     expect(screen.getByTestId('connection-retired')).toHaveTextContent(PI_RETIRED_TEXT);
     expect(screen.queryByTestId('connection-edit')).toBeNull();
     expect(screen.queryByTestId('connection-toggle')).toBeNull();
@@ -85,7 +85,7 @@ describe('integration console flows (plan 3.7)', () => {
     reply = () => json(200, []);
     wrap(<ConsoleTabRow current="connections" />);
     const nav = screen.getByRole('navigation', { name: 'Connectivity tabs' });
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Connections', 'Quarantine']);
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Connections', 'Rejected messages']);
     expect(calls.some((call) => call.url.pathname.endsWith('/v2/intake/capabilities'))).toBe(false);
   });
 
@@ -106,7 +106,7 @@ describe('integration console flows (plan 3.7)', () => {
     expect(post?.headers.get('Idempotency-Key')).toBeTruthy();
   });
 
-  it('quarantine: dry run counts first, then replay-and-resolve (202) shows the run', async () => {
+  it('rejected message: dry run counts first, then Try again (202) shows the run', async () => {
     reply = (call) => {
       if (call.url.pathname.endsWith('/replays')) return json(202, { jobId: 'dry-1', statusUrl: '/api/v2/replay-runs/dry-1' });
       if (call.url.pathname.endsWith('/replay-runs/dry-1')) return json(200, { id: 'dry-1', connectionId: 'c1', dryRun: true, state: 'completed', counts: { objects: 1 }, reason: 'x', from: null, to: null, scopes: null, requestedBy: null, lastError: null, createdAt: null, finishedAt: null });
@@ -129,11 +129,11 @@ describe('integration console flows (plan 3.7)', () => {
     it('canWriteIntegration: an integration admin edits the connection; a production engineer only reads it', () => {
       reply = () => json(200, { items: [], nextCursor: null });
       actAs('integration_admin');
-      const admin = wrap(<ConnectionBand connectionId={MQTT_CONNECTION.id} connection={MQTT_CONNECTION} tab={null} />);
+      const admin = wrap(<ConnectionBand connectionId={MQTT_CONNECTION.id} connection={MQTT_CONNECTION} />);
       expect(screen.getByTestId('connection-edit')).toBeTruthy();
       admin.unmount();
       actAs('production_engineer');
-      wrap(<ConnectionBand connectionId={MQTT_CONNECTION.id} connection={MQTT_CONNECTION} tab={null} />);
+      wrap(<ConnectionBand connectionId={MQTT_CONNECTION.id} connection={MQTT_CONNECTION} />);
       expect(screen.queryByTestId('connection-edit')).toBeNull();
       expect(screen.queryByTestId('connection-toggle')).toBeNull();
       expect(screen.getByTestId('connection-endpoint')).toBeTruthy();

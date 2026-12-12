@@ -8,11 +8,13 @@ import { check, spanCoverage } from './readiness-checks';
 import { EquipmentReadinessQueryDto } from './readiness-v2.dto';
 import { PolicySpan, policySpans } from './readiness-policy-spans';
 
-/** The plant rules a unit needs in force: the registry's kinds, loss accounting and source priority. */
+/**
+ * The plant rules a unit needs in force: the registry's kinds and loss accounting. Source priority left the list with
+ * its page (MQTT simplification, 12 Dec 2026): without an approved version the engine applies the default.
+ */
 export const SIGNOFF_KINDS: readonly PolicyKind[] = [
   ...PLANT_POLICY_KINDS,
   'loss_accounting',
-  'source_authority',
 ];
 
 /**

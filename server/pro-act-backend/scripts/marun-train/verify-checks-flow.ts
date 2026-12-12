@@ -6,9 +6,7 @@
 import { PLAN, PRODUCTS, TIMES } from './train-catalog';
 import {
   CONNECTION_NAME,
-  COUNTER_POINT,
   MICRO_STOP,
-  SIGNALS,
   STOP_ENGINE,
   VALUATION_POLICY,
 } from './train-catalog-setup';
@@ -135,43 +133,14 @@ export async function checkPolicies(refs: Refs): Promise<Check[]> {
   ];
 }
 
-async function checkSignals(refs: Refs, connectionId: string): Promise<Check> {
-  const signals = await refs.reader.listAll<
-    Identified & { sourceKey: string; isAuthority: boolean }
-  >('/v2/signals', { connectionId });
-  const ours = signals.filter((s) =>
-    SIGNALS.some((spec) => spec.sourceKey === s.sourceKey),
-  );
-  const counter = ours.find((s) => s.sourceKey === COUNTER_POINT);
-  const authority = counter?.isAuthority ?? false;
-  const ok = ours.length === SIGNALS.length && authority;
-  const detail = `${ours.length}/${SIGNALS.length}, counter authoritative: ${authority}`;
-  return check('signals', ok, detail, idsOf(ours));
-}
-
-async function checkMappingAndJob(
-  refs: Refs,
-  connectionId: string,
-): Promise<Check[]> {
-  const mappings = await refs.reader.listAll<
-    Identified & { effectiveFrom: string }
-  >('/v2/unit-state-mappings', { unitId: refs.unitId ?? '' });
-  const dayStart = Date.parse(TIMES.dayStart);
-  const mapping = mappings.find((m) => Date.parse(m.effectiveFrom) <= dayStart);
+/** The subscription; no signals or unit state mapping since the `measurement` topic was removed (12 Dec 2026). */
+async function checkJob(refs: Refs, connectionId: string): Promise<Check> {
   const jobs = await refs.reader.listAll<Versioned>('/v2/ingestion-jobs', {
     connectionId,
   });
   const running = jobs.some((j) => j.state === 'running');
   const states = jobs.map((j) => j.state).join(',') || 'no job';
-  return [
-    check(
-      'unit state mapping',
-      Boolean(mapping),
-      mapping ? `from ${mapping.effectiveFrom}` : 'none in force at day start',
-      mapping ? [mapping.id] : [],
-    ),
-    check('subscription running', running, states, idsOf(jobs)),
-  ];
+  return check('subscription running', running, states, idsOf(jobs));
 }
 
 export async function checkIntegration(refs: Refs): Promise<Check[]> {
@@ -185,8 +154,7 @@ export async function checkIntegration(refs: Refs): Promise<Check[]> {
     check('mqtt connection', active, active ? 'active' : 'inactive', [
       connection.id,
     ]),
-    await checkSignals(refs, connection.id),
-    ...(await checkMappingAndJob(refs, connection.id)),
+    await checkJob(refs, connection.id),
   ];
 }
 

@@ -10,7 +10,7 @@ export function declaredNotAvailable(unitScope: boolean): string {
 
 /**
  * Pages built on the capacity ledger, which declared mode does not compute. OEE is not one of them since the owner
- * decision of 2026-12-08: a declared unit with meter readings shows OEE, labelled "from meter readings".
+ * decision of 2026-12-08: a declared unit shows OEE, labelled "from declared production" since 2026-12-12.
  */
 const CAPACITY_BASED: ReadonlySet<PlaView> = new Set(['capacity']);
 

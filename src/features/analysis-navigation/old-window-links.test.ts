@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseFilters } from '@/features/downtime-analysis/model/downtime-filters';
 import { parseEventFilters } from '@/features/event-hub/model/event-url';
-import { rangeFromParams } from '@/features/integration-console/historian/use-historian-params';
 import { windowFromParams } from '@/features/master-data/reliability/shared/use-plant-window';
 import { parseScope } from '@/features/pla-analytics/model/analytics-scope';
 
@@ -34,11 +33,9 @@ describe('old and hand-edited window links are sent in the API shape (R4)', () =
     expect(pick(parseScope(SECONDS_LESS, NOW))).toEqual(SHIFT_WINDOW);
   });
 
-  it('reliability windows and the historian trend', () => {
+  it('reliability windows', () => {
     expect(windowFromParams(DATE_ONLY)).toEqual(DAY_WINDOW);
     expect(windowFromParams(SECONDS_LESS)).toEqual(SHIFT_WINDOW);
-    expect(rangeFromParams(DATE_ONLY, NOW)).toEqual(DAY_WINDOW);
-    expect(rangeFromParams(SECONDS_LESS, NOW)).toEqual(SHIFT_WINDOW);
   });
 
   it('an offset-less time is not guessed in the browser zone: the page falls back to its default window', () => {

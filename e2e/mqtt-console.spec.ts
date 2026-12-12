@@ -7,12 +7,11 @@ import { fillGatewayWizard, gatewayNamespace } from './personas/support/gateway-
 
 /**
  * Plan 1.8 WP3 step 5 journey on the integration console MQTT panel (`/connectivity`), on the gateway
- * connection of P3 (contract 1.0, 3.10 / 3.11): create an MQTT gateway
- * connection through the three-step wizard (gateway → basics → connection) against the Compose
- * broker (the API and worker reach it as `mqtt://mqtt:1883` from inside the Compose network; a local
+ * connection of P3 (one-page form and connection page without tabs since 12 Dec 2026): create an MQTT
+ * connection through the one-page form against the Compose broker (the API and worker reach it as `mqtt://mqtt:1883` from inside the Compose network; a local
  * API uses `E2E_MQTT_BROKER_URL=mqtt://localhost:1884`), run the CONNACK test, watch the worker create
- * the subscribe job and connect, pause and resume it, change the gateway settings through the edit wizard (the topic
- * filter survives), see the gateway tabs, and see the quarantine tab filtered to the connection. The topic prefix
+ * the subscribe job and connect, pause and resume it, change a session setting through the edit form (the two topics
+ * survive), and open Rejected messages filtered to the connection. The topic prefix
  * carries a unique suffix so the duplicate-feed guard never trips on an existing lab connection; cleanup stops
  * the job and deactivates the connection. The password never appears in an API response.
  */
@@ -26,7 +25,7 @@ interface ConnectionRow {
   id: string;
   displayName: string;
   rowVersion: number;
-  endpointConfig: { mqtt: { topics: string[] }; payloadProfile: { kind?: string; monitoring?: { plaDueMinutes?: number } } };
+  endpointConfig: { mqtt: { topics: string[]; keepaliveSeconds?: number }; payloadProfile: { kind?: string; monitoring?: unknown } };
 }
 interface JobRow {
   id: string;
@@ -79,7 +78,7 @@ test.describe('Integration console — MQTT panel (plan 1.8 step 5)', () => {
     await call(manager, 'PATCH', `/v2/connections/${connection.id}`, { isActive: false }, { 'If-Match': `"${latest?.rowVersion ?? connection.rowVersion}"` });
   });
 
-  test('gateway wizard → test → subscribe job running → pause / resume → gateway settings → gateway tabs → quarantine tab', async ({ page }) => {
+  test('connection form → test → subscribe job running → pause / resume → settings → Rejected messages', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     const bodies: string[] = [];
     page.on('response', async (response) => {
@@ -89,19 +88,14 @@ test.describe('Integration console — MQTT panel (plan 1.8 step 5)', () => {
     await loginViaUI(page, SUPER_ADMIN.email, SUPER_ADMIN.password);
     await openConsole(page);
 
-    // 1. wizard: gateway (unique topic prefix) → basics (the broker URL is checked inline) → connection (write-only password)
+    // 1. one-page form: the broker URL is checked inline on save; Advanced is closed
     await page.getByTestId('new-connection').click();
-    await expect(page.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', 'gateway');
-    await page.fill('#gateway-topic-prefix', gateway.topicPrefix);
-    await page.fill('#gateway-event-id-prefix', gateway.eventIdPrefix);
-    await page.getByTestId('mqtt-next').click();
-    await page.fill('#mqtt-name', connectionName);
-    await page.fill('#mqtt-broker', 'http://not-a-broker');
-    await page.getByTestId('mqtt-next').click();
-    await expect(page.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', 'basics');
+    await fillGatewayWizard(page, { ...gateway, name: connectionName, brokerUrl: 'http://not-a-broker', username: 'lab', password });
+    await page.getByTestId('connection-save').click();
     await expect(page.locator('#mqtt-broker-error')).toContainText('mqtt://host');
-    await page.getByTestId('mqtt-step-gateway').click();
-    await fillGatewayWizard(page, { ...gateway, name: connectionName, brokerUrl: BROKER_URL, username: 'lab', password });
+    await expect(page.getByTestId('mqtt-advanced')).not.toHaveAttribute('open', '');
+    await page.fill('#mqtt-broker', BROKER_URL);
+    await page.getByTestId('mqtt-advanced').locator('summary').click();
     await expect(page.getByTestId('mqtt-tls-off')).toBeVisible();
     await page.getByTestId('connection-save').click();
     await expect(page.getByTestId('connection-detail')).toHaveAttribute('data-source-type', 'mqtt');
@@ -109,7 +103,7 @@ test.describe('Integration console — MQTT panel (plan 1.8 step 5)', () => {
     const connection = (await connections()).find((row) => row.displayName === connectionName);
     expect(connection).not.toBeUndefined();
     const connectionId = connection?.id ?? '';
-    // QA L24: the derived client id `proact-<id>` is internal, so the band names the gateway prefix only (step 3 reads the id)
+    // QA L24: the derived client id `proact-<id>` is internal, so the band names the topic prefix only
     await expect(page.getByTestId('connection-endpoint')).toContainText(`gateway ${gateway.topicPrefix}`);
     await expect(page.getByTestId('connection-endpoint')).not.toContainText('client id');
 
@@ -121,8 +115,8 @@ test.describe('Integration console — MQTT panel (plan 1.8 step 5)', () => {
 
     // 3. the worker creates the subscribe job and connects (reconcile every 10 s, heartbeat every 20 s)
     await expect(page.getByTestId('mqtt-status')).toHaveAttribute('data-status', 'connected', { timeout: 90_000 });
-    await page.getByTestId('mqtt-technical-details').locator('summary').click();
-    await expect(page.getByTestId('mqtt-client-id')).toHaveText(`proact-${connectionId}`);
+    await expect(page.getByTestId('mqtt-last-pla')).toHaveText('None received');
+    await expect(page.getByTestId('mqtt-last-downtime')).toHaveText('None received');
     const running = await subscribeJob(connectionId);
     expect(running?.state).toBe('running');
     expect(running?.health.connected).toBe(true);
@@ -137,33 +131,29 @@ test.describe('Integration console — MQTT panel (plan 1.8 step 5)', () => {
     await expect(page.locator('[data-testid="job-transition"][data-action="pause"]')).toBeVisible();
     await expect(page.locator('[data-testid="job-transition"][data-action="resume"]')).toBeVisible();
 
-    // 5. gateway settings through the edit wizard; the topic filter survives; config version bumps
+    // 5. a session setting through the edit form (under Advanced); the two topics survive; config version bumps
     await page.getByTestId('connection-edit').click();
     await expect(page.locator('#gateway-topic-prefix')).toHaveValue(gateway.topicPrefix);
-    await page.fill('#gateway-plaDueMinutes', '0');
+    await page.getByTestId('mqtt-advanced').locator('summary').click();
+    await page.fill('#mqtt-keepaliveSeconds', '0');
     await page.getByTestId('connection-save').click();
-    await expect(page.locator('#gateway-plaDueMinutes-error')).toBeVisible();
-    await page.fill('#gateway-plaDueMinutes', '45');
+    await expect(page.locator('#mqtt-keepaliveSeconds-error')).toBeVisible();
+    await page.fill('#mqtt-keepaliveSeconds', '45');
     await page.getByTestId('connection-save').click();
     await expect(page.getByTestId('connection-wizard')).toBeHidden({ timeout: 20_000 });
     const patched = (await connections()).find((row) => row.id === connectionId);
-    expect(patched?.endpointConfig.mqtt.topics).toEqual([`${gateway.topicPrefix}/#`]);
-    expect(patched?.endpointConfig.payloadProfile).toMatchObject({ kind: 'gateway', monitoring: { plaDueMinutes: 45 } });
-    // the gateway tabs: no heartbeat yet, the four message types under this prefix, no aliases
-    await page.getByTestId('tab-gateway-health').click();
-    await expect(page.getByTestId('gateway-health')).toContainText('Not reported: no heartbeat has arrived from a gateway.');
-    await page.getByTestId('tab-message-types').click();
-    await expect(page.getByTestId('gateway-message-types')).toContainText(`${gateway.topicPrefix}/pla`);
-    await page.getByTestId('tab-code-aliases').click();
-    await expect(page.getByTestId('gateway-code-aliases')).toContainText('No aliases');
+    expect(patched?.endpointConfig.mqtt.topics).toEqual([`${gateway.topicPrefix}/pla`, `${gateway.topicPrefix}/downtime`]);
+    expect(patched?.endpointConfig.mqtt.keepaliveSeconds).toBe(45);
+    expect(patched?.endpointConfig.payloadProfile).not.toHaveProperty('monitoring');
+    // no tabs on the connection page
+    await expect(page.getByRole('navigation', { name: 'Connection tabs' })).toHaveCount(0);
     // the connection page still shows this connection after the save (page 56: its name is the band's connection field)
     await expect(page.getByTestId('connection-detail')).toHaveAttribute('data-connection-id', connectionId);
     await expect(page.getByTestId('connection-select').getByRole('combobox', { name: 'Connection' })).toHaveAttribute('placeholder', connectionName);
 
-    // 6. quarantine tab is filtered to this connection (empty for a fresh topic family); page 56 ruling 23: pinned, no connection select
-    await page.getByTestId('tab-mqtt-quarantine').click();
-    await expect(page).toHaveURL(new RegExp(`/connectivity/connections/${connectionId}\\?tab=quarantine`));
-    await expect(page.getByTestId('q-connection')).toHaveCount(0);
+    // 6. Rejected messages filtered to this connection (empty for a fresh topic family)
+    await page.getByTestId('mqtt-rejected-link').click();
+    await expect(page).toHaveURL(new RegExp(`/connectivity\\?tab=rejected&connection=${connectionId}`));
     await expect(page.getByTestId('quarantine-inbox')).toContainText('Nothing is waiting for these filters.');
     await page.screenshot({ path: test.info().outputPath('mqtt-console.png'), fullPage: true });
 

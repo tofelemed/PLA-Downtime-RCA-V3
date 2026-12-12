@@ -8,6 +8,7 @@ import { assertNoDuplicateFeed, findDuplicateFeed } from './duplicate-feed';
 const peer = (
   id: string,
   mqtt: Record<string, unknown>,
+  topicPrefix?: string,
 ): {
   id: string;
   displayName: string;
@@ -15,19 +16,29 @@ const peer = (
 } => ({
   id,
   displayName: `Feed ${id}`,
-  endpointConfig: exampleMqttConfig({ mqtt }),
+  endpointConfig: exampleMqttConfig({
+    mqtt,
+    payloadProfile: topicPrefix ? { topicPrefix } : {},
+  }),
 });
+
+/** Another gateway on the same broker: its topics derive from a prefix of its own. */
+const OTHER_PREFIX = 'proact/marun/ldpe';
 
 describe('duplicate-feed guard (design §3, CHG-062)', () => {
   const candidate = (
     mqtt: Record<string, unknown>,
     connectionId: string | null = null,
+    topicPrefix?: string,
   ) => ({
-    endpointConfig: exampleMqttConfig({ mqtt }),
+    endpointConfig: exampleMqttConfig({
+      mqtt,
+      payloadProfile: topicPrefix ? { topicPrefix } : {},
+    }),
     connectionId,
   });
 
-  it('flags the same normalised endpoint with an overlapping topic filter', () => {
+  it('flags the same normalised endpoint with the same prefix, whatever topics the stored configs hold (T3)', () => {
     const peers = [peer('p1', { topics: ['proact/marun/#'] })];
     expect(
       findDuplicateFeed(
@@ -37,8 +48,17 @@ describe('duplicate-feed guard (design §3, CHG-062)', () => {
     ).toMatchObject({
       peerId: 'p1',
       reason: 'overlapping_topics',
-      detail: 'proact/marun/hdpe/# overlaps proact/marun/#',
+      detail: 'proact/marun/hdpe/pla overlaps proact/marun/hdpe/pla',
     });
+  });
+
+  it('two gateways on one broker with different prefixes do not collide, even if their stored topics overlap', () => {
+    expect(
+      findDuplicateFeed(
+        candidate({ topics: ['proact/#'] }, null, OTHER_PREFIX),
+        [peer('p1', { topics: ['proact/#'] })],
+      ),
+    ).toBeNull();
   });
 
   it('ignores other endpoints, disjoint filters, itself and peers without a parsable broker', () => {
@@ -54,9 +74,7 @@ describe('duplicate-feed guard (design §3, CHG-062)', () => {
       ]),
     ).toBeNull();
     expect(
-      findDuplicateFeed(candidate({ topics: ['proact/v1/+/+/+/+/state'] }), [
-        peer('p1', {}),
-      ]),
+      findDuplicateFeed(candidate({}, null, OTHER_PREFIX), [peer('p1', {})]),
     ).toBeNull();
     expect(findDuplicateFeed(candidate({}, 'p1'), [peer('p1', {})])).toBeNull();
     expect(
@@ -74,23 +92,22 @@ describe('duplicate-feed guard (design §3, CHG-062)', () => {
   });
 
   it('flags the same effective client id on the same endpoint even with disjoint topics', () => {
-    const disjoint = { topics: ['proact/v1/+/+/+/+/state'] };
+    const disjoint = (
+      mqtt: Record<string, unknown>,
+      id: string | null = null,
+    ) => candidate(mqtt, id, OTHER_PREFIX);
     expect(
-      findDuplicateFeed(candidate({ ...disjoint, clientId: 'proact-line1' }), [
+      findDuplicateFeed(disjoint({ clientId: 'proact-line1' }), [
         peer('p1', { clientId: 'proact-line1' }),
       ]),
     ).toMatchObject({ peerId: 'p1', reason: 'same_client_id' });
     // an explicit id equal to a peer's derived id
     expect(
-      findDuplicateFeed(candidate({ ...disjoint, clientId: 'proact-p1' }), [
-        peer('p1', {}),
-      ]),
+      findDuplicateFeed(disjoint({ clientId: 'proact-p1' }), [peer('p1', {})]),
     ).toMatchObject({ reason: 'same_client_id' });
     // derived ids are unique per connection
-    expect(
-      findDuplicateFeed(candidate(disjoint, 'c2'), [peer('p1', {})]),
-    ).toBeNull();
-    expect(findDuplicateFeed(candidate(disjoint), [peer('p1', {})])).toBeNull();
+    expect(findDuplicateFeed(disjoint({}, 'c2'), [peer('p1', {})])).toBeNull();
+    expect(findDuplicateFeed(disjoint({}), [peer('p1', {})])).toBeNull();
   });
 
   it('throws the non-retryable DUPLICATE_FEED error naming the other connection', () => {
@@ -136,11 +153,11 @@ describe('duplicate-feed guard and removed profile kinds (P3 3.3a, P8 8.1c)', ()
     expect(findDuplicateFeed(gateway(null), [legacy])).toBeNull();
   });
 
-  it('a gateway peer counts, with the default topic filter <topicPrefix>/# when it states none', () => {
+  it('a gateway peer counts, its topics derived from its prefix whether it states topics or not', () => {
     expect(findDuplicateFeed(gateway(null), [gateway('g1')])).toMatchObject({
       peerId: 'g1',
       reason: 'overlapping_topics',
-      detail: 'proact/marun/hdpe/# overlaps proact/marun/hdpe/#',
+      detail: 'proact/marun/hdpe/pla overlaps proact/marun/hdpe/pla',
     });
     expect(
       findDuplicateFeed(gateway(null, { topics: ['proact/marun/hdpe/pla'] }), [

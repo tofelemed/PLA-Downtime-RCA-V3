@@ -87,7 +87,7 @@ export interface OeeHelpInput {
 /** "About OEE": the five tile texts word for word, A × P × Q, the trend, the basis; on a declared plant where its OEE comes from. */
 export function oeeHelp({ labels, basis, declared }: OeeHelpInput): CardHelpContent {
   const what = { heading: 'What it shows', text: 'Operational OEE with its availability, performance and quality, and the reconciled PLA OEE, over the approved periods of the window.' };
-  const declaredPart = { heading: 'Units that declare their losses', text: 'Their OEE comes from their meter readings and is labelled “from meter readings”; their losses stay declared. A unit without readings shows no OEE figure.' };
+  const declaredPart = { heading: 'Units that declare their losses', text: 'Their OEE is the declared actual good tonnes over the ideal and is labelled “from declared production”; performance and quality stay blank and their losses stay declared. A unit without a declared figure shows no OEE.' };
   return {
     eyebrow: EYEBROW,
     title: 'About OEE',

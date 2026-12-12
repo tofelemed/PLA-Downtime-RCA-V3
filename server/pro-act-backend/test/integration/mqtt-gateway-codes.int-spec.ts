@@ -1,4 +1,3 @@
-import { randomUUID } from 'crypto';
 import { TOPIC } from '../fixtures/mqtt/gateway';
 import { GatewayWorld } from './support/gateway-world';
 
@@ -7,12 +6,13 @@ const SHIFT_DAY = 'pla:MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY';
 const DAILY = 'pla:MRN-HDPE-EXT1-PLA-20261104-DAILY';
 
 /**
- * P3 3.4, isolated proact_p3_test (06 §4.2, owner decision N1): gateway codes go through the connection's alias
- * table; an unknown unit is quarantined (bind an alias, then replay), an unknown equipment, reason or product is kept
- * beside the stored event; a complete PLA split codes the loss; a later revision codes a stop nobody has coded and
- * re-codes coding the source itself set, never a person's. The cases build on each other in order.
+ * P3 3.4, isolated proact_p3_test (owner decision N1; `docs/MQTT_PAYLOADS_FOR_OT.md` §4): gateway codes are looked up
+ * directly in the plant (code aliases were removed on 12 Dec 2026). An unknown equipment, reason or product does not
+ * reject the message: the event is stored without the code, the delivered code stays in its source facts, and no
+ * ingestion exception is opened. A complete PLA split codes the loss; a later revision codes a stop nobody has coded
+ * and re-codes coding the source itself set, never a person's. The cases build on each other in order.
  */
-describe('MQTT gateway code mapping and the alias table (P3 3.4)', () => {
+describe('MQTT gateway code look-ups (P3 3.4)', () => {
   const env = new GatewayWorld();
 
   // the accounting world runs every migration and seeds plans, profiles and a calendar: close to 300 s on a busy host
@@ -41,20 +41,20 @@ describe('MQTT gateway code mapping and the alias table (P3 3.4)', () => {
       .expect(200);
   }
 
-  it('an unknown reason (PROC-KILL) creates the POLY1 stop uncoded with an open unknown_code item', async () => {
+  it('an unknown reason (PROC-KILL) creates the POLY1 stop uncoded, the code kept as the reason fact, no exception', async () => {
     await env.deliver(
       TOPIC.downtime,
       env.fresh(7, { reason_code: 'PROC-KILL' }),
     );
-    expect((await env.events(POLY1_STOP))[0]).toMatchObject({
+    const [stop] = await env.events(POLY1_STOP);
+    expect(stop).toMatchObject({
       reason_code_id: null,
       coding_state: 'uncoded',
     });
-    expect(await env.openExceptions('unknown_code')).toEqual([
-      expect.objectContaining({
-        detail: expect.objectContaining({ delivered: 'PROC-KILL' }) as unknown,
-      }),
-    ]);
+    expect(await env.latestSourceFacts(stop.id)).toMatchObject({
+      reason: 'PROC-KILL',
+    });
+    expect(await env.openExceptions('unknown_code')).toEqual([]);
   });
 
   it('a later revision with a reason codes a stop nobody has coded yet (06 §3.2)', async () => {
@@ -75,40 +75,22 @@ describe('MQTT gateway code mapping and the alias table (P3 3.4)', () => {
     ]);
   });
 
-  it('an unknown equipment keeps the stop on the unit with an open unknown_equipment item', async () => {
+  it('an unknown equipment keeps the stop on the unit, the code kept as the equipmentCode fact, no exception', async () => {
     const stopId = 'MRN-HDPE-EXT1-DT-20261103T1205Z-XX';
     await env.deliver(
       TOPIC.downtime,
       env.fresh(4, { event_id: stopId, equipment_code: 'EXT1-XX' }),
     );
-    expect((await env.events(`downtime:${stopId}`))[0]).toMatchObject({
+    const [stop] = await env.events(`downtime:${stopId}`);
+    expect(stop).toMatchObject({
       unit_id: env.extruder1,
       asset_id: null,
       reason_code_id: env.reasons['MECH-VIBRATION'],
     });
-    expect(await env.openExceptions('unknown_equipment')).toEqual([
-      expect.objectContaining({
-        source_object_id: `downtime:${stopId}`,
-        detail: expect.objectContaining({ delivered: 'EXT1-XX' }) as unknown,
-      }),
-    ]);
-  });
-
-  it('unit EXT1 is quarantined unknown_unit; after alias EXT1 → Extruder1 a replay creates the stop', async () => {
-    await env.deliver(TOPIC.downtime, env.fresh(4, { unit_code: 'EXT1' }));
-    const [exception] = await env.openExceptions('unknown_unit');
-    await env
-      .post(`connections/${env.connection}/code-aliases`, {
-        field: 'unit',
-        sourceCode: 'EXT1',
-        targetCode: 'Extruder1',
-      })
-      .expect(201);
-    await env.replayException(exception.id);
-    expect(
-      (await env.events('downtime:MRN-HDPE-EXT1-DT-20261103T1205Z'))[0].unit_id,
-    ).toBe(env.extruder1);
-    expect(await env.openExceptions('unknown_unit')).toEqual([]);
+    expect(await env.latestSourceFacts(stop.id)).toMatchObject({
+      equipmentCode: 'EXT1-XX',
+    });
+    expect(await env.openExceptions('unknown_equipment')).toEqual([]);
   });
 
   it('sample 1 is created coded with the split; sample 2 is created uncoded with its split kept as a source fact', async () => {
@@ -126,8 +108,8 @@ describe('MQTT gateway code mapping and the alias table (P3 3.4)', () => {
     expect(daily.reason_code_id).toBeNull();
     expect(await env.latestSourceFacts(daily.id)).toMatchObject({
       reasonSplit: [
-        { reasonCode: 'FEED-STARVED', share: 0.5 },
-        { reasonCode: 'PROC-SCREEN', share: 0.35 },
+        { reasonCode: 'FEED-STARVED', quantity: 27, uom: 't' },
+        { reasonCode: 'PROC-SCREEN', quantity: 18.9, uom: 't' },
       ],
     });
   });
@@ -170,7 +152,8 @@ describe('MQTT gateway code mapping and the alias table (P3 3.4)', () => {
 
   it('N1: a corrected capacity loss replaces the source-set fraction; against a person it opens an item instead', async () => {
     const owned = 'MRN-HDPE-EXT1-DT-20261105T0800Z';
-    const partial = { impact: 'partial', equipment_code: 'EXT1-GP' };
+    // a capacity_loss_fraction makes the stop a slowdown (partial impact)
+    const partial = { equipment_code: 'EXT1-GP' };
     await env.deliver(
       TOPIC.downtime,
       env.fresh(4, {
@@ -215,7 +198,7 @@ describe('MQTT gateway code mapping and the alias table (P3 3.4)', () => {
     });
   });
 
-  it('an unknown product is a linked unknown_product, the productCode fact keeping the delivered code', async () => {
+  it('an unknown product opens no exception, the productCode fact keeping the delivered code', async () => {
     const eventId = 'MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY-P';
     await env.deliver(
       TOPIC.pla,
@@ -225,99 +208,23 @@ describe('MQTT gateway code mapping and the alias table (P3 3.4)', () => {
     expect(await env.latestSourceFacts(event.id)).toMatchObject({
       productCode: 'HD9999',
     });
-    expect(await env.openExceptions('unknown_product')).toEqual([
-      expect.objectContaining({ source_object_id: `pla:${eventId}` }),
-    ]);
+    expect(await env.openExceptions('unknown_product')).toEqual([]);
   });
 
-  it('5.3a T3a.1: an organisation grade the plant has not enabled is unknown_product; once enabled it resolves', async () => {
-    const trainB = randomUUID();
-    await env.rows(
-      `INSERT INTO products (id, name, code, tenant_id, organization_id)
-       SELECT $1, 'TRAIN-B', 'TRAIN-B', NULL, t.organization_id::text FROM tenants t WHERE t.id = $2`,
-      [trainB, env.world.tenantA],
-    );
-    const before = 'MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY-ORG1';
-    await env.deliver(
-      TOPIC.pla,
-      env.fresh(1, { event_id: before, product_code: 'TRAIN-B' }),
-    );
-    expect(await env.openExceptions('unknown_product')).toContainEqual(
-      expect.objectContaining({ source_object_id: `pla:${before}` }),
-    );
-    await env
-      .http()
-      .put(`/api/v2/products/${trainB}/plant-enablement`)
-      .set('Authorization', `Bearer ${env.admin}`)
-      .set('Idempotency-Key', randomUUID())
-      .expect(200);
-    const after = 'MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY-ORG2';
-    await env.deliver(
-      TOPIC.pla,
-      env.fresh(1, { event_id: after, product_code: 'TRAIN-B' }),
-    );
-    expect(await env.openExceptions('unknown_product')).not.toContainEqual(
-      expect.objectContaining({ source_object_id: `pla:${after}` }),
-    );
-  });
-
-  it('an alias to a code the plant does not have is 422 ALIAS_TARGET_UNKNOWN', async () => {
-    const res = await env
-      .post(`connections/${env.connection}/code-aliases`, {
-        field: 'unit',
-        sourceCode: 'EXT2',
-        targetCode: 'Extruder2',
-      })
-      .expect(422);
-    expect((res.body as { code: string }).code).toBe('ALIAS_TARGET_UNKNOWN');
-  });
-
-  it('the same source code again is 409 ALIAS_EXISTS; the list shows the alias; DELETE removes it (204)', async () => {
-    const res = await env
-      .post(`connections/${env.connection}/code-aliases`, {
-        field: 'unit',
-        sourceCode: 'ext1',
-        targetCode: 'Extruder1',
-      })
-      .expect(409);
-    expect((res.body as { code: string }).code).toBe('ALIAS_EXISTS');
-    const list = await env
-      .get(`connections/${env.connection}/code-aliases`)
-      .expect(200);
-    const items = (
-      list.body as { items: Array<{ id: string; sourceCode: string }> }
-    ).items;
-    expect(items.map((item) => item.sourceCode)).toEqual(['EXT1']);
-    await env
-      .http()
-      .delete(
-        `/api/v2/connections/${env.connection}/code-aliases/${items[0].id}`,
-      )
-      .set('Authorization', `Bearer ${env.admin}`)
-      .expect(204);
-    const after = await env
-      .get(`connections/${env.connection}/code-aliases`)
-      .expect(200);
-    expect((after.body as { items: unknown[] }).items).toEqual([]);
-  });
-  it('P7 7.6: a retired reason (MECH-OLD) stores the stop uncoded; the unknown_code item says it is retired', async () => {
+  it('P7 7.6: a retired reason (MECH-OLD) stores the stop uncoded, the code kept as the reason fact, no exception', async () => {
     const stopId = 'MRN-HDPE-POLY1-DT-20261104T0550Z-OLD';
     await env.deliver(
       TOPIC.downtime,
       env.fresh(7, { event_id: stopId, reason_code: 'MECH-OLD' }),
     );
-    expect((await env.events(`downtime:${stopId}`))[0]).toMatchObject({
+    const [stop] = await env.events(`downtime:${stopId}`);
+    expect(stop).toMatchObject({
       reason_code_id: null,
       coding_state: 'uncoded',
     });
-    const items = await env.openExceptions('unknown_code');
-    expect(
-      items.find((item) => item.source_object_id === `downtime:${stopId}`),
-    ).toMatchObject({
-      detail: expect.objectContaining({
-        delivered: 'MECH-OLD',
-        notUsable: 'retired',
-      }) as unknown,
+    expect(await env.latestSourceFacts(stop.id)).toMatchObject({
+      reason: 'MECH-OLD',
     });
+    expect(await env.openExceptions('unknown_code')).toEqual([]);
   });
 });

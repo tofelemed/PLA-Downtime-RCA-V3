@@ -27,8 +27,8 @@ function RateLossTrend({ scope }: { scope: AnalyticsScope }) {
   const pref = useCalendarPreference();
   const query = useRateLoss(scopeBase(scope), env.timezone);
   const data = query.data?.data;
-  // a declared plant keeps Performance only when the server gives it from meter readings (owner decision 2026-12-08,
-  // superseding owner D22 page 40 Ask 1 for the OEE components); otherwise it leaves with the not-available line
+  // a declared plant keeps Performance only when the server labels its OEE "from declared production" (owner decisions
+  // 2026-12-08 and 2026-12-12; a declared unit's performance is then blank); otherwise it leaves with the not-available line
   const { declared } = useDeclaredCapacity();
   const withoutPerformance = declared && !hasReadingsOee(data);
   const all: Array<DataTableColumn<RateLossMonthView>> = [

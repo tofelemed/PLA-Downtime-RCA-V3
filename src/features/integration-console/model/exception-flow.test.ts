@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { INGESTION_ERROR_LABELS } from '@/features/ux-kit/labels';
 import { ERROR_CODE_INFO } from './exception-flow';
 
-describe('quarantine suggestions (page 56 rulings 13 and 14)', () => {
+describe('rejected message suggestions (page 56 rulings 13 and 14)', () => {
   const entries = Object.entries(ERROR_CODE_INFO);
 
   it('name fields by their labels and never tell the reader to publish', () => {
@@ -34,10 +34,16 @@ describe('quarantine suggestions (page 56 rulings 13 and 14)', () => {
       expect(ERROR_CODE_INFO[code].label, code).toBeTruthy();
     }
     expect(ERROR_CODE_INFO.unknown_equipment.suggestion).toMatch(/kept on its unit/i);
-    expect(ERROR_CODE_INFO.unknown_equipment.suggestion).toMatch(/equipment alias/i);
-    expect(ERROR_CODE_INFO.unknown_product.suggestion).toMatch(/product alias/i);
+    expect(ERROR_CODE_INFO.unknown_equipment.suggestion).toMatch(/add the equipment to the plant/i);
+    expect(ERROR_CODE_INFO.unknown_product.suggestion).toMatch(/add the product to the plant/i);
     expect(ERROR_CODE_INFO.reason_split_invalid.suggestion).toMatch(/the data engineering team/i);
     expect(ERROR_CODE_INFO.uom_mismatch.suggestion).toMatch(/production profile/i);
-    expect(ERROR_CODE_INFO.unknown_unit.suggestion).toMatch(/unit alias/i);
+    expect(ERROR_CODE_INFO.unknown_unit.suggestion).toMatch(/add the unit to the plant/i);
+  });
+
+  it('name no code alias and no "irrecoverable" any more (12 Dec 2026: aliases removed, Dismiss)', () => {
+    for (const info of Object.values(ERROR_CODE_INFO)) {
+      expect(info.suggestion).not.toMatch(/alias|irrecoverable/i);
+    }
   });
 });

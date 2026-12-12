@@ -1,11 +1,11 @@
 import {
   cadenceCheck,
-  codeMappingCheck,
+  connectionCheck,
   messageTypesCheck,
 } from './readiness-intake-checks';
 
 describe('intake readiness checks (7.8)', () => {
-  it('cadence: a row in force is ready; a PLA unit of a gateway without one needs attention; else the computed basis', () => {
+  it('cadence: a row in force is ready; a PLA unit (declared, gateway active) without one needs attention; else the computed basis', () => {
     expect(
       cadenceCheck({
         cadence: { grain: 'shift', fromDate: '2026-11-01' },
@@ -33,72 +33,46 @@ describe('intake readiness checks (7.8)', () => {
     });
   });
 
-  it('message types: no active gateway is missing; a declared unit must be among its PLA units; a computed unit needs a signal', () => {
-    expect(
-      messageTypesCheck({
-        basis: 'declared',
-        gateways: 0,
-        plaUnit: false,
-        signals: 0,
-      }).status,
-    ).toBe('missing');
-    expect(
-      messageTypesCheck({
-        basis: 'declared',
-        gateways: 1,
-        plaUnit: false,
-        signals: 3,
-      }).status,
-    ).toBe('needs_attention');
-    expect(
-      messageTypesCheck({
-        basis: 'declared',
-        gateways: 1,
-        plaUnit: true,
-        signals: 0,
-      }).status,
-    ).toBe('ready');
-    expect(
-      messageTypesCheck({
-        basis: 'computed',
-        gateways: 1,
-        plaUnit: false,
-        signals: 0,
-      }).status,
-    ).toBe('needs_attention');
-    expect(
-      messageTypesCheck({
-        basis: 'computed',
-        gateways: 1,
-        plaUnit: false,
-        signals: 2,
-      }),
-    ).toMatchObject({
+  it('message types: no active gateway is missing; a declared unit needs declared loss accounting; a computed unit needs no signal (2026-12-12)', () => {
+    const facts = (
+      basis: 'declared' | 'computed',
+      gateways: number,
+      plaUnit: boolean,
+    ) => messageTypesCheck({ basis, gateways, plaUnit });
+    expect(facts('declared', 0, false).status).toBe('missing');
+    expect(facts('computed', 0, false).status).toBe('missing');
+    expect(facts('declared', 1, false).status).toBe('needs_attention');
+    expect(facts('declared', 1, true).status).toBe('ready');
+    expect(facts('computed', 1, false)).toMatchObject({
       status: 'ready',
       label: 'MQTT message types for the unit',
       stepId: 'connection',
     });
   });
 
-  it('code mapping: open unknown codes, equipment or products need attention with the counts', () => {
+  it('connection: the selected connection must be an active MQTT one; else any active MQTT connection of the plant', () => {
     expect(
-      codeMappingCheck({
-        unknown_code: 2,
-        unknown_equipment: 0,
-        unknown_product: 1,
-      }),
-    ).toMatchObject({
-      status: 'needs_attention',
-      label: 'Gateway codes mapped',
-      detail:
-        'Open items on this unit’s events: 2 unknown reason codes, 1 unknown product',
-    });
-    expect(
-      codeMappingCheck({
-        unknown_code: 0,
-        unknown_equipment: 0,
-        unknown_product: 0,
+      connectionCheck({
+        selected: { sourceType: 'mqtt', isActive: true },
+        activeMqtt: 0,
       }).status,
     ).toBe('ready');
+    expect(
+      connectionCheck({
+        selected: { sourceType: 'mqtt', isActive: false },
+        activeMqtt: 3,
+      }).status,
+    ).toBe('needs_attention');
+    expect(connectionCheck({ activeMqtt: 0 })).toMatchObject({
+      id: 'connection',
+      status: 'missing',
+      label: 'Saved MQTT connection',
+    });
+    expect(connectionCheck({ activeMqtt: 2 })).toMatchObject({
+      status: 'ready',
+      detail: expect.stringContaining(
+        '2 saved active MQTT connections',
+      ) as unknown,
+    });
   });
 });

@@ -28,7 +28,6 @@ test.describe('HDPE read-only route surface', () => {
           path === '/api/auth/refresh'
           || path === '/api/v2/rules/validate'
           || /^\/api\/v2\/(?:calendars|uncertainty-budgets)\/preview$/.test(path)
-          || /^\/api\/v2\/signals\/[^/]+\/preview$/.test(path)
         );
         if (['GET', 'HEAD', 'OPTIONS'].includes(method) || readOnlyPost) {
           await intercepted.continue();

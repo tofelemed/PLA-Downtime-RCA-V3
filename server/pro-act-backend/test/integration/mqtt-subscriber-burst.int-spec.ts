@@ -12,7 +12,7 @@ import {
  * drains the queue of a paused subscription within milliseconds on resume — must end exactly like the
  * same messages spaced out: one production event with one revision per message. Every accepted
  * revision is normalised in order; an older revision is never skipped because a newer one exists
- * (`NormalizationService`, design §4.2 stage 13). On a contract 1.0 gateway connection since P8 8.1c.
+ * (`NormalizationService`, design §4.2 stage 13). On a gateway connection since P8 8.1c.
  */
 describe('MQTT subscriber: a burst-delivered lifecycle materialises every revision (INT-04c)', () => {
   const w = new MqttSubscriberWorld();

@@ -13,7 +13,6 @@ export const WORKSPACE_LABELS: Readonly<Record<string, string>> = {
   plan: 'Plan',
   'valuation-policy': 'Valuation policy',
   'demand-status': 'Demand statuses',
-  'source-authority': 'Source priority',
   'loss-accounting': 'Loss accounting rules',
   'unit-cadence': 'Loss accounting rules',
   'month-close-policy': 'Loss accounting rules',
@@ -57,17 +56,20 @@ export interface WorkspaceAccess {
 }
 
 const UNIT_PAGES = '/master-data/units/';
+/** Kinds whose record page was removed (Source priority, owner 12 Dec 2026): the row has no record link. */
+const NO_PAGE_KINDS: ReadonlySet<string> = new Set(['source-authority']);
 
 type LinkedItem = Pick<ApprovalItem, 'kind' | 'reviewHref'> & Partial<Pick<ApprovalItem, 'unitName'>>;
 
 /**
  * Where a record's own page is (the server's `reviewHref`, anchor kept) and its name. None when the server's link is
- * the approval page itself (loss accounting), so no link leads back to where the reader already is. A unit page the
+ * the approval page itself (loss accounting), so no link leads back to where the reader already is, or the record has
+ * no page any more (source priority). A unit page the
  * reader may not open (a Manager deciding a unit plant total) names the unit without a link (P5 follow-up).
  */
 export function workspaceLinkOf(item: LinkedItem, access: WorkspaceAccess): WorkspaceLink | null {
   const href = item.reviewHref;
-  if (!href || href.startsWith('/approvals/')) return null;
+  if (!href || href.startsWith('/approvals/') || NO_PAGE_KINDS.has(item.kind)) return null;
   const label = FALLBACK_LABELS[href] ?? WORKSPACE_LABELS[item.kind] ?? 'Record';
   if (href.startsWith(UNIT_PAGES) && !access.canOpenUnits) return { label: item.unitName ?? label, href: null };
   return { label, href };

@@ -34,8 +34,8 @@ describe('one setup sequence (owner 10 Dec 2026): menu, tabs and "Next:" follow 
     ]);
   });
 
-  it('the Integration entries are Connectivity, Unit state, Source priority, Enhanced historian', () => {
-    expect(entries('integration').map((item) => item.name)).toEqual(['Connectivity', 'Unit state', 'Source priority', 'Enhanced historian']);
+  it('the Integration entry is Connectivity (owner 12 Dec 2026: no Unit state, Source priority or Enhanced historian)', () => {
+    expect(entries('integration').map((item) => item.name)).toEqual(['Connectivity']);
   });
 
   it('every Configuration tab is a step, and the menu tabs that are steps come in step order', () => {
@@ -49,7 +49,7 @@ describe('one setup sequence (owner 10 Dec 2026): menu, tabs and "Next:" follow 
     expect(at('/setup/hierarchy')).toBeLessThan(at('/users'));
     expect(at('/users')).toBeLessThan(at('/master-data/units'));
     expect(at('/master-data/rca/checklists')).toBeLessThan(at('/connectivity'));
-    expect(at('/connectivity/source-authority')).toBeLessThan(at('/equipment-setup'));
+    expect(at('/connectivity')).toBeLessThan(at('/equipment-setup'));
     expect(at('/equipment-setup')).toBeLessThan(at('/planning'));
   });
 
@@ -68,9 +68,7 @@ describe('one setup sequence (owner 10 Dec 2026): menu, tabs and "Next:" follow 
     expect(next('/setup/loss-accounting')).toBe('/finance');
     expect(next('/finance')).toBe('/master-data/rca/templates');
     expect(next('/master-data/rca/checklists')).toBe('/connectivity');
-    expect(next('/connectivity')).toBe('/master-data/unit-state');
-    expect(next('/master-data/unit-state')).toBe('/connectivity/source-authority');
-    expect(next('/connectivity/source-authority')).toBe('/equipment-setup');
+    expect(next('/connectivity')).toBe('/equipment-setup');
     expect(next('/equipment-setup')).toBe('/planning');
   });
 });

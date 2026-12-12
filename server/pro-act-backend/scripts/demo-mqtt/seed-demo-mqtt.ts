@@ -9,9 +9,9 @@
  *   npm run db:seed-demo-mqtt -- --demo-plant      # the demo manager account's own tenant
  *
  * What it seeds, in order: the unit the feed reports on (`--unit`, a unit coded `Extruder1`, or the demo unit), the
- * reason and impact codes its stops name, the gateway connection (topic prefix `proact/demo/t<tenant>`, event ids
- * `DEMO-T<TENANT>-…`; the subscriber host starts it within its next sweep) and the two measurement signals bound to
- * it. `npm run db:seed-demo-showcase -- --demo-plant --only integration` then publishes a feed snapshot to it.
+ * reason and impact codes its stops name and the gateway connection (topic prefix `proact/demo/t<tenant>`, event ids
+ * `DEMO-T<TENANT>-…`; the subscriber host starts it within its next sweep). No signals since the `measurement`
+ * topic was removed (12 Dec 2026). `npm run db:seed-demo-showcase -- --demo-plant --only integration` then publishes a feed snapshot to it.
  *
  * Env: PROACT_API_URL (default http://localhost:$PORT from .env), DEMO_SEED_EMAIL / DEMO_SEED_PASSWORD (default the
  * demo manager of `db:seed-demo-users`), DEMO_MQTT_SUBSCRIBER_URL (where the API reaches the broker; default the
@@ -33,7 +33,6 @@ import {
 import { ensureCodes } from './seed-codes';
 import { ensureGatewayConnection } from './seed-connections';
 import { ensureUnit } from './seed-placement';
-import { ensureSignals } from './seed-signals';
 import { Outcome, SeedContext, summarize } from './seed-support';
 
 dotenv.config();
@@ -93,12 +92,7 @@ async function seed(ctx: SeedContext, args: CliArgs): Promise<Outcome[]> {
     namespace,
     requestedId: stringFlag(args, 'connection'),
   });
-  const signals = await ensureSignals(ctx, {
-    connectionId: connection.id,
-    unitId: unit.id,
-    sourcePath: `${namespace.topicPrefix}/measurement/${unit.code}`,
-  });
-  return [unit.outcome, ...codes, connection.outcome, ...signals];
+  return [unit.outcome, ...codes, connection.outcome];
 }
 
 async function main(): Promise<void> {
@@ -114,7 +108,7 @@ async function main(): Promise<void> {
   logger.log(`demo MQTT seed: ${summarize(outcomes)}`);
   if (!dryRun) {
     logger.log(
-      'next: npm run db:seed-demo-showcase -- --demo-plant --only integration (publishes a contract 1.0 snapshot)',
+      'next: npm run db:seed-demo-showcase -- --demo-plant --only integration (publishes a closed stop)',
     );
   }
 }

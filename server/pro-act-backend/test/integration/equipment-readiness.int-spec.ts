@@ -1,6 +1,5 @@
-import { SampleStore } from '../../src/signals/sample-store';
 import { randomUUID } from 'crypto';
-import { ActualsWorld, A, MINUTE, SignalSpec } from './support/actuals-world';
+import { ActualsWorld, A, MINUTE } from './support/actuals-world';
 import { plus } from './support/accounting-world';
 import {
   READINESS_TO,
@@ -8,7 +7,6 @@ import {
   startWithoutPolicies,
 } from './support/readiness-kit';
 import { OEE_POLICY_DEFAULT } from '../../src/periods/engine-policy-bodies';
-import { SOURCE_AUTHORITY_DEFAULT } from '../../src/periods/policy-bodies';
 import {
   LOSS_ACCOUNTING_DEFAULT,
   newPolicyBody,
@@ -21,13 +19,13 @@ import { ReadinessProfilesService } from '../../src/v2/equipment-setup/readiness
 import { anonymousContext } from '../../src/common/context/request-context';
 
 /**
- * Only proact_test: actual scoped SQL, approvals and stored telemetry; no broker or live-plant writes. The finance
- * (margin) cases live in equipment-readiness-finance.int-spec.ts (split at 400 lines, P4 review #12).
+ * Only proact_test: actual scoped SQL and approvals; no broker or live-plant writes. The finance (margin) cases live in
+ * equipment-readiness-finance.int-spec.ts (split at 400 lines, P4 review #12). The telemetry checks (signals, state
+ * mapping, source priority, state and output coverage, code mapping) went with the MQTT simplification (12 Dec 2026).
  */
 describe('equipment setup automatic readiness', () => {
   const env = new ActualsWorld();
   const to = READINESS_TO;
-  let stateId: string, outputId: string;
   const { query, read, item, policy } = readinessKit(env);
   /** An approved version of the unit's own scope from A, signed off by a person. */
   const unitVersion = (kind: string, unitId: string, body: object) =>
@@ -56,8 +54,8 @@ describe('equipment setup automatic readiness', () => {
     expect(item(snapshot, 'sustained_rate').status).toBe('ready');
     expect(item(snapshot, 'calendar').status).toBe('ready');
     expect(item(snapshot, 'stop_policy').status).toBe('missing');
-    expect(item(snapshot, 'authority').status).toBe('missing');
-    expect(item(snapshot, 'state_coverage').status).toBe('missing');
+    for (const removed of ['authority', 'signals', 'state_coverage'])
+      expect(snapshot.checks.map((c) => c.id)).not.toContain(removed);
     expect(item(snapshot, 'events').status).toBe('not_checked');
     // owner N4: every plant rule without an approved version is named as not configured
     expect(item(snapshot, 'policy_signoff')).toMatchObject({
@@ -66,7 +64,7 @@ describe('equipment setup automatic readiness', () => {
       status: 'missing',
     });
     expect(item(snapshot, 'policy_signoff').detail).toContain(
-      'Not configured: Month close, Reconciliation deadlines, Coverage gate, Tolerance and coding gates, OEE rules, RCA triggers, Work reminders, Loss accounting, Source priority',
+      'Not configured: Month close, Reconciliation deadlines, Coverage gate, Tolerance and coding gates, OEE rules, RCA triggers, Work reminders, Loss accounting',
     );
     expect(
       await env.rows(
@@ -117,32 +115,14 @@ describe('equipment setup automatic readiness', () => {
       )
       .expect(400);
   });
-  it('does not accept a draft MQTT priority as approval', async () => {
-    await policy(
-      'source_authority',
-      { ...SOURCE_AUTHORITY_DEFAULT, primarySource: 'mqtt', fallback: null },
-      false,
-    );
+  it('the stop policy reads the approved OEE rules; no source priority is needed (MQTT simplification)', async () => {
     await policy('oee_policy', OEE_POLICY_DEFAULT);
     const snapshot = await read();
-    expect(item(snapshot, 'authority').status).toBe('needs_attention');
     expect(item(snapshot, 'stop_policy').status).toBe('ready');
-    await env.rows(
-      "UPDATE accounting_policies SET approved_at = $2 WHERE tenant_id = $1 AND policy_kind = 'source_authority'",
-      [env.world.tenantA, A],
-    );
-    expect(item(await read(), 'authority')).toMatchObject({
-      status: 'ready',
-      detail: 'Approved primary output source: mqtt',
-    });
+    expect(snapshot.checks.map((c) => c.id)).not.toContain('authority');
   });
   it("readiness reports the plant's explicit choices (C03)", async () => {
     const unit = env.world.unitA1;
-    await unitVersion('source_authority', unit, {
-      ...SOURCE_AUTHORITY_DEFAULT,
-      primarySource: 'manual',
-      fallback: null,
-    });
     await unitVersion('loss_accounting', unit, {
       ...newPolicyBody(LOSS_ACCOUNTING_DEFAULT),
       lossBasis: 'declared',
@@ -157,8 +137,6 @@ describe('equipment setup automatic readiness', () => {
       stopEvents: { deriveFromState: false },
     });
     const snapshot = await read();
-    expect(item(snapshot, 'authority').status).toBe('ready');
-    expect(item(snapshot, 'authority').detail).toContain('manual');
     expect(item(snapshot, 'stop_policy').status).toBe('ready');
     expect(item(snapshot, 'stop_policy').detail).toContain('Declared basis');
     await env.rows(
@@ -168,7 +146,7 @@ describe('equipment setup automatic readiness', () => {
     await env.rows(`DELETE FROM unit_period_grains WHERE unit_id = $1`, [unit]);
   });
   it('policy_signoff lists backfilled defaults nobody signed off', async () => {
-    // the stop policy and source priority in force get a person's sign-off; the other rules a signed-off template
+    // the stop policy in force gets a person's sign-off; the other rules a signed-off template
     await env.rows(
       'UPDATE accounting_policies SET approved_by = $2 WHERE tenant_id = $1 AND approved_at IS NOT NULL',
       [env.world.tenantA, randomUUID()],
@@ -191,99 +169,6 @@ describe('equipment setup automatic readiness', () => {
     expect(signoff.status).toBe('needs_attention');
     expect(signoff.detail).toContain('Tolerance and coding gates');
   });
-  it('quantifies stored output and state with the real engines, without saving any observations or calculations', async () => {
-    stateId = await env.signal({
-      unitId: env.world.unitA1,
-      semanticType: 'state',
-      connection: 'mqtt',
-      from: A,
-      to: plus(A, 86_400_000),
-    } as unknown as SignalSpec);
-    outputId = await env.signal({
-      unitId: env.world.unitA1,
-      semanticType: 'rate',
-      connection: 'mqtt',
-      from: A,
-      to: plus(A, 86_400_000),
-      productId: env.products.p1,
-      maxGapSeconds: 120,
-      isAuthority: true,
-    });
-    await env
-      .post('unit-state-mappings', {
-        unitId: env.world.unitA1,
-        signalId: stateId,
-        rules: [{ match: '1', state: 'running' }],
-        expectedIntervalSeconds: 60,
-        staleAfterIntervals: 3,
-        isHeartbeat: true,
-        effectiveFrom: A,
-      })
-      .expect(201);
-    await env.samples(stateId, A, [
-      [0, '1'],
-      [1, '1'],
-      [2, '1'],
-      [3, '1'],
-      [4, '1'],
-    ]);
-    await env.samples(outputId, A, [
-      [0, '90'],
-      [1, '90'],
-      [2, '90'],
-      [3, '90'],
-      [4, '90'],
-      [5, '90'],
-    ]);
-    const before = await env.rows<{ count: number }>(
-      'SELECT count(*)::int AS count FROM measurement_samples WHERE tenant_id = $1',
-      [env.world.tenantA],
-    );
-    const snapshot = await read();
-    expect(item(snapshot, 'authority').status).toBe('ready');
-    expect(item(snapshot, 'signals').status).toBe('ready');
-    expect(item(snapshot, 'state_mapping').coverage).toBe(1);
-    expect(item(snapshot, 'state_coverage')).toMatchObject({
-      status: 'ready',
-      coverage: 1,
-    });
-    expect(item(snapshot, 'output_coverage')).toMatchObject({
-      status: 'ready',
-      coverage: 1,
-    });
-    expect(
-      await env.rows(
-        'SELECT count(*)::int AS count FROM measurement_samples WHERE tenant_id = $1',
-        [env.world.tenantA],
-      ),
-    ).toEqual(before);
-    expect(
-      await env.rows('SELECT id FROM calculation_runs WHERE tenant_id = $1', [
-        env.world.tenantA,
-      ]),
-    ).toEqual([]);
-  });
-  it('surfaces bad-quality data and heartbeat staleness instead of inventing complete telemetry', async () => {
-    await env.app.get(SampleStore).insertSample({
-      tenantId: env.world.tenantA,
-      signalId: outputId,
-      observedAt: new Date(plus(A, 2 * MINUTE)),
-      value: '90',
-      stateName: null,
-      stateValue: null,
-      quality: 'bad',
-      qualityFlags: null,
-      rawId: randomUUID(),
-      rawReceivedAt: new Date(),
-      sourceRevision: '2',
-    });
-    const bad = await read();
-    expect(item(bad, 'output_coverage').status).toBe('needs_attention');
-    expect(item(bad, 'output_coverage').coverage).toBeLessThan(1);
-    const stale = await read({ to: plus(A, 10 * MINUTE) });
-    expect(item(stale, 'state_coverage').status).toBe('needs_attention');
-    expect(item(stale, 'state_coverage').coverage).toBeLessThan(1);
-  });
   it('checks the remembered plan and period for the selected unit and product without approving them', async () => {
     const plan = await env.approvedPlan(env.world.unitA1);
     expect(item(await read({ planId: plan.id }), 'plan').status).toBe('ready');
@@ -301,7 +186,7 @@ describe('equipment setup automatic readiness', () => {
       .get(`equipment-setup/readiness?${query({ planId: other.id })}`)
       .expect(404);
   });
-  it('7.8: cadence, MQTT message types and gateway code mapping are reported; a cadence row in force reads its grain and date', async () => {
+  it('7.8: connection, cadence and MQTT message types are reported (no code mapping since 12 Dec 2026); a cadence row in force reads its grain and date', async () => {
     const before = await read();
     expect(item(before, 'cadence')).toMatchObject({
       stepId: 'cadence',
@@ -312,11 +197,11 @@ describe('equipment setup automatic readiness', () => {
       stepId: 'connection',
       label: 'MQTT message types for the unit',
     });
-    expect(item(before, 'code_mapping')).toMatchObject({
+    expect(item(before, 'connection')).toMatchObject({
       stepId: 'connection',
-      label: 'Gateway codes mapped',
-      status: 'ready',
+      label: 'Saved MQTT connection',
     });
+    expect(before.checks.map((c) => c.id)).not.toContain('code_mapping');
     await insertCadenceRows(env, env.world.unitA1, [
       { fromDate: '2027-02-01', grain: 'day' },
     ]);

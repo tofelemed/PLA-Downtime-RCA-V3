@@ -28,13 +28,13 @@ export { call, command, plantTrigger, selectPlant, type ApiErrorBody };
 // page 40: operators reach Reports (the Shift handover only); page 43: the Setup entry is the guide, which an operator does not reach
 export const OPERATOR_MENU = ['/dashboard', '/reports', '/pla-analytics', '/events', '/downtime', '/tasks'];
 // RCA analysis and Codes & failures list read-only for every plant role (ac86def1, 9a0397f5)
-export const OPERATOR_HIDDEN = ['/enhanced-historian', '/equipment-setup', '/planning', '/production-plans', '/finance', '/users'];
+export const OPERATOR_HIDDEN = ['/connectivity', '/equipment-setup', '/planning', '/production-plans', '/finance', '/users'];
 export const VIEWER_MENU = [
   '/dashboard', '/reports', '/pla-analytics', '/planning', '/events', '/downtime', '/rca',
   '/rca-knowledge-base', '/equipment-setup', '/finance', '/tasks', // page 43: /master-data redirects to the Setup guide
 ];
-/** owner 18 Oct 2026: the Integration section (Connectivity, Enhanced Historian) is SuperAdmin-only */
-export const VIEWER_HIDDEN = [ '/users', '/permissions', '/admin', '/connectivity', '/enhanced-historian', '/audit', '/admin?tab=settings'];
+/** owner 18 Oct 2026: the Integration section (Connectivity) is SuperAdmin-only */
+export const VIEWER_HIDDEN = [ '/users', '/permissions', '/admin', '/connectivity', '/audit', '/admin?tab=settings'];
 
 export interface ViewerSession {
   email: string;

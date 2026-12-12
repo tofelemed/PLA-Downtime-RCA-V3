@@ -3,8 +3,6 @@ import type { NotificationView } from '../../src/api/v2/types/notifications';
 import { apiLogin, call, PLANTS, signIn } from './support/admin-helpers';
 
 const MANAGER = 'jonas.weber@demo.acme.com';
-/** owner 18 Oct 2026: Integration is SuperAdmin-only; Source Priority stays open to its approver (production_accountant) */
-const SOURCE_OWNER = 'sara.nouri@demo.acme.com';
 const PLANT_PATH = `/v2/tenants/${PLANTS.demo.id}`;
 /** The demo showcase seeds a rolling window (30 days back from the seed day): read fifteen whole days inside it. */
 const DAY_MS = 86_400_000;
@@ -49,22 +47,22 @@ const SHORT_MONTHS = {
 } as const;
 
 /**
- * Page 58: a version's dates are short plant forms in text ("Drafted by … · 15 Nov 08:42" / "· ۲۴ Aban ۰۸:۴۲"), with
- * no `<time>` element and the year only outside the plant year; the month name says the calendar, the digits the digits.
- * (Page 57, Source Status Rules, was deleted in P8 8.1b.)
+ * Loss accounting rules (`/setup/loss-accounting`): a plant rule's approver line is a short plant form in text
+ * ("Approved by … · 30 Nov 10:42" / "· ۹ Azar ۱۰:۴۲"), the year only outside the plant year; the month name says the
+ * calendar, the digits the digits. (It replaced the Source priority page's version line, removed 12 Dec 2026.)
  */
 async function assertPlantDate(page: Page, settings: DisplaySettings): Promise<void> {
-  await page.goto('/connectivity/source-authority');
-  const line = page.getByTestId('authority-decision').first();
-  await expect(line).toBeVisible();
+  await page.goto('/setup/loss-accounting');
+  const line = page.getByTestId('policy-approver').filter({ hasText: '·' }).first();
+  await expect(line).toBeVisible({ timeout: 30_000 });
   const month = (calendar: DisplaySettings['calendarSystem']) => new RegExp(`\\b(?:${SHORT_MONTHS[calendar].join('|')})\\b`);
-  await expect(line).toContainText(month(settings.calendarSystem)); // redesign: verify on run
+  await expect(line).toContainText(month(settings.calendarSystem));
   await expect(line).not.toContainText(month(settings.calendarSystem === 'persian' ? 'gregorian' : 'persian'));
   if (settings.digits === 'persian') await expect(line).toContainText(/[۰-۹]/);
   else await expect(line).not.toContainText(/[۰-۹]/);
 }
 
-test('plant calendar, digits and reporting week propagate to dates and server weekly buckets', async ({ page, browser }) => {
+test('plant calendar, digits and reporting week propagate to dates and server weekly buckets', async ({ page }) => {
   const manager = await apiLogin(MANAGER);
   const original = await call<DisplaySettings>(manager.token, 'GET', PLANT_PATH);
   expect(original.status).toBe(200);
@@ -73,8 +71,6 @@ test('plant calendar, digits and reporting week propagate to dates and server we
   const unit = units.body.items.find((row) => row.code === 'unit100');
   expect(unit).toBeDefined();
   await signIn(page, MANAGER);
-  const owner = await (await browser.newContext({ baseURL: test.info().project.use.baseURL })).newPage();
-  await signIn(owner, SOURCE_OWNER);
   try {
     for (const preference of [
       { calendarSystem: 'persian', digits: 'persian', weekStart: 'monday', weekday: 1 },
@@ -89,7 +85,7 @@ test('plant calendar, digits and reporting week propagate to dates and server we
       const saved = await call<DisplaySettings>(manager.token, 'GET', PLANT_PATH);
       expect(saved.status).toBe(200);
       expect(saved.body).toMatchObject({ calendarSystem: preference.calendarSystem, digits: preference.digits, weekStart: preference.weekStart });
-      await assertPlantDate(owner, saved.body);
+      await assertPlantDate(page, saved.body);
       await assertWeeklyBuckets(manager.token, unit!.id, preference.weekday);
       await page.goto('/setup/plant-settings');
       for (const id of [`calendar-${preference.calendarSystem}`, `digits-${preference.digits}`, `week-${preference.weekStart}`]) {
@@ -97,7 +93,6 @@ test('plant calendar, digits and reporting week propagate to dates and server we
       }
     }
   } finally {
-    await owner.context().close();
     const { calendarSystem, digits, weekStart } = original.body;
     const restored = await call<DisplaySettings>(manager.token, 'PATCH', `${PLANT_PATH}/display-settings`, { calendarSystem, digits, weekStart });
     expect(restored.status, 'restore original HDPE display settings').toBe(200);

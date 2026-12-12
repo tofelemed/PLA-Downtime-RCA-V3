@@ -36,7 +36,6 @@ export interface StopInput {
   reasonCode?: string;
   description?: string;
   unitCode?: string;
-  publishedAt?: string;
 }
 
 export function waitFor(
@@ -65,8 +64,8 @@ export function sleep(ms: number): Promise<void> {
  * Plan 1.8 step 3 test world: the event world (tenant, units, reason codes), an app with the intake
  * core, signals, the v2 API and the MQTT host (role `all`, timers inert: the tests drive `reconcile()` /
  * `heartbeat()` / the outbox relay themselves), and a QoS 1 publisher on the Compose broker. Since P8 8.1c
- * every connection is a contract 1.0 gateway connection under a per-run topic prefix, so retained messages
- * of earlier runs and a live API's `proact/marun/hdpe/#` connection never interfere.
+ * every connection is a gateway connection under a per-run topic prefix, so retained messages of earlier runs and a
+ * live API's `proact/marun/hdpe/#` connection never interfere.
  */
 export class MqttSubscriberWorld {
   readonly harness = new IntegrationHarness();
@@ -145,7 +144,7 @@ export class MqttSubscriberWorld {
     return this.http().get(`/api/v2/${path}`).set(bearer(token));
   }
 
-  /** The topic of a message type under this run's prefix (`downtime`, `pla`, `status`, `measurement/<unit>`). */
+  /** The topic of a message type under this run's prefix (`downtime`, `pla`; any other is refused). */
   topic(suffix: string): string {
     return `${this.prefix}/${suffix}`;
   }
@@ -166,16 +165,12 @@ export class MqttSubscriberWorld {
     });
   }
 
-  /** A contract 1.0 `downtime_stop` of unit A1 (06 §3.2): OPEN while `end` is absent, else CLOSED. */
+  /** A flat downtime message of unit A1 (`docs/MQTT_PAYLOADS_FOR_OT.md` §1): OPEN while `end` is absent, else CLOSED. */
   stopMessage(input: StopInput): Record<string, unknown> {
     return {
-      schema_version: '1.0',
-      message_type: 'downtime_stop',
       event_id: input.eventId,
       event_revision: input.revision,
-      published_at: input.publishedAt ?? new Date().toISOString(),
       unit_code: input.unitCode ?? this.unitCode,
-      production_date: input.start.slice(0, 10),
       status: input.status ?? (input.end ? 'CLOSED' : 'OPEN'),
       start_time: input.start,
       ...(input.end ? { end_time: input.end } : {}),
@@ -275,23 +270,6 @@ export class MqttSubscriberWorld {
     while ((await relay.relayBatch()).published > 0);
   }
 
-  /** A rate signal in tonnes bound to `sourceKey` on the connection. */
-  async registerSignal(
-    connectionId: string,
-    sourceKey: string,
-    unitId: string,
-  ): Promise<string> {
-    const id = randomUUID();
-    await this.rows(
-      `INSERT INTO signals (id, tenant_id, row_version, connection_id, name, source_key, source_binding, unit_id,
-              semantic_type, canonical_uom, rate_timebase, interpolation, max_gap_seconds, reset_policy,
-              quality_policy, is_authority, effective_from, version)
-       VALUES ($1, $2, 1, $3, $4::text, $4::text, '{}', $5, 'rate', 't', 'h', 'step', 3600, 'none', '{}', false, '2026-01-01T00:00:00Z', 1)`,
-      [id, this.world.tenantA, connectionId, sourceKey, unitId],
-    );
-    return id;
-  }
-
   async rawOutcomes(sourceObjectId: string): Promise<string[]> {
     const rows = await this.rows<{ outcome: string }>(
       `SELECT outcome FROM raw_observations WHERE source_object_id = $1 ORDER BY received_at, id`,
@@ -316,7 +294,7 @@ export class MqttSubscriberWorld {
   }
 }
 
-/** A fresh gateway stop id under the profile's `MRN-HDPE-` prefix (06 §2.2). */
+/** A fresh gateway stop id (unique per call). */
 export function stopEventId(): string {
   return `MRN-HDPE-EXT1-DT-${randomUUID().slice(0, 8).toUpperCase()}`;
 }
@@ -326,7 +304,7 @@ export function stopKey(eventId: string): string {
   return `downtime:${eventId}`;
 }
 
-/** A timestamp shortly before "now" (the gateway refuses a stop older than its time rules or in the future). */
+/** A timestamp shortly before "now" (the gateway refuses a stop more than 5 minutes in the future). */
 export function recentIso(minutesAgo: number): string {
   return new Date(Date.now() - minutesAgo * 60_000).toISOString();
 }

@@ -3,15 +3,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { IngestionJobView } from '@/api/v2/types/integrations';
 import { emptyGatewayForm, gatewayEndpointConfig } from './model/gateway-form';
-import { awaitsSubscribeJob, mqttHealthOf, PARKED_LABELS, secondsSince, subscribeJobOf, subscriptionStatus } from './model/mqtt-health';
-import { errorsFromServer, firstStepWithErrors, formFieldOf } from './model/mqtt-steps';
-import { brokerUrlProblem, mqttFormErrors, pemProblem, plaUnitsProblem, tlsProblems } from './model/mqtt-validation';
-import { topicFiltersOverlap, validateTopicFilter } from './model/topic-rules';
+import { awaitsSubscribeJob, mqttHealthOf, PARKED_LABELS, rejectedOpenOf, secondsSince, subscribeJobOf, subscriptionStatus } from './model/mqtt-health';
+import { brokerUrlProblem, mqttFormErrors, pemProblem, tlsProblems } from './model/mqtt-validation';
+import { errorsFromServer, formFieldOf, hasAdvancedErrors } from './model/server-field-errors';
 
 const PEM = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----';
 const NOW = Date.parse('2026-10-11T08:00:00Z');
 /** a gateway form the server would accept */
-const validForm = () => ({ ...emptyGatewayForm(), displayName: 'HDPE gateway', brokerUrl: 'mqtt://b', topicPrefix: 'proact/marun/hdpe', eventIdPrefix: 'MRN-HDPE-' });
+const validForm = () => ({ ...emptyGatewayForm(), displayName: 'HDPE gateway', brokerUrl: 'mqtt://b', topicPrefix: 'proact/marun/hdpe' });
 
 const job = (patch: Partial<IngestionJobView> = {}): IngestionJobView => ({
   id: 'j1', connectionId: 'c1', scope: { mode: 'subscribe' }, state: 'running', leaseOwner: 'w1', leaseExpiry: '2026-10-11T08:01:00Z', heartbeatAt: '2026-10-11T07:59:50Z',
@@ -43,15 +42,6 @@ describe('validation mirrors of mqtt-config.ts / gateway-profile.ts', () => {
     expect(brokerUrlProblem('mqtt://broker:70000')).not.toBeNull();
   });
 
-  it('topic filters: + whole level, # last level only', () => {
-    expect(validateTopicFilter('a/+/b/#')).toBeNull();
-    expect(validateTopicFilter('a/#/b')).toBe('# is only allowed as the last level');
-    expect(validateTopicFilter('a/b#')).toBe('# must be a whole level');
-    expect(validateTopicFilter('a/b+/c')).toBe('+ must be a whole level');
-    expect(topicFiltersOverlap('proact/v1/+/+/+/+/events', 'proact/v1/HDPE/#')).toBe(true);
-    expect(topicFiltersOverlap('a/+/c', 'a/b/d')).toBe(false);
-  });
-
   it('TLS: one mode, mqtts:// required off system, PEM checks', () => {
     expect(tlsProblems({ brokerUrl: 'mqtt://b', tlsMode: 'caPem', caPem: PEM, caRef: '', servername: '' })).toMatchObject({ tlsMode: 'caPem requires an mqtts:// broker URL' });
     expect(pemProblem('')).toMatch(/Paste/);
@@ -64,8 +54,8 @@ describe('validation mirrors of mqtt-config.ts / gateway-profile.ts', () => {
 
   it('whole form: required name, client id pattern, integer ranges, reconnect order', () => {
     expect(mqttFormErrors(validForm())).toEqual({});
-    const errors = mqttFormErrors({ ...validForm(), displayName: ' ', clientId: 'pro act', keepaliveSeconds: '0', reconnectMinSeconds: '30', reconnectMaxSeconds: '5', plaDueMinutes: '0' });
-    expect(Object.keys(errors).sort()).toEqual(['clientId', 'displayName', 'keepaliveSeconds', 'plaDueMinutes', 'reconnectMaxSeconds']);
+    const errors = mqttFormErrors({ ...validForm(), displayName: ' ', clientId: 'pro act', keepaliveSeconds: '0', reconnectMinSeconds: '30', reconnectMaxSeconds: '5' });
+    expect(Object.keys(errors).sort()).toEqual(['clientId', 'displayName', 'keepaliveSeconds', 'reconnectMaxSeconds']);
     expect(errors.reconnectMaxSeconds).toBe('Must be at least the minimum');
   });
 
@@ -74,26 +64,22 @@ describe('validation mirrors of mqtt-config.ts / gateway-profile.ts', () => {
     expect(mqttFormErrors({ ...validForm(), sessionExpirySeconds: '86400' }).sessionExpirySeconds).toBeUndefined();
   });
 
-  it('gateway identity: proact/<site>/<plant> prefix, event-id prefix groups ending in -, PLA unit codes', () => {
-    const errors = mqttFormErrors({ ...validForm(), topicPrefix: 'proact/Marun', eventIdPrefix: 'mrn-hdpe' });
-    expect(Object.keys(errors).sort()).toEqual(['eventIdPrefix', 'topicPrefix']);
-    expect(plaUnitsProblem(['Extruder1'])).toBeNull();
-    expect(plaUnitsProblem(['Extruder1', 'Extruder1'])).toBe('"Extruder1" is listed twice');
-    expect(plaUnitsProblem(['bad code'])).toBe('"bad code" is not a unit code');
+  it('topic prefix: proact/<site>/<plant>; no event id prefix rule on the form (12 Dec 2026)', () => {
+    const errors = mqttFormErrors({ ...validForm(), topicPrefix: 'proact/Marun' });
+    expect(Object.keys(errors)).toEqual(['topicPrefix']);
   });
 });
 
-describe('server field errors → form field → wizard step', () => {
-  it('maps every documented path onto the owning step', () => {
+describe('server field errors → form field', () => {
+  it('maps every documented path onto a field the form shows', () => {
     expect(formFieldOf('endpointConfig.mqtt.brokerUrl')).toBe('brokerUrl');
     expect(formFieldOf('endpointConfig.mqtt.topics[0]')).toBe('topicPrefix');
     expect(formFieldOf('endpointConfig.mqtt.tls.caPem')).toBe('caPem');
     expect(formFieldOf('endpointConfig.mqtt.tls.mode')).toBe('tlsMode');
     expect(formFieldOf('endpointConfig.mqtt.reconnect')).toBe('reconnectMinSeconds');
     expect(formFieldOf('endpointConfig.mqtt.sessionExpirySeconds')).toBe('sessionExpirySeconds');
-    expect(formFieldOf('endpointConfig.payloadProfile.eventIdPrefix')).toBe('eventIdPrefix');
-    expect(formFieldOf('endpointConfig.payloadProfile.monitoring.plaUnits[1]')).toBe('plaUnits');
-    expect(formFieldOf('endpointConfig.payloadProfile.monitoring.confirmDueMinutes')).toBe('confirmDueMinutes');
+    expect(formFieldOf('endpointConfig.mqtt.protocolVersion')).toBe('brokerUrl');
+    expect(formFieldOf('endpointConfig.payloadProfile.eventIdPrefix')).toBe('topicPrefix');
     expect(formFieldOf('endpointConfig.payloadProfile.other')).toBe('topicPrefix');
     expect(formFieldOf('secret')).toBe('secret');
     expect(formFieldOf('somethingElse')).toBeNull();
@@ -103,10 +89,8 @@ describe('server field errors → form field → wizard step', () => {
       { field: 'endpointConfig.mqtt.brokerUrl', message: 'ignored second' },
     ]);
     expect(errors).toEqual({ keepaliveSeconds: 'too big', brokerUrl: 'bad' });
-    expect(firstStepWithErrors(errors)).toBe('basics');
-    expect(firstStepWithErrors({ topicPrefix: 'x', secret: 'y' })).toBe('gateway');
-    expect(firstStepWithErrors({ secret: 'required when the endpoint changes' })).toBe('connection');
-    expect(firstStepWithErrors({})).toBeNull();
+    expect(hasAdvancedErrors(errors)).toBe(true);
+    expect(hasAdvancedErrors({ topicPrefix: 'x', secret: 'y' })).toBe(false);
   });
 });
 
@@ -115,6 +99,10 @@ describe('subscription health and status (design §8)', () => {
     const health = mqttHealthOf({ connected: true, reconnects: 2, counters: { received: 5, accepted: 4, quarantined: 1 }, subscribedTopics: ['a/#', 7], persistFailed: null, sourceAvailable: false, effectiveClientId: 'proact-x' });
     expect(health).toMatchObject({ connected: true, reconnects: 2, subscribedTopics: ['a/#'], sourceAvailable: false, effectiveClientId: 'proact-x', counters: { received: 5, accepted: 4, quarantined: 1, duplicate: 0, parked: 0 } });
     expect(mqttHealthOf(undefined).connected).toBe(false);
+  });
+
+  it('rejected, still open = open quarantined + open parked', () => {
+    expect(rejectedOpenOf(mqttHealthOf({ counters: { quarantined: 9, quarantined_open: 4, parked: 3 } }))).toBe(7);
   });
 
   it('waits for the worker until the subscribe job exists and has left "created"', () => {

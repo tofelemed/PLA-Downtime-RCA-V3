@@ -38,7 +38,7 @@ Users have a legacy role on their account and may hold **scope roles** on a plan
 | `reliability_engineer` | Reliability data, RCA |
 | `quality_approver` | Decide product dispositions (off-grade, scrap, rework) |
 | `finance_maintainer` / `finance_approver` | Author / approve valuation policies and valuation rates; sign off and lock the month |
-| `integration_admin` | Gateway connections, code aliases, quarantine |
+| `integration_admin` | Gateway connections, rejected messages |
 | `master_data_admin` | Code libraries, units, assets, products |
 | `operator` | Log and code events |
 | `viewer` | Read only |
@@ -178,7 +178,7 @@ Events come from the **MQTT gateway**, the only OT source (owner, 29 Nov 2026), 
 
 The effective value is the source overlaid by the current coding. A higher gateway revision keeps people's work. It may replace coding the gateway itself set (reason, reason split, schedule class) only while no person has coded, recoded, split or verified the event (N1); otherwise a different source reason raises the review item `source_reason_changed` and the person's coding stays. When the source changes a field that a user overrode, a review item is raised and the override stays. Events are retracted, never hard-deleted.
 
-**Code mapping.** Gateway codes resolve by exact match: unit code → unit, equipment → asset code, reason → leaf reason code, shift → calendar shift name, product or grade → product code. Where the gateway's code differs, the connection's alias table maps it (Connectivity → Code aliases). An unknown reason leaves the event uncoded with a review item; an unknown unit quarantines the message until the unit is bound and the message replayed.
+**Code mapping.** Gateway codes resolve by exact match: unit code → unit, equipment → asset code, reason → leaf reason code, shift → calendar shift name, product or grade → product code. There are no code aliases since 12 Dec 2026: the gateway sends Traverse Forge's codes (`docs/MQTT_PAYLOADS_FOR_OT.md` §3). An unknown reason, equipment or product keeps the delivered code; an unknown reason leaves the event uncoded with a review item; an unknown unit quarantines the message until the unit is bound and the message replayed.
 
 PI event frames, external reports, CSV import and the contract-v1 MQTT profiles were switched off in Phase 3 and deleted in Phase 8, together with the `LEGACY_INTAKE_ENABLED` flag.
 
@@ -412,31 +412,31 @@ Closing a case creates a knowledge entry. Similar past cases are suggested by th
 
 ## 9. Integration
 
-Traverse Forge reads plant data from one source, the **MQTT gateway** (owner, 29 Nov 2026). The data engineering team owns the gateway and its PI → MQTT publishing; Traverse Forge only subscribes and never writes to PI or publishes to MQTT. The payloads are fixed by `docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md` (schema version 1.0).
+Traverse Forge reads plant data from one source, the **MQTT gateway** (owner, 29 Nov 2026). The data engineering team owns the gateway and its PI → MQTT publishing; Traverse Forge only subscribes and never writes to PI or publishes to MQTT. The payloads are fixed by `docs/MQTT_PAYLOADS_FOR_OT.md` (owner decision 12 Dec 2026: two flat messages, `pla` and `downtime`; contract 1.0 of `docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md` is superseded).
 
 ```mermaid
 flowchart LR
     MQ[(MQTT broker<br/>gateway owned by data engineering)] --> H[Subscriber host<br/>worker]
     H --> RAW[Raw observations<br/>persisted before ack, 30 days]
     RAW --> DEC[Gateway decoder<br/>schema, time rules, ordering]
-    DEC --> MAP[Code mapping<br/>units, assets, reasons, shifts, products, aliases]
-    MAP -->|ok| EV[Events, samples, gateway status]
+    DEC --> MAP[Code mapping<br/>units, assets, reasons, shifts, products]
+    MAP -->|ok| EV[Events]
     DEC -->|fails| Q[Quarantine<br/>dry run, replay]
     MAP -->|unknown unit| Q
     EV --> ACC[Period recalculation]
 ```
 
-- **Message types** (topic `proact/<site>/<plant>/<message_type>[/<unit_code>]`): `pla_declared` (declared production loss per shift or day → production loss event `pla:<event_id>`, §4.2a), `downtime_stop` (one stop → downtime event), `measurement` (tag samples such as a totaliser, a rate or the run state → signal samples), `gateway_status` (online, offline, heartbeat). Topic and payload must agree. A topic or message type outside the contract is quarantined, never turned into a loss (D13).
+- **Message types** (exactly two topics, `<prefix>/pla` and `<prefix>/downtime`, prefix `proact/<site>/<plant>`): `pla` (declared production loss per shift or day → production loss event `pla:<event_id>`, §4.2a) and `downtime` (one stop → downtime event). Fields not read are ignored. The `status` and `measurement` topics were dropped on 12 Dec 2026; the connection subscribes only the two topics.
 - **Ordering and corrections:** event ids are scoped to the connection. A higher `event_revision` wins; time only breaks ties. The same revision with other content raises `order_conflict`; a lower revision is `out_of_order`. `CANCELLED` retracts the event; `CORRECTED` counts as confirmed.
-- **Time rules** on every message type: instants need an offset; a timestamp more than `MQTT_MAX_FUTURE_SKEW_SECONDS` (300 s) ahead, or older than its message type allows, is quarantined; `production_date` is Gregorian and must lie within a day of the window.
+- **Time rules** on every message type: instants need an offset; a timestamp more than `MQTT_MAX_FUTURE_SKEW_SECONDS` (300 s) ahead is rejected. There is no age limit.
 - **Retries:** a transient handler error is retried with backoff before the message is quarantined.
-- **Code mapping and aliases:** see §4.3.
-- **Health** (the connection page in `/connectivity`): the gateway status, the last message per type and unit, open quarantine, and a PLA feed alert once per shift or day the unit's cadence expects (look-back `FEED_MONITOR_LOOKBACK_HOURS`). Intake counters (received, quarantined, conflicts, lag) are on the worker's metrics port inside the Compose network only.
+- **Code mapping:** see §4.3.
+- **Connection page** (`/connectivity`): the subscription status, the last PLA and the last downtime message, messages received and rejected messages still open. There is no gateway health, heartbeat or feed alert since 12 Dec 2026. Intake counters (received, quarantined, conflicts, lag) are on the worker's metrics port inside the Compose network only.
 - **Retention:** raw messages 30 days in daily partitions, with identities and source objects pruned at the same window (decision 27); parsed events kept permanently; signal samples 90 days; per-period signal summaries kept permanently (F2).
-- **Quarantine:** records that fail wait in an inbox; a dry run shows the result before replay, or they are marked irrecoverable. Replay and backfill are bounded.
-- **Unit state:** a state mapping per unit (running, internal stop, planned maintenance, starved, blocked, standby, not scheduled) gives coverage and availability bounds.
+- **Rejected messages** (formerly Quarantine): records that fail wait in an inbox; a dry run shows the result before replay, or they are marked irrecoverable. Replay and backfill are bounded.
+- **Unit state:** removed with the `measurement` topic (12 Dec 2026); open unit state mappings are ended at the cutover (`docs/CUTOVER_RUNBOOK.md` §9).
 
-The integration console is at `/connectivity`: connections, message types (topic and schema version, read-only), code aliases and health. The profile wizard, field-path overrides and pilot templates were removed in Phase 3.
+The integration console is at `/connectivity`: connections (one form: name, broker, user, password, topic prefix) and rejected messages. The profile wizard, field-path overrides and pilot templates were removed in Phase 3.
 
 **Removed:** the PI Web API connector and its jobs, external reports with their CSV import and source status rules, the contract-v1 MQTT profile kinds, and attribute, source and hierarchy mappings. They were switched off in Phase 3 and deleted in Phase 8, together with the `LEGACY_INTAKE_ENABLED` flag. A stored PI connection still lists and reads but cannot be activated again; a stored contract-v1 connection is parked (`profile_kind_removed`).
 
@@ -530,7 +530,7 @@ flowchart TB
 - One process image, two roles: `PROCESS_ROLE=api|worker|all` (default `all` outside Compose). The worker runs jobs, schedulers and the MQTT subscriber host and has health and metrics probes on `:4005`.
 - One validated configuration (`src/config/`), read once at start-up from the environment; the process refuses to start and names every invalid key. Node and the Postgres pool run in UTC.
 - Layering: controller → service → repository. Pure domain modules in `src/domain/` (accounting, actuals, cadence, KPI, valuation, reconciliation, RCA, events, time).
-- Intake: `src/intake/` (connections, the MQTT subscriber host, raw partitions, quarantine, the event ingest path in `intake/events/`; the gateway decoder, message types, handlers, code aliases and monitoring in `intake/adapters/mqtt/gateway/`).
+- Intake: `src/intake/` (connections, the MQTT subscriber host, raw partitions, quarantine, the event ingest path in `intake/events/`; the gateway decoder, message types and handlers in `intake/adapters/mqtt/gateway/`).
 - Deleted in Phase 8: `src/integration/` and the `pi-*` modules (PI connector), external reports, `src/attribute-mapping/`, `src/source-mapping/`, `src/hierarchy-mapping/`, the contract-v1 MQTT profiles and `LEGACY_INTAKE_ENABLED`.
 - v2 API under `src/v2/`. The UI calls v2 only; `/api/auth/*` stays unversioned. Unused v1 endpoints are being retired.
 - The global `ValidationPipe` uses `whitelist + forbidNonWhitelisted`: an undeclared field returns 400.

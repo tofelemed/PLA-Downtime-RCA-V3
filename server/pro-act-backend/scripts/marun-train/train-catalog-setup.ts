@@ -82,11 +82,9 @@ export const IMPACT_RULE = {
 export const GATEWAY = {
   topicPrefix: 'proact/marun/hdpe',
   eventIdPrefix: 'MRN-HDPE-',
-  plaUnits: ['Extruder1'],
 } as const;
 
-/** PI points of Extruder1 the gateway's measurement messages carry (06 §3.3): unit state and the tonne totaliser. */
-export const STATE_POINT = 'MRN.HDPE.EXT1.YS1001.ST';
+/** Extruder1's tonne totaliser, named by the source authority's hierarchy (its samples stopped on 12 Dec 2026). */
 export const COUNTER_POINT = 'MRN.HDPE.EXT1.FQ1001.TOT';
 
 export interface BrokerSettings {
@@ -138,61 +136,12 @@ export function connectionBody(
         schemaVersion: '1.0',
         topicPrefix: GATEWAY.topicPrefix,
         eventIdPrefix: GATEWAY.eventIdPrefix,
-        monitoring: {
-          plaUnits: [...GATEWAY.plaUnits],
-          plaDueMinutes: 30,
-          confirmDueMinutes: 120,
-        },
       },
     },
   };
   if (broker.password) body.secret = broker.password;
   return body;
 }
-
-const SIGNAL_COMMON = {
-  interpolation: 'step',
-  maxGapSeconds: 900,
-  qualityPolicy: { acceptUncertain: false },
-  effectiveFrom: TIMES.commissioningFrom,
-} as const;
-
-export const SIGNALS = [
-  {
-    ...SIGNAL_COMMON,
-    name: 'EXT1-State',
-    sourceKey: STATE_POINT,
-    semanticType: 'state',
-    isAuthority: false,
-  },
-  {
-    ...SIGNAL_COMMON,
-    name: 'EXT1-Throughput',
-    sourceKey: COUNTER_POINT,
-    semanticType: 'counter',
-    canonicalUom: 't',
-    rateTimebase: 'h',
-    resetPolicy: 'none',
-    isAuthority: true,
-  },
-] as const;
-
-export const STATE_MAPPING = {
-  rules: [
-    { match: 'RUN', state: 'running' },
-    { match: 'STOP', state: 'internal_stop' },
-    { match: 'CHANGEOVER', state: 'planned_stop' },
-    { match: 'STARVED', state: 'starved' },
-    { match: 'BLOCKED', state: 'blocked' },
-  ],
-  expectedIntervalSeconds: 60,
-  jitterSeconds: 0,
-  staleAfterIntervals: 3,
-  isHeartbeat: true,
-  effectiveFrom: TIMES.commissioningFrom,
-  notes:
-    'Extruder1 digital state: 60 s heartbeat, stale after 3 intervals (180 s)',
-} as const;
 
 export const SOURCE_AUTHORITY = {
   measurementHierarchy: {

@@ -4,7 +4,6 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { plantClockReply } from '@/test/plant-clock-view';
 import { jsonResponse, stubV2Fetch } from '@/test/v2-fetch';
-import { rangeFromParams } from '@/features/integration-console/historian/use-historian-params';
 
 const selection = { tenant: { id: 'tenant-a', code: 'HDPE-TRAIN', name: 'HDPE plant', organizationId: 'o1' } };
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
@@ -38,12 +37,5 @@ describe('date-only address bounds on production-day pages (1.9 review fix 11)',
     const instants = new URLSearchParams('from=2026-11-01T02:30:00.000Z&to=2026-11-15T02:30:00.000Z');
     expect(urlDatesOf(instants)).toBeNull();
     expect(withPlantDays(instants, { from: 'x', to: 'y' })).toBe(instants);
-  });
-
-  it('the historian, a calendar view, reads a date-only bound as plant midnight in the zone it has (1.9 review fix 12)', () => {
-    expect(rangeFromParams(DATE_ONLY, Date.parse('2026-11-20T08:00:00Z'), 'Asia/Tehran')).toEqual({
-      from: '2026-10-31T20:30:00.000Z',
-      to: '2026-11-14T20:30:00.000Z',
-    });
   });
 });

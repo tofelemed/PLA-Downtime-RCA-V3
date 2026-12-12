@@ -53,8 +53,8 @@ describe('page 39 card helps (ruling 18)', () => {
   });
 
   it('the declared lines only on a declared plant', () => {
-    expect(text(oeeHelp({ labels, basis: null, declared: true }))).toContain('Their OEE comes from their meter readings and is labelled “from meter readings”; their losses stay declared.');
-    expect(text(oeeHelp({ labels, basis: null, declared: false }))).not.toContain('from meter readings');
+    expect(text(oeeHelp({ labels, basis: null, declared: true }))).toContain('Their OEE is the declared actual good tonnes over the ideal and is labelled “from declared production”; performance and quality stay blank and their losses stay declared.');
+    expect(text(oeeHelp({ labels, basis: null, declared: false }))).not.toContain('from declared production');
     expect(text(productionHelp({ total, quantity, basis: null, declared: true }))).toContain('the labels of the reason codes');
     expect(text(productionHelp({ total, quantity, basis: null, declared: false }))).not.toContain('the labels of the reason codes');
   });

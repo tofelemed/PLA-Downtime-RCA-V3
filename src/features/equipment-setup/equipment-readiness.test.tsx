@@ -23,7 +23,7 @@ const from = '2027-01-01T00:00:00.000Z', to = '2027-01-02T00:00:00.000Z';
 const snapshot = (tenantId = 'tenant-a', product = productId): EquipmentReadinessView => ({ tenantId, unitId, productId: product, operatingMode: 'normal', from, to, asOf: to, checks: [
   { id: 'profile', stepId: 'profiles', label: 'Approved profile coverage', status: 'ready', detail: 'Approved profile covers the full window.', coverage: 1 },
   { id: 'planning_rate', stepId: 'profiles', label: 'Approved planning rate', status: 'missing', detail: 'Approve a planning rate.', coverage: 0 },
-  { id: 'state_coverage', stepId: 'telemetry', label: 'Known physical state coverage', status: 'needs_attention', detail: 'Some state time is unknown.', coverage: 0.8 },
+  { id: 'calendar', stepId: 'calendar', label: 'Published calendar coverage', status: 'needs_attention', detail: 'Some days have no published calendar.', coverage: 0.8 },
   { id: 'events', stepId: 'events', label: 'Event and coding evidence', status: 'not_checked', detail: 'Review the coding gate.', coverage: null },
 ] });
 function show(value = unitId) {

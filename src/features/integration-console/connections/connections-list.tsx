@@ -44,7 +44,7 @@ export function ConnectionsList() {
   const list = useConnectionsPage(inactive === 'yes');
   return (
     <>
-      {/* one switch: the band never folds (UI review 56.4, as on Source priority) */}
+      {/* one switch: the band never folds (UI review 56.4) */}
       <PageBand label="Connections scope" testId="connections-band">
         <BandSwitch id="include-inactive" label="Show inactive" checked={inactive === 'yes'} onChange={(on) => setInactive(on ? 'yes' : 'no')} />
       </PageBand>

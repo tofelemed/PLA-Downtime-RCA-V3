@@ -2800,7 +2800,7 @@
     },
     "/api/v2/connections": {
       "get": {
-        "description": "Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries `feed: { status, label, since } | null`: whether an MQTT connection is receiving, from its subscribe job state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, stopped, failed, created, no_job), and `since`, when its last message arrived (ISO; the later of the live last message and the newest stored delivery, replays excluded; null when none arrived); null for other source types.",
+        "description": "Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries `feed: { status, label, since } | null`: whether an MQTT connection is receiving, from its subscribe job state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, stopped, failed, created, no_job), and `since`, when its last message arrived (ISO; the later of the live last message and the newest stored delivery, replays excluded; null when none arrived); null for other source types. `lastMessages: [{ messageType, receivedAt, count }]`: the last accepted message per message type (newest across units, count over all units); empty when none arrived or for other source types.",
         "operationId": "ConnectionsV2Controller_list_v2",
         "parameters": [
           {
@@ -2936,7 +2936,7 @@
     },
     "/api/v2/connections/{id}": {
       "get": {
-        "description": "With the same `feed` as its list row (status and the time of its last message), so list and detail agree.",
+        "description": "With the same `feed` and `lastMessages` as its list row, so list and detail agree.",
         "operationId": "ConnectionsV2Controller_get_v2",
         "parameters": [
           {
@@ -3165,263 +3165,9 @@
         ]
       }
     },
-    "/api/v2/connections/{id}/code-aliases": {
-      "get": {
-        "description": "Any member of the tenant. Ordered by field and source code. A foreign connection is 404.",
-        "operationId": "CodeAliasesV2Controller_list_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CodeAliasListV2View"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "The aliases of a connection",
-        "tags": [
-          "v2 · Connections"
-        ]
-      },
-      "post": {
-        "description": "Applied to every later message of the connection, and to a replay of a quarantined one (bind EXT1 → Extruder1, then replay the unknown_unit item). 422 ALIAS_CONNECTION_NOT_GATEWAY when the connection is not a gateway connection; 422 ALIAS_TARGET_UNKNOWN when the target is not a unit, asset, reason or product code of the plant (a shift name is not checked); 409 ALIAS_EXISTS when the connection already aliases that field and source code (ignoring case).",
-        "operationId": "CodeAliasesV2Controller_create_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCodeAliasV2Dto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CodeAliasV2View"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Bind a code the gateway sends to a code of the plant",
-        "tags": [
-          "v2 · Connections"
-        ]
-      }
-    },
-    "/api/v2/connections/{id}/code-aliases/{aliasId}": {
-      "delete": {
-        "description": "Later messages are looked up as sent. Events already stored keep their codes. Another id is 404.",
-        "operationId": "CodeAliasesV2Controller_remove_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "aliasId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Remove an alias",
-        "tags": [
-          "v2 · Connections"
-        ]
-      }
-    },
-    "/api/v2/connections/{id}/gateway-health": {
-      "get": {
-        "description": "Any member of the tenant. Each gateway with its last heartbeat (offline when OFFLINE or silent for more than 3 × its heartbeat interval at the time of the read), the newest arrival per message type and unit, the measurement points that need a person, and the first page of open feed alerts, newest raised first (gateway offline, PLA missing for a shift, PLA left DETECTED; alertsNextCursor pages on in …/alerts). A foreign connection is 404.",
-        "operationId": "GatewayHealthV2Controller_read_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GatewayHealthV2View"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "The gateway health of a connection",
-        "tags": [
-          "v2 · Connections"
-        ]
-      }
-    },
-    "/api/v2/connections/{id}/gateway-health/alerts": {
-      "get": {
-        "description": "Any member of the tenant. Keyset pages over the open alerts (cursor from alertsNextCursor of the health read or nextCursor of the previous page). A foreign connection is 404.",
-        "operationId": "GatewayHealthV2Controller_alerts_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "Opaque cursor returned as alertsNextCursor / nextCursor by the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 500,
-              "default": 50,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GatewayHealthAlertPageV2View"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "The open feed alerts of a connection, newest raised first",
-        "tags": [
-          "v2 · Connections"
-        ]
-      }
-    },
-    "/api/v2/connections/{id}/mqtt-preview": {
-      "post": {
-        "description": "Uses the saved gateway payload profile (contract 1.0): schema, topic prefix, time rules and identity. `bindingStatus` names how the message type is read. Does not prove actual ingestion, unit or code resolution, output authority or period accounting readiness.",
-        "operationId": "MqttPreviewV2Controller_preview_v2",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MqttPreviewV2Dto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Decode a supplied MQTT gateway packet and name its message type; no broker I/O or writes",
-        "tags": [
-          "v2 · Connections"
-        ]
-      }
-    },
     "/api/v2/intake/capabilities": {
       "get": {
-        "description": "The MQTT gateway is the only plant-data source. `sourceType pi_web_api` is refused (422 SOURCE_TYPE_REMOVED) and any MQTT payload profile kind other than `gateway` is refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_REMOVED). `gateway` lists the message types of the MQTT gateway contract (payload profile kind `gateway`).",
+        "description": "The MQTT gateway is the only plant-data source. `sourceType pi_web_api` is refused (422 SOURCE_TYPE_REMOVED) and any MQTT payload profile kind other than `gateway` is refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_REMOVED). `gateway` lists the message types the MQTT gateway intake reads (payload profile kind `gateway`): `pla` and `downtime` since 12 Dec 2026.",
         "operationId": "IntakeCapabilitiesV2Controller_capabilities_v2",
         "parameters": [],
         "responses": {
@@ -4023,7 +3769,7 @@
         ]
       },
       "post": {
-        "description": "Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must belong to the tenant (422 INVALID_REFERENCE); a gateway point the gateway sends (or last sent) under another plant unit is 422 POINT_UNIT_MISMATCH, also when it is already bound; binding marks the listed issues of the point resolved; a next version starts after the current one.",
+        "description": "Always 422 SIGNAL_BINDING_REMOVED: the MQTT intake takes only `pla` and `downtime` messages, so no source delivers samples to bind. Stored signals stay readable (list, get, preview).",
         "operationId": "SignalsV2Controller_create_v2",
         "parameters": [
           {
@@ -4055,7 +3801,7 @@
             "bearer": []
           }
         ],
-        "summary": "Create a signal (or the next version of the signal of the same source key)",
+        "summary": "Create a signal: refused since 12 Dec 2026",
         "tags": [
           "v2 · Signals"
         ]
@@ -28315,367 +28061,6 @@
           "reason"
         ]
       },
-      "CodeAliasV2View": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "field": {
-            "type": "string",
-            "enum": [
-              "unit",
-              "equipment",
-              "reason",
-              "shift",
-              "product"
-            ]
-          },
-          "sourceCode": {
-            "type": "string",
-            "description": "The code the gateway sends."
-          },
-          "targetCode": {
-            "type": "string",
-            "description": "The plant's code it stands for."
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "createdBy": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "field",
-          "sourceCode",
-          "targetCode",
-          "createdAt",
-          "createdBy"
-        ]
-      },
-      "CodeAliasListV2View": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CodeAliasV2View"
-            }
-          }
-        },
-        "required": [
-          "items"
-        ]
-      },
-      "CreateCodeAliasV2Dto": {
-        "type": "object",
-        "properties": {
-          "field": {
-            "type": "string",
-            "enum": [
-              "unit",
-              "equipment",
-              "reason",
-              "shift",
-              "product"
-            ]
-          },
-          "sourceCode": {
-            "type": "string",
-            "description": "The code the gateway sends (matched ignoring case).",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
-            "example": "EXT1"
-          },
-          "targetCode": {
-            "type": "string",
-            "description": "The plant's code it stands for: a unit, asset (equipment), reason or product code of the plant; a shift name is not checked (Phase 4 checks it against the calendar).",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
-            "example": "Extruder1"
-          }
-        },
-        "required": [
-          "field",
-          "sourceCode",
-          "targetCode"
-        ]
-      },
-      "GatewayHealthGatewayV2View": {
-        "type": "object",
-        "properties": {
-          "gatewayId": {
-            "type": "string"
-          },
-          "bootId": {
-            "type": "string"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "ONLINE",
-              "OFFLINE"
-            ]
-          },
-          "publishedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "The last heartbeat's published_at."
-          },
-          "receivedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "The last heartbeat's receive time."
-          },
-          "heartbeatIntervalS": {
-            "type": "number"
-          },
-          "piConnected": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "bufferedMessages": {
-            "type": "number",
-            "nullable": true
-          },
-          "offline": {
-            "type": "boolean",
-            "description": "OFFLINE, or no heartbeat received for more than 3 × heartbeatIntervalS (06 §4.3), at the time of the read."
-          },
-          "offlineSince": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        },
-        "required": [
-          "gatewayId",
-          "bootId",
-          "state",
-          "publishedAt",
-          "receivedAt",
-          "heartbeatIntervalS",
-          "piConnected",
-          "bufferedMessages",
-          "offline",
-          "offlineSince"
-        ]
-      },
-      "GatewayHealthArrivalV2View": {
-        "type": "object",
-        "properties": {
-          "messageType": {
-            "type": "string",
-            "enum": [
-              "pla_declared",
-              "downtime_stop",
-              "measurement",
-              "gateway_status"
-            ]
-          },
-          "unitCode": {
-            "type": "string",
-            "description": "'' for gateway_status."
-          },
-          "lastReceivedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "lastPublishedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "lastEventId": {
-            "type": "string",
-            "description": "The event_id of the newest message (gateway_status: the gateway id)."
-          },
-          "messages": {
-            "type": "number",
-            "description": "Accepted messages of this type and unit so far."
-          }
-        },
-        "required": [
-          "messageType",
-          "unitCode",
-          "lastReceivedAt",
-          "lastPublishedAt",
-          "lastEventId",
-          "messages"
-        ]
-      },
-      "GatewayHealthPointIssueV2View": {
-        "type": "object",
-        "properties": {
-          "point": {
-            "type": "string"
-          },
-          "unitCode": {
-            "type": "string"
-          },
-          "issue": {
-            "type": "string",
-            "enum": [
-              "unmapped",
-              "uom_mismatch"
-            ]
-          },
-          "deliveredUom": {
-            "type": "string",
-            "nullable": true
-          },
-          "lastSeen": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "samples": {
-            "type": "number"
-          }
-        },
-        "required": [
-          "point",
-          "unitCode",
-          "issue",
-          "deliveredUom",
-          "lastSeen",
-          "samples"
-        ]
-      },
-      "GatewayHealthAlertV2View": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "gateway_offline",
-              "pla_missing",
-              "pla_unconfirmed"
-            ]
-          },
-          "unitCode": {
-            "type": "string",
-            "description": "'' for a gateway alert."
-          },
-          "productionDate": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Plant date of the shift."
-          },
-          "shiftName": {
-            "type": "string",
-            "nullable": true
-          },
-          "dueAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "raisedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "kind",
-          "unitCode",
-          "productionDate",
-          "shiftName",
-          "dueAt",
-          "raisedAt"
-        ]
-      },
-      "GatewayHealthV2View": {
-        "type": "object",
-        "properties": {
-          "gateways": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GatewayHealthGatewayV2View"
-            }
-          },
-          "arrivals": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GatewayHealthArrivalV2View"
-            }
-          },
-          "pointIssues": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GatewayHealthPointIssueV2View"
-            }
-          },
-          "alerts": {
-            "description": "The first page of open feed alerts, newest raised first; alertsNextCursor continues in GET …/gateway-health/alerts.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GatewayHealthAlertV2View"
-            }
-          },
-          "alertsNextCursor": {
-            "type": "string",
-            "nullable": true,
-            "description": "Cursor of the next page of open alerts; null when all are shown."
-          }
-        },
-        "required": [
-          "gateways",
-          "arrivals",
-          "pointIssues",
-          "alerts",
-          "alertsNextCursor"
-        ]
-      },
-      "GatewayHealthAlertPageV2View": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GatewayHealthAlertV2View"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor"
-        ]
-      },
-      "MqttPreviewV2Dto": {
-        "type": "object",
-        "properties": {
-          "topic": {
-            "type": "string",
-            "maxLength": 1000
-          },
-          "payload": {
-            "type": "string",
-            "maxLength": 65536,
-            "description": "Raw JSON payload text; decoded by the saved profile"
-          },
-          "receivedAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Receive instant for timestamp validation, ISO 8601"
-          },
-          "retained": {
-            "type": "boolean",
-            "default": false
-          }
-        },
-        "required": [
-          "topic",
-          "payload",
-          "receivedAt"
-        ]
-      },
       "GatewayMessageTypeV2View": {
         "type": "object",
         "properties": {
@@ -28683,22 +28068,20 @@
             "type": "string",
             "enum": [
               "pla_declared",
-              "downtime_stop",
-              "measurement",
-              "gateway_status"
+              "downtime_stop"
             ]
           },
           "topic": {
             "type": "string",
-            "description": "Where the gateway publishes it; `<prefix>` is the connection topicPrefix (`<prefix>/pla`, `<prefix>/measurement/{unit_code}`)."
+            "description": "Where the gateway publishes it; `<prefix>` is the connection topicPrefix (`<prefix>/pla`, `<prefix>/downtime`)."
           },
           "retained": {
             "type": "boolean",
-            "description": "Published retained (gateway_status only)."
+            "description": "Published retained (none of the types read since 12 Dec 2026)."
           },
           "schemaId": {
             "type": "string",
-            "description": "`$id` of its closed JSON Schema."
+            "description": "The section of the OT payload document that defines it."
           }
         },
         "required": [
@@ -28711,12 +28094,6 @@
       "GatewayCapabilitiesV2View": {
         "type": "object",
         "properties": {
-          "schemaVersion": {
-            "type": "string",
-            "enum": [
-              "1.0"
-            ]
-          },
           "messageTypes": {
             "type": "array",
             "items": {
@@ -28725,7 +28102,6 @@
           }
         },
         "required": [
-          "schemaVersion",
           "messageTypes"
         ]
       },

@@ -2,7 +2,6 @@ import { ApprovalInboxV2Controller } from './approvals/approval-inbox-v2.control
 import { EquipmentReadinessV2Controller } from './equipment-setup/equipment-readiness-v2.controller';
 import { UnitGoLiveV2Controller } from './units/unit-go-live-v2.controller';
 import { IntakeCapabilitiesV2Controller } from './intake/intake-capabilities-v2.controller';
-import { MqttPreviewV2Controller } from './intake/mqtt-preview-v2.controller';
 import { RcaKnowledgeV2Controller } from './rca-knowledge/rca-knowledge-v2.controller';
 import { EventRcaLinkV2Controller } from './rca/event-rca-link-v2.controller';
 import { RcaActionsV2Controller } from './rca/rca-actions-v2.controller';
@@ -23,8 +22,6 @@ import { JobsV2Controller } from './jobs/jobs-v2.controller';
 import { ProductionEventOperationsV2Controller } from './production-events/production-event-operations-v2.controller';
 import { StopVerificationV2Controller } from './production-events/stop-verification-v2.controller';
 import { ConnectionsV2Controller } from './intake/connections-v2.controller';
-import { CodeAliasesV2Controller } from './intake/code-aliases-v2.controller';
-import { GatewayHealthV2Controller } from './intake/gateway-health-v2.controller';
 import { IngestionExceptionsV2Controller } from './intake/ingestion-exceptions-v2.controller';
 import { IngestionJobsV2Controller } from './intake/ingestion-jobs-v2.controller';
 import { ReplayRunsV2Controller } from './intake/replay-runs-v2.controller';
@@ -104,9 +101,6 @@ export const V2_CONTROLLERS = [
   CodeMappingRulesV2Controller,
   JobsV2Controller,
   ConnectionsV2Controller,
-  CodeAliasesV2Controller,
-  GatewayHealthV2Controller,
-  MqttPreviewV2Controller,
   IntakeCapabilitiesV2Controller,
   IngestionJobsV2Controller,
   IngestionExceptionsV2Controller,

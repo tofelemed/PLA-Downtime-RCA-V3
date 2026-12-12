@@ -26,7 +26,7 @@ export const PLANT = {
 
 /** Instants (UTC). Asia/Tehran is UTC+03:30 all year (no daylight saving since 2022). */
 export const TIMES = {
-  /** commissioning instant: before the first shift; signals, state mapping and backdated policies start here */
+  /** commissioning instant: before the first shift; the backdated policies start here */
   commissioningFrom: '2026-10-17T02:00:00.000Z',
   /** 17 Oct 2026 06:00 plant time: start of the production day, profiles, rates and the plan */
   dayStart: '2026-10-17T02:30:00.000Z',

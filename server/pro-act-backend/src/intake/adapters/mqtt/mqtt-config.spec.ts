@@ -129,15 +129,6 @@ const CASES: Array<[string, Overrides, string]> = [
     { mqtt: { brokerUrl: 'mqtt://b', tls: { mode: 'insecure' } } },
     'mqtt.tls.mode:',
   ],
-  ['topics empty', { mqtt: { topics: [] } }, 'mqtt.topics:'],
-  ['topics missing', { mqtt: { topics: undefined } }, 'mqtt.topics:'],
-  [
-    'topics bad # placement',
-    { mqtt: { topics: ['a/#/b'] } },
-    'mqtt.topics[0]:',
-  ],
-  ['topics bad +', { mqtt: { topics: ['a/b+'] } }, 'mqtt.topics[0]:'],
-  ['topics duplicate', { mqtt: { topics: ['a/#', 'a/#'] } }, 'mqtt.topics[1]:'],
   [
     'availabilityTopic invalid',
     { mqtt: { availabilityTopic: 'a#' } },
@@ -153,26 +144,6 @@ const CASES: Array<[string, Overrides, string]> = [
     'profile topic prefix shape',
     { payloadProfile: { topicPrefix: 'Proact/Marun' } },
     'payloadProfile.topicPrefix:',
-  ],
-  [
-    'profile topic prefix not reached by any filter',
-    { payloadProfile: { topicPrefix: 'proact/other/plant' } },
-    'payloadProfile.topicPrefix:',
-  ],
-  [
-    'profile event id prefix',
-    { payloadProfile: { eventIdPrefix: 'mrn' } },
-    'payloadProfile.eventIdPrefix:',
-  ],
-  [
-    'profile schema version',
-    { payloadProfile: { schemaVersion: '2.0' } },
-    'payloadProfile.schemaVersion:',
-  ],
-  [
-    'profile monitoring limit',
-    { payloadProfile: { monitoring: { plaDueMinutes: 0 } } },
-    'payloadProfile.monitoring.plaDueMinutes:',
   ],
   [
     'profile unknown key',
@@ -221,6 +192,21 @@ describe('validateMqttConfig (design §3 rules)', () => {
         exampleMqttConfig({ mqtt: { tls: { mode: 'insecure' } } }),
       ),
     ).toEqual([]);
+  });
+
+  it('derives the topics from the prefix and ignores the stored ones and the legacy profile keys (T3)', () => {
+    const stored = exampleMqttConfig({
+      mqtt: { topics: ['a/#/b', 'a/#', 'a/#'] },
+      payloadProfile: { eventIdPrefix: 'mrn', schemaVersion: '2.0' },
+    });
+    expect(validateMqttConfig(stored)).toEqual([]);
+    expect(
+      validateMqttConfig(exampleMqttConfig({ mqtt: { topics: undefined } })),
+    ).toEqual([]);
+    expect(parseMqttConfig(stored).mqtt.topics).toEqual([
+      'proact/marun/hdpe/pla',
+      'proact/marun/hdpe/downtime',
+    ]);
   });
 
   it.each(CASES)('refuses %s', (_name, overrides, field) => {
@@ -296,14 +282,12 @@ describe('validateMqttConfig (design §3 rules)', () => {
     ).toEqual([]);
   });
 
-  it('refuses an availabilityTopic on a gateway connection (gateway_status carries availability)', () => {
+  it('refuses an availabilityTopic on a gateway connection', () => {
     expect(
       validateMqttConfig(
         gatewayConfig({ availabilityTopic: 'proact/marun/hdpe/availability' }),
       ),
-    ).toEqual([
-      'mqtt.availabilityTopic: not allowed for a gateway connection (gateway_status carries availability)',
-    ]);
+    ).toEqual(['mqtt.availabilityTopic: not allowed for a gateway connection']);
     expect(() =>
       parseMqttConfig(
         gatewayConfig({ availabilityTopic: 'proact/marun/hdpe/availability' }),

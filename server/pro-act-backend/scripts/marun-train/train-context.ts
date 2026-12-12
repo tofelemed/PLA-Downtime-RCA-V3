@@ -19,8 +19,6 @@ export interface TrainIds {
   profiles: Map<string, string>;
   /** person key → user id */
   users: Map<string, string>;
-  /** signal source key → id */
-  signals: Map<string, string>;
 }
 
 export class TrainContext {
@@ -34,7 +32,6 @@ export class TrainContext {
     products: new Map(),
     profiles: new Map(),
     users: new Map(),
-    signals: new Map(),
   };
   tenantId = '';
   private adminSession: TrainSession | null = null;

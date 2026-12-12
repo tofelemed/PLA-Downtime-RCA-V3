@@ -1,12 +1,12 @@
 /**
  * P4 4.11a: the test weeks through the MQTT intake. Periods are materialised first, so each PLA meets its periods
  * and a daily total on a shift-cadence day gets its `declared_grain_mismatch` item when stored (A25). Then the gateway
- * publishes Extruder1's totaliser and run state (P5 5.15), the stops and the shift / day PLA (revision 1 DETECTED, revision 2 CONFIRMED up to
- * 13 Nov), and the driver waits until every expected event has arrived and the stops are closed.
+ * publishes the stops and the shift / day PLA (revision 1 DETECTED, revision 2 CONFIRMED up to 13 Nov), and the driver
+ * waits until every expected event has arrived and the stops are closed. No totaliser or run state is published since
+ * the `measurement` topic was removed (12 Dec 2026).
  */
 import { setTimeout as sleep } from 'timers/promises';
 import { UNIT } from '../train-catalog';
-import { counterSamples, measurementMessages } from './measurements';
 import { plaEventId, plaMessage, stopEventId, stopMessages } from './messages';
 import {
   GatewayMessage,
@@ -15,7 +15,6 @@ import {
   TOPICS,
 } from './publisher';
 import { shiftsOf, STOPS, TEST_DAYS, WINDOW, WORKFLOW } from './schedule';
-import { stateMessages, stateSamples } from './state-samples';
 import {
   bySourceId,
   unitId,
@@ -45,17 +44,14 @@ export async function materializeWindow(week: Week): Promise<void> {
   );
 }
 
-function plaMessages(at: Date): GatewayMessage[] {
+function plaMessages(): GatewayMessage[] {
   const first = TEST_DAYS.flatMap((date) =>
-    shiftsOf(date).map((shift) => plaMessage(date, shift, 1, 'DETECTED', at)),
+    shiftsOf(date).map((shift) => plaMessage(date, shift, 1, 'DETECTED')),
   );
-  const confirmedAt = new Date(at.getTime() + 60_000);
   const second = TEST_DAYS.filter(
     (date) => date <= WORKFLOW.confirmedThrough,
   ).flatMap((date) =>
-    shiftsOf(date).map((shift) =>
-      plaMessage(date, shift, 2, 'CONFIRMED', confirmedAt),
-    ),
+    shiftsOf(date).map((shift) => plaMessage(date, shift, 2, 'CONFIRMED')),
   );
   return [...first, ...second].map((payload) => ({
     topic: TOPICS.pla,
@@ -63,32 +59,25 @@ function plaMessages(at: Date): GatewayMessage[] {
   }));
 }
 
-/** Totaliser and run state, then stops, then PLA: each PLA finds its stops and its measured actuals stored before it. */
-export function weekMessages(at: Date): GatewayMessage[] {
-  const measurements = [
-    ...measurementMessages(counterSamples(WINDOW), at),
-    ...stateMessages(stateSamples(WINDOW), at),
-  ].map((payload) => ({
-    topic: TOPICS.measurement(UNIT.code),
-    payload,
-  }));
-  const stops = GATEWAY_STOPS.flatMap((s) => stopMessages(s, at)).map(
+/** Stops, then PLA: each PLA finds its stops stored before it. */
+export function weekMessages(): GatewayMessage[] {
+  const stops = GATEWAY_STOPS.flatMap((s) => stopMessages(s)).map(
     (payload) => ({ topic: TOPICS.downtime, payload }),
   );
-  return [...measurements, ...stops, ...plaMessages(at)];
+  return [...stops, ...plaMessages()];
 }
 
 export async function publishWeeks(
   week: Week,
   settings: PublisherSettings,
 ): Promise<void> {
-  const messages = weekMessages(new Date());
+  const messages = weekMessages();
   const sent = await publishAll(settings, messages);
   week.ctx.tally.add(
     'gateway messages',
     sent,
     0,
-    'measurement (totaliser and run state), downtime_stop and pla_declared',
+    'downtime_stop and pla_declared',
   );
 }
 

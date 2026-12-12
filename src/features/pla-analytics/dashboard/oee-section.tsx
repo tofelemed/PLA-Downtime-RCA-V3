@@ -39,8 +39,8 @@ function OeeBody({ scope, response }: { scope: AnalyticsScope; response: Analyti
 
 /**
  * The OEE card (page 39 rulings 6, 22; owner D22 Ask 2): operational OEE with its components and the reconciled PLA OEE,
- * then the trend. A unit that declares its losses shows OEE from its meter readings, labelled so (owner decision
- * 2026-12-08, superseding Ask 2's not-available line). "Where production was lost" sits in Production vs plan (ruling 5).
+ * then the trend. A unit that declares its losses shows OEE from its declared production, labelled so (owner decision
+ * 2026-12-12; performance and quality blank). "Where production was lost" sits in Production vs plan (ruling 5).
  */
 export function OeeSection({ scope, node }: { scope: AnalyticsScope; node: DashboardNode }) {
   const { canViewAnalysis } = useCapabilities();

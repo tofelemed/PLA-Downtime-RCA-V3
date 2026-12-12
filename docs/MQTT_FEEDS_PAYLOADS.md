@@ -1,4 +1,4 @@
-> Superseded (Phase 8, 2026-11-30): the MQTT gateway contract [docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md](foundation/06_MQTT_PAYLOAD_CONTRACT.md) (message types `pla_declared`, `downtime_stop`, `measurement`, `gateway_status`). Kept as history.
+> Superseded: since 12 Dec 2026 by [docs/MQTT_PAYLOADS_FOR_OT.md](MQTT_PAYLOADS_FOR_OT.md) (two flat messages, `pla` and `downtime`); before that by the gateway contract 1.0 in [docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md](foundation/06_MQTT_PAYLOAD_CONTRACT.md), itself superseded. Kept as history.
 
 # MQTT feeds: payload templates for OT (draft, 26 Oct 2026)
 

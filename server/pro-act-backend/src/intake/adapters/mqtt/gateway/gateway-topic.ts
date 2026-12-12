@@ -2,15 +2,11 @@ import { GatewayMessageTypeName } from './message-types/message-type';
 import { GATEWAY_MESSAGE_TYPES } from './message-types/registry';
 
 /**
- * Topics of contract 1.0 (06 §1.1): `<prefix>/<suffix>[/<unit_code>]` with the suffixes `pla`, `downtime`,
- * `measurement/<unit_code>` and `status`. The depth is fixed per type; levels are ASCII letters, digits, `-`, `_`.
+ * Topics of a gateway connection: exactly `<prefix>/pla` and `<prefix>/downtime`. `status` and `measurement` were
+ * dropped on 12 Dec 2026 and are refused like any unknown suffix; no type takes a further level.
  */
-const LEVEL = /^[A-Za-z0-9_-]+$/;
-
 export interface GatewayTopicRoute {
   type: GatewayMessageTypeName;
-  /** the `<unit_code>` level (`measurement` only), else null */
-  unitCode: string | null;
 }
 
 function typeOfSuffix(suffix: string): GatewayMessageTypeName | null {
@@ -20,7 +16,7 @@ function typeOfSuffix(suffix: string): GatewayMessageTypeName | null {
   return match?.name ?? null;
 }
 
-/** The message type (and unit level) of a topic under the connection's prefix, or the problem with it. */
+/** The message type of a topic under the connection's prefix, or the problem with it. */
 export function gatewayTypeOfTopic(
   topic: string,
   prefix: string,
@@ -31,27 +27,18 @@ export function gatewayTypeOfTopic(
   const levels = topic.slice(prefix.length + 1).split('/');
   const type = typeOfSuffix(levels[0]);
   if (!type) {
-    return `topic ${topic} matches no message type ("${levels[0]}" is not pla, downtime, measurement or status)`;
+    return `topic ${topic} matches no message type ("${levels[0]}" is not pla or downtime)`;
   }
-  const depth = GATEWAY_MESSAGE_TYPES[type].unitLevel ? 2 : 1;
-  if (levels.length !== depth) {
-    return depth === 2
-      ? `topic ${topic}: ${levels[0]} takes exactly one <unit_code> level`
-      : `topic ${topic}: ${levels[0]} takes no further level`;
+  if (levels.length !== 1) {
+    return `topic ${topic}: ${levels[0]} takes no further level`;
   }
-  if (depth === 2 && !LEVEL.test(levels[1])) {
-    return `topic ${topic}: the unit level may hold only ASCII letters, digits, - and _`;
-  }
-  return { type, unitCode: depth === 2 ? levels[1] : null };
+  return { type };
 }
 
-/** The topic a type is published on, e.g. `<prefix>/pla` or `<prefix>/measurement/{unit_code}`. */
+/** The topic a type is published on, e.g. `<prefix>/pla`. */
 export function gatewayTopicOf(
   type: GatewayMessageTypeName,
   prefix: string,
 ): string {
-  const { topicSuffix, unitLevel } = GATEWAY_MESSAGE_TYPES[type];
-  return unitLevel
-    ? `${prefix}/${topicSuffix}/{unit_code}`
-    : `${prefix}/${topicSuffix}`;
+  return `${prefix}/${GATEWAY_MESSAGE_TYPES[type].topicSuffix}`;
 }

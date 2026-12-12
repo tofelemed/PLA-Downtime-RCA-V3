@@ -10,23 +10,23 @@ import { ExceptionStateBadge } from './quarantine-cells';
 export interface ExceptionBandProps {
   exception: IngestionExceptionDetailView | undefined;
   connectionName: string;
-  /** the quarantine list as left */
+  /** the Rejected messages list as left */
   back: string;
 }
 
 /**
- * The quarantined item's band (page 56 ruling 17): the problem once in a read-only field, the connection and source
- * object as facts, the state; "Quarantine ↗" at its far end. It has no control to fold, so its facts wrap (ruling 20).
+ * The rejected message's band (page 56 ruling 17): the problem once in a read-only field, the connection and source
+ * object as facts, the state; "Rejected messages ↗" at its far end. It has no control to fold, so its facts wrap (ruling 20).
  */
 export function ExceptionBand({ exception, connectionName, back }: ExceptionBandProps) {
   const end = (
     <Link to={back} className={FLAT_EXIT} data-testid="exception-back">
-      Quarantine
+      Rejected messages
       <ExitGlyph />
     </Link>
   );
   return (
-    <PageBand label="Quarantined item" end={end} testId="exception-band">
+    <PageBand label="Rejected message" end={end} testId="exception-band">
       {exception && <BandReadOnlyField label="Problem">{problemLabelOf(exception)}</BandReadOnlyField>}
       {exception && (
         <BandFacts testId="exception-facts">

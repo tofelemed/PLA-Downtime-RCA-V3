@@ -103,7 +103,7 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     expect(note).toContainElement(exits()[0]);
     const tabs = screen.getByRole('navigation', { name: 'Production loss analysis pages' });
     expect(within(tabs).getByRole('link', { name: 'Capacity gap' })).toHaveAttribute('aria-current', 'page');
-    // owner 2026-12-08: a declared unit's OEE is from its meter readings, so its tab stays
+    // owner 2026-12-12: a declared unit's OEE is from its declared production, so its tab stays
     expect(within(tabs).getByRole('link', { name: 'OEE' })).toBeInTheDocument();
     expect(capacityReads()).toHaveLength(0);
   });

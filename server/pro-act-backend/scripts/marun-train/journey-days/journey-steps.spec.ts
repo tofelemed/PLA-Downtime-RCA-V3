@@ -18,10 +18,7 @@ describe('journey days step order', () => {
     expect(published).toEqual([...PHASES]);
   });
 
-  it('sets the plant up and stores the totaliser and run state before any stop or loss arrives', () => {
-    expect(at('totaliser and run state')).toBeLessThan(
-      at('publish oct28-open'),
-    );
+  it('sets the plant up before any stop or loss arrives', () => {
     expect(at('per day accounting on 28–29 Oct')).toBeLessThan(
       at('publish oct28-open'),
     );
@@ -41,7 +38,10 @@ describe('journey days step order', () => {
     expect(at('leila merges the trips')).toBeLessThan(
       at('publish oct28-trip-revision'),
     );
-    expect(at('admin binds and replays Pelletizer1')).toBeLessThan(
+    expect(at('admin closes the unknown unit Pelletizer1')).toBeLessThan(
+      at('publish oct28-pelletizer-correction'),
+    );
+    expect(at('wait for the corrected Pelletizer stop')).toBeLessThan(
       at('leila splits the Pelletizer stop'),
     );
     expect(at('wait for the 28 Oct confirmation')).toBeLessThan(

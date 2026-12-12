@@ -9,9 +9,10 @@ const PLANT_RULE_CARDS = new Set(['month_close', 'reconciliation_sla', 'coverage
 /** The rules signed off outside the Plant rules cards, and the page that holds each. */
 const RULE_PAGES: Record<string, { href: string; label: string }> = {
   loss_accounting: { href: `${LOSS_ACCOUNTING_RULES_PATH}#loss-accounting`, label: RULES_LABEL },
-  source_authority: { href: '/connectivity/source-authority', label: 'Open Source priority' },
   valuation_basis: { href: '/finance?tab=policies', label: 'Open Valuation' },
 };
+/** Rules with no page any more (Source priority, owner 12 Dec 2026): no link. */
+const NO_PAGE = new Set(['source_authority']);
 
 /**
  * Where a rule that is not configured is signed off (owner N4): its card on Loss accounting rules (Configuration › Loss
@@ -20,6 +21,7 @@ const RULE_PAGES: Record<string, { href: string; label: string }> = {
 function plantRuleTarget(error: unknown): { href: string; label: string } | null {
   if (!isPolicyNotApproved(error)) return null;
   const kind = typeof error.details?.kind === 'string' ? error.details.kind : '';
+  if (NO_PAGE.has(kind)) return null;
   if (PLANT_RULE_CARDS.has(kind)) return { href: `${LOSS_ACCOUNTING_RULES_PATH}#plant-rule-${kind}`, label: RULES_LABEL };
   return RULE_PAGES[kind] ?? { href: LOSS_ACCOUNTING_RULES_PATH, label: RULES_LABEL };
 }

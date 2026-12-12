@@ -1,8 +1,4 @@
-import {
-  contractSample,
-  TOPIC,
-  withPublishedAt,
-} from '../fixtures/mqtt/gateway';
+import { contractSample, TOPIC } from '../fixtures/mqtt/gateway';
 import { GatewayWorld } from './support/gateway-world';
 
 const SHIFT_DAY = 'pla:MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY';
@@ -10,12 +6,9 @@ const DAILY = 'pla:MRN-HDPE-EXT1-PLA-20261104-DAILY';
 const EXT1_STOP = 'downtime:MRN-HDPE-EXT1-DT-20261103T1205Z';
 const POLY1_STOP = 'downtime:MRN-HDPE-POLY1-DT-20261104T0550Z';
 
-const minutesAfterNow = (minutes: number) =>
-  new Date(GatewayWorld.WORLD_NOW.getTime() + minutes * 60_000);
-
 /**
- * P3 3.3b, isolated proact_p3_test: `pla_declared` and `downtime_stop`
- * messages of contract 1.0 (06 §3.1, §3.2) become declared production losses and stops on the HDPE-TRAIN units,
+ * P3 3.3b, isolated proact_p3_test: the flat `pla` and `downtime` messages of `docs/MQTT_PAYLOADS_FOR_OT.md`
+ * (§2, §1) become declared production losses and stops on the HDPE-TRAIN units,
  * revised by higher revisions, retracted by `CANCELLED`, scoped by connection (I03), and judged against the revision
  * and content stored on the event (P3-2). The cases build on each other in order.
  */
@@ -84,7 +77,7 @@ describe('MQTT gateway PLA and downtime events (P3 3.3b)', () => {
     });
   });
 
-  it('sample 2 is a 672 t day plan with the weigher fault kept', async () => {
+  it('sample 2 is a 672 t day plan; estimated: true is kept as a weigher fault', async () => {
     await env.deliver(TOPIC.pla, env.fresh(2));
     const [e] = await env.events(DAILY);
     expect(e).toMatchObject({
@@ -95,15 +88,15 @@ describe('MQTT gateway PLA and downtime events (P3 3.3b)', () => {
         planned: 672,
         measurementQuality: 'SUBSTITUTED',
         weigherFault: true,
-        qualityNote: expect.stringContaining('WIT-1001') as string,
+        qualityNote: null,
       }) as unknown,
     });
     expect(await env.latestSourceFacts(e.id)).toMatchObject({
       cadence: 'day',
       shiftName: null,
       reasonSplit: [
-        { reasonCode: 'FEED-STARVED', share: 0.5 },
-        { reasonCode: 'PROC-SCREEN', share: 0.35 },
+        { reasonCode: 'FEED-STARVED', quantity: 27, uom: 't' },
+        { reasonCode: 'PROC-SCREEN', quantity: 18.9, uom: 't' },
       ],
     });
   });
@@ -138,8 +131,8 @@ describe('MQTT gateway PLA and downtime events (P3 3.3b)', () => {
         production_date: '2026-11-05',
         period_start: '2026-11-05T02:30:00Z',
         period_end: '2026-11-05T14:30:00Z',
-        actual_good: { value: 340, uom: 't' },
-        shortfall: { value: -4, uom: 't' },
+        actual_good_t: 340,
+        shortfall_t: -4,
         reasons: undefined,
       }),
     );
@@ -161,17 +154,14 @@ describe('MQTT gateway PLA and downtime events (P3 3.3b)', () => {
       asset_id: env.world.assetA1,
       reason_code_id: env.reasons['MECH-VIBRATION'],
       impact_mode: 'full_stop',
-      schedule_class: 'unplanned',
       start_time: new Date('2026-11-03T12:05:03Z'),
       end_time: null,
       source_event_revision: 1,
     });
     expect(await env.latestSourceFacts(stop.id)).toMatchObject({
       reason: 'MECH-VIBRATION',
-      productionDate: '2026-11-03',
-      piSource: expect.objectContaining({
-        eventFrameId: 'a71c0d52-4e9b-4c3a-8f16-2b7e93d0c58a',
-      }) as unknown,
+      equipmentCode: 'EXT1-GP',
+      capacityLossFraction: null,
     });
     const [uncoded] = await env.events(POLY1_STOP);
     expect(uncoded).toMatchObject({
@@ -207,25 +197,22 @@ describe('MQTT gateway PLA and downtime events (P3 3.3b)', () => {
   it('a lower revision published later is out_of_order; the same revision with other content is order_conflict', async () => {
     // since 3.5 intake orders a gateway source object by its revision first (06 §4.3): the late lower revision is kept
     // raw as `stale` (no normalization), the same revision with other content is quarantined order_conflict at intake;
-    // each carries other content than what was stored before (a restamped copy keeps its message id: a duplicate)
+    // each carries other content than what was stored before (a copy that only adds an unread field keeps its message
+    // id: a duplicate)
     const stop = { event_id: 'MRN-HDPE-EXT1-DT-20261103T1205Z-B' };
     await env.deliver(TOPIC.downtime, env.fresh(4, stop));
     await env.deliver(TOPIC.downtime, env.fresh(5, stop));
-    const late = await env.deliver(
-      TOPIC.downtime,
-      withPublishedAt(
-        { ...contractSample(4), ...stop, description: 'late first revision' },
-        minutesAfterNow(1),
-      ),
-    );
+    const late = await env.deliver(TOPIC.downtime, {
+      ...contractSample(4),
+      ...stop,
+      description: 'late first revision',
+    });
     expect(late.outcome).toBeNull();
-    const changed = await env.deliver(
-      TOPIC.downtime,
-      withPublishedAt(
-        { ...contractSample(5), ...stop, end_time: '2026-11-03T12:40:03Z' },
-        minutesAfterNow(2),
-      ),
-    );
+    const changed = await env.deliver(TOPIC.downtime, {
+      ...contractSample(5),
+      ...stop,
+      end_time: '2026-11-03T12:40:03Z',
+    });
     expect(changed.outcome).toBeNull();
     expect(await env.rawOutcomes(`downtime:${stop.event_id}`)).toEqual([
       'accepted',

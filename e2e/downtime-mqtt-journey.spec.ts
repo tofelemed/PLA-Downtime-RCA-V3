@@ -192,7 +192,7 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
     expect(original.reasonCodeId).toBe(head.reasonCodeId);
   });
 
-  test('admin: the quarantine holds the unknown unit and the coded unknown reason, both resolved (a unit alias on the gateway connection bound the unit)', async ({ page }) => {
+  test('admin: Rejected messages hold the unknown unit and the coded unknown reason, both resolved (a unit alias on the gateway connection bound the unit)', async ({ page }) => {
     const admin = await apiSession('admin');
     const unit = await getJson<ExceptionView>(admin, `/v2/ingestion-exceptions/${UNIT_QUARANTINE}`);
     const code = await getJson<ExceptionView>(admin, `/v2/ingestion-exceptions/${CODE_QUARANTINE}`);
@@ -202,7 +202,7 @@ test.describe('Downtime over MQTT on Marun HDPE (28 Oct 2026)', () => {
     expect(list.items.map((item) => item.id)).toEqual(expect.arrayContaining([UNIT_QUARANTINE, CODE_QUARANTINE]));
 
     await signInReadOnly(page, 'admin');
-    await page.goto('/connectivity?tab=quarantine&state=any');
+    await page.goto('/connectivity?tab=rejected&state=any');
     await expect(page.getByRole('link', { name: /Unknown reason \/ cost code/ }).first()).toBeVisible({ timeout: 60_000 });
     await page.goto(`/connectivity/quarantine/${UNIT_QUARANTINE}`);
     await expect(page.getByText('Resolved').first()).toBeVisible({ timeout: 60_000 });

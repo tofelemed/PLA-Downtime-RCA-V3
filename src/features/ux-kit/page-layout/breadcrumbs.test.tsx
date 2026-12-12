@@ -130,8 +130,8 @@ describe('PageHeader breadcrumbs', () => {
     expect(within(trail).getByText('Connections')).toBeInTheDocument();
     unmount();
     render(
-      <MemoryRouter initialEntries={['/connectivity/source-authority']}>
-        <CrumbReachProvider reach={noConnectivity}><PageHeader title="Source priority" back={{ to: '/connectivity', label: 'Connectivity' }} /></CrumbReachProvider>
+      <MemoryRouter initialEntries={['/connectivity/quarantine/e1']}>
+        <CrumbReachProvider reach={noConnectivity}><PageHeader title="Quarantined item" back={{ to: '/connectivity', label: 'Connectivity' }} /></CrumbReachProvider>
       </MemoryRouter>,
     );
     expect(screen.queryByRole('link', { name: 'Connectivity' })).toBeNull();

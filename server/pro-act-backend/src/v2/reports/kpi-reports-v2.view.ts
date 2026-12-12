@@ -96,7 +96,7 @@ export interface OeeReportView {
    * readings (losses stay declared); a declared unit without readings has no OEE figure (null with its reason).
    */
   declaredUnitIds: string[];
-  /** "from meter readings" when `declaredUnitIds` is not empty, else null */
+  /** "from declared production" when `declaredUnitIds` is not empty, else null */
   readingsLabel: string | null;
 }
 

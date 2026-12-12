@@ -7,7 +7,7 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
 import { useCalendarPreference } from '@/lib/dates';
-import { canOpenStep, setupStep } from './setup-steps';
+import { canOpenStep, SETUP_STEPS } from './setup-steps';
 import { STATUS_LABELS } from './readiness-model';
 import { ReadinessBadge } from './readiness-status';
 import { StepRecord } from './step-record';
@@ -38,7 +38,8 @@ function CheckItem({ check, unitId }: { check: ReadinessCheckView; unitId: strin
   const capabilities = useCapabilities();
   const numbers = useNumberFormat();
   const words = useSiteWords();
-  const step = setupStep(check.stepId);
+  // a check of a step the guide no longer lists (signals, unit state, source priority, telemetry: owner 12 Dec 2026) has no link
+  const step = SETUP_STEPS.find((candidate) => candidate.id === check.stepId);
   return (
     <li className="grid content-start gap-1 border-t py-2.5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -47,7 +48,7 @@ function CheckItem({ check, unitId }: { check: ReadinessCheckView; unitId: strin
       </div>
       <span className="text-muted-foreground">{numbers.text(words(check.detail))}</span>
       {check.coverage !== null && <span className="text-xs">Coverage {numbers.percent(check.coverage * 100, 1)}</span>}
-      {canOpenStep(step, capabilities) && (
+      {step && canOpenStep(step, capabilities) && (
         <StepRecord step={step} unitId={unitId} enabled>
           {(selection) => (
             <Link to={step.to(selection)} aria-label={`Go to ${step.page}`} className="justify-self-start font-medium text-primary hover:underline">

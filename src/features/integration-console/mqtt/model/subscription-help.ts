@@ -2,38 +2,34 @@ import type { CardHelpContent } from '@/features/ux-kit/card-help';
 
 const EYEBROW = 'Connection';
 
-/** "About the subscription" (page 56 ruling 9): each status, job and lease, the six facts, restart pending. */
+/** "About the subscription": the statuses, the four facts, restart pending, the commands. */
 export const SUBSCRIPTION_HELP: CardHelpContent = {
   eyebrow: EYEBROW,
   title: 'About the subscription',
   sections: [
-    { heading: 'What it shows', text: 'Whether this connection is receiving: the status, the job that holds the subscription, and when the last message, persist and heartbeat arrived.' },
+    { heading: 'What it shows', text: 'Whether this connection is receiving, when the last PLA and downtime message arrived, and how many messages arrived and were rejected.' },
     {
       heading: 'Statuses',
       terms: [
-        { term: 'Connected', text: 'The client is connected to the broker under a live lease and receiving.' },
-        { term: 'Disconnected', text: 'The client lost the broker; it reconnects on its own.' },
-        { term: 'Parked: duplicate feed', text: 'Another connection already subscribes to the same feed; this one waits.' },
-        { term: 'Parked: message profile no longer supported', text: 'The connection was saved with a message profile from before the MQTT gateway, which is no longer read. Re-save the connection as a gateway connection.' },
-        { term: 'Receiving but cannot persist', text: 'Messages arrive but cannot be stored; nothing is lost from the broker session yet.' },
-        { term: 'No live lease (waiting for the data intake)', text: 'No data intake holds the subscription right now.' },
-        { term: 'Paused, Draining, Stopped', text: 'Set by a command: paused keeps the broker session, draining finishes what is in flight, stopped drops the broker session.' },
+        { term: 'Connected', text: 'Traverse Forge is connected to the broker and receiving.' },
+        { term: 'Disconnected', text: 'The broker connection was lost; it reconnects on its own.' },
+        { term: 'Paused', text: 'Stopped by a command; the broker keeps the messages until it resumes.' },
+        { term: 'Failed', text: 'The subscription stopped with an error, shown under the title.' },
+        { term: 'Parked: duplicate feed', text: 'Another connection already reads the same topics; this one waits.' },
+        { term: 'Receiving but cannot persist', text: 'Messages arrive but cannot be stored; the broker still holds them.' },
         { term: 'No subscription yet', text: 'The subscription starts within 10 s of activating the connection.' },
       ],
     },
-    { heading: 'Basis', text: 'Message and persist times restart when the data intake restarts; the last observation is stored. Times older than now read "ago"; a time ahead of the Traverse Forge clock says so.' },
-    { heading: 'Restart pending', text: 'The settings were saved after the subscription started; it picks up the new settings version when it restarts.' },
+    {
+      heading: 'Facts',
+      terms: [
+        { term: 'Last PLA message, Last downtime message', text: 'When the newest stored message of each topic arrived, on the plant clock. "None received" until the first one.' },
+        { term: 'Received', text: 'Messages received since the data intake last restarted.' },
+        { term: 'Rejected, still open', text: 'Messages of this connection waiting in Rejected messages. List opens them.' },
+      ],
+    },
+    { heading: 'Restart pending', text: 'The settings were saved after the subscription started; they apply when it restarts.' },
     { heading: 'Commands', text: 'Pause, Resume, Drain, Stop and Start each ask for a reason, kept in the audit trail.' },
-  ],
-};
-
-/** "About the counters": today's ⓘ in words without code names, and which counts open a list (ruling 16). */
-export const COUNTERS_HELP: CardHelpContent = {
-  eyebrow: EYEBROW,
-  sections: [
-    { heading: 'Basis', text: 'Counted since the data intake last restarted (reset when it restarts); stored observations are not affected.' },
-    { heading: 'Open items', text: 'Quarantined (open) and Parked (open) are the items open now; each opens this connection’s Quarantine tab.' },
-    { heading: 'No list', text: 'Received, Accepted, Duplicate, Stale, Conflict and Rejected at decode are counts since the last restart; they keep no rows to open.' },
   ],
 };
 
@@ -43,7 +39,7 @@ export const CONNECTION_TEST_HELP: CardHelpContent = {
   sections: [
     {
       heading: 'What it tests',
-      text: 'A connect-only test (the broker’s CONNACK answer) with a throwaway client id: nothing is subscribed or stored. It proves the broker, credentials and TLS; whether messages arrive is shown by the subscription above (last message, counters).',
+      text: 'A connect-only test with a throwaway client id: nothing is subscribed or stored. It proves the broker, user, password and TLS; whether messages arrive is shown by the subscription above.',
     },
   ],
 };

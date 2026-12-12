@@ -24,34 +24,3 @@ export interface SignalView {
   rowVersion: number;
   createdAt: string;
 }
-
-/** POST /signals/{id}/preview: the quantity engine result as the server computed it. */
-export interface SignalPreviewView {
-  signalId: string;
-  window: { from: string; to: string };
-  engine: string;
-  result: unknown;
-  samples: Array<{
-    observedAt: string;
-    value: string | null;
-    stateName: string | null;
-    quality: string;
-    sourceRevision: string;
-    revisions: number;
-    inWindow: boolean;
-  }>;
-  piTotals: Array<{ periodStart: string; periodEnd: string; total: string | null; quality: string; timebase: string }>;
-}
-
-export interface SignalBackfillView {
-  id: string;
-  signalId: string;
-  from: string;
-  to: string;
-  state: 'queued' | 'running' | 'completed' | 'failed';
-  reason: string;
-  ingestionJobId: string | null;
-  detail: Record<string, unknown> | null;
-  createdAt: string;
-  updatedAt: string;
-}

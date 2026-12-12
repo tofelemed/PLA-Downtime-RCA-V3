@@ -26,7 +26,7 @@ function reply(call: V2Call) {
   return undefined;
 }
 
-const BACK = '/connectivity?tab=quarantine&state=any';
+const BACK = '/connectivity?tab=rejected&state=any';
 
 const show = () =>
   render(
@@ -39,7 +39,7 @@ const show = () =>
     </QueryClientProvider>,
   );
 
-describe('page 56 — the quarantined item', () => {
+describe('page 56 — the rejected message', () => {
   beforeEach(() => stubV2Fetch(reply));
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -50,24 +50,26 @@ describe('page 56 — the quarantined item', () => {
     show();
     const header = screen.getByRole('banner');
     expect(within(header).getByText('Integration')).toBeInTheDocument();
-    expect(within(header).getByRole('heading', { level: 1, name: 'Quarantined item' })).toBeInTheDocument();
-    const band = screen.getByRole('group', { name: 'Quarantined item' });
+    expect(within(header).getByRole('heading', { level: 1, name: 'Rejected message' })).toBeInTheDocument();
+    const band = screen.getByRole('group', { name: 'Rejected message' });
     expect(await within(band).findByRole('textbox', { name: 'Problem' })).toHaveTextContent('Source not mapped to a unit');
     expect(await within(band).findByText('Marun OT feeds (UI e2e) · Pelletizer1')).toBeInTheDocument();
     const state = within(band).getByTestId('exception-state');
     expect(state).toHaveTextContent('Open');
     expect(state.className).toContain('text-warning');
-    expect(within(band).getByRole('link', { name: 'Quarantine' })).toHaveAttribute('href', BACK);
+    expect(within(band).getByRole('link', { name: 'Rejected messages' })).toHaveAttribute('href', BACK);
     expect(document.querySelector('[data-tone="danger"]')).toBeNull();
     expect(screen.getAllByText('Source not mapped to a unit')).toHaveLength(1);
   });
 
-  it('disabled reasons: Replay and resolve and Mark irrecoverable say why beside them', async () => {
+  it('disabled reasons: Try again and Dismiss say why beside them', async () => {
     show();
     const replay = await screen.findByTestId('exception-replay');
+    expect(replay).toHaveTextContent('Try again');
     expect(replay).toBeDisabled();
-    expect(document.getElementById(replay.getAttribute('aria-describedby') ?? '')).toHaveTextContent('Enter the reason and run a dry-run replay first.');
+    expect(document.getElementById(replay.getAttribute('aria-describedby') ?? '')).toHaveTextContent('Enter the reason and run a dry run first.');
     const close = screen.getByTestId('exception-irrecoverable');
+    expect(close).toHaveTextContent('Dismiss');
     expect(close).toBeDisabled();
     expect(document.getElementById(close.getAttribute('aria-describedby') ?? '')).toHaveTextContent('Enter the reason first.');
   });

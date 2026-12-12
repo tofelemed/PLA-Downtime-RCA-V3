@@ -8,19 +8,19 @@ const STATES: readonly ExceptionState[] = ['open', 'resolved', 'irrecoverable'];
 const ANY = 'any';
 
 /**
- * Quarantine filters in the URL (`state`, `code`, `connection`) so Back and links keep them. The state
- * defaults to open; `fixedConnectionId` pins the connection (a connection's own quarantine tab).
+ * Rejected messages filters in the URL (`state`, `code`, `connection`) so Back and links keep them. The state
+ * defaults to open.
  */
-export function useQuarantineFilters(fixedConnectionId?: string): [ExceptionFilters, (next: ExceptionFilters) => void] {
+export function useQuarantineFilters(): [ExceptionFilters, (next: ExceptionFilters) => void] {
   const [params, setParams] = useLatestSearchParams();
   const rawState = params.get('state');
   const rawCode = params.get('code');
   const filters = useMemo<ExceptionFilters>(() => {
     const state = rawState === ANY ? undefined : STATES.find((value) => value === rawState) ?? 'open';
     const errorCode = ERROR_CODES.find((code) => code === rawCode) as IngestionErrorCode | undefined;
-    const connectionId = fixedConnectionId ?? params.get('connection') ?? undefined;
+    const connectionId = params.get('connection') ?? undefined;
     return { state, errorCode, connectionId };
-  }, [rawState, rawCode, fixedConnectionId, params]);
+  }, [rawState, rawCode, params]);
   const set = useCallback(
     (next: ExceptionFilters) =>
       setParams(
@@ -29,12 +29,12 @@ export function useQuarantineFilters(fixedConnectionId?: string): [ExceptionFilt
           const put = (name: string, value: string | undefined) => (value ? copy.set(name, value) : copy.delete(name));
           put('state', next.state === 'open' ? undefined : next.state ?? ANY);
           put('code', next.errorCode);
-          if (!fixedConnectionId) put('connection', next.connectionId);
+          put('connection', next.connectionId);
           return copy;
         },
         { replace: true },
       ),
-    [setParams, fixedConnectionId],
+    [setParams],
   );
   return [filters, set];
 }

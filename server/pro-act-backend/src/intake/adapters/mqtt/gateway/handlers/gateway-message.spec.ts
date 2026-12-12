@@ -6,7 +6,6 @@ import {
 } from '../../../../../../test/fixtures/mqtt/gateway';
 import { CanonicalEnvelope } from '../../../../envelope/canonical-envelope';
 import { SourceEventRef } from '../../../../events/source-event';
-import { aliasMapOf } from '../codes/alias-map';
 import { gatewayDecoder } from '../gateway.decoder';
 import {
   GatewayEventDeps,
@@ -26,7 +25,11 @@ function envelopeOf(change: Record<string, unknown> = {}): CanonicalEnvelope {
   return decoded.envelope;
 }
 
-/** The flow both gateway event handlers share (06 §4.3), with the event-ingest path stubbed. */
+/**
+ * The flow both gateway event handlers share, with the event-ingest path stubbed: revisions new (created), higher
+ * (source revision), same and identical (duplicate), same and different (order_conflict), lower (out_of_order),
+ * and after CANCELLED (order_conflict, the event stays retracted).
+ */
 describe('writeGatewayEvent', () => {
   let events: Record<string, jest.Mock>;
   let codes: Record<string, jest.Mock>;
@@ -37,7 +40,6 @@ describe('writeGatewayEvent', () => {
   const scope = {
     tenantId: envelope.tenantId,
     connectionId: GATEWAY_CONNECTION_ID,
-    aliases: aliasMapOf([]),
   };
 
   beforeEach(() => {
@@ -50,7 +52,6 @@ describe('writeGatewayEvent', () => {
       markSourceIdentity: jest.fn().mockResolvedValue(undefined),
     };
     codes = {
-      scopeOf: jest.fn().mockResolvedValue(scope),
       unit: jest.fn().mockResolvedValue({
         status: 'resolved',
         id: 'unit-1',
@@ -124,6 +125,27 @@ describe('writeGatewayEvent', () => {
     expect(build).not.toHaveBeenCalled();
     expect(events.storeEvent).not.toHaveBeenCalled();
     expect(events.markSourceIdentity).not.toHaveBeenCalled();
+  });
+
+  it('a higher revision than the stored one is written as a source revision with its identity', async () => {
+    events.findSourceEvent.mockResolvedValue(stored(1, 'sha256:older'));
+    events.storeEvent.mockResolvedValue({ outcome: 'updated', eventId: 'e1' });
+    await expect(
+      writeGatewayEvent(deps, draft({ revision: 2 })),
+    ).resolves.toEqual({
+      status: 'applied',
+      outcome: 'updated',
+      canonicalEventId: 'e1',
+    });
+    expect(events.storeEvent).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({
+        sourceRevision: '2',
+        identity: expect.objectContaining({ revision: 2 }) as unknown,
+      }),
+    );
   });
 
   it('the stored revision with other content is order_conflict, the event untouched', async () => {
@@ -241,11 +263,10 @@ describe('writeGatewayEvent', () => {
     expect(events.findSourceEvent).not.toHaveBeenCalled();
   });
 
-  it('looks the unit up after the connection aliases, read once for the message', async () => {
-    await writeGatewayEvent(deps, draft({ unitCode: 'EXT1' }));
-    expect(codes.scopeOf).toHaveBeenCalledTimes(1);
-    expect(codes.scopeOf).toHaveBeenCalledWith(envelope);
-    expect(codes.unit).toHaveBeenCalledWith(scope, 'EXT1');
+  it("looks the unit up by the delivered code in the message's tenant and connection (no aliases)", async () => {
+    await writeGatewayEvent(deps, draft({ unitCode: 'extruder1' }));
+    expect(codes.unit).toHaveBeenCalledTimes(1);
+    expect(codes.unit).toHaveBeenCalledWith(scope, 'extruder1');
   });
 
   it('a gateway envelope without its content hash is a defect: it throws before the event is looked up', async () => {
@@ -261,8 +282,11 @@ describe('writeGatewayEvent', () => {
 
   it('keeps the linked quarantines of the write next to the applied event', async () => {
     const quarantines = [
-      { errorCode: 'unknown_equipment' as const, detail: { delivered: 'Y' } },
-      { errorCode: 'unknown_code' as const, detail: { delivered: 'X' } },
+      {
+        errorCode: 'reason_split_invalid' as const,
+        detail: { field: 'reasons' },
+      },
+      { errorCode: 'uom_mismatch' as const, detail: { delivered: 't' } },
     ];
     build.mockResolvedValue({ dto: {}, facts: {}, end: null, quarantines });
     await expect(writeGatewayEvent(deps, draft())).resolves.toEqual({

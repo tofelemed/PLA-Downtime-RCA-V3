@@ -93,32 +93,6 @@ test('metrology approves and a separate accountant adopts a budget through the U
   await expect(page.getByTestId('tolerance-in-force')).toContainText(`version\u00a0${version}`);
 });
 
-test('source priority uses maker-checker and publishes the approved hierarchy', async ({ page }) => {
-  const author = await apiLogin(SARA);
-  const unitId = units.find((row) => row.code === 'unit200')!.id;
-  const created = await command<{ id: string }>(author.token, '/v2/source-authority/versions', {
-    unitId, notes: NOTE, measurementHierarchy: { boundary: 'pellet_outlet', conditions: ['primary_missing'], entries: [
-      { rank: 1, sourceClass: 'reconciled_record', source: 'mqtt', boundary: 'pellet_outlet' },
-      { rank: 2, sourceClass: 'approved_estimate', source: 'manual', boundary: 'pellet_outlet' },
-    ] },
-  });
-  expect(created.status).toBe(201);
-  const refused = await command<{ code: string }>(author.token, `/v2/source-authority/versions/${created.body.id}/approve`, {});
-  expect(refused.status).toBe(403);
-  expect(refused.body.code).toBe('SEPARATION_OF_DUTIES');
-  await signIn(page, DAVID);
-  await page.goto('/connectivity/source-authority');
-  await choose(page, 'authority-unit', 'unit200');
-  // page 58: one Versions card; each version lists its ranked sources in words, "Applies to …" opens the card
-  const version = page.getByTestId('authority-version').filter({ hasText: NOTE });
-  await version.getByTestId('authority-approve').click();
-  await expect(version).toHaveAttribute('data-in-force', 'true');
-  await expect(page.getByTestId('authority-in-force')).toContainText(/: version \d+ of this unit, since /);
-  await expect(version.getByTestId('authority-sources').getByRole('listitem')).toHaveText([/^MQTT — Reconciled production/, /^Manual entry — Approved estimate \(manual\)/]); // rank 1 is the unit's MQTT source (8.1b: PI no longer written)
-  await expect(version.getByTestId('authority-sources')).not.toContainText('Daily production report');
-  await expect(version.getByTestId('authority-approve')).toHaveCount(0);
-});
-
 test('viewer can inspect budgets but cannot propose, approve or adopt', async ({ page }) => {
   await signIn(page, 'grace.whitfield@demo.acme.com');
   await selectPlant(page, PLANTS.demo);

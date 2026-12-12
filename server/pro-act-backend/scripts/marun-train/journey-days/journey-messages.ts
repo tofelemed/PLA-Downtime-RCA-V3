@@ -1,6 +1,6 @@
 /**
- * The gateway messages of the October journey days (contract 1.0, 06 §3.1 `pla_declared`, §3.2 `downtime_stop`),
- * built with the test-weeks builders. `published_at` is the run's clock, never the historic instant. Each stop has
+ * The PLA and downtime messages of the October journey days in the flat OT format (`docs/MQTT_PAYLOADS_FOR_OT.md`),
+ * built with the test-weeks builders. Each stop has
  * its own list of revisions, and the driver publishes them phase by phase so the people act in between (the operator
  * codes the open stop's closing, the engineer merges before OT's late correction, the day is certified before the
  * three late stops of 29 Oct arrive).
@@ -17,6 +17,7 @@ import {
   JourneyStop,
   journeyStop,
   journeyWindowOf,
+  PELLETIZER_EQUIPMENT,
   TRIP_A_LATE_END,
   WORKED_SOURCE_RECODE,
 } from './journey-schedule';
@@ -27,6 +28,9 @@ export interface StopRevision {
   end: string | null;
   reasonCode: string | null;
   description: string;
+  /** OT's corrected codes, when this revision changes them */
+  unitCode?: string;
+  equipmentCode?: string | null;
 }
 
 const opened = (s: JourneyStop): StopRevision => ({
@@ -74,7 +78,16 @@ const SPECIAL: Readonly<Record<string, (s: JourneyStop) => StopRevision[]>> = {
     },
   ],
   'TRIP-B': (s) => [closed(s, 1)],
-  PELLETIZER: (s) => [closed(s, 1)],
+  // OT first sends the pelletizer as a unit (rejected: unknown unit), then corrects it: the pelletizer is equipment
+  // of Extruder1 (`docs/MQTT_PAYLOADS_FOR_OT.md`, "Correct the message and send it again")
+  PELLETIZER: (s) => [
+    closed(s, 1),
+    {
+      ...closed(s, 2),
+      unitCode: 'Extruder1',
+      equipmentCode: PELLETIZER_EQUIPMENT,
+    },
+  ],
 };
 
 /** Every revision OT sends for `stop`, in order. */
@@ -83,27 +96,27 @@ export function stopRevisions(stop: JourneyStop): StopRevision[] {
   return special ? special(stop) : [opened(stop), closed(stop)];
 }
 
-/** The `downtime_stop` message of `stop` at `revision`. */
+/** The downtime message of `stop` at `revision`. */
 export function journeyStopMessage(
   stop: JourneyStop,
   revision: number,
-  publishedAt: Date,
 ): Record<string, unknown> {
   const found = stopRevisions(stop).find((r) => r.revision === revision);
   if (!found) throw new Error(`${stop.key} has no revision ${revision}`);
   return downtimeStopMessage(
     {
       eventId: stop.eventId,
-      unitCode: stop.unitCode,
-      equipmentCode: stop.equipmentCode,
+      unitCode: found.unitCode ?? stop.unitCode,
+      equipmentCode:
+        found.equipmentCode === undefined
+          ? stop.equipmentCode
+          : found.equipmentCode,
       start: stop.start,
       end: found.end,
       reasonCode: found.reasonCode,
-      scheduleClass: stop.scheduleClass,
       description: found.description,
     },
     revision,
-    publishedAt,
   );
 }
 
@@ -112,7 +125,6 @@ export function journeyPlaMessage(
   date: JourneyDate,
   revision: number,
   status: 'DETECTED' | 'CONFIRMED',
-  publishedAt: Date,
 ): Record<string, unknown> {
   const pla = JOURNEY_PLA[date];
   return declaredMessage(
@@ -124,11 +136,10 @@ export function journeyPlaMessage(
       planned: pla.planned,
       actual: pla.actual,
       shortfall: pla.shortfall,
-      quality: { flag: 'GOOD', weigher_fault: false },
+      estimated: false,
     },
     revision,
     status,
-    publishedAt,
   );
 }
 
@@ -136,6 +147,7 @@ export const PHASES = [
   'oct28-open',
   'oct28-close',
   'oct28-screen-revision',
+  'oct28-pelletizer-correction',
   'oct28-trip-revision',
   'oct28-source-recode',
   'oct28-confirm',
@@ -164,6 +176,7 @@ const PHASE_PARTS: Readonly<Record<Phase, readonly Part[]>> = {
     ['stop', 'WORKED', 2],
   ],
   'oct28-screen-revision': [['stop', 'SCREEN', 2]],
+  'oct28-pelletizer-correction': [['stop', 'PELLETIZER', 2]],
   'oct28-trip-revision': [['stop', 'TRIP-A', 2]],
   'oct28-source-recode': [['stop', 'WORKED', 3]],
   'oct28-confirm': [['pla', '2026-10-28', 2]],
@@ -183,23 +196,23 @@ const PHASE_PARTS: Readonly<Record<Phase, readonly Part[]>> = {
   ],
 };
 
-function partMessage(part: Part, at: Date): GatewayMessage {
+function partMessage(part: Part): GatewayMessage {
   if (part[0] === 'pla') {
     const [, date, revision] = part;
     const status = revision === 1 ? 'DETECTED' : 'CONFIRMED';
     return {
       topic: TOPICS.pla,
-      payload: journeyPlaMessage(date, revision, status, at),
+      payload: journeyPlaMessage(date, revision, status),
     };
   }
   const [, key, revision] = part;
   return {
     topic: TOPICS.downtime,
-    payload: journeyStopMessage(journeyStop(key), revision, at),
+    payload: journeyStopMessage(journeyStop(key), revision),
   };
 }
 
-/** The messages of `phase`, all stamped `at` (a redelivery is the same message twice). */
-export function phaseMessages(phase: Phase, at: Date): GatewayMessage[] {
-  return PHASE_PARTS[phase].map((part) => partMessage(part, at));
+/** The messages of `phase` (a redelivery is the same message twice). */
+export function phaseMessages(phase: Phase): GatewayMessage[] {
+  return PHASE_PARTS[phase].map((part) => partMessage(part));
 }
