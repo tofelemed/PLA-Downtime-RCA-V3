@@ -1,10 +1,10 @@
 import type { Capabilities } from '@/features/auth/capabilities';
 
 /**
- * The Configuration / Integration / Reliability menu entry a page belongs to (21 Oct 2026, regrouped 10 Dec 2026); its
+ * The Configuration / Reliability menu entry a page belongs to (21 Oct 2026, regrouped 10 Dec 2026); its
  * pages show each other as a tab row, in the order of the setup sequence (`SETUP_STEPS`).
  */
-export type MasterDataGroup = 'overview' | 'plant-setup' | 'equipment' | 'codes' | 'rules' | 'shifts' | 'loss-valuation' | 'rca' | 'integration' | 'work-orders';
+export type MasterDataGroup = 'overview' | 'plant-setup' | 'equipment' | 'codes' | 'rules' | 'shifts' | 'loss-valuation' | 'rca' | 'work-orders';
 
 export interface MasterDataSection {
   to: string;
@@ -83,13 +83,6 @@ export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
   { to: '/master-data/rca/templates', group: 'rca', label: 'RCA templates', text: 'Logic trees', visible: (c) => c.canReachRcaLibrary },
   { to: '/master-data/rca/causes', group: 'rca', label: 'Cause library', text: 'Causes by category', visible: (c) => c.canReachRcaLibrary },
   { to: '/master-data/rca/checklists', group: 'rca', label: 'Verification checklists', text: 'Checks that confirm a fix worked', visible: (c) => c.canReachRcaLibrary },
-  // owner 10 Dec 2026: listed under Integration (moved from Production rules); who opens it is unchanged
-  {
-    to: '/master-data/unit-state', group: 'integration',
-    label: 'Unit state',
-    text: 'State signal mappings, staleness and coverage',
-    visible: (c) => c.canManageMasterData || c.canWriteStateMappings || c.canViewAnalysis,
-  },
   {
     to: '/master-data/work-orders', group: 'work-orders',
     label: 'Work-order operations',

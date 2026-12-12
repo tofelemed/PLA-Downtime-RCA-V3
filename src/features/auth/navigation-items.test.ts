@@ -78,12 +78,9 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   'Loss accounting & valuation': NOT_OPERATOR,
   // page 54 Ask 54.1: master-data administrators and RCA writers (Manager writes RCA)
   'RCA library': [...ADMINS, 'Manager'],
-  // Integration: owner 18 Oct 2026, SuperAdmin only (approvers reach their review page from the inbox)
+  // Integration: owner 18 Oct 2026, SuperAdmin only. Owner 12 Dec 2026: Unit state, Source priority and Enhanced
+  // historian went with the `measurement` topic
   Connectivity: ['SuperAdmin'],
-  // owner 10 Dec 2026: moved from Production rules, with that entry's access
-  'Unit state': ALL,
-  'Source priority': ['SuperAdmin'],
-  'Enhanced historian': ['SuperAdmin'],
   // QA re-test 19 Oct: administrators; approval-role holders (Manager = manager_approver) record their own
   // delegations under "Approval delegations" (SME R1 / R6)
   'User management': ADMINS,
@@ -132,28 +129,22 @@ describe('navigation items by capability', () => {
     expect(gained).toEqual(['Work-order operations', 'Plant setup', 'RCA library', 'Admin panel']);
   });
 
-  it('an integration_admin (legacy Engineer) gains no Integration item: Connectivity, Source priority and Enhanced historian are SuperAdmin-only (owner 18 Oct 2026)', () => {
+  it('an integration_admin (legacy Engineer) gains no Integration item: Connectivity is SuperAdmin-only (owner 18 Oct 2026)', () => {
     const elena: RoleSubject = { ...legacyUser('Engineer'), scopes: [{ tenantId: HOME, role: 'production_engineer' }, { tenantId: HOME, role: 'integration_admin' }] };
-    // no Integration item; it writes unit-state mappings and work orders, so those Setup / Reliability pages
-    // (21 Oct 2026)
+    // no Integration item; it writes work orders, so that Reliability page (21 Oct 2026)
     const gained = menuFor(elena).filter((name) => !menuFor(legacyUser('Engineer')).includes(name));
     // page 51 Ask 51.2: the production engineer already reads Production rules;
-    // page 62 Ask 62.1 (owner D24): a loss accounting drafter reaches Plant settings (Plant setup since 10 Dec 2026);
-    // it writes unit-state mappings; the production engineer already lists Unit state
+    // page 62 Ask 62.1 (owner D24): a loss accounting drafter reaches Plant settings (Plant setup since 10 Dec 2026)
     expect(gained).toEqual(['Work-order operations', 'Plant setup']);
   });
 
-  it('the Integration section lists Unit state for every analysis role, its other entries for SuperAdmin only; production accounting reaches Source Priority by route only', () => {
+  it('the Integration section lists Connectivity for SuperAdmin only (owner 12 Dec 2026: no Unit state, Source priority or Enhanced historian)', () => {
     const integration = (roles: string[]) =>
       groupNavigationItems(visibleNavigationItems(capabilitiesOf(roles))).find((group) => group.section.key === 'integration')?.items.map((item) => item.name) ?? [];
-    expect(integration(['SuperAdmin'])).toEqual(['Connectivity', 'Unit state', 'Source priority', 'Enhanced historian']);
+    expect(integration(['SuperAdmin'])).toEqual(['Connectivity']);
     for (const roles of [['OrgAdmin'], ['TenantAdmin'], ['integration_admin'], ['production_accountant'], ['manager_approver'], ['viewer']]) {
-      expect([roles.join(), integration(roles)]).toEqual([roles.join(), ['Unit state']]);
+      expect([roles.join(), integration(roles)]).toEqual([roles.join(), []]);
     }
-    const accountant = capabilitiesOf(['production_accountant']);
-    expect([accountant.canReachIntegration, accountant.canReviewSourcePriority]).toEqual([false, true]);
-    const admin = capabilitiesOf(['integration_admin']);
-    expect([admin.canReachIntegration, admin.canReviewSourcePriority]).toEqual([false, false]);
   });
 
   it('each setup page group is listed for whoever may open one of its pages (21 Oct 2026)', () => {
@@ -176,7 +167,7 @@ describe('navigation items by capability', () => {
     ['Pending approvals', 'canReachApprovals'],
     ['User management', 'canUseUserManagement'],
     ['Approval delegations', 'canReachDelegationsOnly'],
-    ['Enhanced historian', 'canReachIntegration'],
+    ['Connectivity', 'canReachIntegration'],
     ['Admin panel', 'canReachAdminTabs'],
     ['Plant setup', 'canReachPlantSetup'],
     ['Loss accounting & valuation', 'canReachLossValuation'],
@@ -196,10 +187,10 @@ describe('navigation items by capability', () => {
     }
   });
 
-  it('a reliability engineer sees neither the historian (Integration is SuperAdmin-only) nor the audit trail (server: FORBIDDEN_ROLE)', () => {
+  it('a reliability engineer sees neither Connectivity (Integration is SuperAdmin-only) nor the audit trail (server: FORBIDDEN_ROLE)', () => {
     const amara: RoleSubject = { ...legacyUser('Engineer'), scopes: [{ tenantId: HOME, role: 'reliability_engineer' }] };
     expect(menuFor(amara)).not.toContain('Audit log');
-    expect(menuFor(amara)).not.toContain('Enhanced historian');
+    expect(menuFor(amara)).not.toContain('Connectivity');
     // standby log and CMMS work orders
     expect(menuFor(amara)).toContain('Production rules');
     expect(menuFor(amara)).toContain('Work-order operations');
@@ -266,13 +257,13 @@ describe('navigation sections', () => {
 
   it.each([
     ['SuperAdmin', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'integration', 'administration']],
-    // owner 10 Dec 2026: every analysis role lists Unit state, so it sees the Integration section with that entry only
-    ['TenantAdmin', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'integration', 'administration']],
-    ['Manager', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'integration', 'administration']],
+    // owner 12 Dec 2026: Integration holds Connectivity only, so only SuperAdmin sees the section
+    ['TenantAdmin', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'administration']],
+    ['Manager', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'administration']],
     // engineers and operators have no administration page any more (master data and finance moved to Setup)
-    ['Engineer', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'integration']],
+    ['Engineer', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup']],
     // operators keep the standby log (Production rules) and read the code libraries (Codes & failures)
-    ['Operator', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'integration']],
+    ['Operator', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup']],
   ])('a %s sees only the sections that hold one of its items', (role, sections) => {
     expect(sectionsOf(role)).toEqual(sections);
   });
@@ -298,8 +289,6 @@ describe('navigation sections', () => {
   });
 
   it.each([
-    ['/connectivity/source-authority', '/connectivity/source-authority'],
-    ['/connectivity/source-authority/v2', '/connectivity/source-authority'],
     ['/connectivity', '/connectivity'],
     ['/connectivity/jobs', '/connectivity'],
     ['/plans/p1/periods/x', '/period-accounting'],
@@ -309,7 +298,6 @@ describe('navigation sections', () => {
     ['/planning/plans/p1', '/planning'],
     ['/master-data/assets/a1', '/master-data/units'],
     ['/master-data/failure-dictionary', '/master-data/codes-rules'],
-    ['/master-data/unit-state', '/master-data/unit-state'],
     ['/setup/hierarchy', '/setup/plants'],
     ['/setup/plant-settings', '/setup/plants'],
     ['/setup/profiles', '/setup/calendars'],

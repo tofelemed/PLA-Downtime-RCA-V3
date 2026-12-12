@@ -77,7 +77,7 @@ describe('master-data links by capability', () => {
     expect(screen.queryByRole('tablist')).toBeNull();
   });
 
-  it.each(['/master-data/work-orders', '/master-data/unit-state'])('a single-page entry (%s) has no link row', (path) => {
+  it.each(['/master-data/work-orders'])('a single-page entry (%s) has no link row', (path) => {
     actAs('master_data_admin');
     wrap(<MasterDataNav />, path);
     expect(screen.queryByRole('navigation', LINKS)).toBeNull();
@@ -125,7 +125,7 @@ describe('master-data links by capability', () => {
     // 10 Dec 2026: every configuration page it may open, in setup order
     expect(pages).toEqual([
       'Plant settings', 'Plant hierarchy', 'Assets', 'Products', 'Plant flow', 'Codes & rules', 'Failure dictionary', 'Stop and plan policy', 'Unit impact rules',
-      'Standby equipment', 'Calendars & crews', 'Profiles & rates', 'Loss accounting rules', 'Valuation', 'RCA templates', 'Cause library', 'Verification checklists', 'Unit state',
+      'Standby equipment', 'Calendars & crews', 'Profiles & rates', 'Loss accounting rules', 'Valuation', 'RCA templates', 'Cause library', 'Verification checklists',
       'Work-order operations',
     ]);
     expect(screen.queryByText(/don't have permission/)).toBeNull();
@@ -138,7 +138,7 @@ describe('master-data links by capability', () => {
     const pages = within(screen.getByRole('list', { name: 'Master data pages you can open' })).getAllByRole('link').map((l) => l.textContent);
     // page 48 Ask 48.3: production engineers record buffer levels, so Plant flow opens for them too;
     // page 51 Ask 51.2: analysis roles read Production rules
-    expect(pages).toEqual(['Plant flow', 'Codes & rules', 'Stop and plan policy', 'Unit impact rules', 'Calendars & crews', 'Profiles & rates', 'Valuation', 'Unit state']);
+    expect(pages).toEqual(['Plant flow', 'Codes & rules', 'Stop and plan policy', 'Unit impact rules', 'Calendars & crews', 'Profiles & rates', 'Valuation']);
     expect(screen.queryByText(/don't have permission/)).toBeNull();
   });
 });

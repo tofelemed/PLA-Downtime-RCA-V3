@@ -49,7 +49,6 @@ describe('a plant rule that is not configured (owner N4)', () => {
 
   it.each([
     ['loss_accounting', '/setup/loss-accounting#loss-accounting', 'Open Loss accounting rules'],
-    ['source_authority', '/connectivity/source-authority', 'Open Source priority'],
     ['valuation_basis', '/finance?tab=policies', 'Open Valuation'],
   ])('a %s rule links to the page that holds it', (kind, href, label) => {
     renderState(notConfigured(kind, 'The rule'));
@@ -71,8 +70,13 @@ describe('a plant rule that is not configured (owner N4)', () => {
   });
 
   it('a rule of another page still links there from Loss accounting rules', () => {
+    renderState(notConfigured('valuation_basis', 'Valuation'), () => true, '/setup/loss-accounting');
+    expect(screen.getByTestId('plant-rule-link')).toHaveAttribute('href', '/finance?tab=policies');
+  });
+
+  it('source priority has no page any more (owner 12 Dec 2026): no link', () => {
     renderState(notConfigured('source_authority', 'Source priority'), () => true, '/setup/loss-accounting');
-    expect(screen.getByTestId('plant-rule-link')).toHaveAttribute('href', '/connectivity/source-authority');
+    expect(screen.queryByTestId('plant-rule-link')).toBeNull();
   });
 
   it('any other failure has no link', () => {

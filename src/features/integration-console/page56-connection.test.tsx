@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ConnectionView, IngestionJobView } from '@/api/v2/types/integrations';
-import type { SignalView } from '@/api/v2/types/integration-mappings';
 import { UnsavedChangesDialogHost } from '@/features/ux-kit/unsaved-changes-dialog-host';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
@@ -15,7 +14,7 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 
 const { ConnectionPage } = await import('./pages/connection-page');
 const { UnitReadiness } = await import('./mqtt/mqtt-unit-readiness');
-const { APPROVED_SOURCE_HELP, DERIVED_STOPS_HELP } = await import('./mqtt/model/setup-help');
+const { DERIVED_STOPS_HELP } = await import('./mqtt/model/setup-help');
 
 const CONNECTION: ConnectionView = {
   ...MQTT_CONNECTION,
@@ -33,14 +32,12 @@ const JOB = {
   health: { connected: true, configVersion: 1, lastMessageAt: '2026-10-28T16:09:00Z', lastPersistAt: '2026-10-28T16:09:00Z', counters: { received: 15, accepted: 14, duplicate: 1, stale: 0, conflict: 0, quarantined: 0, quarantined_open: 0, parked: 1 } },
   rowVersion: 1, createdAt: '2026-10-28T10:00:00Z', updatedAt: null,
 } as unknown as IngestionJobView;
-const SIGNAL = { id: 's1', name: 'EXT1 throughput', semanticType: 'rate', canonicalUom: 't/h', rateTimebase: 'h', unitId: 'u1', version: 1, effectiveFrom: '2026-10-01T00:00:00Z', effectiveTo: null } as unknown as SignalView;
 
 function reply(call: V2Call) {
   const path = call.url.pathname;
   if (path.endsWith('/connections/c1')) return jsonResponse(200, CONNECTION);
   if (path.endsWith('/connections')) return jsonResponse(200, listPage([CONNECTION]));
   if (path.endsWith('/ingestion-jobs')) return jsonResponse(200, listPage([JOB]));
-  if (path.endsWith('/signals')) return jsonResponse(200, listPage([SIGNAL]));
   if (path.endsWith('/units')) return jsonResponse(200, listPage([UNIT]));
   if (path.endsWith('/intake/capabilities')) return jsonResponse(200, { gateway: { schemaVersion: '1.0', messageTypes: [{ messageType: 'pla_declared', topic: '<prefix>/pla', retained: false, schemaId: 'pla_declared.schema.json' }] } });
   return undefined;
@@ -81,10 +78,10 @@ describe('page 56 — one connection', () => {
     expect(document.title).toMatch(/^Marun HDPE gateway \(UI e2e\) · Connection/);
   });
 
-  it('tabs: seven links in work order, no Production loss events or Message profile tab; the old tab opens Subscription', async () => {
+  it('tabs: six links in work order, no Production loss events or Message profile tab; the old tab opens Subscription', async () => {
     show('?tab=production-loss-events');
     const nav = await screen.findByRole('navigation', { name: 'Connection tabs' });
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Subscription', 'Gateway health', 'Message types', 'Code aliases', 'Quarantine', 'Signals', 'Setup readiness']);
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Subscription', 'Gateway health', 'Message types', 'Code aliases', 'Quarantine', 'Setup readiness']);
     expect(within(nav).getByRole('link', { name: 'Subscription' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('link', { name: /^Production loss events$/, current: 'page' })).toBeNull();
   });
@@ -108,28 +105,21 @@ describe('page 56 — one connection', () => {
     for (const link of links) expect(link.getAttribute('href')).toBe('/connectivity/connections/c1?tab=quarantine');
   });
 
-  it('words: no payload, server or worker on Subscription, Message types and Signals; the backfill help names the data engineering team', async () => {
-    for (const tab of ['', '?tab=message-types', '?tab=signals']) {
+  it('words: no payload, server or worker on Subscription and Message types', async () => {
+    for (const tab of ['', '?tab=message-types']) {
       const view = show(tab);
       await screen.findByRole('navigation', { name: 'Connection tabs' });
-      if (tab === '?tab=message-types') await screen.findByText('proact/marun/hdpe/pla');
-      else await screen.findByText(tab === '?tab=signals' ? 'EXT1 throughput' : 'Subscription health');
+      await screen.findByText(tab === '?tab=message-types' ? 'proact/marun/hdpe/pla' : 'Subscription health');
       expect(document.body.textContent, tab).not.toMatch(/payload|server|worker/i);
-      if (tab === '?tab=signals') {
-        fireEvent.click(screen.getByRole('button', { name: 'Preview EXT1 throughput' }));
-        const card = await screen.findByRole('region', { name: 'EXT1 throughput' });
-        fireEvent.click(within(card).getByRole('button', { name: 'About this card: EXT1 throughput' }));
-        expect(await screen.findByRole('dialog')).toHaveTextContent('ask the data engineering team to publish the data again');
-      }
       view.unmount();
     }
   });
 
-  it('words (UI review 56.6, page 51.2): Setup readiness names the stop settings "Stop detection" as page 51 does; the helps say no "engine" and quote the field', () => {
+  it('words (UI review 56.6, page 51.2): Setup readiness names the stop settings "Stop detection" as page 51 does; the help says no "engine"', () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter>
-          <UnitReadiness unitId="u1" connectionId="c1" timezone="Asia/Tehran" />
+          <UnitReadiness unitId="u1" timezone="Asia/Tehran" />
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -139,8 +129,7 @@ describe('page 56 — one connection', () => {
     expect(within(remaining).getByRole('link', { name: 'Stop detection' })).toHaveAttribute('href', '/master-data/stop-policy?unitId=u1');
     expect(remaining.textContent).not.toMatch(/engine/i);
     expect(DERIVED_STOPS_HELP.sections[0].text).toBe('The stops and slowdowns Traverse Forge would derive from the stored state samples of the period. Nothing is written.');
-    expect(APPROVED_SOURCE_HELP.sections[0].text).toContain("ticking “Authoritative source for this unit's output” does not approve MQTT");
-    expect(JSON.stringify([DERIVED_STOPS_HELP, APPROVED_SOURCE_HELP])).not.toMatch(/engine|authority”/);
+    expect(JSON.stringify(DERIVED_STOPS_HELP)).not.toMatch(/engine/);
   });
 
 });

@@ -93,6 +93,9 @@ describe('page 43 readiness checks', () => {
     expect(link).toHaveAttribute('href', '/setup/profiles');
     expect(link).toHaveTextContent('Profiles & rates');
     expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
+    // a check of a step the guide no longer lists (telemetry, owner 12 Dec 2026) is shown without a link
+    expect(within(list).getByText('state_coverage label')).toBeInTheDocument();
+    expect(within(list).queryByRole('link', { name: 'Go to Connectivity' })).toBeNull();
     unmount();
     actAs('manager_approver');
     show();

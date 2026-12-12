@@ -8,50 +8,41 @@ import type { AppRoute } from './route-types';
 const ConsolePage = lazyNamedWithPreload(() => import('@/features/integration-console/pages/console-page'), 'ConsolePage');
 const ConnectionPage = lazyNamedWithPreload(() => import('@/features/integration-console/pages/connection-page'), 'ConnectionPage');
 const ConnectionEditorPage = lazyNamedWithPreload(() => import('@/features/integration-console/pages/connection-editor-page'), 'ConnectionEditorPage');
-const SignalEditorPage = lazyNamedWithPreload(() => import('@/features/integration-console/pages/signal-editor-page'), 'SignalEditorPage');
 const ExceptionPage = lazyNamedWithPreload(() => import('@/features/integration-console/pages/exception-page'), 'ExceptionPage');
-const SourceAuthorityPage = lazyNamedWithPreload(() => import('@/features/integration-console/source-authority/source-authority-page'), 'SourceAuthorityPage');
-const HistorianPage = lazyNamedWithPreload(() => import('@/features/integration-console/historian/historian-page'), 'HistorianPage');
 
-interface Gate {
-  title: string;
-  requires: 'canReachIntegration' | 'canReviewSourcePriority';
-}
+const TITLE = 'Connectivity';
 
-const CONSOLE: Gate = { title: 'Connectivity', requires: 'canReachIntegration' };
-const SOURCE_PRIORITY: Gate = { title: 'Source priority', requires: 'canReviewSourcePriority' };
-const HISTORIAN: Gate = { title: 'Enhanced historian', requires: 'canReachIntegration' };
-
-/** A route of the section with its page gate; `requires` is also the route gate. */
-function gated(path: string, page: ReactNode, preload: () => Promise<unknown>, gate: Gate = CONSOLE): AppRoute {
+/** A route of the section with its page gate; `canReachIntegration` is also the route gate. */
+function gated(path: string, page: ReactNode, preload: () => Promise<unknown>): AppRoute {
   return {
     path,
-    element: <IntegrationPageGate title={gate.title} requires={gate.requires}>{page}</IntegrationPageGate>,
+    element: <IntegrationPageGate title={TITLE}>{page}</IntegrationPageGate>,
     preload,
-    requires: gate.requires,
-    gateTitle: gate.title,
+    requires: 'canReachIntegration',
+    gateTitle: TITLE,
   };
 }
 
+const toConsole = <Navigate to="/connectivity" replace />;
+
 /**
- * Integration area: Connectivity (the integration console and its sub-pages) and the historian (track T4).
- * Owner 18 Oct 2026: SuperAdmin only. The Source Priority page also opens for its maker-checker approvers, who
- * reach it from the approvals inbox (the menu stays hidden). A refusal carries the section's eyebrow "Integration"
- * (pages 43–63 C-1). Source Status Rules were deleted with external reports (P8 8.1b) and source mapping rules with
- * the mappings (8.1d): an old link lands on the console.
+ * Integration area: Connectivity (the integration console and its sub-pages). Owner 18 Oct 2026: SuperAdmin only. A
+ * refusal carries the section's eyebrow "Integration" (pages 43–63 C-1). Source Status Rules were deleted with external
+ * reports (P8 8.1b), source mapping rules with the mappings (8.1d), and New signal, Source priority and Enhanced
+ * historian with the `measurement` topic (owner 12 Dec 2026): an old link lands on the console.
  */
 const integrationRoutes: readonly AppRoute[] = [
   gated('/connectivity', <ConsolePage />, ConsolePage.preload),
   gated('/connectivity/connections/new', <ConnectionEditorPage />, ConnectionEditorPage.preload),
   gated('/connectivity/connections/:connectionId', <ConnectionPage />, ConnectionPage.preload),
   gated('/connectivity/connections/:connectionId/edit', <ConnectionEditorPage />, ConnectionEditorPage.preload),
-  gated('/connectivity/connections/:connectionId/signals/new', <SignalEditorPage />, SignalEditorPage.preload),
   gated('/connectivity/quarantine/:exceptionId', <ExceptionPage />, ExceptionPage.preload),
-  { path: '/connectivity/mappings/new', element: <Navigate to="/connectivity" replace /> },
-  { path: '/connectivity/mappings/:mappingId', element: <Navigate to="/connectivity" replace /> },
-  { path: '/connectivity/source-status', element: <Navigate to="/connectivity" replace /> },
-  gated('/connectivity/source-authority', <SourceAuthorityPage />, SourceAuthorityPage.preload, SOURCE_PRIORITY),
-  gated('/enhanced-historian', <HistorianPage />, HistorianPage.preload, HISTORIAN),
+  { path: '/connectivity/mappings/new', element: toConsole },
+  { path: '/connectivity/mappings/:mappingId', element: toConsole },
+  { path: '/connectivity/source-status', element: toConsole },
+  { path: '/connectivity/connections/:connectionId/signals/new', element: toConsole },
+  { path: '/connectivity/source-authority', element: toConsole },
+  { path: '/enhanced-historian', element: toConsole },
 ];
 
 export const INTEGRATION_ROUTES: readonly AppRoute[] = withGateEyebrow(integrationRoutes, 'Integration', ['/connectivity', '/enhanced-historian']);

@@ -13,11 +13,12 @@ vi.mock('@/features/ux-kit/date-inputs', async (original) => ({ ...(await origin
 const show = (element: React.ReactNode, path = '/') => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><MemoryRouter initialEntries={[path]}>{element}</MemoryRouter></QueryClientProvider>);
 afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 describe('MQTT setup navigation and sample validation', () => {
-  it('exposes New signal on the MQTT Signals tab and does not write on render', async () => {
+  it('has no Signals tab (owner 12 Dec 2026): an old ?tab=signals opens Subscription, and nothing is written on render', async () => {
     const calls = stubV2Fetch(() => undefined); actAs('SuperAdmin');
     show(<MqttConnectionPanel connection={MQTT_CONNECTION} timezone="Asia/Dubai" />, '/connectivity/connections/c1?tab=signals');
-    expect(await screen.findByRole('link', { name: 'New signal' })).toHaveAttribute('href', '/connectivity/connections/c1/signals/new');
-    expect(screen.getByRole('link', { name: 'Setup readiness' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Setup readiness' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Signals' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'New signal' })).toBeNull();
     expect(calls.some((call) => call.method !== 'GET')).toBe(false);
   });
   it('sends the entered packet to a read-only validation endpoint and names how its message type is read', async () => {

@@ -129,7 +129,6 @@ test.describe('Accessibility of the Integration pages (SuperAdmin only, owner 18
   });
 
   const INTEGRATION_PAGES: ReadonlyArray<[string, string, string]> = [
-    ['Source priority', '/connectivity/source-authority', 'main'],
     ['Connectivity', '/connectivity', '[data-testid="integration-console"]'],
   ];
 

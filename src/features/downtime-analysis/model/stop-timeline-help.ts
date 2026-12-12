@@ -16,7 +16,7 @@ const classTerms = (): HelpTerm[] =>
 
 const WHAT_IT_SHOWS: HelpSection = {
   heading: 'What it shows',
-  text: 'One row per unit with a stop in the window, in name order. Each bar is one stop, from its start to its end, clipped to the window and coloured by schedule class. It draws stops, not unit states: running, starved, blocked and standby time are under Configuration › Production rules › Unit state.',
+  text: 'One row per unit with a stop in the window, in name order. Each bar is one stop, from its start to its end, clipped to the window and coloured by schedule class. It draws stops, not unit states (running, starved, blocked or standby time).',
 };
 
 /** "ticks mark production days, which start at 06:00" from the plant clock's day start; said when it is not configured. */

@@ -28,10 +28,6 @@ const FROZEN: ReadonlyArray<[string, string, string, string]> = [
   ['rca-causes', 'canReachRcaLibrary', '/master-data/rca/causes', '/master-data/rca/causes'],
   ['rca-checklists', 'canReachRcaLibrary', '/master-data/rca/checklists', '/master-data/rca/checklists'],
   ['connection', 'canReachIntegration', '/connectivity', '/connectivity'],
-  ['signals', 'canReachIntegration', '/connectivity', '/connectivity'],
-  ['state', 'canWriteStateMappings', '/master-data/unit-state', '/master-data/unit-state?unitId=u1'],
-  ['authority', 'canReviewSourcePriority', '/connectivity/source-authority', '/connectivity/source-authority?unitId=u1'],
-  ['telemetry', 'canReachIntegration', '/connectivity', '/connectivity'],
   ['go-live', 'canReachMasterData', '/equipment-setup', '/equipment-setup?unitId=u1'],
   ['plan', 'canViewAnalysis', '/planning', '/planning'],
   ['events', 'canViewOperations', '/events', '/events'],
@@ -42,13 +38,10 @@ const FROZEN: ReadonlyArray<[string, string, string, string]> = [
 describe('setup steps (page 43 ruling 13)', () => {
   it('no setup step names a pilot plant, exchange rates or a PI default (P8 8.2e)', () => {
     expect(SETUP_STEPS.filter((s) => /extruder|HDPE|exchange|\bFX\b|\bPI\b/i.test(`${s.title} ${s.action} ${s.verify}`)).map((s) => s.id)).toEqual([]);
-    expect(setupStep('authority').verify).toBe('The approved priority names the MQTT gateway output for this unit. A connected broker alone does not make it the source.');
     expect(setupStep('finance').title).toBe('Valuation');
   });
 
-  it('steps 11, 15 and 18 use plain words instead of code and role names', () => {
-    expect(setupStep('signals').action).toContain('Measurement source keys equal the signal named in the message');
-    expect(setupStep('telemetry').verify).toContain('A broker connection and a valid pasted packet do not prove');
+  it('steps use plain words instead of code and role names', () => {
     expect(setupStep('period').verify).toContain('A completed calculation and approval history');
     expect(setupStep('period').verify).toContain('A super administrator may perform every role personally');
     const words = SETUP_STEPS.map((step) => `${step.action} ${step.verify}`).join(' ');
@@ -62,11 +55,17 @@ describe('setup steps (page 43 ruling 13)', () => {
   it('words (UI review 43.4): no "payload", and the control names match Connectivity\'s labels', () => {
     const words = SETUP_STEPS.map((step) => [step.action, step.verify, step.hint ?? '', ...(step.related ?? []).map((link) => link.label)].join(' ')).join(' ');
     expect(words).not.toMatch(/payload/i);
-    expect(setupStep('connection').action).toContain('the gateway topic prefix and units.');
+    expect(setupStep('connection').action).toBe('Create the MQTT connection with its broker, user, password and topic prefix, then run Test.');
+    expect(setupStep('connection').verify).toBe('Test reaches the broker, and the connection page shows the last PLA and downtime messages the plant sent.');
     expect(setupStep('connection').action).not.toMatch(/message profile/);
-    expect(setupStep('signals').action).toContain('Use New signal for state and output.');
     expect(setupStep('connection').related?.map((link) => link.label)).toEqual(['New connection']);
-    expect(setupStep('telemetry').hint).toBe('Open the saved connection, then its Setup readiness, Signals and Quarantine tabs.');
+  });
+
+  it('owner 12 Dec 2026: no signals, unit state, source priority or telemetry step; the connection step opens the saved connection', () => {
+    for (const id of ['signals', 'state', 'authority', 'telemetry']) expect(SETUP_STEPS.some((step) => step.id === id), id).toBe(false);
+    expect(setupStep('connection').to({ unitId: 'u1', connectionId: 'c1' })).toBe('/connectivity/connections/c1');
+    const words = SETUP_STEPS.map((step) => `${step.title} ${step.action} ${step.verify} ${step.hint ?? ''}`).join(' ');
+    expect(words).not.toMatch(/signal|unit state|source priority|telemetry/i);
   });
 });
 
@@ -88,13 +87,13 @@ describe('who opens a step (UI review 43.1): a master-data step follows its page
     expect(opens('manager_approver', ['plant', 'hierarchy', 'unit', 'assets', 'products'])).toEqual([false, true, false, true, true]);
   });
 
-  it('a production accountant opens Stop and plan policy, Unit impact rules and Unit state, not the Failure dictionary', () => {
-    expect(opens('production_accountant', ['stop-policy', 'impact', 'state'])).toEqual([true, true, true]);
+  it('a production accountant opens Stop and plan policy and Unit impact rules, not the Failure dictionary', () => {
+    expect(opens('production_accountant', ['stop-policy', 'impact'])).toEqual([true, true]);
     expect(opens('production_accountant', ['codes', 'failures'])).toEqual([true, false]);
   });
 
-  it('a reliability engineer opens Stop and plan policy, Unit state and the Failure dictionary', () => {
-    expect(opens('reliability_engineer', ['stop-policy', 'state', 'failures'])).toEqual([true, true, true]);
+  it('a reliability engineer opens Stop and plan policy and the Failure dictionary', () => {
+    expect(opens('reliability_engineer', ['stop-policy', 'failures'])).toEqual([true, true]);
   });
 
   it('the codes step no longer asks for loss categories (6.4b, C07): the library is gone', () => {

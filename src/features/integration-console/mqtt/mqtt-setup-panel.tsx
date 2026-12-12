@@ -31,7 +31,7 @@ export function MqttSetupPanel({ connectionId, timezone }: MqttSetupPanelProps) 
         <UnitSelect id="mqtt-setup-unit" label="Production unit" value={unitId} onChange={setUnitId} compact triggerClassName="w-full sm:w-80" />
       </PageBand>
       {canWriteIntegration && <MqttSamplePreview connectionId={connectionId} timezone={timezone} />}
-      {unitId && <UnitReadiness key={unitId} unitId={unitId} connectionId={connectionId} timezone={timezone} />}
+      {unitId && <UnitReadiness key={unitId} unitId={unitId} timezone={timezone} />}
     </div>
   );
 }

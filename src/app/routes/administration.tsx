@@ -27,7 +27,6 @@ const StandbyEquipment = lazyNamedWithPreload(() => import('@/features/master-da
 const StandbyImport = lazyNamedWithPreload(() => import('@/features/master-data/reliability/standby/standby-import-page'), 'StandbyImportPage');
 const UnitImpactRules = lazyNamedWithPreload(() => import('@/features/master-data/reliability/impact-rules/unit-impact-rules-page'), 'UnitImpactRulesPage');
 const WorkOrders = lazyNamedWithPreload(() => import('@/features/master-data/reliability/work-orders/work-orders-page'), 'WorkOrdersPage');
-const UnitState = lazyNamedWithPreload(() => import('@/features/master-data/reliability/unit-state/unit-state-page'), 'UnitStatePage');
 /** Codes and declarative admin rules (plan 3.8): libraries, code pages, rule pages. */
 const CodesAdmin = lazyNamedWithPreload(() => import('@/features/codes-admin/codes-admin-page'), 'CodesAdminPage');
 const CodeDetail = lazyNamedWithPreload(() => import('@/features/codes-admin/codes/code-detail-page'), 'CodeDetailPage');
@@ -97,7 +96,8 @@ const ROUTES: readonly AppRoute[] = [
   { path: '/master-data/unit-impact-rules', element: <UnitImpactRules />, preload: UnitImpactRules.preload },
   // page 26 ruling 20: the refusal names the menu section (eyebrow, no breadcrumb); who may open the page is unchanged
   { path: '/master-data/work-orders', element: <WorkOrders />, preload: WorkOrders.preload, gateEyebrow: 'Asset reliability' },
-  { path: '/master-data/unit-state', element: <UnitState />, preload: UnitState.preload },
+  // owner 12 Dec 2026: Unit state went with the `measurement` topic; an old link opens Production rules
+  { path: '/master-data/unit-state', element: <Navigate to="/master-data/stop-policy" replace /> },
   { path: '/master-data/codes-rules', element: <CodesAdmin />, preload: CodesAdmin.preload },
   { path: '/master-data/codes-rules/rules/new', element: <RuleNew />, preload: RuleNew.preload },
   { path: '/master-data/codes-rules/rules/:ruleId', element: <RuleDetail />, preload: RuleDetail.preload },

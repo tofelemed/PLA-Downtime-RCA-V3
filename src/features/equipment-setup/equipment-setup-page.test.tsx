@@ -51,7 +51,7 @@ describe('equipment setup guide page', () => {
     expect(SETUP_STEPS.filter((step) => step.nextOnly).map((step) => step.id)).toEqual(['users']);
     expect(GUIDE_STEPS.map((step) => step.id)).toEqual([
       'plant', 'plant-settings', 'hierarchy', 'unit', 'assets', 'products', 'plant-flow', 'codes', 'failures', 'stop-policy', 'impact', 'standby', 'calendar', 'profiles', 'cadence',
-      'finance', 'rca-templates', 'rca-causes', 'rca-checklists', 'connection', 'signals', 'state', 'authority', 'telemetry', 'go-live', 'plan', 'events', 'period', 'analysis',
+      'finance', 'rca-templates', 'rca-causes', 'rca-checklists', 'connection', 'go-live', 'plan', 'events', 'period', 'analysis',
     ]);
     expect(SETUP_PHASES.flatMap((phase) => SETUP_STEPS.filter((step) => step.phase === phase.id))).toEqual(SETUP_STEPS);
     showStep('impact');
@@ -65,10 +65,10 @@ describe('equipment setup guide page', () => {
       expect(goTo(step.id)).toHaveAttribute('href', step.to({ unitId: '' }));
       unmount();
     }
-    const signals = showStep('signals');
-    expect(goTo('signals')).toHaveAttribute('href', '/connectivity');
-    expect(within(stepRow('signals')).getByText(/Open the saved connection, then its Signals tab/)).toBeInTheDocument();
-    signals.unmount();
+    const connection = showStep('connection');
+    expect(goTo('connection')).toHaveAttribute('href', '/connectivity');
+    expect(within(stepRow('connection')).getByText(/Open the saved connection to see its last messages/)).toBeInTheDocument();
+    connection.unmount();
     const analysis = showStep('analysis');
     expect(within(stepRow('analysis')).getByRole('link', { name: setupStep('analysis').related![0].label })).toHaveAttribute('href', '/pla-analytics');
     analysis.unmount();
@@ -91,9 +91,6 @@ describe('equipment setup guide page', () => {
     expect(goTo('impact')).toHaveAttribute('href', '/master-data/unit-impact-rules?unitId=unit-a');
     expect(goTo('stop-policy')).toHaveAttribute('href', '/master-data/stop-policy?unitId=unit-a');
     unmount();
-    showStep('state', 'unit-a');
-    expect(goTo('state')).toHaveAttribute('href', '/master-data/unit-state?unitId=unit-a');
-    expect(goTo('authority')).toHaveAttribute('href', '/connectivity/source-authority?unitId=unit-a');
   });
 
   it('disables a step the role cannot open and explains why', () => {
@@ -116,7 +113,7 @@ describe('equipment setup guide page', () => {
     for (const phase of SETUP_PHASES) expect(screen.queryByText(phase.description)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: `About this card: ${SETUP_PHASES[0].title}` }));
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('Set up a production unit in 6 phases and 29 steps.');
+    expect(dialog).toHaveTextContent('Set up a production unit in 6 phases and 25 steps.');
     expect(dialog).toHaveTextContent(SETUP_PHASES[0].description);
   });
 });

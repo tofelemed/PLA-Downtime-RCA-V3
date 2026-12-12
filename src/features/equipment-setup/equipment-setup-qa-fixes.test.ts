@@ -9,7 +9,6 @@ describe('equipment setup QA fixes (2026-10-19)', () => {
     const bahram = capabilitiesOf(['master_data_admin']);
     expect(bahram.canWriteOeePolicy).toBe(false);
     expect(canOpenStep(setupStep('stop-policy'), bahram)).toBe(true);
-    expect(canOpenStep(setupStep('state'), bahram)).toBe(true);
     expect(canOpenStep(setupStep('connection'), bahram)).toBe(false);
     const operator = capabilitiesOf(['operator']);
     expect(canOpenStep(setupStep('stop-policy'), operator)).toBe(false);

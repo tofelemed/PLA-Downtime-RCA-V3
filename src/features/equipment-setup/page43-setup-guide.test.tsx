@@ -217,16 +217,17 @@ describe('page 43 setup guide', () => {
     expect(within(stepRow('impact')).getByRole('link', { name: 'Go to Unit impact rules' })).toBeInTheDocument();
   });
 
-  it('S5: once the connection and the plan exist, signals and the first period open them, with what is left', () => {
+  it('S5: once the connection and the plan exist, the connection and the first period open them, with what is left', () => {
     show(`/equipment-setup?unitId=${unitId}&phase=connection`);
-    expect(within(stepRow('signals')).getByRole('link', { name: 'Go to Connectivity' })).toHaveAttribute('href', '/connectivity');
-    expect(stepRow('signals')).toHaveTextContent('Open the saved connection, then its Signals tab.');
+    expect(within(stepRow('connection')).getByRole('link', { name: 'Go to Connectivity' })).toHaveAttribute('href', '/connectivity');
+    expect(stepRow('connection')).toHaveTextContent('Open the saved connection to see its last messages.');
     cleanup();
     records.connectionId = 'conn-1';
     records.planId = 'plan-1';
     show(`/equipment-setup?unitId=${unitId}&phase=connection`);
-    expect(within(stepRow('signals')).getByRole('link', { name: 'Go to Connectivity' })).toHaveAttribute('href', '/connectivity/connections/conn-1?tab=signals');
-    expect(stepRow('signals')).not.toHaveTextContent('Open the saved connection');
+    expect(within(stepRow('connection')).getByRole('link', { name: 'Go to Connectivity' })).toHaveAttribute('href', '/connectivity/connections/conn-1');
+    expect(stepRow('connection')).toHaveTextContent('Its page shows the last PLA and downtime messages.');
+    expect(stepRow('connection')).not.toHaveTextContent('Open the saved connection');
     cleanup();
     show(`/equipment-setup?unitId=${unitId}&phase=first-run`);
     const period = within(stepRow('period')).getAllByRole('link').find((link) => link.getAttribute('href') === '/planning/plans/plan-1');
