@@ -24,7 +24,7 @@ interface OeeBody {
 
 /**
  * Owner decision 2026-12-08 on real Postgres: a unit that declares its losses but has meter readings (unit A1, an
- * output event of 850 t on shift A) shows operational OEE, labelled "from meter readings"; its losses stay
+ * output event of 850 t on shift A) shows operational OEE, labelled "from declared production"; its losses stay
  * declared. A computed unit (A2) carries no label. Test data only.
  */
 describe('declared unit with meter readings shows OEE (owner 2026-12-08)', () => {
@@ -60,7 +60,7 @@ describe('declared unit with meter readings shows OEE (owner 2026-12-08)', () =>
     const body = await oee(`&unitIds=${env.world.unitA1}`);
     expect(body.label).toBe('Operational OEE (ISO 22400)');
     expect(body.declaredUnitIds).toEqual([env.world.unitA1]);
-    expect(body.readingsLabel).toBe('from meter readings');
+    expect(body.readingsLabel).toBe('from declared production');
     expect(valueOf(body, 'oee')).not.toBeNull();
     expect(valueOf(body, 'availability')).not.toBeNull();
   });
@@ -116,7 +116,7 @@ describe('declared unit with meter readings shows OEE (owner 2026-12-08)', () =>
         ).data;
       const declared = await read(env.world.unitA1);
       expect(declared.declaredUnitIds).toEqual([env.world.unitA1]);
-      expect(declared.readingsLabel).toBe('from meter readings');
+      expect(declared.readingsLabel).toBe('from declared production');
       const computed = await read(env.world.unitA2);
       expect(computed.declaredUnitIds).toEqual([]);
       expect(computed.readingsLabel).toBeNull();

@@ -9,7 +9,6 @@ import { ReadinessRecordsService } from './readiness-records.service';
 import { ReadinessProfilesService } from './readiness-profiles.service';
 import { ReadinessPoliciesService } from './readiness-policies.service';
 import { ReadinessFinanceService } from './readiness-finance.service';
-import { ReadinessTelemetryService } from './readiness-telemetry.service';
 import { ReadinessWorkflowService } from './readiness-workflow.service';
 import {
   IntakeFacts,
@@ -26,7 +25,6 @@ export class EquipmentReadinessService {
     private readonly profiles: ReadinessProfilesService,
     private readonly policies: ReadinessPoliciesService,
     private readonly finance: ReadinessFinanceService,
-    private readonly telemetry: ReadinessTelemetryService,
     private readonly workflow: ReadinessWorkflowService,
     private readonly intake: ReadinessIntakeService,
     private readonly clock: Clock,
@@ -52,10 +50,7 @@ export class EquipmentReadinessService {
       this.workflow.read(context, query),
       this.intake.read(context, query, unit),
     ]);
-    const [finance, telemetry] = await Promise.all([
-      this.finance.read(context, query, { profiles }),
-      this.telemetry.read(context, query, policies),
-    ]);
+    const finance = await this.finance.read(context, query, { profiles });
     const view: EquipmentReadinessView = {
       asOf: this.clock.now().toISOString(),
       tenantId: requireTenantId(context),
@@ -68,7 +63,6 @@ export class EquipmentReadinessService {
         ...records,
         ...profiles.checks,
         ...policies.checks,
-        ...telemetry,
         ...finance,
         ...workflow,
         ...intake.checks,

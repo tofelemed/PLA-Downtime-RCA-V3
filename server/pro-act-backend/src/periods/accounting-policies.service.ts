@@ -9,7 +9,11 @@ import {
   AccountingPolicy,
   PolicyKind,
 } from './entities/accounting-policy.entity';
-import { parseCoverageGate, parseSourceAuthority } from './policy-bodies';
+import {
+  parseCoverageGate,
+  parseSourceAuthority,
+  SOURCE_AUTHORITY_DEFAULT,
+} from './policy-bodies';
 import {
   OeePolicy,
   parseOeePolicy,
@@ -41,13 +45,17 @@ export interface ResolvedPolicies {
   coverageGate: CoverageGatePolicy;
   sourceAuthority: SourceAuthorityPolicy;
   refs: PolicyVersionRef[];
-  sourceAuthorityId: string;
+  /** the approved `source_authority` version applied; null when none is in force and the default applies */
+  sourceAuthorityId: string | null;
 }
 
 /**
  * Versioned accounting policies of plan 2.4 (0.2 design). Resolution: the highest approved version in force at the
  * instant for the unit, else for the tenant; none is 422 POLICY_NOT_APPROVED (owner N4): a read never seeds and no
- * code default stands in (C04). Results record the versions used.
+ * code default stands in (C04). Results record the versions used. One exception, source priority (MQTT
+ * simplification, owner decision 2026-12-12): its page is gone and OT sends no measurements, so without an approved
+ * version `SOURCE_AUTHORITY_DEFAULT` applies, recorded as no version (no ref, slice `actuals_policy_id` null); an
+ * approved version still wins, so stored periods recalculate as before.
  */
 /** D-P6-3: a draft or rejected version of any kind never resolves; only approved versions are in force. */
 const APPROVED_ONLY = 'p.approvedAt IS NOT NULL';
@@ -60,21 +68,24 @@ export class AccountingPoliciesService {
     at: Date,
   ): Promise<ResolvedPolicies> {
     const gate = await this.inForce(manager, scope, 'coverage_gate', at);
-    const authority = await this.inForce(
+    const authority = await this.findInForce(
       manager,
       scope,
       'source_authority',
       at,
     );
+    const used = authority ? [gate, authority] : [gate];
     return {
       coverageGate: parseCoverageGate(gate.body),
-      sourceAuthority: parseSourceAuthority(authority.body),
-      refs: [gate, authority].map((policy) => ({
+      sourceAuthority: authority
+        ? parseSourceAuthority(authority.body)
+        : structuredClone(SOURCE_AUTHORITY_DEFAULT),
+      refs: used.map((policy) => ({
         id: policy.id,
         kind: policy.policyKind,
         version: policy.version,
       })),
-      sourceAuthorityId: authority.id,
+      sourceAuthorityId: authority?.id ?? null,
     };
   }
 
@@ -147,13 +158,19 @@ export class AccountingPoliciesService {
     return this.findInForce(manager, scope, 'reconciliation_tolerance', at);
   }
 
-  /** The source_authority policy id in force for a unit (slice `actuals_policy_id`). */
+  /** The approved source_authority version in force for a unit (slice `actuals_policy_id`); null = the default applies. */
   async sourceAuthorityId(
     manager: EntityManager,
     scope: { tenantId: string; unitId: string },
     at: Date,
-  ): Promise<string> {
-    return (await this.inForce(manager, scope, 'source_authority', at)).id;
+  ): Promise<string | null> {
+    const found = await this.findInForce(
+      manager,
+      scope,
+      'source_authority',
+      at,
+    );
+    return found?.id ?? null;
   }
 
   /** The approved version in force, else 422 POLICY_NOT_APPROVED naming the kind (never inserts, C04). */

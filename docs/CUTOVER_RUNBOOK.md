@@ -144,3 +144,16 @@ Only after two clean reconciliation cycles and the owner's go:
 - `app_settings` is one global table (no tenant column; it holds `plantSelection`): tenant-scoping it is plan 3.11.
 - v1 code create / edit still does not write `code_versions` (plan 1.3): moot once the v1 code screens are gone; until then codings of such codes carry a null version id.
 - Dropping legacy tables (`reconcile_forms`, `loss_categories`, `oee_summaries`, `production_losses`, `source_hierarchy_mappings`, `pi_sync_jobs`, …) is a separate migration with its own owner sign-off.
+
+## 9. MQTT cutover (two topics, no measurements; owner decision 12 Dec 2026)
+
+When OT switches HDPE-TRAIN to the new `downtime` and `pla` payloads (`docs/MQTT_PAYLOADS_FOR_OT.md`), tag measurements stop. Extruder1 still has an open unit state mapping; left open, every second after the switch counts as unknown state and availability goes blank (`plans/MQTT_SIMPLIFICATION.md` §5 trap 1). Deploy the new parsers first (trap 4), then, at the switch:
+
+1. Note the switch instant with its zone, e.g. `2026-12-20T06:00:00+03:30` (the production-day start is easiest to read later).
+2. From `server/pro-act-backend` (database from `.env`), list what would change:
+   `npm run mqtt:end-unit-state-mappings -- --tenant HDPE-TRAIN --at <instant> --dry-run`
+3. Apply it: `npm run mqtt:end-unit-state-mappings -- --tenant HDPE-TRAIN --at <instant> --actor "<your name>" --confirm-database <db>`. Every open `unit_state_mappings` row of the plant gets `effective_to = <instant>` in one transaction, each with an `audit_log` entry (`unit_state_mapping.ended`, service `maintenance_script`, your name in the detail). A mapping that starts at or after the instant aborts the run before anything is written.
+4. Recalculate the periods from the switch instant on: `POST /api/v2/production-periods/recalculate` with `{ "from": "<instant>", "to": "<now>" }` (≤ 92 days, `Idempotency-Key` header), or Recalculate on the period pages. Periods before the instant keep their stored samples and recalculate to the same figures.
+5. Check one Extruder1 period after the switch: availability is not blank, and on the declared basis OEE shows "from declared production".
+
+Source priority needs no step: without an approved version the engine applies the default, and Go live no longer checks it.

@@ -151,7 +151,7 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
       'rca_policy',
       'reconciliation_sla',
       'reconciliation_tolerance',
-      'source_authority',
+      // no source priority draft since the MQTT simplification (12 Dec 2026): the default applies without one
       'valuation_basis', // P2's version 4 body, a finance draft (6.3b)
       'work_reminders',
     ]);
@@ -261,7 +261,7 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
     await env.get('month-closes/current', managerOfHdpe2).expect(200);
   });
 
-  it('the seeded loss-accounting and source-authority drafts are approvable; with every seeded draft approved an HDPE-2 period calculates (F02)', async () => {
+  it('the seeded loss-accounting draft is approvable; with every seeded draft approved (no source priority needed) an HDPE-2 period calculates (F02)', async () => {
     // no backdate: a first version applies from the plant's beginning (owner, 11 Dec 2026), so the period and the
     // report window of 2–3 Nov, both before this approval, read the rules
     await env
@@ -269,14 +269,6 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
         `loss-accounting/versions/${seeded('loss_accounting')}/approve`,
         {},
         managerOfHdpe2,
-      )
-      .expect(200);
-    // SOURCE_AUTHORITY_APPROVERS
-    await env
-      .post(
-        `source-authority/versions/${seeded('source_authority')}/approve`,
-        {},
-        accountantOfHdpe2,
       )
       .expect(200);
     for (const kind of [

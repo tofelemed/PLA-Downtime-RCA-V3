@@ -90,7 +90,6 @@ describe('provisionPlant', () => {
       'rca_policy',
       'reconciliation_sla',
       'reconciliation_tolerance',
-      'source_authority',
       'valuation_basis',
       'work_reminders',
     ]);

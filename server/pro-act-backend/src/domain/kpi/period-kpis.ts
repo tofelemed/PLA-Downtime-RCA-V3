@@ -2,6 +2,7 @@ import { Dec, toDec } from '../actuals/decimal';
 import {
   LedgerTotals,
   PeriodAccountingInput,
+  Segment,
   SliceInput,
 } from '../accounting/accounting.types';
 import { isPartialImpact, segmentSlice } from '../accounting/segmentation';
@@ -16,6 +17,12 @@ import {
   equivalentDowntimeKpi,
   OccurrenceSpan,
 } from './downtime-measures';
+import {
+  declaredOutputOf,
+  DeclaredOutput,
+  declaredPeriodIdeal,
+  declaredSliceIdeal,
+} from './declared-output';
 import { idealTimes, IdealTimes, TimeTerms, timeTerms } from './ideal-time';
 import { KnownTimeTerms, knownTimeTerms, Timeline } from './known-time';
 import { markUnknownExcluded, unknownSecondsOf } from './unknown-time';
@@ -65,7 +72,10 @@ import { StandbyExposure } from './standby-mtbf';
 //         counted once, as the recorded stop: stop_count, carry_in_count and mean_stop_duration no longer take both
 // 2.14.7: final wave 9 (OD9 for equivalent downtime) — the derived starvation part of downtime_equivalent per origin
 //         unit as reason cells with their origin, so a multi-unit scope holding the origin counts it there only
-export const KPI_ENGINE_VERSION = '2.14.7';
+// 2.15.0: MQTT simplification T5 (owner decision 2026-12-12) — a declared run's operational OEE takes its good output V
+//         from the chosen production-loss event's declared actual (gross unknown: P and Q unavailable); without a
+//         declared actual it keeps the measured slice actuals
+export const KPI_ENGINE_VERSION = '2.15.0';
 
 export interface PeriodKpiInput {
   /** the accounting input of the same run (window, schedule, events, slices, policy, asOf) */
@@ -84,6 +94,8 @@ export interface PeriodKpiInput {
 
 interface SliceTerms {
   slice: SliceInput;
+  /** the slice's atomic segments clipped to the period window */
+  segments: Segment[];
   time: TimeTerms;
   ideal: IdealTimes;
   /** D08: unknown state seconds taken off the slice's scheduled time */
@@ -101,6 +113,7 @@ function sliceTerms(
   input: PeriodAccountingInput,
   window: BoundedInterval,
   timeline: Timeline,
+  declared: DeclaredOutput | null,
 ): SliceTerms[] {
   return input.slices.flatMap((slice) => {
     const start =
@@ -116,13 +129,15 @@ function sliceTerms(
       input.policy.derateComponent,
       timeline,
     );
+    const ideal = declared
+      ? declaredSliceIdeal(
+          { slice: clipped, segments },
+          input.slices.length,
+          declared,
+        )
+      : idealTimes(clipped, segments);
     return [
-      {
-        slice,
-        time: known.time,
-        unknown: known.unknown,
-        ideal: idealTimes(clipped, segments),
-      },
+      { slice, segments, time: known.time, unknown: known.unknown, ideal },
     ];
   });
 }
@@ -152,18 +167,30 @@ function combinedIdeal(slices: readonly SliceTerms[]): IdealTimes {
   };
 }
 
+/** Why a slice's output is provisional: the declared actual's own state, else the measured actuals' state. */
+function sliceProvisional(
+  slice: SliceInput,
+  declared: DeclaredOutput | null,
+): string | null {
+  if (declared) return declared.provisional;
+  return actualsIncomplete(slice) ? 'actuals_incomplete' : null;
+}
+
 function oeeKpis(
   period: KnownTimeTerms,
   slices: readonly SliceTerms[],
+  declared: DeclaredOutput | null,
 ): KpiDraft[] {
-  const incomplete = slices.some((s) => actualsIncomplete(s.slice))
-    ? 'actuals_incomplete'
-    : null;
+  const incomplete = slices
+    .map((s) => sliceProvisional(s.slice, declared))
+    .find((reason) => reason !== null);
   const periodKpis = operationalOee(
     {
       ...period.time,
-      ...combinedIdeal(slices),
-      provisional: incomplete,
+      ...(declared
+        ? declaredPeriodIdeal(slices, declared)
+        : combinedIdeal(slices)),
+      provisional: incomplete ?? null,
       unknownInRun: period.unknown.gt(0),
     },
     PERIOD,
@@ -173,7 +200,7 @@ function oeeKpis(
       {
         ...s.time,
         ...s.ideal,
-        provisional: actualsIncomplete(s.slice) ? 'actuals_incomplete' : null,
+        provisional: sliceProvisional(s.slice, declared),
         unknownInRun: s.unknown.gt(0),
       },
       sliceScope(s.slice),
@@ -247,8 +274,14 @@ export function computePeriodKpis(input: PeriodKpiInput): KpiDraft[] {
   // D-P7-9 (7.7d, ends O5): the downtime analysis takes every stopping event, derived starvation included
   const downtimeInput = downtimeInputOf(input, timeline, period);
   const downtime = downtimeMeasures(downtimeInput);
+  // owner decision 2026-12-12: a declared run's OEE good output is the declared actual when the period has one
+  const declared = declaredOutputOf(accounting);
   const drafts = [
-    ...oeeKpis(period, sliceTerms(accounting, accounting.window, timeline)),
+    ...oeeKpis(
+      period,
+      sliceTerms(accounting, accounting.window, timeline, declared),
+      declared,
+    ),
     ...reconciledKpis(input),
     ...downtime.kpis,
     ...equivalentKpis(accounting),

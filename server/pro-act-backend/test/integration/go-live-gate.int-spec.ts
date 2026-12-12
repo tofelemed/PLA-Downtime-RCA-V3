@@ -29,7 +29,7 @@ const AFTER_TEST_NOW = new Date(
  * is active, Extruder1's approved loss accounting is declared and Extruder1 has no PLA cadence row, so `cadence` needs
  * attention; POLY1's 4 Nov stop with an unknown reason (PROC-KILL) is stored uncoded and opens no item, so `code_mapping`
  * does not fail on it (12 Dec 2026: unknown codes no longer open linked quarantines). The clock is WORLD_NOW (6 Nov). The world does not carry every approval the gate reads (codes, valuation policy and
- * margin, plant-rule sign-off, signals, state mapping, message types stay open), so the 200 path takes a passing
+ * margin, plant-rule sign-off, message types stay open), so the 200 path takes a passing
  * verdict from the gate (its rules are covered by go-live-gate.spec) and checks what is stored. Test data only.
  */
 describe('the go-live gate (7.8, R9)', () => {

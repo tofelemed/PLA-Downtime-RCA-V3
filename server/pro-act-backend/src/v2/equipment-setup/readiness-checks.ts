@@ -16,13 +16,8 @@ const LABELS: Record<string, [string, string]> = {
   planning_rate: ['profiles', 'Approved planning rate'],
   sustained_rate: ['profiles', 'Approved sustained rate'],
   connection: ['connection', 'Saved MQTT connection'],
-  signals: ['signals', 'Effective signal definitions'],
-  state_mapping: ['state', 'State mapping coverage'],
-  authority: ['authority', 'Approved primary output source'],
   valuation_policy: ['finance', 'Approved valuation policy'],
   margin: ['finance', 'Approved rates of the valuation view'],
-  state_coverage: ['telemetry', 'Known physical state coverage'],
-  output_coverage: ['telemetry', 'Usable output telemetry'],
   plan: ['plan', 'Selected plan approval and periods'],
   period: ['period', 'Selected period calculation and approval'],
   day: ['period', 'Production day certification'],
@@ -30,7 +25,6 @@ const LABELS: Record<string, [string, string]> = {
   analysis: ['analysis', 'Analysis review'],
   cadence: ['cadence', 'PLA cadence'],
   message_types: ['connection', 'MQTT message types for the unit'],
-  code_mapping: ['connection', 'Gateway codes mapped'],
 };
 export function check(
   id: string,

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 import {
   RequestContext,
@@ -14,8 +14,8 @@ import {
 import { cadenceRowAt } from './readiness-cadence';
 import {
   cadenceCheck,
-  CodeMappingCounts,
-  codeMappingCheck,
+  ConnectionFacts,
+  connectionCheck,
   messageTypesCheck,
 } from './readiness-intake-checks';
 import { ReadinessStore } from './readiness-store';
@@ -45,21 +45,15 @@ const LOSS_POLICY_SQL = `SELECT "body" FROM "accounting_policies"
     AND ("effective_to" IS NULL OR "effective_to" > $3)
   ORDER BY "unit_id" NULLS LAST, "version" DESC LIMIT 1`;
 
-const SIGNALS_SQL = `SELECT count(*)::int AS "n" FROM "signals"
-  WHERE "tenant_id" = $1 AND "unit_id" = $2 AND "effective_from" <= $3
-    AND ("effective_to" IS NULL OR "effective_to" >= $4)`;
+const SELECTED_SQL = `SELECT "source_type" AS "sourceType", "is_active" AS "isActive" FROM "integration_connections"
+  WHERE "tenant_id" = $1 AND "id" = $2`;
 
-// open gateway mapping items linked to the unit's events in the window (P3: `detail.canonicalEventId`)
-const MAPPING_SQL = `SELECT x."error_code"::text AS "code", count(*)::int AS "n"
-  FROM "ingestion_exceptions" x
-  JOIN "production_events" e ON e."tenant_id" = x."tenant_id" AND e."id"::text = x."detail" ->> 'canonicalEventId'
- WHERE x."tenant_id" = $1 AND x."state" = 'open'
-   AND x."error_code" IN ('unknown_code', 'unknown_equipment', 'unknown_product')
-   AND e."unit_id" = $2 AND e."start_time" < $4 AND (e."end_time" IS NULL OR e."end_time" > $3)
- GROUP BY x."error_code"`;
+const ACTIVE_MQTT_SQL = `SELECT count(*)::int AS "n" FROM "integration_connections"
+  WHERE "tenant_id" = $1 AND "source_type" = 'mqtt' AND "is_active"`;
 
 /**
- * The intake checks of readiness (7.8, R9): `cadence`, `message_types` and `code_mapping`. Gateway connections are read
+ * The intake checks of readiness (7.8, R9): `connection`, `cadence` and `message_types` (`code_mapping` went with the
+ * MQTT simplification, 12 Dec 2026: an unknown code no longer opens an item). Gateway connections are read
  * through P3's own parser (`parseMqttConfig`). A unit counts as a PLA unit when an active gateway connection exists
  * and the unit's approved loss accounting is declared (the connection's own PLA unit list went with the feed
  * monitor, 12 Dec 2026): the gateway sends PLA for every unit whose code it names in a message.
@@ -78,20 +72,14 @@ export class ReadinessIntakeService {
     const from = new Date(query.from);
     const rowAt = await cadenceRowAt(manager, { tenantId, unitId: unit.id });
     const cadence = rowAt(from);
-    const [gateways, policy, signals, counts] = await Promise.all([
+    const [gateways, policy, connection] = await Promise.all([
       gatewayFacts(manager, tenantId),
       manager.query<Array<{ body: unknown }>>(LOSS_POLICY_SQL, [
         tenantId,
         unit.id,
         from,
       ]),
-      manager.query<Array<{ n: number }>>(SIGNALS_SQL, [
-        tenantId,
-        unit.id,
-        from,
-        new Date(query.to),
-      ]),
-      mappingCounts(manager, { tenantId, unitId: unit.id, query }),
+      connectionFacts(manager, tenantId, query.connectionId),
     ]);
     const parsed = policy[0] ? parseLossAccounting(policy[0].body) : null;
     const basis = parsed ? unitLossBasis(parsed, cadence) : 'computed';
@@ -100,14 +88,9 @@ export class ReadinessIntakeService {
       basis,
       plaConnectionId: plaUnit ? gateways.firstId : null,
       checks: [
+        connectionCheck(connection),
         cadenceCheck({ cadence, plaUnit }),
-        messageTypesCheck({
-          basis,
-          gateways: gateways.active,
-          plaUnit,
-          signals: signals[0]?.n ?? 0,
-        }),
-        codeMappingCheck(counts),
+        messageTypesCheck({ basis, gateways: gateways.active, plaUnit }),
       ],
     };
   }
@@ -139,27 +122,25 @@ function isGatewayConfig(config: Record<string, unknown>): boolean {
   }
 }
 
-async function mappingCounts(
+/** The selected connection (404 when it is not the plant's) and the plant's active MQTT connections. */
+async function connectionFacts(
   manager: EntityManager,
-  scope: {
-    tenantId: string;
-    unitId: string;
-    query: EquipmentReadinessQueryDto;
-  },
-): Promise<CodeMappingCounts> {
-  const rows = await manager.query<Array<{ code: string; n: number }>>(
-    MAPPING_SQL,
-    [
-      scope.tenantId,
-      scope.unitId,
-      new Date(scope.query.from),
-      new Date(scope.query.to),
-    ],
-  );
-  const count = (code: string) => rows.find((row) => row.code === code)?.n ?? 0;
-  return {
-    unknown_code: count('unknown_code'),
-    unknown_equipment: count('unknown_equipment'),
-    unknown_product: count('unknown_product'),
-  };
+  tenantId: string,
+  connectionId: string | undefined,
+): Promise<ConnectionFacts> {
+  const [active] = await manager.query<Array<{ n: number }>>(ACTIVE_MQTT_SQL, [
+    tenantId,
+  ]);
+  const activeMqtt = active?.n ?? 0;
+  if (!connectionId) return { activeMqtt };
+  const [selected] = await manager.query<
+    Array<{ sourceType: string; isActive: boolean }>
+  >(SELECTED_SQL, [tenantId, connectionId]);
+  if (!selected) {
+    throw new NotFoundException({
+      code: 'NOT_FOUND',
+      message: 'Connection not found',
+    });
+  }
+  return { selected, activeMqtt };
 }

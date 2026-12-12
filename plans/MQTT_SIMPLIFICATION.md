@@ -94,7 +94,7 @@ Steps 1 and 2 remove API routes, so the OpenAPI snapshot changes. The new OT doc
 - [x] T2 FE: connection page without tabs; simpler subscription card; one-form connection editor; Rejected messages; feed notification texts gone (the form still sends an event id prefix derived from the topic prefix until T3 drops the requirement; e2e specs updated, not run)
 - [x] T3 BE: flat parsers for `downtime` and `pla`; aliases, closed schemas, version / prefix / stale checks removed; two exact topics; content hash over read fields; seeders and tests on the new format
 - [ ] T4 BE: `measurement` intake, point issues and preview removed
-- [ ] T5 BE: declared OEE good output from PLA; source priority no longer needed to calculate or go live; readiness checks trimmed; unit-state cutover script
+- [x] T5 BE: declared OEE good output from PLA; source priority no longer needed to calculate or go live; readiness checks trimmed; unit-state cutover script (KPI engine 2.15.0, label "from declared production"; no approved source priority → `SOURCE_AUTHORITY_DEFAULT`, no draft seeded; `signals`, `state_mapping`, `authority`, `state_coverage`, `output_coverage`, `code_mapping` gone; `npm run mqtt:end-unit-state-mappings`, runbook §9; not run against any database)
 - [x] T6 FE: Signals, New signal, Enhanced historian, Source priority, Unit state pages and setup steps removed
 - [ ] T7 OpenAPI snapshot, generated types, e2e specs, docs
 - [ ] Phase exit: review, full suites in chunks, integration, role check on screen

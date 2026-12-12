@@ -5,7 +5,6 @@ import {
   LOSS_ACCOUNTING_DEFAULT,
   newPolicyBody,
 } from '../periods/loss-accounting-policy';
-import { SOURCE_AUTHORITY_DEFAULT } from '../periods/policy-bodies';
 import { PLANT_POLICY_KINDS, plantPolicy } from './plant-policy-kinds';
 
 export const PLANT_POLICY_SEED_NOTE =
@@ -21,7 +20,11 @@ export interface PlantPolicySeedInput {
   at: Date;
 }
 
-/** The template body of every seeded kind: the registry's for the plant rules, the module defaults for the others. */
+/**
+ * The template body of every seeded kind: the registry's for the plant rules, the module defaults for the others. No
+ * source priority draft since the MQTT simplification (12 Dec 2026): its page is gone and, without an approved
+ * version, period calculation applies `SOURCE_AUTHORITY_DEFAULT` (`AccountingPoliciesService.resolve`).
+ */
 export function plantPolicyTemplates(): Array<{
   kind: SeededPolicyKind;
   body: object;
@@ -32,10 +35,6 @@ export function plantPolicyTemplates(): Array<{
       body: plantPolicy(kind).template(),
     })),
     { kind: 'loss_accounting', body: newPolicyBody(LOSS_ACCOUNTING_DEFAULT) },
-    {
-      kind: 'source_authority',
-      body: structuredClone(SOURCE_AUTHORITY_DEFAULT),
-    },
   ];
 }
 

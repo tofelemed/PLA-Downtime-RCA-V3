@@ -4,13 +4,6 @@ import type { LossBasis } from '../../periods/loss-accounting-policy';
 import { check } from './readiness-checks';
 import { ReadinessCheckView } from './readiness-v2.view';
 
-/** Open gateway mapping items on the unit's events, by kind (P3 3.4 linked quarantines). */
-export interface CodeMappingCounts {
-  unknown_code: number;
-  unknown_equipment: number;
-  unknown_product: number;
-}
-
 /**
  * `cadence` (7.8): the PLA cadence row in force; a PLA unit (declared loss accounting while a gateway connection is
  * active) without one cannot be accounted declared.
@@ -37,14 +30,13 @@ export function cadenceCheck(facts: {
 }
 
 /**
- * `message_types` (7.8): an active gateway connection, then on a declared unit declared loss accounting (`plaUnit`),
- * on a computed unit at least one effective signal of the unit.
+ * `message_types` (7.8; MQTT simplification 2026-12-12): an active gateway connection; on a declared unit also declared
+ * loss accounting (`plaUnit`). OT sends no measurements any more, so a computed unit needs no signal.
  */
 export function messageTypesCheck(facts: {
   basis: LossBasis;
   gateways: number;
   plaUnit: boolean;
-  signals: number;
 }): ReadinessCheckView {
   if (facts.gateways === 0) {
     return check(
@@ -53,56 +45,59 @@ export function messageTypesCheck(facts: {
       'No active gateway connection: add one in the guide (broker and topic prefix).',
     );
   }
-  if (facts.basis === 'declared') {
-    return facts.plaUnit
-      ? check(
-          'message_types',
-          'ready',
-          'An active gateway connection sends this unit’s PLA.',
-        )
-      : check(
-          'message_types',
-          'needs_attention',
-          'Declared unit: approve declared loss accounting for it so the gateway’s PLA messages are used.',
-        );
-  }
-  return facts.signals > 0
-    ? check(
-        'message_types',
-        'ready',
-        `${plural(facts.signals, 'effective signal', 'effective signals')} of this unit.`,
-      )
-    : check(
-        'message_types',
-        'needs_attention',
-        'Computed unit: define at least one effective signal of this unit.',
-      );
-}
-
-const MAPPING_WORDS: ReadonlyArray<[keyof CodeMappingCounts, string, string]> =
-  [
-    ['unknown_code', 'unknown reason code', 'unknown reason codes'],
-    ['unknown_equipment', 'unknown equipment code', 'unknown equipment codes'],
-    ['unknown_product', 'unknown product', 'unknown products'],
-  ];
-
-/** `code_mapping` (7.8): open unknown codes, equipment or products on the unit's events in the window. */
-export function codeMappingCheck(
-  counts: CodeMappingCounts,
-): ReadinessCheckView {
-  const parts = MAPPING_WORDS.filter(([key]) => counts[key] > 0).map(
-    ([key, one, many]) => plural(counts[key], one, many),
-  );
-  if (parts.length === 0) {
+  if (facts.basis === 'declared' && !facts.plaUnit) {
     return check(
-      'code_mapping',
-      'ready',
-      'No open unknown codes, equipment or products on this unit’s events.',
+      'message_types',
+      'needs_attention',
+      'Declared unit: approve declared loss accounting for it so the gateway’s PLA messages are used.',
     );
   }
   return check(
-    'code_mapping',
-    'needs_attention',
-    `Open items on this unit’s events: ${parts.join(', ')}`,
+    'message_types',
+    'ready',
+    facts.basis === 'declared'
+      ? 'An active gateway connection sends this unit’s PLA.'
+      : 'An active gateway connection sends this unit’s stops.',
+  );
+}
+
+/** A saved MQTT connection: the one asked for (`connectionId`), else every connection of the plant. */
+export interface ConnectionFacts {
+  /** the connection asked for; undefined when none was named */
+  selected?: { sourceType: string; isActive: boolean };
+  /** active MQTT connections of the plant */
+  activeMqtt: number;
+}
+
+/**
+ * `connection` (MQTT simplification 2026-12-12): a saved, active MQTT connection — the selected one, else any of the
+ * plant's. Configuration only, not current broker reachability; no signal binds a unit to a connection any more.
+ */
+export function connectionCheck(facts: ConnectionFacts): ReadinessCheckView {
+  const selected = facts.selected;
+  if (selected) {
+    return selected.sourceType === 'mqtt' && selected.isActive
+      ? check(
+          'connection',
+          'ready',
+          'The selected MQTT connection is saved and active. This checks configuration, not current broker reachability.',
+        )
+      : check(
+          'connection',
+          'needs_attention',
+          'The selected connection is inactive or is not MQTT.',
+        );
+  }
+  if (facts.activeMqtt === 0) {
+    return check(
+      'connection',
+      'missing',
+      'Add an MQTT connection in the guide (broker and topic prefix).',
+    );
+  }
+  return check(
+    'connection',
+    'ready',
+    `${plural(facts.activeMqtt, 'saved active MQTT connection', 'saved active MQTT connections')} on this plant. This checks configuration, not current broker reachability.`,
   );
 }
