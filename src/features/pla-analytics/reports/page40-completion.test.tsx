@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { KpiAggregateView } from '@/api/v2/types/reports';
 import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis-snapshot-context';
 import { viewportMatcher } from '@/features/rca/pages/page18-test-render';
@@ -44,6 +44,13 @@ const { DowntimeReasonCard, OeeByDay } = await import('./production-report');
 const SCOPE = { unitIds: ['u1'], from: '2026-10-14T02:30:00.000Z', to: '2026-11-12T02:30:00.000Z', approvedOnly: true, windowLabel: 'Last 30 days', ledger: 'plan' } as Parameters<typeof OeeByDay>[0]['scope'];
 const SNAPSHOT = { scopeLabel: 'u1 · Last 30 days', timezone: 'Asia/Tehran', timezoneIsFallback: false };
 
+/** Where a row click led. */
+function Where() {
+  const location = useLocation();
+  return <span data-testid="where">{`${location.pathname}${location.search}`}</span>;
+}
+const where = () => new URL(screen.getByTestId('where').textContent ?? '', 'http://x');
+
 /** As on Reports: the report look with the cards’ own empty words and the snapshot context (rulings 6, 7). */
 const onReports = (node: ReactNode) =>
   render(
@@ -52,6 +59,7 @@ const onReports = (node: ReactNode) =>
         <AnalysisSnapshotContext.Provider value={SNAPSHOT}>
           <ReportChrome approvedOnly ownEmpty>
             {node}
+            <Where />
           </ReportChrome>
         </AnalysisSnapshotContext.Provider>
       </MemoryRouter>
@@ -65,28 +73,24 @@ afterEach(() => {
 });
 
 describe('page 40 Reports: OEE by day (rulings 9, 10, 16)', () => {
-  it('a row no approved plan covers keeps its words, muted, without "Plans"; the link sits once in the card’s note', () => {
+  it('a row no approved plan covers keeps its words, muted; incomplete totals are the card’s "!", one line, no link (owner P01)', () => {
     onReports(<OeeByDay scope={SCOPE} />);
     const card = screen.getByTestId('report-oee');
     const table = within(card).getByRole('table');
     expect(within(table).getByText('No approved plan or declared target covers this period')).toBeInTheDocument();
-    expect(within(table).queryByRole('link', { name: /Plans/ })).toBeNull();
-    const note = within(card).getByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('Totals are incomplete:');
-    expect(note).toHaveTextContent('20 periods missing');
-    expect(within(note).getByRole('link', { name: /Plans/ })).toHaveAttribute('href', '/planning');
-    expect(within(card).getAllByRole('link', { name: /Plans/ })).toHaveLength(1);
+    const glyph = within(card).getByTestId('snapshot-incomplete');
+    expect(glyph).toHaveAccessibleName(/^Totals are incomplete: .*20 periods missing/);
+    expect(within(card).queryByRole('link', { name: /Plans/ })).toBeNull();
+    expect(card).not.toHaveTextContent('Totals are incomplete');
   });
 
-  it('every period counted but a date without a plan: the note says so once, with the link', () => {
+  it('every period counted but a date without a plan: the "!" says so once', () => {
     world.missing = 0;
     onReports(<OeeByDay scope={SCOPE} />);
-    const note = screen.getByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('no approved plan or declared target covers some of these periods');
-    expect(within(note).getByRole('link', { name: /Plans/ })).toBeInTheDocument();
+    expect(screen.getByTestId('snapshot-incomplete')).toHaveAccessibleName(/no approved plan or declared target covers some of these periods/);
   });
 
-  it('with every period covered and no row without a plan, no note and no link', () => {
+  it('with every period covered and no row without a plan, no "!" and no link', () => {
     world.missing = 0;
     world.noPlan = false;
     onReports(<OeeByDay scope={SCOPE} />);
@@ -113,34 +117,30 @@ describe('page 40 Reports: OEE by day (rulings 9, 10, 16)', () => {
 });
 
 describe('page 40 Reports: Downtime by reason (rulings 8, 15, 16)', () => {
-  it('a reason opens its stops with the band’s dates, units and revision; "Not coded" opens the stops to code', () => {
+  it('a reason row opens its stops with the band’s dates, units and revision; "Not coded" opens the stops to code; no link in a cell', () => {
     onReports(<DowntimeReasonCard scope={SCOPE} />);
-    const reason = new URL(screen.getByRole('link', { name: 'MECH-GEARBOX Gearbox failure' }).getAttribute('href') ?? '', 'http://x');
-    expect(reason.pathname).toBe('/events');
-    expect(reason.searchParams.get('reasons')).toBe('r1');
-    expect(reason.searchParams.get('units')).toBe('u1');
-    expect(reason.searchParams.get('approved')).toBe('1');
-    const uncoded = new URL(screen.getByRole('link', { name: 'Not coded' }).getAttribute('href') ?? '', 'http://x');
-    expect(uncoded.searchParams.get('coding')).toBe('uncoded');
-    expect(uncoded.searchParams.get('approved')).toBe('1');
+    expect(screen.queryByRole('link', { name: 'MECH-GEARBOX Gearbox failure' })).toBeNull();
+    fireEvent.click(screen.getByText('MECH-GEARBOX Gearbox failure'));
+    expect(where().pathname).toBe('/events');
+    expect(where().searchParams.get('reasons')).toBe('r1');
+    expect(where().searchParams.get('units')).toBe('u1');
+    expect(where().searchParams.get('approved')).toBe('1');
+    fireEvent.click(screen.getByText('Not coded'));
+    expect(where().searchParams.get('coding')).toBe('uncoded');
+    expect(where().searchParams.get('approved')).toBe('1');
   });
 
-  it('one help, under "Reports", holding what it shows and where rows lead; no ⓘ', () => {
+  it('a list of reasons needs no "?" and no ⓘ (owner P01 D4)', () => {
     onReports(<DowntimeReasonCard scope={SCOPE} />);
-    expect(screen.queryByRole('button', { name: 'About Downtime by reason' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'About this card: Downtime by reason' }));
-    const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('Reports');
-    expect(dialog).toHaveTextContent('"Not coded" collects the stops without a reason.');
-    expect(dialog).toHaveTextContent(/opens its stops/);
+    expect(screen.queryAllByRole('button', { name: /^About/ })).toHaveLength(0);
   });
 
-  it('below 640 px each reason stacks with its link and every figure', () => {
+  it('below 640 px each reason stacks with its name and every figure', () => {
     vi.stubGlobal('matchMedia', viewportMatcher(390));
     onReports(<DowntimeReasonCard scope={SCOPE} />);
     const rows = screen.getAllByTestId('report-stacked');
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByRole('link', { name: 'MECH-GEARBOX Gearbox failure' })).toBeInTheDocument();
+    expect(rows[0]).toHaveTextContent('MECH-GEARBOX Gearbox failure');
     expect(rows[0]).toHaveTextContent(/Downtime\s*4 h 34 min/);
     expect(rows[0]).toHaveTextContent(/Share\s*23\.4/);
     expect(rows[0]).toHaveTextContent(/Periods\s*3/);

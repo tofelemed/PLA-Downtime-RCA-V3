@@ -10,8 +10,8 @@ export interface KpiCardProps {
   label: string;
   /** null renders "—"; why it is missing goes in `caption` */
   value: ReactNode | null;
-  /** the rows behind the figure (every KPI drills down): the whole card is the link */
-  to: To;
+  /** the rows behind the figure: the whole card is the link; absent (a report figure with no list) the card is static */
+  to?: To;
   icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
   iconTone?: KpiIconTone;
   /** the one hover line: the figure's meaning and its supporting figures (owner 12 Dec: no text on the card) */
@@ -30,20 +30,17 @@ const ICON_TONE: Readonly<Record<KpiIconTone, string>> = {
 };
 
 const CARD_CLASS =
-  'group relative flex min-w-0 flex-col gap-1 rounded-xl border bg-card px-3.5 py-3 text-foreground no-underline transition-[border-color,box-shadow] hover:border-primary hover:shadow-[0_1px_0_var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'group relative flex min-w-0 flex-col gap-1 rounded-xl border bg-card px-3.5 py-3 text-foreground no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+/** a link card answers the pointer (border and edge in the action colour); a static card only shows its hover line */
+const LINK_CLASS = 'transition-[border-color,box-shadow] hover:border-primary hover:shadow-[0_1px_0_var(--primary)]';
 const CAPTION_CLASS =
   'pointer-events-none absolute inset-x-3 top-[calc(100%+6px)] z-20 rounded-md border border-border-strong bg-popover px-2.5 py-1.5 text-xs font-normal text-popover-foreground opacity-0 shadow-md transition-opacity delay-300 group-hover:opacity-100 group-focus-visible:opacity-100';
 
-/**
- * The KPI card (CPA headed card; owner P01 12 Dec 2026): label top-left, an icon tile top-right tinted by what it
- * measures, the value — nothing else on the card. The meaning and supporting figures are the hover line, and the whole
- * card opens the rows behind the figure.
- */
-export function KpiCard({ label, value, to, icon: Icon, iconTone = 'neutral', caption, alert, testId }: KpiCardProps) {
-  const captionId = useId();
-  const hover = alert ? `${alert} · ${caption}` : caption;
+type CardBodyProps = Pick<KpiCardProps, 'label' | 'value' | 'icon' | 'iconTone' | 'alert'> & { hover: string; captionId: string };
+
+function CardBody({ label, value, icon: Icon, iconTone = 'neutral', alert, hover, captionId }: CardBodyProps) {
   return (
-    <Link to={to} data-testid={testId} aria-describedby={captionId} className={cn(CARD_CLASS, alert && 'shadow-[inset_3px_0_0_var(--traverse-status-danger-fg)]')}>
+    <>
       <span className="flex min-h-7 items-start justify-between gap-2">
         <span className="text-[13px] font-semibold leading-snug">
           {label}
@@ -59,14 +56,49 @@ export function KpiCard({ label, value, to, icon: Icon, iconTone = 'neutral', ca
       <span id={captionId} role="tooltip" className={CAPTION_CLASS}>
         {hover}
       </span>
+    </>
+  );
+}
+
+/**
+ * The KPI card (CPA headed card; owner P01 12 Dec 2026): label top-left, an icon tile top-right tinted by what it
+ * measures, the value — nothing else on the card. The meaning and supporting figures are the hover line, and the whole
+ * card opens the rows behind the figure. A figure with no list of its own (`to` absent) is a static card: still a tab
+ * stop, so keyboard users reach its hover line, but no link and no pointer.
+ */
+export function KpiCard({ to, caption, alert, testId, ...body }: KpiCardProps) {
+  const captionId = useId();
+  const hover = alert ? `${alert} · ${caption}` : caption;
+  const className = cn(CARD_CLASS, to !== undefined && LINK_CLASS, alert && 'shadow-[inset_3px_0_0_var(--traverse-status-danger-fg)]');
+  const content = <CardBody {...body} alert={alert} hover={hover} captionId={captionId} />;
+  if (to === undefined) {
+    return (
+      <div tabIndex={0} role="group" aria-label={body.label} data-testid={testId} aria-describedby={captionId} className={className}>
+        {content}
+      </div>
+    );
+  }
+  return (
+    <Link to={to} data-testid={testId} aria-describedby={captionId} className={className}>
+      {content}
     </Link>
   );
 }
 
-/** The KPI strip: five cards a row from 1280 px, two below 960 px (CPA Overview grid). */
-export function KpiCardGrid({ children, testId }: { children: ReactNode; testId?: string }) {
+/** How many cards a row holds from 1024 px: five on a page strip (CPA Overview grid), fewer inside a narrower card. */
+export type KpiGridColumns = 2 | 3 | 4 | 5;
+
+const GRID_COLUMNS: Readonly<Record<KpiGridColumns, string>> = {
+  2: 'lg:grid-cols-2',
+  3: 'lg:grid-cols-3',
+  4: 'lg:grid-cols-4',
+  5: 'lg:grid-cols-5',
+};
+
+/** The KPI strip: five cards a row from 1024 px by default, two below (CPA Overview grid). */
+export function KpiCardGrid({ children, testId, columns = 5 }: { children: ReactNode; testId?: string; columns?: KpiGridColumns }) {
   return (
-    <div data-testid={testId} className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <div data-testid={testId} className={cn('grid grid-cols-2 gap-3', GRID_COLUMNS[columns])}>
       {children}
     </div>
   );

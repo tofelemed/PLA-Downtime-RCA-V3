@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { HandoverEventView, ProductionRowView, ShiftHandoverView } from '@/api/v2/types/ops-reports';
 import type { MonthCloseView } from '@/api/v2/types/month-close';
 import { viewportMatcher } from '@/features/rca/pages/page18-test-render';
@@ -72,45 +72,63 @@ const MONTH = {
   signOffs: { quantitiesClosedBy: null, quantitiesClosedAt: null, materialityRequired: false, financeSignedOffBy: null, financeSignedOffAt: null, lockedBy: null, lockedAt: null },
 } as unknown as MonthCloseView;
 
-const onReports = (node: ReactNode) => render(<MemoryRouter><ReportChrome approvedOnly ownEmpty>{node}</ReportChrome></MemoryRouter>);
+/** Where a row click led: the router's path and query. */
+function Where() {
+  const location = useLocation();
+  return <span data-testid="where">{`${location.pathname}${location.search}`}</span>;
+}
+const onReports = (node: ReactNode) => render(<MemoryRouter><ReportChrome approvedOnly ownEmpty>{node}<Where /></ReportChrome></MemoryRouter>);
 const hrefOf = (name: string | RegExp) => screen.getByRole('link', { name }).getAttribute('href');
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('page 40 Reports: one help on every card of the report look (ruling 8)', () => {
+describe('page 40 Reports: a "?" only where a formula matters (owner P01 D4)', () => {
   it.each([
     ['Events: coding and verification', () => <EventStatusCard scope={SCOPE} />],
     ['Certification', () => <MonthStatusCard view={MONTH} />],
     ['Restatements', () => <RestatementsCard scope={SCOPE} />],
     ['Lot dispositions', () => <DispositionsCard scope={SCOPE} />],
-  ])('%s: one "About this card" button under "Reports"', (title, card) => {
+  ])('%s: a list or status card, no "?"', (title, card) => {
     onReports(card());
-    expect(screen.getAllByRole('button', { name: /^About this card/ })).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: `About this card: ${title}` }));
-    expect(screen.getByRole('dialog')).toHaveTextContent(/^Reports/);
-    expect(within(screen.getByRole('dialog')).getByText('What it shows')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /^About this card/ })).toHaveLength(0);
   });
 
-  it('grade transitions, RCA actions and the shift handover: one help per card', () => {
+  it('grade transitions keep the excess formula; RCA actions have none; the shift handover only on its production', async () => {
     const { unmount } = onReports(<TransitionsReport scope={SCOPE} />);
     for (const title of ['By product change', 'Transitions']) expect(screen.getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'About this card: Transitions' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Against standard = Duration − Standard');
     unmount();
     const rca = onReports(<RcaActionTrackerReport scope={SCOPE} />);
-    for (const title of ['Open now', 'Closed on these dates']) expect(screen.getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /^About this card/ })).toHaveLength(0);
     rca.unmount();
     onReports(<ShiftHandoverReport scope={SCOPE} dayStart="06:00" />);
-    for (const title of ['Production by product', 'Events of the shift', 'Handover notes']) expect(screen.getByRole('button', { name: `About this card: ${title}` })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^About this card/ }).map((button) => button.getAttribute('aria-label'))).toEqual(['About this card: Production by product']);
   });
 });
 
 describe('page 40 Reports: row drills (ruling 15)', () => {
-  it('a handover event and a grade transition open their event page', () => {
+  it('a handover event and a grade transition open their event page from the whole row, no link in a cell (owner P01)', () => {
     const { unmount } = onReports(<ShiftHandoverReport scope={SCOPE} dayStart="06:00" />);
-    expect(hrefOf(/07:00 – ongoing/)).toBe('/events/e1');
-    expect(within(screen.getByTestId('handover-events')).getByRole('link', { name: /Event Hub/ }).getAttribute('href')).toMatch(/^\/events\?/);
+    const events = screen.getByTestId('handover-events');
+    expect(within(events).getByRole('link', { name: /Event Hub/ }).getAttribute('href')).toMatch(/^\/events\?/);
+    expect(within(events).getAllByRole('link')).toHaveLength(1);
+    fireEvent.click(screen.getByText(/07:00 – ongoing/));
+    expect(screen.getByTestId('where')).toHaveTextContent('/events/e1');
     unmount();
     onReports(<TransitionsReport scope={SCOPE} />);
-    expect(within(screen.getByTestId('transition-list')).getByRole('link').getAttribute('href')).toBe('/events/e7');
+    const list = screen.getByTestId('transition-list');
+    expect(within(list).queryByRole('link')).toBeNull();
+    fireEvent.click(within(list).getByText('17 Oct 11:30'));
+    expect(screen.getByTestId('where')).toHaveTextContent('/events/e7');
+  });
+
+  it('a cut event list of the shift is the events card\'s "!", one hover line', () => {
+    onReports(<ShiftHandoverReport scope={SCOPE} dayStart="06:00" />);
+    const glyph = within(screen.getByTestId('handover-events')).getByTestId('handover-truncated');
+    expect(glyph).toHaveAccessibleName('Showing the first 100 events of the shift; the Event Hub lists all of them.');
+    expect(screen.getByTestId('handover-events')).not.toHaveTextContent(/first 100 events/);
   });
 
   it('RCA actions: the overdue actions open the actions tab; statuses read the RCA words in their tones', () => {
@@ -143,7 +161,7 @@ describe('page 40 Reports: words and short plant dates (rulings 10, 11, 12, 20)'
     expect(screen.getByTestId('restatement-row')).toHaveTextContent('Not recorded · 21 Oct · A');
     restated.unmount();
     onReports(<DispositionsCard scope={SCOPE} />);
-    expect(screen.getByTestId('quality-pending')).toHaveTextContent('1 Nov 07:30');
+    expect(screen.getByTestId('quality-pending')).toHaveAccessibleName('1 lot waits for a quality decision (oldest since 1 Nov 07:30).');
     expect(screen.getByTestId('quality-dispositions')).toHaveTextContent('Not recorded');
   });
 });
@@ -159,11 +177,13 @@ describe('page 40 Reports: tables of more than three columns stack below 640 px 
     for (const name of ['Plan', 'Actual', 'Plan attainment', 'Prime', 'Wide spec', 'Off-grade', 'Prime yield', 'Capacity']) expect(row).toHaveTextContent(name);
   });
 
-  it('handover events: the time with its event link first, then every fact', () => {
+  it('handover events: the time first, then every fact; the row opens its event page', () => {
     vi.stubGlobal('matchMedia', viewportMatcher(390));
     onReports(<HandoverEventsTable events={[event]} timeZone="Asia/Tehran" />);
     const row = screen.getByTestId('report-stacked');
-    expect(within(row).getByRole('link', { name: /07:00 – ongoing/ })).toHaveAttribute('href', '/events/e1');
+    expect(row).toHaveTextContent(/07:00 – ongoing/);
+    fireEvent.click(row);
+    expect(screen.getByTestId('where')).toHaveTextContent('/events/e1');
     for (const fact of ['Extruder 1', 'Stop', 'Not coded', 'Main drive', 'Ongoing']) expect(row).toHaveTextContent(fact);
   });
 
@@ -198,11 +218,10 @@ describe('page 40 Reports: the shift handover’s own words (UI review 40.1, 40.
     expect(screen.queryByText('No data for these dates')).toBeNull();
   });
 
-  it('the shift line names the crew once: "Crew A", not "crew Crew A"', () => {
+  it('no window or crew line above the cards: the band names the date and the shift (owner P01)', () => {
     world.handover = { ...handover, instances: [{ ...handover.instances[0], crewName: 'Crew A' }] };
     onReports(<ShiftHandoverReport scope={SCOPE} dayStart="06:00" />);
-    const line = screen.getByTestId('handover-window');
-    expect(line).toHaveTextContent(/ · Crew A$/);
-    expect(line).not.toHaveTextContent(/crew Crew/);
+    expect(screen.queryByTestId('handover-window')).toBeNull();
+    expect(screen.getByTestId('shift-handover')).not.toHaveTextContent(/Crew A/);
   });
 });

@@ -30,8 +30,8 @@ function StatementBody({ view, scope }: { view: MonthCloseView; scope: Analytics
       {!loading && <WaterfallTab scope={{ ...scope, ledger: declared ? 'plan' : 'capacity' }} />}
       <LossBreakdownCards scope={scope} groupBy="kind" title="Losses by category" testId="statement-categories" />
       <LossBreakdownCards scope={scope} groupBy="reason" limit={10} title="Top 10 losses" testId="statement-reasons" />
-      {canViewMoney && <LossValueCard scope={{ ...scope, ledger: 'plan' }} info={PLA_REPORT_HELP.lossValue.shows} help={ruleHelpOf(PLA_REPORT_HELP.lossValue)} />}
-      {canViewMoney && <EconomicBreakdownCard scope={scope} info={PLA_REPORT_HELP.economicBreakdown.shows} help={ruleHelpOf(PLA_REPORT_HELP.economicBreakdown)} />}
+      {canViewMoney && <LossValueCard scope={{ ...scope, ledger: 'plan' }} help={ruleHelpOf(PLA_REPORT_HELP.lossValue)} />}
+      {canViewMoney && <EconomicBreakdownCard scope={scope} help={ruleHelpOf(PLA_REPORT_HELP.economicBreakdown)} />}
       <RestatementsCard scope={scope} />
     </div>
   );

@@ -20,12 +20,14 @@ interface Props {
   action: ApprovalAction;
   /** after the server confirmed the decision (the approval page returns to the inbox) */
   onDecided?: (action: ApprovalAction) => void;
-  /** opened from a list row (page 41, Ask 42.2): a small outline trigger, and What changes in the dialog */
+  /** opened from a list row: a small outline trigger at the row's height, and the record line and What changes in the dialog */
   showChanges?: boolean;
 }
 
 type RecordRead = ReturnType<typeof useApprovalRecord>;
 const DESTRUCTIVE: readonly ApprovalAction[] = ['retire', 'reject', 'return'];
+/** The one dialog sentence kept: retiring cannot be undone. */
+const RETIRE_NOTE = 'Retiring removes this draft from future use and keeps its history. It cannot be undone.';
 
 /** Why Confirm is disabled (shared rule: a disabled button says why, beside it); null when it is not. */
 function blockedReason(input: { label: string; reasonRequired: boolean; reason: string; changed: boolean; record: RecordRead }): string | null {
@@ -34,6 +36,15 @@ function blockedReason(input: { label: string; reasonRequired: boolean; reason: 
   if (input.record.supported && !input.record.isSuccess) return 'Reading the record…';
   if (input.reasonRequired && !input.reason.trim()) return `Enter a reason to ${input.label.toLowerCase()}.`;
   return null;
+}
+
+/**
+ * The trigger: in a list row small and outlined at the row's width; on the approval page full height, Approve (or
+ * Approve & activate) the primary and every other decision outlined.
+ */
+function triggerLook(action: ApprovalAction, inRow: boolean) {
+  const variant = !inRow && (action === 'approve' || action === 'activate') ? 'default' : 'outline';
+  return { size: inRow ? 'sm' : 'default', className: inRow ? 'min-w-[4.5rem]' : 'min-w-[6rem]', variant, 'data-variant': variant } as const;
 }
 
 /** Refresh: the item read, the inbox pages and the record read, so the stale guard can clear. */
@@ -49,13 +60,16 @@ function useRefresh(item: ApprovalItem, record: RecordRead) {
   };
 }
 
-/** The record's head line, the stale guard with Refresh, and What changes when opened from a list row. */
+/**
+ * From a list row: the record's line and What changes (on the approval page both are on the page already). Always:
+ * the stale guard with Refresh.
+ */
 function RecordFacts({ item, record, showChanges, changed }: { item: ApprovalItem; record: RecordRead; showChanges: boolean; changed: boolean }) {
   const refresh = useRefresh(item, record);
   const line = [item.kindLabel, item.unitName ?? 'Plant-wide', approvalRecordLine(item)].filter(Boolean).join(' · ');
   return (
     <>
-      <p className="break-words text-sm text-muted-foreground" data-testid="approval-dialog-line">{line}</p>
+      {showChanges && <p className="break-words text-sm text-muted-foreground" data-testid="approval-dialog-line">{line}</p>}
       {showChanges && <ApprovalChangesPanel item={item} />}
       {record.isError && <FriendlyErrorAlert error={record.error} title="The record could not be checked" onRetry={() => void record.refetch()} />}
       {changed && (
@@ -69,9 +83,9 @@ function RecordFacts({ item, record, showChanges, changed }: { item: ApprovalIte
 }
 
 /**
- * A decision after a confirmation (page 41 A8, page 42 ruling 10): the record's line, What changes from a list row (on
- * the approval page the record is above), the stale guard, the supersede choice and the reason, and why Confirm waits.
- * Command, body, idempotency key and refusal are unchanged; the record read stays for the stale guard only.
+ * A decision after a confirmation: from a list row the record's line and What changes (on the approval page the record
+ * is above), the stale guard, the supersede choice and the reason, and why Confirm waits. On the approval page Approve
+ * is the primary button; everything else is outlined. Command, body, idempotency key and refusal are unchanged.
  */
 export function ApprovalDecisionDialog({ item, action, onDecided, showChanges = false }: Props) {
   const [open, setOpen] = useState(false);
@@ -84,11 +98,10 @@ export function ApprovalDecisionDialog({ item, action, onDecided, showChanges = 
   const label = ACTION_LABELS[action];
   const reasonRequired = needsReason(action) || item.resource === 'rules';
   const disabled = blockedReason({ label, reasonRequired, reason, changed, record });
-  const primary = !showChanges && (action === 'approve' || action === 'activate');
   return (
     <ConfirmDialog size="md" title={`${label}: ${approvalTitleText(item.title, titleDates)}`} confirmLabel={label} destructive={DESTRUCTIVE.includes(action)}
-      trigger={<Button size="sm" variant={primary ? 'default' : 'outline'} data-variant={primary ? 'default' : 'outline'}>{label}</Button>}
-      description={action === 'retire' ? 'Retiring removes this draft from future use and keeps its history. It cannot be undone.' : 'Review the record and its effective dates before deciding. Existing approval and data checks still apply.'}
+      trigger={<Button {...triggerLook(action, showChanges)}>{label}</Button>}
+      description={action === 'retire' ? RETIRE_NOTE : undefined}
       busy={command.isPending} confirmDisabled={disabled !== null} confirmDisabledReason={disabled ?? undefined}
       onOpenChange={(next) => { setOpen(next); if (next) { command.reset(); setReason(''); setSupersede(false); } }}
       onConfirm={() => command.submit({ item, action, reason, supersede }).then(() => onDecided?.(action))}>

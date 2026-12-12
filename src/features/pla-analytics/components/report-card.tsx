@@ -22,6 +22,8 @@ export interface ReportCardProps extends Pick<HTMLAttributes<HTMLElement>, 'aria
   badge?: ReactNode;
   /** the card's one basis line on its header line, by the figures (e.g. "Approved rates in force at …", UI review 8.4) */
   basis?: ReactNode;
+  /** the card's "!" glyphs (owner P01 D4): right after the title and its "?", 8 px apart */
+  titleAside?: ReactNode;
   /** the response is provisional and its rows carry no quality: one marker beside the title (Revision = Provisional only) */
   provisional?: boolean;
   /** buttons, selects or export on the right */
@@ -30,7 +32,8 @@ export interface ReportCardProps extends Pick<HTMLAttributes<HTMLElement>, 'aria
   children: ReactNode;
 }
 
-const FRAME_CLASS = 'relative min-w-0 rounded-lg border bg-card p-4';
+/** One card look across the app (owner P01): the framed `Section`'s frame and its 15 px bold title. */
+const FRAME_CLASS = 'relative min-w-0 rounded-xl border bg-card p-4';
 
 /**
  * One card of the Reports page, in the dashboard's card look (`KpiSection`): a titled section, the title with its "?"
@@ -38,7 +41,7 @@ const FRAME_CLASS = 'relative min-w-0 rounded-lg border bg-card p-4';
  * readers only leaves the badges no title to sit by: they open the right-hand cluster instead (UI review 6.3); with no
  * actions either there is no head row at all, the badges and the "?" sit in the card's top-right corner (cross-app 4).
  */
-export function ReportCard({ title, testId, id, info, help, titleHidden, badge, basis, provisional, actions, attributes, children, ...rest }: ReportCardProps) {
+export function ReportCard({ title, testId, id, info, help, titleHidden, badge, basis, titleAside, provisional, actions, attributes, children, ...rest }: ReportCardProps) {
   const headingId = useId();
   const marks = badge || provisional ? (
     <>
@@ -46,7 +49,7 @@ export function ReportCard({ title, testId, id, info, help, titleHidden, badge, 
       <ProvisionalMark when={provisional} />
     </>
   ) : null;
-  const tail = help ? <CardHelp cardTitle={title} content={help} /> : info ? <KpiInfo label={title} text={info} /> : null;
+  const tail = titleTail(help ? <CardHelp cardTitle={title} content={help} /> : info ? <KpiInfo label={title} text={info} /> : null, titleAside);
   const corner = Boolean(titleHidden) && !actions && !basis;
   if (corner) {
     return (
@@ -64,6 +67,24 @@ export function ReportCard({ title, testId, id, info, help, titleHidden, badge, 
   );
 }
 
+/**
+ * The title's tail: its "?" then its "!" glyphs, 8 px apart (owner P01 D4); null when it has neither. Always one fragment
+ * with the "?" first, so a "!" arriving with the data does not remount the "?" (and close its open popover).
+ */
+function titleTail(help: ReactNode, aside: ReactNode): ReactNode {
+  if (!help && !aside) return null;
+  return (
+    <>
+      {help}
+      {aside ? (
+        <span className={cn('inline-flex items-center gap-2 align-[-3px] empty:hidden', Boolean(help) && 'ms-2')} data-testid="card-title-aside">
+          {aside}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 /** The top padding that holds the corner: 24 px for the "?" alone, 28 px with a badge. */
 function cornerPadding(marks: ReactNode, tail: ReactNode): string | false {
   if (marks) return 'pt-7';
@@ -74,7 +95,7 @@ interface CardHeaderProps extends Pick<ReportCardProps, 'title' | 'titleHidden' 
   headingId: string;
   /** the card's badges (its own badge, then Provisional) */
   marks: ReactNode;
-  /** the card's one "?" (its help dialog, else its toggletip) */
+  /** the card's one "?" (its help popover, else its toggletip) and its "!" glyphs */
   tail: ReactNode;
 }
 
@@ -109,7 +130,7 @@ function CardHeader({ title, headingId, titleHidden, tail, marks, actions, basis
 function CardTitle({ title, headingId, titleHidden, tail }: Pick<CardHeaderProps, 'title' | 'headingId' | 'titleHidden' | 'tail'>) {
   const visibleTail = titleHidden ? null : tail;
   const heading = (
-    <h2 id={headingId} className={titleHidden ? 'sr-only' : cn('text-base font-semibold text-heading', visibleTail && 'inline')}>
+    <h2 id={headingId} className={titleHidden ? 'sr-only' : cn('text-[15px] font-bold text-heading', visibleTail && 'inline')}>
       {title}
     </h2>
   );

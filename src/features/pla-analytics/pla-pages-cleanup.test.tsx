@@ -107,14 +107,14 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(screen.getAllByText('Provisional', { selector: '[data-testid="provisional-mark"]' })).toHaveLength(1);
   });
 
-  it('Overview: the waterfall title does not repeat the ledger; its totals are KPI tiles, their meanings in the card help (D10)', async () => {
+  it('Overview: the waterfall title does not repeat the ledger; its totals are KPI cards, their meanings on hover (owner P01)', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     const card = screen.getByTestId('pla-waterfall');
     expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(/^Waterfall · target → actual$/);
     const tiles = within(card).getAllByTestId(/^waterfall-total-/);
-    expect(tiles.map((tile) => tile.querySelector('span')?.textContent)).toEqual(['Plan target', 'Actual good production']);
-    expect(tiles[0].querySelector('span')).toHaveClass('uppercase');
+    expect(tiles.map((tile) => tile.querySelector('span span')?.textContent)).toEqual(['Plan target', 'Actual good production']);
+    expect(within(tiles[0]).getByRole('tooltip')).toHaveTextContent('Planned production from the approved plan');
     expect(within(card).queryByRole('button', { name: 'About Plan target' })).toBeNull();
     expect(within(card).getByRole('button', { name: /^About this card: Waterfall/ })).toBeInTheDocument();
   });

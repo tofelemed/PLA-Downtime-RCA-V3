@@ -11,51 +11,31 @@ const sectionOf = (sections: readonly HelpSection[], heading: string) => section
 const textOf = (sections: readonly HelpSection[]) =>
   sections.map((section) => [section.heading, section.text, ...(section.lines ?? []), ...(section.terms ?? []).flatMap((term) => [term.term, term.text])].join(' ')).join(' ');
 
-describe('status card help (page 6 ruling 17)', () => {
+describe('status card help (page 6 ruling 17; owner P01 D4)', () => {
   const help = statusCardHelp({ periods: 43 }, count);
 
-  it('has the D10 parts in order; the card adds the runs and coverage to its Data basis', () => {
-    expect(headings(help.sections)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'When figures are missing', 'Data basis']);
-    const basis = String(sectionOf(help.sections, 'Data basis')?.text);
-    expect(basis).toContain('current revision');
-    expect(basis).toContain('only whether the Provisional mark shows');
-    expect(basis).not.toMatch(/calculation run|%|\d/);
-  });
-
-  it('names the four figures in the card order; Unaccounted is the plan-ledger state', () => {
-    const terms = sectionOf(help.sections, 'Figures')?.terms ?? [];
-    expect(terms.map((term) => term.term)).toEqual(['Workflow', 'Unaccounted', 'Age (not approved)', 'Held up']);
-    expect(String(terms[1].text)).toContain('plan-ledger balance');
+  it('is the formula and one rule only', () => {
+    expect(headings(help.sections)).toEqual(['Formula', 'Rule']);
+    expect(String(sectionOf(help.sections, 'Rule')?.text)).toContain('current revision');
+    expect(help.eyebrow).toBeUndefined();
   });
 
   it('fits the counts together with the server\'s period count and no other number', () => {
-    const lines = (sectionOf(help.sections, 'How the figures fit together')?.lines ?? []).join(' ');
+    const lines = (sectionOf(help.sections, 'Formula')?.lines ?? []).join(' ');
     expect(lines).toContain('the 43 periods');
     expect(lines.match(/\d+/g)).toEqual(['43', '43']);
-    expect(statusCardHelp({ periods: 1 }, count).sections[1].lines?.[0]).toContain('the 1 period.');
-  });
-
-  it('says why age, held-up and zero counts open nothing', () => {
-    const lead = sectionOf(help.sections, 'Where the figures lead')?.terms ?? [];
-    expect(lead.map((term) => term.term)).toEqual(['A Workflow or Unaccounted count', 'Age, Held up, zero counts']);
-    expect(String(lead[1].text)).toMatch(/no list of their own/i);
-    expect(textOf(help.sections)).not.toMatch(/ISO 22400/);
+    expect(statusCardHelp({ periods: 1 }, count).sections[0].lines?.[0]).toContain('the 1 period.');
+    expect(textOf(help.sections)).not.toMatch(/ISO 22400|What it shows|Data basis/);
   });
 });
 
-describe('overdue card help', () => {
-  it('names the SLA hours and its policy version from the response', () => {
-    const help = overdueCardHelp(SLA, 38, 38, count);
-    expect(headings(help.sections)).toEqual(['What it shows', 'Figures', 'Where the figures lead', 'When figures are missing', 'Data basis']);
-    expect(String(sectionOf(help.sections, 'What it shows')?.text)).toMatch(/12 h.*24 h.*waiting for data is not counted/);
-    expect(String(sectionOf(help.sections, 'Data basis')?.text)).toContain('Reconciliation SLA policy version 3');
-    expect(textOf(help.sections)).not.toContain('oldest are listed');
-  });
-
-  it('the limit sentence only when the list is cut, with the server\'s listed count', () => {
-    const lead = String(sectionOf(overdueCardHelp(SLA, 120, 50, count).sections, 'Where the figures lead')?.text);
-    expect(lead).toContain('Only the 50 oldest are listed');
-    expect(lead).toContain('all 120');
+describe('overdue card help (owner P01 D4)', () => {
+  it('is the SLA formula with the response\'s hours and the one rule', () => {
+    const help = overdueCardHelp(SLA, count);
+    expect(headings(help.sections)).toEqual(['Formula', 'Rule']);
+    expect(String(sectionOf(help.sections, 'Formula')?.lines?.[0])).toMatch(/not submitted within 12 h, or not approved within 24 h/);
+    expect(String(sectionOf(help.sections, 'Rule')?.text)).toBe('Time waiting for data is not counted.');
+    expect(textOf(help.sections)).not.toMatch(/oldest are listed|policy version/);
   });
 });
 

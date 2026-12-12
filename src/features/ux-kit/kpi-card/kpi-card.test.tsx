@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { EntityIcon } from '@/lib/icons';
-import { KpiCard } from './kpi-card';
+import { KpiCard, KpiCardGrid } from './kpi-card';
 
 const renderCard = (props: Partial<Parameters<typeof KpiCard>[0]> = {}) =>
   render(
@@ -40,5 +40,28 @@ describe('KpiCard (owner P01, 12 Dec 2026: label, icon and value only; the rest 
     expect(screen.getByTestId('card').className).toContain('shadow-[inset_3px_0_0_var(--traverse-status-danger-fg)]');
     expect(screen.getByTestId('kpi-card-alert')).toBeInTheDocument();
     expect(screen.getByRole('tooltip').textContent).toMatch(/^Above target · /);
+  });
+
+  it('without a target the card is static: no link and no pointer, but a tab stop the hover line describes', () => {
+    renderCard({ to: undefined });
+    const card = screen.getByTestId('card');
+    expect(card.tagName).toBe('DIV');
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(card).toHaveAttribute('tabindex', '0');
+    expect(card).toHaveAccessibleName('Below plan');
+    expect(card).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
+    expect(card.className).not.toMatch(/hover:border-primary|cursor-pointer/);
+  });
+
+  it('a link card answers the pointer with the action-coloured border', () => {
+    renderCard();
+    expect(screen.getByTestId('card').className).toContain('hover:border-primary');
+  });
+
+  it('the grid holds five a row by default and fewer when asked', () => {
+    const { rerender } = render(<KpiCardGrid testId="grid">x</KpiCardGrid>);
+    expect(screen.getByTestId('grid')).toHaveClass('grid-cols-2', 'lg:grid-cols-5');
+    rerender(<KpiCardGrid testId="grid" columns={4}>x</KpiCardGrid>);
+    expect(screen.getByTestId('grid')).toHaveClass('lg:grid-cols-4');
   });
 });

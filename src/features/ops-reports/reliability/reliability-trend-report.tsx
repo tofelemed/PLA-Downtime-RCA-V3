@@ -25,10 +25,10 @@ const METRICS: ReadonlyArray<{ key: Metric; label: string; help: ReportHelpEntry
   { key: 'mttr', label: 'Mean active repair time (MTTR)', help: OPS_REPORT_HELP.reliabilityMttr },
 ];
 
-/** A card's help (page 40 ruling 13): the MTBF card adds the failure definition the report counts by. */
+/** A card's "?" (page 40 ruling 13, owner P01 D4): the formula; the MTBF card's one rule is the failure definition it counts by. */
 function helpOf(entry: ReportHelpEntry, failureDefinition: string | undefined): CardHelpContent {
   const help = ruleHelpOf(entry);
-  return failureDefinition ? { ...help, sections: [{ heading: 'Failures', text: failureDefinition }, ...help.sections] } : help;
+  return failureDefinition ? { ...help, sections: [...help.sections, { heading: 'Failures', text: failureDefinition }] } : help;
 }
 
 function Figure({ view }: { view: KpiAggregateView | undefined }) {
@@ -88,7 +88,7 @@ export function ReliabilityTrendReport({ scope }: { scope: AnalyticsScope }) {
     <div className="space-y-4" data-testid="reliability-trend">
       <ReportExportBar kind="reliability" query={scopeBase(scope)} timezone={env.timezone} />
       {METRICS.map((metric) => (
-        <AnalyticsCard key={metric.key} title={`${metric.label} by month`} testId={`reliability-trend-${metric.key}`} query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.units.length === 0} emptyText="No calculated periods on these dates." info={metric.help.shows} help={helpOf(metric.help, metric.key === 'mtbf' ? data?.failureDefinition : undefined)} provisionalRows>
+        <AnalyticsCard key={metric.key} title={`${metric.label} by month`} testId={`reliability-trend-${metric.key}`} query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.units.length === 0} emptyText="No calculated periods on these dates." help={helpOf(metric.help, metric.key === 'mtbf' ? data?.failureDefinition : undefined)} provisionalRows>
           {data && (
             <div className="space-y-3">
               <SeriesTable rows={data.units} months={data.months} metric={metric.key} labelOf={unitLabel} caption={`${metric.label} by unit and month`} />

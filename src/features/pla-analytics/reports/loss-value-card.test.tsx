@@ -46,7 +46,7 @@ describe('Loss value card (page 7 rulings 4–11, every host)', () => {
     expect(within(value).getByText('Value (USD)')).toHaveClass('block');
     expect(within(value).getByText('Contribution margin')).toHaveClass('block', 'normal-case', 'text-muted-foreground');
     for (const cell of within(card()).getAllByRole('cell')) expect(cell.textContent).not.toMatch(/USD$/);
-    expect(within(row('u1')).getByText('1,500.00')).toBeInTheDocument();
+    expect(within(row('u1')).getByText('1,500')).toBeInTheDocument();
     unmount();
     onReports(<LossValueCard scope={SCOPE} />);
     expect(headers()).toEqual(['Unit', 'Value (USD)']);
@@ -80,7 +80,7 @@ describe('Loss value card (page 7 rulings 4–11, every host)', () => {
     const total = within(card()).getByTestId('report-value-total');
     expect(total.tagName).toBe('TR');
     expect(total.closest('tfoot')).not.toBeNull();
-    expect(within(total).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Total (2 units)', '3,500.00']);
+    expect(within(total).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['Total (2 units)', '3,500']);
     unmount();
     respond({ groups: [group('u1', [usd('3500')])] });
     onReports(<LossValueCard scope={SCOPE} />);

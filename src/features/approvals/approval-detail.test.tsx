@@ -117,13 +117,13 @@ describe('approval detail page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Normal profile' })).toBeTruthy();
     const changesTable = await screen.findByTestId('approval-changes');
     expect(changesTable.getAttribute('data-mode')).toBe('full');
-    expect(within(changesTable).getByText('New record: no approved version before it, so every field needs your approval.')).toBeTruthy();
+    expect(screen.getByTestId('approval-changes-basis').textContent).toBe('New record');
     const card = screen.getByTestId('approval-eligibility');
     expect(within(card).getByRole('button', { name: 'Approve' })).toBeTruthy();
     expect(within(card).getByRole('button', { name: 'Retire' })).toBeTruthy();
     expect(card.textContent).not.toContain('You can decide here');
     expect(screen.getByRole('link', { name: 'Profile' }).getAttribute('href')).toBe('/planning/profiles/profile-1#profile-version');
-    expect(within(card).getByTestId('approval-request-line').textContent).toContain('Requested by Engineer A');
+    expect(within(card).getByTestId('approval-request-facts')).toHaveTextContent(/Requested by\s*Engineer A/);
     // Ask 42.2: the record dump is gone; What changes is the record
     expect(screen.queryByRole('button', { name: /Record content/ })).toBeNull();
     expect(screen.queryByText('Trial run report TR-7')).toBeNull();
@@ -136,7 +136,7 @@ describe('approval detail page', () => {
     const rows = await screen.findAllByTestId('approval-change-row');
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toMatch(/Rate\s*Changed\s*28\s*t\/h\s*29\s*t\/h/);
-    expect(screen.getByText('Against the approved now: 1 field changes.')).toBeTruthy();
+    expect(screen.getByTestId('approval-changes-basis').textContent).toBe('1 field changes');
     fireEvent.click(screen.getByRole('button', { name: 'Show unchanged fields (1)' }));
     expect(screen.getAllByTestId('approval-change-row')).toHaveLength(2);
     await decide('Approve');
@@ -160,7 +160,7 @@ describe('approval detail page', () => {
     mount({ ...PROFILE, actions: [{ action: 'approve', disabledReason: 'A different approver must decide your own request.' }, { action: 'retire', disabledReason: null }] });
     const eligibility = await screen.findByTestId('approval-eligibility');
     expect(eligibility.textContent).toContain('Approve is not open to you: A different approver must decide your own request.');
-    expect(eligibility.textContent).toContain('You can still retire your draft.');
+    expect(eligibility.textContent).not.toContain('You can still retire your draft.');
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Retire' })).toBeTruthy();
   });
@@ -196,10 +196,10 @@ describe('approval detail page', () => {
     mount(POSTING);
     const form = await screen.findByTestId('inline-restatement-posting');
     expect(within(form).getByText(/Restates approved revision 1/)).toBeTruthy();
-    // QA_SHELL #21: the state reads in sentence case in the band, like the inbox list
-    const band = screen.getByRole('group', { name: 'Approval' });
-    expect(within(band).getByTestId('approval-state').textContent).toBe('Awaiting posting');
-    expect(band.textContent).not.toMatch(/awaiting posting|awaiting_posting/);
+    // QA_SHELL #21: the state reads in sentence case beside the title, like the inbox list
+    const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
+    expect(within(header).getByTestId('approval-state').textContent).toBe('Awaiting posting');
+    expect(header.textContent).not.toMatch(/awaiting posting|awaiting_posting/);
     // X25: the posting date is the plant-format entry with its calendar button here too, as on the period page
     expect(within(form).getByRole('button', { name: 'Open calendar for Posting date' })).toBeInTheDocument();
     const date = within(form).getByRole('textbox', { name: /Posting date/ });
@@ -249,7 +249,7 @@ describe('approval detail page', () => {
   it('an unknown workflow in the address is "Approval not found" with a page title, not a server error', async () => {
     mount(null, '/approvals/nonsense/123');
     expect(await screen.findByRole('heading', { level: 1, name: 'Approval not found' })).toBeTruthy();
-    expect(document.title.startsWith('Overview · Approval not found · ')).toBe(true);
+    expect(document.title.startsWith('Pending approvals · Approval not found · ')).toBe(true);
     expect(screen.getByRole('link', { name: 'Pending approvals' }).getAttribute('href')).toBe('/approvals');
     expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
     expect(calls.some((call) => call.url.pathname.includes('/approval-inbox/nonsense'))).toBe(false);

@@ -1,90 +1,64 @@
-import { useNavigate } from 'react-router-dom';
 import type { useApprovalInbox } from '@/api/v2/queries/approvals';
 import type { ApprovalItem } from '@/api/v2/types/approvals';
 import { DataTable, ListPager } from '@/features/ux-kit/data-table';
-import { EmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
+import { OwnEmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
 import { Section } from '@/features/ux-kit/page-layout';
-import { withReturnTo } from '@/features/ux-kit/page-layout/return-to';
 import { approvalColumns, type InboxFormat } from './approval-inbox-columns';
-import { approvalHref } from './approval-links';
-import { ApprovalStateBadge } from './approval-state-cell';
 import { approvalTitleText } from './model/approval-titles';
-import { inboxHelp } from './model/inbox-help';
+import { byWorkflow } from './model/by-workflow';
 
 const TITLE = 'Records waiting for a decision';
-const EMPTY_TITLE = 'No pending approvals for your roles';
-
-interface ApprovalGroup {
-  kind: string;
-  label: string;
-  items: ApprovalItem[];
-}
-
-/** Rows of the page grouped by workflow, groups in the order their oldest record waits (the page is oldest first). */
-function groupApprovals(rows: readonly ApprovalItem[]): ApprovalGroup[] {
-  const groups = new Map<string, ApprovalGroup>();
-  rows.forEach((item) => {
-    const group = groups.get(item.kind) ?? { kind: item.kind, label: item.kindLabel, items: [] };
-    group.items.push(item);
-    groups.set(item.kind, group);
-  });
-  return [...groups.values()];
-}
 
 type Inbox = ReturnType<typeof useApprovalInbox>;
 
-/** One workflow: its h3 (with the state once when every row shares it, ruling 6) and its table. */
-function GroupBlock({ group, format }: { group: ApprovalGroup; format: InboxFormat }) {
-  const navigate = useNavigate();
-  const mixed = new Set(group.items.map((item) => item.state)).size > 1;
-  const open = (item: ApprovalItem) => navigate(withReturnTo(approvalHref(item), format.returnTo));
-  return (
-    <div className="space-y-2" data-testid="approval-group" data-kind={group.kind}>
-      <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-        {group.label}
-        {!mixed && <ApprovalStateBadge kind={group.kind} state={group.items[0].state} />}
-      </h3>
-      <DataTable caption={`Waiting for a decision: ${group.label}`} columns={approvalColumns({ format, mixed })} rows={group.items} getRowKey={(item) => `${item.kind}:${item.id}`}
-        pager="none" onRowClick={open} rowsHaveLink rowLabel={(item) => `Open the approval ${approvalTitleText(item.title, format.titleDates)}`} />
-    </div>
-  );
+interface CardProps {
+  inbox: Inbox;
+  format: InboxFormat;
+  /** all workflows are listed: one heading row per workflow (a chosen workflow is named by the select already) */
+  grouped: boolean;
+  /** the empty result's words */
+  empty: string;
+  /** opens a record's approval page */
+  onOpen: (item: ApprovalItem) => void;
 }
 
-/** Loading and error through the shared table states; the empty reason without a table; else the groups and the pager. */
-function InboxBody({ inbox, format, empty }: { inbox: Inbox; format: InboxFormat; empty: string }) {
+/** Loading and error through the shared table states; the empty result without a table; else the table and the pager. */
+function InboxBody({ inbox, format, grouped, empty, onOpen }: CardProps) {
   const { rows, status, pager } = inbox;
+  const columns = approvalColumns(format, rows);
   if (status.isLoading || status.isError) {
-    return <DataTable caption={TITLE} columns={approvalColumns({ format, mixed: false })} rows={[]} getRowKey={(item) => item.id} status={status} pager="none" />;
+    return <DataTable caption={TITLE} columns={columns} rows={[]} getRowKey={(item) => item.id} status={status} pager="none" density="compact" />;
   }
   if (rows.length === 0 && !pager.canPrevious) {
     return (
-      <div className="rounded-md border px-4 py-10" data-testid="approval-empty" role="status">
-        <EmptyMessage empty={{ title: EMPTY_TITLE, text: empty }} />
+      <div className="py-8" data-testid="approval-empty" role="status">
+        <OwnEmptyMessage text={empty} />
       </div>
     );
   }
   return (
-    <div className="space-y-5">
-      {groupApprovals(rows).map((group) => <GroupBlock key={group.kind} group={group} format={format} />)}
+    <div className="space-y-3">
+      <DataTable
+        caption={TITLE}
+        columns={columns}
+        rows={grouped ? byWorkflow(rows) : rows}
+        getRowKey={(item) => `${item.kind}:${item.id}`}
+        groupOf={grouped ? (item) => item.kindLabel : undefined}
+        pager="none"
+        density="compact"
+        onRowClick={onOpen}
+        rowLabel={(item) => `Open the approval ${approvalTitleText(item.title, format.titleDates)}`}
+      />
       <ListPager pager={pager} label="Pending approvals pages" />
     </div>
   );
 }
 
-interface CardProps {
-  inbox: Inbox;
-  format: InboxFormat;
-  /** the empty reason for the band's settings */
-  empty: string;
-  /** the list's time in the short plant form, for the help's data basis */
-  asOf: string | null;
-}
-
-/** The one inbox card (page 41 rulings 5, 19): titled for screen readers, one help, the groups as h3, the pager inside. */
-export function ApprovalInboxCard({ inbox, format, empty, asOf }: CardProps) {
+/** The one inbox card: titled for screen readers only (the page title names it), no help, the pager inside. */
+export function ApprovalInboxCard(props: CardProps) {
   return (
-    <Section framed titleHidden title={TITLE} help={inboxHelp({ asOf })} attributes={{ 'data-testid': 'approval-groups' }}>
-      <InboxBody inbox={inbox} format={format} empty={empty} />
+    <Section framed titleHidden title={TITLE} attributes={{ 'data-testid': 'approval-groups' }}>
+      <InboxBody {...props} />
     </Section>
   );
 }

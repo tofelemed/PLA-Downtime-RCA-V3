@@ -1,4 +1,5 @@
 import type { PlantTotalV2View } from '@/api/v2/types/loss-statement';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { StatusIcon } from '@/lib/icons';
 
 export interface PlantTotalNoteProps {
@@ -26,6 +27,25 @@ function leftOutText(plantTotal: PlantTotalV2View, names: (ids: readonly string[
     .join(' ');
 }
 
+/** "EXT1 feeds another counted unit: check 'Counts in plant total'." — the warning of a counted unit that feeds another (S-c). */
+const feedsText = (code: string) => `${code} feeds another counted unit: check 'Counts in plant total'.`;
+
+/** The whole note as one line: the left-out sentence, then each feeding unit's warning; null when there is nothing to say. */
+function plantTotalText({ plantTotal, units }: PlantTotalNoteProps): string | null {
+  if (!plantTotal) return null;
+  const { leftOutUnitIds, countedFeedsCounted } = plantTotal;
+  if (leftOutUnitIds.length === 0 && countedFeedsCounted.length === 0) return null;
+  const codeOf = (id: string) => units.find((unit) => unit.id === id)?.code ?? id;
+  const names = (ids: readonly string[]) => ids.map(codeOf).join(', ');
+  return [leftOutUnitIds.length > 0 ? leftOutText(plantTotal, names) : null, ...countedFeedsCounted.map((id) => feedsText(codeOf(id)))].filter(Boolean).join(' ');
+}
+
+/** The same note as a card's "!" after its title (owner P01 D4), one hover line; nothing when it has nothing to say. */
+export function PlantTotalGlyph(props: PlantTotalNoteProps) {
+  const text = plantTotalText(props);
+  return text ? <WarnGlyph text={text} testId="plant-total-note" /> : null;
+}
+
 /**
  * F01 (5.7b): which units a total adds and which it leaves out — those upstream because a downstream unit already
  * shows their loss — once beside the total; a warning line per counted unit that feeds another counted unit (S-c),
@@ -44,7 +64,7 @@ export function PlantTotalNote({ plantTotal, units }: PlantTotalNoteProps) {
       {countedFeedsCounted.map((id) => (
         <p key={id} className="flex items-center gap-1 text-warning">
           <Warning aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-          <span>{`${codeOf(id)} feeds another counted unit: check 'Counts in plant total'.`}</span>
+          <span>{feedsText(codeOf(id))}</span>
         </p>
       ))}
     </div>

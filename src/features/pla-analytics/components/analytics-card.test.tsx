@@ -32,9 +32,19 @@ const onPlaPage = (node: ReactNode) =>
   );
 
 describe('AnalyticsCard on the PLA pages (page 5 O2 and the Data basis)', () => {
-  it('by default the card says its incomplete note itself', () => {
+  it('by default the card says its incomplete data itself, as a "!" after the title with one hover line (owner P01 D4)', () => {
     onPlaPage(<AnalyticsCard title="OEE" testId="card" query={query} response={response}>figures</AnalyticsCard>);
-    expect(within(screen.getByTestId('card')).getByTestId('snapshot-incomplete')).toHaveTextContent('98 % of periods calculated (3 periods missing)');
+    const glyph = within(screen.getByTestId('card')).getByTestId('snapshot-incomplete');
+    expect(glyph).toHaveAccessibleName('Totals are incomplete: 98 % of periods calculated (3 periods missing).');
+    expect(within(screen.getByTestId('card')).getByTestId('card-title-aside')).toContainElement(glyph);
+    expect(screen.getByTestId('card')).not.toHaveTextContent(/Totals are incomplete/);
+  });
+
+  it('the card’s own "!" glyphs follow the incomplete one, after the title', () => {
+    onPlaPage(<AnalyticsCard title="OEE" testId="card" query={query} response={response} titleAside={<span data-testid="own-glyph">!</span>}>figures</AnalyticsCard>);
+    const aside = within(screen.getByTestId('card')).getByTestId('card-title-aside');
+    expect(aside).toContainElement(screen.getByTestId('snapshot-incomplete'));
+    expect(aside).toContainElement(screen.getByTestId('own-glyph'));
   });
 
   it('sharedNote leaves the note to the page and keeps the card\'s own Provisional badge (page 5 rulings 3 and 4)', () => {
@@ -63,13 +73,17 @@ describe('AnalyticsCard on the PLA pages (page 5 O2 and the Data basis)', () => 
     expect(actions).toContainElement(screen.getByRole('link', { name: 'Periods' }));
   });
 
-  it('a help section named "Data basis" receives the runs, policy, coverage and as-of time in its place', async () => {
-    const help = { sections: [{ heading: 'Figures', text: 'f' }, { heading: 'Data basis', text: 'Approved revision, else the open draft (provisional).' }, { heading: 'When figures are missing', text: 'm' }] };
+  it('the "?" holds the card’s own help only: no "What it shows" from `info` and no data basis (owner P01 D4)', async () => {
+    const help = { sections: [{ heading: 'Formula', lines: ['OEE = Availability × Performance × Quality'] }] };
     onPlaPage(<AnalyticsCard title="OEE" testId="card" query={query} response={response} info="What" help={help}>figures</AnalyticsCard>);
     await userEvent.click(screen.getByRole('button', { name: 'About this card: OEE' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['What it shows', 'Figures', 'Data basis', 'When figures are missing']);
-    const basis = within(dialog).getByRole('heading', { level: 3, name: 'Data basis' }).closest('section') as HTMLElement;
-    expect(basis).toHaveTextContent('Approved revision, else the open draft (provisional). 2 calculation runs · Calculation policy v2 · 98 % of periods calculated · as of 11 Nov 23:01.');
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Formula']);
+    expect(dialog).not.toHaveTextContent(/What it shows|Data basis|calculation runs/);
+  });
+
+  it('without help and in the report look, `info` shows no "?" at all', () => {
+    onPlaPage(<AnalyticsCard title="OEE" testId="card" query={query} response={response} info="What">figures</AnalyticsCard>);
+    expect(screen.queryByRole('button', { name: /About/ })).toBeNull();
   });
 });

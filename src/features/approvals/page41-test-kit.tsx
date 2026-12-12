@@ -70,16 +70,12 @@ const FLOW_CHANGES = {
 export interface InboxWorld {
   rows: ApprovalItem[];
   fail?: boolean;
-  /** a later inbox read waits for this promise (Refresh) */
-  hold?: Promise<Response> | null;
 }
 
 const pageOf = (items: readonly ApprovalItem[]) => ({ items, nextCursor: null, asOf: NOW, scope: { tenantId: 'tenant-a' } });
 
-function inboxReply(world: InboxWorld, calls: V2Call[]): Response | Promise<Response> {
+function inboxReply(world: InboxWorld): Response {
   if (world.fail) return jsonResponse(500, errorBody('INTERNAL', 'Failed'));
-  const reads = calls.filter((call) => call.url.pathname.endsWith('/approval-inbox')).length;
-  if (world.hold && reads > 1) return world.hold;
   return jsonResponse(200, pageOf(world.rows));
 }
 
@@ -91,7 +87,7 @@ export function stubInbox(world: InboxWorld): V2Call[] {
       world.rows = world.rows.filter((row) => !path.includes(`/${row.commandId}/`));
       return jsonResponse(200, { state: 'approved' });
     }
-    if (path.endsWith('/approval-inbox')) return inboxReply(world, calls) as Response;
+    if (path.endsWith('/approval-inbox')) return inboxReply(world);
     if (path.endsWith('/changes')) return jsonResponse(200, FLOW_CHANGES);
     const row = world.rows.find((entry) => path.endsWith(`/${entry.commandId}`));
     return jsonResponse(200, { state: row?.state ?? 'draft', rowVersion: row?.rowVersion ?? 3, version: 1 });

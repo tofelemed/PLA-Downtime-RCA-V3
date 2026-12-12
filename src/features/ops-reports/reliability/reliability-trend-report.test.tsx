@@ -33,7 +33,7 @@ describe('ReliabilityTrendReport (R6)', () => {
     expect(screen.getAllByTestId('reliability-series')[0]).toHaveTextContent('Reactor 1');
   });
 
-  it('on Reports the failure definition is in the help of the MTBF card, not under its title (page 40 ruling 13)', async () => {
+  it('on Reports the failure definition sits after the formula in the "?" of the MTBF card, not under its title (ruling 13, owner P01)', async () => {
     render(
       <AnalysisSnapshotContext.Provider value={{ scopeLabel: 'All units', timezone: 'UTC', timezoneIsFallback: false }}>
         <ReportChrome approvedOnly ownEmpty>
@@ -45,7 +45,8 @@ describe('ReliabilityTrendReport (R6)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'About this card: MTBF by month' }));
     const dialog = screen.getByRole('dialog');
     expect(dialog).toHaveTextContent('A failure is …');
-    expect(dialog).toHaveTextContent('MTBF fell in each of the last three months');
-    expect(dialog).toHaveTextContent('Reliability (MTBF/MTTR)');
+    expect(dialog).toHaveTextContent('MTBF = Run time ÷ Failures');
+    expect(dialog).toHaveTextContent('lower in each of the last three months');
+    expect(dialog).not.toHaveTextContent('Reliability (MTBF/MTTR)');
   });
 });

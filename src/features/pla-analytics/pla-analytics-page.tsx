@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useCallback } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,6 +14,7 @@ import { AnalyticsFilters } from './components/analytics-filters';
 import { AnalyticsHeader } from './components/analytics-header';
 import { useAnalyticsScope, type AnalyticsScopeState } from './hooks/use-analytics-scope';
 import { useHeaderUnitStart } from './hooks/use-header-unit-start';
+import { useHeaderUnitSync } from './hooks/use-header-unit-sync';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { plaPagesFor } from './model/money-access';
 import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
@@ -87,6 +88,8 @@ function bandOf(view: PlaView, breakdown: string | null, isDeclared: boolean) {
  */
 function AccountingModeGate({ view }: { view: PlaView }) {
   const scopeState = useAnalyticsScope(useHeaderUnitStart());
+  const { change } = scopeState;
+  useHeaderUnitSync(scopeState.scope.unitIds.length > 0, useCallback((unitIds: string[]) => change({ unitIds }), [change]), false);
   const mode = useScopeDeclared(scopeState.scope.unitIds);
   if (!mode.isLoading || !waitsForAccountingMode(view)) return <PlaAnalyticsScreen view={view} scopeState={scopeState} isDeclared={mode.declared} />;
   return (

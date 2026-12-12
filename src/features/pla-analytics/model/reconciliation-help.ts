@@ -7,75 +7,34 @@ import { revisionSelectionLabel } from './links';
 import type { PeriodListFilter } from './period-list';
 
 /**
- * The help of the Reconciliation & data quality cards (page 6 ruling 17, owner D10): what each card shows, how its
- * figures fit together, each figure, where it leads (or why it cannot), missing-data rules and its basis. Numbers are
- * only the server's (period count, slice count, SLA hours, listed rows) in the plant's digits; on the analytics cards
- * `AnalyticsCard` adds the runs, policy versions, coverage and as-of time to "Data basis".
+ * The help of the Reconciliation & data quality cards (page 6 ruling 17). The status and overdue cards carry the P01 "?"
+ * (owner D4: formula and one rule); the quality and period-list helps keep their owner-D10 parts for now. Numbers are
+ * only the server's (period count, slice count, SLA hours) in the plant's digits.
  */
 type Count = (value: number) => string;
 
 const EYEBROW = 'Reconciliation & data quality';
 const WINDOW_RULE = 'Periods whose start falls in the window.';
 
-const WORKFLOW_TERM = 'Not calculated: no calculation yet. Draft: calculated, not submitted. In review: submitted, waiting for approval. In review (inputs changed): submitted, but its inputs changed since. Approved: closed.';
-const UNACCOUNTED_TERM =
-  'The state of each period’s plan-ledger balance, counted in periods. Balanced; Within tolerance; Unaccounted: shortfall that no cause explains, above tolerance; Over-accounted: causes claim more than the shortfall; Overproduction: actual above plan; Conflict: a loss booked on overproduction; Not computable: no calculation, target or actual.';
-
-/** The status counts (Workflow, Unaccounted, Age, Held up) of each period's current revision. */
+/** The status card's "?" (owner P01 D4): how the counts fit together with the server's period count, and the one rule. */
 export function statusCardHelp(data: { periods: number }, number: Count): CardHelpContent {
   const periods = plural(data.periods, 'period', 'periods', number);
   return {
-    eyebrow: EYEBROW,
     title: 'About the reconciliation status',
     sections: [
-      {
-        heading: 'What it shows',
-        text: 'Every period of the selected units whose start falls in the window, counted by the state of its current revision (the newest one, approved or not). The rows give its place in the workflow, the state of its plan-ledger balance, how long the periods not yet approved have waited since their production day ended, and which periods are held up.',
-      },
-      { heading: 'How the figures fit together', lines: [`Workflow counts add up to the ${periods}.`, `Unaccounted counts add up to the same ${periods}.`, 'Age counts add up to the periods that are not approved.'] },
-      {
-        heading: 'Figures',
-        terms: [
-          { term: 'Workflow', text: WORKFLOW_TERM },
-          { term: 'Unaccounted', text: UNACCOUNTED_TERM },
-          { term: 'Age (not approved)', text: 'Time since the production day ended, for periods not approved. “Not ended yet”: the period is still running.' },
-          { term: 'Held up', text: 'Waiting for data: the period waits for data and its clocks are paused. Escalated after rejections: its current revision was rejected as often as the SLA policy allows.' },
-        ],
-      },
-      {
-        heading: 'Where the figures lead',
-        terms: [
-          { term: 'A Workflow or Unaccounted count', text: 'Opens the list of those periods (current revision, every plan, newest first). Each period opens its page.' },
-          { term: 'Age, Held up, zero counts', text: 'No list of their own: the period list filters only by workflow and Unaccounted state. Overdue periods are listed in the Overdue card.' },
-        ],
-      },
-      { heading: 'When figures are missing', text: 'A period with no calculation counts as “Not calculated”, and its balance as “Not computable”. No period is left out of these counts, so no incomplete note shows here.' },
-      { heading: 'Data basis', text: `Each period’s current revision. The Revision choice does not change these counts; it decides only whether the Provisional mark shows. ${WINDOW_RULE}` },
+      { heading: 'Formula', lines: [`Workflow counts add up to the ${periods}.`, `Unaccounted counts add up to the same ${periods}.`, 'Age counts add up to the periods that are not approved.'] },
+      { heading: 'Rule', text: 'Each period counts once, by its current revision, approved or not.' },
     ],
   };
 }
 
-/** The overdue list: the reconciliation SLA's hours and policy version; the limit sentence only when the server cut the list. */
-export function overdueCardHelp(sla: Pick<StatusSlaPolicyView, 'version' | 'submitWithinHours' | 'approveWithinHours'>, overdueCount: number, listed: number, number: Count = displayCount): CardHelpContent {
-  const hours = `not submitted within ${number(sla.submitWithinHours)} h, or not approved within ${number(sla.approveWithinHours)} h`;
-  const cut = overdueCount > listed ? ` Only the ${number(listed)} oldest are listed; the count covers all ${number(overdueCount)}, and no list holds the rest.` : '';
+/** The overdue list's "?" (owner P01 D4): the reconciliation SLA's hours from the response, and the one rule. */
+export function overdueCardHelp(sla: Pick<StatusSlaPolicyView, 'submitWithinHours' | 'approveWithinHours'>, number: Count = displayCount): CardHelpContent {
   return {
-    eyebrow: EYEBROW,
     title: 'About Overdue',
     sections: [
-      { heading: 'What it shows', text: `The periods past the due time of their current stage, oldest first: ${hours}, after their production day ended. Time waiting for data is not counted.` },
-      {
-        heading: 'Figures',
-        terms: [
-          { term: 'Period', text: 'Operational date, shift and start time on the plant clock. A period an approved plan covers opens its page, where it is submitted or approved.' },
-          { term: 'State', text: 'Workflow state of its current revision. A revision after the first is named.' },
-          { term: 'Unaccounted', text: 'State of its plan-ledger balance; “—” when not known.' },
-          { term: 'Age', text: 'Time since its production day ended.' },
-        ],
-      },
-      { heading: 'Where the figures lead', text: `Each period opens its period page. A period no approved plan covers has no page to open; the note says so, with Plans ↗ for those who can open Plans.${cut}` },
-      { heading: 'When figures are missing', text: '“Nothing overdue.” when no period is past its due time.' },
-      { heading: 'Data basis', text: `Reconciliation SLA policy version ${sla.version}, in force now: submit within ${number(sla.submitWithinHours)} h, approve within ${number(sla.approveWithinHours)} h. Current revision of each period. ${WINDOW_RULE}` },
+      { heading: 'Formula', lines: [`Overdue = not submitted within ${number(sla.submitWithinHours)} h, or not approved within ${number(sla.approveWithinHours)} h, after the production day ended`] },
+      { heading: 'Rule', text: 'Time waiting for data is not counted.' },
     ],
   };
 }

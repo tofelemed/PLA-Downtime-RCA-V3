@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import type { HandoverEventView } from '@/api/v2/types/ops-reports';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
@@ -6,7 +7,6 @@ import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { useReportColumns } from '@/features/pla-analytics/reports/report-columns';
 import { eventPagePath } from '@/features/pla-analytics/reports/report-drill';
-import { RowLink } from '@/features/pla-analytics/reports/report-row-link';
 import { CODING_STATE_LABELS, EVENT_TYPE_LABELS } from '../model/labels';
 
 const causeOf = (event: HandoverEventView) => {
@@ -33,7 +33,7 @@ function Coding({ event }: { event: HandoverEventView }) {
 
 /**
  * The loss events of a shift (R2), oldest first: time on the plant clock, cause, duration, coding; an open event reads
- * "Ongoing" (page 40 ruling 11). Each event's time opens its event page (ruling 15); below 640 px each event stacks (16).
+ * "Ongoing" (page 40 ruling 11). The whole row opens its event page (ruling 15, owner P01); below 640 px each event stacks (16).
  */
 export function HandoverEventsTable({ events, timeZone }: { events: readonly HandoverEventView[]; timeZone: string }) {
   const pref = useCalendarPreference();
@@ -45,7 +45,7 @@ export function HandoverEventsTable({ events, timeZone }: { events: readonly Han
       nowrap: true,
       cell: (e) => (
         <span data-testid="handover-event" data-type={e.physicalType}>
-          <RowLink to={eventPagePath(e.id)}>{`${time(e.start)} – ${e.end ? time(e.end) : 'ongoing'}`}</RowLink>
+          {`${time(e.start)} – ${e.end ? time(e.end) : 'ongoing'}`}
         </span>
       ),
     },
@@ -57,5 +57,16 @@ export function HandoverEventsTable({ events, timeZone }: { events: readonly Han
     { id: 'coding', header: 'Coding', cell: (e) => <Coding event={e} /> },
   ];
   const columns = useReportColumns(all);
-  return <DataTable caption="Events of the shift" columns={columns} rows={[...events]} getRowKey={(e) => e.id} density="compact" />;
+  const navigate = useNavigate();
+  return (
+    <DataTable
+      caption="Events of the shift"
+      columns={columns}
+      rows={[...events]}
+      getRowKey={(e) => e.id}
+      onRowClick={(e) => navigate(eventPagePath(e.id))}
+      rowLabel={(e) => `Open the ${(EVENT_TYPE_LABELS[e.physicalType] ?? e.physicalType).toLowerCase()} on ${e.unitName ?? 'its unit'}`}
+      density="compact"
+    />
+  );
 }

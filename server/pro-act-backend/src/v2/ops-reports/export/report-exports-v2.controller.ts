@@ -65,7 +65,8 @@ export class ReportExportsV2Controller {
       'Export an operating report as a designed PDF or an Excel workbook (202 + job)',
     description:
       'Requires `Idempotency-Key`. The query string is the report’s own (the same parameters and checks as its ' +
-      'GET under /reports; daily also takes monthFrom). The report is read now with the caller’s units and money ' +
+      'GET under /reports; daily also takes monthFrom, reconciliation asOf, value productIds and ledger). Value needs the ' +
+      'money capability (403 MONEY_NOT_VISIBLE). The report is read now with the caller’s units and money ' +
       'access and pinned on the job; provisional figures are stamped “PROVISIONAL – not approved”. Poll ' +
       '/exports/{id}; download from /reports/exports/{id}/download. 404 for an unknown kind.',
   })

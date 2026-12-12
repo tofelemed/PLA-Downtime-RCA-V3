@@ -58,7 +58,6 @@ export function PlanAdherenceReport({ scope }: { scope: AnalyticsScope }) {
         approvedOnly={scope.approvedOnly}
         isEmpty={query.data !== undefined && rows.length === 0}
         emptyText="No production periods start on these dates."
-        info={OPS_REPORT_HELP.planAdherence.shows}
         help={ruleHelpOf(OPS_REPORT_HELP.planAdherence)}
       >
         <DataTable caption="Plan adherence by grade" columns={columns} rows={rows} getRowKey={(r) => `${r.productId ?? '-'}|${r.uom ?? '-'}`} density="compact" />

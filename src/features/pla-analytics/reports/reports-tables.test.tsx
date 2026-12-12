@@ -63,12 +63,12 @@ describe('Reports tables: one look', () => {
     expect(cell).toHaveClass('text-right', 'tabular-nums', 'py-1.5');
   });
 
-  it('the card has the dashboard look: titled section, title left', () => {
+  it('the card has the dashboard look: titled section, title left, rounded-xl (owner P01)', () => {
     onReports(<OeeByDay scope={SCOPE} />);
     const card = screen.getByTestId('report-oee');
     expect(card.tagName).toBe('SECTION');
     expect(within(card).getByRole('heading', { name: 'OEE' })).toBeInTheDocument();
-    expect(card).toHaveClass('rounded-lg', 'border', 'bg-card', 'p-4');
+    expect(card).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
   });
 
   it('other pages keep the plain table header', () => {

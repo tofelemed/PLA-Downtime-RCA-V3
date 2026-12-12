@@ -1,3 +1,4 @@
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { DECLARED_NOT_AVAILABLE } from '../model/declared-access';
 
 /**
@@ -10,4 +11,9 @@ export function CapacityUnavailableNote({ columns }: { columns: string }) {
       {columns} · {DECLARED_NOT_AVAILABLE}
     </p>
   );
+}
+
+/** The same line as the card's "!" after its title (owner P01 D4): "Capacity · Not available: …". */
+export function CapacityUnavailableGlyph({ columns }: { columns: string }) {
+  return <WarnGlyph text={`${columns} · ${DECLARED_NOT_AVAILABLE}`} testId="capacity-unavailable" />;
 }

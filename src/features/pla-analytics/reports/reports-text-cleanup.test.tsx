@@ -33,7 +33,9 @@ vi.mock('../components/scope-export', () => ({ ScopeExport: () => null }));
 const { parseScope } = await import('../model/analytics-scope');
 const { ReportChrome } = await import('../components/report-chrome');
 const { AnalyticsCard } = await import('../components/analytics-card');
+const { PLA_REPORT_HELP, ruleHelpOf } = await import('./report-help');
 const { ReportsHeader } = await import('./reports-header');
+const { REPORT_TYPES } = await import('./report-catalog');
 const { OeeByDay } = await import('./production-report');
 const { ReportExports } = await import('./report-exports');
 const { LossValueCard } = await import('./loss-value-card');
@@ -45,9 +47,10 @@ const elsewhere = (node: ReactNode) => render(<MemoryRouter>{node}</MemoryRouter
 const QUERY = ready({});
 
 describe('Reports text cleanup: header', () => {
-  it('keeps the h1 "Reports" and drops the description, scope line, revision badge and snapshot status', () => {
-    elsewhere(<ReportsHeader />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Reports' })).toBeInTheDocument();
+  it('keeps the type as h1 under the "Reports" link and drops the description, scope line, revision badge and snapshot status', () => {
+    elsewhere(<ReportsHeader type={REPORT_TYPES[0]} />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Production loss (PLA)' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/reports');
     for (const gone of [/Approved figures of the chosen units/, /All units in your scope/, /Approved revisions only/, /Provisional/, /As of/, /Details/, /Incomplete data/, /UTC/]) {
       expect(screen.queryByText(gone)).toBeNull();
     }
@@ -55,7 +58,7 @@ describe('Reports text cleanup: header', () => {
   });
 
   it('has no hidden snapshot marker (the OEE card carries the units and runs)', () => {
-    elsewhere(<ReportsHeader />);
+    elsewhere(<ReportsHeader type={REPORT_TYPES[0]} />);
     expect(screen.queryByTestId('report-snapshot')).toBeNull();
   });
 });
@@ -74,16 +77,14 @@ describe('Reports text cleanup: cards on the Reports page', () => {
     expect(card).not.toHaveTextContent(/Provisional|A caption|Operational|ISO 22400|by plant date|Calculation details/);
   });
 
-  it('shows a note the operator needs behind an ⓘ beside the title, reachable by keyboard', async () => {
+  it('a definition is neither under the card nor behind a "?" or ⓘ: the "?" is for a formula only (owner P01 D4)', () => {
     onReports(
       <AnalyticsCard title="Coding by crew and shift" testId="c" query={QUERY} response={response} info="Coding delay: from the end of a stop to its first coding.">
         x
       </AnalyticsCard>,
     );
     expect(screen.queryByText(/Coding delay:/)).toBeNull();
-    await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'About Coding by crew and shift' })).toHaveFocus();
-    expect((await screen.findAllByText(/Coding delay: from the end of a stop/)).length).toBeGreaterThan(0);
+    expect(screen.queryAllByRole('button', { name: /^About/ })).toHaveLength(0);
   });
 
   it('other pages keep the caption and the chip', () => {
@@ -115,13 +116,14 @@ describe('Reports text cleanup: cards on the Reports page', () => {
     expect(screen.getByText(/Valued from each period/)).toBeInTheDocument();
   });
 
-  it('Economic impact: no revision caption; "not broken down" moves behind the ⓘ', async () => {
-    onReports(<EconomicBreakdownCard scope={SCOPE} />);
+  it('Economic impact: no revision caption; "not broken down" is the one rule under its "?" formula', async () => {
+    onReports(<EconomicBreakdownCard scope={SCOPE} help={ruleHelpOf(PLA_REPORT_HELP.economicBreakdown)} />);
     expect(screen.queryByText(/Approved revisions only/)).toBeNull();
     expect(screen.queryByText(/not broken down/)).toBeNull();
-    await userEvent.tab();
-    expect(screen.getByRole('button', { name: /^About Economic impact by component/ })).toHaveFocus();
-    expect((await screen.findAllByText(/listed as not broken down/)).length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('button', { name: /^About this card: Economic impact by component/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Economic impact = Σ components');
+    expect(dialog).toHaveTextContent('listed as not broken down');
   });
 
   it('Exports: no "Exports contain approved revisions only…" paragraph', () => {

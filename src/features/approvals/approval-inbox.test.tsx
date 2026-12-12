@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { ApprovalItem } from '@/api/v2/types/approvals';
 import { actAs } from '@/test/acting-user';
@@ -37,8 +37,8 @@ beforeEach(() => {
 afterEach(() => { client.clear(); vi.unstubAllGlobals(); });
 const posts = () => calls.filter((call) => call.method === 'POST');
 describe('pending approvals UI', () => {
-  it('reads on render without extra text and routes to the existing workspace', async () => { mount(); expect(await screen.findByText('Extruder HDPE')).toBeTruthy(); expect(screen.queryByText('Manager (approver)')).toBeNull(); expect(screen.queryByText(/Approvals follow your assigned roles|grouped by workflow/)).toBeNull(); expect(screen.getByRole('link', { name: 'Profile' }).getAttribute('href')).toBe('/planning/profiles/profile-1'); expect(posts()).toHaveLength(0); });
-  it('approves its own SuperAdmin draft with an idempotency key and refreshes the inbox', async () => { mount(); await screen.findByText('Extruder HDPE'); fireEvent.click(screen.getByRole('button', { name: 'Approve' })); const dialog = await screen.findByRole('alertdialog'); await within(dialog).findByTestId('approval-changes'); fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' })); await waitFor(() => expect(posts()).toHaveLength(1)); expect(posts()[0].url.pathname).toMatch(/profiles\/profile-1\/approve$/); expect(posts()[0].body).toEqual({ supersede: false }); expect(posts()[0].headers.get('Idempotency-Key')).toBeTruthy(); expect(await screen.findByText('No pending approvals for your roles')).toBeTruthy(); });
+  it('reads on render without extra text and routes to the existing workspace', async () => { mount(); expect(await screen.findByText('Extruder HDPE')).toBeTruthy(); expect(screen.queryByText('Manager (approver)')).toBeNull(); expect(screen.queryByText(/Approvals follow your assigned roles|grouped by workflow/)).toBeNull(); expect(screen.queryAllByRole('link')).toHaveLength(0); fireEvent.click(screen.getByText('Extruder HDPE')); expect(posts()).toHaveLength(0); });
+  it('approves its own SuperAdmin draft with an idempotency key and refreshes the inbox', async () => { mount(); await screen.findByText('Extruder HDPE'); fireEvent.click(screen.getByRole('button', { name: 'Approve' })); const dialog = await screen.findByRole('alertdialog'); await within(dialog).findByTestId('approval-changes'); fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' })); await waitFor(() => expect(posts()).toHaveLength(1)); expect(posts()[0].url.pathname).toMatch(/profiles\/profile-1\/approve$/); expect(posts()[0].body).toEqual({ supersede: false }); expect(posts()[0].headers.get('Idempotency-Key')).toBeTruthy(); expect(await screen.findByText('Nothing waits for your decision.')).toBeTruthy(); });
   it('removes a retired draft and keeps the other pending record visible', async () => { rows = [item(), item({ id: 'profile-2', commandId: 'profile-2', title: 'Another pending profile' })]; mount(); await screen.findByText('Extruder HDPE'); fireEvent.click(screen.getAllByRole('button', { name: 'Retire' })[0]); const dialog = await screen.findByRole('alertdialog'); await within(dialog).findByTestId('approval-changes'); fireEvent.click(within(dialog).getByRole('button', { name: 'Retire' })); await waitFor(() => expect(posts()).toHaveLength(1)); expect(posts()[0].url.pathname).toMatch(/profiles\/profile-1\/retire$/); await waitFor(() => expect(screen.queryByText('Extruder HDPE')).toBeNull()); expect(screen.getByText('Another pending profile')).toBeTruthy(); });
   it('removes the approved row immediately even while the follow-up read is waiting', async () => {
     let release!: (response: Response) => void;
@@ -46,7 +46,7 @@ describe('pending approvals UI', () => {
     try {
       mount(); await screen.findByText('Extruder HDPE'); fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
       const dialog = await screen.findByRole('alertdialog'); await within(dialog).findByTestId('approval-changes'); fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }));
-      expect(await screen.findByText('No pending approvals for your roles')).toBeTruthy();
+      expect(await screen.findByText('Nothing waits for your decision.')).toBeTruthy();
       expect(screen.queryByText('Extruder HDPE')).toBeNull(); expect(posts()).toHaveLength(1);
     } finally { release(json(200, { items: [], nextCursor: null, asOf: 'now', scope: { tenantId: 'tenant-a' } })); }
   });
@@ -58,26 +58,28 @@ describe('pending approvals UI', () => {
       mount(); await screen.findByText('Pending profile 1'); fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
       await screen.findByText('Pending profile 21'); fireEvent.click(screen.getByRole('button', { name: 'Retire' }));
       const dialog = await screen.findByRole('alertdialog'); await within(dialog).findByTestId('approval-changes'); fireEvent.click(within(dialog).getByRole('button', { name: 'Retire' }));
-      expect(await screen.findByText('Pending profile 1')).toBeTruthy(); expect(screen.queryByText('Pending profile 21')).toBeNull(); expect(screen.queryByText('No pending approvals for your roles')).toBeNull();
+      expect(await screen.findByText('Pending profile 1')).toBeTruthy(); expect(screen.queryByText('Pending profile 21')).toBeNull(); expect(screen.queryByText('Nothing waits for your decision.')).toBeNull();
     } finally { release(json(200, { items: rows, nextCursor: null, asOf: 'now', scope: { tenantId: 'tenant-a' } })); }
   });
-  it('explains ordinary author separation while retaining permitted retirement', async () => { actAs('Manager', 'author'); rows = [item({ actions: [{ action: 'approve', disabledReason: 'A different approver must decide your own request.' }, { action: 'retire', disabledReason: null }] })]; mount(); expect(await screen.findByText('A different approver must decide your own request.')).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull(); expect(screen.getByRole('button', { name: 'Retire' })).toBeTruthy(); });
+  it('explains ordinary author separation while retaining permitted retirement', async () => { actAs('Manager', 'author'); rows = [item({ actions: [{ action: 'approve', disabledReason: 'A different approver must decide your own request.' }, { action: 'retire', disabledReason: null }] })]; mount(); expect(await screen.findByRole('button', { name: 'A different approver must decide your own request.' })).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull(); expect(screen.getByRole('button', { name: 'Retire' })).toBeTruthy(); });
   it('requires a reason before rejecting a proposed quality disposition', async () => { rows = [item({ kind: 'disposition', resource: 'lot-dispositions', supersede: false, actions: [{ action: 'reject', disabledReason: null }] })]; mount(); await screen.findByText('Extruder HDPE'); fireEvent.click(screen.getByRole('button', { name: 'Reject' })); const dialog = await screen.findByRole('alertdialog'); await within(dialog).findByTestId('approval-changes'); const button = within(dialog).getByRole('button', { name: 'Reject' }); expect(button.hasAttribute('disabled')).toBe(true); fireEvent.change(within(dialog).getByLabelText(/^Reason/), { target: { value: 'Lab certificate is missing' } }); fireEvent.click(button); await waitFor(() => expect(posts()).toHaveLength(1)); expect(posts()[0].body).toEqual({ reason: 'Lab certificate is missing' }); });
   it('keeps a failed decision visible and does not retry automatically', async () => { reject = true; mount(); await screen.findByText('Extruder HDPE'); fireEvent.click(screen.getByRole('button', { name: 'Approve' })); const dialog = await screen.findByRole('alertdialog'); await within(dialog).findByTestId('approval-changes'); fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' })); expect(await within(dialog).findByText('Decision could not be saved')).toBeTruthy(); expect(posts()).toHaveLength(1); expect(screen.getByRole('alertdialog')).toBeTruthy(); });
   it('blocks a decision when current details differ from the inbox revision', async () => { recordVersion = 4; mount(); await screen.findByText('Extruder HDPE'); fireEvent.click(screen.getByRole('button', { name: 'Approve' })); const dialog = await screen.findByRole('alertdialog'); expect(await within(dialog).findByText('This record changed since the list loaded. Refresh before deciding.')).toBeTruthy(); expect(within(dialog).getByText('Refresh the record first.')).toBeTruthy(); expect(within(dialog).getByRole('button', { name: 'Approve' }).hasAttribute('disabled')).toBe(true); expect(posts()).toHaveLength(0); });
   it('lets SuperAdmin decide for finance, quality and source-owner roles', async () => {
     rows = ['finance_approver', 'quality_approver', 'production_accountant'].map((role, index) => item({ id: `role-${index}`, commandId: `role-${index}`, title: `Request for ${role}`, requiredRoles: [role] }));
     mount(); await screen.findByText('Request for finance_approver');
-    expect(screen.queryByRole('columnheader', { name: 'State' })).toBeNull();
-    expect(within(screen.getByRole('heading', { level: 3 })).getByTestId('approval-state').textContent).toBe('Draft');
+    expect(screen.getByRole('columnheader', { name: 'State' })).toBeTruthy();
+    expect(screen.getAllByTestId('approval-state').map((badge) => badge.textContent)).toEqual(['Draft', 'Draft', 'Draft']);
     expect(screen.queryByText('SuperAdmin can act for every approval role')).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Approve' })).toHaveLength(3);
   });
   it('lets SuperAdmin continue a review-stage decision in the existing workspace', async () => {
     rows = [item({ id: 'rev-1', kind: 'period-review', kindLabel: 'Period reconciliation', state: 'in_review', resource: null, actions: [], reviewHref: '/plans/plan-1/periods/period-1/review#period-review' })];
-    mount(); await screen.findByText('In review');
-    expect(screen.getByRole('link', { name: 'Extruder HDPE' }).getAttribute('href')).toBe('/approvals/period-review/rev-1?back=%2Fapprovals');
-    expect(screen.getByRole('link', { name: 'Review & close' }).getAttribute('href')).toBe('/plans/plan-1/periods/period-1/review#period-review');
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/approvals']}><Routes><Route path="/approvals" element={<ApprovalInboxPage />} /><Route path="/approvals/:kind/:id" element={<p>Approval page</p>} /></Routes></MemoryRouter></QueryClientProvider>);
+    await screen.findByText('In review');
+    expect(screen.queryByRole('button', { name: /Approve|Reject/ })).toBeNull();
+    fireEvent.click(screen.getByText('Extruder HDPE'));
+    expect(await screen.findByText('Approval page')).toBeTruthy();
   });
   it('rows show the record and its change only, no summary sentence or version line', async () => {
     rows = [item({ headline: null, summary: 'Set the posting date and treatment after reviewing the approved restatement delta', version: 2 })];
@@ -85,27 +87,24 @@ describe('pending approvals UI', () => {
     expect(screen.queryByText(/Set the posting date/)).toBeNull();
     expect(screen.queryByText('Version 2')).toBeNull();
   });
-  it('each pending record opens its approval page, from its title only', async () => { mount(); await screen.findByText('Extruder HDPE'); expect(screen.queryByRole('link', { name: /Review & decide/ })).toBeNull(); expect(screen.getByRole('link', { name: 'Extruder HDPE' }).getAttribute('href')).toBe('/approvals/profile/profile-1?back=%2Fapprovals'); });
+  it('each pending record opens its approval page from its whole row, with no link or arrow in the row', async () => { mount(); await screen.findByText('Extruder HDPE'); expect(screen.queryByRole('link', { name: /Review & decide|Extruder HDPE/ })).toBeNull(); expect(screen.getByText('Extruder HDPE').closest('tr')?.className).toContain('cursor-pointer'); });
   it('groups rows by workflow and shows the one-line change of each row', async () => {
     rows = [item(), item({ id: 'rate-2', kind: 'rate', kindLabel: 'Production rate', commandId: 'rate-2', title: 'planning rate', resource: 'rates', headline: { key: 'rate', label: 'Rate', before: '28', after: '29', unit: 't/h', currency: null, format: 'quantity', group: null, changed: true } })];
     mount(); await screen.findByText('Planning rate');
-    const groups = screen.getAllByTestId('approval-group');
-    expect(groups.map((group) => group.getAttribute('data-kind'))).toEqual(['profile', 'rate']);
-    expect(within(groups[1]).getByRole('heading', { name: /Production rate/ })).toBeTruthy();
-    const headline = within(groups[1]).getByTestId('approval-headline');
-    expect(headline.textContent).toMatch(/Rate\s*28\.00\s*t\/h.*→.*29\.00\s*t\/h/);
+    const headings = [...document.querySelectorAll('th[scope="rowgroup"]')].map((node) => node.textContent);
+    expect(headings).toEqual(['Production profile', 'Production rate']);
+    const headline = within(screen.getByText('Planning rate').closest('tr') as HTMLElement).getByTestId('approval-headline');
+    expect(headline.textContent).toMatch(/Rate\s*28\s*t\/h.*→.*29\s*t\/h/);
   });
-  it('“Only what I can decide” is on by default (Ask 41.1); off, the empty result names the reader’s roles', async () => {
+  it('lists only what the reader may decide (owner P01): decidable=true on every read, no switch', async () => {
     rows = [];
-    mount(); expect(await screen.findByText(/Nothing waits for your decision/)).toBeTruthy();
-    expect(calls[0].url.searchParams.get('decidable')).toBe('true');
-    fireEvent.click(screen.getByLabelText('Only what I can decide'));
-    await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/approval-inbox') && !call.url.searchParams.has('decidable'))).toBe(true));
-    expect(await screen.findByText('No record waits in your approval roles in this plant.')).toBeTruthy();
+    mount(); expect(await screen.findByText('Nothing waits for your decision.')).toBeTruthy();
+    expect(calls.filter((call) => call.url.pathname.endsWith('/approval-inbox')).every((call) => call.url.searchParams.get('decidable') === 'true')).toBe(true);
+    expect(screen.queryByLabelText('Only what I can decide')).toBeNull();
   });
-  it('states read in sentence case, once in the group heading; required roles stay on the approval page', async () => {
+  it('states read in sentence case in the State column; required roles stay on the approval page', async () => {
     rows = [item({ id: 'post-1', kind: 'finance-posting', kindLabel: 'Restatement posting', state: 'awaiting_posting', resource: null, actions: [], requiredRoles: ['finance_approver'] })];
-    mount(); expect(within(await screen.findByRole('heading', { level: 3, name: /Restatement posting/ })).getByText('Awaiting posting')).toBeTruthy();
+    mount(); expect((await screen.findByTestId('approval-state')).textContent).toBe('Awaiting posting');
     expect(screen.queryByText('Finance approver')).toBeNull();
   });
   it('the Workflow filter comes from the address (?kind=), so a reload keeps it', async () => {

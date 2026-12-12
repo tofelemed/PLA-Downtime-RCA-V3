@@ -1,23 +1,14 @@
 import { useState } from 'react';
 import type { ApprovalChangeField, ApprovalChanges, ApprovalItem } from '@/api/v2/types/approvals';
 import { Button } from '@/features/ux-kit/controls/button';
-import { usdEntries } from '@/features/ux-kit/format/money-format';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { HEAD_CELL } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { changesHelp } from '../model/detail-help';
 import { ChangeValue } from './change-value';
+import { changesBasis, shownFields } from './changes-basis';
 import { useApprovalChanges } from './use-approval-changes';
-
-/** Money fields of one figure: only the US dollar entry is shown (owner decision 9; stored history may still hold IRR). */
-function inUsd(fields: readonly ApprovalChangeField[]): ApprovalChangeField[] {
-  const groups = new Map<string, ApprovalChangeField[]>();
-  fields.forEach((field) => field.group && groups.set(field.group, [...(groups.get(field.group) ?? []), field]));
-  const shown = new Set([...groups.values()].flatMap((group) => usdEntries(group, (f) => f.currency)));
-  return fields.filter((field) => !field.group || shown.has(field));
-}
 
 /** A changed row keeps its weight and carries the neutral "Changed" badge; the state is in the badge, not a tint. */
 function Row({ field, view }: { field: ApprovalChangeField; view: ApprovalChanges }) {
@@ -37,42 +28,8 @@ function Row({ field, view }: { field: ApprovalChangeField; view: ApprovalChange
 /** The one table-header look (UI review 42.3): small, uppercase and muted, as every report table. */
 const HEAD = `${HEAD_CELL} px-2 py-1.5 text-left`;
 
-const lower = (label: string | null, fallback: string) => (label ? label.charAt(0).toLowerCase() + label.slice(1) : fallback);
-
-/** An RCA closure changes the state of an existing investigation: its own line, never "New record" (UI review 42.7). */
-const closureLine = (decided: boolean) =>
-  `Closure requested for this investigation: ${decided ? 'the decision is below.' : 'approve or reject the closure below.'}`;
-
-/**
- * Fields another part of the page states (UI review 42.8–42.10): an RCA closure's investigation is the page title (its
- * own page the band's "Investigation" link), its state the band's badge, and who asked and when the decision card's
- * request line.
- */
-const SHOWN_ELSEWHERE: Readonly<Record<string, readonly string[]>> = {
-  'rca-closure': ['title', 'status', 'closureRequestedBy', 'closureRequestedAt'],
-};
-
-/** A record without a predecessor: pending it needs approval in full; decided it was the first version (fix round 9). */
-const fullLine = (decided: boolean) =>
-  decided ? 'First version: no version before it.' : 'New record: no approved version before it, so every field needs your approval.';
-
-/** The comparison basis in one line (page 42 ruling 5). */
-function basisLine(view: Pick<ApprovalChanges, 'kind' | 'mode' | 'beforeLabel' | 'afterLabel'>, changedCount: number, decided: boolean): string {
-  const before = lower(view.beforeLabel, 'approved version');
-  if (view.kind === 'rca-closure') return closureLine(decided);
-  if (view.mode === 'full') return fullLine(decided);
-  if (view.mode === 'compare') return `${view.afterLabel} beside the ${before}.`;
-  if (changedCount === 0) return `No field changes against the ${before}: only the version is new.`;
-  return `Against the ${before}: ${changedCount} field${changedCount === 1 ? ' changes' : 's change'}.`;
-}
-
-/** The rows the table may show: in US dollars, without the facts stated elsewhere on the page. */
-function shownFields(view: ApprovalChanges): ApprovalChangeField[] {
-  const elsewhere = SHOWN_ELSEWHERE[view.kind] ?? [];
-  return inUsd(view.fields).filter((field) => !elsewhere.includes(field.key));
-}
-
-function ChangesTable({ view, decided }: { view: ApprovalChanges; decided: boolean }) {
+/** The field table; in a diff only what changes, with an outlined toggle for the unchanged fields. */
+function ChangesTable({ view }: { view: ApprovalChanges }) {
   const [showAll, setShowAll] = useState(false);
   const fields = shownFields(view);
   const changed = fields.filter((field) => field.changed);
@@ -80,7 +37,6 @@ function ChangesTable({ view, decided }: { view: ApprovalChanges; decided: boole
   const rows = hideUnchanged ? changed : fields;
   return (
     <div className="space-y-2" data-testid="approval-changes" data-mode={view.mode}>
-      <p className="text-sm text-muted-foreground" data-testid="approval-changes-basis">{basisLine(view, changed.length, decided)}</p>
       <div className="overflow-x-auto rounded-md border">
         <table className="w-full table-fixed text-sm">
           <caption className="sr-only">What changes, field by field</caption>
@@ -95,7 +51,7 @@ function ChangesTable({ view, decided }: { view: ApprovalChanges; decided: boole
         </table>
       </div>
       {view.mode === 'diff' && changed.length > 0 && fields.length > changed.length && (
-        <Button variant="link" size="sm" className="px-0" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
+        <Button variant="outline" size="sm" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
           {showAll ? 'Show only what changes' : `Show unchanged fields (${fields.length - changed.length})`}
         </Button>
       )}
@@ -103,23 +59,34 @@ function ChangesTable({ view, decided }: { view: ApprovalChanges; decided: boole
   );
 }
 
-/** What changes, bare (page 41's quick decision dialog, Ask 42.2): the request's fields against the version it replaces. */
+/** The comparison in a few words, as a neutral badge (beside the card's title, or above the table in a dialog). */
+const BasisBadge = ({ view, decided }: { view: ApprovalChanges; decided: boolean }) => (
+  <StatusBadge tone="neutral" data-testid="approval-changes-basis">{changesBasis(view, decided)}</StatusBadge>
+);
+
+/** What changes, bare (the list's quick decision dialog): the basis badge, then the request's fields. */
 export function ApprovalChangesPanel({ item }: { item: ApprovalItem }) {
   const query = useApprovalChanges(item);
   return (
     <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
-      {query.data && <ChangesTable view={query.data} decided={false} />}
+      {query.data && (
+        <div className="space-y-2">
+          <BasisBadge view={query.data} decided={false} />
+          <ChangesTable view={query.data} />
+        </div>
+      )}
     </DataState>
   );
 }
 
-/** The approval page's "What changes" card (page 42 rulings 4, 5), with its help. */
+/** The approval page's "What changes" card: the basis badge beside the title, the table inside; no help. */
 export function ApprovalChangesCard({ item }: { item: ApprovalItem }) {
   const query = useApprovalChanges(item);
+  const decided = Boolean(item.outcome);
   return (
-    <Section framed title="What changes" help={changesHelp(query.data?.mode, item.kind, Boolean(item.outcome))}>
+    <Section framed title="What changes" titleAside={query.data ? <BasisBadge view={query.data} decided={decided} /> : undefined}>
       <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
-        {query.data && <ChangesTable view={query.data} decided={Boolean(item.outcome)} />}
+        {query.data && <ChangesTable view={query.data} />}
       </DataState>
     </Section>
   );

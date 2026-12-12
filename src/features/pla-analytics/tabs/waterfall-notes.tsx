@@ -1,32 +1,18 @@
 import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { ScopeWaterfallView } from '@/api/v2/types/pla-analytics';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { formatShortDateTime, localizeNumber, useCalendarPreference } from '@/lib/dates';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
+import { useCalendarPreference } from '@/lib/dates';
 import { StatusIcon } from '@/lib/icons';
-import { WarningNote } from '@/features/ux-kit/report-look';
 import { incompleteText } from '../model/waterfall-incomplete';
-import { basisPolicyText } from '../model/snapshot-basis';
 
 type WaterfallResponse = AnalyticsResponse<ScopeWaterfallView>;
 
-/** The one incomplete-data note of the overview card (owner D6, 11 Nov 2026): warning tone, glyph and words. */
-export function IncompleteNote({ response, approvedOnly }: { response: WaterfallResponse; approvedOnly: boolean }) {
+/** The overview card's incomplete-data "!" (owner D6, 11 Nov 2026; owner P01 D4): one hover line after the title. */
+export function IncompleteGlyph({ response, approvedOnly }: { response: WaterfallResponse; approvedOnly: boolean }) {
   const { digits } = useCalendarPreference();
   const text = incompleteText(response, approvedOnly, digits);
-  if (!text) return null;
-  return (
-    <WarningNote lead="Totals are incomplete:" testId="waterfall-incomplete">
-      {text}.
-    </WarningNote>
-  );
-}
-
-/** Where the figures come from, in the card's help: runs, policy versions (no "OEE" on this card, UI review 1.4) and when they were produced. */
-export function WaterfallDetails({ response, timeZone }: { response: WaterfallResponse; timeZone: string }) {
-  const pref = useCalendarPreference();
-  const runs = response.data.calculationRunIds?.length ?? 0;
-  const asOf = response.asOf ? ` · as of ${formatShortDateTime(response.asOf, { timeZone, ...pref })}` : '';
-  return <span data-testid="waterfall-details">{localizeNumber(runs === 1 ? '1 calculation run' : `${runs} calculation runs`, pref.digits)} · {basisPolicyText(response.policyVersion)}{asOf}</span>;
+  return text ? <WarnGlyph text={`Totals are incomplete: ${text}.`} testId="waterfall-incomplete" /> : null;
 }
 
 /** The server's exact check that the bars close to actual, as a status badge with tone, glyph and words. */

@@ -1,8 +1,8 @@
+import { useNavigate } from 'react-router-dom';
 import type { TransitionPairView, TransitionRowView } from '@/api/v2/types/ops-reports';
 import { Badge } from '@/components/ui/badge';
 import { useReportColumns } from '@/features/pla-analytics/reports/report-columns';
 import { eventPagePath } from '@/features/pla-analytics/reports/report-drill';
-import { RowLink } from '@/features/pla-analytics/reports/report-row-link';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
 import { NumberText } from '@/features/ux-kit/number-text';
@@ -53,12 +53,12 @@ export function TransitionPairsTable({ pairs }: { pairs: readonly TransitionPair
 const lasted = (row: TransitionRowView) => (row.seconds === null && row.end === null ? 'Ongoing' : duration(row.seconds));
 
 /**
- * Each transition of the window, newest first, against its standard; its start, in the short plant form, opens its event
- * page (page 40 rulings 10, 15); stacked below 640 px (ruling 16).
+ * Each transition of the window, newest first, against its standard; its start in the short plant form (page 40 ruling
+ * 10); the whole row opens its event page (ruling 15, owner P01); stacked below 640 px (ruling 16).
  */
 export function TransitionsTable({ rows, timeZone }: { rows: readonly TransitionRowView[]; timeZone: string }) {
   const all: Array<DataTableColumn<TransitionRowView>> = [
-    { id: 'start', header: 'Start', nowrap: true, cell: (r) => <RowLink to={eventPagePath(r.eventId)}><PlantTime iso={r.start} tz={timeZone} short /></RowLink> },
+    { id: 'start', header: 'Start', nowrap: true, cell: (r) => <PlantTime iso={r.start} tz={timeZone} short /> },
     { id: 'unit', header: 'Unit', cell: (r) => r.unitName ?? 'Not recorded' },
     { id: 'change', header: 'Product change', cell: (r) => change(r) },
     { id: 'duration', header: 'Duration', align: 'right', nowrap: true, cell: (r) => lasted(r) },
@@ -69,5 +69,16 @@ export function TransitionsTable({ rows, timeZone }: { rows: readonly Transition
     { id: 'offGrade', header: 'Off-grade', align: 'right', nowrap: true, cell: (r) => <NumberText value={r.offGrade} fractionDigits={1} /> },
   ];
   const columns = useReportColumns(all);
-  return <DataTable caption="Grade transitions" columns={columns} rows={[...rows]} getRowKey={(r) => r.eventId} density="compact" />;
+  const navigate = useNavigate();
+  return (
+    <DataTable
+      caption="Grade transitions"
+      columns={columns}
+      rows={[...rows]}
+      getRowKey={(r) => r.eventId}
+      onRowClick={(r) => navigate(eventPagePath(r.eventId))}
+      rowLabel={(r) => `Open the transition ${change(r)}`}
+      density="compact"
+    />
+  );
 }

@@ -20,6 +20,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const header = () => screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
 const decided = (outcome: Partial<NonNullable<ApprovalItem['outcome']>> = {}): ApprovalItem => ({
   ...FLOW_ROUTE,
   actions: [],
@@ -35,15 +36,17 @@ async function openDecided(item: ApprovalItem) {
 }
 
 describe('a decided record (page 42 Ask 42.1, B11)', () => {
-  it('reads as a decision record: the outcome in the band, who and when, "Not stated", and no button or form', async () => {
+  it('reads as a decision record: the outcome once, beside the title; who and when, "Not stated", and no button or form', async () => {
     const card = await openDecided(decided());
-    const band = screen.getByRole('group', { name: 'Approval' });
-    const outcome = within(band).getByTestId('approval-outcome');
+    const outcome = within(header()).getByTestId('approval-outcome');
+    expect(screen.getAllByTestId('approval-outcome')).toHaveLength(1);
     expect(outcome).toHaveTextContent('Approved');
     expect(outcome).toHaveAttribute('data-tone', 'success');
     expect(within(card).getByText('Jonas Weber · 13 Nov 10:42')).toBeInTheDocument();
     expect(within(card).getByText('Not stated')).toBeInTheDocument();
-    expect(within(card).getByText('Charlotte Evans · created 12 Nov 11:24')).toBeInTheDocument();
+    expect(within(card).getByText('Charlotte Evans')).toBeInTheDocument();
+    expect(within(card).getByText('12 Nov 11:24')).toBeInTheDocument();
+    expect(within(card).queryByText('Approved')).toBeNull();
     expect(within(card).queryByRole('button')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Your decision' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Approve|Retire/ })).toBeNull();
@@ -55,7 +58,7 @@ describe('a decided record (page 42 Ask 42.1, B11)', () => {
     const card = await openDecided(decided({ decision: 'rejected', reason: 'Wrong route role', selfDecided: true }));
     expect(within(card).getByTestId('self-decision-badge')).toHaveTextContent('Self-decided (SuperAdmin)');
     expect(within(card).getByText('Wrong route role')).toBeInTheDocument();
-    expect(within(screen.getByRole('group', { name: 'Approval' })).getByTestId('approval-outcome')).toHaveAttribute('data-tone', 'neutral');
+    expect(within(header()).getByTestId('approval-outcome')).toHaveAttribute('data-tone', 'neutral');
   });
 
   it('What changes of a decided first version: the decided basis line and the decided value column, never "Pending" (fix round 9)', async () => {
@@ -63,7 +66,7 @@ describe('a decided record (page 42 Ask 42.1, B11)', () => {
     stubDetail({ item, changes: { ...FULL, afterLabel: 'Approved' } });
     renderDetail(addressOf(item));
     const card = await screen.findByRole('region', { name: 'What changes' });
-    expect(await within(card).findByTestId('approval-changes-basis')).toHaveTextContent(/^First version: no version before it\.$/);
+    expect(await within(card).findByTestId('approval-changes-basis')).toHaveTextContent(/^First version$/);
     expect(within(card).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Field', 'Approved']);
     expect(card.textContent).not.toMatch(/needs your approval|Pending/);
   });
@@ -73,7 +76,7 @@ describe('a decided record (page 42 Ask 42.1, B11)', () => {
     stubDetail({ item, changes: { ...DIFF, afterLabel: 'Approved' } });
     renderDetail(addressOf(item));
     const card = await screen.findByRole('region', { name: 'What changes' });
-    expect(await within(card).findByTestId('approval-changes-basis')).toHaveTextContent('Against the approved version: 2 fields change.');
+    expect(await within(card).findByTestId('approval-changes-basis')).toHaveTextContent(/^2 fields change$/);
     expect(within(card).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Field', 'Approved version', 'Approved']);
   });
 
@@ -102,7 +105,7 @@ describe('decided states (UI review 42.5)', () => {
     const card = await openDecided(RETIRED_RULE);
     expect(within(card).getByText('Not recorded')).toBeInTheDocument();
     expect(card.textContent).not.toContain('Not stated');
-    expect(within(screen.getByRole('group', { name: 'Approval' })).getByTestId('approval-outcome')).toHaveTextContent('Retired');
+    expect(within(header()).getByTestId('approval-outcome')).toHaveTextContent('Retired');
   });
 
   it('a retired rule shows the reason it was retired with', async () => {
@@ -111,15 +114,15 @@ describe('decided states (UI review 42.5)', () => {
     expect(card.textContent).not.toContain('Not recorded');
   });
 
-  it('a rejected RCA closure (stored "returned") reads "Rejected" in the band and the card, with the approver’s note and who asked (owner D35)', async () => {
+  it('a rejected RCA closure (stored "returned") reads "Rejected" beside the title, with the approver’s note and who asked (owner D35)', async () => {
     const card = await openDecided(RETURNED_CLOSURE);
-    const outcome = within(screen.getByRole('group', { name: 'Approval' })).getByTestId('approval-outcome');
+    const outcome = within(header()).getByTestId('approval-outcome');
     expect(outcome).toHaveTextContent(/^Rejected$/);
     expect(outcome).toHaveAttribute('data-tone', 'neutral');
-    expect(within(card).getByText('Rejected')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Returned|sent back/);
     expect(within(card).getByText('Breakage continues at the old rate')).toBeInTheDocument();
-    expect(within(card).getByText('Viktor Petrov · created 12 Nov 11:53')).toBeInTheDocument();
+    expect(within(card).getByText('Viktor Petrov')).toBeInTheDocument();
+    expect(within(card).getByText('12 Nov 11:53')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('Returned to author');
     expect(document.body.textContent).not.toContain('No longer pending');
   });
@@ -131,7 +134,7 @@ describe('decided states (UI review 42.5)', () => {
       outcome: { decision: 'reopened', decidedBy: 'u-jonas', decidedByName: 'Jonas Weber', decidedAt: '2026-11-13T07:12:00Z', reason: 'Late correction on the 14th', selfDecided: false },
     });
     const card = await openDecided(reopened);
-    const outcome = within(screen.getByRole('group', { name: 'Approval' })).getByTestId('approval-outcome');
+    const outcome = within(header()).getByTestId('approval-outcome');
     expect(outcome).toHaveTextContent(/^Reopened$/);
     expect(outcome).toHaveAttribute('data-tone', 'neutral');
     expect(within(card).getByText('Late correction on the 14th')).toBeInTheDocument();

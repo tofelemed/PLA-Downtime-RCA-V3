@@ -124,7 +124,7 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     expect(heading).not.toHaveClass('sr-only');
   });
 
-  it('4 · one help button per card; no ⓘ, no Details; no ISO 22400 or Operational', async () => {
+  it('4 · one help button per card; no ⓘ, no Details, no data basis in the "?" (owner P01 D4); no ISO 22400 or Operational', async () => {
     open(`/pla-analytics/trends?${WINDOW}`);
     await screen.findByTestId('oee-trend');
     expect(document.querySelectorAll('button[aria-label^="About"]')).toHaveLength(1);
@@ -132,22 +132,20 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'About this card: OEE by day' }));
     const dialog = await screen.findByRole('dialog', { name: 'About the OEE trend' });
     const headings = within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
-    expect(headings).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'Policy and grain', 'When figures are missing', 'Data basis']);
-    const basis = within(dialog).getByRole('heading', { level: 3, name: 'Data basis' }).closest('section') as HTMLElement;
-    expect(basis).toHaveTextContent('2 calculation runs');
-    expect(basis).toHaveTextContent('as of');
+    expect(headings).not.toContain('Data basis');
+    expect(dialog).not.toHaveTextContent('2 calculation runs');
     expect(document.body.textContent).not.toMatch(/ISO 22400|Operational/);
   });
 
-  it('5 · one warning note with the missing count; "approved" under Approved only', async () => {
+  it('5 · one "!" with the missing count; "approved" under Approved only', async () => {
     for (const series of ['', '&series=residual', '&series=units', '&series=products']) {
       const view = open(`/pla-analytics/trends?${WINDOW}${series}`);
-      expect(await screen.findByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods calculated (3 periods missing)');
+      expect(await screen.findByTestId('snapshot-incomplete')).toHaveAccessibleName(/^Totals are incomplete: 98 % of periods calculated \(3 periods missing\)/);
       expect(screen.getAllByTestId('snapshot-incomplete')).toHaveLength(1);
       view.unmount();
     }
     open(`/pla-analytics/trends?${WINDOW}&approved=1`);
-    expect(await screen.findByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods approved (3 periods missing).');
+    expect(await screen.findByTestId('snapshot-incomplete')).toHaveAccessibleName('Totals are incomplete: 98 % of periods approved (3 periods missing).');
     expect(screen.queryByTestId('provisional-mark')).toBeNull();
   });
 
@@ -205,7 +203,7 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
   });
 
   it('10 · the unaccounted note adds the slices left out, per unit of measure, never summed', async () => {
-    const note = async () => (await screen.findByTestId('snapshot-incomplete')).textContent ?? '';
+    const note = async () => (await screen.findByTestId('snapshot-incomplete')).getAttribute('aria-label') ?? '';
     const cases: Array<[typeof fixture.totals, number, (text: string) => void]> = [
       [[{ uom: 't', excludedSlices: 4 }, { uom: null, excludedSlices: 3 }], 0.98, (text) => expect(text).toMatch(/\(3 periods missing\); 4 product parts of periods left out \(target or actual unknown\)\.$/)],
       [[{ uom: 't', excludedSlices: 4 }, { uom: 'm³', excludedSlices: 1 }], 0.98, (text) => expect(text).toContain('4 in t, 1 in m³')],

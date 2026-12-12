@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { stubV2Fetch } from '@/test/v2-fetch';
-import { viewportMatcher } from '@/features/rca/pages/page18-test-render';
 
 const caps = vi.hoisted(() => ({ canViewAnalysis: true, canViewOperations: true, canViewMoney: true }));
 vi.mock('@/api/v2/queries/use-v2-tenant', () => ({ useV2TenantId: () => 'tenant-a' }));
@@ -12,28 +11,30 @@ vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => caps
 vi.mock('@/features/event-hub/event-hub-env', () => ({ EventHubEnvProvider: ({ children }: { children: ReactNode }) => children }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'Asia/Tehran', timezoneIsFallback: false, units: [], unitsLoading: false, unitName: (id: string) => id }) }));
 vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null, loading: false }) }));
 vi.mock('./report-view-body', () => ({ ReportViewBody: ({ view }: { view: string }) => <div data-testid="shown-view">{view}</div> }));
 
 const { ReportsV2Page } = await import('./reports-page');
 
 function Location() {
   const location = useLocation();
-  return <output data-testid="location">{location.search}</output>;
+  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
 }
 
-const open = (search = '') =>
+const open = (path = '/reports') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={[`/reports${search}`]}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/reports" element={<><ReportsV2Page /><Location /></>} />
+          <Route path="/reports/:type" element={<><ReportsV2Page /><Location /></>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
 
 const optionsOf = (testId: string) => within(screen.getByTestId(testId)).getAllByRole('option').map((option) => option.textContent);
-const params = () => new URLSearchParams(screen.getByTestId('location').textContent ?? '');
+const location = () => new URL(screen.getByTestId('location').textContent ?? '', 'http://x');
 
 beforeEach(() => {
   Object.assign(caps, { canViewAnalysis: true, canViewOperations: true, canViewMoney: true });
@@ -41,97 +42,109 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('page 40 Reports: header and band (rulings 1–3)', () => {
-  it('header: eyebrow "Overview" above h1 "Reports"', () => {
+describe('Reports landing (owner 13 Dec 2026)', () => {
+  it('four report type cards, each opening its own page; no visible title', () => {
     open();
-    expect(screen.getByRole('heading', { level: 1, name: 'Reports' })).toBeInTheDocument();
-    expect(screen.getByText('Overview')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Reports' })).toHaveClass('sr-only');
+    for (const [key, label] of [['pla', 'Production loss (PLA)'], ['downtime', 'Downtime'], ['reliability', 'Reliability & RCA'], ['management', 'Management']]) {
+      const card = screen.getByTestId(`report-type-${key}`);
+      expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(label);
+      expect(within(card).getByTestId(`open-report-type-${key}`)).toHaveAttribute('href', `/reports/${key}`);
+    }
+    expect(within(screen.getByTestId('report-type-pla')).getByRole('link', { name: 'Loss value' })).toHaveAttribute('href', '/reports/pla?view=value');
   });
 
-  it('band: units, window and revision on line 1; report type and report on line 2; no visible labels', () => {
+  it('an operator sees the Downtime card alone, with the Shift handover', () => {
+    Object.assign(caps, { canViewAnalysis: false, canViewMoney: false });
     open();
-    const band = screen.getByRole('group', { name: 'Report scope' });
-    expect(within(band).getByTestId('report-units')).toBeInTheDocument();
-    expect(within(band).getByTestId('report-revision')).toHaveDisplayValue('Approved only');
-    const line2 = within(band).getByRole('group', { name: 'Report' });
-    expect(within(line2).getByRole('combobox', { name: 'Report type' })).toHaveAttribute('data-testid', 'report-type');
-    expect(within(line2).getByRole('combobox', { name: 'Report' })).toHaveAttribute('data-testid', 'report-view');
-    for (const word of ['Report type', 'Revision', 'Period dates']) expect(within(band).queryByText(word, { selector: 'label:not(.sr-only)' })).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Downtime']);
+    expect(screen.getByRole('link', { name: 'Shift handover' })).toHaveAttribute('href', '/reports/downtime?view=shift');
   });
 
-  it('default view (Ask 2): Daily production under Production loss (PLA); named views keep their report', () => {
-    const { unmount } = open();
-    expect(screen.getByTestId('report-type')).toHaveValue('pla');
-    expect(screen.getByTestId('report-view')).toHaveDisplayValue('Daily production');
-    expect(screen.getByTestId('shown-view')).toHaveTextContent('daily');
-    unmount();
-    open('?view=production');
-    expect(screen.getByTestId('report-view')).toHaveDisplayValue('OEE and downtime');
+  it('an older link naming a report opens it on its type page, the other parameters kept', () => {
+    open('/reports?view=production&units=u1&approved=0');
+    expect(location().pathname).toBe('/reports/downtime');
+    expect(location().searchParams.get('view')).toBe('production');
+    expect(location().searchParams.get('units')).toBe('u1');
     expect(screen.getByTestId('shown-view')).toHaveTextContent('production');
-  });
-
-  it('changing the type opens its first report and writes ?view=, keeping the other params', () => {
-    open('?units=u1&approved=0&view=production');
-    fireEvent.change(screen.getByTestId('report-type'), { target: { value: 'pla' } });
-    expect(params().get('view')).toBe('daily');
-    expect(params().get('units')).toBe('u1');
-    expect(params().get('approved')).toBe('0');
-    expect(optionsOf('report-view')).toEqual(['Daily production', 'Monthly statement', 'Reconciliation', 'Loss value', 'Rate loss', 'Plan adherence', 'Quality and off-grade', 'Grade transitions']);
-    fireEvent.change(screen.getByTestId('report-type'), { target: { value: 'management' } });
-    expect(params().get('view')).toBe('scorecard');
-    fireEvent.change(screen.getByTestId('report-view'), { target: { value: 'exports' } });
-    expect(params().get('view')).toBe('exports');
-  });
-
-  it('old links keep their report; an unknown view falls back to Daily production', () => {
-    const { unmount } = open('?view=rca');
-    expect(screen.getByTestId('report-type')).toHaveValue('reliability');
-    unmount();
-    open('?view=nonsense');
-    expect(screen.getByTestId('shown-view')).toHaveTextContent('daily');
-  });
-
-  it('the shift handover and the monthly statement read no window: line 1 drops it (ruling 4)', () => {
-    const { unmount } = open('?view=daily');
-    expect(screen.getByTestId('pla-window-group')).toBeInTheDocument();
-    unmount();
-    open('?view=shift');
-    expect(screen.queryByTestId('pla-window-group')).toBeNull();
-  });
-
-  it('on a phone the band folds into one summary button ending with the report', () => {
-    vi.stubGlobal('matchMedia', viewportMatcher(390));
-    open('?view=daily');
-    expect(screen.getByTestId('band-summary')).toHaveTextContent(/All units · .* · Approved only · Daily production$/);
   });
 });
 
-describe('page 40 Reports: no foot strip, and operators (rulings 5, 23; Ask 3)', () => {
+describe('Report type page (owner 13 Dec 2026)', () => {
+  it('header: "Reports" as the parent link, the type as the title', () => {
+    open('/reports/pla');
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/reports');
+    expect(screen.getByRole('heading', { level: 1, name: 'Production loss (PLA)' })).toBeInTheDocument();
+    expect(screen.queryByText('Overview')).toBeNull();
+  });
+
+  it('filters: units, the type’s reports, approved only and the dates; no report type select, no window presets', () => {
+    open('/reports/pla');
+    const row = screen.getByRole('group', { name: 'Report filters' });
+    expect(within(row).getByTestId('report-units')).toBeInTheDocument();
+    expect(within(row).getByTestId('report-revision')).toHaveDisplayValue('Approved only');
+    expect(optionsOf('report-view')).toEqual(['Daily production', 'Monthly statement', 'Reconciliation', 'Loss value', 'Rate loss', 'Plan adherence', 'Quality and off-grade', 'Grade transitions']);
+    expect(within(row).getByTestId('report-from')).toBeInTheDocument();
+    expect(within(row).getByTestId('report-to')).toBeInTheDocument();
+    expect(screen.queryByTestId('report-type')).toBeNull();
+    expect(screen.queryByTestId('pla-window-group')).toBeNull();
+    expect(screen.getByTestId('shown-view')).toHaveTextContent('daily');
+  });
+
+  it('the dates are picked from a calendar only: no text field to type in', () => {
+    open('/reports/pla');
+    const from = screen.getByTestId('report-from');
+    expect(from.tagName).toBe('BUTTON');
+    expect(within(screen.getByTestId('report-range')).queryByRole('textbox')).toBeNull();
+  });
+
+  it('choosing a report writes ?view=, keeping the other parameters', () => {
+    open('/reports/management?units=u1&approved=0');
+    expect(screen.getByTestId('shown-view')).toHaveTextContent('scorecard');
+    fireEvent.change(screen.getByTestId('report-view'), { target: { value: 'exports' } });
+    expect(location().searchParams.get('view')).toBe('exports');
+    expect(location().searchParams.get('units')).toBe('u1');
+    expect(location().searchParams.get('approved')).toBe('0');
+  });
+
+  it('a view of another type falls back to the type’s first report', () => {
+    open('/reports/reliability?view=daily');
+    expect(screen.getByTestId('shown-view')).toHaveTextContent('reliability');
+  });
+
+  it('the shift handover and the monthly statement read no date range (ruling 4)', () => {
+    const { unmount } = open('/reports/downtime?view=shift');
+    expect(screen.queryByTestId('report-range')).toBeNull();
+    unmount();
+    open('/reports/pla?view=monthly');
+    expect(screen.queryByTestId('report-range')).toBeNull();
+  });
+
+  it('the header window applies until the page has its own range; "Custom range ×" drops it', () => {
+    const { unmount } = open('/reports/pla');
+    expect(screen.queryByTestId('report-custom-clear')).toBeNull();
+    expect(location().searchParams.get('from')).toBeNull();
+    unmount();
+    open('/reports/pla?window=dates&from=2026-10-01&to=2026-10-08&units=u1');
+    fireEvent.click(screen.getByTestId('report-custom-clear'));
+    expect(location().searchParams.get('from')).toBeNull();
+    expect(location().searchParams.get('window')).toBeNull();
+    expect(location().searchParams.get('units')).toBe('u1');
+  });
+
+  it('a type the reader may not open goes back to the cards; an unknown type too', () => {
+    Object.assign(caps, { canViewAnalysis: false, canViewMoney: false });
+    const { unmount } = open('/reports/pla');
+    expect(location().pathname).toBe('/reports');
+    unmount();
+    Object.assign(caps, { canViewAnalysis: true });
+    open('/reports/nonsense');
+    expect(location().pathname).toBe('/reports');
+  });
+
   it('no report has a foot strip or a "Next" link (owner 9 Dec 2026)', () => {
-    const { unmount } = open('?view=daily');
+    open('/reports/pla?view=transitions');
     expect(screen.queryByTestId('reports-foot')).toBeNull();
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
-    unmount();
-    open('?view=transitions');
-    expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
-  });
-
-  it('an operator opens on the Shift handover, the only report offered', () => {
-    Object.assign(caps, { canViewAnalysis: false, canViewMoney: false });
-    open();
-    expect(screen.getByTestId('shown-view')).toHaveTextContent('shift');
-    expect(optionsOf('report-type')).toEqual(['Downtime']);
-    expect(optionsOf('report-view')).toEqual(['Shift handover']);
-  });
-
-  it('any other view tells an operator their roles include only the Shift handover, with its link', () => {
-    Object.assign(caps, { canViewAnalysis: false, canViewMoney: false });
-    open('?view=daily&units=u1');
-    expect(screen.queryByTestId('shown-view')).toBeNull();
-    const refusal = screen.getByTestId('reports-shift-only');
-    expect(refusal).toHaveTextContent('Your roles in this plant include only the Shift handover.');
-    const link = within(refusal).getByRole('link', { name: 'Shift handover' }).getAttribute('href') ?? '';
-    expect(link).toContain('view=shift');
-    expect(link).toContain('units=u1');
   });
 });

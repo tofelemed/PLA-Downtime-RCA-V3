@@ -8,4 +8,5 @@ const Reports = lazyNamedWithPreload(() => import('@/features/pla-analytics/repo
 export const OVERVIEW_ROUTES: readonly AppRoute[] = [
   { path: '/dashboard', element: <Dashboard />, preload: Dashboard.preload },
   { path: '/reports', element: <Reports />, preload: Reports.preload },
+  { path: '/reports/:type', element: <Reports />, preload: Reports.preload },
 ];

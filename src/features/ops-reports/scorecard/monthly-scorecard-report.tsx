@@ -4,7 +4,7 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { monthLabelOf } from '@/features/month-close/model/month-label';
 import { AnalyticsCard } from '@/features/pla-analytics/components/analytics-card';
-import { ReadingsNote } from '@/features/pla-analytics/components/readings-note';
+import { ReadingsGlyph } from '@/features/pla-analytics/components/readings-note';
 import { scopeBase, type AnalyticsScope } from '@/features/pla-analytics/model/analytics-scope';
 import { findKpi, kpiText, shareText } from '@/features/pla-analytics/model/display';
 import { hasReadingsOee } from '@/features/pla-analytics/model/readings-note';
@@ -17,7 +17,7 @@ import { LossBreakdownCards } from '../components/loss-breakdown-cards';
 import { twelveMonthDays } from '../model/month-to-date';
 import { useDaysFrom } from '../use-days-from';
 import { ReportExportBar } from '../components/report-export-bar';
-import { CapacityUnavailableNote } from '@/features/pla-analytics/reports/declared-capacity';
+import { CapacityUnavailableGlyph } from '@/features/pla-analytics/reports/declared-capacity';
 import { useDeclaredCapacity } from '@/features/pla-analytics/reports/use-declared-capacity';
 import { useReportColumns } from '@/features/pla-analytics/reports/report-columns';
 import { ruleHelpOf } from '@/features/pla-analytics/reports/report-help';
@@ -70,15 +70,18 @@ function useTwelveMonthsBasis(data: { months: readonly ScorecardMonthView[] } | 
   return last ? `Twelve months to ${monthLabelOf(last, calendar, digits)}` : undefined;
 }
 
-/** The months as a table: on a declared plant the readings label above, the not-available line below (owner 2026-12-08). */
-function ScorecardTable({ data, declared }: { data: MonthlyScorecardView; declared: boolean }) {
-  const layout = declaredLayout(declared, hasReadingsOee(data));
-  const columns = useReportColumns(useColumns(layout.hidden));
+/** The months as a table, without the columns a declared plant does not have. */
+function ScorecardTable({ data, hidden }: { data: MonthlyScorecardView; hidden: ReadonlySet<string> }) {
+  const columns = useReportColumns(useColumns(hidden));
+  return <DataTable caption="Twelve-month scorecard" columns={columns} rows={data.months} getRowKey={(m) => m.month} density="compact" />;
+}
+
+/** The card's "!" glyphs on a declared plant (owner 2026-12-08, P01 D4): the readings basis, then the columns that left. */
+function DeclaredGlyphs({ data, note }: { data: MonthlyScorecardView | undefined; note: string | null }) {
   return (
     <>
-      <ReadingsNote report={data} />
-      <DataTable caption="Twelve-month scorecard" columns={columns} rows={data.months} getRowKey={(m) => m.month} density="compact" />
-      {layout.note && <CapacityUnavailableNote columns={layout.note} />}
+      {hasReadingsOee(data) && <ReadingsGlyph report={data} />}
+      {note && <CapacityUnavailableGlyph columns={note} />}
     </>
   );
 }
@@ -87,7 +90,7 @@ function ScorecardTable({ data, declared }: { data: MonthlyScorecardView; declar
  * Monthly executive scorecard (R12, plant manager, executives): twelve months of OEE and its components,
  * utilisation of capacity, the share of capacity lost, plan attainment and the money lost, then the three
  * largest loss themes of those months. Targets and budget comparisons wait for the targets decision (T1). A declared
- * plant keeps the server's OEE figures from meter readings, labelled so (owner decision 2026-12-08); capacity stays out.
+ * plant keeps the server's OEE figures from meter readings, its "!" says so (owner decision 2026-12-08); capacity stays out.
  */
 export function MonthlyScorecardReport({ scope, dayStart }: { scope: AnalyticsScope; dayStart: string }) {
   const env = useEventHubEnv();
@@ -98,11 +101,12 @@ export function MonthlyScorecardReport({ scope, dayStart }: { scope: AnalyticsSc
   const query = useMonthlyScorecard(months ? scopeBase(months) : null, env.timezone);
   const data = query.data?.data;
   const basis = useTwelveMonthsBasis(data);
+  const layout = declaredLayout(declared, hasReadingsOee(data));
   return (
     <div className="space-y-4" data-testid="monthly-scorecard">
       <ReportExportBar kind="scorecard" query={months ? scopeBase(months) : null} timezone={env.timezone} />
-      <AnalyticsCard title="Twelve-month scorecard" testId="scorecard-table" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.months.length === 0} emptyText="No calculated periods in these twelve months." info={OPS_REPORT_HELP.scorecard.shows} help={ruleHelpOf(OPS_REPORT_HELP.scorecard)} basis={basis} provisionalRows>
-        {data && <ScorecardTable data={data} declared={declared} />}
+      <AnalyticsCard title="Twelve-month scorecard" testId="scorecard-table" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={data !== undefined && data.months.length === 0} emptyText="No calculated periods in these twelve months." help={ruleHelpOf(OPS_REPORT_HELP.scorecard)} basis={basis} titleAside={declared ? <DeclaredGlyphs data={data} note={layout.note} /> : undefined} provisionalRows>
+        {data && <ScorecardTable data={data} hidden={layout.hidden} />}
       </AnalyticsCard>
       {months && <LossBreakdownCards scope={months} groupBy="reason" limit={3} title="Top 3 loss themes, twelve months" testId="scorecard-themes" />}
     </div>

@@ -7,11 +7,14 @@ import {
   SCORECARD_REPORT,
 } from './management-documents';
 import { MONTHLY_REPORT } from './monthly-document';
+import { PRODUCTION_REPORT } from './production-document';
 import { QUALITY_REPORT } from './quality-document';
+import { RECONCILIATION_REPORT } from './reconciliation-document';
 import { RELIABILITY_REPORT } from './reliability-document';
 import { ReportKind } from './report-kind';
 import { SHIFT_REPORT } from './shift-document';
 import { TRANSITIONS_REPORT } from './transitions-document';
+import { VALUE_REPORT } from './value-document';
 
 /** Exportable operating reports by the Reports page view key (`?view=`). */
 export const REPORT_KINDS: Readonly<
@@ -29,4 +32,7 @@ export const REPORT_KINDS: Readonly<
   rca: RCA_REPORT,
   plan: PLAN_REPORT,
   scorecard: SCORECARD_REPORT,
+  production: PRODUCTION_REPORT,
+  reconciliation: RECONCILIATION_REPORT,
+  value: VALUE_REPORT,
 };

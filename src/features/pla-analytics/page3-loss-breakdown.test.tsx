@@ -83,7 +83,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     open(`/pla-analytics/losses?${WINDOW}&approved=1`);
     const card = await screen.findByTestId('pla-loss-tree');
     expect(within(card).getByRole('heading', { level: 2 })).toHaveClass('sr-only');
-    expect(await within(card).findByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods approved (3 periods missing).');
+    expect(await within(card).findByTestId('snapshot-incomplete')).toHaveAccessibleName('Totals are incomplete: 98 % of periods approved (3 periods missing).');
     expect(card).not.toHaveTextContent(/Drill into the stops/);
     expect(within(card).getByRole('button', { name: /^About this card: / })).toBeInTheDocument();
   });
@@ -147,7 +147,6 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
   it('3.7 · each help dialog has the eyebrow "Loss breakdown" and a sentence-case title naming the card the reader sees', async () => {
     const titles: ReadonlyArray<[string, string, string]> = [
       ['', 'pla-loss-tree', 'About the loss tree'],
-      ['&breakdown=opportunities', 'pla-opportunities', 'About top opportunities'],
       ['&breakdown=repeat-causes', 'pla-repeat-reasons', 'About repeat causes by reason'],
       ['&breakdown=loss-events', 'loss-events-card', 'About loss events'],
     ];
@@ -159,6 +158,9 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
       expect(within(dialog).getByText('Loss breakdown')).toBeInTheDocument();
       unmount();
     }
+    // owner P01 D4: a ranked list with no formula has no "?"
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities`);
+    expect(within(await screen.findByTestId('pla-opportunities')).queryByRole('button', { name: /^About this card: / })).toBeNull();
   });
 
   it('3.3 · one currency: the opportunities table takes the card width; no USD value: the not-valued lines with their reasons, never a legacy IRR table', async () => {

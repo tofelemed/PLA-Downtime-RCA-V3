@@ -16,14 +16,16 @@ interface SectionProps {
   dayStart: string;
   title: string;
   testId: string;
+  /** the month to date names its own days; the selected period's days are in the filter row already (owner 13 Dec) */
+  showDates?: boolean;
 }
 
-/** One window's OEE and production; the heading names the window once ("Chosen days · 12 Nov", page 40 ruling 18). */
-function Section({ scope, dayStart, title, testId }: SectionProps) {
+/** One window's OEE and production; the month to date names its days in the heading ("Month to date · 1 – 11 Dec"). */
+function Section({ scope, dayStart, title, testId, showDates = false }: SectionProps) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
   const days = plantDaysOf({ from: scope.from, to: scope.to }, env.timezone, dayStart);
-  const dates = days.start ? ` · ${formatShortDateRange(days.start, days.end, pref)}` : '';
+  const dates = showDates && days.start ? ` · ${formatShortDateRange(days.start, days.end, pref)}` : '';
   return (
     <section className="space-y-3" data-testid={testId} aria-label={title}>
       <h2 className="text-lg font-semibold">
@@ -49,8 +51,8 @@ export function DailyReport({ scope, dayStart }: { scope: AnalyticsScope; daySta
   return (
     <div className="space-y-6" data-testid="daily-report">
       <ReportExportBar kind="daily" query={{ ...scopeBase(scope), monthFrom: mtd?.from }} timezone={env.timezone} />
-      <Section scope={scope} dayStart={dayStart} title="Chosen days" testId="daily-days" />
-      {mtd && <Section scope={{ ...scope, ...mtd, windowLabel: 'Month to date' }} dayStart={dayStart} title="Month to date" testId="daily-mtd" />}
+      <Section scope={scope} dayStart={dayStart} title="Selected period" testId="daily-days" />
+      {mtd && <Section scope={{ ...scope, ...mtd, windowLabel: 'Month to date' }} dayStart={dayStart} title="Month to date" testId="daily-mtd" showDates />}
       <LossBreakdownCards scope={scope} groupBy="reason" limit={5} title="Top 5 losses" testId="daily-top-losses" />
       <EventStatusCard scope={scope} />
     </div>

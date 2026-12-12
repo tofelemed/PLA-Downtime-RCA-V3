@@ -123,14 +123,29 @@ describe('DailyReport OEE', () => {
     expect(oeeCalls.map((call) => call.url.searchParams.get('policy'))).not.toContain('reconciled');
   });
 
-  it('approved only on calculated drafts: the note says "approved", and no tile reason repeats it (UI review 40.4)', async () => {
+  it('approved only on calculated drafts: the "!" says "approved"; each card reads "—" with its reason on hover (UI review 40.4, owner P01)', async () => {
     actAs('viewer');
     stubV2Fetch(demoOee);
     renderDaily(true);
     const card = await screen.findByTestId('dashboard-oee-operational');
-    const note = await within(card).findByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('0 % of periods approved (180 periods missing)');
+    const glyph = await within(card).findByTestId('snapshot-incomplete');
+    expect(glyph).toHaveAccessibleName(/0 % of periods approved \(180 periods missing\)/);
     expect(card).not.toHaveTextContent(/periods calculated|No calculated periods/);
     expect(within(card).queryByTestId('kpi-shared-reason')).toBeNull();
+    const values = within(card).getAllByTestId('kpi-card-value');
+    expect(values.map((value) => value.textContent)).toEqual(['—', '—', '—', '—']);
+  });
+
+  it('the figures are KPI cards: label, icon and value, the meaning on hover; no link and no "?" of their own (owner P01)', async () => {
+    actAs('viewer');
+    stubV2Fetch(oee);
+    renderDaily();
+    const card = await screen.findByTestId('dashboard-oee-operational');
+    await waitFor(() => expect(within(card).getAllByTestId('oee-tile-value')).toHaveLength(4));
+    const availability = within(card).getByTestId('dashboard-oee-availability-tile');
+    expect(availability.tagName).toBe('DIV');
+    expect(within(availability).getByRole('tooltip')).toHaveTextContent('Run time ÷ planned production time');
+    expect(within(card).queryAllByRole('link')).toHaveLength(0);
+    expect(within(card).getAllByRole('button', { name: /^About this card/ })).toHaveLength(1);
   });
 });

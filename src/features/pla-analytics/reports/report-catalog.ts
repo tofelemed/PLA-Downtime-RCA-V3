@@ -65,3 +65,11 @@ export function reportTypesFor(canViewAnalysis: boolean): readonly ReportType[] 
 export const defaultViewFor = (canViewAnalysis: boolean) => (canViewAnalysis ? DEFAULT_VIEW : OPERATOR_VIEW);
 /** A report's name ("Daily production"). */
 export const reportLabelOf = (view: string) => LABELS[view] ?? view;
+
+/** The report type a sub-page path names (`/reports/pla`), among the reader's types; null when it names none. */
+export function reportTypeOf(key: string | undefined, types: readonly ReportType[]): ReportType | null {
+  return types.find((type) => type.key === key) ?? null;
+}
+
+/** The sub-page of a report type (owner 13 Dec 2026: `/reports` lists the types, each opens its own page). */
+export const reportTypePath = (typeKey: string) => `/reports/${typeKey}`;

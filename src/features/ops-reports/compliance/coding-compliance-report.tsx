@@ -51,7 +51,7 @@ export function CodingComplianceReport({ scope }: { scope: AnalyticsScope }) {
   return (
     <div className="space-y-4" data-testid="coding-compliance">
       <ReportExportBar kind="compliance" query={scopeBase(scope)} timezone={env.timezone} />
-      <AnalyticsCard title="Coding by crew and shift" testId="coding-compliance-tables" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={empty} emptyText="No stops or calculated periods on these dates." info={OPS_REPORT_HELP.compliance.shows} help={ruleHelpOf(OPS_REPORT_HELP.compliance)} provisionalRows>
+      <AnalyticsCard title="Coding by crew and shift" testId="coding-compliance-tables" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={empty} emptyText="No stops or calculated periods on these dates." help={ruleHelpOf(OPS_REPORT_HELP.compliance)} provisionalRows>
         {data && (
           <div className="space-y-4">
             <ComplianceTable rows={data.byCrew} title="Crew" />

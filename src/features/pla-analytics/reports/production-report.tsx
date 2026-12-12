@@ -1,6 +1,6 @@
+import { useNavigate } from 'react-router-dom';
 import { useDowntimeReport, useOeeReport } from '@/api/v2/queries/reports';
 import type { DowntimeReportView } from '@/api/v2/types/reports';
-import { NoPlanLink } from '@/features/month-close/components/no-plan-notice';
 import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
@@ -9,17 +9,17 @@ import { NumberText } from '@/features/ux-kit/number-text';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '../components/analytics-card';
 import { OeeGroupTable } from '../components/oee-group-table';
-import { ReadingsNote } from '../components/readings-note';
+import { ReadingsGlyph } from '../components/readings-note';
 import { oeeQuery, scopeBase, type AnalyticsScope } from '../model/analytics-scope';
 import { shareText } from '../model/display';
+import { hasReadingsOee } from '../model/readings-note';
 import { reportText } from '../model/report-text';
 import { windowCrossesYear } from '../model/reconciliation-card';
 import { useReportColumns } from './report-columns';
 import { reasonStopsDrill, stopsToCodeDrill } from './report-drill';
 import { PLA_REPORT_HELP, ruleHelpOf } from './report-help';
-import { RowLink } from './report-row-link';
 
-/** The note's clause when some dates have neither plan nor declared target (D31): said once, with the Plans link (page 40 ruling 9). */
+/** The "!" clause when some dates have neither plan nor declared target (D31): said once for the card (page 40 ruling 9). */
 const NO_PLAN_CLAUSE = 'no approved plan or declared target covers some of these periods';
 
 /** The OEE per plant date, whether a date lacks an approved plan, and the units and runs the end-to-end tests read. */
@@ -34,8 +34,8 @@ function useOeeDays(scope: AnalyticsScope) {
 
 /**
  * OEE per plant date of a computed plant: the server's rows, dates in the short plant form (page 40 ruling 10). A date
- * no approved plan or declared target covers keeps its words, muted; "Plans ↗" sits once in the card's note (ruling 9). Below 640 px each
- * date stacks (ruling 16).
+ * no approved plan or declared target covers keeps its words, muted; the card's "!" says so once (ruling 9, owner P01
+ * D4), as it names the readings basis of a declared unit. Below 640 px each date stacks (ruling 16).
  */
 function OeeDayTable({ scope }: { scope: AnalyticsScope }) {
   const pref = useCalendarPreference();
@@ -49,14 +49,12 @@ function OeeDayTable({ scope }: { scope: AnalyticsScope }) {
       approvedOnly={scope.approvedOnly}
       isEmpty={data?.groups.length === 0}
       emptyText="No periods start on these dates."
-      info={PLA_REPORT_HELP.oeeByDay.shows}
       help={ruleHelpOf(PLA_REPORT_HELP.oeeByDay)}
+      titleAside={hasReadingsOee(data) ? <ReadingsGlyph report={data} /> : undefined}
       attributes={attributes}
       provisionalRows
       incompleteExtra={noPlan ? NO_PLAN_CLAUSE : null}
-      noteLink={noPlan ? <NoPlanLink text="" inheritTone /> : undefined}
     >
-      <ReadingsNote report={data} />
       {data && (
         <OeeGroupTable
           report={data}
@@ -84,32 +82,34 @@ export function OeeByDay({ scope }: { scope: AnalyticsScope }) {
 
 type Group = DowntimeReportView['groups'][number];
 
-/** A reason opens its stops; "Not coded" the stops still to code (page 40 ruling 15); an unnamed reason stays text. */
-function ReasonName({ group, scope }: { group: Group; scope: AnalyticsScope }) {
-  const name = group.label ?? (group.key ? 'Unknown' : 'Not coded');
-  const to = group.key ? reasonStopsDrill(scope, group.key) : stopsToCodeDrill(scope);
-  return (
-    <span data-testid="report-downtime-row" data-key={group.key ?? ''}>
-      <RowLink to={to}>{name}</RowLink>
-    </span>
-  );
-}
+const reasonName = (group: Group) => group.label ?? (group.key ? 'Unknown' : 'Not coded');
+/** A reason opens its stops; "Not coded" the stops still to code (page 40 ruling 15). */
+const reasonTarget = (group: Group, scope: AnalyticsScope) => (group.key ? reasonStopsDrill(scope, group.key) : stopsToCodeDrill(scope));
 
-function downtimeColumns(scope: AnalyticsScope): Array<DataTableColumn<Group>> {
+function downtimeColumns(): Array<DataTableColumn<Group>> {
   return [
-    { id: 'reason', header: 'Reason', cell: (group) => <ReasonName group={group} scope={scope} /> },
+    {
+      id: 'reason',
+      header: 'Reason',
+      cell: (group) => (
+        <span data-testid="report-downtime-row" data-key={group.key ?? ''}>
+          {reasonName(group)}
+        </span>
+      ),
+    },
     { id: 'downtime', header: 'Downtime', align: 'right', nowrap: true, cell: (group) => <DurationText seconds={group.value} /> },
     { id: 'share', header: 'Share', align: 'right', nowrap: true, cell: (group) => <LocalizedNumber text={shareText(group.share)} /> },
     { id: 'periods', header: 'Periods', align: 'right', cell: (group) => <NumberText value={group.periods} /> },
   ];
 }
 
-/** Downtime by reason: the 2.7 report's allocated seconds per reason in server order (Pareto), 20 per page. */
+/** Downtime by reason: the 2.7 report's allocated seconds per reason in server order (Pareto), 20 per page; a row opens its stops. */
 export function DowntimeReasonCard({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const query = useDowntimeReport({ ...scopeBase(scope), groupBy: 'reason' }, env.timezone);
   const data = query.data?.data;
-  const columns = useReportColumns(downtimeColumns(scope));
+  const columns = useReportColumns(downtimeColumns());
+  const navigate = useNavigate();
   return (
     <AnalyticsCard
       title="Downtime by reason"
@@ -119,10 +119,18 @@ export function DowntimeReasonCard({ scope }: { scope: AnalyticsScope }) {
       approvedOnly={scope.approvedOnly}
       isEmpty={data?.groups.length === 0}
       emptyText="No downtime in these periods."
-      info={PLA_REPORT_HELP.downtimeByReason.shows}
-      help={ruleHelpOf(PLA_REPORT_HELP.downtimeByReason)}
     >
-      {data && <DataTable caption="Downtime by reason" columns={columns} rows={data.groups} getRowKey={(group) => group.key ?? '-'} density="compact" />}
+      {data && (
+        <DataTable
+          caption="Downtime by reason"
+          columns={columns}
+          rows={data.groups}
+          getRowKey={(group) => group.key ?? '-'}
+          onRowClick={(group) => navigate(reasonTarget(group, scope))}
+          rowLabel={(group) => `Open the stops of ${reasonName(group)}`}
+          density="compact"
+        />
+      )}
     </AnalyticsCard>
   );
 }

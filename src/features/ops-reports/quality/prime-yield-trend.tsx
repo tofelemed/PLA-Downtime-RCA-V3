@@ -29,7 +29,7 @@ export function PrimeYieldTrend({ scope }: { scope: AnalyticsScope }) {
   ];
   const columns = useReportColumns(all);
   return (
-    <AnalyticsCard title="Prime yield by day" testId="quality-yield-trend" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={query.data !== undefined && rows.length === 0} emptyText="No production periods start on these dates." info={OPS_REPORT_HELP.primeYield.shows} help={ruleHelpOf(OPS_REPORT_HELP.primeYield)}>
+    <AnalyticsCard title="Prime yield by day" testId="quality-yield-trend" query={query} response={query.data} approvedOnly={scope.approvedOnly} isEmpty={query.data !== undefined && rows.length === 0} emptyText="No production periods start on these dates." help={ruleHelpOf(OPS_REPORT_HELP.primeYield)}>
       <DataTable caption="Prime yield by day" columns={columns} rows={rows} getRowKey={(r) => `${r.key}|${r.productId ?? '-'}|${r.uom ?? '-'}`} density="compact" />
     </AnalyticsCard>
   );

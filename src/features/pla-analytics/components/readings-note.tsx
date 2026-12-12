@@ -1,4 +1,5 @@
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { readingsNoteText, type ReadingsBasis } from '../model/readings-note';
 
 /**
@@ -14,4 +15,11 @@ export function ReadingsNote({ report }: { report: ReadingsBasis | undefined }) 
       {text}
     </p>
   );
+}
+
+/** The same label as the card's "!" after its title (owner P01 D4); nothing when the report has no declared unit. */
+export function ReadingsGlyph({ report }: { report: ReadingsBasis | undefined }) {
+  const env = useEventHubEnv();
+  const text = readingsNoteText(report, env.unitName);
+  return text ? <WarnGlyph text={text} testId="oee-readings-label" /> : null;
 }

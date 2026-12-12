@@ -43,8 +43,11 @@ describe('declared plant: OEE columns from meter readings', () => {
     world.scorecard = scorecard(READINGS);
     onReports(<MonthlyScorecardReport scope={SCOPE} dayStart="00:00" />);
     expect(headers()).toEqual(['Month', 'OEE', 'Availability', 'Performance', 'Quality', 'Plan attainment']);
-    expect(screen.getByTestId('oee-readings-label')).toHaveTextContent('OEE from meter readings for Extruder1');
-    expect(screen.getByTestId('capacity-unavailable')).toHaveTextContent(/^Utilisation and Capacity lost · Not available/);
+    expect(screen.getByTestId('oee-readings-label')).toHaveAccessibleName(/^OEE from meter readings for Extruder1/);
+    expect(screen.getByTestId('capacity-unavailable')).toHaveAccessibleName(/^Utilisation and Capacity lost · Not available/);
+    const aside = screen.getByTestId('card-title-aside');
+    expect(aside).toContainElement(screen.getByTestId('oee-readings-label'));
+    expect(aside).toContainElement(screen.getByTestId('capacity-unavailable'));
   });
 
   it('scorecard keeps OEE out when the server gives no readings label', () => {
@@ -52,14 +55,15 @@ describe('declared plant: OEE columns from meter readings', () => {
     onReports(<MonthlyScorecardReport scope={SCOPE} dayStart="00:00" />);
     expect(headers()).toEqual(['Month', 'Plan attainment']);
     expect(screen.queryByTestId('oee-readings-label')).toBeNull();
-    expect(screen.getByTestId('capacity-unavailable')).toHaveTextContent(/^OEE, Availability, Performance, Quality, Utilisation and Capacity lost/);
+    expect(screen.getByTestId('capacity-unavailable')).toHaveAccessibleName(/^OEE, Availability, Performance, Quality, Utilisation and Capacity lost/);
   });
 
   it('rate report shows Performance with the readings label', () => {
     world.rate = rate(READINGS);
     onReports(<RateLossReport scope={SCOPE} />);
     expect(headers()).toEqual(['Month', 'Equivalent downtime', 'Performance']);
-    expect(screen.getByTestId('rate-loss-total')).toHaveTextContent('performance');
+    expect(within(screen.getByTestId('rate-loss-total')).getAllByRole('cell')).toHaveLength(3);
+    expect(screen.getByTestId('rate-loss-total')).toHaveTextContent(/^Total/);
     expect(screen.getByTestId('oee-readings-label')).toBeInTheDocument();
     expect(screen.queryByTestId('capacity-unavailable')).toBeNull();
   });
@@ -69,6 +73,7 @@ describe('declared plant: OEE columns from meter readings', () => {
     onReports(<RateLossReport scope={SCOPE} />);
     expect(headers()).toEqual(['Month', 'Equivalent downtime']);
     expect(screen.queryByTestId('oee-readings-label')).toBeNull();
-    expect(screen.getByTestId('capacity-unavailable')).toHaveTextContent(/^Performance · Not available/);
+    expect(screen.getByTestId('capacity-unavailable')).toHaveAccessibleName(/^Performance · Not available/);
+    expect(within(screen.getByTestId('rate-loss-total')).getAllByRole('cell')).toHaveLength(2);
   });
 });

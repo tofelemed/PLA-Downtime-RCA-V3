@@ -27,60 +27,70 @@ const open = async (item: ApprovalItem, back?: string) => {
   await screen.findByRole('heading', { level: 1 });
   return calls;
 };
-const band = () => screen.getByRole('group', { name: 'Approval' });
+const header = () => screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
+const facts = () => within(header()).getByTestId('approval-facts');
 const decisionCard = () => screen.getByRole('region', { name: 'Your decision' });
 const posts = (calls: ReturnType<typeof stubDetail>) => calls.filter((call) => call.method === 'POST');
 
-describe('page 42: header and band (rulings 1, 2)', () => {
-  it('header: the eyebrow "Overview" over the record’s title in sentence case; the tab names the approval', async () => {
+describe('page 42: header (owner P01)', () => {
+  it('the parent "Pending approvals" as a plain link above the record’s title in sentence case; no breadcrumb, no eyebrow; the tab names the approval', async () => {
     await open(FLOW_ROUTE);
     const h1 = screen.getByRole('heading', { level: 1, name: 'Alternate route' });
-    expect(h1.parentElement?.textContent).toContain('Overview');
+    expect(header().textContent).not.toContain('Overview');
+    const parent = within(header()).getByTestId('page-parent');
+    expect(parent).toHaveTextContent(/^Pending approvals$/);
+    expect(parent).toHaveAttribute('href', '/approvals');
+    expect(parent.querySelector('[data-exit-glyph]')).toBeNull();
+    expect(h1).toBeInTheDocument();
     expect(document.title.startsWith('Alternate route · approval')).toBe(true);
     expect(screen.queryByRole('navigation', { name: /breadcrumb/i })).toBeNull();
     expect(document.body.textContent).not.toContain('waiting for your decision');
-    expect(within(h1.closest('header') as HTMLElement).queryAllByRole('link')).toHaveLength(0);
   });
 
-  it('band: the workflow, the record line, the unit and the state once; the record’s own page and the way back at the far end', async () => {
+  it('once each: the state beside the title, workflow, unit and version as label: value facts, the record’s own page as the one action; the parent keeps the inbox as left', async () => {
     await open(FLOW_ROUTE, '/approvals?kind=flow-route');
-    expect(within(band()).getByTestId('approval-workflow')).toHaveTextContent('Plant flow route');
-    expect(within(band()).getByTestId('approval-workflow')).toHaveAttribute('data-tone', 'neutral');
-    for (const words of ['Version 1', 'unit100']) expect(within(band()).getByText(words)).toBeInTheDocument();
-    expect(within(band()).getByTestId('approval-state')).toHaveTextContent('Draft');
-    const workspace = within(band()).getByRole('link', { name: 'Plant flow' });
+    const titleLine = screen.getByRole('heading', { level: 1 }).parentElement as HTMLElement;
+    expect(within(titleLine).getByTestId('approval-state')).toHaveTextContent('Draft');
+    expect(screen.getAllByTestId('approval-state')).toHaveLength(1);
+    expect(facts()).toHaveTextContent(/Workflow:\s*Plant flow route/);
+    expect(facts()).toHaveTextContent(/Unit:\s*unit100/);
+    expect(facts()).toHaveTextContent(/Version:\s*1/);
+    for (const words of ['Plant flow route', 'unit100']) expect(screen.getAllByText(words)).toHaveLength(1);
+    const workspace = within(header()).getByRole('link', { name: 'Plant flow' });
     expect(workspace).toHaveAttribute('href', '/master-data/plant-flow#flow-route-fr-1');
-    expect(workspace.querySelector('[data-exit-glyph]')).not.toBeNull();
-    expect(within(band()).getByRole('link', { name: 'Pending approvals' })).toHaveAttribute('href', '/approvals?kind=flow-route');
+    expect(workspace.querySelector('[data-exit-glyph]')).toBeNull();
+    expect(within(header()).getByTestId('page-parent')).toHaveAttribute('href', '/approvals?kind=flow-route');
+    expect(screen.getAllByRole('link', { name: 'Pending approvals' })).toHaveLength(1);
+    expect(screen.queryByRole('group', { name: 'Approval' })).toBeNull();
   });
 
-  it('band: no link back to the approval page itself; a period revision reads "Revision 2" and its warning state', async () => {
+  it('no action linking to the approval page itself; a period revision reads "Revision: 2" and its warning state', async () => {
     const { unmount } = await (async () => { stubDetail({ item: LOSS_ACCOUNTING }); const view = renderDetail(addressOf(LOSS_ACCOUNTING)); await screen.findByRole('heading', { level: 1 }); return view; })();
-    expect(within(band()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Pending approvals']);
-    expect(within(band()).getByRole('link', { name: 'Pending approvals' })).toHaveAttribute('href', '/approvals');
+    expect(within(header()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Pending approvals']);
+    expect(facts()).toHaveTextContent(/Unit:\s*Plant-wide/);
     unmount();
     await open(PERIOD);
-    expect(within(band()).getByText('Revision 2')).toBeInTheDocument();
-    const state = within(band()).getByTestId('approval-state');
+    expect(facts()).toHaveTextContent(/Revision:\s*2/);
+    const state = within(header()).getByTestId('approval-state');
     expect(state).toHaveTextContent('In review (inputs changed)');
     expect(state).toHaveAttribute('data-tone', 'warning');
   });
 
-  it('phone: the band is one button reading what it states; the change table keeps three columns at most', async () => {
+  it('phone: the header facts stay readable; the change table keeps three columns at most', async () => {
     vi.stubGlobal('matchMedia', viewportMatcher(390));
     await open(FLOW_ROUTE);
-    expect(within(band()).getByRole('button', { name: /Plant flow route · Version 1 · Draft/ })).toBeInTheDocument();
+    expect(facts()).toHaveTextContent(/Workflow:\s*Plant flow route/);
     await screen.findByTestId('approval-changes');
     for (const table of screen.getAllByRole('table')) expect(within(table).getAllByRole('columnheader').length).toBeLessThanOrEqual(3);
   });
 });
 
-describe('page 42: What changes (rulings 4, 5, 17; Ask 42.2)', () => {
-  it('a framed card with one help; a new record says so; times in the short plant form; no value reads "Not set"', async () => {
+describe('page 42: What changes (owner P01)', () => {
+  it('a framed card without "?"; a new record says so in a badge beside the title; times in the short plant form; no value reads "Not set"', async () => {
     await open(FLOW_ROUTE);
     const card = screen.getByRole('region', { name: 'What changes' });
-    expect(within(card).getByRole('button', { name: 'About this card: What changes' })).toBeInTheDocument();
-    expect(await within(card).findByText('New record: no approved version before it, so every field needs your approval.')).toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    expect(await within(card).findByTestId('approval-changes-basis')).toHaveTextContent(/^New record$/);
     const effective = within(card).getAllByTestId('approval-change-row').find((row) => row.textContent?.startsWith('Effective from')) as HTMLElement;
     expect(effective.textContent).toContain('26\u00a0Nov\u00a002:30');
     expect(card.textContent).not.toContain('(+');
@@ -97,13 +107,14 @@ describe('page 42: What changes (rulings 4, 5, 17; Ask 42.2)', () => {
     expect(within(rowOf('To unit')).getByRole('cell')).toHaveTextContent(/^unit200$/);
   });
 
-  it('against the approved version: the count in words, a neutral "Changed" badge, no tint', async () => {
+  it('against the approved version: the count in words, a neutral "Changed" badge, no tint; the unchanged fields behind an outlined toggle', async () => {
     await open(RATE);
-    expect(await screen.findByText('Against the approved version: 2 fields change.')).toBeInTheDocument();
+    expect(await screen.findByTestId('approval-changes-basis')).toHaveTextContent(/^2 fields change$/);
     const [row] = screen.getAllByTestId('approval-change-row');
     expect(within(row).getByText('Changed')).toHaveAttribute('data-tone', 'neutral');
     expect(row.className).not.toMatch(/bg-primary/);
     expect(document.body.textContent).not.toMatch(/differ/);
+    expect(screen.getByRole('button', { name: 'Show unchanged fields (1)' })).toHaveClass('h-7');
   });
 
   it('no Request section and no record dump: no ids, no "User", no raw summary', async () => {
@@ -115,21 +126,24 @@ describe('page 42: What changes (rulings 4, 5, 17; Ask 42.2)', () => {
   });
 });
 
-describe('page 42: Your decision (rulings 6–9)', () => {
-  it('a framed card with one help; who asked, when and who decides; no "You can decide here", no "server"', async () => {
+describe('page 42: Your decision (owner P01)', () => {
+  it('a framed card without "?"; who asked, when and which role decides as label: value facts; no sentences', async () => {
     await open(FLOW_ROUTE);
     expect(decisionCard()).toHaveAttribute('data-testid', 'approval-eligibility');
     expect(decisionCard()).toHaveAttribute('data-can-decide', 'true');
-    expect(within(decisionCard()).getByRole('button', { name: 'About this card: Your decision' })).toBeInTheDocument();
-    // UI review 42.2: nobody has decided a pending record yet; the line names who is to decide it
-    expect(within(decisionCard()).getByTestId('approval-request-line')).toHaveTextContent('Requested by Charlotte Evans · created 12 Nov 07:54 · to be decided by Manager (approver)');
-    expect(decisionCard().textContent).not.toMatch(/You can decide here|server/i);
+    expect(within(decisionCard()).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    const facts = within(decisionCard()).getByTestId('approval-request-facts');
+    expect([...facts.querySelectorAll('dt')].map((term) => term.textContent)).toEqual(['Requested by', 'Created', 'Approval role']);
+    expect(facts).toHaveTextContent(/Requested by\s*Charlotte Evans/);
+    expect(facts).toHaveTextContent(/Created\s*12 Nov 07:54/);
+    expect(facts).toHaveTextContent(/Approval role\s*Manager \(approver\)/);
+    expect(decisionCard().textContent).not.toMatch(/You can decide here|server|never decided by the person/i);
     expect(within(decisionCard()).queryByTestId('approval-reason-line')).toBeNull();
   });
 
   it('an automatic request reads "Requested by System", with why it was suggested', async () => {
     await open(STOP_MERGE);
-    expect(within(decisionCard()).getByTestId('approval-request-line').textContent).toMatch(/^Requested by System · /);
+    expect(within(decisionCard()).getByTestId('approval-request-facts')).toHaveTextContent(/^Requested by\s*System/);
     expect(within(decisionCard()).getByTestId('approval-reason-line')).toHaveTextContent('Suggested because both from the same source');
   });
 
@@ -142,21 +156,21 @@ describe('page 42: Your decision (rulings 6–9)', () => {
     expect(within(decisionCard()).getByTestId('approval-reason-line')).toHaveTextContent('Trigger: Correction proposed');
   });
 
-  it('separation of duties when the decision is open; none for month lock', async () => {
+  it('no separation-of-duties sentence when the decision is open, nor for month lock (the server applies the rule)', async () => {
     const { unmount } = await (async () => { stubDetail({ item: FLOW_ROUTE }); const view = renderDetail(addressOf(FLOW_ROUTE)); await screen.findByRole('heading', { level: 1 }); return view; })();
-    expect(within(decisionCard()).getByText('A request is never decided by the person who made it.')).toBeInTheDocument();
+    expect(screen.queryByText('A request is never decided by the person who made it.')).toBeNull();
     unmount();
     actAs('finance_approver', 'finance-1');
     await open(MONTH_LOCK);
     expect(screen.queryByText('A request is never decided by the person who made it.')).toBeNull();
   });
 
-  it('refused: one notice naming the blocked decisions with the reason; Retire stays open on one’s own draft', async () => {
+  it('refused: one line naming the blocked decisions with the reason; Retire stays open on one’s own draft', async () => {
     const own = 'A different approver must decide your own request.';
     const { unmount } = await (async () => { stubDetail({ item: { ...FLOW_ROUTE, actions: [{ action: 'approve', disabledReason: own }, { action: 'retire', disabledReason: null }] } }); const view = renderDetail(addressOf(FLOW_ROUTE)); await screen.findByRole('heading', { level: 1 }); return view; })();
     const refusal = within(decisionCard()).getByTestId('approval-refusal');
     expect(refusal).toHaveTextContent(`Approve is not open to you: ${own}`);
-    expect(refusal).toHaveTextContent('You can still retire your draft.');
+    expect(decisionCard().textContent).not.toContain('You can still retire your draft.');
     expect(within(decisionCard()).queryByRole('button', { name: 'Approve' })).toBeNull();
     expect(within(decisionCard()).getByRole('button', { name: 'Retire' })).toBeInTheDocument();
     unmount();
@@ -164,12 +178,13 @@ describe('page 42: Your decision (rulings 6–9)', () => {
     expect(within(decisionCard()).getByTestId('approval-refusal')).toHaveTextContent(`Approve and Reject are not open to you: ${own}`);
   });
 
-  it('SuperAdmin, own request: the warning note with the self-decision words; another’s request: no SuperAdmin line', async () => {
+  it('SuperAdmin, own request: a "!" beside "Requested by" with the self-decision words; another’s request: none', async () => {
     actAs('SuperAdmin', AUTHOR);
     const { unmount } = await (async () => { stubDetail({ item: FLOW_ROUTE }); const view = renderDetail(addressOf(FLOW_ROUTE)); await screen.findByRole('heading', { level: 1 }); return view; })();
-    const note = within(decisionCard()).getByTestId('approval-own-request');
-    expect(note).toHaveTextContent('You requested this. As SuperAdmin you may decide it; the record will show “Self-approved (SuperAdmin)”.');
-    expect(note.className).toMatch(/warning/);
+    const glyph = within(decisionCard()).getByTestId('approval-own-request');
+    expect(glyph).toHaveAccessibleName('You requested this. The record will show “Self-approved (SuperAdmin)”.');
+    expect(glyph).toHaveClass('text-status-warning-fg');
+    expect(within(decisionCard()).getByRole('button', { name: 'Approve' })).toBeEnabled();
     unmount();
     actAs('SuperAdmin', ADMIN);
     await open(FLOW_ROUTE);
@@ -179,14 +194,21 @@ describe('page 42: Your decision (rulings 6–9)', () => {
 });
 
 describe('page 42: decisions and the dialog (rulings 9–12)', () => {
-  it('one primary; the destructive decisions apart; approving returns to the inbox as it was left', async () => {
+  it('one row at one height: the primary Approve first, Retire outlined after it; approving returns to the inbox as it was left', async () => {
     const calls = await open(FLOW_ROUTE, '/approvals?kind=flow-route');
-    const approve = within(decisionCard()).getByRole('button', { name: 'Approve' });
+    const row = screen.getByTestId('approval-detail-actions');
+    const approve = within(row).getByRole('button', { name: 'Approve' });
+    const retire = within(row).getByRole('button', { name: 'Retire' });
     expect(approve).toHaveAttribute('data-variant', 'default');
-    expect(within(screen.getByTestId('approval-destructive-decisions')).getByRole('button', { name: 'Retire' })).toHaveAttribute('data-variant', 'outline');
+    expect(retire).toHaveAttribute('data-variant', 'outline');
+    for (const button of [approve, retire]) expect(button).toHaveClass('h-8', 'min-w-[6rem]');
+    expect(approve.compareDocumentPosition(retire) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId('approval-destructive-decisions')).toBeNull();
     fireEvent.click(approve);
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).queryByTestId('approval-changes')).toBeNull();
+    expect(within(dialog).queryByTestId('approval-dialog-line')).toBeNull();
+    expect(dialog.textContent).not.toContain('Review the record and its effective dates');
     expect(within(dialog).queryByText('Current record details')).toBeNull();
     const confirm = within(dialog).getByRole('button', { name: 'Approve' });
     await waitFor(() => expect(confirm).toBeEnabled());
@@ -229,10 +251,11 @@ describe('page 42: no longer pending (ruling 13)', () => {
   it('inside the page frame, with the way back and no Retry', async () => {
     stubDetail({ item: null });
     renderDetail('/approvals/flow-route/fr-1');
-    const h1 = await screen.findByRole('heading', { level: 1, name: 'No longer pending' });
-    expect(h1.parentElement?.textContent).toContain('Overview');
+    await screen.findByRole('heading', { level: 1, name: 'No longer pending' });
+    expect(header().textContent).not.toContain('Overview');
     expect(screen.getByText(/not waiting for your approval any more/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Pending approvals' })).toHaveAttribute('href', '/approvals');
+    expect(screen.getAllByRole('link', { name: 'Pending approvals' })).toHaveLength(1);
+    expect(within(header()).getByTestId('page-parent')).toHaveAttribute('href', '/approvals');
     expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
   });
 
@@ -242,6 +265,8 @@ describe('page 42: no longer pending (ruling 13)', () => {
     stubDetail({ item: null });
     renderDetail('/approvals/flow-route/fr-1', client);
     await screen.findByRole('heading', { level: 1, name: 'No longer pending' });
-    expect(screen.getByRole('link', { name: 'Plant flow' })).toHaveAttribute('href', '/master-data/plant-flow#flow-route-fr-1');
+    const workspace = screen.getByRole('link', { name: 'Plant flow' });
+    expect(workspace).toHaveAttribute('href', '/master-data/plant-flow#flow-route-fr-1');
+    expect(workspace.querySelector('[data-exit-glyph]')).toBeNull();
   });
 });

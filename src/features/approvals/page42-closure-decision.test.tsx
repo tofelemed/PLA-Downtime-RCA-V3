@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import type { ApprovalChanges } from '@/api/v2/types/approvals';
 import { CLOSED_CASE, readinessOf } from '@/features/rca/case/page19-fixtures';
 import { actAs } from '@/test/acting-user';
@@ -82,33 +82,28 @@ afterEach(() => {
 });
 
 describe('page 42: an RCA closure (fix round 3, UI review 42.6–42.9)', () => {
-  it('42.6: the request line dates the closure request, once on the page', async () => {
+  it('42.6: the request facts date the closure request, once on the page', async () => {
     await open();
-    expect(within(decisionCard()).getByTestId('approval-request-line')).toHaveTextContent('Requested by Viktor Petrov · created 14 Nov 11:53 · to be decided by Manager (approver)');
+    const facts = within(decisionCard()).getByTestId('approval-request-facts');
+    for (const words of [/Requested by\s*Viktor Petrov/, /Created\s*14 Nov 11:53/, /Approval role\s*Manager \(approver\)/]) expect(facts).toHaveTextContent(words);
     expect(countOf('Viktor Petrov')).toBe(1);
     expect(countOf('14\u00a0Nov\u00a011:53')).toBe(1);
   });
 
-  it('42.7: What changes has its own basis line for a closure, never "New record"', async () => {
+  it('42.7: What changes has its own basis for a closure, never "New record"; no "?"', async () => {
     await open();
-    expect(within(changesCard()).getByTestId('approval-changes-basis')).toHaveTextContent('Closure requested for this investigation: approve or reject the closure below.');
+    expect(within(changesCard()).getByTestId('approval-changes-basis')).toHaveTextContent(/^Closure request$/);
     expect(document.body.textContent).not.toContain('New record');
-    fireEvent.click(within(changesCard()).getByRole('button', { name: 'About this card: What changes' }));
-    const help = await screen.findByRole('dialog', { name: 'About what changes' });
-    expect(within(help).getByText(/The investigation as it asks for closure/)).toBeInTheDocument();
-    expect(help.textContent).not.toContain('no approved version before it');
+    expect(within(changesCard()).queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
-  it('42.8: the closure decision lies unframed in "Your decision", with the card’s one help', async () => {
+  it('42.8: the closure decision lies unframed in "Your decision", with no "?" on the card', async () => {
     await open();
     const card = decisionCard();
-    expect(within(card).getAllByRole('button', { name: /^About this card: / })).toHaveLength(1);
+    expect(within(card).queryAllByRole('button', { name: /^About this card: / })).toHaveLength(0);
     expect(within(card).queryAllByRole('region')).toHaveLength(0);
     expect(screen.queryByRole('heading', { name: 'Workflow' })).toBeNull();
     expect(within(card).queryByText('Closure requested by')).toBeNull();
-    fireEvent.click(within(card).getByRole('button', { name: 'About this card: Your decision' }));
-    const help = await screen.findByRole('dialog', { name: 'About your decision' });
-    for (const words of [/frozen when closure is requested/, /Required to reject the closure/, /thresholds are frozen/]) expect(within(help).getByText(words)).toBeInTheDocument();
   });
 
   it('42.8: every control and rule stays: the reason, Reject disabled with its reason, Approve, the advice, the root-cause rule, the same-problem events', async () => {

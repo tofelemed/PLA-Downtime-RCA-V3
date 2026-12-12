@@ -2128,3 +2128,13 @@ Proposal `docs/theme/cpa-reshape/P01-global-standard-and-overview.html`; owner: 
 - Old Overview section files stay in the repo for now, even though nothing uses them (owner, 13 Dec).
 - Stops that arrive without a schedule class ("unknown", MQTT branch): no change until the OT feed is live and understood (owner, 13 Dec).
 - Testing per page: only the spec files of the changed code, once; the wide suites run at phase end.
+
+## 2026-12-13 — Reports and Pending approvals on the P01 standard (owner brief, built directly)
+
+- `/reports` is four report type cards (Production loss, Downtime, Reliability & RCA, Management); each opens `/reports/<type>` with only its reports. Old `/reports?view=x` links open that report on its type page. Operators see the Downtime card with the Shift handover alone.
+- A type page: "Reports" parent link, the type as title, PDF and Excel at the top right. One filter row: units, report, approved only, From – To. The window comes from the header (whole production days); a picked range overrides it on the page with a "Custom range ×" chip, and a header change drops it.
+- Global rule for date fields: picked from a calendar only, the calendar icon inside the field, no typing (`DatePickerField`). Applied on Reports first; other pages take it when they are reshaped.
+- New exports: OEE and downtime (`production`), Reconciliation and Loss value (`value`, money only) — `POST /reports/{kind}/export`, OpenAPI snapshot updated.
+- The header hierarchy drives units live on Reports and the PLA pages (unit chosen = that unit, cleared = all, plant switch drops the old units). Pending approvals cannot follow the unit until `GET /approval-inbox` accepts one (open question to the owner).
+- Pending approvals vs My work stay separate: Pending approvals is the approver's queue (others' records waiting for my decision), My work is the doer's queue (my periods, RCA actions, tasks).
+- Report bodies: "?" holds the formula (plus one rule where needed); notes are "!"; no text under tables; rows open on a click of the whole row; no repeated dates in headings.

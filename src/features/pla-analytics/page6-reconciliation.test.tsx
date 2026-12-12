@@ -164,15 +164,16 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     expect(within(screen.getByTestId('pla-overdue')).queryByRole('table')).toBeNull();
   });
 
-  it('6 · overdue rows: the period opens its page; no link column; badges for state and Unaccounted', async () => {
+  it('6 · overdue rows: the whole row opens the period page, no link in a cell; badges for state and Unaccounted (owner P01)', async () => {
     Object.assign(fixture, { overdue: [{ periodId: 'p1', planId: 'plan-a' }, { periodId: 'p2', planId: 'plan-a', workflowState: 'stale', revision: 2, residualState: 'unaccounted' }] });
     open(`/pla-analytics/reconciliation?${WINDOW}`);
     const card = await screen.findByTestId('pla-overdue');
-    await within(card).findAllByTestId('overdue-link');
+    await within(card).findAllByTestId('overdue-period');
     // identity and lateness read together (UI review 6.7)
     expect(within(card).getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['Period', 'Age', 'State', 'Unaccounted']);
-    const link = within(card).getAllByTestId('overdue-link').find((a) => a.getAttribute('data-period-id') === 'p2') as HTMLElement;
-    expect(link).toHaveAttribute('href', '/plans/plan-a/periods/p2');
+    expect(within(within(card).getByRole('table')).queryAllByRole('link')).toHaveLength(0);
+    const period = within(card).getAllByTestId('overdue-period').find((cell) => cell.getAttribute('data-period-id') === 'p2') as HTMLElement;
+    expect(period).toHaveAttribute('data-href', '/plans/plan-a/periods/p2');
     const [draftRow, staleRow] = within(card).getAllByRole('row').slice(1);
     const draft = within(draftRow).getByText('Draft');
     expect(draft).toHaveAttribute('data-tone', 'neutral');
@@ -196,17 +197,17 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     await within(card).findAllByTestId('overdue-period');
     const notes = within(card).getAllByTestId('no-plan');
     expect(notes).toHaveLength(1);
-    expect(notes[0]).toHaveTextContent(/No approved plan covers these periods · Plans$/);
+    expect(notes[0]).toHaveAccessibleName('No approved plan covers these periods');
     expect(notes[0].closest('table')).toBeNull();
     expect(within(card).queryByText('no plan')).toBeNull();
-    // owner 8 Dec 2026: each period links to its own page /periods/:id
-    expect(within(card).queryAllByTestId('overdue-link').map((link) => link.getAttribute('href'))).toEqual(['/periods/p1', '/periods/p2', '/periods/p3']);
+    // owner 8 Dec 2026: each period opens its own page /periods/:id
+    expect(within(card).getAllByTestId('overdue-period').map((cell) => cell.getAttribute('data-href'))).toEqual(['/periods/p1', '/periods/p2', '/periods/p3']);
     all.unmount();
     client.clear();
     Object.assign(fixture, { overdue: [{ periodId: 'p1', planId: null }, { periodId: 'p2', planId: 'plan-a' }] });
     const mixed = open(`/pla-analytics/reconciliation?${WINDOW}`);
     const rowsOf = (await within(await screen.findByTestId('pla-overdue')).findAllByRole('row')).slice(1);
-    expect(within(rowsOf[0]).getByTestId('no-plan')).toHaveTextContent('No approved plan covers this period');
+    expect(within(rowsOf[0]).getByTestId('no-plan')).toHaveAccessibleName('No approved plan covers this period');
     expect(within(rowsOf[1]).queryByTestId('no-plan')).toBeNull();
     mixed.unmount();
     client.clear();
@@ -214,7 +215,7 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     Object.assign(fixture, { overdue: rows(2) });
     open(`/pla-analytics/reconciliation?${WINDOW}`);
     const note = await within(await screen.findByTestId('pla-overdue')).findByTestId('no-plan');
-    expect(note).toHaveTextContent(/^No approved plan covers these periods$/);
+    expect(note).toHaveAccessibleName('No approved plan covers these periods');
   });
 
   it('the overdue and period lists keep a readable width, so Age sits near Period on a wide screen (batch B1 check)', async () => {
@@ -292,22 +293,21 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     expect(crossed[0]).toHaveTextContent(/^18 Dec 2025 A · 06:00$/);
   });
 
-  it('10 · help per card: sections and basis', async () => {
+  it('10 · help per card: the formula and one rule (owner P01 D4)', async () => {
     Object.assign(fixture, { overdue: rows(50), overdueCount: 120 });
     open(`/pla-analytics/reconciliation?${WINDOW}`);
     await screen.findByTestId('reconciliation-status');
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Reconciliation status and age' }));
     // the card title is hidden: the dialog names what the reader sees, in sentence case (batch B1 check)
     const status = await screen.findByRole('dialog', { name: 'About the reconciliation status' });
-    expect(within(status).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'When figures are missing', 'Data basis']);
-    for (const words of ['current revision', 'plan-ledger', '43 periods', 'Age, Held up']) expect(status).toHaveTextContent(words);
-    expect(status).toHaveTextContent(/no list/i);
-    expect(within(status).getByRole('heading', { level: 3, name: 'Data basis' }).closest('section')).toHaveTextContent(/98 % of periods calculated/);
-    expect(status.textContent).not.toMatch(/ISO 22400/);
+    expect(within(status).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Formula', 'Rule']);
+    for (const words of ['current revision', '43 periods']) expect(status).toHaveTextContent(words);
+    expect(status.textContent).not.toMatch(/ISO 22400|Data basis|server/);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Overdue (120, the 50 oldest)' }));
     const overdue = await screen.findByRole('dialog', { name: 'About Overdue' });
-    for (const words of ['12 h', '24 h', 'waiting for data is not counted', 'SLA policy version 3', '50 oldest']) expect(overdue).toHaveTextContent(words);
+    expect(within(overdue).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Formula', 'Rule']);
+    for (const words of ['12 h', '24 h', 'waiting for data is not counted']) expect(overdue).toHaveTextContent(words);
     expect(overdue.textContent).not.toMatch(/ISO 22400/);
   });
 
@@ -326,7 +326,7 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     expect(within(figures).getAllByTestId('coverage-band')).toHaveLength(5);
     first.unmount();
     open(`/pla-analytics/reconciliation?${WINDOW}&inspection=quality&approved=1`);
-    expect(await screen.findByTestId('snapshot-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods approved (1 period missing).');
+    expect(await screen.findByTestId('snapshot-incomplete')).toHaveAccessibleName('Totals are incomplete: 98 % of periods approved (1 period missing).');
   });
 
   it('12 · actuals quality drills to every period\'s Actuals & quality', async () => {
@@ -377,7 +377,7 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     await screen.findByTestId('reconciliation-status');
     expect(screen.queryByRole('link', { name: 'Reports & exports' })).toBeNull();
     expect(screen.getAllByTestId('workflow-count-link').length).toBeGreaterThan(0);
-    expect(await screen.findByTestId('overdue-link')).toHaveAttribute('href', '/plans/plan-a/periods/p2');
+    expect(await screen.findByTestId('overdue-period')).toHaveAttribute('data-href', '/plans/plan-a/periods/p2');
     status.unmount();
     open(`/pla-analytics/reconciliation?${WINDOW}&inspection=quality`);
     const card = await screen.findByTestId('pla-quality');

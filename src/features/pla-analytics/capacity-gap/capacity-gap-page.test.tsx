@@ -174,8 +174,8 @@ describe('Capacity gap page (page 8)', () => {
     await firstRow();
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Capacity gap' }));
     const dialog = await screen.findByRole('dialog', { name: 'About the capacity gap' });
+    // owner P01 D4: the card adds no "What it shows" definition to the card's own parts
     expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual([
-      'What it shows',
       'How the figures fit together',
       'Figures',
       'Where the figures lead',

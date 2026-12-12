@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { useShiftHandover } from '@/api/v2/queries/shift-handover';
 import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { ShiftHandoverView } from '@/api/v2/types/ops-reports';
@@ -7,42 +5,23 @@ import { withAnalysisContext } from '@/features/analysis-navigation/analysis-con
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { ReportCard } from '@/features/pla-analytics/components/report-card';
 import type { AnalyticsScope } from '@/features/pla-analytics/model/analytics-scope';
-import { cardHelpOf, type ReportHelpEntry } from '@/features/pla-analytics/reports/report-help';
+import { CardLink } from '@/features/pla-analytics/dashboard/card-link';
+import { ruleHelpOf } from '@/features/pla-analytics/reports/report-help';
 import { useHandoverChoice } from '@/features/pla-analytics/reports/use-report-own-params';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
-import { formatTime, useCalendarPreference } from '@/lib/dates';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { EventStatusRows } from '../daily/event-status-rows';
 import { ProductionRows } from '../daily/production-rows';
 import { OPS_REPORT_HELP } from '../model/ops-report-help';
 import { HandoverEventsTable } from './handover-events-table';
 import { ShiftNotesCard } from './shift-notes-card';
 import { ReportExportBar } from '../components/report-export-bar';
-import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
-function Section({ title, testId, help, provisional, children }: { title: string; testId: string; help: ReportHelpEntry; provisional?: boolean; children: ReactNode }) {
-  return (
-    <ReportCard title={title} testId={testId} provisional={provisional} help={cardHelpOf(help)}>
-      {children}
-    </ReportCard>
-  );
-}
-
-/** The truncation note with the way to every event of the shift: the Event Hub over the shift window and its units. */
-function TruncatedNote({ data }: { data: ShiftHandoverView }) {
+/** The Event Hub over the shift window and its units: every event of the shift, beyond the 100 listed here. */
+function eventHubLink(data: ShiftHandoverView): string {
   const unitIds = data.instances.map((instance) => instance.unitId);
-  const to = withAnalysisContext('/events', { from: data.from ?? undefined, to: data.to ?? undefined, unitIds });
-  return (
-    <p className="text-xs text-muted-foreground">
-      The first 100 events of the shift;{' '}
-      <Link to={to} className={LINK_CLASS}>
-        Event Hub
-        <ExitGlyph />
-      </Link>{' '}
-      lists all of them.
-    </p>
-  );
+  return withAnalysisContext('/events', { from: data.from ?? undefined, to: data.to ?? undefined, unitIds });
 }
 
 /** The shift's events and how far they are coded; one "No events in this shift." when it has none (UI review 40.1). */
@@ -52,29 +31,26 @@ function HandoverEvents({ data, timeZone }: { data: ShiftHandoverView; timeZone:
     <>
       {data.eventStatus.length > 0 && <EventStatusRows rows={data.eventStatus} />}
       <HandoverEventsTable events={data.events} timeZone={timeZone} />
-      {data.eventsTruncated && <TruncatedNote data={data} />}
     </>
   );
 }
 
-/** The shift's output, events and notes; the output is the shown runs' (one marker when they are provisional). */
+/**
+ * The shift's output, events and notes; the output is the shown runs' (one marker when they are provisional). The band
+ * names the date and the shift, so no window line repeats it (owner P01); a cut event list is the events card's "!".
+ */
 function HandoverBody({ response, timeZone }: { response: AnalyticsResponse<ShiftHandoverView>; timeZone: string }) {
-  const pref = useCalendarPreference();
   const data = response.data;
   if (!data.from || !data.to) return <DataState state="empty" detail="None of these units has this shift on this date." />;
-  const crews = [...new Set(data.instances.flatMap((i) => (i.crewName ? [i.crewName] : [])))];
+  const truncated = data.eventsTruncated ? <WarnGlyph text="Showing the first 100 events of the shift; the Event Hub lists all of them." testId="handover-truncated" /> : undefined;
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground" data-testid="handover-window">
-        {formatTime(data.from, { timeZone, ...pref })} – {formatTime(data.to, { timeZone, ...pref })}
-        {crews.length > 0 && ` · ${crews.join(', ')}`}
-      </p>
-      <Section title="Production by product" testId="handover-production" help={OPS_REPORT_HELP.handoverProduction} provisional={response.isProvisional}>
+      <ReportCard title="Production by product" testId="handover-production" provisional={response.isProvisional} help={ruleHelpOf(OPS_REPORT_HELP.production)}>
         <ProductionRows rows={data.production} caption="Production by product" emptyText="No production recorded in this shift." />
-      </Section>
-      <Section title="Events of the shift" testId="handover-events" help={OPS_REPORT_HELP.handoverEvents}>
+      </ReportCard>
+      <ReportCard title="Events of the shift" testId="handover-events" titleAside={truncated} actions={<CardLink to={eventHubLink(data)} label="Event Hub" testId="handover-event-hub" />}>
         <HandoverEvents data={data} timeZone={timeZone} />
-      </Section>
+      </ReportCard>
       <ShiftNotesCard localDate={data.localDate} shiftName={data.shiftName} instances={data.instances} notes={data.notes} timeZone={timeZone} />
     </div>
   );

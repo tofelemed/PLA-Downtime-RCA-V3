@@ -137,33 +137,30 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     expect(screen.getByTestId('provisional-mark')).toHaveAttribute('data-tone', 'warning');
   });
 
-  it('6 · one incomplete note in the card; the runs, policy and as-of time behind the title\'s "?"', async () => {
+  it('6 · incomplete totals are the card\'s one "!", a hover line; no note row and no runs or policy in the "?" (owner P01 D4)', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
-    expect(screen.getByTestId('waterfall-incomplete')).toHaveTextContent('Totals are incomplete: 98 % of periods calculated; 2 periods left out (capacity not applicable, no calculation run).');
+    expect(screen.getByTestId('waterfall-incomplete')).toHaveAccessibleName('Totals are incomplete: 98 % of periods calculated; 2 periods left out (capacity not applicable, no calculation run).');
+    expect(screen.getByTestId('pla-waterfall')).not.toHaveTextContent('Totals are incomplete');
     expect(screen.queryByTestId('waterfall-excluded')).toBeNull();
     expect(screen.queryByText(/Incomplete data/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'About Plan target' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: /^About this card: Waterfall/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getAllByRole('term').map((t) => t.textContent).slice(0, 2)).toEqual(['Plan target', 'Actual good production']);
-    expect(within(dialog).getByTestId('waterfall-details')).toHaveTextContent('2 calculation runs · Calculation policy v2 · as of 11 Nov 13:25');
+    expect(within(dialog).queryByTestId('waterfall-details')).toBeNull();
+    expect(dialog.textContent).not.toMatch(/calculation runs|Calculation policy/);
   });
 
-  it('1.4 · the help has the D10 parts, the live figures, every bar kind and the badge; no "Rates" on the plan ledger', async () => {
+  it('1.4 · the "?" is the identity with the live figures and the close rule; no "Rates" on the plan ledger (owner P01 D4)', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     await userEvent.click(screen.getByRole('button', { name: /^About this card: Waterfall/ }));
     const dialog = await screen.findByRole('dialog', { name: 'About the waterfall' });
-    expect(within(dialog).getByText('Overview')).toBeInTheDocument();
     const headings = within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(headings).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'When figures are missing', 'Data basis']);
-    const fit = within(dialog).getByText('How the figures fit together').parentElement as HTMLElement;
-    for (const line of ['Plan target 1,392 t', '− Equipment downtime loss 121 t', '= Actual good production 1,252 t']) expect(fit).toHaveTextContent(line);
-    const terms = within(dialog).getAllByRole('term').map((t) => t.textContent);
-    expect(terms).toEqual(expect.arrayContaining(['Loss bars', 'Unaccounted', 'Over-accounted', 'Closes to actual']));
-    expect(within(dialog).getByText('When figures are missing').parentElement).toHaveTextContent('Accounting statement counts whole periods');
-    expect(dialog.textContent).not.toMatch(/Rates|OEE policy|slice|server/);
+    expect(headings).toEqual(['Formula', 'Rule']);
+    for (const line of ['Plan target 1,392 t', '− Equipment downtime loss 121 t', '= Actual good production 1,252 t']) expect(dialog).toHaveTextContent(line);
+    expect(dialog).toHaveTextContent('“Does not close” means');
+    expect(dialog.textContent).not.toMatch(/Rates|OEE policy|slice|server|What it shows/);
   });
 
   it('1.6 · the bars and drills use the statement loss names; the closing tile reads "Actual good production"', async () => {
@@ -176,7 +173,7 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     expect(within(screen.getByTestId('waterfall-drills')).getByText('Equipment downtime loss')).toBeInTheDocument();
   });
 
-  it('7–8 · "Closes to actual" is a success badge with its glyph; each tile drills down to the statement rows', async () => {
+  it('7–8 · "Closes to actual" is a success badge with its glyph; each total card drills down to the statement rows', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     const closes = screen.getByTestId('waterfall-closes');
@@ -191,9 +188,9 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     expect(within(card).getByTestId('title-help')).toContainElement(within(card).getByRole('button', { name: /^About this card: / }));
     expect(closes).toHaveAttribute('data-tone', 'success');
     expect(closes.querySelector('svg')).not.toBeNull();
-    const drills = screen.getAllByRole('link', { name: 'Per day' });
-    expect(drills).toHaveLength(2);
-    for (const drill of drills) expect(drill.getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*units=u1/);
+    // owner P01: the whole KPI card is the drill, no "Per day" link inside it
+    expect(screen.queryByRole('link', { name: 'Per day' })).toBeNull();
+    for (const id of ['waterfall-total-opening', 'waterfall-total-closing']) expect(screen.getByTestId(id).getAttribute('href')).toMatch(/^\/pla-analytics\/statement\?.*units=u1/);
   });
 
   it('11 · no foot strip and no "Next" link: the window is the band\'s (owner 9 Dec 2026)', async () => {

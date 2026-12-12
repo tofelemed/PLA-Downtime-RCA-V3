@@ -1,9 +1,7 @@
 import type { ShiftInstanceView, ShiftNoteView } from '@/api/v2/types/ops-reports';
 import { ReportCard } from '@/features/pla-analytics/components/report-card';
-import { cardHelpOf } from '@/features/pla-analytics/reports/report-help';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
-import { OPS_REPORT_HELP } from '../model/ops-report-help';
 import { ShiftNoteForm } from './shift-note-form';
 
 export interface ShiftNotesCardProps {
@@ -24,7 +22,7 @@ export function ShiftNotesCard(props: ShiftNotesCardProps) {
   const units = new Map(props.instances.map((i) => [i.unitId, i.unitName]));
   const hasUnits = props.instances.length > 0;
   return (
-    <ReportCard title="Handover notes" testId="shift-notes" help={cardHelpOf(OPS_REPORT_HELP.handoverNotes)}>
+    <ReportCard title="Handover notes" testId="shift-notes">
       {props.notes.length === 0 && <p className="text-sm text-muted-foreground">No notes for this shift yet.</p>}
       <ul className="space-y-2">
         {props.notes.map((note) => (

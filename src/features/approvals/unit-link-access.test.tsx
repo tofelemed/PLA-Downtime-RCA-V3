@@ -7,7 +7,8 @@ import { approvalItem } from '@/test/approval-item';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 const { RowActions } = await import('./approval-row-cells');
-const { ApprovalBand } = await import('./approval-band');
+const { ApprovalHeaderFacts, ApprovalWorkspaceButton } = await import('./approval-detail-header');
+const { useWorkspaceLink } = await import('./use-workspace-link');
 
 const UNIT_TOTAL = approvalItem({
   id: 'upt-1', kind: 'unit-plant-total', kindLabel: 'Unit plant total', title: 'EX-01 plant total', resource: 'unit-plant-totals',
@@ -16,29 +17,40 @@ const UNIT_TOTAL = approvalItem({
 
 const mount = (node: JSX.Element) => render(<MemoryRouter>{node}</MemoryRouter>);
 
+/** The approval page's header pieces, as the page builds them for this reader. */
+function DetailHead({ item }: { item: typeof UNIT_TOTAL }) {
+  const link = useWorkspaceLink(item);
+  return (
+    <>
+      <ApprovalHeaderFacts item={item} />
+      {link && <ApprovalWorkspaceButton link={link} />}
+    </>
+  );
+}
+
 describe('Approvals unit link follows the Production unit page access (P5 follow-up)', () => {
   afterEach(() => {
     cleanup();
     actAs('SuperAdmin');
   });
 
-  it('a Manager, who cannot open Production units, sees the unit name as plain text in the row', () => {
-    actAs('Manager');
-    mount(<RowActions item={UNIT_TOTAL} />);
-    const actions = screen.getByTestId('approval-row-actions');
-    expect(within(actions).queryByRole('link')).toBeNull();
-    expect(within(actions).getByText('EX-01')).toBeTruthy();
+  it('a list row holds no link at all (owner P01): the whole row opens the approval page', () => {
+    actAs('SuperAdmin');
+    mount(<RowActions item={{ ...UNIT_TOTAL, decisionBlockedReason: 'Decided on the unit page.' }} />);
+    expect(within(screen.getByTestId('approval-row-actions')).queryByRole('link')).toBeNull();
   });
 
-  it('a Manager gets no unit exit in the approval band; the band still names the unit', () => {
+  it('a Manager gets no unit button in the approval page header; the header still names the unit', () => {
     actAs('Manager');
-    mount(<ApprovalBand item={UNIT_TOTAL} backTo="/approvals" />);
+    mount(<DetailHead item={UNIT_TOTAL} />);
     expect(screen.queryByRole('link', { name: /^Unit/ })).toBeNull();
-    expect(screen.getByText('EX-01')).toBeTruthy();
+    expect(screen.getByTestId('approval-facts')).toHaveTextContent(/Unit:\s*EX-01/);
   });
 
-  it('a master-data administrator keeps the Unit link to the unit’s page', () => {
-    mount(<RowActions item={UNIT_TOTAL} />);
-    expect(screen.getByRole('link', { name: /^Unit/ }).getAttribute('href')).toBe('/master-data/units/unit-1');
+  it('a master-data administrator keeps the Unit button to the unit’s page, without an arrow', () => {
+    mount(<DetailHead item={UNIT_TOTAL} />);
+    const link = screen.getByRole('link', { name: /^Unit/ });
+    expect(link.getAttribute('href')).toBe('/master-data/units/unit-1');
+    expect(link.querySelector('[data-exit-glyph]')).toBeNull();
   });
 });

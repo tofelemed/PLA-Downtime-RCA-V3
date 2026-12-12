@@ -94,7 +94,7 @@ describe('Page 7 — Loss valuation (D12, rulings 1–20)', () => {
     const card = await screen.findByTestId('report-economic-breakdown');
     const total = await within(card).findByTestId('breakdown-total');
     expect(total.closest('tfoot')).not.toBeNull();
-    expect(total).toHaveTextContent('Total (2 components)12,700.00');
+    expect(total).toHaveTextContent('Total (2 components)12,700');
     expect(within(card).getByRole('columnheader', { name: 'Value (USD) · Economic impact' })).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: 'Rework cost' }).getAttribute('href')).toContain('periods=quality');
     await waitFor(() => expect(reads().length).toBeGreaterThan(0));
@@ -111,13 +111,13 @@ describe('Page 7 — Loss valuation (D12, rulings 1–20)', () => {
     const link = await within(card).findByRole('link', { name: 'Unit u1' });
     expect(link.getAttribute('href')).toContain('units=u1');
     expect(link.getAttribute('href')).toContain('breakdown=loss-events');
-    expect(within(card).getByTestId('report-value-total')).toHaveTextContent('Total (2 units)3,500.00');
+    expect(within(card).getByTestId('report-value-total')).toHaveTextContent('Total (2 units)3,500');
   });
 
   it('says which units the total counts when a unit is left out (P5 review M4)', async () => {
     open(`/pla-analytics/valuation?${WINDOW}`);
     const card = await screen.findByTestId('report-loss-value');
-    expect(await within(card).findByTestId('plant-total-note')).toHaveTextContent('Plant total counts u1. u2 feeds it and is not added.');
+    expect(await within(card).findByTestId('plant-total-note')).toHaveAccessibleName('Plant total counts u1. u2 feeds it and is not added.');
   });
 
   it('no foot strip; the declared plant', async () => {
@@ -135,7 +135,8 @@ describe('Page 7 — Loss valuation (D12, rulings 1–20)', () => {
     await userEvent.click(within(card).getByRole('button', { name: /^About this card: Loss value/ }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('heading', { level: 3, name: 'Declared accounting' })).toBeInTheDocument();
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent).at(-1)).toBe('Data basis');
+    // owner P01 D4: no data basis added to the card's own parts
+    expect(within(dialog).queryByRole('heading', { level: 3, name: 'Data basis' })).toBeNull();
     expect(dialog).not.toHaveTextContent(/page header|follows the choice/);
   });
 });

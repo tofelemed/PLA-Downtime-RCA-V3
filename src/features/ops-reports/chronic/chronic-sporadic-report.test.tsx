@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { ChronicSporadicView } from '@/api/v2/types/ops-reports';
 
 const data: ChronicSporadicView = {
@@ -27,14 +27,24 @@ vi.mock('@/api/v2/queries/ops-reports', () => ({
 }));
 
 const { ChronicSporadicReport } = await import('./chronic-sporadic-report');
+const { ReportChrome } = await import('@/features/pla-analytics/components/report-chrome');
 
 const SCOPE = { unitIds: ['u1'], from: '2026-10-01T00:00:00.000Z', to: '2026-10-08T00:00:00.000Z', approvedOnly: true, windowLabel: 'Last 7 days' } as unknown as Parameters<typeof ChronicSporadicReport>[0]['scope'];
+/** Where a row click led. */
+function Where() {
+  const location = useLocation();
+  return <span data-testid="where">{`${location.pathname}${location.search}`}</span>;
+}
 const open = (search = '') =>
   render(
     <MemoryRouter initialEntries={[`/reports${search}`]}>
-      <ChronicSporadicReport scope={SCOPE} />
+      <ReportChrome approvedOnly ownEmpty>
+        <ChronicSporadicReport scope={SCOPE} />
+      </ReportChrome>
+      <Where />
     </MemoryRouter>,
   );
+const where = () => new URL(screen.getByTestId('where').textContent ?? '', 'http://x');
 
 describe('ChronicSporadicReport (R7)', () => {
   it('reads its grouping from the band (?groupBy=, page 40 ruling 4) and asks for it', () => {
@@ -43,24 +53,27 @@ describe('ChronicSporadicReport (R7)', () => {
     expect(screen.queryByRole('combobox', { name: 'Group by' })).toBeNull();
   });
 
-  it('a reason opens its stops with the revision; "Not coded" opens the stops to code (page 40 ruling 15)', () => {
+  it('a reason row opens its stops with the revision; "Not coded" opens the stops to code; no link in a cell (ruling 15, owner P01)', () => {
     data.rows.push({ key: null, label: null, stops: '3', seconds: '600', meanSeconds: '200', quadrant: 'minor' });
     open();
-    const reason = new URL(screen.getByRole('link', { name: 'FEED Feeder trips' }).getAttribute('href') ?? '', 'http://x');
-    expect(reason.searchParams.get('reasons')).toBe('r1');
-    expect(reason.searchParams.get('approved')).toBe('1');
-    expect(screen.getByRole('link', { name: 'Not coded' }).getAttribute('href')).toContain('coding=uncoded');
+    const card = screen.getByTestId('chronic-sporadic');
+    expect(within(card).queryByRole('link', { name: 'FEED Feeder trips' })).toBeNull();
+    fireEvent.click(screen.getByText('FEED Feeder trips'));
+    expect(where().searchParams.get('reasons')).toBe('r1');
+    expect(where().searchParams.get('approved')).toBe('1');
+    fireEvent.click(screen.getByText('Not coded'));
+    expect(where().searchParams.get('coding')).toBe('uncoded');
     data.rows.pop();
   });
 
-  it('names each cause’s pattern; the medians it is cut at sit behind the card’s ⓘ; the truncation line stays', async () => {
+  it('names each cause’s pattern; the medians it is cut at sit in the card’s "?" formula; a cut list is the card’s "!" (owner P01)', async () => {
     open();
     expect(screen.getByText('Chronic')).toBeInTheDocument();
     expect(screen.getByText('Sporadic')).toBeInTheDocument();
     expect(screen.queryByTestId('chronic-medians')).toBeNull();
-    expect(screen.getByText('Showing the 100 causes with the most downtime.')).toHaveClass('text-xs', 'text-muted-foreground');
-    await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'About Chronic and sporadic losses' })).toHaveFocus();
-    expect((await screen.findAllByTestId('chronic-medians'))[0]).toHaveTextContent('Cut at the medians');
+    expect(screen.getByTestId('chronic-truncated')).toHaveAccessibleName('Showing the 100 causes with the most downtime.');
+    expect(screen.queryByText('Showing the 100 causes with the most downtime.')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'About this card: Chronic and sporadic losses' }));
+    expect(await screen.findByTestId('chronic-medians')).toHaveTextContent(/^Medians: 21(\.0)? stops · mean stop/);
   });
 });

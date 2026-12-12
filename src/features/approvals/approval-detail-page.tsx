@@ -7,8 +7,8 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader, useDocumentTitle } from '@/features/ux-kit/page-layout';
 import { useReturnTo } from '@/features/ux-kit/page-layout/return-to';
 import { useToast } from '@/hooks/use-toast';
-import { ApprovalBand } from './approval-band';
 import { ApprovalDecisionCard } from './approval-decision-card';
+import { ApprovalHeaderFacts, ApprovalStateOrOutcome, ApprovalWorkspaceButton } from './approval-detail-header';
 import { isApprovalKind } from './approval-kinds';
 import { ApprovalNotice } from './approval-notice';
 import { ApprovalOutcomeCard } from './approval-outcome-card';
@@ -19,6 +19,7 @@ import { useApprovalItem } from './use-approval-item';
 import { useWorkspaceLink } from './use-workspace-link';
 
 const INBOX = '/approvals';
+const INBOX_NAME = 'Pending approvals';
 const GONE = 'This record is not waiting for your approval any more: it was decided, withdrawn or is outside your approval roles.';
 const NOT_FOUND = 'This address does not name an approval workflow. Open the record from the pending approvals list.';
 
@@ -38,16 +39,21 @@ function useDecided(item: ApprovalItem, backTo: string) {
   };
 }
 
+/**
+ * One record: the parent link back to the inbox as it was left, the title with the state once beside it, workflow, unit
+ * and number as short facts, and the record's own page as the header's action.
+ */
 function ApprovalDetail({ item }: { item: ApprovalItem }) {
   const backTo = useInboxAddress();
   const decided = useDecided(item, backTo);
+  const workspace = useWorkspaceLink(item);
   const title = approvalTitleText(item.title, useApprovalDates().titleDates);
   useDocumentTitle(`${title} · approval`);
   return (
     <Page>
       <div className="space-y-4" data-testid="approval-detail">
-        <PageHeader eyebrow="Overview" title={title} breadcrumbs={false} documentTitle={false} />
-        <ApprovalBand item={item} backTo={backTo} />
+        <PageHeader parent={{ to: backTo, label: INBOX_NAME }} title={title} titleAside={<ApprovalStateOrOutcome item={item} />} meta={<ApprovalHeaderFacts item={item} />}
+          actions={workspace?.href ? <ApprovalWorkspaceButton link={workspace} /> : undefined} documentTitle={false} />
         <ApprovalChangesCard item={item} />
         {item.outcome ? <ApprovalOutcomeCard item={item} outcome={item.outcome} /> : <ApprovalDecisionCard item={item} onDecided={(label) => void decided(label)} />}
       </div>

@@ -27,4 +27,18 @@ describe('PageHeader eyebrow', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Production plans' })).toBeInTheDocument();
     expect(document.title.startsWith('Production plans')).toBe(true);
   });
+
+  it('a sub-page names its parent as a plain link in the eyebrow line (owner 13 Dec): no arrow, no breadcrumb trail', () => {
+    render(
+      <MemoryRouter initialEntries={['/approvals/plan/p1']}>
+        <PageHeader parent={{ to: '/approvals', label: 'Pending approvals' }} title="Plan version 3" />
+      </MemoryRouter>,
+    );
+    const parent = screen.getByRole('link', { name: 'Pending approvals' });
+    expect(parent).toHaveAttribute('href', '/approvals');
+    expect(parent).toHaveClass('uppercase', 'no-underline');
+    expect(parent.querySelector('svg')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: /breadcrumb/i })).toBeNull();
+    expect(document.title.startsWith('Pending approvals · Plan version 3')).toBe(true);
+  });
 });

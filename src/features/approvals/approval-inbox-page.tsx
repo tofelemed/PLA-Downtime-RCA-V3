@@ -1,35 +1,42 @@
+import { useNavigate } from 'react-router-dom';
 import { useApprovalInbox } from '@/api/v2/queries/approvals';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
+import type { ApprovalItem } from '@/api/v2/types/approvals';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
-import { useCurrentAddress } from '@/features/ux-kit/page-layout/return-to';
+import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout/return-to';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
-import { ApprovalInboxBand } from './approval-inbox-band';
 import { ApprovalInboxCard } from './approval-inbox-groups';
 import type { InboxFormat } from './approval-inbox-columns';
+import { approvalHref } from './approval-links';
+import { ApprovalWorkflowSelect } from './approval-workflow-select';
 import { emptyReason } from './model/inbox-words';
 import { useApprovalDates } from './use-approval-dates';
 import { useInboxParams } from './use-inbox-params';
 
+/** Only what the reader may decide (the server leaves out their own requests; a SuperAdmin keeps them). */
+const DECIDABLE = true;
+
 function ApprovalInboxScreen() {
   const params = useInboxParams();
-  const inbox = useApprovalInbox(params.kind || undefined, params.decidable);
+  const inbox = useApprovalInbox(params.kind || undefined, DECIDABLE);
   const { titleDates, shortDateTime } = useApprovalDates();
-  const format: InboxFormat = { wide: useMediaQuery('(min-width: 640px)', true), titleDates, shortDateTime, returnTo: useCurrentAddress() };
-  const asOf = inbox.query.data?.pages[inbox.pager.pageIndex]?.asOf;
+  const format: InboxFormat = { wide: useMediaQuery('(min-width: 640px)', true), titleDates, shortDateTime };
+  const navigate = useNavigate();
+  const returnTo = useCurrentAddress();
+  const open = (item: ApprovalItem) => navigate(withReturnTo(approvalHref(item), returnTo));
   return (
     <Page width="wide">
       <div className="space-y-4" data-testid="approval-inbox">
-        <PageHeader eyebrow="Overview" title={pageNameOf('/approvals')} />
-        <ApprovalInboxBand params={params} refreshing={Boolean(inbox.status.isRefreshing)} onRefresh={() => void inbox.query.refetch()} />
-        <ApprovalInboxCard inbox={inbox} format={format} empty={emptyReason(params.decidable, params.kind)} asOf={asOf ? shortDateTime(asOf) : null} />
+        <PageHeader title={pageNameOf('/approvals')} actions={<ApprovalWorkflowSelect value={params.kind} onChange={params.setKind} />} />
+        <ApprovalInboxCard inbox={inbox} format={format} grouped={!params.kind} empty={emptyReason(params.kind)} onOpen={open} />
       </div>
     </Page>
   );
 }
 
-/** `/approvals`: the plant's pending records for the reader's approval roles, grouped by workflow (page 41). */
+/** `/approvals`: the plant's pending records the reader may decide, grouped by workflow, each opening its approval page. */
 export function ApprovalInboxPage() {
   const tenantId = useV2TenantId();
   if (!tenantId) return <DataState state="no-permission" detail="Choose a plant to see pending approvals." />;

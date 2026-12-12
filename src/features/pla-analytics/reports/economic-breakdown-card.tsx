@@ -9,7 +9,6 @@ import { AnalyticsCard } from '../components/analytics-card';
 import { lossValueComponentsQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { revisionSelectionLabel } from '../model/links';
 import { withValuationMark } from '../model/valuation-card';
-import { useReportChrome } from '../components/use-report-chrome';
 
 const NOT_BROKEN_DOWN = 'Values from before the breakdown are listed as not broken down.';
 
@@ -17,7 +16,7 @@ export interface EconomicBreakdownCardProps {
   scope: AnalyticsScope;
   /** default true: false where a Ledger filter already says it (PLA Loss valuation) */
   ledgerInTitle?: boolean;
-  /** "What it shows" in the card help (Loss valuation); Reports keeps its "not broken down" ⓘ by default */
+  /** what it shows, for hosts outside the report look (the report look has no definitions; its "?" holds the rule) */
   info?: string;
   /** the card's further help parts (owner D10, Loss valuation) */
   help?: CardHelpContent;
@@ -40,7 +39,6 @@ export function EconomicBreakdownCard({ scope, ledgerInTitle = true, info, help,
   const query = useReport<LossValueReportView>('loss-value', lossValueComponentsQuery(scope), env.timezone);
   const data = query.data?.data;
   const components = data?.components ?? [];
-  const report = useReportChrome();
   return (
     <AnalyticsCard
       title={`Economic impact by component${ledgerInTitle ? ` · ${LEDGER_LABELS[scope.ledger].toLowerCase()}` : ''}`}
@@ -51,7 +49,7 @@ export function EconomicBreakdownCard({ scope, ledgerInTitle = true, info, help,
       isEmpty={components.length === 0}
       emptyText="No economic value in these periods."
       note={`${revisionSelectionLabel(scope.approvedOnly)}. ${NOT_BROKEN_DOWN}`}
-      info={info ?? (report ? NOT_BROKEN_DOWN : undefined)}
+      info={info}
       help={help}
       titleHidden={titleHidden}
     >

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { HeaderTrail } from './header-trail';
 import type { Crumb } from './route-trail';
 import { useDocumentTitle } from './use-document-title';
@@ -32,6 +33,25 @@ export interface PageHeaderProps {
    * h1 stays for screen readers and the tab title is unchanged. Actions, if any, keep the top row.
    */
   titleHidden?: boolean;
+  /**
+   * a sub-page's parent (owner P01, 13 Dec 2026): the eyebrow line is a plain link to it ("Pending approvals", no
+   * arrow), and no breadcrumb trail is drawn. Takes the place of `eyebrow`.
+   */
+  parent?: { to: string; label: string };
+}
+
+const EYEBROW_CLASS = 'text-xs font-semibold uppercase tracking-wide text-muted-foreground';
+
+/** The line above the title: the parent page as a link, or the section name. */
+function Eyebrow({ eyebrow, parent }: Pick<PageHeaderProps, 'eyebrow' | 'parent'>) {
+  if (parent) {
+    return (
+      <Link to={parent.to} className={`${EYEBROW_CLASS} block w-fit no-underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`} data-testid="page-parent">
+        {parent.label}
+      </Link>
+    );
+  }
+  return eyebrow ? <p className={EYEBROW_CLASS}>{eyebrow}</p> : null;
 }
 
 /**
@@ -40,29 +60,37 @@ export interface PageHeaderProps {
  *
  * @example <PageHeader title="Production plans" description="Plans and versions per unit" actions={<Button>New plan</Button>} />
  */
-export function PageHeader({ title, eyebrow, description, actions, meta, titleAside, back, breadcrumbs, documentTitle = true, titleHidden = false }: PageHeaderProps) {
-  useDocumentTitle(eyebrow ? `${eyebrow} · ${title}` : title, documentTitle);
+export function PageHeader({ title, eyebrow, description, actions, meta, titleAside, back, breadcrumbs, documentTitle = true, titleHidden = false, parent }: PageHeaderProps) {
+  useDocumentTitle(tabTitleOf(title, parent?.label ?? eyebrow), documentTitle);
   if (titleHidden) return <HiddenTitleHeader title={title} actions={actions} />;
   return (
     <header className="space-y-2">
-      <HeaderTrail title={title} back={back} breadcrumbs={breadcrumbs} />
+      <HeaderTrail title={title} back={back} breadcrumbs={parent ? false : breadcrumbs} />
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 space-y-1">
-          {eyebrow && <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{eyebrow}</p>}
-          {titleAside ? (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-              {titleAside}
-            </div>
-          ) : (
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          )}
+          <Eyebrow eyebrow={eyebrow} parent={parent} />
+          <TitleLine title={title} titleAside={titleAside} />
           {description && <div className="text-sm text-muted-foreground">{description}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       {meta && <div className="text-sm text-muted-foreground">{meta}</div>}
     </header>
+  );
+}
+
+/** The tab title: `section · title`, or the title alone. */
+const tabTitleOf = (title: string, section: string | undefined) => (section ? `${section} · ${title}` : title);
+
+/** The h1, with a small status after it on the same line when there is one. */
+function TitleLine({ title, titleAside }: Pick<PageHeaderProps, 'title' | 'titleAside'>) {
+  const heading = <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>;
+  if (!titleAside) return heading;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {heading}
+      {titleAside}
+    </div>
   );
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -36,33 +36,37 @@ const { LossBreakdownCards } = await import('./components/loss-breakdown-cards')
 const SCOPE = parseScope(new URLSearchParams('from=2026-10-17T02:30:00.000Z&to=2026-10-18T02:30:00.000Z&approved=1'), 0);
 const onReports = (node: ReactNode) => render(<MemoryRouter><ReportChrome>{node}</ReportChrome></MemoryRouter>);
 
-async function noteBehindInfo(button: string, note: RegExp) {
-  expect(screen.queryByText(note)).toBeNull();
-  await userEvent.tab();
-  expect(screen.getByRole('button', { name: button })).toHaveFocus();
-  expect((await screen.findAllByText(note)).length).toBeGreaterThan(0);
+/** The card's "?" opens its formula (owner P01 D4); nothing of it is on the card before. */
+async function formulaBehindHelp(card: string, line: RegExp) {
+  expect(screen.queryByText(line)).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: `About this card: ${card}` }));
+  const dialog = await screen.findByRole('dialog');
+  expect(within(dialog).getByRole('heading', { name: 'Formula' })).toBeInTheDocument();
+  expect(dialog).toHaveTextContent(line);
+  expect(dialog).not.toHaveTextContent(/What it shows|Data basis/);
 }
 
-describe('Operating reports: notes behind an ⓘ, no captions, no Provisional chip', () => {
-  it('Coding compliance: "Coding delay…" is behind the ⓘ of its card', async () => {
+describe('Operating reports: the formula behind the "?", no captions, no Provisional chip', () => {
+  it('Coding compliance: "Coding delay = …" is behind the "?" of its card', async () => {
     onReports(<CodingComplianceReport scope={SCOPE} />);
     expect(screen.queryByText('Provisional')).toBeNull();
-    await noteBehindInfo('About Coding by crew and shift', /Coding delay: from the end of a stop/);
+    await formulaBehindHelp('Coding by crew and shift', /Coding delay = First coding with a reason − Stop end/);
   });
 
-  it('Rate loss: "Equivalent downtime: …" is behind the ⓘ', async () => {
+  it('Rate loss: "Equivalent downtime = …" is behind the "?"', async () => {
     onReports(<RateLossReport scope={SCOPE} />);
-    await noteBehindInfo('About Running below rate, by month', /Equivalent downtime: the rate lost/);
+    await formulaBehindHelp('Running below rate, by month', /Equivalent downtime = Output lost to slowdowns ÷ Reference rate/);
   });
 
-  it('Plan adherence: "Volume adherence…" is behind the ⓘ', async () => {
+  it('Plan adherence: "Volume adherence = …" is behind the "?"', async () => {
     onReports(<PlanAdherenceReport scope={SCOPE} />);
-    await noteBehindInfo('About Plan adherence by grade', /Volume adherence counts each day/);
+    await formulaBehindHelp('Plan adherence by grade', /Volume adherence = Σ min\(Actual, Plan\) per day ÷ Σ Plan/);
   });
 
-  it('Loss breakdowns: no loss-lines caption', () => {
+  it('Loss breakdowns: no loss-lines caption and no "?" (a table of lines needs no formula)', () => {
     onReports(<LossBreakdownCards scope={SCOPE} groupBy="reason" title="Top 5 losses" testId="t" />);
     expect(screen.getByTestId('t-qty')).not.toHaveTextContent(/loss lines of each period|approved revisions only|Provisional/i);
+    expect(screen.queryByRole('button', { name: /^About/ })).toBeNull();
   });
 
   it('Loss breakdowns, approved only with periods left out: "No approved period on these dates yet." (UI review 40.3)', () => {

@@ -55,10 +55,15 @@ export function CalendarPopover({ label, value, onSelect, weekStart, fallbackDat
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-3" onOpenAutoFocus={(event) => event.preventDefault()}>
-        {opening ? <WeekPanel {...panel} value={opening} /> : <PlantTodayPanel {...panel} />}
+        <CalendarPanelFor {...panel} opening={opening} />
       </PopoverContent>
     </Popover>
   );
+}
+
+/** The month grid a calendar trigger opens on: `opening` (the value or a fallback date), else today on the plant clock. */
+export function CalendarPanelFor({ opening, ...panel }: Omit<PanelProps, 'value'> & { opening?: string; weekStart?: WeekStart }) {
+  return opening ? <WeekPanel {...panel} value={opening} /> : <PlantTodayPanel {...panel} />;
 }
 
 interface PanelProps {

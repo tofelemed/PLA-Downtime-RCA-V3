@@ -19,9 +19,10 @@ vi.mock('@/api/v2/queries/ops-reports', () => ({
 const { DispositionsCard } = await import('./dispositions-card');
 
 describe('DispositionsCard (R4)', () => {
-  it('lists the dispositions by class and says how many lots wait for a decision', () => {
+  it('lists the dispositions by class and says in its "!" how many lots wait for a decision', () => {
     render(<DispositionsCard scope={{ unitIds: [], from: '', to: '', approvedOnly: true } as unknown as Parameters<typeof DispositionsCard>[0]['scope']} />);
     expect(screen.getAllByTestId('disposition-group')).toHaveLength(2);
-    expect(screen.getByTestId('quality-pending')).toHaveTextContent('1 lot waits for a quality decision');
+    expect(screen.getByTestId('quality-pending')).toHaveAccessibleName(/^1 lot waits for a quality decision \(oldest since /);
+    expect(screen.queryByText(/lot waits for a quality decision/)).toBeNull();
   });
 });

@@ -86,7 +86,7 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     actAs('SuperAdmin');
   });
 
-  it('one help button per card, none on tiles; the dialog has its six parts and the data basis', async () => {
+  it('one help button per card, none on tiles; the dialog has the card’s own parts, no runs or coverage added', async () => {
     open();
     const operational = await card('operational');
     await within(operational).findByTestId('oee-operational-units');
@@ -101,10 +101,12 @@ describe('Page 5 — OEE (D12, rulings 1–15)', () => {
     const dialog = await screen.findByRole('dialog', { name: 'About OEE' });
     // the eyebrow "OEE" would repeat the dialog title (UI review 5.5)
     expect(within(dialog).queryByText('OEE', { selector: 'p' })).toBeNull();
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Where the figures lead', 'Data basis', 'When figures are missing']);
+    // owner P01 D4: the card adds no "What it shows" and no runs, policy or coverage to the card's own parts
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['How the figures fit together', 'Figures', 'Where the figures lead', 'Data basis', 'When figures are missing']);
     const basis = within(dialog).getByRole('heading', { level: 3, name: 'Data basis' }).closest('section') as HTMLElement;
-    for (const fact of ['Approved revision, else the open draft (provisional)', '42 calculation runs', 'OEE policy v2', '98 % of periods calculated', 'as of 11 Nov 23:01']) expect(basis).toHaveTextContent(fact);
-    expect(dialog).toHaveTextContent('With these figures: OEE 62.1 % · Availability 85.0 % · Performance 80.0 % · Quality 91.3 %');
+    expect(basis).toHaveTextContent('Approved revision, else the open draft (provisional)');
+    for (const fact of ['42 calculation runs', 'OEE policy v2', 'as of 11 Nov 23:01']) expect(basis).not.toHaveTextContent(fact);
+    expect(dialog).toHaveTextContent('With these figures: OEE 62.1 % · Availability 85 % · Performance 80 % · Quality 91.3 %');
     expect(document.body.textContent).not.toMatch(/ISO 22400|Operational/);
   });
 

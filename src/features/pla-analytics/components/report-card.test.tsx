@@ -111,3 +111,31 @@ describe('ReportCard with a hidden title and no actions (UI review cross-app 4)'
     expect(screen.getByTestId('card')).toHaveClass('pt-7');
   });
 });
+
+describe('ReportCard "!" glyphs (owner P01 D4)', () => {
+  const help = { sections: [{ heading: 'Formula', lines: ['a = b'] }] };
+
+  it('sit right after the title and its "?", 8 px apart, in the 15 px bold title of the one card look', () => {
+    render(
+      <ReportCard title="Total" testId="card" help={help} titleAside={<button type="button">Warning</button>}>
+        <p>figures</p>
+      </ReportCard>,
+    );
+    const card = screen.getByTestId('card');
+    expect(card).toHaveClass('rounded-xl');
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveClass('text-[15px]', 'font-bold');
+    const aside = within(card).getByTestId('card-title-aside');
+    expect(aside).toHaveClass('ms-2', 'gap-2');
+    expect(within(card).getByTestId('title-help')).toContainElement(aside);
+    expect(follows(within(card).getByRole('button', { name: 'About this card: Total' }), within(aside).getByRole('button', { name: 'Warning' }))).toBe(true);
+  });
+
+  it('without a "?" the glyphs follow the title directly', () => {
+    render(
+      <ReportCard title="Total" testId="card" titleAside={<button type="button">Warning</button>}>
+        <p>figures</p>
+      </ReportCard>,
+    );
+    expect(within(screen.getByTestId('card')).getByTestId('card-title-aside')).not.toHaveClass('ms-2');
+  });
+});

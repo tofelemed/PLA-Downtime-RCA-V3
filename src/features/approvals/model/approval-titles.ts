@@ -24,8 +24,14 @@ export function approvalTitleText(title: string, dates: TitleDates): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** The record's number as label and value ("Version", "1"; "Revision", "2" for a period revision); null without one. */
+export function approvalRecordFact(item: Pick<ApprovalItem, 'kind' | 'version'>): { label: string; value: string } | null {
+  if (item.version == null) return null;
+  return { label: REVISION_KINDS.has(item.kind) ? 'Revision' : 'Version', value: String(item.version) };
+}
+
 /** "Version 1", or "Revision 2" for a period revision; null when the record has no number. */
 export function approvalRecordLine(item: Pick<ApprovalItem, 'kind' | 'version'>): string | null {
-  if (item.version == null) return null;
-  return `${REVISION_KINDS.has(item.kind) ? 'Revision' : 'Version'} ${item.version}`;
+  const fact = approvalRecordFact(item);
+  return fact ? `${fact.label} ${fact.value}` : null;
 }

@@ -12,8 +12,7 @@ import { NumberText } from '@/features/ux-kit/number-text';
 import { formatOperationalDate, formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { windowCrossesYear } from '@/features/pla-analytics/model/reconciliation-card';
 import { useReportColumns } from '@/features/pla-analytics/reports/report-columns';
-import { cardHelpOf } from '@/features/pla-analytics/reports/report-help';
-import { OPS_REPORT_HELP } from '../model/ops-report-help';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 
 const treatmentOf = (row: RestatementRowView) => (row.treatment ? (POSTING_TREATMENT_OPTIONS[row.treatment as PostingTreatment] ?? row.treatment) : 'Not decided yet');
 
@@ -34,7 +33,7 @@ function useColumns(withYear: boolean): Array<DataTableColumn<RestatementRowView
   ];
 }
 
-/** Restatements of the month's periods (R3): what changed after approval and how finance posts it. */
+/** Restatements of the month's periods (R3): what changed after approval and how finance posts it; a cut list says so in its "!". */
 export function RestatementsCard({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const query = useRestatements(scopeBase(scope), env.timezone);
@@ -42,12 +41,9 @@ export function RestatementsCard({ scope }: { scope: AnalyticsScope }) {
   const rows = query.data?.rows ?? [];
   const state = dataStateOf(query, { isEmpty: query.data !== undefined && rows.length === 0 });
   return (
-    <ReportCard title="Restatements" testId="statement-restatements" help={cardHelpOf(OPS_REPORT_HELP.restatements)}>
+    <ReportCard title="Restatements" testId="statement-restatements" titleAside={query.data?.truncated ? <WarnGlyph text="Showing the 200 latest restatements." testId="restatements-truncated" /> : undefined}>
       <DataState state={state} error={query.error} detail={state === 'empty' ? 'No period of this month was restated after approval.' : undefined} onRetry={() => void query.refetch()}>
-        <div className="space-y-2">
-          <DataTable caption="Restatements" columns={columns} rows={rows} getRowKey={(r) => `${r.periodId}-${r.revision}`} density="compact" />
-          {query.data?.truncated && <p className="text-xs text-muted-foreground">Showing the 200 latest restatements.</p>}
-        </div>
+        <DataTable caption="Restatements" columns={columns} rows={rows} getRowKey={(r) => `${r.periodId}-${r.revision}`} density="compact" />
       </DataState>
     </ReportCard>
   );

@@ -7,7 +7,7 @@ import { ChangeValue } from './change-value';
  */
 export function ChangeHeadline({ field }: { field: ApprovalChangeField }) {
   return (
-    <p className="text-sm" data-testid="approval-headline">
+    <p className="text-xs text-muted-foreground" data-testid="approval-headline">
       <span className="font-medium">{field.label}</span>{' '}
       {field.changed ? (
         <>
