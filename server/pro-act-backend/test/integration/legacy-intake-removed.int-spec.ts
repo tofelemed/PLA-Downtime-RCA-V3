@@ -353,7 +353,7 @@ describe('legacy intake removed (P8)', () => {
         .expect(404);
       const capabilities = await get('intake/capabilities').expect(200);
       expect(capabilities.body).not.toHaveProperty('legacyIntakeEnabled');
-      expect(capabilities.body).toHaveProperty('gateway.schemaVersion', '1.0');
+      expect(capabilities.body).not.toHaveProperty('gateway.schemaVersion');
     });
   });
 

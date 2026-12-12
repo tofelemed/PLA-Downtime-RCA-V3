@@ -92,7 +92,7 @@ describe('MQTT gateway subscription (P3 3.3a)', () => {
       occurrences: 1,
     });
     expect(String(exception.detail.reason)).toContain(
-      '/start_time 2026-11-03T12:05:60Z is not a real instant',
+      '/start_time 2026-11-03T12:05:60Z is not a time that exists',
     );
   });
 });

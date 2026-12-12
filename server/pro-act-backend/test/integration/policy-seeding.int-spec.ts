@@ -288,7 +288,8 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
         WHERE tenant_id = $1 AND approved_at IS NOT NULL`,
       [hdpe2],
     );
-    expect(starts).toHaveLength(9);
+    expect(starts).toHaveLength(8);
+    expect(starts.map((start) => start.kind)).not.toContain('source_authority');
     for (const start of starts) {
       expect(start.effective_from).toEqual(new Date(0));
     }

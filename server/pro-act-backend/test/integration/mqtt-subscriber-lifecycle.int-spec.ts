@@ -166,12 +166,16 @@ describe('MQTT subscriber: duplicate feeds, job transitions, due guard (plan 1.8
     await waitFor(
       () =>
         w.health(events)?.configVersion === 2 &&
-        w.health(events)?.connected === true,
-      'the restart at version 2',
+        w.health(events)?.connected === true &&
+        (w.health(events)?.subscribedTopics ?? []).includes(
+          `${w.prefix}-archive/downtime`,
+        ),
+      'the restart at version 2 on the new prefix',
     );
-    expect(w.health(events)?.subscribedTopics).toContain(
+    expect(w.health(events)?.subscribedTopics).toEqual([
+      `${w.prefix}-archive/pla`,
       `${w.prefix}-archive/downtime`,
-    );
+    ]);
     expect((await w.job(events)).state).toBe('running');
   });
 });
