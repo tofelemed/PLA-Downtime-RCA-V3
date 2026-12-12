@@ -7,7 +7,7 @@ import type { KpiAggregateView } from '@/api/v2/types/reports';
 
 const kpi = (metric: string, value: string): KpiAggregateView => ({ metric, numerator: null, denominator: null, value, unit: 'ratio', quality: 'ok', reason: null, rows: 1, missing: 0 });
 const OEE = [kpi('availability', '0.9'), kpi('performance', '0.95'), kpi('quality', '0.98'), kpi('oee', '0.84')];
-const READINGS = { declaredUnitIds: ['unit-1'], readingsLabel: 'from meter readings' };
+const READINGS = { declaredUnitIds: ['unit-1'], readingsLabel: 'from declared production' };
 const world = vi.hoisted(() => ({ scorecard: null as unknown, rate: null as unknown }));
 const ready = (data: unknown) => ({ data: { data, isProvisional: false, coverage: { from: '', to: '', ratio: 1 } }, isLoading: false, isError: false, error: null, refetch: () => undefined });
 
@@ -35,15 +35,15 @@ const scorecard = (extra: Partial<MonthlyScorecardView> = {}): MonthlyScorecardV
 const rate = (extra: Partial<RateLossView> = {}): RateLossView => ({ months: [{ month: '2026-10', equivalentDowntime: kpi('downtime_equivalent', '600'), performance: kpi('performance', '0.95') }], total: { equivalentDowntime: kpi('downtime_equivalent', '600'), performance: kpi('performance', '0.95') }, calculationRunIds: [], ...extra });
 const headers = () => within(screen.getByRole('table')).getAllByRole('columnheader').map((cell) => cell.textContent);
 
-/** Owner decision 2026-12-08 (P5 follow-up): a declared unit with meter readings shows OEE on the scorecard and rate report. */
-describe('declared plant: OEE columns from meter readings', () => {
+/** Owner decisions 2026-12-08 and 2026-12-12: a declared unit shows OEE from declared production on the scorecard and rate report. */
+describe('declared plant: OEE columns from declared production', () => {
   afterEach(cleanup);
 
   it('scorecard shows the server’s OEE columns with the readings label; capacity columns stay out', () => {
     world.scorecard = scorecard(READINGS);
     onReports(<MonthlyScorecardReport scope={SCOPE} dayStart="00:00" />);
     expect(headers()).toEqual(['Month', 'OEE', 'Availability', 'Performance', 'Quality', 'Plan attainment']);
-    expect(screen.getByTestId('oee-readings-label')).toHaveTextContent('OEE from meter readings for Extruder1');
+    expect(screen.getByTestId('oee-readings-label')).toHaveTextContent('OEE from declared production for Extruder1');
     expect(screen.getByTestId('capacity-unavailable')).toHaveTextContent(/^Utilisation and Capacity lost · Not available/);
   });
 

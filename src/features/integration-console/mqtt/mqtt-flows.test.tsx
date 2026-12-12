@@ -80,7 +80,7 @@ describe('MQTT connection form on one page (12 Dec 2026)', () => {
       secret: SECRET,
       endpointConfig: {
         mqtt: { brokerUrl: 'mqtt://mqtt:1883', protocolVersion: 5, username: 'lab', qos: 1, cleanStart: false, sessionExpirySeconds: 86400, keepaliveSeconds: 60, connectTimeoutSeconds: 30, reconnect: { minSeconds: 1, maxSeconds: 60 }, tls: { mode: 'system' }, topics: ['proact/marun/hdpe/pla', 'proact/marun/hdpe/downtime'], maxMessageBytes: 65536 },
-        payloadProfile: { kind: 'gateway', schemaVersion: '1.0', topicPrefix: 'proact/marun/hdpe', eventIdPrefix: 'MARUN-HDPE-' },
+        payloadProfile: { kind: 'gateway', topicPrefix: 'proact/marun/hdpe' },
       },
     });
     expect(JSON.stringify(create?.body.endpointConfig)).not.toContain(SECRET);

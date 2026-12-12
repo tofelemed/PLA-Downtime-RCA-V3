@@ -108,12 +108,15 @@ describe('gateway transport defaults', () => {
       });
       expect(mqtt.topics).toEqual(EXACT_TOPICS);
     }
+    // an invalid prefix is reported once, on the prefix; there are no topics to check
     expect(
       validateMqttConfig({
         mqtt: { brokerUrl: BROKER },
         payloadProfile: { ...HDPE_GATEWAY_PROFILE, topicPrefix: 'bad' },
       }),
-    ).toContain('mqtt.topics: at least one topic filter is required');
+    ).toEqual([
+      'payloadProfile.topicPrefix: must be proact/<site>/<plant> (lower case letters, digits, - and _)',
+    ]);
   });
 });
 

@@ -65,7 +65,7 @@ describe('validation mirrors of mqtt-config.ts / gateway-profile.ts', () => {
   });
 
   it('topic prefix: proact/<site>/<plant>; no event id prefix rule on the form (12 Dec 2026)', () => {
-    const errors = mqttFormErrors({ ...validForm(), topicPrefix: 'proact/Marun', eventIdPrefix: 'mrn-hdpe' });
+    const errors = mqttFormErrors({ ...validForm(), topicPrefix: 'proact/Marun' });
     expect(Object.keys(errors)).toEqual(['topicPrefix']);
   });
 });

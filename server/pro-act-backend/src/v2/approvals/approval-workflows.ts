@@ -130,7 +130,9 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     title: "'Measurement source priority'",
     summary: 'r.body::text',
     state: "'proposed'",
-    href: "'/connectivity/source-authority' || CASE WHEN r.unitId IS NOT NULL THEN '?unitId=' || r.unitId ELSE '' END || '#source-authority-version-' || r.id",
+    // the Source priority page was removed (owner 12 Dec 2026): a pending draft points at Connectivity, and the inbox
+    // shows the row without a record link
+    href: "'/connectivity'",
     resource: 'source-authority/versions',
     actions: ['approve', 'reject'],
   },

@@ -6,7 +6,7 @@ import { expect, type Page } from '@playwright/test';
 
 /**
  * The gateway side of the MQTT journeys (P3 3.11; one-page connection form since 12 Dec 2026): the console's connection
- * form, messages built for a journey's own topic prefix and event-id namespace, and a publisher
+ * form, messages built for a journey's own topic prefix and event ids, and a publisher
  * (`scripts/mqtt/publish-gateway.ts`, as the simulated gateway user of the Compose broker).
  */
 const BACKEND = join(process.cwd(), 'server', 'pro-act-backend');
@@ -15,14 +15,15 @@ export interface GatewayWizardInput {
   name: string;
   /** `proact/<site>/<plant>`, lower case; subscribed as `<prefix>/pla` and `<prefix>/downtime` */
   topicPrefix: string;
-  /** the event-id prefix the form derives from the topic prefix (`proact/p-int/x` → `P-INT-X-`); not typed */
-  eventIdPrefix: string;
   brokerUrl: string;
   username: string;
   password: string;
 }
 
-/** A journey's own namespace: `proact/p-int/<label>-<suffix>` and the event-id prefix the form derives from it. */
+/**
+ * A journey's own namespace: `proact/p-int/<label>-<suffix>` and an event-id prefix for its messages
+ * (`proact/p-int/x` → `P-INT-X-`; only the journey's ids, the connection stores no event-id prefix since 12 Dec 2026).
+ */
 export function gatewayNamespace(label: string, suffix: string): { topicPrefix: string; eventIdPrefix: string } {
   const plant = `${label}-${suffix}`.toLowerCase().replace(/[^a-z0-9_-]/g, '-');
   const topicPrefix = `proact/p-int/${plant}`;
@@ -54,58 +55,16 @@ export interface GatewayMessage {
   payload: Record<string, unknown>;
 }
 
-/** A `gateway_status` heartbeat (06 §3.4) published now by `gatewayId` in boot `bootId`. */
-export function heartbeat(topicPrefix: string, gatewayId: string, bootId: string): GatewayMessage {
-  return {
-    topic: `${topicPrefix}/status`,
-    payload: {
-      schema_version: '1.0',
-      message_type: 'gateway_status',
-      gateway_id: gatewayId,
-      boot_id: bootId,
-      state: 'ONLINE',
-      published_at: new Date().toISOString(),
-      heartbeat_interval_s: 60,
-      pi_connected: true,
-      buffered_messages: 0,
-    },
-  };
-}
-
-/** A `measurement` batch (06 §3.3) of one sample of `point` on `unitCode`, under the journey's event-id prefix. */
-export function measurement(input: { topicPrefix: string; eventIdPrefix: string; unitCode: string; point: string; at: Date }): GatewayMessage {
-  // 06 §2.2: <SITE>-<PLANT>-<UNIT>-<TYPE>-<key>, 5–8 upper-case segments (`^[A-Z0-9]+(-[A-Z0-9]+){4,7}$`)
-  const [day, time] = input.at.toISOString().replace(/[-:.Z]/g, '').split('T');
-  const unit = input.unitCode.toUpperCase().replace(/[^A-Z0-9]+/g, '');
-  const stamp = `${unit}-MEAS-${day}-T${time}`;
-  return {
-    topic: `${input.topicPrefix}/measurement/${input.unitCode}`,
-    payload: {
-      schema_version: '1.0',
-      message_type: 'measurement',
-      event_id: `${input.eventIdPrefix}${stamp}`,
-      event_revision: 1,
-      published_at: new Date().toISOString(),
-      unit_code: input.unitCode,
-      samples: [{ point: input.point, value: 27.84, uom: 't/h', timestamp: input.at.toISOString(), quality: { good: true } }],
-    },
-  };
-}
-
-/** A `downtime_stop` (06 §3.2) of `unitCode`, OPEN since `start`, published at `publishedAt` (default now). */
-export function openStop(input: { topicPrefix: string; eventIdPrefix: string; unitCode: string; key: string; start: Date; publishedAt?: Date }): GatewayMessage {
+/** An OPEN stop of `unitCode` since `start` on `<prefix>/downtime` (`docs/MQTT_PAYLOADS_FOR_OT.md` §1). */
+export function openStop(input: { topicPrefix: string; eventIdPrefix: string; unitCode: string; key: string; start: Date }): GatewayMessage {
   const unit = input.unitCode.toUpperCase().replace(/[^A-Z0-9]+/g, '');
   return {
     topic: `${input.topicPrefix}/downtime`,
     payload: {
-      schema_version: '1.0',
-      message_type: 'downtime_stop',
       event_id: `${input.eventIdPrefix}${unit}-DT-${input.key}`,
       event_revision: 1,
-      published_at: (input.publishedAt ?? new Date()).toISOString(),
-      unit_code: input.unitCode,
-      production_date: input.start.toISOString().slice(0, 10),
       status: 'OPEN',
+      unit_code: input.unitCode,
       start_time: input.start.toISOString(),
     },
   };

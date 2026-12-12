@@ -34,8 +34,8 @@ export const VALUATION_MODES: readonly ViewMode[] = [
 export const TREND_POLICY_LABELS = { operational: 'OEE', reconciled: 'Reconciled PLA OEE' } as const;
 
 /**
- * The Trends views: every plant gets all of them. A declared unit's OEE is from its meter readings (owner decision
- * 2026-12-08), so the OEE views are no longer left out on a declared plant (page 4 ruling 2 superseded).
+ * The Trends views: every plant gets all of them. A declared unit's OEE is from its declared production (owner
+ * decisions 2026-12-08 and 2026-12-12), so the OEE views are no longer left out on a declared plant (page 4 ruling 2 superseded).
  */
 export function trendViewsFor(): ViewMode[] {
   return [...SERIES_MODES];

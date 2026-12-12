@@ -25,7 +25,7 @@ import { OPS_REPORT_HELP } from '../model/ops-report-help';
 
 /** The scorecard columns that stand on capacity: they leave on a declared plant (owner D22, page 40 Ask 1). */
 const CAPACITY_COLUMNS: ReadonlySet<string> = new Set(['utilisation', 'lossShare']);
-/** OEE and its components: on a declared plant only when the server gives them from meter readings (owner 2026-12-08). */
+/** OEE and its components: on a declared plant only when the server gives them from declared production (owner 2026-12-12). */
 const WITHOUT_OEE: ReadonlySet<string> = new Set(['oee', 'availability', 'performance', 'quality', ...CAPACITY_COLUMNS]);
 const NONE: ReadonlySet<string> = new Set();
 
@@ -87,7 +87,7 @@ function ScorecardTable({ data, declared }: { data: MonthlyScorecardView; declar
  * Monthly executive scorecard (R12, plant manager, executives): twelve months of OEE and its components,
  * utilisation of capacity, the share of capacity lost, plan attainment and the money lost, then the three
  * largest loss themes of those months. Targets and budget comparisons wait for the targets decision (T1). A declared
- * plant keeps the server's OEE figures from meter readings, labelled so (owner decision 2026-12-08); capacity stays out.
+ * plant keeps the server's OEE figures from declared production, labelled so (owner decision 2026-12-12); capacity stays out.
  */
 export function MonthlyScorecardReport({ scope, dayStart }: { scope: AnalyticsScope; dayStart: string }) {
   const env = useEventHubEnv();

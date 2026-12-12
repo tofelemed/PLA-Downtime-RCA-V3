@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe('page 40 Reports: capacity figures on a declared plant (owner D22, Ask 1, ruling 21)', () => {
-  it('OEE by day and the daily OEE card ask for OEE on a declared plant too: OEE from meter readings (owner 2026-12-08)', () => {
+  it('OEE by day and the daily OEE card ask for OEE on a declared plant too: OEE from declared production (owner 2026-12-12)', () => {
     world.declared = true;
     wrap(
       <>

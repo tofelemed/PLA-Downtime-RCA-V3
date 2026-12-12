@@ -6,9 +6,9 @@ import { canonicalJson, emptyTransportForm, record, text, transportBlock, transp
  * The MQTT connection form (owner decision 12 Dec 2026): name, broker, user, password and topic prefix
  * (`proact/<site>/<plant>`), with TLS and the session timings under Advanced. It produces the backend's gateway
  * `payloadProfile` (`server/.../gateway/gateway-profile.ts`) and subscribes the two topics `<prefix>/pla` and
- * `<prefix>/downtime`. No `monitoring` block is sent (the feed alerts are gone).
+ * `<prefix>/downtime`. No `monitoring`, `schemaVersion` or `eventIdPrefix` is sent: the backend ignores them since
+ * 12 Dec 2026, and re-saving a stored connection drops them.
  */
-export const GATEWAY_SCHEMA_VERSION = '1.0';
 
 /** The two topics a connection reads under its prefix. */
 export const GATEWAY_TOPICS = ['pla', 'downtime'] as const;
@@ -16,18 +16,13 @@ export const GATEWAY_TOPICS = ['pla', 'downtime'] as const;
 export interface GatewayConnectionForm extends MqttTransportForm {
   /** `proact/<site>/<plant>`, e.g. `proact/marun/hdpe` */
   topicPrefix: string;
-  /**
-   * not on the form: a stored connection keeps its value; a new one sends a value derived from the topic prefix while
-   * the backend still requires it (`gateway-profile.ts`)
-   */
-  eventIdPrefix: string;
 }
 
 export type GatewayFormField = keyof GatewayConnectionForm;
 export type GatewayFormErrors = Partial<Record<GatewayFormField, string>>;
 
 export function emptyGatewayForm(): GatewayConnectionForm {
-  return { ...emptyTransportForm(), topicPrefix: '', eventIdPrefix: '' };
+  return { ...emptyTransportForm(), topicPrefix: '' };
 }
 
 /** True when the stored connection already reads contract 1.0 (a legacy kind is parked since P3 3.2). */
@@ -41,13 +36,7 @@ export function gatewayFormFromConnection(connection: ConnectionView): GatewayCo
   const transport = transportFormOf(connection);
   if (!isGatewayConnection(connection)) return { ...base, ...transport };
   const profile = record(connection.endpointConfig.payloadProfile);
-  return { ...base, ...transport, topicPrefix: text(profile.topicPrefix), eventIdPrefix: text(profile.eventIdPrefix) };
-}
-
-/** `proact/marun/hdpe` → `MARUN-HDPE-`: the event id prefix a new connection sends while the backend asks for one. */
-export function derivedEventIdPrefix(topicPrefix: string): string {
-  const words = topicPrefix.split('/').slice(1).join('-').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
-  return words.length > 0 ? `${words.join('-')}-` : '';
+  return { ...base, ...transport, topicPrefix: text(profile.topicPrefix) };
 }
 
 /** The two subscribed topics of a prefix: `<prefix>/pla` and `<prefix>/downtime`. */
@@ -60,12 +49,7 @@ export function gatewayEndpointConfig(form: GatewayConnectionForm): Record<strin
   const topicPrefix = form.topicPrefix.trim();
   return {
     mqtt: transportBlock(form, gatewayTopicsOf(topicPrefix)),
-    payloadProfile: {
-      kind: 'gateway',
-      schemaVersion: GATEWAY_SCHEMA_VERSION,
-      topicPrefix,
-      eventIdPrefix: form.eventIdPrefix.trim() || derivedEventIdPrefix(topicPrefix),
-    },
+    payloadProfile: { kind: 'gateway', topicPrefix },
   };
 }
 

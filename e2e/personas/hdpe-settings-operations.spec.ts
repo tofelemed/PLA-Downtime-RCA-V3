@@ -40,7 +40,29 @@ async function assertWeeklyBuckets(token: string, unitId: string, day: number): 
   }
 }
 
-test('plant calendar, digits and reporting week are saved and propagate to server weekly buckets', async ({ page }) => {
+/** Month names of the short plant form (src/lib/dates/short-date.ts): Gregorian three letters, Persian in full. */
+const SHORT_MONTHS = {
+  gregorian: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  persian: ['Farvardin', 'Ordibehesht', 'Khordad', 'Tir', 'Mordad', 'Shahrivar', 'Mehr', 'Aban', 'Azar', 'Dey', 'Bahman', 'Esfand'],
+} as const;
+
+/**
+ * Loss accounting rules (`/setup/loss-accounting`): a plant rule's approver line is a short plant form in text
+ * ("Approved by … · 30 Nov 10:42" / "· ۹ Azar ۱۰:۴۲"), the year only outside the plant year; the month name says the
+ * calendar, the digits the digits. (It replaced the Source priority page's version line, removed 12 Dec 2026.)
+ */
+async function assertPlantDate(page: Page, settings: DisplaySettings): Promise<void> {
+  await page.goto('/setup/loss-accounting');
+  const line = page.getByTestId('policy-approver').filter({ hasText: '·' }).first();
+  await expect(line).toBeVisible({ timeout: 30_000 });
+  const month = (calendar: DisplaySettings['calendarSystem']) => new RegExp(`\\b(?:${SHORT_MONTHS[calendar].join('|')})\\b`);
+  await expect(line).toContainText(month(settings.calendarSystem));
+  await expect(line).not.toContainText(month(settings.calendarSystem === 'persian' ? 'gregorian' : 'persian'));
+  if (settings.digits === 'persian') await expect(line).toContainText(/[۰-۹]/);
+  else await expect(line).not.toContainText(/[۰-۹]/);
+}
+
+test('plant calendar, digits and reporting week propagate to dates and server weekly buckets', async ({ page }) => {
   const manager = await apiLogin(MANAGER);
   const original = await call<DisplaySettings>(manager.token, 'GET', PLANT_PATH);
   expect(original.status).toBe(200);
@@ -63,6 +85,7 @@ test('plant calendar, digits and reporting week are saved and propagate to serve
       const saved = await call<DisplaySettings>(manager.token, 'GET', PLANT_PATH);
       expect(saved.status).toBe(200);
       expect(saved.body).toMatchObject({ calendarSystem: preference.calendarSystem, digits: preference.digits, weekStart: preference.weekStart });
+      await assertPlantDate(page, saved.body);
       await assertWeeklyBuckets(manager.token, unit!.id, preference.weekday);
       await page.goto('/setup/plant-settings');
       for (const id of [`calendar-${preference.calendarSystem}`, `digits-${preference.digits}`, `week-${preference.weekStart}`]) {

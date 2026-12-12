@@ -23,7 +23,6 @@ const CONNECTION: ConnectionView = {
   },
   lastMessages: [
     { messageType: 'pla_declared', receivedAt: '2026-10-28T16:05:00Z', count: 12 },
-    { messageType: 'measurement', receivedAt: '2026-10-28T16:09:00Z', count: 400 },
   ],
 };
 let connection = CONNECTION;

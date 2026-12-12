@@ -43,7 +43,8 @@ export interface ConnectionView {
   lastMessages?: ConnectionLastMessage[];
 }
 
-export type ConnectionMessageType = 'pla_declared' | 'downtime_stop' | 'measurement';
+/** The two message types a gateway connection reads since 12 Dec 2026 (no generated type: the snapshot has no response bodies). */
+export type ConnectionMessageType = 'pla_declared' | 'downtime_stop';
 
 export interface ConnectionLastMessage {
   messageType: ConnectionMessageType;

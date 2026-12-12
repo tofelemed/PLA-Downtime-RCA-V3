@@ -3,7 +3,7 @@ import { pageViewsOf } from './page-views';
 import { BREAKDOWN_MODES, INSPECTION_MODES, resolveView, SERIES_MODES, trendViewsFor, viewHref } from './view-modes';
 
 describe('Trends views (page 4 rulings 1 and 2)', () => {
-  it('every plant gets the four series views in today\'s order; a declared unit\'s OEE is from its meter readings (owner 2026-12-08)', () => {
+  it('every plant gets the four series views in today\'s order; a declared unit\'s OEE is from its declared production (owner 2026-12-12)', () => {
     expect(trendViewsFor()).toEqual(SERIES_MODES);
   });
 

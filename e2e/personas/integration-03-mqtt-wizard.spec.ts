@@ -21,8 +21,8 @@ test.describe.configure({ mode: 'serial', timeout: 240_000 });
 
 /** The one-page form → save; returns once the detail of the new connection shows. */
 async function createMqtt(page: Page, input: { name: string; label: string; brokerUrl: string; password: string }): Promise<void> {
-  const { topicPrefix, eventIdPrefix } = input.label === 'main' ? main : gatewayNamespace(input.label, suffix);
-  await createGatewayConnection(page, { name: input.name, topicPrefix, eventIdPrefix, brokerUrl: input.brokerUrl, username: BROKER.username, password: input.password });
+  const { topicPrefix } = input.label === 'main' ? main : gatewayNamespace(input.label, suffix);
+  await createGatewayConnection(page, { name: input.name, topicPrefix, brokerUrl: input.brokerUrl, username: BROKER.username, password: input.password });
 }
 
 const testStep = (page: Page, step: string) => page.locator(`[data-testid="diagnostic-step"][data-step="${step}"]`);
@@ -64,7 +64,7 @@ test.describe('Integration admin — MQTT connection form', () => {
     expect(connection?.hasSecret).toBe(true);
     expect(connection?.isActive).toBe(true);
     expect(connection?.endpointConfig.mqtt?.topics).toEqual([`${namespace}/pla`, `${namespace}/downtime`]);
-    expect(connection?.endpointConfig.payloadProfile).toMatchObject({ kind: 'gateway', topicPrefix: namespace, eventIdPrefix: main.eventIdPrefix });
+    expect(connection?.endpointConfig.payloadProfile).toEqual({ kind: 'gateway', topicPrefix: namespace });
     const connectionId = connection?.id ?? '';
     // QA L24: the derived client id `proact-<id>` is internal; the band names the gateway prefix
     await expect(page.getByTestId('connection-endpoint')).toContainText(`gateway ${namespace}`);

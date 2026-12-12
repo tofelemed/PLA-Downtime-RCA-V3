@@ -5,15 +5,17 @@ import { apiLogin, BROKER, call, command, CONSOLE_ADMIN, DEMO_UNIT_CODE, excepti
 
 /**
  * INTEGRATION ADMIN persona — journey 6, Rejected messages (called Quarantine before 12 Dec 2026). Omar publishes, as the simulated gateway in the connection's
- * topic prefix, a stop with a second that does not exist, a stop published an hour in the future and a message on a
- * topic no message type has: each is quarantined (schema_invalid / future_timestamp / topic_shape) while the session
- * stays connected. The connection's Rejected link opens Rejected messages filtered to it, which shows the three rows;
+ * topic prefix, a stop with a second that does not exist and a stop that starts an hour in the future: each is
+ * quarantined (schema_invalid / future_timestamp) while the session stays connected. A topic other than `pla` or
+ * `downtime` (TOPIC_SHAPE) is not tested here: the connection subscribes only those two topics, so the broker never
+ * delivers it (unit specs cover the refusal). The connection's Rejected link opens Rejected messages filtered to it,
+ * which shows the two rows;
  * one is dismissed (closed as irrecoverable) with an audited reason (a state change, never a
  * delete). Noah (plain Engineer) has no console (the server still refuses a resolve with 403 and hides the raw
  * payload). Owner 18 Oct 2026: Integration is SuperAdmin-only, so the console UI steps run as CONSOLE_ADMIN; the API
- * checks keep Omar's and Noah's tokens. Contract 1.0 messages since P8 8.1c (the contract-v1 simulator is deleted).
+ * checks keep Omar's and Noah's tokens. Flat messages of docs/MQTT_PAYLOADS_FOR_OT.md since 12 Dec 2026.
  */
-const POISON_CODES = ['schema_invalid', 'future_timestamp', 'topic_shape'] as const;
+const POISON_CODES = ['schema_invalid', 'future_timestamp'] as const;
 let state: IntState;
 let omar: IntSession;
 
@@ -35,15 +37,14 @@ async function openConnectionQuarantine(page: Page): Promise<void> {
   await expectConnectionRejected(page);
 }
 
-/** The three refused messages, in the journey's own topic prefix and event-id namespace. */
+/** The refused messages, in the journey's own topic prefix and event-id namespace. */
 function poisonMessages(): GatewayMessage[] {
   const namespace = { topicPrefix: state.namespace, eventIdPrefix: state.eventIdPrefix ?? 'P-INT-', unitCode: DEMO_UNIT_CODE };
   const start = new Date(Date.now() - 10 * 60_000);
   const unreal = openStop({ ...namespace, key: `S60-${state.suffix}`.toUpperCase(), start });
   unreal.payload.start_time = `${start.toISOString().slice(0, 17)}60Z`;
-  const future = openStop({ ...namespace, key: `FUT-${state.suffix}`.toUpperCase(), start, publishedAt: new Date(Date.now() + 3_600_000) });
-  const unknownTopic = { topic: `${state.namespace}/alarms`, payload: { schema_version: '1.0', message_type: 'alarm' } };
-  return [unreal, future, unknownTopic];
+  const future = openStop({ ...namespace, key: `FUT-${state.suffix}`.toUpperCase(), start: new Date(Date.now() + 3_600_000) });
+  return [unreal, future];
 }
 
 test.describe('Integration admin — Rejected messages', () => {
@@ -65,11 +66,11 @@ test.describe('Integration admin — Rejected messages', () => {
       return POISON_CODES.filter((code) => open.some((item) => item.errorCode === code)).length;
     }, { intervals: [2_000], timeout: 90_000 }).toBe(POISON_CODES.length);
     // the counters travel with the worker's heartbeat (every 20 s), the exceptions are stored at once
-    await expect.poll(async () => (await subscribeJob(omar.token, state.connectionId))?.health.counters.quarantined ?? 0, { intervals: [2_000], timeout: 60_000 }).toBeGreaterThanOrEqual(before.quarantined + 3);
+    await expect.poll(async () => (await subscribeJob(omar.token, state.connectionId))?.health.counters.quarantined ?? 0, { intervals: [2_000], timeout: 60_000 }).toBeGreaterThanOrEqual(before.quarantined + POISON_CODES.length);
     const job = await subscribeJob(omar.token, state.connectionId);
     expect(job?.state).toBe('running');
     expect(job?.health.connected).toBe(true);
-    expect(job?.health.counters.received).toBeGreaterThanOrEqual(before.received + 3);
+    expect(job?.health.counters.received).toBeGreaterThanOrEqual(before.received + POISON_CODES.length);
 
     await page.reload();
     await page.getByTestId('mqtt-rejected-link').click();
@@ -98,7 +99,7 @@ test.describe('Integration admin — Rejected messages', () => {
     await expect(detail).toHaveAttribute('data-state', 'irrecoverable', { timeout: 20_000 });
     await expect.poll(async () => (await exceptionsOf(omar.token, state.connectionId, 'irrecoverable')).some((item) => item.id === exceptionId), { intervals: [2_000], timeout: 30_000 }).toBe(true);
     const stillOpen = await exceptionsOf(omar.token, state.connectionId, 'open');
-    for (const code of ['future_timestamp', 'topic_shape']) expect(stillOpen.some((item) => item.errorCode === code), code).toBe(true);
+    expect(stillOpen.some((item) => item.errorCode === 'future_timestamp'), 'future_timestamp').toBe(true);
     const closed = await call<{ state: string; raw: { payloadVisible: boolean } | null }>(omar.token, 'GET', `/v2/ingestion-exceptions/${exceptionId}`);
     expect(closed.body.state).toBe('irrecoverable');
     expect(JSON.stringify(closed.body)).not.toContain('"password"');
@@ -136,6 +137,6 @@ test.describe('Integration admin — Rejected messages', () => {
     await expect(page.getByText('This message was dismissed.')).toBeVisible();
     await page.goBack();
     await page.locator('#q-state').selectOption('open');
-    await expect(row(page, 'topic_shape')).toBeVisible({ timeout: 20_000 });
+    await expect(row(page, 'future_timestamp')).toBeVisible({ timeout: 20_000 });
   });
 });

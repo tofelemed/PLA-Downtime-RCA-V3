@@ -2,7 +2,7 @@ import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
 
 /** What the checks read (the readiness ⓘ until page 43, word for word). */
 const READINESS_INFO =
-  'Checks saved records, effective approvals and actual stored telemetry for the setup unit, for the product, mode and window chosen here (whole production days, at most 31). Updates on return and every minute while this page is visible. Passed refers to the named check; review the remaining evidence on its actual page; manual review and period evidence gates remain required. Nothing is saved or approved here.';
+  'Checks saved records, effective approvals and the MQTT messages received for the setup unit, for the product, mode and window chosen here (whole production days, at most 31). Updates on return and every minute while this page is visible. Passed refers to the named check; review the remaining evidence on its actual page; manual review and period evidence gates remain required. Nothing is saved or approved here.';
 
 /** The operating-mode field's ⓘ until page 43, word for word. */
 const MODE_INFO = 'Must match the production profile. Applied when you leave this field.';
