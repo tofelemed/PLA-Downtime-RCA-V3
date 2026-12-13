@@ -9,14 +9,11 @@ import { actAs } from '@/test/acting-user';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 const { CloseExceptions } = await import('./close-exceptions');
-const { ExceptionFilters } = await import('./exception-filters');
-const { useExceptionParams } = await import('./use-exception-params');
 const { exceptionHref } = await import('./exception-model');
 
-/** The band's second line and the card, as the page renders them (page 37 ruling 19). */
+/** The card as the page renders it: Unit and Problem at the right of its head (owner 13 Dec 2026). */
 function FiltersAndList() {
-  const filters = useExceptionParams();
-  return <><ExceptionFilters type={filters.type} unitId={filters.unitId} onChange={filters.set} /><CloseExceptions view={{ firstDate: '2027-03-01', endDate: '2027-04-01' }} /></>;
+  return <CloseExceptions view={{ firstDate: '2027-03-01', endDate: '2027-04-01' }} />;
 }
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });

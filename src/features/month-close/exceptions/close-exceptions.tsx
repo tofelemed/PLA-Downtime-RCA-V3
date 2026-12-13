@@ -1,9 +1,9 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { MonthCloseView } from '@/api/v2/types/month-close';
 import type { ReconciliationExceptionView } from '@/api/v2/types/reconciliation-exceptions';
+import { Button } from '@/features/ux-kit/controls/button';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { StackedCell } from '@/features/ux-kit/data-table/stacked-cell';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { Section } from '@/features/ux-kit/page-layout/section';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
@@ -11,21 +11,21 @@ import { WorkflowBadge } from '@/features/ux-kit/workflow-badge';
 import { StatusIcon } from '@/lib/icons';
 import { type CalendarPreference, formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { NO_UNIT_PLAN_TEXT, NoPlanLink } from '../components/no-plan-notice';
-import { exceptionsHelp } from '../model/close-list-help';
+import { ExceptionFilters } from './exception-filters';
 import { exceptionHref, exceptionLinkText, typeLabel } from './exception-model';
 import { useCloseExceptions } from './use-close-exceptions';
 import { useExceptionParams } from './use-exception-params';
-import { LINK_CLASS } from '@/features/ux-kit/link-class';
-import { cn } from '@/lib/utils';
 
+/** The screen that fixes the row, as a small secondary button (the row opens it too); the words when there is none. */
 function FixLink({ row }: { row: ReconciliationExceptionView }) {
   const href = exceptionHref(row.target);
   if (!href) return <NoPlanLink text={NO_UNIT_PLAN_TEXT} />;
   return (
-    <Link to={href} className={cn(LINK_CLASS, 'text-sm')} data-testid="exception-link">
-      {exceptionLinkText(row.target)}
-      <ExitGlyph />
-    </Link>
+    <Button asChild size="sm" variant="secondary">
+      <Link to={href} data-testid="exception-link" onClick={(event) => event.stopPropagation()}>
+        {exceptionLinkText(row.target)}
+      </Link>
+    </Button>
   );
 }
 
@@ -56,7 +56,7 @@ function narrowColumns(pref: CalendarPreference): DataTableColumn<Reconciliation
         testId="exception-row"
         attributes={{ 'data-period-id': row.periodId }}
         lines={[
-          { parts: [periodText(row, pref)], tone: 'strong', badge: <ProblemBadge row={row} /> },
+          { parts: [periodText(row, pref)], badge: <ProblemBadge row={row} /> },
           { parts: [<span key="m" data-testid="exception-message">{row.message}</span>] },
           { parts: [], badge: <WorkflowBadge state={row.workflowState} /> },
         ]}
@@ -70,16 +70,22 @@ const EMPTY = { title: 'No open accounting problems', text: 'No period of this m
 
 /**
  * Month close → Exceptions (plan 2.4; page 37 ruling 19): every open accounting problem of the month's periods that
- * are not approved, as the server lists them (stored state only), with the screen that fixes each one. The filters
- * sit on the band's second line.
+ * are not approved, as the server lists them (stored state only). Unit and problem sit at the right of the card head
+ * (owner 13 Dec 2026: a short filter set goes top right); the whole row opens the screen that fixes it.
  */
 export function CloseExceptions({ view }: { view: Pick<MonthCloseView, 'firstDate' | 'endDate'> }) {
   const pref = useCalendarPreference();
+  const navigate = useNavigate();
   const wide = useMediaQuery('(min-width: 640px)', true);
   const filters = useExceptionParams();
   const list = useCloseExceptions({ fromDate: view.firstDate, toDate: view.endDate, type: filters.type, unitId: filters.unitId });
+  const openRow = (row: ReconciliationExceptionView) => {
+    const href = exceptionHref(row.target);
+    if (href) navigate(href);
+  };
+  const head = <ExceptionFilters type={filters.type} unitId={filters.unitId} onChange={filters.set} />;
   return (
-    <Section framed title="Accounting exceptions" titleHidden help={exceptionsHelp()} attributes={{ 'data-testid': 'close-exceptions' }}>
+    <Section framed title="Accounting exceptions" titleHidden actions={head} attributes={{ 'data-testid': 'close-exceptions' }}>
       <DataTable
         caption="Accounting exceptions"
         columns={wide ? wideColumns(pref) : narrowColumns(pref)}
@@ -88,6 +94,8 @@ export function CloseExceptions({ view }: { view: Pick<MonthCloseView, 'firstDat
         status={list.status}
         empty={EMPTY}
         getRowKey={(row) => row.id}
+        onRowClick={openRow}
+        rowsHaveLink
         density="compact"
       />
     </Section>

@@ -71,7 +71,7 @@ describe('month-close section navigation and command ownership', () => {
 
   it('count links, tabs and Back/Forward preserve context without additional monthly reads', async () => {
     view = cappedMonthCloseFixture(); mount('?month=1405-07&source=review');
-    await userEvent.click(within(await screen.findByTestId('close-count-periods')).getByRole('link', { name: 'Periods' }));
+    await userEvent.click(await screen.findByTestId('close-count-periods'));
     expect(screen.getByTestId('test-location')).toHaveTextContent('month=1405-07&source=review&section=periods');
     await userEvent.click(sectionLink('Days'));
     await userEvent.click(screen.getByRole('button', { name: 'Test Back' }));
@@ -79,8 +79,8 @@ describe('month-close section navigation and command ownership', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Test Forward' }));
     expect(sectionLink('Days')).toHaveAttribute('aria-current', 'page');
     await userEvent.click(sectionLink('Overview'));
-    for (const [section, label] of [['days', 'Days'], ['proposals', 'Proposals']]) {
-      expect(within(screen.getByTestId(`close-count-${section}`)).getByRole('link', { name: label })).toHaveAttribute('href', `/month-close?month=1405-07&source=review&section=${section}`);
+    for (const section of ['days', 'proposals']) {
+      expect(screen.getByTestId(`close-count-${section}`)).toHaveAttribute('href', `/month-close?month=1405-07&source=review&section=${section}`);
     }
     expect(screen.getAllByTestId('close-sign-offs')).toHaveLength(1);
     expect(screen.queryByTestId('pending-periods')).not.toBeInTheDocument();
@@ -122,12 +122,12 @@ describe('month-close section navigation and command ownership', () => {
   it('distinguishes policy-disabled blockers while retaining their reported counts and lists', async () => {
     view = cappedMonthCloseFixture(); view.policy.requireCertifiedDays = false; view.policy.blockOnOpenProposals = false;
     mount(); await screen.findByTestId('close-prerequisites');
-    expect(screen.getByTestId('close-count-days')).toHaveTextContent('60');
-    expect(screen.getByTestId('close-count-days')).toHaveTextContent('does not block close');
-    expect(screen.getByTestId('close-count-proposals')).toHaveTextContent('56');
-    expect(screen.getByTestId('close-count-proposals')).toHaveTextContent('do not block close');
+    expect(screen.getByTestId('close-count-days-value')).toHaveTextContent('60');
+    expect(screen.getByTestId('close-count-days')).toHaveAccessibleDescription('Certification does not block close under this policy');
+    expect(screen.getByTestId('close-count-proposals-value')).toHaveTextContent('56');
+    expect(screen.getByTestId('close-count-proposals')).toHaveAccessibleDescription('Open proposals do not block close under this policy');
     await userEvent.click(sectionLink('Days'));
-    expect(screen.getByText('Certification does not block close under this policy.')).toBeVisible();
+    expect(within(screen.getByTestId('uncertified-days')).getByTestId('close-not-blocking')).toHaveTextContent('Does not block close');
     expect(screen.getByRole('table', { name: 'Days not certified' }).querySelectorAll('tbody tr')).toHaveLength(50);
   });
 
@@ -137,11 +137,11 @@ describe('month-close section navigation and command ownership', () => {
     mount(); await screen.findByTestId('close-month-end');
     expect(screen.getByTestId('step-close-quantities')).toBeDisabled();
     expect(screen.getByTestId('close-month-end-status')).toHaveTextContent('23 Oct 06:00 · not ended yet');
-    const missing = screen.getByTestId('close-missing-periods');
-    expect(screen.getByTestId('close-prerequisites')).toContainElement(missing);
-    expect(missing).toHaveTextContent('13 expected periods do not exist yet');
-    expect(missing).toHaveTextContent('Extruder 1 · 21 Oct · shift A');
-    expect(missing).toHaveTextContent('and 12 more');
+    expect(screen.getByTestId('close-count-missing-value')).toHaveTextContent('13');
+    await userEvent.click(screen.getByTestId('close-count-missing'));
+    const missing = await screen.findByTestId('close-missing-periods');
+    expect(within(missing).getByTestId('close-capped')).toHaveTextContent('1 of 13');
+    expect(within(missing).getAllByRole('row')[1]).toHaveTextContent('21 OctExtruder 1A');
     expect(screen.queryByRole('button', { name: 'About the month end' })).not.toBeInTheDocument();
   });
 

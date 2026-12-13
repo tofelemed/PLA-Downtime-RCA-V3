@@ -47,9 +47,9 @@ async function assertSample(page: Page, input: { id: string; shown: number; tota
     await expect(list).toContainText(`${input.total} records reported; sample rows are unavailable.`); return;
   }
   await expect(list.locator('tbody tr')).toHaveCount(input.shown);
-  // page 37: the line shows only when the list is capped
-  if (input.shown < input.total) await expect(list).toContainText(`The first ${input.shown} of ${input.total} are listed.`);
-  else await expect(list).not.toContainText('are listed.');
+  // owner decision 1 (13 Dec 2026): "50 of 70" beside the title only when the list is capped
+  if (input.shown > 0 && input.shown < input.total) await expect(list.getByTestId('close-capped')).toHaveText(`${input.shown} of ${input.total}`);
+  else await expect(list.getByTestId('close-capped')).toHaveCount(0);
   await expect(list.getByRole('navigation', { name: /pages/ })).toHaveCount(0);
 }
 
@@ -66,16 +66,16 @@ async function assertSection(page: Page, section: Section, view: MonthCloseView)
   await expect(page.getByTestId('close-sign-offs')).toHaveCount(0);
   if (section === 'Periods') {
     await assertSample(page, { id: 'pending-periods', shown: p.pending.length, total: p.pendingCount });
-    // UI review 37.2: a row opens its period ("Open period ↗") when the server names its plan
-    await expect(page.getByTestId('pending-periods').getByRole('link', { name: 'Open period', exact: true })).toHaveCount(p.pending.filter((item) => item.planId).length); // redesign: verify on run
-    await expect(page.getByRole('link', { name: 'My work', exact: true })).toHaveAttribute('href', '/my-queue');
+    // owner decision 2 (13 Dec 2026): the whole row opens the period's Review & close page; no link cells, no My work link
+    await expect(page.getByTestId('pending-periods').locator('table a')).toHaveCount(0);
+    await expect(page.getByTestId('pending-periods').getByRole('link', { name: 'My work', exact: true })).toHaveCount(0);
   } else if (section === 'Days') {
     await assertSample(page, { id: 'uncertified-days', shown: p.uncertifiedDays.length, total: p.days - p.certifiedDays });
     // the rows do not link (the empty line may link to the days left out below, page 37 ruling 27)
     await expect(page.getByTestId('uncertified-days').locator('table a')).toHaveCount(0);
   } else if (section === 'Proposals') {
     await assertSample(page, { id: 'open-proposals', shown: p.openProposals.length, total: p.openProposalCount });
-    await expect(page.getByTestId('open-proposals').getByRole('link', { name: 'Open period', exact: true })).toHaveCount(p.openProposals.filter((item) => item.planId).length);
+    await expect(page.getByTestId('open-proposals').locator('table a')).toHaveCount(0);
   } else {
     await expect(page.getByTestId(view.history.length ? 'close-history' : 'close-history-empty')).toBeVisible();
   }
@@ -129,7 +129,7 @@ test.describe('HDPE month-close sections and responsive read-only navigation', (
     const current = await readMonth(ACCOUNTING_USERS.accountant, 'current');
     await signIn(page, ACCOUNTING_USERS.accountant);
     await page.goto(`/month-close?month=${current.monthKey}&section=proposals&source=queue`);
-    await page.getByTestId('month-previous').click();
+    await page.getByTestId('close-month').selectOption(current.previousMonthKey);
     await expect(page.getByTestId('month-label')).toHaveAttribute('data-month', current.previousMonthKey);
     await expect(sectionLink(page, 'Proposals')).toHaveAttribute('aria-current', 'page');
     expect(new URL(page.url()).searchParams.get('source')).toBe('queue');
@@ -137,8 +137,8 @@ test.describe('HDPE month-close sections and responsive read-only navigation', (
     await page.goForward(); await expect(page.getByTestId('month-label')).toHaveAttribute('data-month', current.previousMonthKey);
     await selectSection(page, 'Overview');
     for (const section of ['periods', 'days', 'proposals']) {
-      // page 37: each count is a tile whose drill link opens the section
-      await page.getByTestId(`close-count-${section}`).getByRole('link').click(); // redesign: verify on run
+      // owner decision 1: each blocker is a KPI card, the whole card opens its tab
+      await page.getByTestId(`close-count-${section}`).click(); // redesign: verify on run
       expect(new URL(page.url()).searchParams.get('section')).toBe(section);
       expect(new URL(page.url()).searchParams.get('month')).toBe(current.previousMonthKey);
       await selectSection(page, 'Overview');

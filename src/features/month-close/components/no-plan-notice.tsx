@@ -5,7 +5,7 @@ import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { Section } from '@/features/ux-kit/page-layout/section';
 import { formatShortDate, useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
-import { HeadExitLink } from '../head-exit-link';
+import { CardLink } from '@/features/pla-analytics/dashboard/card-link';
 import { uncoveredHelp } from '../model/close-list-help';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
@@ -59,10 +59,10 @@ function columns(pref: CalendarPreference): DataTableColumn<UncoveredDayView>[] 
   ];
 }
 
-/** "Plans ↗" in a card head, in the shared head-link look (UI review 37.10), for those who can open Plans. */
+/** "Plans ↗" in a card head, the shared card link (page 39 ruling 7), for those who can open Plans. */
 function PlansHeadLink() {
   const { canViewAnalysis } = useCapabilities();
-  return canViewAnalysis ? <HeadExitLink to="/planning" label="Plans" /> : null;
+  return canViewAnalysis ? <CardLink to="/planning" label="Plans" /> : null;
 }
 
 /** The Days card that lists what the close leaves out (UI review 37.1: both covers, D21). */
@@ -81,7 +81,7 @@ export function UncoveredDays({ view }: { view: MonthCloseView }) {
   if (count === 0) return null;
   return (
     <Section framed id="uncovered-days" title={UNCOVERED_DAYS_TITLE} actions={<PlansHeadLink />} help={uncoveredHelp()} attributes={{ 'data-testid': 'uncovered-days' }}>
-      {days.length > 0 && <DataTable caption={UNCOVERED_DAYS_TITLE} columns={columns(pref)} rows={days} getRowKey={(d) => `${d.unitId}-${d.localDate}`} />}
+      {days.length > 0 && <DataTable caption={UNCOVERED_DAYS_TITLE} columns={columns(pref)} rows={days} getRowKey={(d) => `${d.unitId}-${d.localDate}`} density="compact" />}
     </Section>
   );
 }

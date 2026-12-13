@@ -143,16 +143,16 @@ test('month navigation shows blocked current prerequisites and server-defined mo
   await expect(page.getByTestId('step-close-quantities')).toBeDisabled();
   // page 37: why Close quantities is disabled is its accessible description ("The month ends …" or the blocking prerequisites)
   await expect(page.getByTestId('step-close-quantities')).toHaveAccessibleDescription(/\S/);
-  await page.getByTestId('month-previous').click();
+  await page.getByTestId('close-month').selectOption(current.body.previousMonthKey);
   await expect(page).toHaveURL(new RegExp(`month=${current.body.previousMonthKey}`));
   const previous = await call<MonthCloseView>(world.author.token, 'GET', `/v2/month-closes/${current.body.previousMonthKey}`);
   expect(previous.status).toBe(200);
   await expect(page.getByTestId('month-label')).toHaveAttribute('data-month', previous.body.monthKey); // page 37: the month is a select
   expect(previous.body.endDate).toBe(current.body.firstDate);
-  await page.getByTestId('month-next').click();
+  await page.getByTestId('close-month').selectOption(current.body.monthKey);
   await expect(page.getByTestId('month-label')).toHaveAttribute('data-month', current.body.monthKey);
   await expect(page.getByTestId('close-prerequisites')).toHaveAttribute('data-met', 'false');
-  await page.getByTestId('close-count-periods').getByRole('link').click(); // redesign: verify on run (page 37: the tile's drill link)
+  await page.getByTestId('close-count-periods').click(); // redesign: verify on run (owner decision 1: the whole card opens its tab)
   await expect(page.getByRole('navigation', { name: 'Month close sections' }).getByRole('link', { name: 'Periods', exact: true })).toHaveAttribute('aria-current', 'page');
   expect(new URL(page.url()).searchParams.get('month')).toBe(current.body.monthKey);
   await expect(page.getByTestId('pending-periods')).toBeVisible();

@@ -2,7 +2,6 @@ import type { MonthCloseView, PersonRef } from '@/api/v2/types/month-close';
 import { resolvedActorText } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout/section';
 import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
-import { signOffsHelp } from '../model/close-help';
 import { CloseActions } from './close-actions';
 
 interface SignOffProps {
@@ -49,7 +48,7 @@ function SignOffList({ view }: { view: MonthCloseView }) {
 export function CloseSignOffs({ view }: { view: MonthCloseView }) {
   const closing = view.state === 'quantities_closed' || view.state === 'finance_signed_off';
   return (
-    <Section framed title="Sign-offs" help={signOffsHelp(view)}>
+    <Section framed title="Sign-offs">
       <div className="space-y-3">
         <SignOffList view={view} />
         {view.state === 'locked' && (

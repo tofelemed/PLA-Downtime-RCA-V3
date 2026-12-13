@@ -51,7 +51,7 @@ describe('month-close contracts retained during section restructuring', () => {
   it('uses the server month keys and preserves section/unrelated query state through month Back/Forward', async () => {
     mount('?month=1405-07&section=history&source=review');
     await screen.findByTestId('month-label');
-    fireEvent.click(screen.getByTestId('month-previous'));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Month' }), { target: { value: '1405-06' } });
     await waitFor(() => expect(screen.getByTestId('month-label')).toHaveAttribute('data-month', '1405-06'));
     expect(screen.getByTestId('test-location')).toHaveTextContent('month=1405-06&section=history&source=review');
     fireEvent.click(screen.getByRole('button', { name: 'Test Back' }));
@@ -75,21 +75,18 @@ describe('month-close contracts retained during section restructuring', () => {
     expect(screen.getByTestId('close-count-proposals-value')).toHaveTextContent('56');
     await userEvent.click(sectionLink('Periods'));
     const pending = await screen.findByTestId('pending-periods');
-    expect(pending.querySelectorAll('tbody tr')).toHaveLength(50); expect(pending.querySelector('table a[href^="/plans/"]')).toBeNull();
-    // owner 8 Dec 2026: a row of a period without a plan opens the period's own page, never an invented plan link
-    expect(pending.querySelector('table a')).toHaveAttribute('href', '/periods/period-0');
-    expect(screen.getByText('The first 50 of 70 are listed.')).toBeVisible();
-    expect(within(pending).getByRole('link', { name: 'My work' })).toHaveAttribute('href', '/my-queue');
+    // owner decision 2: the whole row opens the period (no link cells, no My work link)
+    expect(pending.querySelectorAll('tbody tr')).toHaveLength(50); expect(pending.querySelector('a')).toBeNull();
+    expect(within(pending).getByTestId('close-capped')).toHaveTextContent('50 of 70');
     await userEvent.click(sectionLink('Days'));
     const days = screen.getByTestId('uncertified-days');
     expect(days.querySelectorAll('tbody tr')).toHaveLength(50); expect(days.querySelector('a')).toBeNull();
-    expect(screen.getByText('The first 50 of 60 are listed.')).toBeVisible();
+    expect(within(days).getByTestId('close-capped')).toHaveTextContent('50 of 60');
     await userEvent.click(sectionLink('Proposals'));
     expect(screen.getByRole('heading', { name: 'Open change proposals' })).toBeVisible();
-    expect(screen.getByText('The first 50 of 56 are listed.')).toBeVisible();
+    expect(within(screen.getByTestId('open-proposals')).getByTestId('close-capped')).toHaveTextContent('50 of 56');
     expect(screen.getByTestId('open-proposals').querySelectorAll('tbody tr')).toHaveLength(50);
-    expect(screen.getByTestId('open-proposals').querySelectorAll('a[href^="/plans/"]')).toHaveLength(1);
-    expect(screen.getAllByRole('link', { name: 'Open period' }).slice(0, 2).map((link) => link.getAttribute('href'))).toEqual(['/plans/plan-a/periods/period-0', '/periods/period-1']);
+    expect(screen.getByTestId('open-proposals').querySelector('a')).toBeNull();
   });
 
   it.each<MonthCloseState>(['open', 'quantities_closed', 'finance_signed_off', 'locked'])('viewer has no mutation controls in %s', async (state) => {
@@ -104,7 +101,7 @@ describe('month-close contracts retained during section restructuring', () => {
     mount(); expect(await screen.findByTestId('step-materiality-review')).toBeEnabled();
     expect(screen.queryByTestId('step-finance-sign-off')).not.toBeInTheDocument();
     expect(screen.queryByTestId('step-close-quantities')).not.toBeInTheDocument();
-    expect(screen.getByTestId('materiality-findings')).toHaveTextContent('2.5 t adjusted, threshold 1 t');
+    expect(screen.getByTestId('materiality-findings')).toHaveTextContent('Above threshold2.5 t · threshold 1 t');
   });
 
   it('blocks finance sign-off until the required review exists even for an independent signer', async () => {
@@ -164,7 +161,8 @@ describe('month-close contracts retained during section restructuring', () => {
 
   it('a locked month has no lock or reopen action for finance', async () => {
     actAs('finance_approver'); view.state = 'locked'; mount();
-    await screen.findByTestId('locked-note');
+    expect(await screen.findByTestId('close-state')).toHaveAttribute('data-state', 'locked');
+    expect(screen.getByTestId('close-step-lock')).toHaveAttribute('data-status', 'done');
     expect(screen.queryByTestId('step-lock')).not.toBeInTheDocument();
     expect(screen.queryByTestId('step-reopen')).not.toBeInTheDocument();
   });
@@ -172,13 +170,13 @@ describe('month-close contracts retained during section restructuring', () => {
   it.each([true, false])('a locked month explains after-close proposals with blocking policy %s', async (blockOnOpenProposals) => {
     view = cappedMonthCloseFixture(); view.state = 'locked'; view.policy.blockOnOpenProposals = blockOnOpenProposals;
     mount(); await screen.findByTestId('close-prerequisites');
-    expect(screen.getByTestId('close-prerequisites')).toHaveTextContent('Month locked.');
+    expect(screen.getByTestId('close-state')).toHaveTextContent('Locked');
     expect(screen.getByTestId('close-count-proposals')).not.toHaveTextContent('after-close correction workflow');
     expect(screen.queryByText(/before closing/)).not.toBeInTheDocument();
     await userEvent.click(sectionLink('Proposals'));
     expect(screen.getByTestId('open-proposals')).not.toHaveTextContent('after-close correction workflow');
     expect(screen.queryByText(/before closing/)).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Open period' }).slice(0, 2).map((link) => link.getAttribute('href'))).toEqual(['/plans/plan-a/periods/period-0', '/periods/period-1']);
+    expect(screen.queryByTestId('close-not-blocking')).toBeNull();
     expect(calls.every((call) => call.method === 'GET')).toBe(true);
   });
 
@@ -193,7 +191,7 @@ describe('month-close contracts retained during section restructuring', () => {
     expect(screen.queryByTestId('step-close-quantities')).not.toBeInTheDocument();
   });
 
-  it('QA P-0: days no approved plan covers are information with a way to Plans; pending periods link to their page', async () => {
+  it('QA P-0: days no approved plan covers are information with a way to Plans; pending periods open their page', async () => {
     actAs('manager_approver', 'reza');
     view.prerequisites.uncoveredDayCount = 2;
     view.prerequisites.uncoveredDays = [
@@ -204,14 +202,13 @@ describe('month-close contracts retained during section restructuring', () => {
     view.prerequisites.pendingCount = 1;
     mount();
     const note = await screen.findByTestId('close-uncovered-note');
-    expect(note).toHaveTextContent('2 of the days that have ended have no approved plan or declared target, so their periods are not counted above.');
-    expect(within(note).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
-    await userEvent.click(within(note).getByRole('link', { name: 'Days' }));
+    expect(note).toHaveAccessibleName('2 production days have no approved plan or declared target and are not part of this close.');
+    await userEvent.click(sectionLink('Days'));
     const notice = await screen.findByTestId('uncovered-days');
     expect(within(notice).getByRole('button', { name: 'About this card: Days without a plan or target' })).toBeVisible();
     expect(within(notice).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
     expect(within(notice).getAllByRole('row')).toHaveLength(3);
     await userEvent.click(sectionLink('Periods'));
-    expect(await screen.findByTestId('pending-open')).toHaveAttribute('href', '/plans/plan-a/periods/p-9');
+    expect(within(await screen.findByTestId('pending-periods')).getAllByRole('row')).toHaveLength(2);
   });
 });

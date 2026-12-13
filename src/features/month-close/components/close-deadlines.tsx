@@ -1,12 +1,9 @@
 import type { MonthCloseView } from '@/api/v2/types/month-close';
-import { MONTH_CLOSE_STATE_TONES } from '@/features/ux-kit/labels/status-tones';
 import { Section } from '@/features/ux-kit/page-layout/section';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { StatusIcon } from '@/lib/icons';
-import { formatShortDate, formatShortDateTime, useCalendarPreference } from '@/lib/dates';
-import { CLOSE_STATE_LABELS } from '../model/close-labels';
-import { closeStatusHelp } from '../model/close-help';
+import { formatShortDate, useCalendarPreference } from '@/lib/dates';
+import { deadlinesHelp } from '../model/close-help';
 import { MonthEndRow } from './close-month-end';
 
 interface DeadlineRowProps {
@@ -31,23 +28,12 @@ function DeadlineRow({ label, date, workingDay, overdue, testId }: DeadlineRowPr
   );
 }
 
-/** The month's state as tone, glyph and word, from the shared tone map. */
-function StateBadge({ view }: { view: MonthCloseView }) {
-  const tone = toneOf(MONTH_CLOSE_STATE_TONES, view.state);
-  return (
-    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="close-state" data-state={view.state}>
-      {CLOSE_STATE_LABELS[view.state]}
-    </StatusBadge>
-  );
-}
-
-/** "Close status" (page 37 ruling 11): the state beside the title, then the month end and the working-day deadlines. */
+/** "Deadlines" (owner decision 1): the month end and the working-day deadlines, the rule behind the "?". */
 export function CloseDeadlines({ view }: { view: MonthCloseView }) {
   const { deadlines, policy } = view;
   const pref = useCalendarPreference();
-  const asOf = formatShortDateTime(view.asOf, { timeZone: deadlines.timezone, ...pref });
   return (
-    <Section framed title="Close status" titleAside={<StateBadge view={view} />} help={closeStatusHelp(view, asOf)}>
+    <Section framed title="Deadlines" help={deadlinesHelp(view)}>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <MonthEndRow view={view} />
         <DeadlineRow label="Quantities closed by" date={deadlines.quantitiesDue} workingDay={policy.quantitiesCloseWorkingDay} overdue={deadlines.quantitiesOverdue} testId="deadline-quantities" />
