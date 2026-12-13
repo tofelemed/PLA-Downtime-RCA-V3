@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -28,6 +28,13 @@ vi.mock('@/features/event-hub/use-event-hub-env', async () => {
 });
 
 const { DowntimeAnalysisPage } = await import('./downtime-page');
+
+vi.setConfig({ testTimeout: 20000 });
+
+// the page and its charts are lazy chunks: load them once, so a cold transform does not eat a test's wait
+beforeAll(async () => {
+  await Promise.all([import('./pages/causes-page'), import('./components/charts/reason-pareto-bars'), import('@/features/pla-analytics/charts/loss-pareto-bars')]);
+}, 120_000);
 
 const world: CausesWorld = { ...DEFAULT_WORLD };
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -72,7 +79,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const LONG = { timeout: 4000 };
+/** a lazy page can take more than 5 s on a cold first load (lead, 13 Dec 2026) */
+const LONG = { timeout: 15000 };
 const paramsOf = (link: HTMLElement) => new URL(link.getAttribute('href') ?? '', 'http://app').searchParams;
 const viewsRow = () => screen.findByRole('navigation', { name: 'Causes & Pareto views' }, LONG);
 const linkTexts = (nav: HTMLElement) => within(nav).getAllByRole('link').map((link) => link.textContent);
@@ -169,7 +177,8 @@ describe('page 15: band, titles, help and status (rulings 4–9)', () => {
     ['', 'lost-production', ['Lost production by stop reason']],
     ['&analysis=reasons', 'reason-pareto', ['Downtime by reason']],
     ['&analysis=assets', 'bad-actors', ['Downtime by asset']],
-    ['&analysis=reasons&drill=uncoded', 'drill-events', ['Downtime by reason', 'Stops · Not coded']],
+    // owner 13 Dec 2026: "?" only for a formula — the stops list has none (its one "!" says what it carries)
+    ['&analysis=reasons&drill=uncoded', 'drill-events', ['Downtime by reason']],
   ])('one help button per card (%s)', async (more, testId, titles) => {
     open(more);
     await screen.findByTestId(testId, {}, LONG);
@@ -185,19 +194,22 @@ describe('page 15: band, titles, help and status (rulings 4–9)', () => {
     expect(screen.getAllByTestId('figure-status')).toHaveLength(1);
     expect(screen.getByTestId('figure-status')).toHaveTextContent('Provisional');
     expect(screen.getByTestId('figure-status')).toHaveAttribute('data-tone', 'warning');
-    const note = screen.getByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('98 % of periods calculated (1 period not calculated yet)');
-    expect(note).toHaveTextContent('calendar basis in the Downtime summary');
+    // owner 13 Dec 2026: the incomplete totals are a line of the card's one "!", not a note row
+    expect(screen.queryByTestId('snapshot-incomplete')).toBeNull();
+    const notices = screen.getByTestId('reason-pareto-notices');
+    expect(notices).toHaveAccessibleName(/98 % of periods calculated \(1 period not calculated yet\)/);
+    expect(notices).toHaveAccessibleName(/calendar basis in the Downtime summary/);
     expect(document.body.textContent).not.toMatch(/Incomplete data/);
     view.unmount();
     view = open();
     await screen.findAllByTestId('loss-group', {}, LONG);
     expect(screen.getAllByTestId('figure-status')).toHaveLength(1);
-    expect(screen.getByTestId('snapshot-incomplete')).not.toHaveTextContent('calendar basis');
+    expect(screen.getByTestId('lost-production-notices')).toHaveAccessibleName(/^Totals are incomplete: (?!.*calendar basis)/);
     view.unmount();
     view = open('&analysis=assets');
     await screen.findAllByTestId('bad-actor', {}, LONG);
     expect(screen.getAllByTestId('figure-status')).toHaveLength(1);
+    expect(screen.getByTestId('bad-actors-notices')).toHaveAccessibleName(/^Totals are incomplete: /);
     view.unmount();
     world.provisional = false;
     open('&analysis=reasons&approved=1');
@@ -207,6 +219,17 @@ describe('page 15: band, titles, help and status (rulings 4–9)', () => {
 });
 
 describe('page 15: the reason card (rulings 6, 10–12, 19, 20)', () => {
+  it('measure and level path are fields of the filter row (owner 13 Dec 2026)', async () => {
+    open('&analysis=reasons');
+    const band = await screen.findByRole('group', { name: 'Downtime scope' }, LONG);
+    const fields = await within(band).findByTestId('view-fields');
+    expect(await within(fields).findByLabelText('Measure', {}, LONG)).toHaveValue('duration');
+    expect(within(fields).getByTestId('pareto-breadcrumb')).toBeInTheDocument();
+    expect(within(screen.getByTestId('reason-pareto')).queryByTestId('pareto-breadcrumb')).toBeNull();
+    fireEvent.change(within(fields).getByLabelText('Measure'), { target: { value: 'frequency' } });
+    await waitFor(() => expect(new URLSearchParams(search).get('metric')).toBe('frequency'));
+  });
+
   it('level path', async () => {
     const view = open('&analysis=reasons');
     let path = await screen.findByTestId('pareto-breadcrumb', {}, LONG);
@@ -223,8 +246,10 @@ describe('page 15: the reason card (rulings 6, 10–12, 19, 20)', () => {
     open('&analysis=reasons');
     const found = await bars();
     const table = screen.getByRole('table', { name: 'Reasons, largest first' });
-    expect(within(table).getAllByRole('columnheader').map((cell) => cell.getAttribute('aria-label') ?? cell.textContent)).toEqual(['Reason', 'Downtime', 'Share', 'Cumulative', 'Investigate']);
-    expect(found[0]).toHaveTextContent(/^Reduced extrusion rate · SPEED-LOSS$/);
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.getAttribute('aria-label') ?? cell.textContent)).toEqual(['Reason', 'Code', 'Downtime', 'Share', 'Cumulative', 'Investigate']);
+    // owner 13 Dec 2026: one value per cell — the name, and the code in its own column
+    expect(found[0]).toHaveTextContent(/^Reduced extrusion rate$/);
+    expect(found[0].closest('tr')).toHaveTextContent('SPEED-LOSS');
     expect(found[0]).toHaveAttribute('data-key', 'speed');
     const mech = found.find((bar) => bar.dataset.key === 'mech') as HTMLElement;
     expect(mech.textContent).toMatch(/ ›$/);
@@ -241,7 +266,7 @@ describe('page 15: the reason card (rulings 6, 10–12, 19, 20)', () => {
   it('reason table by frequency heads the figure "Stops"', async () => {
     open('&analysis=reasons&metric=frequency');
     await bars();
-    expect(within(screen.getByRole('table', { name: 'Reasons, largest first' })).getAllByRole('columnheader')[1]).toHaveTextContent('Stops');
+    expect(within(screen.getByRole('table', { name: 'Reasons, largest first' })).getAllByRole('columnheader')[2]).toHaveTextContent('Stops');
   });
 
   it('stops list', async () => {
@@ -281,7 +306,7 @@ describe('page 15: lost production (rulings 14–17)', () => {
 
   it('lost value names its view', async () => {
     open();
-    fireEvent.click(await screen.findByTestId('lost-production-value', {}, LONG));
+    fireEvent.change(await screen.findByTestId('lost-production-metric', {}, LONG), { target: { value: 'value' } });
     const table = await screen.findByTestId('lost-production-table-USD', {}, LONG);
     expect(within(table).getByRole('columnheader', { name: 'Amount (USD) · Economic impact (policy default)' })).toBeInTheDocument();
   });
@@ -289,13 +314,15 @@ describe('page 15: lost production (rulings 14–17)', () => {
   it('left-out reasons', async () => {
     const view = open();
     await screen.findAllByTestId('loss-group', {}, LONG);
-    expect(screen.getByText('2 smaller groups not listed; totals cover every group.')).toBeInTheDocument();
+    // owner 13 Dec 2026: no text under tables — a line of the card's one "!"
+    expect(screen.getByTestId('lost-production-notices')).toHaveAccessibleName(/2 smaller groups not listed; totals cover every group\./);
+    expect(screen.queryByText(/smaller groups? not listed/)).toBeNull();
     view.unmount();
     world.truncated = 0;
     client.clear();
     open();
     await screen.findAllByTestId('loss-group', {}, LONG);
-    expect(screen.queryByText(/smaller groups? not listed/)).toBeNull();
+    expect(screen.getByTestId('lost-production-notices')).not.toHaveAccessibleName(/smaller groups? not listed/);
   });
 
   it('declared empty text', async () => {
@@ -354,7 +381,7 @@ describe('page 15: assets, empty states and roles (rulings 18, 21, 28)', () => {
     actAs('operator');
     let view = open();
     await screen.findAllByTestId('loss-group', {}, LONG);
-    expect(screen.queryByTestId('lost-production-value')).toBeNull();
+    expect(screen.queryByTestId('lost-production-metric')).toBeNull();
     view.unmount();
     view = open('&analysis=reasons');
     await bars();

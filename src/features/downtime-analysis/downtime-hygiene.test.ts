@@ -48,6 +48,7 @@ describe('Downtime Analysis hygiene (plan 3.3)', () => {
     expect(old.map((file) => relative(process.cwd(), file))).toEqual([]);
     // page 15 screenshot check F3: a declared plant has declared loss lines, so its empty text says none is in the window
     expect(readFileSync(join(ROOT, 'components', 'lost-production-pareto.tsx'), 'utf8')).toContain('No declared availability loss in this window. On this declared plant stops carry no lost production;');
-    expect(readFileSync(join(ROOT, 'model', 'lost-production-help.ts'), 'utf8')).toContain('This plant declares its losses: the loss lines here come from the production loss events the OT system declares');
+    // owner 13 Dec 2026: the "?" holds the formula only; a declared row is the declared shortfall by reason
+    expect(readFileSync(join(ROOT, 'model', 'lost-production-help.ts'), 'utf8')).toContain('declared plant: stops add no line');
   });
 });

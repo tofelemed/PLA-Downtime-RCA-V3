@@ -1,55 +1,46 @@
 import type { ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import type { LossTreeGroupView, LossTreeView } from '@/api/v2/types/pla-analytics';
 import { MemoryRouter } from 'react-router-dom';
 import { parseFilters } from '../model/downtime-filters';
 import { LostProductionBody } from './lost-production-pareto';
 
-const group = (key: string, unit: string, amount: string | null, cumulativeShare: string | null): LossTreeGroupView => ({
-  key, label: `${key.toUpperCase()} name`, unit, amount, share: null, cumulativeShare, lines: 1, status: amount === null ? 'unvalued' : 'valued', reasons: [],
+vi.mock('@/features/pla-analytics/charts/loss-pareto-bars', () => ({
+  LossParetoBars: ({ groups }: { groups: readonly LossTreeGroupView[] }) => <div data-testid="loss-pareto-chart" data-bars={groups.length} />,
+}));
+
+const group = (key: string, unit: string | null, amount: string | null, cumulativeShare: string | null): LossTreeGroupView => ({
+  key, label: `${key.toUpperCase()} name`, unit: unit as string, amount, share: null, cumulativeShare, lines: 1, status: amount === null ? 'unvalued' : 'valued', reasons: amount === null ? ['not_valued'] : [],
 });
 
-const view = (groups: LossTreeGroupView[], units: string[]): LossTreeView => ({
+const view = (groups: LossTreeGroupView[], units: Array<string | null>): LossTreeView => ({
   groupBy: 'reason', metric: 'margin', view: 'contribution_margin', defaultView: false, valuationStatus: 'approved', approvedPeriods: 1, periods: 1, ledger: 'plan', basis: 'b', groups, truncated: 0, calculationRunIds: [],
-  totals: units.map((unit) => ({ unit, amount: null, lines: 1, groups: 1, status: 'valued', reasons: [] })),
+  totals: units.map((unit) => ({ unit: unit as string, amount: null, lines: 1, groups: 1, status: unit ? 'valued' : 'unvalued', reasons: [] })),
 });
 
 const FILTERS = parseFilters(new URLSearchParams('window=30d&units=u1'), Date.parse('2026-11-10T00:00:00.000Z'));
 const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter>{children}</MemoryRouter>;
 
-describe('LostProductionBody (FE-08)', () => {
-  it('QA N2: the value view shows US dollars only, one table', () => {
-    render(<LostProductionBody data={view([group('r1', 'IRR', '900', '0.9'), group('r2', 'IRR', '100', '1'), group('r1', 'USD', '30', '1')], ['IRR', 'USD'])} filters={FILTERS} />, { wrapper });
+describe('LostProductionBody (FE-08; owner 13 Dec 2026: one unit at a time, bars then the table)', () => {
+  it('shows the chosen unit only: the bars and the table of its groups, never another unit', async () => {
+    render(<LostProductionBody data={view([group('r1', 'IRR', '900', '0.9'), group('r2', 'USD', '100', '0.8'), group('r3', 'USD', '30', '1')], ['IRR', 'USD'])} filters={FILTERS} unit="USD" />, { wrapper });
     expect(screen.queryByTestId('lost-production-table-IRR')).toBeNull();
     const usd = screen.getByTestId('lost-production-table-USD');
-    expect(within(usd).getAllByTestId('loss-group').map((cell) => cell.dataset.amount)).toEqual(['30']);
-    expect(screen.queryByText('USD', { selector: 'p' })).toBeNull();
+    expect(within(usd).getAllByTestId('loss-group').map((cell) => cell.dataset.amount)).toEqual(['100', '30']);
+    expect((await screen.findByTestId('loss-pareto-chart')).dataset.bars).toBe('2');
   });
 
-  it('QA N2: no USD value (legacy IRR and lines without a value): the not-valued lines with their reasons, never the IRR table', () => {
-    const notValued: LossTreeGroupView = { ...group('r2', null as unknown as string, null, null), reasons: ['not_valued'] };
-    const data = view([group('r1', 'IRR', '900', '1'), notValued], ['IRR']);
-    data.totals.push({ unit: null, amount: null, lines: 1, groups: 1, status: 'unvalued', reasons: ['not_valued'] });
-    render(<LostProductionBody data={data} filters={FILTERS} />, { wrapper });
-    expect(screen.queryByTestId('lost-production-table-IRR')).toBeNull();
+  it('the not-valued lines (unit null) keep their reason, never 0', () => {
+    render(<LostProductionBody data={view([group('r1', 'USD', '30', '1'), group('r2', null, null, null)], ['USD', null])} filters={FILTERS} unit={null} />, { wrapper });
     const table = screen.getByTestId('lost-production-table-none');
     expect(within(table).getAllByTestId('loss-group').map((cell) => cell.dataset.key)).toEqual(['r2']);
     expect(table).toHaveTextContent('Not valued (no valuation recorded)');
-    expect(screen.queryByText('900')).toBeNull();
+    expect(within(table).getByTestId('loss-group').dataset.amount).toBe('');
   });
 
-  it('QA N2: USD and not-valued lines side by side, each table named in words', () => {
-    const notValued: LossTreeGroupView = { ...group('r2', null as unknown as string, null, null), reasons: ['not_valued'] };
-    render(<LostProductionBody data={view([group('r1', 'USD', '30', '1'), notValued], ['USD', null as unknown as string])} filters={FILTERS} />, { wrapper });
-    expect(screen.getByTestId('lost-production-table-USD')).toBeInTheDocument();
-    expect(screen.getByTestId('lost-production-table-none')).toBeInTheDocument();
-    expect(screen.getByText('Not valued', { selector: 'p' })).toBeInTheDocument();
-  });
-
-  it('a single unit shows no unit heading; an unvalued group keeps an empty amount, not 0', () => {
-    render(<LostProductionBody data={view([group('r1', 'USD', null, null)], ['USD'])} filters={FILTERS} />, { wrapper });
+  it('no unit heading above the table: the unit is named in the Amount heading and the filter row', () => {
+    render(<LostProductionBody data={view([group('r1', 'USD', '30', '1')], ['USD'])} filters={FILTERS} unit="USD" />, { wrapper });
     expect(screen.queryByText('USD', { selector: 'p' })).toBeNull();
-    expect(screen.getByTestId('loss-group').dataset.amount).toBe('');
   });
 });

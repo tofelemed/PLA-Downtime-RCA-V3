@@ -1,21 +1,31 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useLossTree } from '@/api/v2/queries/pla-analytics';
+import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { LossTreeView } from '@/api/v2/types/pla-analytics';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { LossTable } from '@/features/pla-analytics/components/loss-table';
+import { LossUnitSelect } from '@/features/pla-analytics/components/loss-unit-select';
+import { ViewFields } from '@/features/pla-analytics/components/view-slots';
+import { useLossUnit } from '@/features/pla-analytics/hooks/use-loss-unit';
 import { shownMetricLabel, truncationText } from '@/features/pla-analytics/model/display';
 import { noLinkReason } from '@/features/pla-analytics/model/links';
-import { useCausesBasis } from '../hooks/use-causes-basis';
+import { CHART_PLOT_CLASS } from '@/features/ux-kit/chart-frame';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import type { DigitSystem } from '@/lib/dates';
+import { incompleteNotice, noticeLines } from '../model/causes-notices';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import { lostProductionLink } from '../model/downtime-links';
 import { noPeriodText } from '../model/empty-text';
 import { lostProductionHelp } from '../model/lost-production-help';
 import { LOST_PRODUCTION_METRICS, lostProductionQuery, type LostProductionMetric } from '../model/lost-production';
+import { cardStatus } from './card-status';
 import { ReportCard } from './report-card';
-import { usdOrNotValued } from '@/features/ux-kit/format/money-format';
+
+const LossParetoBars = lazy(() => import('@/features/pla-analytics/charts/loss-pareto-bars').then((module) => ({ default: module.LossParetoBars })));
 
 const METRIC_TEXT: Record<LostProductionMetric, string> = { qty: 'Lost quantity', value: 'Lost value' };
 
@@ -25,26 +35,26 @@ const METRIC_TEXT: Record<LostProductionMetric, string> = { qty: 'Lost quantity'
  */
 const DECLARED_EMPTY = 'No declared availability loss in this window. On this declared plant stops carry no lost production; Downtime reasons shows stopped time and stop count.';
 
-function MeasureToggle({ metric, onChange }: { metric: LostProductionMetric; onChange: (metric: LostProductionMetric) => void }) {
-  return (
-    <ToggleGroup type="single" size="sm" value={metric} onValueChange={(value) => value && onChange(value as LostProductionMetric)} aria-label="Measure">
-      {LOST_PRODUCTION_METRICS.map((m) => (
-        <ToggleGroupItem key={m} value={m} data-testid={`lost-production-${m}`}>
-          {METRIC_TEXT[m]}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-  );
+/** Lost quantity or Lost value, a field of the page's filter row (money roles only: the server refuses value to others). */
+function MeasureSelect({ metric, onChange }: { metric: LostProductionMetric; onChange: (metric: LostProductionMetric) => void }) {
+  return <BandSelect<LostProductionMetric> id="lost-production-metric" label="Measure" value={metric} options={LOST_PRODUCTION_METRICS} labelOf={(m) => METRIC_TEXT[m]} onChange={onChange} />;
+}
+
+/** The card's one "!": incomplete totals (no calendar clause) and the groups the 20-row limit leaves out. */
+function lostProductionNotices(response: AnalyticsResponse<LossTreeView> | undefined, approvedOnly: boolean, digits: DigitSystem): string[] {
+  const truncated = response?.data.truncated ?? 0;
+  return noticeLines([incompleteNotice({ response, approvedOnly, digits, extra: null }), truncated > 0 ? truncationText(truncated) : null]);
 }
 
 /**
- * FE-08 (page 15 rulings 5, 7–9, 14–18): what the stops cost in production — availability losses of the ledger per
- * reason, as quantity (per unit of measure) or value (per currency, never converted here); the server ranks them and
- * gives the cumulative share. Values without an approved price stay empty, never 0. The title is for screen readers
- * (the views row names it); one status badge, one note without the calendar clause, one help button.
+ * FE-08 (owner 13 Dec 2026, as the PLA loss tree): what the stops cost in production — availability losses of the ledger
+ * per reason, as quantity or value (US dollars), one unit at a time; the server ranks them and gives the cumulative share.
+ * The measure and the unit (when several) are fields of the page's filter row; the slim head holds Provisional, the
+ * formula "?" and ONE "!" (incomplete totals, groups the 20-row limit leaves out). Unvalued lines stay empty, never 0.
  */
 export function LostProductionPareto({ filters }: { filters: DowntimeFilters }) {
   const env = useEventHubEnv();
+  const { digits } = useNumberFormat();
   const [chosen, setMetric] = useState<LostProductionMetric>('qty');
   // QA re-test N1: no money for operators — the Lost value view is not offered (the server refuses it too)
   const { canViewMoney } = useCapabilities();
@@ -52,62 +62,63 @@ export function LostProductionPareto({ filters }: { filters: DowntimeFilters }) 
   const { isDeclared } = useLossAccountingMode(filters.unitIds[0]);
   const query = useLossTree(lostProductionQuery(filters, metric), env.timezone);
   const data = query.data?.data;
-  const basis = useCausesBasis(query.data, filters.approvedOnly, 'Plan ledger');
+  const choice = useLossUnit(data);
   return (
-    <ReportCard
-      title="Lost production by stop reason"
-      titleHidden
-      testId="lost-production"
-      approvedOnly={filters.approvedOnly}
-      query={query}
-      response={query.data}
-      isEmpty={data !== undefined && data.groups.length === 0}
-      emptyText={noPeriodText(query.data, isDeclared ? DECLARED_EMPTY : 'No availability losses in this scope.')}
-      incompleteExtra={null}
-      help={lostProductionHelp({ declared: isDeclared, basis })}
-      actions={canViewMoney && <MeasureToggle metric={metric} onChange={setMetric} />}
-    >
-      {data && <LostProductionBody data={data} filters={filters} declared={isDeclared} />}
-    </ReportCard>
+    <>
+      <ViewFields>
+        {canViewMoney && <MeasureSelect metric={metric} onChange={setMetric} />}
+        <LossUnitSelect choice={choice} metric={data?.metric ?? 'qty'} />
+      </ViewFields>
+      <ReportCard
+        title="Lost production by stop reason"
+        titleHidden
+        splitHead
+        status={cardStatus(query.data, filters.approvedOnly)}
+        help={lostProductionHelp(isDeclared)}
+        notices={lostProductionNotices(query.data, filters.approvedOnly, digits)}
+        testId="lost-production"
+        query={query}
+        response={query.data}
+        isEmpty={data !== undefined && data.groups.length === 0}
+        emptyText={noPeriodText(query.data, isDeclared ? DECLARED_EMPTY : 'No availability losses in this scope.')}
+      >
+        {data && <LostProductionBody data={data} filters={filters} unit={choice.unit} declared={isDeclared} />}
+      </ReportCard>
+    </>
   );
 }
 
-/**
- * QA N2: a value view shows the US dollar table and the not-valued lines with their reasons (owner decision 9; a
- * legacy amount in another currency is never shown). Quantities: one per unit of measure.
- */
-function shownTotals(data: LossTreeView): LossTreeView['totals'] {
-  if (data.metric === 'qty') return data.totals;
-  return usdOrNotValued(data.totals, (total) => total.unit);
+export interface LostProductionBodyProps {
+  data: LossTreeView;
+  filters: DowntimeFilters;
+  /** the unit or currency shown (one at a time, pla-sme invariant 13; US dollars or the not-valued lines on a value view) */
+  unit: string | null;
+  declared?: boolean;
 }
 
-const tableHeading = (unit: string | null, metric: string) => unit ?? (metric === 'qty' ? 'Unknown unit' : 'Not valued');
-
 /**
- * One ranked table per unit of measure or currency (amounts in different units are never added). A reason opens its
- * stops, "Not coded" opens "To code", manual lines say why they open nothing (ruling 14); Lost value names its view
- * (ruling 15); the groups the 20-row limit leaves out are said under the tables (ruling 16).
+ * The shown unit's figures: the ten largest reasons as the PLA loss tree's horizontal bars, then the table of every reason
+ * (amount, share, cumulative, lines, the server total). A reason opens its stops, "Not coded" opens "To code", a manual
+ * line says why it opens nothing (on hover of its name); Lost value names its view in the Amount heading.
  */
-export function LostProductionBody({ data, filters, declared = false }: { data: LossTreeView; filters: DowntimeFilters; declared?: boolean }) {
-  const totals = shownTotals(data);
+export function LostProductionBody({ data, filters, unit, declared = false }: LostProductionBodyProps) {
+  const groups = data.groups.filter((group) => group.unit === unit);
+  const linkOf = (group: (typeof groups)[number]) => lostProductionLink(filters, group, { declared });
   return (
     <div className="space-y-3">
-      {totals.map((total) => (
-        <div key={total.unit ?? '-'} className="space-y-1">
-          {totals.length > 1 && <p className="text-sm font-medium">{tableHeading(total.unit, data.metric)}</p>}
-          <LossTable
-            groups={data.groups.filter((g) => g.unit === total.unit)}
-            total={total}
-            metric={data.metric}
-            groupTitle="Reason"
-            testId={`lost-production-table-${total.unit ?? 'none'}`}
-            rowLink={(group) => lostProductionLink(filters, group, { declared })}
-            noLinkReason={(group) => noLinkReason('reason', group)}
-            viewLabel={data.metric === 'qty' ? undefined : shownMetricLabel('value', data)}
-          />
-        </div>
-      ))}
-      {data.truncated > 0 && <p className="text-xs text-muted-foreground">{truncationText(data.truncated)}</p>}
+      <Suspense fallback={<Skeleton className={CHART_PLOT_CLASS} />}>
+        <LossParetoBars groups={groups} unit={unit} metric={data.metric} linkOf={linkOf} />
+      </Suspense>
+      <LossTable
+        groups={groups}
+        total={data.totals.find((total) => total.unit === unit)}
+        metric={data.metric}
+        groupTitle="Reason"
+        testId={`lost-production-table-${unit ?? 'none'}`}
+        rowLink={linkOf}
+        noLinkReason={(group) => noLinkReason('reason', group)}
+        viewLabel={data.metric === 'qty' ? undefined : shownMetricLabel('value', data)}
+      />
     </div>
   );
 }

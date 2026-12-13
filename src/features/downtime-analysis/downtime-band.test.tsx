@@ -139,11 +139,12 @@ describe('the downtime filters on every page', () => {
     expect(within(group).queryByLabelText('Schedule class')).toBeNull();
   });
 
-  it('Causes on Lost production: the scope fields end with Revision, no mode select (page 15 ruling 4)', async () => {
+  it('Causes on Lost production: the scope fields end with Revision, then the view\'s own fields; no mode select (page 15 ruling 4)', async () => {
     open(`/downtime/causes?${WINDOW}`);
     const group = await screen.findByRole('group', { name: 'Downtime scope' });
     await settled();
-    expect(controlsOf(group).at(-1)).toBe(within(group).getByLabelText('Revision'));
+    const fields = within(group).getByTestId('view-fields');
+    expect(controlsOf(group).filter((control) => !fields.contains(control)).at(-1)).toBe(within(group).getByLabelText('Revision'));
     expect(within(group).queryByLabelText('Rank by')).toBeNull();
   });
 });
