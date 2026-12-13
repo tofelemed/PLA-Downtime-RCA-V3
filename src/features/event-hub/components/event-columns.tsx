@@ -6,7 +6,7 @@ import { LINK_CLASS } from '@/features/ux-kit/link-class';
 import { labelOf, PHYSICAL_TYPE_LABELS, SCHEDULE_CLASS_LABELS, SOURCE_KIND_LABELS, sourceNameText } from '@/features/ux-kit/labels';
 import { DurationSortHeader, StartSortHeader, type EventSortControl } from './event-sort-headers';
 import { sameName } from '../model/name-repeats';
-import { DeclaredLossCell } from './declared-columns';
+import { DeclaredFigureCell, DeclaredLossCell } from './declared-columns';
 import { EventStateCell } from './event-state-cell';
 import { AssetCell, EventDuration, StopReasonCell } from './stop-list-cells';
 import { UnitLabel } from './unit-label';
@@ -193,9 +193,33 @@ const assetNameOf = (event: ProductionEventView, context: EventColumnContext) =>
  * "Asset" alone, and no column at all while no listed event names an asset.
  */
 function unitColumns(context: EventColumnContext): DataTableColumn<ProductionEventView>[] {
-  if (!context.oneUnit) return [{ id: 'unit', header: 'Unit · asset', nowrap: true, cell: (event) => unitCell(event, context) }];
-  if (!(context.rows ?? []).some((event) => assetNameOf(event, context))) return [];
-  return [{ id: 'unit', header: 'Asset', cell: (event) => <AssetCell name={assetNameOf(event, context)} /> }];
+  const anyAsset = (context.rows ?? []).some((event) => assetNameOf(event, context));
+  const asset: DataTableColumn<ProductionEventView>[] = anyAsset ? [{ id: 'asset', header: 'Asset', cell: (event) => <AssetCell name={assetNameOf(event, context)} /> }] : [];
+  if (context.oneUnit) return asset;
+  if (context.midWidth) return [{ id: 'unit', header: 'Unit · asset', nowrap: true, cell: (event) => unitCell(event, context) }];
+  const distinct = (event: ProductionEventView) => {
+    const name = assetNameOf(event, context);
+    return name && !sameName(context.unitName(event.unitId), name) ? name : null;
+  };
+  const assetColumn: DataTableColumn<ProductionEventView>[] = anyAsset ? [{ id: 'asset', header: 'Asset', cell: (event) => <AssetCell name={distinct(event)} /> }] : [];
+  return [{ id: 'unit', header: 'Unit', nowrap: true, cell: (event) => <UnitLabel unitId={event.unitId} /> }, ...assetColumn];
+}
+
+/** Desktop (owner 13 Dec 2026: one value per cell): Kind and Class in their own columns. */
+function kindColumns(): DataTableColumn<ProductionEventView>[] {
+  return [
+    { id: 'kind', header: 'Kind', nowrap: true, cell: (event) => <span data-testid="event-kind">{labelOf(PHYSICAL_TYPE_LABELS, event.classification.physicalType)}</span> },
+    { id: 'class', header: 'Class', nowrap: true, cell: (event) => <span data-testid="event-kind-detail">{labelOf(SCHEDULE_CLASS_LABELS, event.classification.scheduleClass)}</span> },
+  ];
+}
+
+/** Desktop declared mode: the declared loss, planned and actual in three columns (one value per cell). */
+function declaredColumns(): DataTableColumn<ProductionEventView>[] {
+  return [
+    { id: 'declared', ...unitHeading('Declared loss', 't'), align: 'right', cell: (event) => <DeclaredFigureCell event={event} figure="shortfall" /> },
+    { id: 'planned', ...unitHeading('Planned', 't'), align: 'right', cell: (event) => <DeclaredFigureCell event={event} figure="planned" /> },
+    { id: 'actual', ...unitHeading('Actual', 't'), align: 'right', cell: (event) => <DeclaredFigureCell event={event} figure="actual" /> },
+  ];
 }
 
 /**
@@ -210,9 +234,9 @@ export function eventColumns(context: EventColumnContext): DataTableColumn<Produ
     { id: 'start', header: <StartSortHeader sort={context.sort} />, headerLabel: 'Start', nowrap: true, cell: (event) => startCell(event, context, true) },
     { id: 'duration', header: <DurationSortHeader sort={context.sort} />, headerLabel: 'Duration', nowrap: true, align: 'right', cell: (event) => <EventDuration event={event} /> },
     ...unitColumns(context),
-    folded ? foldedKindColumn() : { id: 'kind', header: 'Kind', cell: (event) => kindCell(event) },
+    ...(folded ? [foldedKindColumn()] : kindColumns()),
     { id: 'reason', header: 'Reason', cell: (event) => reasonCell(event, context) },
-    ...(context.declared ? [declaredLossColumn(folded)] : []),
+    ...(context.declared ? (folded ? [declaredLossColumn(true)] : declaredColumns()) : []),
     ...(folded ? [] : [{ id: 'states', header: 'States', cell: (event: ProductionEventView) => <EventStateCell event={event} variant="hub" /> }]),
   ];
 }

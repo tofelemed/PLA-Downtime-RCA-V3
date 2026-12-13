@@ -63,3 +63,9 @@ export function DeclaredLossLine({ event }: { event: ProductionEventView }) {
   const parts = [shortfall && `Declared loss ${shortfall} ${uom}`, figure('planned') && `planned ${figure('planned')}`, figure('actual') && `actual ${figure('actual')}`].filter(Boolean);
   return <span data-testid="event-declared-line">{parts.join(' · ')}</span>;
 }
+
+/** One declared figure in its own cell (owner 13 Dec 2026: one value per cell); blank for any other kind of event. */
+export function DeclaredFigureCell({ event, figure }: { event: ProductionEventView; figure: Figure }) {
+  const value = useDeclaredFigure(event)(figure);
+  return value ? <span data-testid={`event-declared-${figure}`}>{value}</span> : null;
+}

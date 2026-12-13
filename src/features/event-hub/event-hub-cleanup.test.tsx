@@ -73,7 +73,7 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
   it('page header has no description, scope line or timezone badge; the actions moved to the band and the Events card (page 29)', () => {
     const source = readFileSync(join(process.cwd(), 'src', 'features', 'event-hub', 'event-hub-page.tsx'), 'utf8');
     expect(source).not.toMatch(/Stops, losses and other production events|ScopeHeader|All units in your scope|description=/);
-    expect(source).toMatch(/PageHeader eyebrow="Daily operations" title="Event Hub" titleHidden \/>/);
+    expect(source).toMatch(/PageHeader eyebrow="Daily operations" title="Event Hub" \/>/);
     expect(source).toMatch(/EventHubBand/);
     expect(source).toMatch(/New event/);
   });
@@ -102,9 +102,10 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
 
   it('the unit cell drops an asset named like the unit and keeps a different one', () => {
     const context = { unitName: ENV.unitName, reasonName: ENV.reasonName, dateTime: () => '', listSearch: '', prefetch: () => undefined };
-    const unitCell = (assetName: string) => eventColumns({ ...context, assetName: () => assetName }).find((c) => c.id === 'unit')?.cell(EVENT, 0);
+    const rows = [{ ...EVENT, assetId: 'a1' }];
+    const unitCell = (assetName: string) => eventColumns({ ...context, rows, assetName: () => assetName }).find((c) => c.id === 'asset')?.cell(rows[0], 0);
     const { unmount } = wrap(<>{unitCell('HDPE extruder-1')}</>);
-    expect(screen.queryByTestId('event-asset')).toBeNull();
+    expect(screen.getByTestId('event-asset')).toHaveTextContent('—');
     unmount();
     wrap(<>{unitCell('Gearbox 2')}</>);
     expect(screen.getByTestId('event-asset')).toHaveTextContent('Gearbox 2');

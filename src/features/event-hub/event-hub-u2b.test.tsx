@@ -215,12 +215,12 @@ describe('window select (E-2)', () => {
 describe('event list (C-9, C-10, E-1, E-6)', () => {
   const context = { unitName: ENV.unitName, reasonName: ENV.reasonName, assetName: () => 'Extruder 1', dateTime: () => '2026-10-15 06:00', listSearch: '', prefetch: () => undefined };
 
-  it('shows the asset under the unit, no Source column (owner 13 Dec 2026), one inline state cell and a start-time sort toggle', () => {
+  it('shows the asset in its own column, no Source column (owner 13 Dec 2026), one inline state cell and a start-time sort toggle', () => {
     const onSort = vi.fn();
-    const columns = eventColumns({ ...context, sort: { value: 'newest', onChange: onSort } });
-    expect(columns.map((c) => c.id)).toEqual(['start', 'duration', 'unit', 'kind', 'reason', 'states']);
+    const columns = eventColumns({ ...context, rows: [STOP], sort: { value: 'newest', onChange: onSort } });
+    expect(columns.map((c) => c.id)).toEqual(['start', 'duration', 'unit', 'asset', 'kind', 'class', 'reason', 'states']);
     const cell = (id: string) => columns.find((c) => c.id === id)?.cell(STOP, 0);
-    wrap(<table><tbody><tr>{['unit', 'states'].map((id) => <td key={id}>{cell(id)}</td>)}</tr></tbody></table>);
+    wrap(<table><tbody><tr>{['unit', 'asset', 'states'].map((id) => <td key={id}>{cell(id)}</td>)}</tr></tbody></table>);
     expect(screen.getByTestId('unit-label')).toHaveTextContent('Extruder Line 1unit100');
     expect(screen.getByTestId('unit-label')).toHaveAttribute('title', 'Code unit100');
     expect(screen.getByTestId('event-asset')).toHaveTextContent('Extruder 1');
