@@ -205,7 +205,7 @@ describe('month-close contracts retained during section restructuring', () => {
     expect(note).toHaveAccessibleName('2 production days have no approved plan or declared target and are not part of this close.');
     await userEvent.click(sectionLink('Days'));
     const notice = await screen.findByTestId('uncovered-days');
-    expect(within(notice).getByRole('button', { name: 'About this card: Days without a plan or target' })).toBeVisible();
+    expect(within(notice).queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(within(notice).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
     expect(within(notice).getAllByRole('row')).toHaveLength(3);
     await userEvent.click(sectionLink('Periods'));

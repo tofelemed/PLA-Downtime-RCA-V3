@@ -9,7 +9,6 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
 import { useCalendarPreference } from '@/lib/dates';
-import { currentStopsHelp } from '../model/event-hub-help';
 import { stopSinceText } from '../model/stop-since';
 import { useCurrentStops } from '../hooks/use-current-stops';
 import { usePrefetchEvent } from '../hooks/use-prefetch-event';
@@ -31,7 +30,7 @@ const NONE_OPEN = 'Current stops: none open.';
 
 /**
  * The stops of the chosen units running now (§16.2 current stops; stops only, page 29 Ask 1), independent of the list
- * window: the report card "Current stops" with its help, cards filling the width (the cards are the count), or one quiet
+ * window: the report card "Current stops" (no "?", owner 13 Dec 2026), cards filling the width (the cards are the count), or one quiet
  * line when none is running. Shared with the Downtime overview (page 13).
  */
 export function CurrentStopsPanel({ unitIds, onClose, onCode, emptyLine = NONE_OPEN }: CurrentStopsPanelProps) {
@@ -46,7 +45,7 @@ export function CurrentStopsPanel({ unitIds, onClose, onCode, emptyLine = NONE_O
     );
   }
   return (
-    <Section framed title="Current stops" help={currentStopsHelp()}>
+    <Section framed title="Current stops">
       <div data-testid="current-stops" className="space-y-2">
         <DataState state={state} error={query.error} onRetry={() => query.refetch()}>
           {/* cards side by side, as many as fit the width (one column in a narrow side panel) */}

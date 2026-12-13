@@ -4,7 +4,6 @@ import { Section } from '@/features/ux-kit/page-layout/section';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useCalendarPreference } from '@/lib/dates';
 import { emptyListLine } from '../model/close-blockers';
-import { daysHelp } from '../model/close-list-help';
 import type { CloseSection } from '../model/close-section';
 import { CappedLabel, ListAside, NotBlockingBadge, SampleUnavailable } from './close-list-parts';
 import { useOpenPeriodReview } from './use-open-period-review';
@@ -24,7 +23,7 @@ function UncertifiedDays({ view }: { view: MonthCloseView }) {
   );
   return (
     <div className="space-y-5">
-      <Section framed title="Days not certified" titleAside={aside} help={daysHelp()} attributes={{ 'data-testid': 'uncertified-days' }}>
+      <Section framed title="Days not certified" titleAside={aside} attributes={{ 'data-testid': 'uncertified-days' }}>
         {count === 0 && <p className="text-sm" data-testid="days-certified">{emptyListLine(view, 'days')}</p>}
         {count > 0 && uncertifiedDays.length === 0 && <SampleUnavailable total={count} />}
         {uncertifiedDays.length > 0 && <DataTable caption="Days not certified" columns={dayColumns(pref)} rows={uncertifiedDays} getRowKey={(d) => `${d.unitId}-${d.localDate}`} pager="none" maxHeight="30rem" density="compact" />}

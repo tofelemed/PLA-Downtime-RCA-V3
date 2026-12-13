@@ -49,10 +49,9 @@ describe('month close page cleanup', () => {
     expect(screen.getByTestId('step-close-quantities')).toHaveAccessibleDescription('The month ends 23 Oct 06:00.');
   });
 
-  it('keeps the rules behind one help button per card', async () => {
+  it('no "?" on the status, deadline and sign-off cards (owner 13 Dec 2026)', async () => {
     mount(); await screen.findByTestId('close-prerequisites');
-    expect(screen.getByRole('button', { name: 'About this card: Deadlines' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'About this card: Close steps' })).toBeVisible();
+    for (const card of ['Deadlines', 'Close steps', 'Prerequisites']) expect(screen.queryByRole('button', { name: `About this card: ${card}` })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Close steps' })).toBeVisible();
   });
 
@@ -118,5 +117,6 @@ describe('month close overview trims (24 Oct 2026)', () => {
     view.policy = { ...view.policy, materialityEnabled: true };
     mount();
     expect(await screen.findByRole('heading', { name: 'Materiality' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'About this card: Materiality' })).toBeVisible();
   });
 });

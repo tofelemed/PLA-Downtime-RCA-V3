@@ -5,7 +5,6 @@ import { Section } from '@/features/ux-kit/page-layout/section';
 import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { EntityIcon, StatusIcon } from '@/lib/icons';
 import { daysCaption, periodsCaption, proposalsCaption, uncoveredCountOf, uncoveredSentence } from '../model/close-blockers';
-import { prerequisitesHelp } from '../model/close-help';
 import { sectionSearch, type CloseSection } from '../model/close-section';
 
 interface BlockerSpec {
@@ -48,7 +47,7 @@ function UncoveredGlyph({ view }: { view: MonthCloseView }) {
 export function PrerequisitesCard({ view, params }: { view: MonthCloseView; params: URLSearchParams }) {
   const blockers = blockersOf(view);
   return (
-    <Section framed title="Prerequisites" titleAside={<UncoveredGlyph view={view} />} help={prerequisitesHelp()} attributes={{ 'data-testid': 'close-prerequisites', 'data-met': String(view.prerequisites.met) }}>
+    <Section framed title="Prerequisites" titleAside={<UncoveredGlyph view={view} />} attributes={{ 'data-testid': 'close-prerequisites', 'data-met': String(view.prerequisites.met) }}>
       <KpiCardGrid columns={blockers.length > 3 ? 4 : 3}>
         {blockers.map((b) => (
           <KpiCard

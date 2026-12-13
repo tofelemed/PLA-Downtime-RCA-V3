@@ -3,7 +3,6 @@ import { Section } from '@/features/ux-kit/page-layout/section';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { StatusIcon } from '@/lib/icons';
 import { formatShortDate, useCalendarPreference } from '@/lib/dates';
-import { deadlinesHelp } from '../model/close-help';
 import { MonthEndRow } from './close-month-end';
 
 interface DeadlineRowProps {
@@ -28,12 +27,12 @@ function DeadlineRow({ label, date, workingDay, overdue, testId }: DeadlineRowPr
   );
 }
 
-/** "Deadlines" (owner decision 1): the month end and the working-day deadlines, the rule behind the "?". */
+/** "Deadlines" (owner decision 1): the month end and the working-day deadlines; no "?" (owner 13 Dec 2026). */
 export function CloseDeadlines({ view }: { view: MonthCloseView }) {
   const { deadlines, policy } = view;
   const pref = useCalendarPreference();
   return (
-    <Section framed title="Deadlines" help={deadlinesHelp(view)}>
+    <Section framed title="Deadlines">
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <MonthEndRow view={view} />
         <DeadlineRow label="Quantities closed by" date={deadlines.quantitiesDue} workingDay={policy.quantitiesCloseWorkingDay} overdue={deadlines.quantitiesOverdue} testId="deadline-quantities" />
