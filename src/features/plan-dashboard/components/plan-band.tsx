@@ -9,6 +9,7 @@ import { planMetaText } from '../model/plan-meta';
 import { OutsidePlanNote } from './outside-plan-note';
 import { PeriodGridFilters } from './period-grid-filters';
 import { PlanSelect } from './plan-select';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
 export interface PlanBandProps {
   /** the open plan; null on `/period-accounting` while no plan is chosen (UI review 9.1) */
@@ -19,7 +20,7 @@ export interface PlanBandProps {
   timezone: string;
 }
 
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 const EXIT = 'text-sm font-medium text-primary hover:underline';
 
 /** The grid's filters, read from and written to the URL the grid reads. */

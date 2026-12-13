@@ -7,6 +7,7 @@ import { useUnitNames } from '@/features/ux-kit/labels';
 import { useCalendarPreference } from '@/lib/dates';
 import { periodRowLabel } from '../model/period-row-label';
 import type { PeriodEntryState } from '../model/period-entry-state';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
 /** The way back at the band end: "Actuals & quality" with the period page's navigation state. */
 export interface PeriodContextExit {
@@ -30,7 +31,7 @@ export interface PeriodContextBandProps {
 /** The design system's read-only field at the band's 36 px height (skill §8, D2-2). */
 const READ_ONLY = 'inline-flex h-9 min-w-[9rem] items-center whitespace-nowrap rounded-md border border-border-subtle bg-surface-raised px-3 text-sm';
 const UNIT = 'inline-flex h-9 items-center whitespace-nowrap text-sm text-muted-foreground';
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 
 /** "29 Oct · Day" (page 9's short form, as the period page's band), then the unit's name once the names are known. */
 function PeriodFacts({ detail, testId }: { detail: PeriodDetailView; testId?: string }) {

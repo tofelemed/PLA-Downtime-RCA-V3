@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useTasksPage, type TaskFilters } from '@/api/v2/queries/administration-tasks';
 import { taskColumns } from '@/features/tasks/components/task-columns';
 import { useTaskDates } from '@/features/tasks/model/task-dates';
-import { myOpenTasksHelp } from '@/features/tasks/model/task-help';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { Section, useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
@@ -28,7 +27,7 @@ export function MyTasksTab() {
   const tasks = useTasksPage(MY_OPEN_TASKS);
   const columns = useMemo(() => taskColumns({ dueText, canWrite: false, wide, withAssignee: false }), [dueText, wide]);
   return (
-    <Section framed title="My open tasks" attributes={{ 'data-testid': 'my-work-tasks' }} actions={<HeadExitLink to={MY_TASKS_HREF} label="All my tasks" />} help={myOpenTasksHelp()}>
+    <Section framed title="My open tasks" attributes={{ 'data-testid': 'my-work-tasks' }} actions={<HeadExitLink to={MY_TASKS_HREF} label="All my tasks" />}>
       <DataTable
         caption="My open tasks"
         columns={columns}

@@ -11,13 +11,13 @@ export interface MyWorkTabRowProps {
 }
 
 /**
- * My work's tabs as real links in the shared tab look (page 36 ruling 2, design system §13 rule 7): they work with Back,
+ * My work's tabs as real links in the shared tab look, top right in the page header (owner 13 Dec 2026) (page 36 ruling 2, design system §13 rule 7): they work with Back,
  * the keyboard and shared URLs; on a phone one row that scrolls sideways, the current tab brought into view.
  */
 export function MyWorkTabRow({ tabs, current, first }: MyWorkTabRowProps) {
   const ref = useSelectedInView<HTMLElement>(current);
   return (
-    <nav ref={ref} aria-label="My work tabs" className={TAB_ROW_CLASSES.nav}>
+    <nav ref={ref} aria-label="My work tabs" className="relative max-w-full overflow-x-auto">
       <ul className={TAB_ROW_CLASSES.list}>
         {tabs.map(({ key, label }) => (
           <li key={key} className={TAB_ROW_CLASSES.item}>

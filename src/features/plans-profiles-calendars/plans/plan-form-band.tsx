@@ -6,6 +6,7 @@ import { PageBand } from '@/features/ux-kit/band';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import { scenarioLabel } from '../model/plan-labels';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
 export interface PlanFormBandProps {
   plan: PlanView;
@@ -20,7 +21,7 @@ export interface PlanFormBandProps {
 /** The design system's read-only field at the band's 36 px height (as page 11's band). */
 const READ_ONLY = 'inline-flex h-9 min-w-[9rem] max-w-full items-center truncate rounded-md border border-border-subtle bg-surface-raised px-3 text-sm';
 const META = 'inline-flex h-9 items-center gap-2 whitespace-nowrap text-sm text-muted-foreground';
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 
 /**
  * The read-only band of the version forms (page 35 ruling 2): the plan, stated once, its unit, the version the form

@@ -2,8 +2,9 @@ import { Link } from 'react-router-dom';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { PageBand } from '@/features/ux-kit/band';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 
 /**
  * The band of New investigation when the form is not shown (no access, page 20 ruling 14): only its exit at the far end,

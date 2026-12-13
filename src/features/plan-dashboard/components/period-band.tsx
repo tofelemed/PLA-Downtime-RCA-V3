@@ -9,6 +9,7 @@ import { BAND_CHOICES, type PeriodSection } from '../model/period-navigation';
 import type { PeriodScope } from '../model/period-plan';
 import { DetailToolbar } from './detail-toolbar';
 import { PeriodSelect } from './period-select';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
 export interface PeriodBandProps {
   /** null at `/periods/:periodId` (a period without a plan) */
@@ -22,7 +23,7 @@ export interface PeriodBandProps {
   choices?: { canShowApproved: boolean; declared: boolean };
 }
 
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 const EXIT = 'text-sm font-medium text-primary hover:underline';
 
 /** The exits the header held, at the band's far end (ruling 6): the main one outlined, the others flat, one exit glyph. */

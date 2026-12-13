@@ -10,8 +10,9 @@ import type { EventIdentity } from '../model/event-identity';
 import { isProductionLoss } from '../model/production-loss';
 import { OngoingText } from './stop-list-cells';
 import { ViewAccountingLink } from './view-accounting-button';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 
 /** The band's main exit (page 30 ruling 3): outlined, named by where the event was opened from, back to its address. */
 function MainExit() {

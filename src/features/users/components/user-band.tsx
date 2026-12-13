@@ -7,6 +7,7 @@ import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { withReturnTo } from '@/features/ux-kit/page-layout/return-to';
 import { FromPlantBadge } from './from-plant-badge';
 import { UserStatusBadge } from './user-status-badge';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
 export interface UserBandProps {
   user: UserView;
@@ -17,7 +18,7 @@ export interface UserBandProps {
 }
 
 /** The band's main exit: outlined, with ↗ (owner band pattern). */
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 
 /** The plant's active members by name, the shown user kept even when deactivated. */
 function useUserOptions(user: UserView) {

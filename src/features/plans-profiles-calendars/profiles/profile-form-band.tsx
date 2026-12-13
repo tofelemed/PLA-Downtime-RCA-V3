@@ -7,8 +7,9 @@ import { labelOf, VERSION_STATE_LABELS } from '@/features/ux-kit/labels';
 import { WarningNote } from '@/features/ux-kit/report-look';
 import type { PlanningRefs } from '../hooks/use-planning-refs';
 import { operatingModeLabel } from '../model/plan-labels';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 
 export interface ProfileFormBandProps {
   profile: ProfileView;

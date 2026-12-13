@@ -56,12 +56,12 @@ function InboxBody({ inbox, format, grouped, empty, onOpen }: CardProps) {
 }
 
 /**
- * The one inbox card: titled for screen readers only (the tab names it), no help, its filter at the right end of the
- * head (owner 13 Dec 2026: a few filters go top right, never a row of their own), the pager inside.
+ * The one inbox card: titled for screen readers only (the tab names it), no help, its filter at the start of the head
+ * (owner 13 Dec 2026: My work's tabs sit top right of the page, so the filter is left-aligned), the pager inside.
  */
 export function ApprovalInboxCard({ filter, ...props }: CardProps & { filter?: ReactNode }) {
   return (
-    <Section framed titleHidden title={TITLE} actions={filter && <div className="ml-auto">{filter}</div>} attributes={{ 'data-testid': 'approval-groups' }}>
+    <Section framed titleHidden title={TITLE} actions={filter} attributes={{ 'data-testid': 'approval-groups' }}>
       <InboxBody {...props} />
     </Section>
   );

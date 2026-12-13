@@ -15,11 +15,12 @@ import { useReturnTo } from '@/features/ux-kit/page-layout/return-to';
 import { actionBadge, entityLabel, summaryOf } from './components/audit-columns';
 import { entryHelp } from './model/audit-help';
 import { auditRecordLink } from './model/audit-record-links';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
 const EYEBROW = 'Administration';
 const TITLE = 'Audit entry';
 /** The band's main exit: outlined, with ↗ (owner band pattern). */
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 const EXIT = 'text-sm font-medium text-action-primary hover:underline';
 
 /** `/audit/:entryId`: one audit entry in plain terms (no record ids or raw payload, 25 Oct 2026; page 63 ruling 10). */

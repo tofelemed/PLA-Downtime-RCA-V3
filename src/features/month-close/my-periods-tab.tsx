@@ -9,8 +9,7 @@ import { EmptyMessage } from '@/features/ux-kit/data-table/data-table-states';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
-import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
-import { periodsHelp } from './model/periods-help';
+import { useCalendarPreference } from '@/lib/dates';
 import { queuePeriodHref, queuePeriodText } from './model/queue-links';
 import { groupQueueRows, type QueueGroup, type QueueGroupKey } from './my-queue-groups';
 import { queueColumns, type QueueColumnOptions } from './queue-columns';
@@ -83,20 +82,17 @@ function PeriodsBody({ queue, view }: { queue: Queue; view: ReturnType<typeof us
 
 /**
  * "My work" → Periods (SME R3 / R6, page 36 rulings 4–11, 20, 22): the periods the server picks and orders for the
- * reader, in one framed card grouped Overdue / Due today / Later, the help in its head (the approvals are My work's To
+ * reader, in one framed card grouped Overdue / Due today / Later, no help (owner 13 Dec 2026; the approvals are My work's To
  * approve tab, owner 13 Dec 2026). Every row opens the period's Review & close (owner 13 Dec 2026, decision 2).
  */
 export function MyPeriodsTab() {
   const queue = useReconciliationQueue();
   const view = useQueueFormat();
-  const asOf = queue.query.data?.pages[queue.pager.pageIndex]?.asOf;
-  const help = periodsHelp({ asOf: asOf ? formatShortDateTime(asOf, view.format.dateOpts, view.format.withYear(asOf)) : null });
   return (
     <Section
       framed
       titleHidden
       title={TITLE}
-      help={help}
       attributes={{ 'data-testid': 'my-work-periods' }}
     >
       <PeriodsBody queue={queue} view={view} />

@@ -14,5 +14,5 @@ export function MyRcaActionsTab({ first }: { first: MyWorkTab }) {
   const navigate = useNavigate();
   const status = ownerStatusFromParams(params);
   const onStatus = (next: OwnerStatus) => navigate(myWorkHref('rca-actions', first, next === 'open' ? {} : { status: next }), { replace: true });
-  return <MyRcaActionsBody status={status} onStatus={onStatus} headLink={<HeadExitLink to={ALL_MY_ACTIONS_PATH} label="All my RCA actions" />} helpEyebrow="My work" />;
+  return <MyRcaActionsBody status={status} onStatus={onStatus} headLink={<HeadExitLink to={ALL_MY_ACTIONS_PATH} label="All my RCA actions" />} />;
 }

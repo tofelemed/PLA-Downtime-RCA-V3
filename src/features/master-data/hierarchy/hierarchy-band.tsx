@@ -3,9 +3,10 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { PageBand } from '@/features/ux-kit/band';
 import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
 /** The page's main exit, outlined with ↗ (owner band pattern). */
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 
 export interface HierarchyBandProps {
   q: string;

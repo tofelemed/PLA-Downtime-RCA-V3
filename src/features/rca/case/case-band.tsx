@@ -5,9 +5,10 @@ import { PageBand } from '@/features/ux-kit/band';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { listExitOf } from '../model/case-sections';
 import { CaseSelect } from './case-select';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
 /** The main exit outlined with ↗ (owner band pattern, as the plan, period and knowledge entry bands). */
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 
 export interface CaseBandProps {
   caseId: string;

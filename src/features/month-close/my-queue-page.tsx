@@ -30,8 +30,7 @@ function MyWorkScreen() {
   return (
     <Page width="wide">
       <div className="space-y-4" data-testid="my-queue">
-        <PageHeader eyebrow="Daily operations" title="My work" />
-        <MyWorkTabRow tabs={tabs} current={tab} first={first} />
+        <PageHeader eyebrow="Daily operations" title="My work" actions={<MyWorkTabRow tabs={tabs} current={tab} first={first} />} />
         {tab === 'approve' && <ApprovalInboxPanel />}
         {tab === 'periods' && <MyPeriodsTab />}
         {tab === 'rca-actions' && <MyRcaActionsTab first={first} />}

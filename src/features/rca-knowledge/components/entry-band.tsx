@@ -4,9 +4,10 @@ import { PageBand } from '@/features/ux-kit/band';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { backHref } from '../model/entry-nav';
 import { EntrySelect, EntrySteppers } from './entry-select';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
 /** The main exit outlined, the others flat, each with ↗ (owner band pattern, as the plan and period bands). */
-const MAIN_EXIT = 'rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover';
+const MAIN_EXIT = SECONDARY_LINK_CLASS;
 const EXIT = 'text-sm font-medium text-primary hover:underline';
 
 export interface EntryBandProps {

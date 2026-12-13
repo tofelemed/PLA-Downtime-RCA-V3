@@ -6,6 +6,7 @@ import { backEventOf, statementQuery } from '../model/statement-page';
 import { StatementExport } from './statement-export';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
+import { SECONDARY_LINK_CLASS } from '@/features/ux-kit/controls/button-variants';
 
 /** "Back to the event ↗" when the statement was opened from an event (`source=event:<id>`), the main exit. */
 function BackToEvent() {
@@ -13,7 +14,7 @@ function BackToEvent() {
   const eventId = backEventOf(params);
   if (!eventId) return null;
   return (
-    <Link to={`/events/${eventId}`} className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover" data-testid="statement-back-to-event">
+    <Link to={`/events/${eventId}`} className={SECONDARY_LINK_CLASS} data-testid="statement-back-to-event">
       Back to the event
       <ExitGlyph />
     </Link>

@@ -35,3 +35,6 @@ export const buttonVariants = cva(
     },
   },
 );
+
+/** A link styled as the grey secondary button (owner 13 Dec 2026: every secondary action is grey). */
+export const SECONDARY_LINK_CLASS = buttonVariants({ variant: 'secondary' });
