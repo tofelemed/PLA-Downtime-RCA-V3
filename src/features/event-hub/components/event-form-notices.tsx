@@ -4,7 +4,7 @@ import { StatusIcon } from '@/lib/icons';
 import type { EventFormState } from '../hooks/use-event-form';
 import { DraftOfferAlert } from './draft-offer-alert';
 
-/** One info line at the top of the card (page 31 ruling 7): the info glyph and the words. */
+/** One info line above the steps (page 31 ruling 7): the info glyph and the words. */
 export function InfoLine({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
     <div role="status" data-testid={testId} className="flex items-start gap-2 rounded-md border-l-[3px] border-status-info-fg bg-status-info-bg px-3 py-2 text-sm text-status-info-fg">
@@ -15,8 +15,8 @@ export function InfoLine({ children, testId }: { children: ReactNode; testId?: s
 }
 
 /**
- * The form's notices at the top of the Details card, one line each (ruling 7): the restored draft (info), the draft offer
- * (info), and the event changed since the draft started (warning). The source rule is in the card head.
+ * The form's notices above the steps, one line each (ruling 7): the restored draft (info), the draft offer (info), and
+ * the event changed since the draft started (warning).
  */
 export function EventFormNotices({ form }: { form: Pick<EventFormState, 'restored' | 'serverChanged' | 'offered' | 'resumeOffered' | 'dropOffered'> }) {
   return (

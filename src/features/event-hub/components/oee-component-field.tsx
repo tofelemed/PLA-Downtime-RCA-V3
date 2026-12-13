@@ -3,6 +3,7 @@ import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { labelOf, OEE_COMPONENT_LABELS } from '@/features/ux-kit/labels';
 import type { EventFormField, EventFormValues, FieldErrors } from '../model/event-form';
 import { OEE_COMPONENTS } from '../model/event-filters';
+import { FIELD_WIDTH } from './field-width';
 
 interface OeeComponentForm {
   values: EventFormValues;
@@ -18,7 +19,7 @@ interface OeeComponentForm {
 export function OeeComponentField({ form, offerEmpty = true }: { form: OeeComponentForm; offerEmpty?: boolean }) {
   const { values, errors, setField } = form;
   return (
-    <FormField id="oeeComponent" label="OEE component" error={errors.oeeComponent} errorTestId="error-oeeComponent">
+    <FormField id="oeeComponent" label="OEE component" error={errors.oeeComponent} errorTestId="error-oeeComponent" className={FIELD_WIDTH.select}>
       <select id="oeeComponent" className={FORM_SELECT_CLASS} value={values.oeeComponent} onChange={(e) => setField('oeeComponent', e.target.value)}>
         {(offerEmpty || values.oeeComponent === '') && <option value="">— from the reason code —</option>}
         {OEE_COMPONENTS.map((value) => <option key={value} value={value}>{labelOf(OEE_COMPONENT_LABELS, value)}</option>)}

@@ -8,6 +8,8 @@ import type { ProductionEventView } from '@/api/v2/types/events';
 import { StaleRevisionError, V2ApiError } from '@/api/v2/errors';
 import { UnsavedChangesDialogHost } from '@/features/ux-kit/unsaved-changes-dialog-host';
 import { actAs } from '@/test/acting-user';
+import { EMPTY_FORM, type EventFormValues } from './model/event-form';
+import { draftKey, draftStore } from './model/event-draft';
 
 const world = vi.hoisted(() => ({ event: null as unknown, periods: [] as unknown[], patch: vi.fn(), create: vi.fn(), dictionary: null as unknown }));
 const stub = (data: unknown) => ({ data, isLoading: false, isError: false, error: null, refetch: vi.fn() });
@@ -90,84 +92,153 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const card = () => screen.getByRole('heading', { level: 2, name: 'Details' }).closest('section') as HTMLElement;
-const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-/** The titled parts (shared FormPart: a fieldset whose legend floats above its rule). */
-const legends = () => Array.from(card().querySelectorAll('fieldset > legend.float-left')).map((legend) => legend.textContent);
+const steps = () => screen.getByTestId('event-steps');
+const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+const nextTimes = (count: number) => Array.from({ length: count }).forEach(next);
+const save = () => fireEvent.click(screen.getByRole('button', { name: /^(Save|Create event)$/ }));
+const chooseType = (type: string) => fireEvent.change(document.getElementById('physicalType') as HTMLElement, { target: { value: type } });
+const writeCodingNote = () => fireEvent.change(document.getElementById('codingNote') as HTMLElement, { target: { value: 'Seal checked' } });
+const envelope = (code: string, message: string) => ({ code, message, correlationId: null, retryable: false });
+const sectionTitles = () => within(steps()).getAllByTestId('step-section-title').map((title) => title.textContent);
+/** A new event whose first two steps are filled (a stored draft of this user, restored on open). */
+const openNewWith = (values: Partial<EventFormValues>) => {
+  const filled = { ...EMPTY_FORM, unitId: 'u1', startLocal: '2026-11-13T09:00', ...values };
+  draftStore.write(draftKey('user-1', 'tenant-a', null), { baseRevision: null, initial: EMPTY_FORM, values: filled });
+  return open('/events/new');
+};
 
-describe('page 31: header and card', () => {
-  it('header: eyebrow and title, no breadcrumb or description; the edit title in the short form', () => {
+describe('page 31: header and steps', () => {
+  it('header: the parent link above the title, no "?"; the edit title in the short form', () => {
     const { unmount } = open('/events/new');
     const header = screen.getByRole('heading', { level: 1, name: 'New event' }).closest('header') as HTMLElement;
-    expect(within(header).getByText('Daily operations')).toBeInTheDocument();
-    expect(within(header).queryByRole('navigation')).toBeNull();
-    expect(header).not.toHaveTextContent(/server|Times on the plant clock/);
+    expect(within(header).getByTestId('page-parent')).toHaveTextContent('Event Hub');
+    expect(screen.queryByRole('button', { name: /About this card/ })).toBeNull();
     unmount();
     open('/events/e1/edit');
     // fix round 31.7: non-breaking spaces inside the date, so it never breaks at 390
-    expect(screen.getByRole('heading', { level: 1, name: 'HDPE Extruder 1 · Stop from 17\u00a0Oct\u00a008:00' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'HDPE Extruder 1 · Stop from 17 Oct 08:00' })).toBeInTheDocument();
+    expect(screen.getByTestId('page-parent')).toHaveTextContent('Event');
   });
 
-  it('one card "Details" with its help last and the titled parts in order for a stop', () => {
+  it('five steps; the first holds unit, type and asset at their own widths, without hints', () => {
     open('/events/new');
-    expect(within(card()).getByRole('button', { name: 'About this card: Details' })).toBeInTheDocument();
-    expect(legends()).toEqual(['Coding', 'Event', 'Time', 'Classification and impact', 'Origin', 'Failure detail (maintenance)', 'Description', 'Impacted periods']);
-    const event = screen.getByTestId('part-event');
-    const ids = Array.from(event.querySelectorAll('#unitId, #physicalType, #assetId')).map((node) => node.id);
+    const labels = within(screen.getByTestId('step-indicator')).getAllByRole('button').map((step) => step.textContent);
+    expect(labels).toEqual(['1Event', '2Time', '3Details', '4Reason', '5Review']);
+    const ids = Array.from(screen.getByTestId('part-event').querySelectorAll('select')).map((node) => node.id);
     expect(ids).toEqual(['unitId', 'physicalType', 'assetId']);
-    for (const select of Array.from(card().querySelectorAll('select'))) expect(select.className).toContain('h-8');
+    for (const select of Array.from(steps().querySelectorAll('select'))) {
+      expect(select.className).toContain('h-8');
+      expect(select.parentElement).toHaveClass('sm:w-60');
+    }
+    expect(steps()).not.toHaveTextContent(/Choose the unit first|Equipment of this unit/);
   });
 
-  it('time part: the zone once, Now on the Start line, the start error on the date control', async () => {
+  it('Next checks the step: the unit message lands on its field and the step stays', () => {
     open('/events/new');
+    next();
+    expect(document.getElementById('unitId')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByTestId('error-unitId')).toHaveTextContent('Choose a unit');
+    fireEvent.change(document.getElementById('unitId') as HTMLElement, { target: { value: 'u1' } });
+    next();
+    expect(screen.getByTestId('part-time')).toBeInTheDocument();
+  });
+
+  it('time: "Time · Plant clock (zone)" once, Now on the Start line, the start message on the date control', async () => {
+    open('/events/new');
+    fireEvent.change(document.getElementById('unitId') as HTMLElement, { target: { value: 'u1' } });
+    next();
     const time = screen.getByTestId('part-time');
-    expect(within(time).getAllByText('Plant clock (Asia/Tehran)')).toHaveLength(1);
-    expect(card()).not.toHaveTextContent('Plant time (');
+    expect(within(time).getAllByText('· Plant clock (Asia/Tehran)')).toHaveLength(1);
     expect(within(screen.getByTestId('field-startLocal')).getByTestId('now-startLocal')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    next();
     await waitFor(() => expect(screen.getByLabelText('Start date')).toHaveAttribute('aria-invalid', 'true'));
     expect(screen.getByLabelText('Start date')).toHaveAccessibleDescription(/Enter the start time/);
+    fireEvent.click(screen.getByTestId('now-startLocal'));
+    next();
+    expect(screen.getByTestId('part-classification')).toBeInTheDocument();
   });
 
-  it('empty choices, failure options, impacted periods before a unit', () => {
-    open('/events/new');
+  it('details of a stop: classification, origin, failure detail; empty choices and failure options', () => {
+    openNewWith({});
+    nextTimes(2);
+    expect(sectionTitles()).toEqual(['Classification', 'Origin', 'Failure detail']);
     expect((document.getElementById('scheduleClass') as HTMLSelectElement).options[0].text).toBe('— from the reason code —');
     expect((document.getElementById('oeeComponent') as HTMLSelectElement).options[0].text).toBe('— from the reason code —');
-    expect(card()).not.toHaveTextContent("Empty = the reason code's default");
     expect((document.getElementById('impactMode') as HTMLSelectElement).selectedOptions[0].text).toBe('— not stated (counts as stopping the unit) —');
     const modes = Array.from((document.getElementById('failureMode') as HTMLSelectElement).options).map((option) => option.text);
     expect(modes).toEqual(expect.arrayContaining(['Gearbox functional failure · GEARBOX_FAILURE', 'Investigation pending · MECHANISM_PENDING']));
-    expect(screen.getByTestId('impacted-periods')).toHaveTextContent('Choose the unit and the start to see the periods this event touches.');
+  });
+
+  it('reason, then a short review with the impacted periods; Create event saves and the result offers Open event and New event', async () => {
+    world.create.mockResolvedValue({ ...GEARBOX, id: 'e9' });
+    openNewWith({});
+    nextTimes(2);
+    next();
+    expect(sectionTitles()).toEqual(['Reason', 'Description']);
+    expect(screen.getByLabelText('Coding note')).not.toHaveAccessibleDescription();
+    next();
+    const facts = within(screen.getByTestId('review-facts')).getAllByRole('term').map((term) => term.textContent);
+    expect(facts).toEqual(['Unit', 'Type', 'Asset', 'Start', 'End', 'Reason']);
+    expect(screen.getByTestId('review-facts')).toHaveTextContent('Ongoing');
+    expect(screen.getByTestId('impacted-period')).toHaveTextContent('17 Oct · Shift A');
+    save();
+    const result = await screen.findByTestId('step-result-success');
+    expect(result).toHaveTextContent('Event created');
+    expect(world.create).toHaveBeenCalledTimes(1);
+    expect(within(result).getAllByRole('button').map((button) => button.textContent)).toEqual(['Open event', 'New event']);
+    expect(screen.queryByRole('button', { name: 'Keep draft and close' })).toBeNull();
+    fireEvent.click(within(result).getByRole('button', { name: 'Open event' }));
+    expect(await screen.findByText('Somewhere else')).toBeInTheDocument();
   });
 });
 
 describe('page 31: edit', () => {
-  it('stored duration, source head and field hints, verification lines', () => {
+  it('time as labels: Start, End, Stored duration; the OT source badge; no source rule line', () => {
     open('/events/e1/edit');
-    // fix round 31.5: "Stored duration" is the source interval's third row, not a sentence under it
+    next();
+    expect(screen.getByTestId('part-time')).toHaveTextContent('Time· Plant clock (Asia/Tehran)');
+    // fix round 31.5: "Stored duration" is the source interval's third fact, not a sentence under it
     const interval = screen.getByTestId('source-interval');
-    const terms = Array.from(interval.querySelectorAll('dt')).map((dt) => dt.textContent);
-    expect(terms).toEqual(['Start', 'End', 'Stored duration']);
+    expect(Array.from(interval.querySelectorAll('dt')).map((dt) => dt.textContent)).toEqual(['Start', 'End', 'Stored duration']);
+    expect(within(interval).getByTestId('source-interval-start')).toHaveTextContent('17 Oct 08:00');
     const stored = within(interval).getByText('Stored duration').nextElementSibling as HTMLElement;
     expect(stored.tagName).toBe('DD');
     expect(stored).toHaveTextContent(/^1 h$/);
-    expect(interval).not.toHaveTextContent('Stored duration:');
-    expect(card()).not.toHaveTextContent(/server/i);
     expect(screen.getByTestId('form-source-badge')).toHaveTextContent('Unit state');
-    expect(screen.getByTestId('form-source-line')).toHaveTextContent('Changes to source fields are recorded as overrides of the source value.');
-    expect(screen.queryByTestId('source-override-banner')).toBeNull();
-    const hints = screen.getAllByTestId('source-owned-hint').map((hint) => hint.textContent);
-    expect(hints).toContain('From Unit stateOverride…');
-    expect(hints).toContain('Already overridden · source Unit stateOverride…');
-    // fix round 31.2: the failure group's hint names its overridden field
-    expect(within(screen.getByTestId('failure-fields')).getByTestId('source-owned-hint')).toHaveTextContent(/^Already overridden · source Unit state \(Failure mode\)Override…$/);
+    expect(document.body).not.toHaveTextContent(/Changes to source fields|recorded as an override|server/);
+  });
+
+  it('a feed from MQTT is named OT', () => {
+    world.event = { ...GEARBOX, sourceKind: 'source', source: 'MQTT' };
+    open('/events/e1/edit');
+    expect(screen.getByTestId('form-source-badge')).toHaveTextContent(/^OT$/);
+  });
+
+  it('one Override per section, at the end of its label; it unlocks that section only', () => {
+    open('/events/e1/edit');
+    const event = screen.getByTestId('part-event');
+    expect(within(event).getAllByRole('button', { name: 'Override' })).toHaveLength(1);
+    expect(within(event).getByRole('button', { name: 'Override' })).toHaveAttribute('title', 'Unlock Type, Asset (from Unit state) · already overridden: Asset');
+    expect(screen.getByLabelText('Asset')).toBeDisabled();
+    expect(screen.getByLabelText('Type')).toBeDisabled();
+    fireEvent.click(within(event).getByRole('button', { name: 'Override' }));
+    expect(screen.getByLabelText('Asset')).toBeEnabled();
+    expect(screen.getByLabelText('Type')).toBeEnabled();
+    expect(within(event).queryByRole('button', { name: 'Override' })).toBeNull();
+    nextTimes(2);
+    expect(within(screen.getByTestId('part-classification')).getAllByRole('button', { name: 'Override' })).toHaveLength(1);
+    expect(within(screen.getByTestId('failure-fields')).getAllByRole('button', { name: 'Override' })).toHaveLength(1);
+    expect(screen.getByLabelText('Schedule class')).toBeDisabled();
     expect((document.getElementById('scheduleClass') as HTMLSelectElement).options[0].text).not.toBe('— from the reason code —');
-    expect(within(screen.getByTestId('part-coding')).getByTestId('coding-verified-line')).toHaveTextContent('Coding verified by Reza, 17 Oct 10:05 · changing the coding, class, impact, origin or times clears the verification');
-    expect(within(screen.getByTestId('failure-fields')).getByTestId('failure-validated-line')).toHaveTextContent('Failure detail validated by Farid, 17 Oct 11:20 · changing it clears the validation');
+    expect(within(screen.getByTestId('failure-fields')).getByTestId('failure-validated-line')).toHaveAccessibleName(/^Failure detail validated by Farid, 17\sOct\s11:20 · changing it clears the validation$/);
+    next();
+    expect(within(screen.getByTestId('part-description')).getAllByRole('button', { name: 'Override' })).toHaveLength(1);
+    expect(within(screen.getByTestId('part-coding')).getByTestId('coding-verified-line')).toHaveAccessibleName(/^Coding verified by Reza, 17\sOct\s10:05 · changing the coding, class, impact, origin or times clears the verification$/);
   });
 
   it('impacted periods: short label and span, workflow badge, the approved note; none for draft periods', () => {
     const { unmount } = open('/events/e1/edit');
+    nextTimes(4);
     const period = screen.getByTestId('impacted-period');
     expect(period).toHaveTextContent('17 Oct · Shift A');
     expect(period).toHaveTextContent('06:00–14:00');
@@ -176,32 +247,32 @@ describe('page 31: edit', () => {
     unmount();
     world.periods = [{ ...APPROVED, workflowState: 'draft', isExcluded: true }];
     open('/events/e1/edit');
+    nextTimes(4);
     expect(screen.queryByTestId('impacted-periods-note')).toBeNull();
     expect(within(screen.getByTestId('impacted-period')).getByText('Excluded')).toHaveAttribute('data-tone', 'neutral');
   });
 
-  it('nothing to save: a line, no request, still on the page', async () => {
+  it('nothing to save: a line, no request, still on the review', async () => {
     open('/events/e1/edit');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByTestId('nothing-to-save')).toHaveTextContent('Nothing has changed, so there is nothing to save. A reason for the change is saved only with a change.');
+    nextTimes(4);
+    save();
+    expect(await screen.findByTestId('nothing-to-save')).toHaveTextContent('Nothing has changed, so there is nothing to save.');
     expect(world.patch).not.toHaveBeenCalled();
   });
 
-  it('foot: Save, Keep draft and close, Discard; Discard asks', async () => {
+  it('page actions top right: Keep draft and close, Discard; Discard asks', async () => {
     open('/events/e1/edit');
-    const buttons = within(card()).getAllByRole('button').map((button) => button.textContent);
-    const at = (name: string) => buttons.indexOf(name);
-    expect(at('Save')).toBeLessThan(at('Keep draft and close'));
-    expect(at('Keep draft and close')).toBeLessThan(at('Discard'));
-    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
+    expect(within(header).getAllByRole('button').map((button) => button.textContent)).toEqual(['Keep draft and close', 'Discard']);
+    fireEvent.click(within(header).getByRole('button', { name: 'Discard' }));
     expect(await screen.findByText('Discard your changes?')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Discard changes' })).toBeInTheDocument();
   });
 
-  it('leave with edits: the draft prompt; no edits, no prompt', async () => {
+  it('leave with edits: the draft prompt', async () => {
     vi.useRealTimers();
     open('/events/new');
-    await userEvent.type(document.getElementById('description') as HTMLElement, 'x');
+    await userEvent.selectOptions(document.getElementById('unitId') as HTMLElement, 'u1');
     await userEvent.click(screen.getByRole('link', { name: 'Elsewhere link' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('This event is not saved yet.');
@@ -210,15 +281,11 @@ describe('page 31: edit', () => {
   });
 });
 
-const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-const chooseType = (type: string) => fireEvent.change(document.getElementById('physicalType') as HTMLElement, { target: { value: type } });
-const writeCodingNote = () => fireEvent.change(document.getElementById('codingNote') as HTMLElement, { target: { value: 'Seal checked' } });
-const envelope = (code: string, message: string) => ({ code, message, correlationId: null, retryable: false });
-
 describe('page 31: failure dictionary states (fix round 31.6)', () => {
   it('while the dictionary loads: the selects are disabled with the loading line, never free text', () => {
     world.dictionary = { ...DICTIONARY, entries: [], isLoading: true };
-    open('/events/new');
+    openNewWith({});
+    nextTimes(2);
     const failure = screen.getByTestId('failure-fields');
     const mode = document.getElementById('failureMode') as HTMLSelectElement;
     expect(mode.tagName).toBe('SELECT');
@@ -231,7 +298,8 @@ describe('page 31: failure dictionary states (fix round 31.6)', () => {
 
   it('a failed dictionary: the error with Retry, the selects disabled, no free text', () => {
     world.dictionary = { ...DICTIONARY, entries: [], error: new V2ApiError(500, envelope('INTERNAL', 'boom')) };
-    open('/events/new');
+    openNewWith({});
+    nextTimes(2);
     const failure = screen.getByTestId('failure-fields');
     expect(document.getElementById('failureMode')).toBeDisabled();
     expect(within(failure).queryByPlaceholderText(/^e\.g\./)).toBeNull();
@@ -241,29 +309,36 @@ describe('page 31: failure dictionary states (fix round 31.6)', () => {
 
   it('a dictionary that answered empty: free text', () => {
     world.dictionary = { ...DICTIONARY, entries: [] };
-    open('/events/new');
+    openNewWith({});
+    nextTimes(2);
     expect((document.getElementById('failureMode') as HTMLElement).tagName).toBe('INPUT');
     expect(within(screen.getByTestId('failure-fields')).queryByText('Loading the failure dictionary…')).toBeNull();
   });
 });
 
 describe('page 31: refusal, conflict and invalid fields (fix round 31.8)', () => {
-  it('a refusal: the shared alert above the foot in the events’ words; no conflict dialog', async () => {
+  it('a refusal: the result in the events’ words with Back to the steps; no conflict dialog', async () => {
     world.patch.mockRejectedValue(new V2ApiError(422, envelope('IN_FUTURE', 'startTime is in the future')));
     open('/events/e1/edit');
+    nextTimes(3);
     writeCodingNote();
+    next();
     save();
-    const alert = await screen.findByText('The time is in the future');
-    const foot = screen.getByRole('button', { name: 'Save' });
-    expect(follows(alert, foot)).toBe(true);
-    expect(card()).toHaveTextContent('Enter a start and an end up to now; record a stop once it has started.');
+    const result = await screen.findByTestId('step-result-error');
+    expect(result).toHaveTextContent('The time is in the future');
+    expect(result).toHaveTextContent('Enter a start and an end up to now; record a stop once it has started.');
     expect(screen.queryByTestId('conflict-dialog')).toBeNull();
+    fireEvent.click(within(result).getByRole('button', { name: 'Back' }));
+    expect(screen.getByTestId('step-indicator')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
   });
 
   it('a conflict: the revisions in words, then Field · Stored now · Yours with "Not stated"', async () => {
     world.patch.mockRejectedValue(new StaleRevisionError(envelope('STALE_REVISION', 'stale'), 7));
     open('/events/e1/edit');
+    nextTimes(3);
     writeCodingNote();
+    next();
     world.event = { ...GEARBOX, rowVersion: 7 };
     save();
     const dialog = await screen.findByTestId('conflict-dialog');
@@ -275,44 +350,40 @@ describe('page 31: refusal, conflict and invalid fields (fix round 31.8)', () =>
   });
 
   it('invalid impact %, quantity and declared fields: aria-invalid (the danger border) and the message as description', async () => {
-    const { unmount } = open('/events/new');
-    fireEvent.change(document.getElementById('impactMode') as HTMLElement, { target: { value: 'fractional' } });
-    save();
+    const { unmount } = openNewWith({ impactMode: 'fractional' });
+    nextTimes(3);
     await waitFor(() => expect(document.getElementById('impactPercent')).toHaveAttribute('aria-invalid', 'true'));
     expect(document.getElementById('impactPercent')).toHaveAccessibleDescription(/Enter the share of output lost/);
     unmount();
-    const output = open('/events/new');
-    chooseType('production_output');
-    save();
+    window.localStorage.clear();
+    const output = openNewWith({ physicalType: 'production_output' });
+    nextTimes(3);
     await waitFor(() => expect(document.getElementById('quantity')).toHaveAttribute('aria-invalid', 'true'));
     expect(document.getElementById('quantity')).toHaveAccessibleDescription(/Enter a non-negative output quantity/);
     expect(document.getElementById('quantityUom')).toHaveAttribute('aria-invalid', 'true');
     output.unmount();
-    open('/events/new');
-    chooseType('production_loss');
-    save();
+    window.localStorage.clear();
+    const loss = openNewWith({ physicalType: 'production_loss' });
+    nextTimes(2);
+    await waitFor(() => expect(screen.getByLabelText('End (empty = still ongoing) date')).toHaveAttribute('aria-invalid', 'true'));
+    loss.unmount();
+    window.localStorage.clear();
+    openNewWith({ physicalType: 'production_loss', endLocal: '2026-11-13T10:00' });
+    nextTimes(3);
     await waitFor(() => expect(document.getElementById('declaredShortfall')).toHaveAttribute('aria-invalid', 'true'));
     expect(document.getElementById('declaredShortfall')).toHaveAccessibleDescription(/Enter the shortfall in tonnes/);
   });
 });
 
-describe('page 31: other kinds and phones (fix round 31.8)', () => {
-  it('a quality loss: its quantity part before Coding, then Description and Impacted periods', () => {
+describe('page 31: other kinds (fix round 31.8)', () => {
+  it('a quality loss: its quantity section in Details, no stop sections', () => {
     open('/events/new');
     chooseType('quality_loss');
-    expect(legends()).toEqual(['Event', 'Time', 'Classification and impact', 'Off-spec product', 'Coding', 'Description', 'Impacted periods']);
-  });
-
-  it('phone layout: every part is one column below 640 px, the foot one row of three buttons', () => {
-    open('/events/new');
-    const grids = Array.from(card().querySelectorAll('fieldset > div.grid'));
-    expect(grids.length).toBeGreaterThanOrEqual(8);
-    for (const grid of grids) {
-      expect(grid).toHaveClass('sm:grid-cols-2');
-      expect(grid.className.split(' ')).not.toContain('grid-cols-2');
-    }
-    const foot = screen.getByRole('button', { name: 'Save' }).parentElement as HTMLElement;
-    expect(foot).toHaveClass('flex', 'flex-wrap');
-    expect(within(foot).getAllByRole('button').map((button) => button.textContent)).toEqual(['Save', 'Keep draft and close', 'Discard']);
+    fireEvent.change(document.getElementById('unitId') as HTMLElement, { target: { value: 'u1' } });
+    next();
+    fireEvent.click(screen.getByTestId('now-startLocal'));
+    next();
+    expect(sectionTitles()).toEqual(['Classification', 'Off-spec product']);
+    expect(document.getElementById('quantity')?.closest('.sm\\:w-32')).not.toBeNull();
   });
 });
