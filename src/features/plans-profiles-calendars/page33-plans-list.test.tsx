@@ -60,13 +60,14 @@ describe('page 33 — Plans list', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header (owner 13 Dec): the title "Plans" shown, no eyebrow, no actions', async () => {
+  it('header (owner 13 Dec): the section label over the title "Plans", the filters top right', async () => {
     open();
     // the first test pays for the lazy list's import
     await screen.findAllByTestId('plan-row', undefined, { timeout: 15000 });
     const header = screen.getByRole('banner');
     expect(within(header).getByRole('heading', { level: 1, name: 'Plans' })).not.toHaveClass('sr-only');
-    expect(screen.queryByText('Daily operations')).toBeNull();
+    expect(within(header).getByText('Daily operations')).toBeInTheDocument();
+    expect(within(header).getByRole('group', { name: 'Plans scope' })).toBeInTheDocument();
     expect(within(header).queryByTestId('plan-new')).toBeNull();
     expect(within(header).queryByTestId('read-only-hint')).toBeNull();
   });

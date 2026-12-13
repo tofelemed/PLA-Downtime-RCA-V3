@@ -5,6 +5,7 @@ import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { ProfilesAreaTabs } from './components/profiles-area-tabs';
+import { PlansHeaderFilters } from './plans/plans-header-filters';
 import { useUnitParam } from './hooks/use-unit-param';
 import type { ProfilesAreaTab } from './model/profiles-area';
 import { pageNameOf } from '@/features/auth/navigation-items';
@@ -47,12 +48,12 @@ function viewOfTab(tab: string | null): PlanningView | null {
 }
 
 /**
- * The views' headers: Plans is a top-level page the sidebar names, so its title is for screen readers only (owner P01
- * D5; "New plan" sits in the Plan list card); Calendars & crews (page 52 ruling 1) and Profiles & rates (page 53 ruling
+ * The views' headers: Plans shows its title with the list's filters top right (owner 13 Dec 2026; "New plan" sits in
+ * the Plan list card); Calendars & crews (page 52 ruling 1) and Profiles & rates (page 53 ruling
  * 1) keep the eyebrow and the title, their buttons in their cards.
  */
 function ViewHeader({ view, title }: { view: PlanningView; title: string }) {
-  if (view === 'plans') return <PageHeader title={title} />;
+  if (view === 'plans') return <PageHeader eyebrow="Daily operations" title={title} actions={<PlansHeaderFilters />} />;
   return <PageHeader eyebrow="Configuration" title={title} />;
 }
 

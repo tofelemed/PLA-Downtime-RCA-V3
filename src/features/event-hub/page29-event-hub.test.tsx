@@ -89,11 +89,11 @@ const tickUnit = async () => {
 const withUnit = (url: URL) => url.searchParams.getAll('unitIds').join(',').split(',').includes('u1');
 
 describe('page 29: header and filter row (owner 13 Dec 2026)', () => {
-  it('header: the title shown, no eyebrow (owner 13 Dec); no Export CSV and no RCA trigger settings on the page', async () => {
+  it('header: the section label over the title (owner 13 Dec); no Export CSV and no RCA trigger settings on the page', async () => {
     openHub();
     const title = await screen.findByRole('heading', { level: 1, name: 'Event Hub' });
     expect(title).not.toHaveClass('sr-only');
-    expect(screen.queryByText('Daily operations')).toBeNull();
+    expect(screen.getByText('Daily operations')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Export CSV/ })).toBeNull();
     expect(screen.queryByRole('link', { name: /RCA trigger settings/ })).toBeNull();
   });
