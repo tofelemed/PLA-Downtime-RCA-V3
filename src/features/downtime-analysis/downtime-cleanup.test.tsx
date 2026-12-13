@@ -165,12 +165,14 @@ describe('Downtime analysis cleanup: Stops & timeline', () => {
     expect(screen.getByRole('link', { name: 'Stop records' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('stop timeline: a card with the legend; the hatched / outlined explanation is in the card help, no dates line', async () => {
+  it('stop timeline: a card without an explanation line or a "?" (owner 13 Dec 2026: no formula here); its legend comes with the drawing', async () => {
     openDowntime(`/downtime/stops?${WINDOW}&presentation=timeline`);
-    const timeline = await screen.findByTestId('state-timeline');
+    const timeline = await screen.findByTestId('state-timeline', {}, { timeout: 10000 });
+    expect(await within(timeline).findByText('No stops recorded in this window.')).toBeInTheDocument();
     expect(timeline).not.toHaveTextContent(/hatched = schedule class unknown|outlined = still ongoing/);
-    expect(within(screen.getByRole('region', { name: 'Stop timeline' })).getByLabelText('Legend')).toHaveTextContent('Unplanned');
-    expect(screen.getByRole('button', { name: 'About this card: Stop timeline' })).toBeInTheDocument();
+    // the legend sits under the axis (the chart legends' place): no stop drawn, no legend
+    expect(screen.queryByLabelText('Legend')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(screen.queryByLabelText('Schedule class')).toBeNull();
   });
 });

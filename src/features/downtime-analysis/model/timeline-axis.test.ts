@@ -34,6 +34,17 @@ describe('stop timeline axis (layout only)', () => {
     expect(labels(ticks).slice(0, 3)).toEqual(['13 Aug', '27 Aug', '10 Sep']);
   });
 
+  it('1 year: one tick per plant month, the year on the first tick and at each new year (owner 13 Dec 2026)', () => {
+    const ticks = ticksOf(365);
+    expect(labels(ticks)).toEqual(['Dec 2025', 'Jan 2026', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov']);
+    expect(ticks.every((tick) => tick.left > 0 && tick.left < 100)).toBe(true);
+  });
+
+  it('1 year on a Persian plant: the Jalali months, from the first day of each', () => {
+    const pref: CalendarPreference = { calendar: 'persian', digits: 'latin' };
+    expect(labels(ticksOf(365, { ...PLANT, pref })).slice(0, 3)).toEqual(['Azar 1404', 'Dey', 'Bahman']);
+  });
+
   it('24 h: every 3 hours, the first tick of a production day carries its date', () => {
     const ticks = ticksOf(1);
     expect(labels(ticks)).toEqual(['9 Nov 15:00', '18:00', '21:00', '00:00', '03:00', '10 Nov 06:00', '09:00', '12:00']);

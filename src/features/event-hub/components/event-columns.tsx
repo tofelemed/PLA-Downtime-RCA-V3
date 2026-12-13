@@ -35,6 +35,8 @@ export interface EventColumnContext {
   rows?: readonly ProductionEventView[];
   /** FE-06 inline "Code" on uncoded rows (absent: no button) */
   onCode?: (event: ProductionEventView) => void;
+  /** stop lists (owner 13 Dec 2026): "Close stop" on ongoing rows, event writers only (absent: no button) */
+  onClose?: (event: ProductionEventView) => void;
   /** E-1: one list order, toggled from the Start and Duration headers (absent: fixed order, no toggle) */
   sort?: EventSortControl;
   /** page 14: a list of stops only — "stop" in the row names, the stop-list columns (`stop-list-columns.tsx`) */

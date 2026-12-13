@@ -2,10 +2,11 @@ import type { ReactNode } from 'react';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { labelOf, SCHEDULE_CLASS_LABELS } from '@/features/ux-kit/labels';
-import { eventRowLabel, originCell, startCell, unitCell, type EventColumnContext } from './event-columns';
+import { sameName } from '../model/name-repeats';
+import { eventRowLabel, originCell, startCell, type EventColumnContext } from './event-columns';
 import { DurationSortHeader, StartSortHeader } from './event-sort-headers';
 import { EventStateCell, type EventStateCellVariant } from './event-state-cell';
-import { AssetCell, EventDuration, ScheduleClassCell, StopReasonCell } from './stop-list-cells';
+import { AssetCell, EventDuration, ScheduleClassCell, StopReasonCell, StopRowActions } from './stop-list-cells';
 import { UnitLabel } from './unit-label';
 
 type Column = DataTableColumn<ProductionEventView>;
@@ -18,23 +19,45 @@ const reasonOf = (event: ProductionEventView, context: EventColumnContext) => (
   <StopReasonCell event={event} reasonName={context.reasonName} codeLabel={eventRowLabel(event, context)} onCode={context.onCode} />
 );
 
-/** "Unit · asset", or "Asset" alone when one unit is in scope (ruling 10). */
-function unitColumn(context: EventColumnContext): Column {
-  if (context.oneUnit) return { id: 'unit', header: 'Asset', cell: (event) => <AssetCell name={assetOf(event, context)} /> };
-  return { id: 'unit', header: 'Unit · asset', nowrap: true, cell: (event) => unitCell(event, context) };
+/** The asset when it names something other than the stop's unit (most stops name none). */
+function distinctAsset(event: ProductionEventView, context: EventColumnContext): string | null {
+  const asset = assetOf(event, context);
+  return asset && !sameName(context.unitName(event.unitId), asset) ? asset : null;
 }
 
-/** From 640 px: Start, Duration, Unit · asset, Schedule class (none with one class chosen), Reason, States, Source. */
+/**
+ * Unit, then Asset (owner 13 Dec 2026: one value per cell): no Unit column when one unit is in scope (ruling 10), no
+ * Asset column while no listed stop names one.
+ */
+function unitColumns(context: EventColumnContext): Column[] {
+  const anyAsset = (context.rows ?? []).some((event) => distinctAsset(event, context));
+  const asset: Column[] = anyAsset || context.oneUnit ? [{ id: 'asset', header: 'Asset', cell: (event) => <AssetCell name={distinctAsset(event, context)} /> }] : [];
+  if (context.oneUnit) return asset;
+  return [{ id: 'unit', header: 'Unit', nowrap: true, cell: (event) => <UnitLabel unitId={event.unitId} /> }, ...asset];
+}
+
+/** Event writers only: Code on uncoded rows and Close stop on ongoing rows, at the row's end. */
+function actionsColumn(context: EventColumnContext): Column[] {
+  if (!context.onCode && !context.onClose) return [];
+  const cell = (event: ProductionEventView) => <StopRowActions event={event} label={eventRowLabel(event, context)} onCode={context.onCode} onClose={context.onClose} />;
+  return [{ id: 'actions', header: <span className="sr-only">Actions</span>, headerLabel: 'Actions', align: 'right', nowrap: true, cell }];
+}
+
+/**
+ * From 640 px (owner 13 Dec 2026, the global table: one value per cell, only the important columns — the stop's page has
+ * the rest, e.g. its source): Start, Duration, Unit, Asset, Schedule class (none with one class chosen), Reason, States,
+ * then the writers' row actions. The whole row opens the stop, so the start reads as plain text.
+ */
 function wideColumns(context: EventColumnContext): Column[] {
-  const classColumn: Column[] = context.oneClass ? [] : [{ id: 'class', header: 'Schedule class', cell: (event) => <ScheduleClassCell scheduleClass={event.classification.scheduleClass} /> }];
+  const classColumn: Column[] = context.oneClass ? [] : [{ id: 'class', header: 'Schedule class', nowrap: true, cell: (event) => <ScheduleClassCell scheduleClass={event.classification.scheduleClass} /> }];
   return [
-    { id: 'start', header: <StartSortHeader sort={context.sort} />, headerLabel: 'Start', nowrap: true, cell: (event) => startCell(event, context) },
+    { id: 'start', header: <StartSortHeader sort={context.sort} />, headerLabel: 'Start', nowrap: true, cell: (event) => startCell(event, context, true) },
     { id: 'duration', header: <DurationSortHeader sort={context.sort} />, headerLabel: 'Duration', nowrap: true, align: 'right', cell: durationOf },
-    unitColumn(context),
+    ...unitColumns(context),
     ...classColumn,
-    { id: 'reason', header: 'Reason', cell: (event) => reasonOf(event, context) },
-    { id: 'states', header: 'States', cell: (event) => <EventStateCell event={event} stopList /> },
-    { id: 'origin', header: 'Source', nowrap: true, cell: originCell },
+    { id: 'reason', header: 'Reason', cell: (event) => <StopReasonCell event={event} reasonName={context.reasonName} codeLabel={eventRowLabel(event, context)} /> },
+    { id: 'states', header: 'States', cell: (event) => <EventStateCell event={event} variant="hub" /> },
+    ...actionsColumn(context),
   ];
 }
 

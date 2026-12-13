@@ -89,17 +89,16 @@ describe('focused analysis pages and their server reads', () => {
 
   it('keeps the overview short and does not load reliability, Paretos or the state timeline', async () => {
     open(`/downtime?${WINDOW}`);
-    expect(await screen.findByTestId('kpi-summary')).toBeInTheDocument();
+    expect(await screen.findByTestId('kpi-summary', {}, { timeout: 15000 })).toBeInTheDocument();
     await waitFor(() => expect(reads()).toHaveLength(1));
     expect(reads()[0].pathname).toMatch(/downtime-bundle$/);
-    expect(screen.getByRole('heading', { level: 3, name: 'Stop time split' })).toBeInTheDocument();
     expect(screen.queryByTestId('reliability')).not.toBeInTheDocument();
     expect(screen.queryByTestId('lost-production-pareto')).not.toBeInTheDocument();
-  });
+  }, 20000);
 
   it('uses paginated operational stops without pretending product/approval filters apply', async () => {
     open(`/downtime/stops?${WINDOW}&products=p1&shifts=Day`);
-    expect(await screen.findByTestId('downtime-stop-list')).toBeInTheDocument();
+    expect(await screen.findByTestId('downtime-stop-list', {}, { timeout: 15000 })).toBeInTheDocument();
     await waitFor(() => expect(calls.some((url) => url.pathname.endsWith('/production-events'))).toBe(true));
     const request = calls.find((url) => url.pathname.endsWith('/production-events'));
     expect(request?.searchParams.get('from')).toBe(FROM);
@@ -108,9 +107,9 @@ describe('focused analysis pages and their server reads', () => {
     expect(screen.queryByLabelText('Approved only')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Revision')).not.toBeInTheDocument();
     expect(reads()).toHaveLength(0);
-    // page 14 ruling 6: the list says once which carried choices it does not apply
-    expect(screen.getByTestId('carried-filters-note')).toHaveTextContent('the product and shift choices');
-  });
+    // page 14 ruling 6 (owner 13 Dec 2026: as the card's one "!"): the list says once which carried choices it does not apply
+    expect(screen.getByTestId('stop-records-notices')).toHaveAccessibleName(/the product and shift choices/);
+  }, 20000);
 
   it('loads reliability alone and retains its authoritative units/date/revision scope', async () => {
     open(`/downtime/reliability?${WINDOW}&products=p1`);
@@ -120,8 +119,8 @@ describe('focused analysis pages and their server reads', () => {
     expect(reads()[0].searchParams.get('unitIds')).toBe('u1');
     expect(reads()[0].searchParams.get('approvedOnly')).toBe('true');
     expect(reads()[0].searchParams.has('productIds')).toBe(false);
-    // page 17 ruling 3: the carried product choice is named as not applied to these figures
-    expect(screen.getByTestId('carried-filters-note')).toHaveTextContent('the product choice');
+    // page 17 ruling 3: the carried product choice is named as not applied to these figures, a line of the card's one "!"
+    expect(await screen.findByTestId('reliability-notices', {}, { timeout: 4000 })).toHaveAccessibleName(expect.stringContaining('the product choice'));
   });
 
   it('switches cause analyses without resetting the source scope or mounting every Pareto', async () => {

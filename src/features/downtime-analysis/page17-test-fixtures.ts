@@ -28,16 +28,18 @@ export interface ReliabilityWorld {
   complete: boolean;
   /** the reliability read fails */
   fails: boolean;
+  /** a second unit, EXT-Line2 (no failure), so the page shows the table */
+  twoUnits: boolean;
 }
 
-export const DEFAULT_WORLD: ReliabilityWorld = { provisional: true, noFailure: false, ratio: 0.98, noRows: false, complete: false, fails: false };
+export const DEFAULT_WORLD: ReliabilityWorld = { provisional: true, noFailure: false, ratio: 0.98, noRows: false, complete: false, fails: false, twoUnits: false };
 
 const kpi = (metric: string, value: string | null, reason: string | null = null) => ({
   metric, numerator: value, denominator: null, value, unit: 's', quality: value === null ? 'unavailable' : 'ok', reason, rows: 1, missing: 0,
 });
 
-function unitRow(world: ReliabilityWorld) {
-  const base = { unitId: 'u1', assetId: null, label: null, exposureSeconds: '81000' };
+function unitRow(world: Pick<ReliabilityWorld, 'noFailure'>, unitId = 'u1') {
+  const base = { unitId, assetId: null, label: null, exposureSeconds: '81000' };
   if (world.noFailure) {
     return {
       ...base, failures: '0', mtbf: kpi('mtbf', null, 'no_failures'), mttr: kpi('mttr', null, 'repair_evidence_missing'),
@@ -55,7 +57,7 @@ function dataCoverage(world: ReliabilityWorld) {
 function reliabilityBody(world: ReliabilityWorld) {
   const ratio = world.complete ? 1 : world.ratio;
   return {
-    data: { units: world.noRows ? [] : [unitRow(world)], assets: [], failureDefinition: FAILURE_DEFINITION, dataCoverage: dataCoverage(world), calculationRunIds: RUNS },
+    data: { units: world.noRows ? [] : [unitRow(world), ...(world.twoUnits ? [unitRow({ noFailure: true }, 'u2')] : [])], assets: [], failureDefinition: FAILURE_DEFINITION, dataCoverage: dataCoverage(world), calculationRunIds: RUNS },
     calculationRunId: null, policyVersion: 'oee_policy@2', scope: { tenantId: 'tenant-a' }, asOf: '2026-11-10T09:23:00.000Z',
     coverage: { from: FROM, to: TO, ratio }, dataQuality: { missingCount: world.complete ? 0 : 1, provisionalCount: 0, notes: [MTTR_NOTE] },
     isProvisional: world.provisional,

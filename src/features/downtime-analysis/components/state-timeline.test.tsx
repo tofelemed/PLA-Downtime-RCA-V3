@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -65,12 +65,27 @@ beforeEach(() => {
 });
 
 describe('page 14: the stop timeline', () => {
-  it('heading for screen readers, one help button', () => {
+  it('heading for screen readers, no "?" (no formula), no "!" while nothing is to note; the legend under the axis', () => {
     show([stop({})]);
     expect(screen.getByRole('heading', { level: 2, name: 'Stop timeline' })).toHaveClass('sr-only');
-    expect(screen.getByRole('button', { name: 'About this card: Stop timeline' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'About Stop timeline' })).toBeNull();
-    expect(screen.getByLabelText('Legend')).toHaveTextContent('Not classified');
+    expect(screen.queryByRole('button', { name: /^About / })).toBeNull();
+    expect(screen.queryByTestId('state-timeline-notices')).toBeNull();
+    const legend = screen.getByLabelText('Legend');
+    expect([...legend.querySelectorAll('li')].map((item) => item.textContent)).toEqual(['Unplanned', 'Planned', 'External', 'Not classified', 'Ongoing']);
+    expect(screen.getByTestId('timeline-axis').compareDocumentPosition(legend) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('a choice carried from another page is a line of the one "!", not a row', () => {
+    Object.assign(query, { data: { pages: [{ items: [stop({})] }] }, hasNextPage: false });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <StateTimeline filters={filters} notices={['Not applied to the timeline: the schedule class carried from another page.']} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Not applied to the timeline: the schedule class carried from another page.' })).toBeInTheDocument();
+    expect(screen.queryByTestId('carried-filters-note')).toBeNull();
   });
 
   it('rows in name order, each name in full on hover', () => {
@@ -90,18 +105,32 @@ describe('page 14: the stop timeline', () => {
     expect(ongoing.getAttribute('aria-label')).toContain('Not coded');
   });
 
-  it('incomplete while more stops exist: the note with Load more, and the boundary line', () => {
+  it('incomplete while more stops exist: a line of the one "!", Load more in the card head, and the boundary line', () => {
     const oldest = Date.parse('2026-10-26T17:44:00.000Z');
     const events = Array.from({ length: 500 }, (_, i) => stop({ id: `e${i}`, startTime: new Date(oldest + (499 - i) * 60_000 * 20).toISOString(), endTime: null, isOpen: false }));
     const { unmount } = show(events, true);
-    const note = screen.getByTestId('timeline-incomplete');
-    expect(note).toHaveTextContent(/^Timeline is incomplete: the 500 newest stops are drawn; stops that started before 26 Oct 21:14 are not drawn yet\.\s*Load more stops$/);
-    expect(within(note).getByRole('button', { name: 'Load more stops' })).toBeInTheDocument();
+    // 500 bars: test ids, not role queries (the accessible-name scan of 500 buttons is slow in jsdom)
+    expect(screen.getByTestId('state-timeline-notices')).toHaveAccessibleName('Timeline is incomplete: the 500 newest stops are drawn; stops that started before 26 Oct 21:14 are not drawn yet.');
+    expect(screen.queryByTestId('timeline-incomplete')).toBeNull();
+    const more = within(screen.getByTestId('card-head-end')).getByTestId('timeline-load-more');
+    expect(more).toHaveTextContent(/^Load more stops$/);
+    fireEvent.click(more);
+    expect(query.fetchNextPage).toHaveBeenCalled();
     expect(screen.getAllByTitle('Stops before 26 Oct 21:14 are not drawn yet').length).toBeGreaterThan(0);
     unmount();
     show(events, false);
-    expect(screen.queryByTestId('timeline-incomplete')).toBeNull();
+    expect(screen.queryByTestId('state-timeline-notices')).toBeNull();
+    expect(screen.queryByTestId('timeline-load-more')).toBeNull();
     expect(screen.queryByTitle(/are not drawn yet/)).toBeNull();
+  });
+
+  it('while the next stops load, Load more is disabled with its reason', () => {
+    const events = [stop({ id: 'old', startTime: '2026-10-26T17:44:00.000Z', endTime: '2026-10-26T17:54:00.000Z' }), ONGOING];
+    Object.assign(query, { isFetchingNextPage: true });
+    show(events, true);
+    const more = screen.getByRole('button', { name: 'Load more stops' });
+    expect(more).toBeDisabled();
+    expect(more).toHaveAccessibleDescription('Loading the next stops.');
   });
 
   it('screenshot check F1: the span not drawn yet is hatched in every lane, with its legend item, only while incomplete', () => {
