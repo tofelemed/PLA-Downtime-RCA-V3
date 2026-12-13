@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QueueItemView } from '@/api/v2/types/period-sla';
 import { withYearOutside } from '@/features/event-hub/model/list-date';
-import { namesEscalationRole, periodReviewPath, queuePeriodHref, queuePeriodText, queueTaskText } from './queue-links';
+import { isStaleSubmission, namesEscalationRole, periodReviewPath, queuePeriodHref, queuePeriodText, queueTaskText, staleTaskText } from './queue-links';
 
 const row: QueueItemView = {
   periodId: 'per-1', unitId: 'u1', unitName: 'unit200', planId: 'plan-1', localDate: '2026-10-13', shiftName: 'Morning',
@@ -28,11 +28,21 @@ describe('queue links (page 36 Ask 2, rulings 7, 8, 9)', () => {
     expect(periodReviewPath({ periodId: 'per-9' })).toBe('/periods/per-9/review');
   });
 
-  it('queuePeriodText: unit · short plant day · shift; no shift on a day period; the year outside this plant year', () => {
-    expect(queuePeriodText(row, dateOpts, withYear)).toBe('unit200 · 13 Oct · Morning');
+  it('queuePeriodText (owner P02 D14): unit · the shared period name; a whole day is its date; the year outside this plant year', () => {
+    expect(queuePeriodText(row, dateOpts, withYear)).toBe('unit200 · 13 Oct · Morning shift');
+    expect(queuePeriodText({ ...row, shiftName: 'Day' }, dateOpts, withYear)).toBe('unit200 · 13 Oct · Day shift');
+    expect(queuePeriodText({ ...row, shiftName: 'A' }, dateOpts, withYear)).toBe('unit200 · 13 Oct · Shift A');
     expect(queuePeriodText({ ...row, unitName: 'HDPE Extruder 1', localDate: '2026-10-29', shiftName: null }, dateOpts, withYear)).toBe('HDPE Extruder 1 · 29 Oct');
-    expect(queuePeriodText({ ...row, localDate: '2025-10-13' }, dateOpts, withYear)).toBe('unit200 · 13 Oct 2025 · Morning');
-    expect(queuePeriodText({ ...row, unitName: null }, dateOpts, withYear)).toBe('Unit · 13 Oct · Morning');
+    expect(queuePeriodText({ ...row, localDate: '2025-10-13' }, dateOpts, withYear)).toBe('unit200 · 13 Oct 2025 · Morning shift');
+    expect(queuePeriodText({ ...row, unitName: null }, dateOpts, withYear)).toBe('Unit · 13 Oct · Morning shift');
+  });
+
+  it('staleTaskText (owner P02 D11): a stale submission is "Recompute" for a writer, "Waiting for recompute" for anyone else', () => {
+    const stale: QueueItemView = { ...row, workflowState: 'stale', task: 'review' };
+    expect(isStaleSubmission(stale)).toBe(true);
+    expect(staleTaskText(stale, true)).toBe('Recompute');
+    expect(staleTaskText(stale, false)).toBe('Waiting for recompute');
+    for (const workflowState of ['none', 'draft', 'in_review']) expect(staleTaskText({ ...row, workflowState }, true)).toBeNull();
   });
 
   it('queueTaskText: the work, or the role an escalation reached; a rejection escalation names no level', () => {

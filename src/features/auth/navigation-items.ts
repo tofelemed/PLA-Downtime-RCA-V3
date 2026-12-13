@@ -95,15 +95,14 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   // owner 19 Oct 2026 (QA audit): no money for operators, so Loss valuation needs canViewMoney (menu and route gate)
   ...PLA_PAGES.map((page): NavigationItem => ({ name: page.name, label: sidebarLabel(page, 'PLA overview'), href: page.path, icon: page.icon, section: 'pla', capability: page.key === 'valuation' ? 'canViewMoney' : 'canViewOperations', description: page.description, exact: true })),
   {
-    // UX audit B-5: resolves the plan (`/period-accounting` → `/plans/:id`, or the plan list) on click, not on every render;
-    // the plan's period pages `/plans/…` belong to this entry (page 9 ruling 2, was the Plans item), and the pages of
-    // periods without a plan `/periods/…` (owner 8 Dec 2026)
+    // owner P02 D1 (13 Dec 2026): the Period register of the header units and window, plan or no plan; `/plans/:id`
+    // opens it filtered to that plan, and the period pages `/plans/…/periods/…` and `/periods/…` belong to this entry
     name: 'Period accounting',
     href: '/period-accounting',
     icon: EntityIcon.periodAccounting,
     section: 'pla',
     capability: 'canViewAnalysis',
-    description: "Period grid of the unit's active approved plan; the plan list when several plans are active",
+    description: 'Production periods of your units in the header window: figures, state and what is due',
     activeAlso: ['/plans/', '/periods/'],
   },
   ...DOWNTIME_PAGES.map((page): NavigationItem => ({ name: page.name, label: sidebarLabel(page, 'Downtime overview'), href: page.path, icon: page.icon, section: 'downtime', capability: 'canViewOperations', description: page.description, exact: true })),

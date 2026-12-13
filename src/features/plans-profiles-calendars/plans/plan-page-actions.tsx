@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/features/ux-kit/controls/button';
 import { usePlansListHref } from '../hooks/use-plans-list-href';
+import { planRegisterHref } from '@/features/period-register/model/register-links';
 
 /**
  * The plan page's header actions (owner 13 Dec 2026): "Period accounting" and "All plans" beside the title, both
@@ -12,7 +13,7 @@ export function PlanExits({ planId }: { planId: string | null }) {
     <>
       {planId && (
         <Button asChild variant="secondary">
-          <Link to={`/plans/${planId}`} data-testid="plan-open-periods">
+          <Link to={planRegisterHref(planId)} data-testid="plan-open-periods">
             Period accounting
           </Link>
         </Button>

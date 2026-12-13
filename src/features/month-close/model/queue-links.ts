@@ -2,7 +2,7 @@ import type { QueueItemView } from '@/api/v2/types/period-sla';
 import { satisfiesAnyRole } from '@/features/auth/server-role-sets';
 import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
 import { QUEUE_TASK_LABELS } from '@/features/plan-dashboard/model/sla-labels';
-import { roleLabel } from '@/features/ux-kit/labels';
+import { periodName, roleLabel } from '@/features/ux-kit/labels';
 import { formatShortDate, type CalendarDisplayOptions } from '@/lib/dates';
 
 /** Whether a plant date carries its year: outside the current plant year (`withYearOutside`, page 18 ruling 13). */
@@ -21,10 +21,25 @@ export function queuePeriodHref(row: Pick<QueueItemView, 'planId' | 'periodId'>)
   return periodReviewPath(row);
 }
 
-/** "unit200 · 13 Oct · Morning" (ruling 8): the short plant day, the year outside this plant year, the shift when named. */
+/**
+ * "unit200 · 13 Oct · Morning shift" (ruling 8; the shared period name, owner P02 D14): the unit, then the short plant
+ * day (the year outside this plant year) and the shift; a whole-day period (no shift) is the day alone.
+ */
 export function queuePeriodText(row: Pick<QueueItemView, 'unitName' | 'localDate' | 'shiftName'>, dateOpts: CalendarDisplayOptions, withYear: YearRule): string {
-  const day = formatShortDate(row.localDate, dateOpts, withYear(row.localDate));
-  return [row.unitName ?? 'Unit', day, row.shiftName].filter(Boolean).join(' · ');
+  const name = periodName(row, (day) => formatShortDate(day, dateOpts, withYear(day)));
+  return `${row.unitName ?? 'Unit'} · ${name}`;
+}
+
+/** A submission whose inputs changed after it was submitted: nobody can approve it until a writer recomputes it. */
+export const isStaleSubmission = (row: Pick<QueueItemView, 'workflowState'>) => row.workflowState === 'stale';
+
+/**
+ * What a stale submission asks of the reader (owner P02 D11): "Recompute" for a period writer (recomputing returns it
+ * to draft), else "Waiting for recompute" (nothing to do). Null for any other period. Wording only: the server decides.
+ */
+export function staleTaskText(row: Pick<QueueItemView, 'workflowState'>, canWritePeriods: boolean): string | null {
+  if (!isStaleSubmission(row)) return null;
+  return canWritePeriods ? 'Recompute' : 'Waiting for recompute';
 }
 
 type EscalationFacts = Pick<QueueItemView, 'task' | 'escalationLevel' | 'escalatedTo'>;

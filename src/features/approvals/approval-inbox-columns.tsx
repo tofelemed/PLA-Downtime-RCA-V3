@@ -4,6 +4,8 @@ import { ChangeHeadline } from './changes/change-headline';
 import { RecordCell, RowActions } from './approval-row-cells';
 import { hasRowActions } from './model/row-actions';
 import { ApprovalStateBadge } from './approval-state-cell';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { isWaitingForRecompute, WAITING_FOR_RECOMPUTE } from './model/waiting-for-recompute';
 import { approvalTitleText, type TitleDates } from './model/approval-titles';
 
 export interface InboxFormat {
@@ -14,7 +16,15 @@ export interface InboxFormat {
 }
 
 const unitOf = (item: ApprovalItem) => item.unitName ?? 'Plant-wide';
-const stateOf = (item: ApprovalItem) => <ApprovalStateBadge kind={item.kind} state={item.state} />;
+/** The record's state; a stale submission reads "Waiting for recompute", neutral: nobody decides it here (owner P02 D11). */
+function stateOf(item: ApprovalItem) {
+  if (!isWaitingForRecompute(item)) return <ApprovalStateBadge kind={item.kind} state={item.state} />;
+  return (
+    <StatusBadge tone="neutral" data-testid="approval-state" data-state={item.state}>
+      {WAITING_FOR_RECOMPUTE}
+    </StatusBadge>
+  );
+}
 
 /** One stacked phone row: title, change, unit · created, the state, then the decisions. */
 function stackedColumn(format: InboxFormat): DataTableColumn<ApprovalItem> {
@@ -22,7 +32,7 @@ function stackedColumn(format: InboxFormat): DataTableColumn<ApprovalItem> {
     <StackedCell
       testId="approval-stacked-row"
       lines={[
-        { parts: [approvalTitleText(item.title, format.titleDates)], tone: 'strong' },
+        { parts: [approvalTitleText(item.title, format.titleDates, item.kind)], tone: 'strong' },
         { parts: item.headline ? [<ChangeHeadline key="headline" field={item.headline} />] : [] },
         { parts: [unitOf(item), format.shortDateTime(item.createdAt)], tone: 'muted', keepWhole: true },
         { parts: [], badge: stateOf(item) },

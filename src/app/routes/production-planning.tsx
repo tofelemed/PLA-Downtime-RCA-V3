@@ -20,8 +20,8 @@ const EditProfile = lazyNamedWithPreload(() => import('@/features/plans-profiles
 const RateImport = lazyNamedWithPreload(() => import('@/features/plans-profiles-calendars/profiles/rate-import-page'), 'RateImportPage');
 const CalendarVersion = lazyNamedWithPreload(() => import('@/features/plans-profiles-calendars/calendars/calendar-editor-page'), 'CalendarVersionPage');
 const NewCalendarVersion = lazyNamedWithPreload(() => import('@/features/plans-profiles-calendars/calendars/calendar-editor-page'), 'NewCalendarVersionPage');
-/** Period accounting of a plan: the period grid, one period's workspace and the adjustment form. */
-const PlanDashboard = lazyNamedWithPreload(() => import('@/features/plan-dashboard/plan-dashboard-page'), 'PlanDashboardPage');
+/** `/plans/:planId` opens the Period register filtered to the plan (owner P02 D1); one period's workspace and its forms. */
+const PlanRegisterRedirect = lazyNamedWithPreload(() => import('@/features/period-register/plan-register-redirect'), 'PlanRegisterRedirect');
 const PeriodPage = lazyNamedWithPreload(() => import('@/features/plan-dashboard/period-page'), 'PeriodPage');
 /** Month close of the plant (EXPERT_REVIEW Area 3, phase R-B). */
 const MonthClose = lazyNamedWithPreload(() => import('@/features/month-close/month-close-page'), 'MonthClosePage');
@@ -29,7 +29,7 @@ const MonthClose = lazyNamedWithPreload(() => import('@/features/month-close/mon
 const MyQueue = lazyNamedWithPreload(() => import('@/features/month-close/my-queue-page'), 'MyQueuePage');
 const ProposeAdjustment = lazyNamedWithPreload(() => import('@/features/plan-dashboard/adjustments/propose-adjustment-page'), 'ProposeAdjustmentPage');
 const RecordDisposition = lazyNamedWithPreload(() => import('@/features/plan-dashboard/dispositions/record-disposition-page'), 'RecordDispositionPage');
-/** UX audit B-5: PLA menu entry that resolves the plan and redirects to its period grid (or the plan list). */
+/** Owner P02 D1: the PLA menu entry is the Period register of the header units and window (plan or no plan). */
 const PeriodAccounting = lazyNamedWithPreload(() => import('@/features/shell/period-accounting/period-accounting-page'), 'PeriodAccountingPage');
 /** SME E4 uncertainty budgets per measurement boundary (justification of the reconciliation tolerance). */
 const MeasurementUncertainty = lazyNamedWithPreload(() => import('@/features/measurement-uncertainty/uncertainty-page'), 'UncertaintyPage');
@@ -72,7 +72,7 @@ const planningRoutes: readonly AppRoute[] = [
   { path: '/planning/calendars/:versionId/edit', element: <CalendarVersion />, preload: CalendarVersion.preload },
   // page 9's gate has the page header (eyebrow and title, no breadcrumb) and leads on to the PLA overview (UI review 9.17)
   { path: '/period-accounting', element: <PeriodAccounting />, preload: PeriodAccounting.preload, ...PERIOD_ACCOUNTING_GATE },
-  { path: '/plans/:planId', element: <PlanDashboard />, preload: PlanDashboard.preload, ...PERIOD_ACCOUNTING_GATE },
+  { path: '/plans/:planId', element: <PlanRegisterRedirect />, preload: PlanRegisterRedirect.preload, ...PERIOD_ACCOUNTING_GATE },
   // page 10: the period page's gate has the page header; it refuses only users without the analysis screens, so no way on
   { path: '/plans/:planId/periods/:periodId/*', element: <PeriodPage />, preload: PeriodPage.preload, requires: 'canReachPeriodQuality', gateTitle: 'Production period', gateEyebrow: 'Production loss analysis' },
   { path: '/plans/:planId/periods/:periodId/adjustments/new', element: <ProposeAdjustment />, preload: ProposeAdjustment.preload, requires: 'canReachPeriodQuality', gateTitle: 'Propose an actuals adjustment', gateEyebrow: 'Production loss analysis' },

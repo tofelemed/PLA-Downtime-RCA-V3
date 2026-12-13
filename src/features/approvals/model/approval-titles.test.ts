@@ -22,6 +22,16 @@ describe('approvalTitleText (page 41 ruling 9)', () => {
     expect(approvalTitleText('2025-12-30 · Morning', dates)).toBe('30 Dec 2025 · Morning');
   });
 
+  it('owner P02 D14: a period record reads by the shared period name; a whole day by its date', () => {
+    expect(approvalTitleText('2026-11-08 · Shift Night', dates, 'period-review')).toBe('8 Nov · Night shift');
+    expect(approvalTitleText('2026-11-08 · Day', dates, 'period-review')).toBe('8 Nov · Day shift');
+    expect(approvalTitleText('2026-10-17 · Shift A', dates, 'change-proposal')).toBe('17 Oct · Shift A');
+    expect(approvalTitleText('2026-10-28', dates, 'period-review')).toBe('28 Oct');
+    expect(approvalTitleText('2025-12-30 · Shift Morning', dates, 'period-review')).toBe('30 Dec 2025 · Morning shift');
+    // other kinds keep the server's words
+    expect(approvalTitleText('2026-10-17 · restatement 2', dates, 'finance-posting')).toBe('17 Oct · restatement 2');
+  });
+
   it('leaves a title without a date as it is, apart from the capital', () => {
     expect(approvalTitleText('USD → IRR', dates)).toBe('USD → IRR');
     expect(approvalTitleText('sustained rate', dates)).toBe('Sustained rate');

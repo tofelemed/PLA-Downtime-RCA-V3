@@ -9,6 +9,7 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { WorkflowBadge } from '@/features/ux-kit/workflow-badge';
 import { StatusIcon } from '@/lib/icons';
+import { periodName } from '@/features/ux-kit/labels';
 import { type CalendarPreference, formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { NO_UNIT_PLAN_TEXT, NoPlanLink } from '../components/no-plan-notice';
 import { ExceptionFilters } from './exception-filters';
@@ -33,8 +34,8 @@ const ProblemBadge = ({ row }: { row: ReconciliationExceptionView }) => (
   <StatusBadge tone="warning" icon={StatusIcon.warning} data-testid="exception-type" data-type={row.type}>{typeLabel(row.type)}</StatusBadge>
 );
 
-const periodText = (row: ReconciliationExceptionView, pref: CalendarPreference) =>
-  [row.unitName ?? 'Unit', formatShortDate(row.localDate, pref, false), row.shiftName].filter(Boolean).join(' · ');
+/** The unit and the shared period name (owner P02 D14). */
+const periodText = (row: ReconciliationExceptionView, pref: CalendarPreference) => `${row.unitName ?? 'Unit'} · ${periodName(row, (day) => formatShortDate(day, pref, false))}`;
 
 function wideColumns(pref: CalendarPreference): DataTableColumn<ReconciliationExceptionView>[] {
   return [
