@@ -15,11 +15,11 @@ import type { QuantityField } from './plan-tile-model';
  * builders, carrying "Approved only" (ruling 9), so the target's figures are the tile's.
  */
 
-/** Plan, Actual and Below plan → the statement's days; Explained → the loss breakdown; Not explained → the Unaccounted periods. */
+/** Plan, Actual and Below plan → the statement's Per day page; Explained → the loss breakdown; Not explained → the Unaccounted periods. */
 export function planTileDrill(scope: AnalyticsScope, id: QuantityField): KpiDrill {
   if (id === 'explained') return { to: drillHref(scope, '/pla-analytics/losses'), label: 'Loss breakdown' };
   if (id === 'unexplained') return { to: drillHref(scope, '/pla-analytics/reconciliation', { [PERIODS_PARAM]: 'unaccounted' }), label: 'Reconciliation' };
-  return { to: drillHref(scope, '/pla-analytics/statement', {}, '#per-day'), label: 'Per day' };
+  return { to: drillHref(scope, '/pla-analytics/statement/days'), label: 'Per day' };
 }
 
 /** Every OEE tile → PLA › OEE (none on a declared plant: the card shows no tile, Ask 2). */

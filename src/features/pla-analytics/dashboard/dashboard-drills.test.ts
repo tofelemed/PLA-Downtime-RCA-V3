@@ -13,7 +13,7 @@ describe('page 39 tile drills (ruling 8), each carrying "Approved only" (ruling 
     for (const id of ['plan', 'actual', 'shortfall'] as const) {
       const drill = planTileDrill(PLANT, id);
       expect(drill.label).toBe('Per day');
-      expect(href(drill.to)).toBe('/pla-analytics/statement?window=30d&approved=1#per-day');
+      expect(href(drill.to)).toBe('/pla-analytics/statement/days?window=30d&approved=1');
     }
     expect(planTileDrill(PLANT, 'explained')).toEqual({ to: '/pla-analytics/losses?window=30d&approved=1', label: 'Loss breakdown' });
     expect(planTileDrill(PLANT, 'unexplained')).toEqual({ to: '/pla-analytics/reconciliation?periods=unaccounted&window=30d&approved=1', label: 'Reconciliation' });
