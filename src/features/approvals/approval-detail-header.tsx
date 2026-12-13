@@ -39,7 +39,7 @@ export function ApprovalHeaderFacts({ item }: { item: ApprovalItem }) {
 export function ApprovalWorkspaceButton({ link }: { link: WorkspaceLink }) {
   if (!link.href) return null;
   return (
-    <Button variant="outline" asChild>
+    <Button variant="secondary" size="sm" asChild>
       <Link to={link.href} data-testid="approval-workspace">{link.label}</Link>
     </Button>
   );

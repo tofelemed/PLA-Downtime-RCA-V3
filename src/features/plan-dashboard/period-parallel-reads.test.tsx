@@ -32,7 +32,7 @@ describe('period page — independent reads run in parallel (P7 perf B)', () => 
     expect(called('/accounting')).toBe(false);
   });
 
-  it('leaves the waterfall to the Reconciliation tab, and asks for it once there', async () => {
+  it('leaves the waterfall to the Accounting tab, and asks for it once there', async () => {
     renderPage10(<PeriodPage />, '/plans/plan1/periods/p29/history');
     await screen.findByTestId('period-detail');
     await waitFor(() => expect(called('/reason-codes')).toBe(true));

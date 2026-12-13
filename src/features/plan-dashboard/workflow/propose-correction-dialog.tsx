@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/features/ux-kit/controls/button';
 import { Input } from '@/features/ux-kit/controls/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,6 +19,11 @@ export interface ProposeCorrectionDialogProps {
   onPropose: (draft: CorrectionDraft) => Promise<unknown>;
   /** the month state and role specific explanation (`correctionDialogText`) */
   description: string;
+  /** opt-in: controlled usage without a trigger (the page header's More menu, owner P02) */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** opt-in: under the fields, e.g. the refusal of the last attempt */
+  children?: ReactNode;
 }
 
 const EVIDENCE_OPTIONS = (Object.keys(EVIDENCE_LABELS) as EvidenceType[]).map((value) => ({ value, label: EVIDENCE_LABELS[value] }));
@@ -27,7 +32,7 @@ const EVIDENCE_OPTIONS = (Object.keys(EVIDENCE_LABELS) as EvidenceType[]).map((v
  * SME R4: a manual change proposal of an approved period whose month is closing or locked — what is wrong,
  * the record it rests on and its reference. Someone else with approval rights accepts or dismisses it.
  */
-export function ProposeCorrectionDialog({ onPropose, description }: ProposeCorrectionDialogProps) {
+export function ProposeCorrectionDialog({ onPropose, description, open, onOpenChange, children }: ProposeCorrectionDialogProps) {
   const [reason, setReason] = useState('');
   const [evidenceType, setEvidenceType] = useState<EvidenceType | ''>('');
   const [evidenceRef, setEvidenceRef] = useState('');
@@ -43,10 +48,14 @@ export function ProposeCorrectionDialog({ onPropose, description }: ProposeCorre
   return (
     <ConfirmDialog
       size="md"
+      open={open}
+      onOpenChange={onOpenChange}
       trigger={
-        <Button variant="outline" size="sm" data-testid="propose-correction">
-          Propose a correction…
-        </Button>
+        open === undefined ? (
+          <Button variant="outline" size="sm" data-testid="propose-correction">
+            Propose a correction…
+          </Button>
+        ) : undefined
       }
       title="Propose a correction of the approved period"
       description={description}
@@ -64,6 +73,7 @@ export function ProposeCorrectionDialog({ onPropose, description }: ProposeCorre
         <Field id="correction-evidence-ref" label="Reference" required hint="Work order, sample, log entry or tag reading">
           <Input id="correction-evidence-ref" data-testid="correction-evidence-ref" maxLength={200} value={evidenceRef} onChange={(e) => setEvidenceRef(e.target.value)} />
         </Field>
+        {children}
       </div>
     </ConfirmDialog>
   );

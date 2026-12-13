@@ -1,28 +1,42 @@
 import type { LedgerKind, RevisionSelector } from '@/api/v2/types/period-overview';
 
+/**
+ * The period page's tabs (owner P02 D2, 13 Dec 2026): Accounting (the statement, the close checks, the loss value and the
+ * loss lines: the one decision page), Actuals & quality, History.
+ */
 export const PERIOD_SECTIONS = [
-  { path: '', label: 'Reconciliation' },
+  { path: '', label: 'Accounting' },
   { path: 'actuals', label: 'Actuals & quality' },
-  { path: 'review', label: 'Review & close' },
-  { path: 'value', label: 'Value' },
-  { path: 'history', label: 'History & exports' },
+  { path: 'history', label: 'History' },
 ] as const;
 
 export type PeriodSection = (typeof PERIOD_SECTIONS)[number]['path'];
+
+/** Tabs folded into Accounting (owner P02 D2): their old addresses still open the page, on Accounting. */
+export const FOLDED_SECTIONS = ['review', 'value'] as const;
+
+/** A section an address may still carry: a tab, or a folded one (stored links, notifications, queue rows). */
+export type PeriodAddressSection = PeriodSection | (typeof FOLDED_SECTIONS)[number];
+
+/**
+ * The tab a folded or unknown section opens: Accounting, except an old Review & close link to the restatement
+ * (`#restatement`, the finance posting), which now sits on History.
+ */
+export function sectionOfAddress(section: string, hash: string): PeriodSection {
+  if (isPeriodSection(section)) return section;
+  return section === 'review' && hash === '#restatement' ? 'history' : '';
+}
 
 /** A select of the band's second line. */
 export type BandChoice = 'view' | 'ledger';
 
 /**
- * The band's second line per section (UI review 10.7): only the selects that change what the tab shows. Reconciliation
- * and Value read the revision and the ledger; Review & close and History & exports the revision; Actuals & quality reads
- * the period itself, so its band is one line. The choices stay in the address for the next tab.
+ * The header selects per tab: only those that change what the tab shows. Accounting reads the revision and the ledger;
+ * History the revision; Actuals & quality the period itself. The choices stay in the address for the next tab.
  */
 export const BAND_CHOICES: Readonly<Record<PeriodSection, readonly BandChoice[]>> = {
   '': ['view', 'ledger'],
   actuals: [],
-  review: ['view'],
-  value: ['view', 'ledger'],
   history: ['view'],
 };
 
@@ -53,7 +67,7 @@ export function withPeriodSelection(search: URLSearchParams, key: 'view' | 'ledg
  * A period page's address: `/plans/:planId/periods/:periodId` for a period with a plan, `/periods/:periodId` for one
  * without (a declared day whose target comes from the OT feed; owner, 8 Dec 2026), with the section after it.
  */
-export function periodPath(planId: string | null | undefined, periodId: string, section: PeriodSection = ''): string {
+export function periodPath(planId: string | null | undefined, periodId: string, section: PeriodAddressSection = ''): string {
   const base = planId ? `/plans/${planId}/periods/${periodId}` : `/periods/${periodId}`;
   return `${base}${section ? `/${section}` : ''}`;
 }

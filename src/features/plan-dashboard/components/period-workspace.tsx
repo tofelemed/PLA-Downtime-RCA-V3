@@ -5,30 +5,27 @@ import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { PeriodAccountingView } from '@/api/v2/types/period-overview';
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { AdjustmentsSection } from '../adjustments/adjustments-section';
-import { DispositionsSection } from '../dispositions/dispositions-section';
-import { LossLineEditorContent } from '../editor/loss-line-editor';
-import { useDraftEditor } from '../hooks/use-draft-editor';
-import { useRetainedDraft } from '../hooks/use-retained-draft';
-import { usePeriodRegime } from '../hooks/use-period-regime';
-import type { usePeriodSelection } from '../hooks/use-period-selection';
-import { useWorkflowActions, type WorkflowActions } from '../hooks/use-workflow-actions';
-import { periodPath, PERIOD_SECTIONS, sectionsFor, type PeriodSection } from '../model/period-navigation';
-import { stickyPlacement } from '../model/workflow-blockers';
-import { StickyWorkflowBar } from '../workflow/sticky-workflow-bar';
-import { ActualsProvenance } from './actuals-provenance';
-import { LedgerComparison } from './ledger-comparison';
-import type { PeriodPlan } from '../model/period-plan';
-import { PeriodDraftNotices } from './period-draft-notices';
-import { PeriodFactsLine } from './period-facts-line';
-import { PeriodHeader } from './period-header';
-import { ReconciliationSummary } from './reconciliation-summary';
-import { ReviewSection } from './review-section';
-import { ValuationTiles } from './valuation-tiles';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';
 import { cn } from '@/lib/utils';
+import { AdjustmentsSection } from '../adjustments/adjustments-section';
+import { DispositionsSection } from '../dispositions/dispositions-section';
+import { EditorProblem } from '../editor/editor-problem';
+import { LossLineEditorContent } from '../editor/loss-line-editor';
+import { useDraftEditor } from '../hooks/use-draft-editor';
+import { usePeriodRegime } from '../hooks/use-period-regime';
+import type { usePeriodSelection } from '../hooks/use-period-selection';
+import { useRetainedDraft } from '../hooks/use-retained-draft';
+import { useWorkflowActions } from '../hooks/use-workflow-actions';
+import { periodPath, PERIOD_SECTIONS, sectionsFor, type PeriodSection } from '../model/period-navigation';
+import type { PeriodScope } from '../model/period-plan';
+import { PeriodActions } from '../workflow/period-actions';
+import { AccountingBody } from './accounting-body';
+import { ActualsProvenance } from './actuals-provenance';
+import { PeriodDraftNotices } from './period-draft-notices';
+import { PeriodHeader } from './period-header';
+import { PeriodLabels } from './period-labels';
+import { PeriodPageHeader, type PeriodChoices } from './period-page-header';
 
-const WaterfallPanel = lazy(() => import('./waterfall-panel').then((m) => ({ default: m.WaterfallPanel })));
 const PeriodHistory = lazy(() => import('../workflow/period-history').then((m) => ({ default: m.PeriodHistory })));
 
 interface Props {
@@ -36,24 +33,34 @@ interface Props {
   planId: string | null;
   periodId: string;
   section: PeriodSection;
-  /** the plan the period is opened under; null for a period without a plan */
-  plan: PeriodPlan | null;
+  scope: PeriodScope;
   timezone: string;
   data: ReconciliationView;
   accounting: AnalyticsResponse<PeriodAccountingView> | null;
   selection: ReturnType<typeof usePeriodSelection>;
+  choices: PeriodChoices | undefined;
   nav: ReactNode;
 }
 
-/** The tabs after Reconciliation (Reconciliation stays mounted: its draft and dialogs are local state). */
-function OtherSection({ props, actions, basePath }: { props: Props; actions: WorkflowActions; basePath: string }) {
-  const { section, planId, periodId, timezone, data, selection } = props;
-  const { view, ledger, onView, query: search } = selection;
+/** The tabs after Accounting (Accounting stays mounted: its draft and dialogs are local state); their content is unchanged. */
+function OtherSection({ section, planId, periodId, timezone, data }: Pick<Props, 'section' | 'planId' | 'periodId' | 'timezone' | 'data'>) {
   const { isDeclared } = usePeriodRegime(data);
-  if (section === 'actuals') return <div className="space-y-6"><ActualsProvenance periodId={periodId} timezone={timezone} declared={isDeclared} /><AdjustmentsSection planId={planId} periodId={periodId} /><DispositionsSection planId={planId} periodId={periodId} timezone={timezone} /></div>;
-  if (section === 'review') return <ReviewSection data={data} view={view} timezone={timezone} periodId={periodId} onView={onView} actions={actions} />;
-  if (section === 'value') return <ValuationTiles key={data.revision.id} period={data} ledger={ledger} approvedOnly={view === 'approved'} historyHref={`${basePath}/history${search}`} reviewHref={`${basePath}/review${search}`} />;
-  if (section === 'history') return <Suspense fallback={<Skeleton className="h-24 w-full" />}><PeriodHistory view={data} timezone={timezone} /></Suspense>;
+  if (section === 'actuals') {
+    return (
+      <div className="space-y-6">
+        <ActualsProvenance periodId={periodId} timezone={timezone} declared={isDeclared} />
+        <AdjustmentsSection planId={planId} periodId={periodId} />
+        <DispositionsSection planId={planId} periodId={periodId} timezone={timezone} />
+      </div>
+    );
+  }
+  if (section === 'history') {
+    return (
+      <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+        <PeriodHistory view={data} timezone={timezone} />
+      </Suspense>
+    );
+  }
   return null;
 }
 
@@ -72,38 +79,52 @@ function SectionHeading({ section }: { section: PeriodSection }) {
 }
 
 /**
- * One period's sections under the band (page 10 rulings 8–12): the workflow strip, its notes and the period's facts,
- * the tabs and the section (its heading for screen readers, visible for a single section). A single draft owner
- * survives section changes.
+ * One period (owner P02): the title line with the period dropdown and the role's workflow actions, one row of labels,
+ * only the blocking notices, the tabs Accounting · Actuals & quality · History and the tab. A single draft owner
+ * survives tab changes; the Accounting tab stays mounted (its draft, dialogs and unfinished new line are local state).
  */
 export function PeriodWorkspace(props: Props) {
-  const { planId, periodId, section, plan, timezone, data, accounting, selection, nav } = props;
+  const { planId, periodId, section, scope, timezone, data, accounting, selection, choices, nav } = props;
   const { state } = useLocation();
-  const { canWritePeriods } = useCapabilities();
+  const { canWritePeriods, canViewAnalysis } = useCapabilities();
   const editor = useDraftEditor(data);
   const editable = canWritePeriods && selection.view === 'current' && data.revision.lifecycle === 'draft';
   const basePath = periodPath(planId, periodId);
   const retained = useRetainedDraft(data, editor, editable, basePath);
   const actions = useWorkflowActions(data);
-  const { isDeclared } = usePeriodRegime(data);
+  const header = <PeriodActions view={data} actions={actions} shown={selection.view} onShowCurrent={() => selection.onView('current')} unsavedLines={editor.draft.dirty} timezone={timezone} />;
   return (
-    <section data-testid="period-detail" data-lifecycle={data.revision.lifecycle} className="space-y-5">
-      <StickyWorkflowBar view={data} actions={actions} unsavedLines={editor.draft.dirty} {...stickyPlacement(section, selection.view)} />
+    <section data-testid="period-detail" data-lifecycle={data.revision.lifecycle} className="space-y-4">
+      <PeriodPageHeader planId={planId} periodId={periodId} section={section} scope={scope} timezone={timezone} isDayGrain={data.isDayGrain} choices={choices} actions={header} />
+      <PeriodLabels view={data} unitName={scope.unitName} plan={scope.plan} run={accounting?.data.run ?? null} shown={selection.view} timezone={timezone} />
       <PeriodHeader view={data} />
+      {actions.problem && <EditorProblem problem={actions.problem} />}
       <PeriodDraftNotices retained={retained} editable={editable} />
-      <PeriodFactsLine view={data} plan={plan} run={accounting?.data.run ?? null} timezone={timezone} />
-      {editor.draft.dirty && editable && section !== '' && <p role="status" className="rounded-md border border-warning/40 p-3 text-sm">Unsaved loss-line changes. <Link className={cn(LINK_CLASS, 'font-medium')} to={`${basePath}${selection.query}`} state={state}>Return to Reconciliation to save or discard.</Link></p>}
+      {editor.draft.dirty && editable && section !== '' && (
+        <p role="status" className="rounded-md border border-warning/40 p-3 text-sm">
+          Unsaved loss-line changes.{' '}
+          <Link className={cn(LINK_CLASS, 'font-medium')} to={`${basePath}${selection.query}`} state={state}>
+            Return to Accounting to save or discard.
+          </Link>
+        </p>
+      )}
       {nav}
       <SectionHeading section={section} />
-      {/* Keep the editor subtree alive too: unfinished manual-line fields and conflict dialogs are local state. */}
-      <div hidden={section !== ''} className="space-y-6" data-testid="period-reconciliation-panel">
-        <ReconciliationSummary view={data} ledger={selection.ledger} accounting={accounting} timezone={timezone} shown={selection.view} framed>
-          <LedgerComparison accounting={accounting} ledger={selection.ledger} declared={isDeclared} />
-        </ReconciliationSummary>
-        <LossLineEditorContent view={data} timezone={timezone} readOnly={!editable || retained.pending !== null || retained.atCapacity} editor={editor} />
-        {section === '' && <Suspense fallback={<Skeleton className="h-48 w-full" />}><WaterfallPanel periodId={periodId} ledger={selection.ledger} view={selection.view} /></Suspense>}
-      </div>
-      <OtherSection props={props} actions={actions} basePath={basePath} />
+      {canViewAnalysis && (
+        <div hidden={section !== ''} data-testid="period-reconciliation-panel">
+          <AccountingBody
+            view={data}
+            ledger={selection.ledger}
+            shown={selection.view}
+            accounting={accounting}
+            timezone={timezone}
+            historyHref={`${basePath}/history${selection.query}`}
+            active={section === ''}
+            lines={<LossLineEditorContent view={data} timezone={timezone} readOnly={!editable || retained.pending !== null || retained.atCapacity} editor={editor} active={section === ''} />}
+          />
+        </div>
+      )}
+      <OtherSection section={section} planId={planId} periodId={periodId} timezone={timezone} data={data} />
     </section>
   );
 }

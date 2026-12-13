@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Button } from '@/features/ux-kit/controls/button';
 import type { DayView } from '@/api/v2/types/production-day';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
@@ -13,6 +14,8 @@ export interface CertifyDayButtonProps {
   declared?: boolean;
   /** opt-in: the id of the text that says why the button is disabled (page 10 ruling 21) */
   describedBy?: string;
+  /** opt-in: shown inside the dialog under the roll-up, e.g. the refusal of the last attempt */
+  children?: ReactNode;
 }
 
 function RollupSummary({ day, isDay }: { day: DayView; isDay: boolean }) {
@@ -40,7 +43,7 @@ function RollupSummary({ day, isDay }: { day: DayView; isDay: boolean }) {
  * "Certify the day" behind a confirmation that repeats the server's day roll-up (good, loss, attributed,
  * residual) and its stop-coding verdict, so the one approval of the day is never a single stray click.
  */
-export function CertifyDayButton({ day, disabled, onCertify, isDay = false, declared = false, describedBy }: CertifyDayButtonProps) {
+export function CertifyDayButton({ day, disabled, onCertify, isDay = false, declared = false, describedBy, children }: CertifyDayButtonProps) {
   return (
     <ConfirmDialog
       size="md"
@@ -56,6 +59,7 @@ export function CertifyDayButton({ day, disabled, onCertify, isDay = false, decl
     >
       <RollupSummary day={day} isDay={isDay} />
       {day.codingGate && day.codingGate.stops > 0 ? <DayCodingGate gate={day.codingGate} declared={declared} /> : <p className="text-sm">{declared ? 'No production loss events on this day.' : 'No stops on this day.'}</p>}
+      {children}
     </ConfirmDialog>
   );
 }

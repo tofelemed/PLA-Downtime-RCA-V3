@@ -23,7 +23,7 @@ import { LINK_CLASS } from '@/features/ux-kit/link-class';
 import { cn } from '@/lib/utils';
 
 /** The failed rules in the plant's digits, from the server's counts (never computed here). */
-function GateIssues({ gate, view, declared }: { gate: CodingGateView; view: ReconciliationView; declared: boolean }) {
+export function GateIssues({ gate, view, declared }: { gate: CodingGateView; view: ReconciliationView; declared: boolean }) {
   const { number, digits } = useNumberFormat();
   const codes = new Set(gate.issues.map((i) => i.code));
   return (
@@ -56,7 +56,7 @@ function GateIssues({ gate, view, declared }: { gate: CodingGateView; view: Reco
  * SME D13: verify every coded (or investigation-pending) stop of this shift as its supervisor — after a
  * confirmation stating how many wait (E-7), with a link to the list of exactly those not-verified stops first.
  */
-function VerifyShiftButton({ view, gate, declared }: { view: ReconciliationView; gate: CodingGateView; declared: boolean }) {
+export function VerifyShiftButton({ view, gate, declared }: { view: ReconciliationView; gate: CodingGateView; declared: boolean }) {
   const verify = useVerifyStops();
   const { number } = useNumberFormat();
   const reasonId = useId();
@@ -68,7 +68,7 @@ function VerifyShiftButton({ view, gate, declared }: { view: ReconciliationView;
     <div className="space-y-1">
       <ConfirmDialog
         trigger={
-          <Button size="sm" variant="outline" data-testid="verify-shift" disabled={verify.isPending || blocked !== null} aria-describedby={blocked ? reasonId : undefined}>
+          <Button size="sm" variant="secondary" data-testid="verify-shift" disabled={verify.isPending || blocked !== null} aria-describedby={blocked ? reasonId : undefined}>
             {gateWording(declared).verifyButton}
           </Button>
         }

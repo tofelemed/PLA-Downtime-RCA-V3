@@ -40,6 +40,7 @@ const VIEW = {
   publishedRevision: 1, baseRunId: 'run1', contentHash: 'hash', openProposalId: 'cp-1', bridgeReview: null,
   slices: [{ sliceId: 's1', uom: 't', target: '1000', actual: '850', gap: '150', attributed: '140', toleranceAdjustment: '0', unadjustedResidual: '10', residual: '10', overAccounted: '0', overproduction: '0', tolerance: '0', flags: [] }],
   candidates: [], lines: [],
+  tolerance: { policyId: null, version: null, mode: 'zero', value: 0, epsilon: 0, allowUnaccountedClassification: false, justification: null },
 } as unknown as ReconciliationView;
 const RESTATEMENT: RestatementView = {
   periodId: 'p1', revision: 2, lifecycle: 'approved', afterClose: false, supersededRevision: 1, operationalEffectiveDate: '2026-10-17', posting: null,
@@ -97,6 +98,8 @@ function respond(call: Call): Response {
   if (path.includes('/approval-inbox/')) return item ? json(200, item) : json(404, { code: 'NOT_FOUND', message: 'This record is not pending your approval', correlationId: 't' });
   if (path.endsWith('/approval-inbox')) return json(200, { items: [], nextCursor: null, asOf: 'now', scope: { tenantId: 'tenant-a' } });
   if (path.endsWith('/reconciliation')) return json(200, VIEW);
+  // the Accounting composition's own reads (P02): not part of these records
+  if (path.includes('/reports/') || path.endsWith('/sla') || path.includes('/production-days/')) return json(404, { code: 'NOT_FOUND', message: 'Not stubbed', correlationId: 't' });
   if (path.endsWith('/accounting')) return json(404, { code: 'NOT_FOUND', message: 'No run', correlationId: 't' });
   if (path.endsWith('/approval-actions')) return json(200, { items: [SUBMIT_ACTION], nextCursor: null });
   if (path.endsWith('/production-periods/p1')) return json(200, { data: { id: 'p1', unitId: 'u1', localDate: '2026-10-17', shiftName: 'A', slices: [], adjustments: [] } });
@@ -202,15 +205,17 @@ describe('approval detail page', () => {
     expect(screen.getByRole('button', { name: 'Retire' })).toBeTruthy();
   });
 
-  it('period revision: shows the reconciliation equation beside the decision and refuses approval to the submitter', async () => {
+  it('period revision (P02): the Accounting composition, Approve and Reject in the header, refused to the submitter', async () => {
     actAs('production_accountant', 'preparer');
     mount({ ...PERIOD, canDecide: false, decisionBlockedReason: 'A different approver must decide your own request.' });
-    const form = await screen.findByTestId('inline-period-review');
     expect(within(await screen.findByTestId('reconciliation-summary', {}, LAZY)).getByText('Unaccounted')).toBeTruthy();
-    expect(within(form).getByTestId('approve-gate').textContent).toContain('You submitted this revision');
-    expect(within(form).getByTestId('wf-approve').hasAttribute('disabled')).toBe(true);
-    expect(within(form).getByTestId('wf-reject').hasAttribute('disabled')).toBe(true);
-    expect(screen.getByTestId('approval-eligibility').textContent).toContain('You cannot decide this record: A different approver must decide your own request.');
+    expect(screen.getByTestId('accounting-body')).toContainElement(screen.getByTestId('close-checks'));
+    const head = within(screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement);
+    expect(await head.findByTestId('wf-approve')).toBeDisabled();
+    expect(head.getByTestId('wf-reject')).toBeDisabled();
+    expect(head.getByTestId('approve-gate').textContent).toContain('You submitted this revision');
+    expect(screen.getByTestId('approval-refusal').textContent).toContain('You cannot decide this record: A different approver must decide your own request.');
+    expect(screen.queryByTestId('inline-period-review')).toBeNull();
     expect(posts()).toHaveLength(0);
   });
 
@@ -232,7 +237,7 @@ describe('approval detail page', () => {
     actAs('production_accountant', 'approver');
     mount(PERIOD);
     const evidence = await screen.findByTestId('period-review-evidence', {}, LAZY);
-    expect(within(screen.getByTestId('approval-evidence')).getByTestId('approval-eligibility')).toBeTruthy();
+    expect(within(screen.getByTestId('approval-evidence')).getByTestId('approval-request-facts')).toBeTruthy();
     expect(within(evidence).getByTestId('loss-line-editor')).toBeTruthy();
     expect(within(evidence).queryByTestId('save-lines')).toBeNull();
     const exceptions = await within(evidence).findByText('2 stops without a reason');

@@ -22,6 +22,8 @@ function reply(world: DetailWorld, call: V2Call): Response | undefined {
   if (path.endsWith('/changes')) return jsonResponse(200, world.changes ?? (world.item?.kind === 'rate' ? DIFF : FULL));
   if (path.includes('/approval-inbox/')) return world.item ? jsonResponse(200, world.item) : jsonResponse(404, errorBody('NOT_FOUND', 'This record is not pending your approval'));
   if (path.endsWith('/approval-inbox')) return undefined;
+  // a period review's period (P02: its Approve / Reject in the header read it): not part of these records
+  if (path.endsWith('/reconciliation')) return jsonResponse(404, errorBody('NOT_FOUND', 'No reconciliation for this period'));
   return jsonResponse(200, world.record ?? { rowVersion: 3, version: { rowVersion: 3 } });
 }
 

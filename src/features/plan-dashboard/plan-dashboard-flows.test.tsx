@@ -11,7 +11,9 @@ vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user'
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
 const { LossLineEditor } = await import('./editor/loss-line-editor');
-const { WorkflowBar } = await import('./workflow/workflow-bar');
+const { PeriodActions } = await import('./workflow/period-actions');
+const { EditorProblem } = await import('./editor/editor-problem');
+const { useWorkflowActions } = await import('./hooks/use-workflow-actions');
 const { ReconciliationSummary } = await import('./components/reconciliation-summary');
 
 interface Call {
@@ -38,6 +40,17 @@ const VIEW: ReconciliationView = {
   lines: [],
   openProposalId: null,
 };
+
+/** The period page's header actions and the refusal line under the labels, as the workspace renders them (owner P02 D3). */
+function Header({ view }: { view: ReconciliationView }) {
+  const actions = useWorkflowActions(view);
+  return (
+    <>
+      <PeriodActions view={view} actions={actions} shown="current" onShowCurrent={() => undefined} unsavedLines={false} timezone="UTC" />
+      {actions.problem && <EditorProblem problem={actions.problem} />}
+    </>
+  );
+}
 
 describe('plan dashboard editor and workflow (plan 3.5)', () => {
   let calls: Call[];
@@ -114,14 +127,14 @@ describe('plan dashboard editor and workflow (plan 3.5)', () => {
   it('the submitter sees approve disabled with the separation-of-duties reason', () => {
     reply = () => json(200, { items: [] });
     const submitted: ReconciliationView = { ...VIEW, revision: { ...VIEW.revision, lifecycle: 'in_review', submittedBy: 'user-me', submittedHash: 'b'.repeat(64) } };
-    wrap(<WorkflowBar view={submitted} shown="current" onShowCurrent={() => undefined} />);
+    wrap(<Header view={submitted} />);
     expect((screen.getByTestId('wf-approve') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('approve-gate').getAttribute('data-code')).toBe('SEPARATION_OF_DUTIES');
   });
 
   it('submit sends the run and content hash the user read; 422 gates are listed', async () => {
     reply = () => json(422, refusal('RESIDUAL_UNEXPLAINED', { issues: [{ code: 'RESIDUAL_UNEXPLAINED', message: 'residual 60', sliceId: 's1' }] }));
-    wrap(<WorkflowBar view={VIEW} shown="current" onShowCurrent={() => undefined} />);
+    wrap(<Header view={VIEW} />);
     fireEvent.click(screen.getByTestId('wf-submit'));
     await waitFor(() => expect(screen.getByTestId('gate-issues').querySelector('[data-code="RESIDUAL_UNEXPLAINED"]')).not.toBeNull());
     expect(screen.getByTestId('gate-issues').textContent).not.toContain('RESIDUAL_UNEXPLAINED');
@@ -134,7 +147,7 @@ describe('plan dashboard editor and workflow (plan 3.5)', () => {
     const inReview: ReconciliationView = { ...VIEW, revision: { ...VIEW.revision, lifecycle: 'in_review', submittedBy: 'someone-else', submittedHash: 'b'.repeat(64) } };
     const summary = { periodId: 'p1', plan: { residualState: 'unaccounted' } };
     reply = (call) => (call.method === 'POST' ? json(200, { ...inReview, revision: { ...inReview.revision, lifecycle: 'approved' } }) : json(200, { items: call.url.pathname.endsWith('/period-summaries') ? [summary] : [] }));
-    wrap(<WorkflowBar view={inReview} shown="current" onShowCurrent={() => undefined} />);
+    wrap(<Header view={inReview} />);
     fireEvent.click(screen.getByTestId('wf-approve'));
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
     const dialog = screen.getByRole('alertdialog');
@@ -153,7 +166,7 @@ describe('plan dashboard editor and workflow (plan 3.5)', () => {
   it('a candidate links to its cause event with the page as back target and shows "Not coded" in words (A-3, D-1)', () => {
     reply = () => json(200, { items: [] });
     wrap(<LossLineEditor view={VIEW} timezone="UTC" />);
-    const link = screen.getByRole('link', { name: 'from a recorded event' });
+    const link = screen.getByRole('link', { name: 'Recorded event' });
     expect(link).toHaveAttribute('href', '/events/e1');
     expect(screen.getByTestId('line-not-coded')).toHaveTextContent('Not coded');
   });
@@ -178,7 +191,7 @@ describe('plan dashboard editor and workflow (plan 3.5)', () => {
 
   describe('controls follow the period role sets (owner decision 2026-10-12)', () => {
     const inReview: ReconciliationView = { ...VIEW, revision: { ...VIEW.revision, lifecycle: 'in_review', submittedBy: 'someone-else', submittedHash: 'b'.repeat(64) } };
-    const bar = (view: ReconciliationView) => wrap(<WorkflowBar view={view} shown="current" onShowCurrent={() => undefined} />);
+    const bar = (view: ReconciliationView) => wrap(<Header view={view} />);
 
     it('canApproveRevisions: an engineer sees no approve / reject; a manager and a production accountant do (SME R1)', () => {
       reply = () => json(200, { items: [] });
@@ -195,7 +208,7 @@ describe('plan dashboard editor and workflow (plan 3.5)', () => {
       expect((screen.getByTestId('wf-approve') as HTMLButtonElement).disabled).toBe(false);
     });
 
-    it('canWritePeriods: an engineer submits a draft; a viewer sees the Read-only hint and no action', () => {
+    it('canWritePeriods: an engineer submits a draft; a viewer gets no action', () => {
       reply = () => json(200, { items: [] });
       actAs('production_engineer');
       bar(VIEW);
@@ -203,7 +216,6 @@ describe('plan dashboard editor and workflow (plan 3.5)', () => {
       actAs('viewer');
       bar(VIEW);
       expect(screen.getAllByTestId('wf-submit')).toHaveLength(1);
-      expect(screen.getByTestId('read-only-hint')).toBeTruthy();
     });
   });
 });

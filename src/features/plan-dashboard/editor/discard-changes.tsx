@@ -23,8 +23,8 @@ export function DiscardChanges({ view, draft, disabled, onDiscard }: DiscardChan
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="outline" size="sm" data-testid="discard-lines" disabled={disabled}>
-          Discard changes
+        <Button variant="secondary" size="sm" data-testid="discard-lines" disabled={disabled}>
+          Discard
         </Button>
       }
       title="Discard unsaved loss-line changes?"

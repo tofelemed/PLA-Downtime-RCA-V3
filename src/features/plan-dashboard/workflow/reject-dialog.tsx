@@ -30,7 +30,7 @@ export function RejectDialog({ view, disabled, describedBy, onConfirm, children 
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="outline" size="sm" data-testid="wf-reject" disabled={disabled} aria-describedby={describedBy}>
+        <Button variant="secondary" size="sm" data-testid="wf-reject" disabled={disabled} aria-describedby={describedBy}>
           Reject…
         </Button>
       }

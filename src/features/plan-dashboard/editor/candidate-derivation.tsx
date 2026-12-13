@@ -11,6 +11,8 @@ export interface CandidateDerivationProps {
   derivation: CandidateDerivationView;
   uom: string | null;
   timezone: string;
+  /** the inputs shown at once (the line's dialog, owner P02 D13), not behind "How was this calculated?" */
+  open?: boolean;
 }
 
 function RateText({ derivation, uom }: { derivation: CandidateDerivationView; uom: string | null }) {
@@ -106,11 +108,10 @@ function ComputedRows({ derivation, uom, timezone }: CandidateDerivationProps) {
  * the segment and the engine flags. Nothing is recomputed here: a rate scaled to the target shows the applied
  * rate the engine stored (runs before it was stored say so), and no rate × duration is shown.
  */
-export function CandidateDerivation({ derivation, uom, timezone }: CandidateDerivationProps) {
+export function CandidateDerivation({ derivation, uom, timezone, open = false }: CandidateDerivationProps) {
   const labelled = derivation.flags.filter((flag) => !isDataFlag(flag));
-  return (
-    <details className="mt-1 text-xs" data-testid="candidate-derivation">
-      <summary className="cursor-pointer text-muted-foreground">How was this calculated?</summary>
+  const body = (
+    <>
       {derivation.basis === 'declared' ? <DeclaredRows derivation={derivation} uom={uom} /> : <ComputedRows derivation={derivation} uom={uom} timezone={timezone} />}
       {derivation.evidence.length > 0 && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5">
@@ -128,6 +129,13 @@ export function CandidateDerivation({ derivation, uom, timezone }: CandidateDeri
           ))}
         </div>
       )}
+    </>
+  );
+  if (open) return <div className="space-y-1 text-sm" data-testid="candidate-derivation">{body}</div>;
+  return (
+    <details className="mt-1 text-xs" data-testid="candidate-derivation">
+      <summary className="cursor-pointer text-muted-foreground">How was this calculated?</summary>
+      {body}
     </details>
   );
 }

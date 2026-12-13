@@ -9,18 +9,17 @@ export interface Evidence {
   Details: EvidencePart;
 }
 
-/** The statement, loss lines and month figures are heavy: loaded only on the pages that show them. */
-const PeriodLead = lazy(() => import('./period-review-evidence').then((m) => ({ default: m.PeriodReviewLead })));
-const PeriodDetails = lazy(() => import('./period-review-evidence').then((m) => ({ default: m.PeriodReviewDetails })));
+/** The month figures are heavy: loaded only on the pages that show them. */
 const MonthLead = lazy(() => import('./month-close-evidence').then((m) => ({ default: m.MonthCloseLead })));
 const MonthDetails = lazy(() => import('./month-close-evidence').then((m) => ({ default: m.MonthCloseDetails })));
 
-const PERIOD: Evidence = { Lead: PeriodLead, Details: PeriodDetails };
 const MONTH: Evidence = { Lead: MonthLead, Details: MonthDetails };
 
-/** Reviews decided on the figures of another workspace: the approval page shows those figures itself (owner 13 Dec, decision 3). */
+/**
+ * Reviews decided on the figures of another workspace: the approval page shows those figures itself (owner 13 Dec,
+ * decision 3). A period review has its own page body, the period page's Accounting composition (`PeriodReviewBody`).
+ */
 const EVIDENCE: Readonly<Record<string, Evidence>> = {
-  'period-review': PERIOD,
   'month-materiality': MONTH,
   'month-finance': MONTH,
   'month-lock': MONTH,

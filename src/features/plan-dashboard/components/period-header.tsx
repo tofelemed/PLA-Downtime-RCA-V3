@@ -1,4 +1,5 @@
 import type { ReconciliationView } from '@/api/v2/types/reconciliation';
+import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useUserNames } from '@/features/ux-kit/labels';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { staleReasonText } from '../model/stale-reason';
@@ -8,26 +9,33 @@ export interface PeriodHeaderProps {
   view: ReconciliationView;
 }
 
+/** Inputs changed after submission, worded for who acts: a writer recomputes, everyone else waits for one. */
+function StaleNote({ view }: PeriodHeaderProps) {
+  const { canWritePeriods } = useCapabilities();
+  const what = staleReasonText(view.revision.staleReason);
+  const lead = `Inputs changed after submission${what ? ` (${what})` : ''}:`;
+  return <WarningNote lead={lead}>{canWritePeriods ? 'recompute and resubmit.' : 'waiting for a writer to recompute.'}</WarningNote>;
+}
+
 /**
- * The notes directly under the workflow strip, on every tab (page 10 ruling 9): inputs changed after submission, the
- * returned reason of a draft, and the month lock — one note look, today's words. Nothing on a clean period. The stale
- * reason names its trigger once, in words (UI review 10.3, X21).
+ * The page's blocking notices only (owner P02): inputs changed after submission (it blocks approval), the returned reason
+ * of a draft for its writers, and the month lock on an approved revision (it blocks Reopen). One compact line each;
+ * nothing on a clean period. The other states are labels and Close checks rows.
  */
 export function PeriodHeader({ view }: PeriodHeaderProps) {
+  const { canWritePeriods } = useCapabilities();
   const revision = view.revision;
   const users = useUserNames(revision.rejectedBy ? [revision.rejectedBy] : []);
-  const returned = revision.rejectReason && revision.lifecycle === 'draft';
-  const what = staleReasonText(revision.staleReason);
-  const reason = what ? ` (${what})` : '';
+  const returned = canWritePeriods && revision.rejectReason && revision.lifecycle === 'draft';
   return (
     <div className="space-y-2 empty:hidden" data-testid="period-notes">
-      {revision.isStale && <WarningNote lead={`Inputs changed after submission${reason}:`}>recompute and resubmit.</WarningNote>}
+      {revision.isStale && <StaleNote view={view} />}
       {returned && (
         <WarningNote lead={`Returned by ${users.nameOf(revision.rejectedBy)}:`} testId="reject-reason">
           {revision.rejectReason}
         </WarningNote>
       )}
-      <MonthLockBanner monthClose={view.monthClose} />
+      {revision.lifecycle === 'approved' && <MonthLockBanner monthClose={view.monthClose} />}
     </div>
   );
 }

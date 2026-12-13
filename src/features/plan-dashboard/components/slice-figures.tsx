@@ -115,7 +115,7 @@ function SliceFlags({ flags }: { flags: readonly string[] }) {
 }
 
 /** The stops behind the cross-check, in the Event Hub: the unit, the period window, stops (ruling 15). */
-function StopsCrossCheck({ slice, view }: { slice: SliceReconciliationView; view: ReconciliationView }) {
+export function StopsCrossCheck({ slice, view }: { slice: SliceReconciliationView; view: ReconciliationView }) {
   const check = stopsCrossCheckOf(slice.flags);
   if (!check) return null;
   return (

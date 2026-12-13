@@ -3,7 +3,7 @@ import { isOutsidePlan, NEIGHBOUR_TEXT, neighbourName, noNeighbourText, periodLi
 
 describe('period selector and steppers (page 10 rulings 2, 3)', () => {
   it('a period switch keeps the section and every query parameter', () => {
-    expect(periodSwitchHref('plan1', 'p28', 'review', '?view=approved&ledger=capacity&origin=queue')).toBe('/plans/plan1/periods/p28/review?view=approved&ledger=capacity&origin=queue');
+    expect(periodSwitchHref('plan1', 'p28', 'history', '?view=approved&ledger=capacity&origin=queue')).toBe('/plans/plan1/periods/p28/history?view=approved&ledger=capacity&origin=queue');
     expect(periodSwitchHref('plan1', 'p28', '', new URLSearchParams('ledger=plan'))).toBe('/plans/plan1/periods/p28?ledger=plan');
     expect(periodSwitchHref('plan1', 'p28', 'actuals', '')).toBe('/plans/plan1/periods/p28/actuals');
   });

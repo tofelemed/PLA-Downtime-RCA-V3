@@ -24,6 +24,18 @@ function useCodeName(library: 'reason-codes' | 'impact-codes', id: string | null
   return reasonCodeLabel(flattenPages(codes.data?.pages), id) ?? (codes.complete || codes.isError ? 'Unknown code' : 'loading…');
 }
 
+/**
+ * The reason's name alone (owner P02 D13: no code, no path), retired codes included; "loading…" while the library loads,
+ * null without a reason.
+ */
+export function useReasonName(id: string | null | undefined): string | null {
+  const codes = useAllCodes('reason-codes', { includeRetired: true });
+  if (!id) return null;
+  const code = flattenPages(codes.data?.pages).find((c) => c.id === id);
+  if (code) return code.name;
+  return codes.complete || codes.isError ? 'Unknown reason' : 'loading…';
+}
+
 /** The reason (and impact) code of a loss line by name, or "Not coded" as a warning badge with its glyph (page 10 ruling 18). */
 export function LineCodes({ reasonCodeId, impactCodeId = null, showImpact = false, flagUncoded = true }: LineCodesProps) {
   const reason = useCodeName('reason-codes', reasonCodeId);

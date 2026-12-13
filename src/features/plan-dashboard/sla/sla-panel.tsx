@@ -16,7 +16,7 @@ import { SlaDataState } from './sla-data-state';
 type Rejection = NonNullable<PeriodSlaDetailView['lastRejection']>;
 
 /** The last return: when, the corrected submission's due time, the failed lines and the escalation; the reason is in the note under the strip (ruling 9). */
-function RejectionFacts({ view, rejection, timezone }: { view: ReconciliationView; rejection: Rejection; timezone: string }) {
+export function RejectionFacts({ view, rejection, timezone }: { view: ReconciliationView; rejection: Rejection; timezone: string }) {
   return (
     <div data-testid="sla-rejection" className="space-y-1">
       <p>

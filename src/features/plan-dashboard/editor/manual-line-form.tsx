@@ -21,6 +21,8 @@ export interface ManualLineFormProps {
   onCancel: () => void;
   line: Omit<ManualDraft, 'uid'>;
   onChange: (line: Omit<ManualDraft, 'uid'>) => void;
+  /** inside the "Add line" dialog (owner P02 D13): no frame of its own */
+  inDialog?: boolean;
 }
 
 const KINDS: ManualKind[] = ['availability', 'performance', 'quality', 'bridge', 'gain', 'unaccounted_classified', 'reversal'];
@@ -66,13 +68,13 @@ function EventEvidence({ line, set, view, timezone }: { line: LineInput; set: (p
 }
 
 /** A manual line (ACC07): slice, kind, quantity (decimal text), evidence event(s) or an explicit "no event". */
-export function ManualLineForm({ view, timezone, onAdd, onCancel, line, onChange }: ManualLineFormProps) {
+export function ManualLineForm({ view, timezone, onAdd, onCancel, line, onChange, inDialog = false }: ManualLineFormProps) {
   const { number } = useNumberFormat();
   const set = (patch: Partial<Omit<ManualDraft, 'uid'>>) => onChange({ ...line, ...patch });
   const kinds = kindsFor(view, useCapabilities().canWriteBridges);
   const problems = manualProblems({ ...line, uid: 'new' });
   return (
-    <div className="space-y-3 rounded-md border bg-muted/30 p-3 text-sm" data-testid="manual-line-form">
+    <div className={inDialog ? 'space-y-3 text-sm' : 'space-y-3 rounded-md border bg-muted/30 p-3 text-sm'} data-testid="manual-line-form">
       <div className="grid gap-3 sm:grid-cols-3">
         {view.slices.length > 1 && (
           <div className="space-y-1">
@@ -110,13 +112,20 @@ export function ManualLineForm({ view, timezone, onAdd, onCancel, line, onChange
         <Input id="manualReasonText" value={line.reason ?? ''} onChange={(e) => set({ reason: e.target.value || undefined })} />
       </div>
       {problems.length > 0 && <p className="text-xs text-muted-foreground">{problems.join(' ')}</p>}
-      <div className="flex gap-2">
+      <div className={inDialog ? 'flex justify-end gap-2' : 'flex gap-2'}>
+        {inDialog && (
+          <Button size="sm" variant="secondary" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
         <Button size="sm" data-testid="manual-line-add" disabled={problems.length > 0} onClick={() => onAdd(line)}>
           Add line
         </Button>
-        <Button size="sm" variant="outline" onClick={onCancel}>
-          Cancel
-        </Button>
+        {!inDialog && (
+          <Button size="sm" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
       </div>
     </div>
   );

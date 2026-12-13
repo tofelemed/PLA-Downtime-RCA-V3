@@ -15,13 +15,9 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 const { PeriodGrid } = await import('./components/period-grid');
 const { PeriodGridFilters } = await import('./components/period-grid-filters');
 const { usePeriodGridParams } = await import('./hooks/use-period-grid-params');
-const { PeriodNeighbourNav } = await import('./components/period-neighbour-nav');
-const { StickyWorkflowBar } = await import('./workflow/sticky-workflow-bar');
-const { WorkflowBar } = await import('./workflow/workflow-bar');
-const { DetailToolbar } = await import('./components/detail-toolbar');
+const { PeriodActions } = await import('./workflow/period-actions');
 
 const PLAN = { from: '2026-10-01T00:00:00.000Z', to: '2026-11-01T00:00:00.000Z' };
-const row = (periodId: string, utcStart: string, localDate: string) => ({ periodId, unitId: 'u1', utcStart, utcEnd: utcStart, localDate, shiftName: 'Day' });
 const VIEW = {
   periodId: 'p2', unitId: 'u1', utcStart: '2026-10-08T06:00:00.000Z', utcEnd: '2026-10-08T14:00:00.000Z', baseRunId: 'run-1', contentHash: 'h', lines: [],
   publishedRevision: null, revision: { id: 'rev', revision: 3, lifecycle: 'draft', isStale: false, submittedBy: null, submittedHash: null },
@@ -43,7 +39,7 @@ function Location() {
   return <output data-testid="location">{location.pathname}{location.search}</output>;
 }
 
-describe('period navigation, sticky workflow and month-lock wording (UX audit D-5, D-7, D-10)', () => {
+describe('period navigation, header workflow and month-lock wording (UX audit D-5, D-7, D-10)', () => {
   let urls: URL[];
   let client: QueryClient;
   let listReply: (url: URL) => unknown;
@@ -84,76 +80,39 @@ describe('period navigation, sticky workflow and month-lock wording (UX audit D-
     expect(screen.getByTestId('location')).toHaveTextContent('/plans/plan1?state=draft');
   });
 
-  it('previous / next link to the neighbouring periods from the server list, same section and selection', async () => {
-    listReply = (url) => (url.searchParams.get('sort') === '-utcStart'
-      ? { items: [row('p1', '2026-10-07T22:00:00.000Z', '2026-10-07')], nextCursor: 'more' }
-      : { items: [row('p3', '2026-10-08T14:00:00.000Z', '2026-10-08')], nextCursor: null });
-    wrap(<PeriodNeighbourNav planId="plan1" period={VIEW} plan={PLAN} section="review" search="?view=approved" />);
-    await waitFor(() => expect(screen.getByTestId('period-next')).toHaveAttribute('href', '/plans/plan1/periods/p3/review?view=approved'));
-    expect(screen.getByTestId('period-previous')).toHaveAttribute('href', '/plans/plan1/periods/p1/review?view=approved');
-    // page 10 ruling 3: ‹ newer, › older, each named by its target
-    expect(screen.getByTestId('period-next')).toHaveAccessibleName('Newer period: 8 Oct · Day');
-    expect(screen.getByTestId('period-previous')).toHaveAccessibleName('Older period: 7 Oct · Day');
-    const next = urls.find((u) => u.searchParams.get('sort') === null);
-    expect(next?.searchParams.get('from')).toBe(VIEW.utcEnd);
-    expect(next?.searchParams.getAll('unitIds')).toEqual(['u1']);
-    const previous = urls.find((u) => u.searchParams.get('sort') === '-utcStart');
-    expect(previous?.searchParams.get('limit')).toBe('1');
-    expect(previous?.searchParams.get('from')).toBe(PLAN.from);
-    expect(previous?.searchParams.get('to')).toBe(VIEW.utcStart);
-  });
-
-  it('without a neighbour the link is shown disabled', async () => {
-    wrap(<PeriodNeighbourNav planId="plan1" period={VIEW} plan={PLAN} section="" search="" />);
-    await waitFor(() => expect(urls).toHaveLength(2));
-    expect(screen.getByTestId('period-next')).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByTestId('period-next')).toHaveAttribute('title', 'No newer period of this unit in the plan');
-    expect(screen.getByTestId('period-previous')).toHaveAttribute('title', 'No older period of this unit in the plan');
-    expect(screen.getByTestId('period-previous')).not.toHaveAttribute('href');
-  });
-
-  describe('sticky workflow bar', () => {
+  describe('header workflow actions (owner P02 D3: the sticky strip, the Approval card and the steppers are gone)', () => {
     const actions = (patch: Partial<WorkflowActions> = {}) => ({ pending: null, problem: null, recomputeState: null, submit: vi.fn(async () => true), ...patch }) as unknown as WorkflowActions;
+    const header = (view: ReconciliationView, patch: Partial<WorkflowActions> = {}, unsavedLines = false) =>
+      <PeriodActions view={view} actions={actions(patch)} shown="current" onShowCurrent={() => undefined} unsavedLines={unsavedLines} timezone="UTC" />;
 
-    it('shows the lifecycle, submits from any section and surfaces the recompute state (L4)', () => {
-      const shared = actions({ recomputeState: 'running' });
-      wrap(<StickyWorkflowBar view={VIEW} actions={shared} unsavedLines={false} compact={false} />);
-      expect(screen.getByTestId('sticky-lifecycle')).toHaveTextContent('Revision 3 · Draft');
-      expect(screen.getByTestId('sticky-recompute-state')).toHaveTextContent('Recomputing…');
-      fireEvent.click(screen.getByTestId('sticky-submit'));
+    it('a writer submits from the header, with Recompute and More beside it', () => {
+      const shared = actions();
+      wrap(<PeriodActions view={VIEW} actions={shared} shown="current" onShowCurrent={() => undefined} unsavedLines={false} timezone="UTC" />);
+      expect(screen.getByTestId('wf-recompute')).toBeInTheDocument();
+      expect(screen.getByTestId('period-more')).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('wf-submit'));
       expect(shared.submit).toHaveBeenCalledTimes(1);
-      expect(screen.queryByTestId('sticky-review-link')).toBeNull();
     });
 
-    it('disables Submit with the blocking reasons', () => {
-      wrap(<StickyWorkflowBar view={{ ...VIEW, baseRunId: null }} actions={actions()} unsavedLines compact={false} />);
-      const submit = screen.getByTestId('sticky-submit');
+    it('disables Submit with the blocking reasons on hover', () => {
+      wrap(header({ ...VIEW, baseRunId: null }, {}, true));
+      const submit = screen.getByTestId('wf-submit');
       expect(submit).toBeDisabled();
-      expect(submit).toHaveAttribute('aria-describedby', 'sticky-submit-blockers');
       expect(screen.getByTestId('disabled-reason')).toHaveTextContent('Not calculated yet: recompute first. Unsaved loss-line changes');
     });
 
-    it('in Review & close (compact) it keeps only the state, and a viewer never gets Submit', () => {
-      const first = wrap(<StickyWorkflowBar view={VIEW} actions={actions()} unsavedLines={false} compact />);
-      expect(screen.queryByTestId('sticky-submit')).toBeNull();
-      first.unmount();
+    it('a viewer gets no workflow action', () => {
       actAs('viewer');
-      wrap(<StickyWorkflowBar view={VIEW} actions={actions()} unsavedLines={false} compact={false} />);
-      expect(screen.queryByTestId('sticky-submit')).toBeNull();
+      wrap(header(VIEW));
+      expect(screen.queryByTestId('wf-submit')).toBeNull();
+      expect(screen.queryByTestId('wf-recompute')).toBeNull();
     });
-  });
 
-  it('an approved period offers "Reopen for revision…", not "Unlock" (D-7)', () => {
-    const approved = { ...VIEW, revision: { ...VIEW.revision, lifecycle: 'approved' } } as ReconciliationView;
-    wrap(<WorkflowBar view={approved} shown="current" onShowCurrent={() => undefined} />);
-    expect(screen.getByTestId('wf-revise')).toHaveTextContent('Reopen for revision…');
-    expect(screen.queryByText(/Unlock/)).toBeNull();
-  });
-
-  it('the disabled Approved view says why (D-13; page 10 ruling 5: in its option)', () => {
-    wrap(<DetailToolbar view="current" onView={() => undefined} ledger="plan" onLedger={() => undefined} canShowApproved={false} />);
-    const option = screen.getByRole('option', { name: 'Approved revision — none yet' }) as HTMLOptionElement;
-    expect(option.disabled).toBe(true);
-    expect(screen.queryByTestId('view-approved-reason')).toBeNull();
+    it('an approved period offers "Reopen…", not "Unlock" (D-7)', () => {
+      const approved = { ...VIEW, revision: { ...VIEW.revision, lifecycle: 'approved' } } as ReconciliationView;
+      wrap(header(approved));
+      expect(screen.getByTestId('wf-revise')).toHaveTextContent('Reopen…');
+      expect(screen.queryByText(/Unlock/)).toBeNull();
+    });
   });
 });
