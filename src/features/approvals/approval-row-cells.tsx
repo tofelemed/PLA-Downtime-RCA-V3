@@ -13,7 +13,7 @@ const stop = (event: MouseEvent) => event.stopPropagation();
 export function RecordCell({ item, dates }: { item: ApprovalItem; dates: TitleDates }) {
   return (
     <div className="min-w-0 space-y-0.5">
-      <p className="font-medium" data-testid="approval-title">{approvalTitleText(item.title, dates)}</p>
+      <p data-testid="approval-title">{approvalTitleText(item.title, dates)}</p>
       {item.headline && <ChangeHeadline field={item.headline} />}
     </div>
   );

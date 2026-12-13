@@ -17,19 +17,21 @@ interface ComponentsEditorProps {
 }
 
 /** One column plan for the heading row and every component row, so each heading sits over its field (Remove last). */
-const ROW_GRID = 'sm:grid-cols-[11rem_minmax(0,1fr)_8rem_7rem_6rem]';
+const ROW_GRID = 'sm:grid-cols-[13rem_16rem_10rem_7rem_auto]';
 
 interface Headings {
   kind: string;
   label: string;
   u: string;
+  /** the u heading's hover: what a standard uncertainty is (the form shows no hint under it) */
+  uTitle: string;
   c: string;
 }
 
 /** The read-only table's names for the columns (UI review 38.10), u with the budget's unit when it has one. */
 function headingsOf(uom: string): Headings {
   const unit = uom.trim();
-  return { kind: 'Kind', label: 'Component', u: unit ? `Standard uncertainty u (${unit})` : 'Standard uncertainty u', c: 'Sensitivity c' };
+  return { kind: 'Kind', label: 'Component', u: unit ? `Standard uncertainty u (${unit})` : 'Standard uncertainty u', uTitle: `Standard uncertainty is one standard deviation, in ${unit || 'the budget unit'}`, c: 'Sensitivity c' };
 }
 
 /** From 640 px: one heading row in the form's label look; the fields keep their own labels for assistive tech. */
@@ -38,7 +40,7 @@ function HeadingRow({ headings }: { headings: Headings }) {
     <div aria-hidden="true" className={`hidden gap-2 text-sm font-medium leading-none sm:grid ${ROW_GRID}`} data-testid="budget-component-head">
       <span>{headings.kind}</span>
       <span>{headings.label}</span>
-      <span>{headings.u}</span>
+      <span title={headings.uTitle}>{headings.u}</span>
       <span>{headings.c}</span>
       <span />
     </div>
@@ -106,13 +108,13 @@ export function ComponentsEditor({ rows, uom, invalidRows, onChange }: Component
       {rows.map((row, index) => (
         <div key={index} className={`grid gap-2 ${ROW_GRID}`} data-testid="budget-component">
           <ComponentFields row={row} idBase={`${baseId}-${index}`} headings={headings} invalid={invalidRows.includes(index) || undefined} update={(patch) => update(index, patch)} />
-          <Button type="button" variant="ghost" className="self-end justify-self-start" disabled={last} aria-describedby={last ? reasonId : undefined} onClick={() => onChange(rows.filter((_, i) => i !== index))}>
+          <Button type="button" size="sm" variant="ghost" className="self-end justify-self-start" disabled={last} aria-describedby={last ? reasonId : undefined} onClick={() => onChange(rows.filter((_, i) => i !== index))}>
             Remove
           </Button>
         </div>
       ))}
       <DisabledReason id={reasonId} reason={last ? 'A budget needs at least one component.' : null} />
-      <Button type="button" size="sm" variant="outline" onClick={() => onChange([...rows, emptyComponent()])} data-testid="budget-add-component">
+      <Button type="button" size="sm" variant="secondary" onClick={() => onChange([...rows, emptyComponent()])} data-testid="budget-add-component">
         Add component
       </Button>
     </div>

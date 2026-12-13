@@ -63,6 +63,11 @@ export interface EventFilterState {
   windowLabel: string;
   /** A-5: a rolling window kept relative (`from` / `to` resolved from now); null = explicit bounds */
   relativeWindow: RelativeWindowKey | null;
+  /**
+   * The header's window (owner P01 D2), never written to the URL: `live` ends now (its end looks ahead as a rolling
+   * window's does), `stepped` was moved back with the header's ‹. Absent: the page's own window (URL bounds or key).
+   */
+  headerWindow?: 'live' | 'stepped';
   sort: EventSort;
 }
 
@@ -155,6 +160,7 @@ export function toCodeFilters(state: EventFilterState, declared = false): EventF
     unitIds: [...state.unitIds],
     physicalTypes: [declared ? 'production_loss' : 'downtime'],
     codingStates: ['uncoded'],
+    ...(state.headerWindow ? { headerWindow: state.headerWindow } : {}),
   };
 }
 
@@ -227,8 +233,9 @@ export function presetWindow(hours: number, label: string, now: number): { from:
 
 /** The window as shown to people: a rolling window ends at its resolve instant (the look-ahead is internal). */
 export function shownWindow(state: EventFilterState): { label: string; from: string | null; to: string | null; relative: boolean } {
-  const to = state.relativeWindow && state.from && state.to ? displayEnd({ from: state.from, to: state.to }, EVENT_WINDOW_LOOKAHEAD_MS) : state.to;
-  return { label: state.windowLabel, from: state.from, to, relative: state.relativeWindow !== null };
+  const lookingAhead = state.relativeWindow !== null || state.headerWindow === 'live';
+  const to = lookingAhead && state.from && state.to ? displayEnd({ from: state.from, to: state.to }, EVENT_WINDOW_LOOKAHEAD_MS) : state.to;
+  return { label: state.windowLabel, from: state.from, to, relative: lookingAhead };
 }
 
 /** Where "Custom range…" starts: the window as shown (a rolling window ends now, not at the internal look-ahead). */

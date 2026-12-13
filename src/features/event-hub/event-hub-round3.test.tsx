@@ -62,7 +62,7 @@ describe('Event Hub round-3 QA fixes', () => {
     } as unknown as ProductionEventView;
     wrap(<CodeEventDialog event={ended} onClose={() => undefined} onDone={() => undefined} />);
     const description = screen.getByTestId('code-dialog').querySelector('p');
-    expect(description?.textContent).toMatch(/^HDPE Extruder 1, .+ – .+$/);
+    expect(description?.textContent).toMatch(/^HDPE Extruder 1 · .+ – .+$/);
     expect(description?.textContent).not.toContain('since');
   });
 
@@ -112,7 +112,7 @@ describe('Event Hub round-3 QA fixes', () => {
     actAs('Operator');
     const reply = (url: string) => (url.includes('/rca-policies/current') ? HDPE_V2 : body);
     vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(reply(String(url))), { status: 200, headers: { 'Content-Type': 'application/json' } })));
-    wrap(<RcaPolicyPage />, '/events/rca-triggers');
+    wrap(<RcaPolicyPage />, '/master-data/rca/triggers');
     await waitFor(() => expect(screen.getByTestId('rca-policy-read-only')).toBeInTheDocument());
     expect(screen.queryByRole('heading', { name: 'New version' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'New version' })).toBeNull();

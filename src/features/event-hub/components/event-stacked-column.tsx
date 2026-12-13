@@ -13,9 +13,9 @@ const declaredLine = (event: ProductionEventView) => (isProductionLoss(event) &&
 
 /**
  * The Event Hub list below 640 px (page 29 ruling 18): writers keep the tick box as a narrow first column, then each event
- * is one stacked row on page 14's builder — start · duration or "Production day" · unit; kind · class · asset · source;
+ * is one stacked row on page 14's builder — start · duration or "Production day" · unit; kind · class · asset;
  * the Reason cell with Code; the declared loss when there is one; the chips last. No sideways scroll at 390 px.
  */
 export function eventNarrowColumns(context: EventColumnContext): DataTableColumn<ProductionEventView>[] {
-  return [...selectColumn(context), stackedRowColumn(context, { id: 'event', header: 'Event', testId: 'event-stacked', states: 'hub', kind: kindOf, extraLine: declaredLine })];
+  return [...selectColumn(context), stackedRowColumn(context, { id: 'event', header: 'Event', testId: 'event-stacked', states: 'hub', kind: kindOf, extraLine: declaredLine, withSource: false })];
 }

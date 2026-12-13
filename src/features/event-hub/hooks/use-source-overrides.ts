@@ -4,7 +4,7 @@ import type { EventFormValues } from '../model/event-form';
 import { sourceOwnershipOf, type SourceOwnership } from '../model/source-ownership';
 
 export interface SourceOverrides extends SourceOwnership {
-  /** true once the user chose "Override…" for the field group, or already changed one of its fields (restored draft) */
+  /** true once the user chose its section's Override, or already changed one of its fields (restored draft) */
   isUnlocked: (fields: readonly string[]) => boolean;
   unlock: (fields: readonly string[]) => void;
 }
@@ -13,7 +13,7 @@ export interface SourceOverrides extends SourceOwnership {
 type FormView = { values: EventFormValues; draft?: { initial: EventFormValues } };
 
 /**
- * E-5: source-owned fields of the edited event start locked; "Override…" unlocks a field group explicitly.
+ * E-5: source-owned fields of the edited event start locked; a section's Override unlocks its fields explicitly.
  * A restored draft that already changed a field keeps it unlocked (the change was made before).
  */
 export function useSourceOverrides(event: ProductionEventView | null, form: FormView): SourceOverrides {

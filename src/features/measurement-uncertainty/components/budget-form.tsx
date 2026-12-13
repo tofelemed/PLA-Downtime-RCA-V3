@@ -10,7 +10,6 @@ import { FormField } from '@/features/ux-kit/form-field';
 import { FormPart } from '@/features/ux-kit/form-part';
 import { Section } from '@/features/ux-kit/page-layout/section';
 import { hasUnsavedChanges } from '@/features/ux-kit/use-unsaved-changes-guard';
-import { budgetFormHelp } from '../model/budget-help';
 import { budgetBody, emptyBudget, invalidComponentRows, invalidCorrelationRows, previewBody, validateBudget, type BudgetErrors, type BudgetFormValues } from '../model/budget-form';
 import { BudgetResult } from './budget-result';
 import { ComponentsEditor } from './components-editor';
@@ -135,7 +134,7 @@ export function BudgetForm({ unitId, timezone, onDone, onDirtyChange, confirmLea
   };
   const cancel = async () => { if (await confirmLeave()) onDone(); };
   return (
-    <Section framed title="New uncertainty budget" help={budgetFormHelp()} attributes={{ 'data-testid': 'budget-form' }}>
+    <Section framed title="New uncertainty budget" attributes={{ 'data-testid': 'budget-form' }}>
       <div className="space-y-4">
         <BoundaryPart values={values} errors={errors} set={set} />
         <InputParts values={values} errors={errors} set={set} />

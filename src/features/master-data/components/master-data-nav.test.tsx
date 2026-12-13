@@ -33,7 +33,7 @@ describe('master-data links by capability', () => {
     ['/master-data/assets', ['Production units', 'Assets', 'Products', 'Plant flow']],
     ['/master-data/failure-dictionary', ['Code libraries', 'Rules', 'Failure dictionary']],
     ['/master-data/standby-equipment', ['Stop and plan policy', 'Unit impact rules', 'Standby equipment']],
-    ['/master-data/rca/causes', ['RCA templates', 'Cause library', 'Verification checklists']],
+    ['/master-data/rca/causes', ['RCA templates', 'Cause library', 'Verification checklists', 'RCA triggers']],
   ])('a master-data admin on %s sees the pages of that setup entry', (path, names) => {
     actAs('master_data_admin');
     wrap(<MasterDataNav />, path);
@@ -125,7 +125,7 @@ describe('master-data links by capability', () => {
     // 10 Dec 2026: every configuration page it may open, in setup order
     expect(pages).toEqual([
       'Plant settings', 'Plant hierarchy', 'Assets', 'Products', 'Plant flow', 'Codes & rules', 'Failure dictionary', 'Stop and plan policy', 'Unit impact rules',
-      'Standby equipment', 'Calendars & crews', 'Profiles & rates', 'Loss accounting rules', 'Valuation', 'RCA templates', 'Cause library', 'Verification checklists',
+      'Standby equipment', 'Calendars & crews', 'Profiles & rates', 'Loss accounting rules', 'Valuation', 'RCA templates', 'Cause library', 'Verification checklists', 'RCA triggers',
       'Work-order operations',
     ]);
     expect(screen.queryByText(/don't have permission/)).toBeNull();
@@ -138,7 +138,7 @@ describe('master-data links by capability', () => {
     const pages = within(screen.getByRole('list', { name: 'Master data pages you can open' })).getAllByRole('link').map((l) => l.textContent);
     // page 48 Ask 48.3: production engineers record buffer levels, so Plant flow opens for them too;
     // page 51 Ask 51.2: analysis roles read Production rules
-    expect(pages).toEqual(['Plant flow', 'Codes & rules', 'Stop and plan policy', 'Unit impact rules', 'Calendars & crews', 'Profiles & rates', 'Valuation']);
+    expect(pages).toEqual(['Plant flow', 'Codes & rules', 'Stop and plan policy', 'Unit impact rules', 'Calendars & crews', 'Profiles & rates', 'Valuation', 'RCA triggers']);
     expect(screen.queryByText(/don't have permission/)).toBeNull();
   });
 });

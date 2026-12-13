@@ -4,7 +4,6 @@ import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { PeriodSummaryView } from '@/api/v2/types/period-overview';
 import { Button } from '@/features/ux-kit/controls/button';
 import { DataState } from '@/features/ux-kit/data-state';
-import { FormPart } from '@/features/ux-kit/form-part';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { GRID_WORKFLOW_LABELS, GRID_WORKFLOW_TONES, labelOf } from '@/features/ux-kit/labels';
@@ -16,6 +15,7 @@ import { usePlantFormat } from '../hooks/use-plant-format';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { periodLabel } from '../model/period-label';
 import { PeriodLink } from './period-link';
+import { StepSection } from './step-section';
 
 /** Owner decision 2026-10-19: a period without a plan and without accounting reads "No approved plan covers this period". */
 const withoutPlan = (period: PeriodSummaryView) => period.planId === null && period.workflowState === 'none';
@@ -108,20 +108,20 @@ export interface ImpactedPeriodsPartProps {
 }
 
 /**
- * The form's last part (page 31 rulings 23, 24): which shift accounting a save will recalculate, seen before saving, with
- * the Ask 2 note when approved or in-review accounting is listed; before a unit and a start, what to type.
+ * The review step's section (page 31 rulings 23, 24): which shift accounting a save will recalculate, seen before saving,
+ * with the Ask 2 note when approved or in-review accounting is listed; before a unit and a start, what to type.
  */
 export function ImpactedPeriodsPart({ unitId, interval }: ImpactedPeriodsPartProps) {
   return (
-    <FormPart title="Impacted periods" testId="impacted-periods">
-      <div className="sm:col-span-2">
+    <StepSection title="Impacted periods" testId="impacted-periods">
+      <div className="w-full">
         {unitId && interval ? (
           <ImpactedPeriodsList unitId={unitId} from={interval.from} to={interval.to} note={(periods) => <SettledNote periods={periods} />} />
         ) : (
           <p className="text-sm text-muted-foreground">Choose the unit and the start to see the periods this event touches.</p>
         )}
       </div>
-    </FormPart>
+    </StepSection>
   );
 }
 

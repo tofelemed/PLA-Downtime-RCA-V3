@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { hasPageWindow, parseEventFilters, toEventSearchParams } from './event-url';
+import { withHeaderWindow, withoutPageWindow } from './header-window';
+
+const NOW = Date.parse('2026-12-07T15:41:00.000Z');
+const HOUR = 3_600_000;
+const parsed = () => parseEventFilters(new URLSearchParams(), NOW);
+
+/** Owner P01 D2: the Event Hub lists under the header's window unless the page holds its own range. */
+describe('Event Hub header window', () => {
+  it('the live header window ends now plus the rolling look-ahead and is never written to the address', () => {
+    const state = withHeaderWindow(parsed(), { key: '7d', offset: 0 }, NOW);
+    expect(state.from).toBe('2026-11-30T15:41:00.000Z');
+    expect(state.to).toBe('2026-12-07T16:41:00.000Z');
+    expect(state.headerWindow).toBe('live');
+    expect(state.relativeWindow).toBeNull();
+    const params = toEventSearchParams(state);
+    expect(params.has('from') || params.has('to') || params.has('window')).toBe(false);
+  });
+
+  it('stepped back with ‹, the window keeps its length and ends before now', () => {
+    const state = withHeaderWindow(parsed(), { key: '7d', offset: 1 }, NOW);
+    expect(Date.parse(state.to) - Date.parse(state.from)).toBe(7 * 24 * HOUR);
+    expect(Date.parse(state.to)).toBeLessThan(NOW);
+    expect(state.headerWindow).toBe('stepped');
+  });
+
+  it('only chosen bounds or a page-only rolling key count as the page window', () => {
+    expect(hasPageWindow(new URLSearchParams())).toBe(false);
+    expect(hasPageWindow(new URLSearchParams('window=30d'))).toBe(false);
+    expect(hasPageWindow(new URLSearchParams('window=8h'))).toBe(true);
+    expect(hasPageWindow(new URLSearchParams('from=2026-10-17T06:00:00.000Z&to=2026-10-18T06:00:00.000Z'))).toBe(true);
+  });
+
+  it('dropping the page window keeps the other filters', () => {
+    const next = withoutPageWindow(new URLSearchParams('from=a&to=b&window=Custom%20range&unitId=u1'));
+    expect(next.toString()).toBe('unitId=u1');
+  });
+});

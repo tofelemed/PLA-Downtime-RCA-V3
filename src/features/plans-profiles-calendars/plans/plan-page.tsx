@@ -5,8 +5,10 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { Page, PageHeader, useDocumentTitle } from '@/features/ux-kit/page-layout';
 import { usePlanningRefs } from '../hooks/use-planning-refs';
+import { usePlansListHref } from '../hooks/use-plans-list-href';
 import { DeclaredTargetNote } from './declared-target-note';
 import { PlanDetail } from './plan-detail';
+import { PlanExits } from './plan-page-actions';
 import { PlanPageBand } from './plan-page-band';
 
 type PlanQuery = ReturnType<typeof usePlan>;
@@ -22,21 +24,28 @@ function PlanLoadState({ plan }: { plan: PlanQuery }) {
 }
 
 /**
- * `/planning/plans/:planId` (page 34): the eyebrow and title, the object band (plan, unit, version, exits) that renders
- * while the plan loads or fails, the declared-unit note, then the cards — Version, Periods and Approval (the current
- * open version only), Version history. The browser tab reads "<plan> · plan".
+ * `/planning/plans/:planId` (page 34; owner P01 13 Dec 2026): the parent link "Plans", the title with the declared-unit
+ * "!" when it applies, "Period accounting" and "All plans" at the top right; the filter row (plan, unit, version) that
+ * renders while the plan loads or fails; then the cards — Version, Periods and Approval (the current open version
+ * only), Version history. The browser tab reads "<plan> · plan".
  */
 export function PlanPage() {
   const { planId = null } = useParams();
   const plan = usePlan(planId);
   const refs = usePlanningRefs();
   const data = plan.data ?? null;
+  const list = usePlansListHref();
   useDocumentTitle(data ? `${data.name} · plan` : 'Daily operations · Plan');
   return (
     <Page>
-      <PageHeader eyebrow="Daily operations" title="Plan" breadcrumbs={false} documentTitle={false} />
+      <PageHeader
+        parent={{ to: list, label: 'Plans' }}
+        title="Plan"
+        titleAside={data && <DeclaredTargetNote unitId={data.version.unitId} />}
+        actions={<PlanExits planId={planId} />}
+        documentTitle={false}
+      />
       <PlanPageBand planId={planId} plan={data} unitName={data ? refs.unitName(data.version.unitId) : null} />
-      {data && <DeclaredTargetNote unitId={data.version.unitId} />}
       {data ? <PlanDetail plan={data} refs={refs} /> : <PlanLoadState plan={plan} />}
     </Page>
   );

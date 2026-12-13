@@ -1,51 +1,45 @@
-import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
-import { eventBandSummary } from '../model/event-band-summary';
-import { customRangeStart, type EventFilterState } from '../model/event-filters';
+import { ObjectSearchSelect } from '@/features/ux-kit/band';
+import { Button } from '@/features/ux-kit/controls/button';
+import { DebouncedSearchInput } from '@/features/ux-kit/debounced-search-input';
+import type { EventFilterState } from '../model/event-filters';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { EventFilterLine } from './event-filters-bar';
-import { ExportEventsButton } from './export-events-button';
-import { RcaTriggerSettingsLink } from './rca-trigger-settings-link';
-import { WindowSelect, type ChosenWindow } from './window-select';
+import { EventRangeControl } from './event-range-control';
 
 export interface EventHubBandProps {
   filters: EventFilterState;
   onChange: (next: EventFilterState) => void;
   onReset: () => void;
+  /** the page's own window is in force (it overrides the header's here) */
+  pageWindow: boolean;
+  onClearPageWindow: () => void;
 }
 
 /**
- * The Event Hub's band (page 29 rulings 2–4): line 1 the scope — the units as the band's search field, the window and
- * "Custom range…" — with Export CSV and "RCA trigger settings ↗" at its far end; line 2 "Filters". Below 640 px the whole
- * band, its far end included, is one summary button ("All units · Last 30 days · …") opening one sheet.
+ * The Event Hub's filter row (owner 13 Dec 2026, P01 standard): search, units, then the filters by importance and the
+ * dates, compact controls whose widths fit their words, wrapping to a second row at most. The window presets live in
+ * the header; Export CSV is gone and the RCA trigger settings moved to Configuration › RCA library.
  */
-export function EventHubBand({ filters, onChange, onReset }: EventHubBandProps) {
+export function EventHubBand({ filters, onChange, onReset, pageWindow, onClearPageWindow }: EventHubBandProps) {
   const env = useEventHubEnv();
-  const summary = eventBandSummary(filters, { unitName: env.unitName, reasonName: env.reasonName });
-  const chooseWindow = (w: ChosenWindow) => onChange({ ...filters, from: w.from, to: w.to, windowLabel: w.label, relativeWindow: w.relative ?? null });
   return (
-    <PageBand
-      label="Event Hub scope"
-      testId="event-filters"
-      summary={summary}
-      end={
-        <>
-          <ExportEventsButton filters={filters} />
-          <RcaTriggerSettingsLink />
-        </>
-      }
-      second={{ label: 'Filters', summary, content: <EventFilterLine filters={filters} onChange={onChange} onReset={onReset} /> }}
-    >
+    <section role="group" aria-label="Event filters" data-testid="event-filters" className="flex flex-wrap items-center gap-2">
+      <DebouncedSearchInput label="Search description or source id" placeholder="Search events" value={filters.q} onChange={(q) => onChange({ ...filters, q })} className="w-44" />
       <ObjectSearchSelect
         label="Units"
         allLabel="All units"
         manyLabel={(count) => `${count} units`}
-        widthClass="sm:w-48"
+        widthClass="w-44"
         testId="filter-units"
         options={env.units.map((unit) => ({ value: unit.id, label: unit.name }))}
         selected={filters.unitIds}
         onChange={(unitIds) => onChange({ ...filters, unitIds: [...unitIds] })}
       />
-      <WindowSelect unitIds={filters.unitIds} label={filters.windowLabel} bounds={customRangeStart(filters)} onChange={chooseWindow} />
-    </PageBand>
+      <EventFilterLine filters={filters} onChange={onChange} />
+      <EventRangeControl filters={filters} custom={pageWindow} onChange={onChange} onClear={onClearPageWindow} />
+      <Button variant="ghost" size="sm" onClick={onReset} data-testid="filter-reset">
+        Reset filters
+      </Button>
+    </section>
   );
 }

@@ -1,7 +1,6 @@
 import type { PlanVersionView, PlanView } from '@/api/v2/types/plans';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Section } from '@/features/ux-kit/page-layout';
-import { planApprovalHelp } from '../model/plan-page-help';
 import { approvedOtherThan } from '../model/plan-version-facts';
 import { ApprovePlanVersion } from './approve-plan-version';
 import { PlanReviewNote } from './plan-review-note';
@@ -24,7 +23,7 @@ export interface ApprovalCardProps {
 export function ApprovalCard({ plan, version, history, timezone, onGenerationAccepted }: ApprovalCardProps) {
   const { canWritePlans } = useCapabilities();
   return (
-    <Section framed title="Approval" help={planApprovalHelp({ approvalReasonKept: version.approvalReason !== undefined })} attributes={{ 'data-testid': 'approval-card' }}>
+    <Section framed title="Approval" attributes={{ 'data-testid': 'approval-card' }}>
       <div className="space-y-3">
         <PlanReviewNote plan={plan} version={version} timezone={timezone} />
         {canWritePlans && <SubmitPlanVersion version={version} timezone={timezone} />}

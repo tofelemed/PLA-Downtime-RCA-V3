@@ -28,7 +28,7 @@ describe('PageHeader eyebrow', () => {
     expect(document.title.startsWith('Production plans')).toBe(true);
   });
 
-  it('a sub-page names its parent as a plain link in the eyebrow line (owner 13 Dec): no arrow, no breadcrumb trail', () => {
+  it('a sub-page reads as one trail, the parent a plain link before the title (owner 13 Dec): no arrow, no breadcrumb trail', () => {
     render(
       <MemoryRouter initialEntries={['/approvals/plan/p1']}>
         <PageHeader parent={{ to: '/approvals', label: 'Pending approvals' }} title="Plan version 3" />
@@ -36,7 +36,8 @@ describe('PageHeader eyebrow', () => {
     );
     const parent = screen.getByRole('link', { name: 'Pending approvals' });
     expect(parent).toHaveAttribute('href', '/approvals');
-    expect(parent).toHaveClass('uppercase', 'no-underline');
+    expect(parent).toHaveClass('no-underline');
+    expect(parent.closest('div')).toContainElement(screen.getByRole('heading', { level: 1, name: 'Plan version 3' }));
     expect(parent.querySelector('svg')).toBeNull();
     expect(screen.queryByRole('navigation', { name: /breadcrumb/i })).toBeNull();
     expect(document.title.startsWith('Pending approvals · Plan version 3')).toBe(true);

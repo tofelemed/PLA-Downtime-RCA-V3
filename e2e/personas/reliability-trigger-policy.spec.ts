@@ -61,6 +61,7 @@ test.describe('Reliability engineer — RCA trigger policy (journey 8)', () => {
 
     await expect(stopCard(page, stopId)).toBeVisible();
     await openStop(page, stopId);
+    await page.getByTestId('event-rca-open').click(); // the Investigation dialog (owner 13 Dec 2026)
     const panel = page.getByTestId('event-rca-panel');
     await expect(panel.getByTestId('rca-recommendations')).toContainText('Investigation recommended: Long unplanned stop · RCA policy v');
     await expect(panel.getByTestId('rca-recommendations')).toContainText('provisional (event still open)');
@@ -83,10 +84,12 @@ test.describe('Reliability engineer — RCA trigger policy (journey 8)', () => {
     await eventRow(page, stopId).getByRole('link').first().click();
     const detail = page.getByTestId('event-detail');
     await expect(detail).toBeVisible();
-    await expect(detail.getByTestId('event-rca-panel')).toBeVisible();
-    await expect(detail.getByTestId('rca-recommendations')).toHaveCount(0);
-    // the panel says no investigation is linked and offers to start one; the event reads "No investigation"
-    await expect(detail.getByTestId('event-rca-panel')).toContainText('No investigation linked.');
+    await page.getByTestId('event-rca-open').click(); // the Investigation dialog (owner 13 Dec 2026)
+    await expect(page.getByTestId('event-rca-panel')).toBeVisible();
+    await expect(page.getByTestId('rca-recommendations')).toHaveCount(0);
+    // the dialog says no investigation is linked and offers to start one
+    await expect(page.getByTestId('event-rca-panel')).toContainText('No investigation linked.');
+    await page.keyboard.press('Escape');
     await expect(detail.getByRole('row', { name: 'Investigation state No investigation' })).toBeVisible();
     await expect(detail.getByRole('row', { name: 'Investigation pending No' })).toBeVisible();
   });

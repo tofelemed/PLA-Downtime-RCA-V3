@@ -26,6 +26,8 @@ export const PLANT_SETTINGS_PATH = '/setup/plant-settings';
 export const HIERARCHY_PAGE_PATH = '/setup/hierarchy';
 /** Configuration › Loss accounting & valuation › Loss accounting rules (moved out of Plant settings, owner 10 Dec 2026). */
 export const LOSS_ACCOUNTING_RULES_PATH = '/setup/loss-accounting';
+/** Configuration › RCA library › RCA triggers (moved from the Event Hub's `/events/rca-triggers`, owner 13 Dec 2026). */
+export const RCA_TRIGGERS_PATH = '/master-data/rca/triggers';
 
 /**
  * The configuration pages (master data and the other setup tabs) in setup order with the capability of each page gate. The reliability pages also
@@ -83,6 +85,8 @@ export const MASTER_DATA_SECTIONS: readonly MasterDataSection[] = [
   { to: '/master-data/rca/templates', group: 'rca', label: 'RCA templates', text: 'Logic trees', visible: (c) => c.canReachRcaLibrary },
   { to: '/master-data/rca/causes', group: 'rca', label: 'Cause library', text: 'Causes by category', visible: (c) => c.canReachRcaLibrary },
   { to: '/master-data/rca/checklists', group: 'rca', label: 'Verification checklists', text: 'Checks that confirm a fix worked', visible: (c) => c.canReachRcaLibrary },
+  // owner 13 Dec 2026: off the Event Hub; every role that reads events may open it, read-only but for manager approvers (page 32 Ask 1)
+  { to: RCA_TRIGGERS_PATH, group: 'rca', label: 'RCA triggers', text: 'Which stops open or recommend a root cause investigation', visible: (c) => c.canViewOperations },
   {
     to: '/master-data/work-orders', group: 'work-orders',
     label: 'Work-order operations',

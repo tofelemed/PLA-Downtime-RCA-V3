@@ -41,7 +41,7 @@ type OeeGroup = ReportGroupView;
 function GroupName({ label, to }: { label: string; to: To | null }) {
   if (!to) return <>{label}</>;
   return (
-    <Link to={to} className={cn(LINK_CLASS, 'font-medium')} title="Show the records behind this row">
+    <Link to={to} className={LINK_CLASS} title="Show the records behind this row">
       {label}
     </Link>
   );

@@ -11,7 +11,6 @@ import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import type { PlanningRefs } from '../hooks/use-planning-refs';
 import { usePlanTargetUom } from '../hooks/use-plan-target-uom';
 import { scenarioLabel } from '../model/plan-labels';
-import { planVersionHelp } from '../model/plan-page-help';
 import { earlierVersionNote, inForceSentence } from '../model/plan-version-facts';
 import { PlanVersionSummary } from './plan-version-summary';
 import { SlicesTable } from './slices-table';
@@ -63,7 +62,7 @@ function VersionBody({ version, current, history, refs }: { version: PlanVersion
 }
 
 /**
- * The Version card (page 34 rulings 4–8): "Version n" with its state badge, the head actions and the help; the shown
+ * The Version card (page 34 rulings 4–8): "Version n" with its state badge and the head actions; the shown
  * version's facts and products. A failed read shows its error and Retry inside the card (ruling 16).
  */
 export function VersionCard({ query, shown, current, history, refs }: VersionCardProps) {
@@ -74,7 +73,6 @@ export function VersionCard({ query, shown, current, history, refs }: VersionCar
       title={`Version ${shown}`}
       titleAside={version && <VersionStateBadge state={version.approvalState} />}
       actions={version && <VersionCardActions version={version} isCurrent={shown === current} />}
-      help={planVersionHelp()}
     >
       <DataState state={dataStateOf(query)} error={query.error} onRetry={() => void query.refetch()}>
         {version && <VersionBody version={version} current={current} history={history} refs={refs} />}

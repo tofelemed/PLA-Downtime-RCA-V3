@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { UnsavedChangesDialogHost } from '@/features/ux-kit/unsaved-changes-dialog-host';
 import { actAs } from '@/test/acting-user';
 import { jsonResponse, listPage, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
@@ -14,6 +14,7 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Tehran', source: 'tenant', loading: false }) }));
 
 const { RcaPolicyPage } = await import('./rca-policy-page');
+const { RcaTriggersRedirect } = await import('./rca-triggers-redirect');
 
 const UNIT = { id: 'u1', code: 'EXT-1', name: 'HDPE Extruder 1', siteId: null };
 
@@ -58,7 +59,7 @@ function Where() {
   return <output data-testid="where">{location.pathname + location.search}</output>;
 }
 
-const renderPage = (path = '/events/rca-triggers') =>
+const renderPage = (path = '/master-data/rca/triggers') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
@@ -94,20 +95,33 @@ afterEach(() => {
 });
 
 describe('page 32: header, band and views (rulings 1–3)', () => {
-  it('header and band: eyebrow and title only; the scope select named "Applies to"; "Event Hub ↗" at the far end', async () => {
+  it('header and band: Configuration › RCA library — eyebrow, title and the library tabs; the scope select named "Applies to"; no Event Hub exit', async () => {
     renderPage();
     await triggersCard();
-    expect(screen.getByText('Daily operations')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'RCA trigger settings' })).toBeInTheDocument();
+    expect(screen.getByText('Configuration')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'RCA triggers' })).toBeInTheDocument();
+    const tabs = screen.getByRole('link', { name: 'RCA triggers' });
+    expect(tabs).toHaveAttribute('href', '/master-data/rca/triggers');
+    expect(screen.getByRole('link', { name: 'RCA templates' })).toHaveAttribute('href', '/master-data/rca/templates');
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
     expect(document.body.textContent).not.toContain('When a stop or failure calls for a root cause analysis');
     const band = screen.getByRole('group', { name: 'RCA trigger scope' });
     const scope = within(band).getByRole('combobox', { name: 'Applies to' }) as HTMLSelectElement;
     expect(scope.options[0].text).toBe('Whole plant');
     expect([...scope.options].map((option) => option.text)).toContain('HDPE Extruder 1');
-    const exit = within(band).getByRole('link', { name: 'Event Hub' });
-    expect(exit).toHaveAttribute('href', '/events');
-    expect(exit.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(within(band).queryByRole('link', { name: 'Event Hub' })).toBeNull();
+  });
+
+  it('the old address /events/rca-triggers opens the page at its new place, keeping scope and view', async () => {
+    render(
+      <MemoryRouter initialEntries={['/events/rca-triggers?unit=u1&view=history']}>
+        <Routes>
+          <Route path="/events/rca-triggers" element={<RcaTriggersRedirect />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(where()).toBe('/master-data/rca/triggers?unit=u1&view=history'));
   });
 
   it('below 640 px the band is one summary button', async () => {
@@ -123,7 +137,7 @@ describe('page 32: header, band and views (rulings 1–3)', () => {
     const views = screen.getByRole('navigation', { name: 'RCA trigger views' });
     expect(within(views).getAllByRole('link').map((link) => link.textContent)).toEqual(['In force', 'New version', 'Version history']);
     expect(within(views).getByRole('link', { name: 'In force' })).toHaveAttribute('aria-current', 'page');
-    expect(within(views).getByRole('link', { name: 'New version' })).toHaveAttribute('href', '/events/rca-triggers?view=new');
+    expect(within(views).getByRole('link', { name: 'New version' })).toHaveAttribute('href', '/master-data/rca/triggers?view=new');
     expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
@@ -134,12 +148,12 @@ describe('page 32: header, band and views (rulings 1–3)', () => {
       fireEvent.change(screen.getByRole('combobox', { name: 'Applies to' }), { target: { value: 'u1' } });
       fireEvent.click(within(screen.getByRole('navigation', { name: 'RCA trigger views' })).getByRole('link', { name: 'New version' }));
     });
-    await waitFor(() => expect(where()).toBe('/events/rca-triggers?unit=u1&view=new'));
+    await waitFor(() => expect(where()).toBe('/master-data/rca/triggers?unit=u1&view=new'));
   });
 
   it('views: a reader gets no New version, and ?view=new shows In force', async () => {
     actAs('reliability_engineer');
-    renderPage('/events/rca-triggers?view=new');
+    renderPage('/master-data/rca/triggers?view=new');
     await triggersCard();
     const views = screen.getByRole('navigation', { name: 'RCA trigger views' });
     expect(within(views).queryByRole('link', { name: 'New version' })).toBeNull();
@@ -199,7 +213,7 @@ describe('page 32: In force (rulings 4–9, Ask 2)', () => {
   });
 
   it('a unit without its own version: the "Plant-wide" badge and one head line', async () => {
-    renderPage('/events/rca-triggers?unit=u1');
+    renderPage('/master-data/rca/triggers?unit=u1');
     const card = await triggersCard();
     expect(within(card).getByText('Plant-wide')).toHaveAttribute('data-tone', 'neutral');
     expect(card).toHaveTextContent('Version 2 of the whole plant · this unit has no own version');
@@ -230,7 +244,7 @@ describe('page 32: In force (rulings 4–9, Ask 2)', () => {
 
 describe('page 32: New version (rulings 10–15, Ask 4)', () => {
   it('one titleless card with its scope line and titled parts; 40 px selects; criticalities as text; the bad-actor words', async () => {
-    renderPage('/events/rca-triggers?view=new');
+    renderPage('/master-data/rca/triggers?view=new');
     const card = await formCard();
     expect(card).toHaveTextContent('A version for the whole plant. It applies once a second manager approves it, to new and running events; earlier recommendations stay as they were.');
     expect(within(card).getByRole('button', { name: 'About this card: New version' })).toBeInTheDocument();
@@ -249,7 +263,7 @@ describe('page 32: New version (rulings 10–15, Ask 4)', () => {
   });
 
   it('field messages: an out-of-range field says why; Save says why it is disabled; the money limit is in USD, fixed', async () => {
-    renderPage('/events/rca-triggers?view=new');
+    renderPage('/master-data/rca/triggers?view=new');
     const card = await formCard();
     const days = card.querySelector('#rca-repeat-days') as HTMLInputElement;
     fireEvent.change(days, { target: { value: '0' } });
@@ -270,7 +284,7 @@ describe('page 32: New version (rulings 10–15, Ask 4)', () => {
   });
 
   it('method picker: groups by name, toggles sent, an empty group not sent, no keys on screen', async () => {
-    renderPage('/events/rca-triggers?view=new');
+    renderPage('/master-data/rca/triggers?view=new');
     const card = await formCard();
     const tier = within(card).getByTestId('rca-tier-significant');
     const groups = within(tier).getAllByRole('group', { name: /^Significant group \d$/ });
@@ -288,32 +302,32 @@ describe('page 32: New version (rulings 10–15, Ask 4)', () => {
   });
 
   it('leave guard: views and the band scope ask before typed values are dropped; nothing typed, nothing asked', async () => {
-    renderPage('/events/rca-triggers?view=new');
+    renderPage('/master-data/rca/triggers?view=new');
     await formCard();
     fireEvent.click(screen.getByRole('link', { name: 'Version history' }));
-    await waitFor(() => expect(where()).toBe('/events/rca-triggers?view=history'));
+    await waitFor(() => expect(where()).toBe('/master-data/rca/triggers?view=history'));
     fireEvent.click(screen.getByRole('link', { name: 'New version' }));
     fireEvent.change(within(await formCard()).getByLabelText('Long unplanned stop (minutes)'), { target: { value: '90' } });
     fireEvent.click(screen.getByRole('link', { name: 'Version history' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Leave this page?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Stay on this page' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(where()).toBe('/events/rca-triggers?view=new');
+    expect(where()).toBe('/master-data/rca/triggers?view=new');
     expect(within(await formCard()).getByLabelText('Long unplanned stop (minutes)')).toHaveValue('90');
     fireEvent.change(screen.getByRole('combobox', { name: 'Applies to' }), { target: { value: 'u1' } });
     const again = await screen.findByRole('alertdialog', { name: 'Leave this page?' });
     fireEvent.click(within(again).getByRole('button', { name: 'Stay on this page' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(where()).toBe('/events/rca-triggers?view=new');
+    expect(where()).toBe('/master-data/rca/triggers?view=new');
   });
 
   it('after saving: In force keeps version 2, says "Sent for approval" and lists version 3 awaiting a second manager (C02)', async () => {
-    renderPage('/events/rca-triggers?view=new');
+    renderPage('/master-data/rca/triggers?view=new');
     const card = await formCard();
     fireEvent.click(within(card).getByRole('button', { name: 'Send for approval' }));
     expect(await screen.findByText('Sent for approval — a second person approves it before it applies')).toHaveAttribute('role', 'status');
     expect(await triggersCard()).toHaveTextContent('Version 2 · in force since');
-    expect(where()).toBe('/events/rca-triggers');
+    expect(where()).toBe('/master-data/rca/triggers');
     expect(await screen.findByText('Version 3 — awaiting approval')).toBeInTheDocument();
     expect(screen.getByTestId('policy-waiting')).toHaveTextContent('Waiting for a second person');
     expect(screen.queryByTestId('policy-approve')).toBeNull();
@@ -332,7 +346,7 @@ describe('page 32: Version history (ruling 16, Ask 3)', () => {
   const bodyRows = () => screen.getAllByRole('row').filter((row) => row.closest('tbody'));
 
   it('a titleless card; one trigger per line, short dates, "Not stated"; a row opens its version in full', async () => {
-    renderPage('/events/rca-triggers?view=history');
+    renderPage('/master-data/rca/triggers?view=history');
     const card = await screen.findByRole('region', { name: 'Version history' });
     expect(card.querySelector('h2')).toHaveClass('sr-only');
     expect(within(card).getByRole('table', { name: 'RCA trigger policy versions' })).toBeInTheDocument();
@@ -348,7 +362,7 @@ describe('page 32: Version history (ruling 16, Ask 3)', () => {
     expect(first).toHaveTextContent('Built-in default');
     expect(first).toHaveTextContent('Default');
     fireEvent.click(first);
-    await waitFor(() => expect(where()).toBe('/events/rca-triggers?view=history&version=1'));
+    await waitFor(() => expect(where()).toBe('/master-data/rca/triggers?view=history&version=1'));
     const opened = await screen.findByRole('region', { name: 'Version 1 · from the start – 18 Oct 19:48' });
     expect(within(opened).getByText('Long unplanned stop', { selector: 'dt' })).toBeInTheDocument();
     expect(within(opened).getByText('Effectiveness', { selector: 'dt' }).nextElementSibling).toHaveTextContent('at least 720 run hours after');
@@ -356,7 +370,7 @@ describe('page 32: Version history (ruling 16, Ask 3)', () => {
 
   it('a version awaiting approval reads "Awaiting approval" for who set it and until when, never "Default" or "In force" (C02)', async () => {
     versions = [{ ...V3_DRAFT, notes: 'Shorter trigger after audit' }, HDPE_V2, HDPE_V1];
-    renderPage('/events/rca-triggers?view=history');
+    renderPage('/master-data/rca/triggers?view=history');
     await waitFor(() => expect(bodyRows()).toHaveLength(3));
     const [draft] = bodyRows();
     expect(draft).toHaveTextContent('Awaiting approval');
@@ -368,14 +382,14 @@ describe('page 32: Version history (ruling 16, Ask 3)', () => {
   it('an operator reads no money line in any row', async () => {
     actAs('operator');
     versions = [withoutMoney(DEMO_V2), withoutMoney(HDPE_V1)];
-    renderPage('/events/rca-triggers?view=history');
+    renderPage('/master-data/rca/triggers?view=history');
     await waitFor(() => expect(bodyRows()).toHaveLength(2));
     for (const row of bodyRows()) expect(row).not.toHaveTextContent('High valued loss');
   });
 
   it('phone: each version stacks, line 1 the version and when it was in force', async () => {
     narrow();
-    renderPage('/events/rca-triggers?view=history');
+    renderPage('/master-data/rca/triggers?view=history');
     await waitFor(() => expect(bodyRows()).toHaveLength(2));
     expect(bodyRows()[0]).toHaveTextContent('Version 2 · in force since 18 Oct 19:48');
     expect(bodyRows()[0]).toHaveTextContent('Bad-actor trigger: 8 h in 90 days');

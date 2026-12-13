@@ -4,7 +4,6 @@ import { usePlanVersion } from '@/api/v2/queries/plans';
 import { usePlanOptions } from '@/features/plan-dashboard/hooks/use-plan-options';
 import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { FormPart } from '@/features/ux-kit/form-part';
 import { ActionIcon } from '@/lib/icons';
 import { copiedPlanValues, type PlanFormValues } from '../model/plan-form';
 
@@ -15,9 +14,9 @@ export interface CopyFromPlanProps {
 const CHOOSE_FIRST = 'Choose a plan to copy first.';
 
 /**
- * "Start from an existing plan", the new plan's first part (page 35 ruling 6, Ask 35.2): page 9's plan search over every
- * plan of the plant (the remaining pages load when the field is used), then "Copy into this plan", which copies the
- * unit, basis, target, distribution and products of the plan's current version (replaces the v1 plan templates).
+ * "Start from an existing plan", the first row of a new plan (page 35 ruling 6, Ask 35.2): page 9's plan search over
+ * every plan of the plant (the remaining pages load when the field is used), then "Copy into this plan", which copies
+ * the unit, basis, target, distribution and products of the plan's current version (replaces the v1 plan templates).
  */
 export function CopyFromPlan({ onCopy }: CopyFromPlanProps) {
   const { plans, options, loadAll } = usePlanOptions();
@@ -27,8 +26,8 @@ export function CopyFromPlan({ onCopy }: CopyFromPlanProps) {
   const version = usePlanVersion(chosen?.id ?? null, chosen?.currentVersion ?? null);
   const reason = version.data ? null : CHOOSE_FIRST;
   return (
-    <FormPart title="Start from an existing plan" hint="Copy the unit, basis, target, distribution and products of another plan." testId="plan-copy">
-      <div className="min-w-0" onFocus={() => void loadAll()} onPointerDown={() => void loadAll()}>
+    <div role="group" aria-label="Start from an existing plan" data-testid="plan-copy" className="flex flex-wrap items-center gap-2 border-b border-border-subtle pb-4">
+      <div className="w-full min-w-0 sm:w-80" onFocus={() => void loadAll()} onPointerDown={() => void loadAll()}>
         <ObjectSearchSelect
           mode="single"
           label="Plan to copy"
@@ -41,13 +40,11 @@ export function CopyFromPlan({ onCopy }: CopyFromPlanProps) {
           testId="planCopySource"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" disabled={!version.data} aria-describedby={reason ? reasonId : undefined} data-testid="plan-copy-apply" onClick={() => version.data && onCopy(copiedPlanValues(version.data))}>
-          <ActionIcon.duplicate className="h-4 w-4" aria-hidden="true" />
-          Copy into this plan
-        </Button>
-        <DisabledReason id={reasonId} reason={reason} />
-      </div>
-    </FormPart>
+      <Button type="button" variant="secondary" disabled={!version.data} aria-describedby={reason ? reasonId : undefined} data-testid="plan-copy-apply" onClick={() => version.data && onCopy(copiedPlanValues(version.data))}>
+        <ActionIcon.duplicate className="h-4 w-4" aria-hidden="true" />
+        Copy into this plan
+      </Button>
+      <DisabledReason id={reasonId} reason={reason} />
+    </div>
   );
 }

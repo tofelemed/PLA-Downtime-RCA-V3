@@ -17,7 +17,7 @@ export function OpenSelect({ value, onChange }: { value: OpenFilter; onChange: (
       id="filter-open"
       data-testid="filter-open"
       aria-label="Ongoing or ended"
-      className={cn(SELECT_CLASS, 'w-44')}
+      className={cn(SELECT_CLASS, 'w-auto')}
       value={value}
       onChange={(event) => {
         if (isOpenFilter(event.target.value)) onChange(event.target.value);

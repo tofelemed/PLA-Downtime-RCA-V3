@@ -28,7 +28,7 @@ const mutedText = 'text-muted-foreground';
 
 function titleCell(row: Row, context: CaseColumnContext): ReactNode {
   return (
-    <span className="font-medium" onMouseEnter={() => context.prefetch(row.id)}>
+    <span onMouseEnter={() => context.prefetch(row.id)}>
       {row.title}
     </span>
   );

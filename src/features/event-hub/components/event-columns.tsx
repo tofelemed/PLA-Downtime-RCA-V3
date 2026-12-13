@@ -8,7 +8,7 @@ import { DurationSortHeader, StartSortHeader, type EventSortControl } from './ev
 import { sameName } from '../model/name-repeats';
 import { DeclaredLossCell } from './declared-columns';
 import { EventStateCell } from './event-state-cell';
-import { EventDuration, StopReasonCell } from './stop-list-cells';
+import { AssetCell, EventDuration, StopReasonCell } from './stop-list-cells';
 import { UnitLabel } from './unit-label';
 
 export interface EventColumnContext {
@@ -46,8 +46,8 @@ export interface EventColumnContext {
   /** below 640 px: each event as stacked lines (UI review X16; page 14 stop lists and, page 29 ruling 18, the Event Hub) */
   narrow?: boolean;
   /**
-   * 640–1279 px (Event Hub, fix rounds 1 and 2 of 29.3): Source and the state chips fold into the Kind cell and the declared
-   * parts and heading wrap, so the table fits its card
+   * 640–1279 px (Event Hub, fix rounds 1 and 2 of 29.3): the state chips fold into the Kind cell and the declared parts
+   * and heading wrap, so the table fits its card
    */
   midWidth?: boolean;
 }
@@ -103,15 +103,21 @@ function reasonCell(event: ProductionEventView, context: EventColumnContext) {
   return <StopReasonCell event={event} reasonName={context.reasonName} codeLabel={eventRowLabel(event, context)} onCode={context.onCode} />;
 }
 
-/** The start on the plant clock as the row's link to the event ("Open stop on …, starting 29 Oct 09:30"). */
-export function startCell(event: ProductionEventView, context: EventColumnContext) {
+/** The Event Hub's start link: the row is the link (owner 13 Dec 2026, Latest loss events' rows), so no link colour. */
+const QUIET_LINK_CLASS = 'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+/**
+ * The start on the plant clock as the row's link to the event ("Open stop on …, starting 29 Oct 09:30"); `quiet` (the
+ * Event Hub, whose whole row opens the event) reads as plain text.
+ */
+export function startCell(event: ProductionEventView, context: EventColumnContext, quiet = false) {
   return (
     <span data-testid="event-row" data-event-id={event.id}>
       <Link
         to={`/events/${event.id}`}
         state={{ listSearch: context.listSearch }}
         aria-label={`Open ${eventRowLabel(event, context)}`}
-        className={LINK_CLASS}
+        className={quiet ? QUIET_LINK_CLASS : LINK_CLASS}
         onMouseEnter={() => context.prefetch(event.id)}
         onFocus={() => context.prefetch(event.id)}
       >
@@ -166,35 +172,47 @@ export function declaredLossColumn(stacked = false): DataTableColumn<ProductionE
   return { id: 'declared', ...unitHeading('Declared loss', 't'), align: 'right', wrapHeader: stacked, cell: (event) => <DeclaredLossCell event={event} stacked={stacked} /> };
 }
 
-/** 640–1279 px (fix round 2 of 29.3): "Kind · states", the kind with class and source, then the state chips one per line. */
+/** 640–1279 px (fix round 2 of 29.3): "Kind · states", the kind with its class, then the state chips one per line. */
 function foldedKindColumn(): DataTableColumn<ProductionEventView> {
   return {
     id: 'kind',
     header: 'Kind · states',
     cell: (event) => (
       <div>
-        {kindCell(event, true)}
+        {kindCell(event)}
         <EventStateCell event={event} variant="hub" stacked />
       </div>
     ),
   };
 }
 
+const assetNameOf = (event: ProductionEventView, context: EventColumnContext) => (event.assetId && context.assetName ? context.assetName(event.assetId) : null);
+
 /**
- * Columns of the event list (page 29 ruling 13): start (link, sortable), duration (sortable), unit with asset, kind,
- * reason, the declared loss (declared mode), states, source. Below 1280 px the source and the state chips sit in the
- * Kind cell and the declared parts and heading wrap (fix rounds 1 and 2 of 29.3): regrouped, nothing removed.
+ * "Unit · asset"; with one unit in scope the unit is the same on every row (owner 13 Dec 2026: no repeated facts), so
+ * "Asset" alone, and no column at all while no listed event names an asset.
+ */
+function unitColumns(context: EventColumnContext): DataTableColumn<ProductionEventView>[] {
+  if (!context.oneUnit) return [{ id: 'unit', header: 'Unit · asset', nowrap: true, cell: (event) => unitCell(event, context) }];
+  if (!(context.rows ?? []).some((event) => assetNameOf(event, context))) return [];
+  return [{ id: 'unit', header: 'Asset', cell: (event) => <AssetCell name={assetNameOf(event, context)} /> }];
+}
+
+/**
+ * Columns of the event list (page 29 ruling 13; owner 13 Dec 2026, like Latest loss events): start (sortable), duration
+ * (sortable), unit with asset, kind, reason, the declared loss (declared mode) and states; no Source column. Below
+ * 1280 px the state chips sit in the Kind cell and the declared parts and heading wrap (fix rounds 1 and 2 of 29.3).
  */
 export function eventColumns(context: EventColumnContext): DataTableColumn<ProductionEventView>[] {
   const folded = context.midWidth === true;
   return [
     ...selectColumn(context),
-    { id: 'start', header: <StartSortHeader sort={context.sort} />, headerLabel: 'Start', nowrap: true, cell: (event) => startCell(event, context) },
+    { id: 'start', header: <StartSortHeader sort={context.sort} />, headerLabel: 'Start', nowrap: true, cell: (event) => startCell(event, context, true) },
     { id: 'duration', header: <DurationSortHeader sort={context.sort} />, headerLabel: 'Duration', nowrap: true, align: 'right', cell: (event) => <EventDuration event={event} /> },
-    { id: 'unit', header: 'Unit · asset', nowrap: true, cell: (event) => unitCell(event, context) },
+    ...unitColumns(context),
     folded ? foldedKindColumn() : { id: 'kind', header: 'Kind', cell: (event) => kindCell(event) },
     { id: 'reason', header: 'Reason', cell: (event) => reasonCell(event, context) },
     ...(context.declared ? [declaredLossColumn(folded)] : []),
-    ...(folded ? [] : [{ id: 'states', header: 'States', cell: (event: ProductionEventView) => <EventStateCell event={event} variant="hub" /> }, { id: 'origin', header: 'Source', nowrap: true, cell: originCell }]),
+    ...(folded ? [] : [{ id: 'states', header: 'States', cell: (event: ProductionEventView) => <EventStateCell event={event} variant="hub" /> }]),
   ];
 }

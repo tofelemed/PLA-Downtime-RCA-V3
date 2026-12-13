@@ -8,7 +8,7 @@ import { bufferNameText, isBuffered } from './flow-route-text';
 export function RouteName({ route, unitName }: { route: FlowRouteView; unitName: (id: string) => string }) {
   return (
     <div className="min-w-0">
-      <span className="font-medium" data-testid="flow-route-row">
+      <span data-testid="flow-route-row">
         {unitName(route.fromUnitId)} → {unitName(route.toUnitId)}
       </span>
       {route.notes && (

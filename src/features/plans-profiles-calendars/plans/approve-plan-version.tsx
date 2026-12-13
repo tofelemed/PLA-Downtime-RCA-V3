@@ -34,7 +34,7 @@ function ReturnToAuthor({ version, timezone, disabled }: { version: PlanVersionV
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="outline" size="sm" disabled={disabled} data-testid="plan-return">
+        <Button variant="secondary" size="sm" disabled={disabled} data-testid="plan-return">
           Return to author…
         </Button>
       }

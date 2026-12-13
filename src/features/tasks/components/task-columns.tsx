@@ -21,7 +21,7 @@ export interface TaskColumnOptions {
 function taskCell(task: TaskView) {
   return (
     <div className="min-w-0 max-w-md">
-      <p className="font-medium">{task.title}</p>
+      <p>{task.title}</p>
       {task.description && (
         <p className="truncate text-xs text-muted-foreground" title={task.description}>
           {task.description}

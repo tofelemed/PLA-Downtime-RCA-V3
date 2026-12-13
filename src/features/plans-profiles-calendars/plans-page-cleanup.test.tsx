@@ -68,8 +68,7 @@ describe('Plans page cleanup', () => {
   it('puts New plan in the head of the titled Plan list card (page 33 ruling 5)', async () => {
     open();
     await waitFor(() => expect(screen.getByTestId('plan-row')).toBeTruthy());
-    const header = screen.getByRole('heading', { level: 1 }).parentElement?.parentElement;
-    expect(header?.querySelector('[data-testid="plan-new"]')).toBeNull();
+    expect(screen.getByRole('banner').querySelector('[data-testid="plan-new"]')).toBeNull();
     const card = screen.getByRole('heading', { level: 2, name: 'Plan list' }).closest('section');
     expect(card?.querySelector('[data-testid="section-head"] [data-testid="plan-new"]')).toBeTruthy();
   });

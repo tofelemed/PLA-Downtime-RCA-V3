@@ -1,79 +1,56 @@
-import { Link } from 'react-router-dom';
-import { Button } from '@/features/ux-kit/controls/button';
-import { Section } from '@/features/ux-kit/page-layout';
-import { WarningNote } from '@/features/ux-kit/report-look';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { StepForm, useSteps } from '@/features/ux-kit/step-form';
 import { useUnsavedChangesGuard } from '@/features/ux-kit/use-unsaved-changes-guard';
-import { RefusalNotice } from '../components/refusal-notice';
 import type { PlanningRefs } from '../hooks/use-planning-refs';
-import { needsChangeReason, usePlanForm, type PlanFormMode } from '../hooks/use-plan-form';
-import { planFormHelp } from '../model/plan-form-help';
-import { CopyFromPlan } from './copy-from-plan';
+import { usePlanForm, type PlanFormMode } from '../hooks/use-plan-form';
 import { CreateVersionConfirm } from './create-version-confirm';
-import { ManualTargetsEditor } from './manual-targets-editor';
-import { ChangeReasonPart, PlanPart, TargetsPart, WindowPart } from './plan-form-parts';
-import { SlicesEditor } from './slices-editor';
+import { savedOutcome, useRefusedOutcome } from './plan-form-outcome';
+import { planFormSteps } from './plan-form-steps';
 
 export interface PlanFormProps {
   mode: PlanFormMode;
   refs: PlanningRefs;
+  /** where Cancel goes: the address that opened the form, else the list or the plan page */
   cancelTo: string;
-  onSaved: (planId: string) => void;
 }
 
-type Form = ReturnType<typeof usePlanForm>;
-
-/** The primary: "Save draft" ("Saving…" while it runs), or "Create version" with its confirmation (ruling 15). */
-function SaveButton({ form, mode, onSave }: { form: Form; mode: PlanFormMode; onSave: () => Promise<void> }) {
-  if (mode.kind === 'new-version') return <CreateVersionConfirm plan={mode.plan} version={mode.version} pending={form.pending} validate={form.validate} onConfirm={onSave} />;
-  return (
-    <Button onClick={() => void onSave()} disabled={form.pending} data-testid="plan-save">
-      {form.pending ? 'Saving…' : 'Save draft'}
-    </Button>
-  );
-}
-
-/** Ruling 12: saving a draft whose periods are generated clears them. */
-function GeneratedDraftNote({ mode }: { mode: PlanFormMode }) {
-  if (mode.kind !== 'edit' || !mode.version.periodsGeneratedAt) return null;
-  return (
-    <WarningNote lead="Saving clears the generated periods:" testId="plan-generated-note">
-      generate them again before approval.
-    </WarningNote>
-  );
-}
+/** The four steps of the plan form. */
+const STEP_COUNT = 4;
 
 /**
- * The plan form (page 35): one framed card "Details" with its help and titled parts — Start from an existing plan (new
- * plan), Plan, Window, Targets, Products, Manual shift targets (manual basis), Change reason — then any refusal, the
- * generated-periods note and the buttons. No default rate anywhere: the targets come from the preview on the plan page.
+ * The plan form (page 35, step-wise since 13 Dec 2026): Plan & window, Targets, Products, Review, then the result in
+ * the panel's place — saved, with "Open plan" and "All plans", or refused, with the reason and the way back. "Save
+ * draft" saves a new plan or a draft; "Create version" asks first (QA P-3). No default rate anywhere: the targets come
+ * from the preview on the plan page. Leaving with unsaved entries asks first (QA P-5), Cancel included.
  */
-export function PlanForm({ mode, refs, cancelTo, onSaved }: PlanFormProps) {
+export function PlanForm({ mode, refs, cancelTo }: PlanFormProps) {
   const form = usePlanForm(mode, refs.timezone);
-  useUnsavedChangesGuard(form.dirty);
+  const navigate = useNavigate();
+  const state = useSteps(STEP_COUNT);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [dismissed, setDismissed] = useState<unknown>(null);
+  const [confirming, setConfirming] = useState(false);
+  const { confirmLeave } = useUnsavedChangesGuard(form.dirty && savedId === null);
+  const refused = useRefusedOutcome(form.error === dismissed ? null : form.error, () => setDismissed(form.error));
   const save = async () => {
     const planId = await form.submit();
-    if (planId) onSaved(planId);
+    if (planId) setSavedId(planId);
   };
-  const changeSlices = (rows: typeof form.values.slices) => form.merge({ slices: rows, ...(rows.length !== form.values.slices.length ? { manualTargets: [] } : {}) });
+  const creating = mode.kind === 'new-version';
   return (
-    <Section framed title="Details" help={planFormHelp(mode.kind)} attributes={{ 'data-testid': 'plan-form' }}>
-      <div className="space-y-4">
-        {mode.kind === 'create' && <CopyFromPlan onCopy={form.merge} />}
-        <PlanPart form={form} mode={mode} refs={refs} />
-        <WindowPart form={form} refs={refs} />
-        <TargetsPart form={form} />
-        <SlicesEditor rows={form.values.slices} productOptions={refs.productOptions} errors={form.errors} timezone={refs.timezone} onChange={changeSlices} />
-        {form.values.basis === 'manual' && <ManualTargetsEditor rows={form.values.manualTargets ?? []} slices={form.values.slices} timezone={refs.timezone} errors={form.errors} productName={refs.productName} onChange={(rows) => form.set('manualTargets', rows)} />}
-        <ChangeReasonPart form={form} required={needsChangeReason(mode)} />
-        <RefusalNotice error={form.error} timezone={refs.timezone} />
-        <GeneratedDraftNote mode={mode} />
-        <div className="flex flex-wrap gap-2">
-          <SaveButton form={form} mode={mode} onSave={save} />
-          <Button asChild variant="outline">
-            <Link to={cancelTo}>Cancel</Link>
-          </Button>
-        </div>
-      </div>
-    </Section>
+    <>
+      <StepForm
+        testId="plan-form"
+        steps={planFormSteps({ form, mode, refs })}
+        state={state}
+        submitLabel={creating ? 'Create version' : 'Save draft'}
+        onSubmit={creating ? () => setConfirming(form.validate()) : () => void save()}
+        submitting={form.pending}
+        onCancel={() => void confirmLeave().then((leave) => leave && navigate(cancelTo))}
+        outcome={savedId ? savedOutcome(mode, savedId) : refused}
+      />
+      {mode.kind === 'new-version' && <CreateVersionConfirm open={confirming} onOpenChange={setConfirming} plan={mode.plan} version={mode.version} pending={form.pending} onConfirm={save} />}
+    </>
   );
 }

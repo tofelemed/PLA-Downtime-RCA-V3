@@ -1,11 +1,12 @@
 import { vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { PolicyVersionView } from '@/api/v2/types/plant-policies';
 import { plantClockReply } from '@/test/plant-clock-view';
 import type { ToleranceInForceView, UncertaintyBudgetView } from '@/api/v2/types/uncertainty';
+import { NewBudgetPage } from './new-budget-page';
 import { UncertaintyPage } from './uncertainty-page';
 import { LocationProbe } from './page38-location-probe';
 
@@ -102,6 +103,21 @@ export function renderUncertainty(path = '/measurement-uncertainty') {
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
         <UncertaintyPage />
+        <LocationProbe />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+/** The list and its New budget sub page, routed as in the app, starting at `path`. */
+export function renderBudgetRoutes(path = '/measurement-uncertainty/new?unitId=unit-1') {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/measurement-uncertainty" element={<UncertaintyPage />} />
+          <Route path="/measurement-uncertainty/new" element={<NewBudgetPage />} />
+        </Routes>
         <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,

@@ -41,7 +41,7 @@ function ReasonButton({ group, context }: { group: DowntimeGroupView; context: C
   return (
     <button
       type="button"
-      className={cn(LINK_CLASS, 'text-left font-medium')}
+      className={cn(LINK_CLASS, 'text-left')}
       data-testid="pareto-bar"
       data-key={group.origin ? `origin:${group.origin.unitId}` : (group.key ?? '')}
       data-value={group.value}

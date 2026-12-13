@@ -28,6 +28,21 @@ describe('Task 13: View accounting from the event', () => {
     expect(link.className).toContain('text-sm');
   });
 
+  it('the Event Hub row: a clickable badge without the arrow that opens the statement, not the row (owner 13 Dec 2026)', () => {
+    let rowOpened = false;
+    wrap(
+      <div onClick={() => (rowOpened = true)}>
+        <ViewAccountingLink event={eventOf(PERIOD)} look="badge" />
+      </div>,
+    );
+    const badge = screen.getByTestId('row-view-accounting');
+    expect(badge).toHaveAttribute('href', accountingHrefOf(eventOf(PERIOD)));
+    expect(badge).toHaveClass('rounded-full');
+    expect(badge.querySelector('[data-exit-glyph]')).toBeNull();
+    badge.click();
+    expect(rowOpened).toBe(false);
+  });
+
   it('without a period no link shows, in the band or on a list row (Day accounting says why)', () => {
     wrap(
       <>

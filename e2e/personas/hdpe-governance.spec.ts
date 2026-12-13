@@ -35,20 +35,26 @@ test('accountant filters both units and computes a budget through the server', a
     await choose(page, 'budget-unit', code);
     await expect(page.getByTestId('budget-card').filter({ hasText: 'Demo: HDPE shift mass balance' })).toHaveCount(1);
   }
+  // owner 13 Dec 2026: New budget is its own sub page, a step form whose Next stays closed until the step is complete
   await page.getByTestId('budget-new').click();
-  await page.getByTestId('budget-save').click();
-  await expect(page.getByTestId('field-error-budgetBoundary')).toBeVisible();
+  await expect(page).toHaveURL(/\/measurement-uncertainty\/new\?unitId=/);
   const form = page.getByTestId('budget-form');
+  const next = form.getByRole('button', { name: 'Next' });
+  await expect(next).toBeDisabled();
+  await form.getByLabel('Measurement boundary').fill('demo_browser_boundary');
+  await next.click();
   const rows = form.getByTestId('budget-component');
   await rows.nth(0).getByLabel('Component', { exact: true }).fill('Demo: meter');
   await rows.nth(0).getByLabel(/^Standard uncertainty u/).fill('0.3');
   await rows.nth(1).getByLabel('Component', { exact: true }).fill('Demo: scale');
   await rows.nth(1).getByLabel(/^Standard uncertainty u/).fill('0.4');
+  await next.click();
+  await next.click();
   const response = page.waitForResponse((r) => r.url().includes('/uncertainty-budgets/preview') && r.request().method() === 'POST');
   await form.getByTestId('budget-compute').click();
   expect((await response).status()).toBe(200);
-  await expect(form.getByTestId('budget-combined')).toContainText('0.500');
-  await expect(form.getByTestId('budget-expanded')).toContainText('1.000');
+  await expect(form.getByTestId('budget-combined')).toContainText('0.5');
+  await expect(form.getByTestId('budget-expanded')).toHaveText(/^1\W*t$/);
 });
 
 test('metrology approves and a separate accountant adopts a budget through the UI', async ({ page }) => {

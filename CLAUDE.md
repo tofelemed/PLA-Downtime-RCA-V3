@@ -96,3 +96,4 @@ remember: Keep two-person approval for normal users, but super admins must be ab
 
 
 use only one database for all work in the project , do not create seperate dbs for phases , tasks m, or tests 
+for tests, runs only what is necessary and what changed: avoid heavy , repititive test runs.

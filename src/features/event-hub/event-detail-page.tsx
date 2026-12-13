@@ -1,29 +1,24 @@
 import { Link, useParams } from 'react-router-dom';
-import { useProductionEvent, useProductionEventHistory } from '@/api/v2/queries/production-events';
+import { useProductionEvent } from '@/api/v2/queries/production-events';
 import type { ProductionEventView } from '@/api/v2/types/events';
-import { EventRcaPanel } from '@/features/rca/event-rca-panel';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { eventNoun } from '@/features/ux-kit/labels';
-import { Page, PageHeader } from '@/features/ux-kit/page-layout';
+import { Page } from '@/features/ux-kit/page-layout';
 import { useDocumentTitle } from '@/features/ux-kit/page-layout/use-document-title';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { AttributedLossesCard } from './components/attributed-losses-card';
 import { DayAccountingCard } from './components/day-accounting-card';
-import { EventPageBand } from './components/event-band';
 import { EventCard } from './components/event-card';
 import { EventDetailViews } from './components/event-detail-views';
-import { EventStrip } from './components/event-strip';
+import { EventPageHeader } from './components/event-page-header';
 import { EventVerificationPanel } from './components/event-verification-panel';
-import { ImpactedPeriodsCard } from './components/impacted-periods-card';
 import { EventHubFrame } from './event-hub-frame';
 import { useEventIdentity } from './hooks/use-event-identity';
 import { useScrollToTop } from './hooks/use-scroll-to-top';
-import { latestRevisionNumber } from './model/source-facts';
-import { useEventHubEnv } from './use-event-hub-env';
 
-/** `/events/:eventId`: one production event as a page (page 30): band, state strip, cards, detail views. */
+/** `/events/:eventId`: one production event as a page (page 30): header with its labels, then the cards in a bento grid. */
 export function EventDetailPage() {
   const { eventId = '' } = useParams();
   return (
@@ -41,9 +36,8 @@ function EventDetailScreen({ eventId }: { eventId: string }) {
   useScrollToTop(eventId);
   return (
     <Page width="wide">
-      <div className="space-y-6" data-testid="event-detail">
-        <PageHeader eyebrow="Daily operations" title="Event" breadcrumbs={false} documentTitle={false} />
-        <EventPageBand event={event} identity={identity} failed={detail.isError} />
+      <div className="space-y-4" data-testid="event-detail">
+        <EventPageHeader event={event} identity={identity} />
         <DataState state={dataStateOf(detail)} error={detail.error} onRetry={() => detail.refetch()}>
           {event && <EventBody event={event} />}
         </DataState>
@@ -66,31 +60,25 @@ function ReplacedNote({ event }: { event: ProductionEventView }) {
   );
 }
 
-/** Rulings 33, 34: the Event card with a 22 rem side column, then the accounting row; stacked in reading order on phones. */
+/**
+ * Owner 13 Dec 2026, bento grid: from 1280 px three columns in two rows — Event (two columns) beside Coding verification
+ * and Attributed losses, then the detail views (two columns) beside Day accounting; cards in a row share its height, so
+ * no gap is left. Below 1280 px one column in reading order: Event, verification, losses, Day accounting, views.
+ */
 function EventBody({ event }: { event: ProductionEventView }) {
-  const env = useEventHubEnv();
-  const history = useProductionEventHistory(event.id);
-  const latest = latestRevisionNumber(history.data?.revisions ?? []);
   const stop = event.classification.physicalType === 'downtime';
   return (
     <>
-      <EventStrip event={event} reviewItems={history.data?.reviewItems ?? []} latestRevision={latest} />
       <ReplacedNote event={event} />
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <EventCard event={event} />
-        <div className="min-w-0 space-y-6">
+      <div className="grid gap-4 xl:grid-cols-3" data-testid="event-bento">
+        <EventCard event={event} className="xl:col-span-2" />
+        <div className="flex min-w-0 flex-col gap-4">
           {stop && event.verification && <EventVerificationPanel event={event} />}
-          <EventRcaPanel event={event} timezone={env.timezone} />
+          <AttributedLossesCard event={event} className="flex-1" />
         </div>
+        <DayAccountingCard event={event} className="xl:col-start-3 xl:row-start-2" />
+        <EventDetailViews event={event} className="xl:col-span-2 xl:col-start-1 xl:row-start-2" />
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="min-w-0 space-y-6">
-          <AttributedLossesCard event={event} />
-          <ImpactedPeriodsCard event={event} />
-        </div>
-        <DayAccountingCard event={event} />
-      </div>
-      <EventDetailViews event={event} />
     </>
   );
 }

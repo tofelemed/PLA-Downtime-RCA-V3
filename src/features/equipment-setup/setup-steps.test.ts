@@ -27,6 +27,7 @@ const FROZEN: ReadonlyArray<[string, string, string, string]> = [
   ['rca-templates', 'canReachRcaLibrary', '/master-data/rca/templates', '/master-data/rca/templates'],
   ['rca-causes', 'canReachRcaLibrary', '/master-data/rca/causes', '/master-data/rca/causes'],
   ['rca-checklists', 'canReachRcaLibrary', '/master-data/rca/checklists', '/master-data/rca/checklists'],
+  ['rca-triggers', 'canReachRcaLibrary', '/master-data/rca/triggers', '/master-data/rca/triggers'],
   ['connection', 'canReachIntegration', '/connectivity', '/connectivity'],
   ['go-live', 'canReachMasterData', '/equipment-setup', '/equipment-setup?unitId=u1'],
   ['plan', 'canViewAnalysis', '/planning', '/planning'],

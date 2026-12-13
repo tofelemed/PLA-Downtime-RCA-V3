@@ -12,7 +12,7 @@ interface OperationProps {
 
 /** The work-order and operation numbers in the identifier style (design system §8); `strong` names a stacked row. */
 export function OperationNumbers({ operation, strong = false }: OperationProps & { strong?: boolean }) {
-  return <span className={cn('whitespace-nowrap font-mono', strong && 'font-medium')}>{`${operation.workOrderId} / ${operation.operationId}`}</span>;
+  return <span className={'whitespace-nowrap font-mono'}>{`${operation.workOrderId} / ${operation.operationId}`}</span>;
 }
 
 /** The numbers, then the operation's own CMMS text muted under them when it was sent (page 26 Ask 1, ruling 9). */

@@ -35,7 +35,7 @@ function GroupLabel({ group, to, reason }: { group: LossTreeGroupView; to: To | 
       </span>
     );
   }
-  return <Link to={to} className={cn(LINK_CLASS, 'font-medium')} title="Show the records behind this row" {...testProps}><ReasonText label={groupLabel(group)} /></Link>;
+  return <Link to={to} className={LINK_CLASS} title="Show the records behind this row" {...testProps}><ReasonText label={groupLabel(group)} /></Link>;
 }
 
 type Links = Pick<LossTableProps, 'rowLink' | 'noLinkReason'>;

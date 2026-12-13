@@ -10,7 +10,7 @@ type Column = DataTableColumn<ProfileView>;
 
 /** "HDPE Extruder 1 × HDPE grade A", the row marker the specs read. */
 const profileNameOf = (profile: ProfileView, refs: PlanningRefs) => (
-  <span className="font-medium" data-testid="profile-row" data-profile-id={profile.id}>
+  <span data-testid="profile-row" data-profile-id={profile.id}>
     {refs.unitName(profile.unitId)} × {refs.productName(profile.productId)}
   </span>
 );

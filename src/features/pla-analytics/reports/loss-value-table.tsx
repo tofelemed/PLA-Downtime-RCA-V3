@@ -26,7 +26,7 @@ function UnitName({ row, name, to }: { row: ValueRow; name: string; to: To | nul
   const testProps = { 'data-testid': 'report-value-row', 'data-key': row.key };
   if (!to) return <span {...testProps}>{name}</span>;
   return (
-    <Link to={to} className={cn(LINK_CLASS, 'font-medium')} title="Show the records behind this row" {...testProps}>
+    <Link to={to} className={LINK_CLASS} title="Show the records behind this row" {...testProps}>
       {name}
     </Link>
   );

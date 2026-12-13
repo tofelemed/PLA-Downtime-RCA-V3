@@ -2,19 +2,17 @@ import { useState } from 'react';
 import { Button } from '@/features/ux-kit/controls/button';
 import { useGeneratePeriods, usePreviewPeriods } from '@/api/v2/queries/plans';
 import { DISTRIBUTIONS, type Distribution, type PlanVersionView } from '@/api/v2/types/plans';
-import { useLossAccountingMode } from '@/features/accounting-mode/use-loss-accounting-mode';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { BandSelect } from '@/features/pla-analytics/components/band-select';
 import { refusalTitle } from '@/features/ux-kit/errors';
 import { DISTRIBUTION_LABELS } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { PlantTime } from '@/features/ux-kit/plant-time';
-import { WarningNote } from '@/features/ux-kit/report-look';
 import { TONE_TEXT_CLASS } from '@/features/ux-kit/status-tone';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { StatusIcon } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 import { RefusalNotice } from '../components/refusal-notice';
-import { planPeriodsHelp } from '../model/plan-page-help';
 import { GenerationProgress } from './generation-progress';
 import { PeriodPreview } from './period-preview';
 
@@ -28,7 +26,7 @@ export interface PeriodsCardProps {
 
 const DISTRIBUTION_OPTIONS = ['', ...DISTRIBUTIONS] as const;
 
-/** "Generated 18 Oct 15:40", or the warning that approval needs periods; a refused generation as a danger line. */
+/** "Generated 18 Oct 15:40", or "Not generated yet" with its "!" (approval needs periods); a refused generation as a danger line. */
 function GeneratedLine({ version, timezone }: { version: PlanVersionView; timezone: string }) {
   return (
     <>
@@ -37,9 +35,10 @@ function GeneratedLine({ version, timezone }: { version: PlanVersionView; timezo
           Generated <PlantTime iso={version.periodsGeneratedAt} tz={timezone} short />
         </p>
       ) : (
-        <WarningNote lead="Not generated yet:" testId="periods-generated">
-          approval needs generated periods.
-        </WarningNote>
+        <p className="flex items-center gap-2 text-sm" data-testid="periods-generated">
+          Not generated yet
+          <WarnGlyph text="Approval needs generated periods." testId="periods-not-generated" />
+        </p>
       )}
       {version.generationError && (
         <p className={cn('flex items-start gap-2 text-sm', TONE_TEXT_CLASS.danger)} role="alert" data-testid="generation-refused">
@@ -58,7 +57,6 @@ function GeneratedLine({ version, timezone }: { version: PlanVersionView; timezo
  */
 export function PeriodsCard({ version, timezone, productName, job }: PeriodsCardProps) {
   const { canWritePlans } = useCapabilities();
-  const { isDeclared } = useLossAccountingMode(version.unitId);
   const preview = usePreviewPeriods();
   const generate = useGeneratePeriods();
   const [distribution, setDistribution] = useState<Distribution | ''>('');
@@ -70,7 +68,7 @@ export function PeriodsCard({ version, timezone, productName, job }: PeriodsCard
   // UI review 34.11: the Version card names the saved distribution, so its option reads "As saved"
   const optionLabel = (value: Distribution | '') => (value ? DISTRIBUTION_LABELS[value] : 'As saved');
   return (
-    <Section framed title="Periods" help={planPeriodsHelp({ declared: isDeclared })} attributes={{ 'data-testid': 'open-version-actions' }}>
+    <Section framed title="Periods" attributes={{ 'data-testid': 'open-version-actions' }}>
       <div className="space-y-3">
         <GeneratedLine version={version} timezone={timezone} />
         {canWritePlans && (
@@ -82,7 +80,7 @@ export function PeriodsCard({ version, timezone, productName, job }: PeriodsCard
             <Button size="sm" onClick={() => void preview.submit(input).catch(() => undefined)} disabled={preview.isPending} data-testid="plan-preview">
               Preview periods
             </Button>
-            <Button size="sm" variant="outline" onClick={() => void runGenerate()} disabled={generate.isPending} data-testid="plan-generate">
+            <Button size="sm" variant="secondary" onClick={() => void runGenerate()} disabled={generate.isPending} data-testid="plan-generate">
               {generate.isPending ? 'Generating…' : 'Generate periods'}
             </Button>
           </div>

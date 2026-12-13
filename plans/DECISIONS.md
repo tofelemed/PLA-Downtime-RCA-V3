@@ -2151,3 +2151,20 @@ Proposal `docs/theme/cpa-reshape/P01-global-standard-and-overview.html`; owner: 
 - `GET /v2/approval-inbox` takes an optional `unitId` (UUID). With it the list keeps that unit's records plus plant-wide records (kinds without a unit, or a record whose unit is empty), so plant-level requests such as policies and month close are never hidden behind a unit. A flow route matches either of its two units. The cursor is bound to the unit.
 - The header badge (`/approval-inbox/count`) stays plant-wide: it answers "how many wait for me", whatever unit a page shows.
 - Additive API change; OpenAPI snapshot and generated types updated.
+
+
+## 2026-12-13 — Global fixes, Events and Plans rulings, Month close / approvals / uncertainty (owner)
+
+**Global (owner, 13 Dec):** page titles are 18 px; a sub-page's parent sits in the title line as a link ("Plans › New plan"), replacing the eyebrow link; KPI values are 18 px in the label's font; table rows use one font weight (no bold name or first column); Reports and every Daily operations page (Event Hub, Plans, My work, Month close, Measurement uncertainty) show their title (supersedes D5's hidden title for these pages); no screenshots, the owner checks the dev server.
+
+**Events and Plans (built 13 Dec):** the event form and the plan form are step forms on the shared kit `ux-kit/step-form` (success / failure screen at the end); the event edit page names the feed "OT", one Override per section at the right of its title; the event page has one label row, an "Investigation" button and dialog (replaces the card), Evidence and History tabs only for admins and manager approvers; RCA trigger settings moved to Configuration › RCA library (`/master-data/rca/triggers`, the old URL redirects); the Event Hub keeps search, Units, Kind, Reason, Coding, Ongoing / ended, Schedule class, Asset, dates (Shift for one unit); the event Source reads one word ("OT", "PI"). Plan detail drops the ‹ › steppers.
+
+**Month close (owner, 13 Dec):** a one-month checklist: month dropdown top right, the five steps as a progress line with the next action for the right role, the blockers as clickable KPI cards (Periods not approved, Days not certified, Open proposals, Missing periods), no My work link, help with rules only. Month close is not "all about periods": periods are one prerequisite of the close (quantities → materiality → finance sign-off → lock).
+
+**One destination per period:** a period row anywhere (Month close, My work, Approvals) opens the period's Review & close page.
+
+**Approval detail is the decision page:** a period review shows the statement summary, reconciliation, loss lines, open flags and history; a month close step shows prerequisites, materiality, deadlines and sign-offs. Existing server data only.
+
+**My work and Pending approvals are one page:** My work tabs To approve · Periods · RCA actions · Tasks, each only for who can use it; `/approvals` redirects to To approve; approval detail pages, decisions and the two-person rule unchanged; one sidebar entry and one header badge.
+
+**Measurement uncertainty:** Unit dropdown top right; "?" keeps the formulas only; New budget is its own sub page (`/measurement-uncertainty/new`, "Measurement uncertainty › New budget") as a step form. No server change.

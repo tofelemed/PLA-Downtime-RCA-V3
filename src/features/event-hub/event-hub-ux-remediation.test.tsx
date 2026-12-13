@@ -42,7 +42,7 @@ function CreateForm() {
   const setField = <F extends keyof EventFormValues>(field: F, value: EventFormValues[F]) => setValues((v) => ({ ...v, [field]: value }));
   return (
     <>
-      <EventFormFields form={{ values, errors: {}, setField } as unknown as Parameters<typeof EventFormFields>[0]['form']} mode="create" />
+      <EventFormFields form={{ values, errors: {}, setField } as unknown as Parameters<typeof EventFormFields>[0]['form']} mode="create" step="time" />
       <output data-testid="start-value">{values.startLocal}</output>
     </>
   );

@@ -3,9 +3,8 @@ import type { ProductionEventView } from '@/api/v2/types/events';
 import { eventDescriptionText, labelOf, OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LABELS, SOURCE_KIND_LABELS } from '@/features/ux-kit/labels';
 import { EVENT_TYPE_LABELS, FAILURE_SEVERITY_LABELS, SEVERITY_LABELS } from '@/features/ux-kit/labels/event-hub-labels';
 import { Section } from '@/features/ux-kit/page-layout';
-import { eventHelp } from '../model/event-detail-help';
 import { hasSplit } from '../model/reason-split';
-import { eventSourceText, joinWord, ownedFieldWords } from '../model/source-ownership';
+import { eventSourceText, otSourceText, sourceNameOf } from '../model/source-ownership';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { DeclaredSummary } from './declared-summary';
 import { EventCommands, EventRetract } from './event-detail-actions';
@@ -40,26 +39,10 @@ function ReasonFact({ event }: { event: ProductionEventView }) {
   return event.reasonCodeId ? <>{env.reasonName(event.reasonCodeId)}</> : <Muted>Not coded</Muted>;
 }
 
-/** "State engine · Derived · start, end and asset come from it" (ruling 11); each owned word keeps its test id. */
+/** Owner 13 Dec 2026: the source in one word ("OT", "PI"), with how it was recorded only when it was not simply sent ("Unit state · Derived"). */
 function SourceFact({ event }: { event: ProductionEventView }) {
-  const words = ownedFieldWords(event);
-  return (
-    <>
-      {eventSourceText(event, labelOf(SOURCE_KIND_LABELS, event.sourceKind))}
-      {words.length > 0 && (
-        <>
-          {' · '}
-          {words.map((entry, i) => (
-            <span key={entry.field}>
-              {joinWord(i, words.length)}
-              <span data-testid={`from-source-${entry.field}`}>{entry.word}</span>
-            </span>
-          ))}
-          {words.length === 1 ? ' comes from it' : ' come from it'}
-        </>
-      )}
-    </>
-  );
+  const kind = labelOf(SOURCE_KIND_LABELS, event.sourceKind);
+  return <>{otSourceText(event.sourceKind === 'source' ? sourceNameOf(event) : eventSourceText(event, kind))}</>;
 }
 
 function ClassificationFacts({ event }: { event: ProductionEventView }) {
@@ -83,9 +66,9 @@ function ClassificationFacts({ event }: { event: ProductionEventView }) {
  * severities, the declared loss of a production loss day, source with what it owns, description, coding note), the
  * commands or the read-only reason in the head, and "Retract this stop" apart at the foot.
  */
-export function EventCard({ event }: { event: ProductionEventView }) {
+export function EventCard({ event, className }: { event: ProductionEventView; className?: string }) {
   return (
-    <Section framed title="Event" actions={<EventCommands event={event} />} help={eventHelp()} attributes={{ 'data-testid': 'event-summary' }}>
+    <Section framed title="Event" actions={<EventCommands event={event} />} className={className} attributes={{ 'data-testid': 'event-summary' }}>
       <div className="space-y-3">
         <dl className="grid grid-cols-[9rem_1fr] gap-x-4 gap-y-1 text-sm sm:grid-cols-[9rem_1fr_9rem_1fr]">
           <ClassificationFacts event={event} />

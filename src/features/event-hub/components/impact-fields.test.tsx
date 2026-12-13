@@ -21,9 +21,10 @@ describe('ImpactFields (SME Q5)', () => {
     expect(screen.getByLabelText('Output lost (%)')).toBeInTheDocument();
   });
 
-  it('plan 1.10: states the basis of the stored impact', () => {
+  it('plan 1.10: states the basis of the stored impact on the label\'s hover, not under the field', () => {
     render(<ImpactFields form={formOf({ physicalType: 'downtime', impactMode: 'full_stop' })} basisText="From the approved impact rule for EXT1-Main" />);
-    expect(screen.getByTestId('impact-basis').textContent).toBe('From the approved impact rule for EXT1-Main');
+    expect(screen.getByTestId('impact-basis')).toHaveAttribute('title', 'From the approved impact rule for EXT1-Main');
+    expect(screen.getByLabelText('Impact on production')).not.toHaveAccessibleDescription();
   });
 
   it('is not shown for events other than downtime', () => {

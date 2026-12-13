@@ -27,7 +27,7 @@ function wideColumns({ refs, prefetch }: PlanListColumnsInput): DataTableColumn<
   ];
 }
 
-/** Below 640 px: name; unit · window; basis; version and badge; the version in force; "Periods ↗" (ruling 10). */
+/** Below 640 px: name; unit · window; basis; version and badge; the version in force; "Periods" (ruling 10). */
 function stackedColumn({ refs, prefetch }: PlanListColumnsInput): DataTableColumn<PlanView> {
   return {
     id: 'plan',
