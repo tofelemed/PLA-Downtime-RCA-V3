@@ -67,11 +67,11 @@ describe('cross-plan period list behind the reconciliation counts (UX D-6)', () 
     expect(periodListTitle({ kind: 'residual', state: 'balanced' })).toBe('Periods · Unaccounted: Balanced');
   });
 
-  it('a non-zero count links to its list; zero counts stay plain', () => {
+  it('a non-zero count row opens its list; zero rows stay plain (owner P01: the whole row)', () => {
     open();
-    expect(screen.getByTestId('workflow-count-link')).toHaveAttribute('data-key', 'draft');
-    expect(screen.getAllByTestId('workflow-count-link')).toHaveLength(1);
-    fireEvent.click(screen.getByTestId('residual-count-link'));
+    const active = screen.getAllByTestId('workflow-count').filter((cell) => cell.closest('tr')?.getAttribute('tabindex') === '0');
+    expect(active.map((cell) => cell.getAttribute('data-key'))).toEqual(['draft']);
+    fireEvent.click(screen.getByTestId('residual-count').closest('tr') as HTMLElement);
     expect(screen.getByTestId('location')).toHaveTextContent('periods=unaccounted');
   });
 
@@ -82,12 +82,13 @@ describe('cross-plan period list behind the reconciliation counts (UX D-6)', () 
     expect(urls[0].searchParams.getAll('residualStates')).toEqual(['unaccounted']);
     expect(urls[0].searchParams.get('sort')).toBe('-utcStart');
     expect(urls[0].searchParams.get('planId')).toBeNull();
-    const links = screen.getAllByTestId('period-list-link').map((link) => link.getAttribute('href'));
+    const links = screen.getAllByTestId('period-list-row').map((row) => row.getAttribute('data-href'));
     expect(links[0]).toBe('/plans/plan-a/periods/p1');
-    // owner 8 Dec 2026: a period without a plan links to its own page, the no-plan note stays under it
+    // owner 8 Dec 2026: a period without a plan opens its own page; the no-plan "!" follows its label
     expect(links[1]).toMatch(/^\/periods\/[^/]+$/);
     // QA re-test N7: the shared no-plan wording, not a terse "no plan"
-    expect(screen.getByTestId('no-plan')).toHaveTextContent('No approved plan covers this period');
+    expect(screen.getByTestId('no-plan')).toHaveAccessibleName('No approved plan covers this period');
+    expect(screen.getAllByTestId('period-list-row')[0].closest('tr')).toHaveAttribute('tabindex', '0');
     expect(screen.queryByText('no plan')).toBeNull();
     expect(screen.queryByText('No production periods in this state.')).toBeNull();
     fireEvent.click(screen.getByTestId('period-list-back'));

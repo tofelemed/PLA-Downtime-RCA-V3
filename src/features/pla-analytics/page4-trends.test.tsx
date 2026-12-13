@@ -303,17 +303,19 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     const { unmount } = open(`/pla-analytics/trends?${WINDOW}&trend=shift`);
     await screen.findByTestId('oee-trend');
     const glyph = within(screen.getByTestId('pla-oee-trend')).getByTestId('card-notices');
-    expect(glyph).toHaveAccessibleName(/^Totals are incomplete: .* Daily totals only: 4 Nov$/);
-    expect(screen.queryByText(/recorded as one daily total/)).toBeNull();
+    expect(glyph).toHaveAccessibleName(/^Totals are incomplete: .* Recorded as one daily total, so no shift or crew figures: 4 Nov$/);
+    expect(screen.queryByText(/Open the day to see its totals/)).toBeNull();
     unmount();
     const residual = open(`/pla-analytics/trends?${WINDOW}&trend=shift&series=residual`);
+    // owner 13 Dec 2026, round 3: no text above the unaccounted trend; the days are a line of the card's one "!"
     await screen.findByTestId('residual-trend');
-    expect(within(screen.getByTestId('pla-residual-trend')).getByTestId('card-notices')).toHaveAccessibleName(/Daily totals only: 4 Nov$/);
+    const residualCard = screen.getByTestId('pla-residual-trend');
+    expect(within(residualCard).getByTestId('card-notices')).toHaveAccessibleName(/Recorded as one daily total, so no shift or crew figures: 4 Nov$/);
+    expect(residualCard).not.toHaveTextContent(/Open the day to see its totals/);
     residual.unmount();
     open(`/pla-analytics/trends?${WINDOW}`);
     await screen.findByTestId('oee-trend');
     expect(screen.queryByTestId('card-notices')).toBeNull();
-    expect(screen.queryByText(/Daily totals only/)).toBeNull();
   });
 
   it('17 · by shift each shift is a line of the chosen figure on a date axis; the Figure picker sits in the card head (owner 13 Dec 2026)', async () => {

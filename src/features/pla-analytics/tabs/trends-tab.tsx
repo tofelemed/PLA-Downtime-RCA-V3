@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useProducts } from '@/api/v2/queries/profiles';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
+import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { resolveView, trendViewsFor } from '../model/view-modes';
@@ -17,8 +18,9 @@ export interface TrendsTabProps { scope: AnalyticsScope; onChange: (patch: Parti
  */
 export function TrendsTab({ scope }: TrendsTabProps) {
   const [params] = useLatestSearchParams();
+  const { declared: isDeclared } = useScopeDeclared(scope.unitIds);
   const view = resolveView(trendViewsFor(), params.get('series'));
-  if (view === 'residual') return <ResidualTrendCard scope={scope} />;
+  if (view === 'residual') return <ResidualTrendCard scope={scope} declared={isDeclared} />;
   if (view === 'units') return <UnitComparison scope={scope} />;
   if (view === 'products') return <ProductComparison scope={scope} />;
   return <OeeTrendCard scope={scope} />;

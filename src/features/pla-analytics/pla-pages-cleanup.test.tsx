@@ -187,14 +187,15 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(within(card).getAllByRole('button', { name: /^About / })).toHaveLength(1);
   });
 
-  it('Reconciliation: the title is for screen readers, the period count on the first row, waiting / escalated are chips, no "revision 1" on every row (page 6)', async () => {
+  it('Reconciliation: the title is for screen readers, the period count and waiting for data are KPI cards, no "revision 1" on every row (page 6)', async () => {
     open(`/pla-analytics/reconciliation?${WINDOW}`);
     const status = await screen.findByTestId('reconciliation-status');
     const card = screen.getByTestId('pla-reconciliation');
     expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(/^Reconciliation status and age$/);
     expect(within(card).getByRole('heading', { level: 2 })).toHaveClass('sr-only');
-    expect(within(status).getByText('Workflow (3 periods)')).toBeInTheDocument();
-    expect(within(status).getByText('Waiting for data: 2')).toBeInTheDocument();
+    expect(within(status).getByRole('table', { name: 'Workflow' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('reconciliation-kpi-periods')).getByTestId('kpi-card-value')).toHaveTextContent(/^3$/);
+    expect(within(screen.getByTestId('reconciliation-kpi-waiting')).getByTestId('kpi-card-value')).toHaveTextContent(/^2$/);
     expect(card).not.toHaveTextContent(/overdue = not submitted/);
     expect(screen.getByTestId('pla-overdue')).not.toHaveTextContent(/revision 1/);
     expect(within(card).getByRole('button', { name: 'About this card: Reconciliation status and age' })).toBeInTheDocument();

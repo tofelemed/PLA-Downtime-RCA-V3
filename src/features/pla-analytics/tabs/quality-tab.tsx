@@ -1,84 +1,76 @@
-import { useContext } from 'react';
-import { Link } from 'react-router-dom';
 import { useActualsQuality } from '@/api/v2/queries/pla-analytics';
 import type { ActualsQualityView } from '@/api/v2/types/pla-analytics';
-import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis-snapshot-context';
-import { formatRatio } from '@/features/downtime-analysis/model/kpi-display';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { plural } from '@/features/ux-kit/format/plural';
+import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { labelOf } from '@/features/ux-kit/labels';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { AnalyticsCard } from '../components/analytics-card';
 import { qualityQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { QUALITY_STATE_LABELS } from '../model/display';
-import { dispositionsLink } from '../model/links';
 import { qualityCardHelp } from '../model/reconciliation-help';
-import { CountChip, CountRow, FigureRow } from './status-counts';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { CountTable } from './count-table';
+import { QualityKpis } from './quality-kpis';
 
-const FIGURE = 'font-semibold tabular-nums';
+type Output = ActualsQualityView['quantities'][number];
+
+/** Measured and estimated output, one row per unit of measure, never added across units (one value per cell). */
+function OutputTable({ quantities }: { quantities: readonly Output[] }) {
+  const { decimal } = useNumberFormat();
+  const columns: Array<DataTableColumn<Output>> = [
+    { id: 'uom', header: 'Output unit', cell: (q) => <span data-testid="quality-output-uom">{q.uom ?? 'unit unknown'}</span> },
+    { id: 'measured', header: 'Measured', align: 'right', nowrap: true, cell: (q) => decimal(q.measured) },
+    { id: 'estimated', header: 'Estimated', align: 'right', nowrap: true, cell: (q) => decimal(q.estimated) },
+  ];
+  return <DataTable caption="Output" columns={columns} rows={quantities} getRowKey={(q) => q.uom ?? '-'} pager="none" density="compact" empty={{ text: 'No output recorded.' }} />;
+}
 
 /**
- * The figures in the status card's row look (page 6 ruling 15): periods and those without actuals, the quality states
- * and coverage bands of the slices (the slice count once, in the label), the lowest coverage, and one Output row per
- * unit of measure with the unit in its label — never summed, nothing computed here.
+ * The product parts per quality state and coverage band (the slice count is the KPI row's), and the output per unit of
+ * measure, side by side; the counts have no list of their own, so their rows lead nowhere.
  */
-function QualityRows({ data }: { data: ActualsQualityView }) {
-  const { number, decimal, digits } = useNumberFormat();
+function QualityTables({ data }: { data: ActualsQualityView }) {
+  const states = data.qualityStates.map((s) => {
+    const text = labelOf(QUALITY_STATE_LABELS, s.state);
+    return { key: s.state, label: text, text, count: s.slices };
+  });
+  const bands = data.coverage.map((c) => ({ key: c.key, label: c.label, text: c.label, count: c.slices }));
   return (
-    <div className="space-y-3" data-testid="quality-coverage" data-slices={data.slices} data-lowest={data.lowestCoverage ?? ''}>
-      <FigureRow title={`Periods (${number(data.periods)})`}>
-        <CountChip item={{ key: 'without', label: 'Without actuals', count: data.periodsWithoutActuals }} testId="periods-without-actuals" linked={false} />
-      </FigureRow>
-      <CountRow title={`Quality state (${plural(data.slices, 'product part', 'product parts', number)})`} testId="quality-state" items={data.qualityStates.map((s) => ({ key: s.state, label: labelOf(QUALITY_STATE_LABELS, s.state), count: s.slices }))} />
-      <CountRow title="Coverage" testId="coverage-band" items={data.coverage.map((c) => ({ key: c.key, label: c.label, count: c.slices }))} />
-      <FigureRow title="Lowest coverage">
-        <span className={FIGURE}>{formatRatio(data.lowestCoverage, 0, digits)}</span>
-      </FigureRow>
-      {data.quantities.map((q) => (
-        <FigureRow key={q.uom ?? '-'} title={`Output (${q.uom ?? 'unit unknown'})`}>
-          <span>
-            Measured <span className={FIGURE}>{decimal(q.measured)}</span> · Estimated <span className={FIGURE}>{decimal(q.estimated)}</span>
-          </span>
-        </FigureRow>
-      ))}
+    <div className="grid gap-4 lg:grid-cols-3" data-testid="quality-coverage" data-slices={data.slices} data-lowest={data.lowestCoverage ?? ''}>
+      <CountTable title="Quality state" countHeader="Product parts" rows={states} testId="quality-state" />
+      <CountTable title="Coverage" countHeader="Product parts" rows={bands} testId="coverage-band" />
+      <OutputTable quantities={data.quantities} />
     </div>
   );
 }
 
 /**
- * Actuals quality coverage (AN02): per product slice behind the shown runs the actuals quality state and coverage
- * band, the lowest coverage, and measured vs estimated output per unit of measure — the server's counts and sums of
- * the stored actuals results. On the PLA page the title repeats the view (screen readers only, ruling 15), the card
- * keeps its one incomplete note ("approved" under Approved only) and drills to every period's Actuals & quality
- * ("Periods ↗", ruling 16).
+ * Actuals quality coverage (AN02), owner 13 Dec 2026: the KPI row, then one card — per product slice behind the shown
+ * runs the actuals quality state and coverage band, and measured vs estimated output per unit of measure, the server's
+ * counts and sums of the stored actuals results. The title repeats the view (screen readers only); the card keeps its
+ * Provisional mark and its one "!" (incomplete totals, "approved" under Approved only).
  */
 export function QualityTab({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const query = useActualsQuality(qualityQuery(scope), env.timezone);
   const data = query.data?.data;
   const { number } = useNumberFormat();
-  const onPla = useContext(AnalysisSnapshotContext) !== null;
-  const drill = (
-    <Link className="text-sm font-medium text-primary hover:underline" to={dispositionsLink(scope)}>
-      Periods
-      <ExitGlyph />
-    </Link>
-  );
   return (
-    <AnalyticsCard
-      title="Actuals quality coverage"
-      testId="pla-quality"
-      query={query}
-      response={query.data}
-      approvedOnly={scope.approvedOnly}
-      isEmpty={data?.periods === 0}
-      emptyText="No production periods in this scope."
-      titleHidden={onPla}
-      help={data ? qualityCardHelp(scope.approvedOnly, data.slices, number) : undefined}
-      actions={drill}
-    >
-      {data && <QualityRows data={data} />}
-    </AnalyticsCard>
+    <div className="space-y-4">
+      {data && data.periods > 0 && <QualityKpis scope={scope} data={data} />}
+      <AnalyticsCard
+        title="Actuals quality coverage"
+        testId="pla-quality"
+        query={query}
+        response={query.data}
+        approvedOnly={scope.approvedOnly}
+        isEmpty={data?.periods === 0}
+        emptyText="No production periods in this scope."
+        titleHidden
+        splitHead
+        help={data ? qualityCardHelp(data.slices, number) : undefined}
+      >
+        {data && <QualityTables data={data} />}
+      </AnalyticsCard>
+    </div>
   );
 }

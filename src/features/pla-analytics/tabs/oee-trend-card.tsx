@@ -91,7 +91,7 @@ export function OeeTrendCard({ scope }: { scope: AnalyticsScope }) {
       emptyText={NO_CALCULATED_PERIOD}
       help={oeeTrendHelp(scope.policy)}
       badge={<ReadingsBadge report={report} />}
-      notices={[daily ? { text: daily, testId: 'day-accounted-note' } : null]}
+      notices={[daily]}
       actions={scope.trendBy === 'shift' ? <FigurePicker value={metric} onChange={setMetric} /> : undefined}
       titleHidden
     >
