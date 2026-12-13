@@ -63,6 +63,8 @@ describe('Page 7 — Loss valuation (D12, rulings 1–20)', () => {
       return json({ items: [], nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
     });
     vi.stubGlobal('fetch', fetchMock);
+    // the chart's ResponsiveContainer measures its box
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   });
   afterEach(() => {
     client.clear();
@@ -78,15 +80,50 @@ describe('Page 7 — Loss valuation (D12, rulings 1–20)', () => {
     expect(screen.queryByText('Valuation basis')).toBeNull();
   });
 
-  it('one help button per card, named in the band\'s words', async () => {
+  it('one help button per card, the card title beside it; the value heading names the currency once', async () => {
     open(`/pla-analytics/valuation?${WINDOW}`);
     const card = await screen.findByTestId('report-loss-value');
-    expect(helpButtons(card)).toEqual(['About this card: Loss value · Contribution margin']);
-    expect(within(card).getByRole('heading', { level: 2 })).toHaveClass('sr-only');
-    expect(await within(card).findByRole('columnheader', { name: 'Value (USD) · Contribution margin' })).toBeInTheDocument();
+    expect(helpButtons(card)).toEqual(['About this card: Loss value by unit']);
+    expect(within(card).getByRole('heading', { level: 2, name: 'Loss value by unit' })).not.toHaveClass('sr-only');
+    expect(await within(card).findByRole('columnheader', { name: 'Value (USD)' })).toBeInTheDocument();
     fireEvent.change(select(), { target: { value: 'economic_impact' } });
     const economic = await screen.findByTestId('report-economic-breakdown');
     expect(helpButtons(economic)).toEqual(['About this card: Economic impact by component']);
+  });
+
+  it('KPI cards: the server total in USD, the unvalued quantity and the period counts, each opening its rows', async () => {
+    open(`/pla-analytics/valuation?${WINDOW}`);
+    const card = await screen.findByTestId('report-loss-value');
+    const total = await within(card).findByTestId('valuation-kpi-total');
+    expect(total).toHaveTextContent('Loss value3,500 USD');
+    expect(total.getAttribute('href')).toContain('breakdown=loss-events');
+    expect(within(card).getByTestId('valuation-kpi-unvalued')).toHaveTextContent('Unvalued loss—');
+    expect(within(card).getByTestId('valuation-kpi-periods')).toHaveTextContent('Periods43');
+    const approved = within(card).getByTestId('valuation-kpi-approved');
+    expect(approved).toHaveTextContent('Approved periods40');
+    expect(approved.getAttribute('href')).toContain('/pla-analytics/reconciliation');
+    expect(approved.getAttribute('href')).toContain('periods=approved');
+    // the chart is lazy-loaded (recharts chunk)
+    expect(await within(card).findByTestId('valuation-chart', undefined, { timeout: 10000 })).toBeInTheDocument();
+  });
+
+  it('a total with no price reads "Not valued", never 0, with its reason on hover; nothing drawn', async () => {
+    const unvalued = { currency: 'USD', amount: null, status: 'unvalued', reasons: ['demand_status_missing'] };
+    fetchMock.mockImplementation(async (input: string) => {
+      const url = new URL(input);
+      if (!url.pathname.endsWith('/reports/loss-value')) return json({ items: [], nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
+      const data = { ...lossValue(url), groups: [], total: { key: 'total', currencies: [unvalued], unvalued: [{ uom: 't', quantity: '13.5', seconds: '0' }] }, components: [{ key: 'unvalued', currencies: [{ ...unvalued, lines: 2 }], quantities: [{ uom: 't', quantity: '13.5' }] }] };
+      return json(envelope(data));
+    });
+    open(`/pla-analytics/valuation?${WINDOW}&valuation=economic_impact`);
+    const card = await screen.findByTestId('report-economic-breakdown');
+    const total = await within(card).findByTestId('valuation-kpi-total');
+    expect(total).toHaveTextContent('Economic impactNot valued');
+    expect(within(total).getByRole('tooltip')).toHaveTextContent(/^Not valued \(/);
+    expect(within(card).getByTestId('valuation-kpi-unvalued')).toHaveTextContent('13.5 t');
+    expect(within(card).getByTestId('report-value-not-valued')).toBeInTheDocument();
+    expect(within(card).getByRole('columnheader', { name: 'Notes' })).toBeInTheDocument();
+    expect(within(card).queryByTestId('valuation-chart')).toBeNull();
   });
 
   it('economic view sends groupBy=component and shows the server total', async () => {
@@ -95,7 +132,7 @@ describe('Page 7 — Loss valuation (D12, rulings 1–20)', () => {
     const total = await within(card).findByTestId('breakdown-total');
     expect(total.closest('tfoot')).not.toBeNull();
     expect(total).toHaveTextContent('Total (2 components)12,700');
-    expect(within(card).getByRole('columnheader', { name: 'Value (USD) · Economic impact' })).toBeInTheDocument();
+    expect(within(card).getByRole('columnheader', { name: 'Value (USD)' })).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: 'Rework cost' }).getAttribute('href')).toContain('periods=quality');
     await waitFor(() => expect(reads().length).toBeGreaterThan(0));
     for (const url of reads()) {
@@ -105,19 +142,23 @@ describe('Page 7 — Loss valuation (D12, rulings 1–20)', () => {
     }
   });
 
-  it('unit rows open their loss events', async () => {
+  it('unit rows open their loss events, the whole row', async () => {
     open(`/pla-analytics/valuation?${WINDOW}`);
     const card = await screen.findByTestId('report-loss-value');
     const link = await within(card).findByRole('link', { name: 'Unit u1' });
     expect(link.getAttribute('href')).toContain('units=u1');
     expect(link.getAttribute('href')).toContain('breakdown=loss-events');
     expect(within(card).getByTestId('report-value-total')).toHaveTextContent('Total (2 units)3,500');
+    expect(within(card).getAllByTestId('report-value-row').map((row) => row.getAttribute('data-key'))).toEqual(['u2', 'u1']);
   });
 
-  it('says which units the total counts when a unit is left out (P5 review M4)', async () => {
+  it('ONE "!" per card: which units the total counts is a line of it (P5 review M4)', async () => {
     open(`/pla-analytics/valuation?${WINDOW}`);
     const card = await screen.findByTestId('report-loss-value');
-    expect(await within(card).findByTestId('plant-total-note')).toHaveAccessibleName('Plant total counts u1. u2 feeds it and is not added.');
+    const glyph = await within(card).findByTestId('card-notices');
+    expect(glyph.getAttribute('aria-label')).toContain('Plant total counts u1. u2 feeds it and is not added.');
+    expect(within(card).queryByTestId('plant-total-note')).toBeNull();
+    expect(within(card).queryByTestId('snapshot-incomplete')).toBeNull();
   });
 
   it('no foot strip; the declared plant', async () => {
@@ -134,9 +175,10 @@ describe('Page 7 — Loss valuation (D12, rulings 1–20)', () => {
     expect(within(screen.getByTestId('analytics-filters')).queryByRole('group', { name: 'Ledger' })).toBeNull();
     await userEvent.click(within(card).getByRole('button', { name: /^About this card: Loss value/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByRole('heading', { level: 3, name: 'Declared accounting' })).toBeInTheDocument();
-    // owner P01 D4: no data basis added to the card's own parts
-    expect(within(dialog).queryByRole('heading', { level: 3, name: 'Data basis' })).toBeNull();
+    // owner 13 Dec 2026: the "?" holds the formula and the essential rule only
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Formula', 'Rule']);
+    expect(dialog).toHaveTextContent('share of the day’s shortfall');
+    expect(dialog).toHaveTextContent('never added together');
     expect(dialog).not.toHaveTextContent(/page header|follows the choice/);
   });
 });
