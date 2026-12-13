@@ -1,14 +1,16 @@
 import type { useOeeReport } from '@/api/v2/queries/reports';
 import type { OeeReportView } from '@/api/v2/types/reports';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { NO_COVER_TEXT, NoPlanLink } from '@/features/month-close/components/no-plan-notice';
+import { NO_COVER_TEXT } from '@/features/month-close/components/no-plan-notice';
 import { useCalendarPreference } from '@/lib/dates';
 import { AnalyticsCard } from '../components/analytics-card';
 import { OeeGroupTable } from '../components/oee-group-table';
-import { OeeTile } from '../components/oee-tile';
+import { OeeKpiCards } from '../components/oee-kpi-cards';
+import { ReadingsBadge } from '../components/readings-note';
 import type { AnalyticsScope, OeePolicy } from '../model/analytics-scope';
-import { findKpi, NO_CALCULATED_PERIOD, OEE_METRIC_LABELS } from '../model/display';
-import { OEE_TILE_COMPONENTS, oeeMetricOf, oeeTileDrills, oeeUnitLink, sharedReasonLine, singleRow } from '../model/oee-card';
+import type { CardNoticeEntry } from '../model/card-notice';
+import { findKpi, NO_CALCULATED_PERIOD } from '../model/display';
+import { OEE_TILE_COMPONENTS, oeeMetricOf, oeeUnitLink, sharedReasonLine, singleRow } from '../model/oee-card';
 import { oeeCardHelp } from '../model/oee-help';
 import { TREND_POLICY_LABELS } from '../model/view-modes';
 
@@ -18,63 +20,58 @@ export interface OeePolicyCardProps {
   query: ReturnType<typeof useOeeReport>;
 }
 
-interface FiguresProps {
-  report: OeeReportView;
-  policy: OeePolicy;
-  scope: AnalyticsScope;
-}
-
-/** The four tiles with their drills, the reason they share said once, then the units — or, with one unit, its no-plan note. */
-function OeeFigures({ report, policy, scope }: FiguresProps) {
-  const env = useEventHubEnv();
-  const { digits } = useCalendarPreference();
-  const views = OEE_TILE_COMPONENTS.map((component) => findKpi(report.total, oeeMetricOf(policy, component)));
-  const shared = sharedReasonLine(views, digits);
-  const drills = oeeTileDrills(scope);
-  const single = singleRow(report);
-  return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {OEE_TILE_COMPONENTS.map((component, index) => (
-          <OeeTile key={component} title={OEE_METRIC_LABELS[component]} view={views[index]} testId={`oee-${policy}-${component}`} drill={drills[component]} showReason={shared === null} />
-        ))}
-      </div>
-      {shared && (
-        <p className="text-sm text-muted-foreground" data-testid="oee-shared-reason">
-          {shared}
-        </p>
-      )}
-      {single ? (
-        single.noApprovedPlan && (
-          <p>
-            <NoPlanLink text={NO_COVER_TEXT} />
-          </p>
-        )
-      ) : (
-        <OeeGroupTable report={report} groupTitle="Unit" labelOf={(key) => env.unitName(key)} testId={`oee-${policy}-units`} caption={`${TREND_POLICY_LABELS[policy]} by unit`} rowMarks={false} rowLink={oeeUnitLink(scope)} />
-      )}
-    </div>
-  );
-}
-
-/** This page's card headings name each card's basis, so the two read apart (UI review 5.4); not the shared policy labels. */
+/** This page's card headings name each card's basis, so the two read apart (UI review 5.4, pla-sme invariant 9). */
 const CARD_TITLES: Readonly<Record<OeePolicy, string>> = {
   operational: `${TREND_POLICY_LABELS.operational} · scheduled time`,
   reconciled: `${TREND_POLICY_LABELS.reconciled} · capacity ledger`,
 };
 
 /**
- * One OEE card (page 5): its title, one help button (owner D10) and its own Provisional badge (ruling 4); the
- * incomplete note is the page's, said once above both cards (ruling 3). A window with no calculated period says so
- * once (ruling 9); one unit in scope shows no table, the tiles are its row (ruling 8).
+ * The card's own notices for its one "!" (owner 13 Dec 2026): the reason all four figures share (page 5 ruling 7) and, with
+ * one unit in scope, that no approved plan or declared target covers it (the tiles are its row, ruling 8).
+ */
+function useOeeNotices(report: OeeReportView | undefined, policy: OeePolicy): CardNoticeEntry[] {
+  const { digits } = useCalendarPreference();
+  if (!report) return [];
+  const views = OEE_TILE_COMPONENTS.map((component) => findKpi(report.total, oeeMetricOf(policy, component)));
+  const shared = sharedReasonLine(views, digits);
+  return [shared ? { text: shared, testId: 'oee-shared-reason' } : null, singleRow(report)?.noApprovedPlan && { text: NO_COVER_TEXT, testId: 'no-plan' }];
+}
+
+/** The four KPI cards, then the units (with one unit in scope the cards are its row, so no table). */
+function OeeFigures({ report, policy, scope }: { report: OeeReportView; policy: OeePolicy; scope: AnalyticsScope }) {
+  const env = useEventHubEnv();
+  return (
+    <div className="space-y-3">
+      <OeeKpiCards report={report} policy={policy} scope={scope} />
+      {!singleRow(report) && (
+        <OeeGroupTable
+          report={report}
+          groupTitle="Unit"
+          labelOf={(key) => env.unitName(key)}
+          testId={`oee-${policy}-units`}
+          caption={`${TREND_POLICY_LABELS[policy]} by unit`}
+          rowMarks={false}
+          rowLink={oeeUnitLink(scope)}
+          noteAsGlyph
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * One OEE card (page 5; owner 13 Dec 2026): the slim head — its title with its basis (and "From declared production" when a
+ * declared unit is in scope) and Provisional at the start, the "?" with the formula and ONE "!" at the end — then the KPI
+ * cards and the units. Operational and reconciled OEE are two cards, never mixed (pla-sme invariant 9).
  */
 export function OeePolicyCard({ scope, policy, query }: OeePolicyCardProps) {
-  const { digits } = useCalendarPreference();
   const report = query.data?.data;
-  const { info, help } = oeeCardHelp(policy, report?.total, { approvedOnly: scope.approvedOnly, digits });
+  const notices = useOeeNotices(report, policy);
   return (
     <AnalyticsCard
       oeeBasis
+      splitHead
       title={CARD_TITLES[policy]}
       testId={`pla-oee-${policy}`}
       query={query}
@@ -82,9 +79,9 @@ export function OeePolicyCard({ scope, policy, query }: OeePolicyCardProps) {
       approvedOnly={scope.approvedOnly}
       isEmpty={report?.groups.length === 0}
       emptyText={NO_CALCULATED_PERIOD}
-      info={info}
-      help={help}
-      sharedNote
+      help={oeeCardHelp(policy)}
+      badge={policy === 'operational' ? <ReadingsBadge report={report} /> : undefined}
+      notices={notices}
     >
       {report && <OeeFigures report={report} policy={policy} scope={scope} />}
     </AnalyticsCard>

@@ -14,7 +14,7 @@ export interface TrendsTabProps { scope: AnalyticsScope; onChange: (patch: Parti
 
 /**
  * Trends: the view chosen in the row under the tabs (`?series=`), one card each. A declared unit's OEE views read its
- * declared production and say so (owner decision 2026-12-12).
+ * declared production and say so in a badge in the card head (owner decisions 2026-12-12 and 13 Dec 2026).
  */
 export function TrendsTab({ scope }: TrendsTabProps) {
   const [params] = useLatestSearchParams();

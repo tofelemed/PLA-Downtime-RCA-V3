@@ -1,6 +1,6 @@
 import type { To } from 'react-router-dom';
 import type { LossTreeGroupBy, LossTreeGroupView } from '@/api/v2/types/pla-analytics';
-import { LOSS_EVENT_OEE, scopeToParams, type AnalyticsScope, type LossEventOee } from './analytics-scope';
+import { LOSS_EVENT_OEE, scopeToParams, type AnalyticsScope, type LossEventOee, type OeePolicy } from './analytics-scope';
 import { PERIODS_PARAM, QUALITY_PERIODS } from './period-list';
 
 /** The server's loss-tree group of quality lines from lot dispositions (no cause event, no reason code). */
@@ -50,6 +50,11 @@ function plaPage(pathname: string, scope: AnalyticsScope, own: Readonly<Record<s
 /** Loss breakdown → Loss events with the same scope, narrowed to an OEE component or a unit. */
 export function lossEventsLink(scope: AnalyticsScope, patch: { eventOee?: LossEventOee; unitIds?: string[] }): To {
   return plaPage('/pla-analytics/losses', { ...scope, ...patch }, { breakdown: 'loss-events' });
+}
+
+/** Trends (OEE over time) with the same scope on one OEE policy: an OEE figure's periods, one point each. */
+export function oeeTrendLink(scope: AnalyticsScope, policy: OeePolicy): To {
+  return plaPage('/pla-analytics/trends', { ...scope, policy });
 }
 
 /** The Accounting statement with the same scope: its per-day rows hold the Planned and Actual behind the overview tiles. */

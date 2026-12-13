@@ -9,6 +9,8 @@ export interface SeriesRowModel {
   tick?: string;
   /** an empty slot between two server rows on a time axis */
   gap?: boolean;
+  /** a labelled tick of a long axis (the first day of a month): only these ticks are drawn */
+  major?: boolean;
   values: Record<string, string | null>;
 }
 
@@ -39,10 +41,31 @@ export function residualRows(view: ReconciliationTrendView | undefined, uom: str
  */
 export function seriesOnTimeAxis(rows: readonly SeriesRowModel[], groupBy: TrendGroup, pref: CalendarDisplayOptions): SeriesRowModel[] {
   const byKey = new Map(rows.map((row) => [row.label, row]));
-  return axisSlots(rows.map((row) => row.label), groupBy, pref).map((slot) => ({
+  const slots = axisSlots(rows.map((row) => row.label), groupBy, pref).map((slot) => ({
     values: (slot.gap ? undefined : byKey.get(slot.key ?? ''))?.values ?? {},
     label: slot.label,
     tick: slot.tick,
     gap: slot.gap,
   }));
+  return groupBy === 'day' ? withMonthTicks(slots) : slots;
+}
+
+/** A day axis longer than this many slots ticks by month (owner 13 Dec 2026: a 1-year trend reads as its months). */
+export const MONTH_TICK_SLOTS = 62;
+
+/** "Oct 2026" from the plant short date "17 Oct 2026": the label without its day (any plant calendar and digits). */
+const monthOf = (label: string) => label.split(' ').slice(1).join(' ');
+
+/**
+ * Day rows on a long axis (more than `MONTH_TICK_SLOTS`): the first row of each month is a `major` tick reading the month
+ * ("Nov", or "Nov 2026" when the axis spans years); the others keep their labels for the tooltip and the values table.
+ */
+export function withMonthTicks(rows: readonly SeriesRowModel[]): SeriesRowModel[] {
+  if (rows.length <= MONTH_TICK_SLOTS) return [...rows];
+  const years = new Set(rows.map((row) => monthOf(row.label).split(' ').at(-1)));
+  return rows.map((row, index) => {
+    const month = monthOf(row.label);
+    if (index > 0 && monthOf(rows[index - 1].label) === month) return row;
+    return { ...row, major: true, tick: years.size > 1 ? month : month.split(' ')[0] };
+  });
 }
