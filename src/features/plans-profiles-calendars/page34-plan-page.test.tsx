@@ -39,7 +39,7 @@ describe('page 34 — Plan page (approved version)', () => {
     await screen.findByTestId('plan-summary');
     const header = screen.getByRole('banner');
     const periods = within(header).getByRole('link', { name: 'Period accounting' });
-    expect(periods.getAttribute('href')).toBe('/plans/p1');
+    expect(periods.getAttribute('href')).toBe('/period-accounting?plan=p1');
     expect(periods.getAttribute('data-testid')).toBe('plan-open-periods');
     expect(periods.querySelector('[data-exit-glyph]')).toBeNull();
     expect(periods).toHaveClass('bg-surface-raised');

@@ -11,9 +11,9 @@ const amount = (value: string | null, currency: string, digits: ReturnType<typeo
 /**
  * QA planning (Value note): when the shown revision restates an approved one and its loss value changed, the
  * Value section says so — old → new in US dollars, the server's restatement figures only — and
- * links to the restatement on Review & close. Nothing for a period never restated or a quantity-only change.
+ * links to the restatement on the History tab (owner P02). Nothing for a period never restated or a quantity-only change.
  */
-export function RestatedValueNote({ view, reviewHref }: { view: ReconciliationView; reviewHref: string }) {
+export function RestatedValueNote({ view, historyHref }: { view: ReconciliationView; historyHref: string }) {
   const { digits } = useNumberFormat();
   const query = useRestatement(view.revision.supersedesId ? view.periodId : null, view.revision.revision);
   const values = query.data?.values;
@@ -23,8 +23,8 @@ export function RestatedValueNote({ view, reviewHref }: { view: ReconciliationVi
   return (
     <p className="rounded-md border p-2 text-sm" data-testid="restated-value-note">
       Restated from approved revision {query.data.supersededRevision}: loss value was {amount(row.old, row.currency, digits)}, now {amount(row.new, row.currency, digits)}.{' '}
-      <Link className={LINK_CLASS} to={`${reviewHref}#restatement`}>
-        See the restatement in Review &amp; close
+      <Link className={LINK_CLASS} to={`${historyHref}#restatement`}>
+        See the restatement in History
       </Link>
     </p>
   );

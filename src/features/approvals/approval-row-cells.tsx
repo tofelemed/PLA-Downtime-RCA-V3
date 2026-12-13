@@ -4,6 +4,7 @@ import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { ApprovalDecisionDialog } from './approval-decision-dialog';
 import { ChangeHeadline } from './changes/change-headline';
 import { approvalTitleText, type TitleDates } from './model/approval-titles';
+import { hasRowActions } from './model/row-actions';
 
 /** Decisions that keep the record (shown first); the others retire, reject or return it. */
 const POSITIVE: ReadonlySet<ApprovalAction> = new Set(['approve', 'activate']);
@@ -13,7 +14,7 @@ const stop = (event: MouseEvent) => event.stopPropagation();
 export function RecordCell({ item, dates }: { item: ApprovalItem; dates: TitleDates }) {
   return (
     <div className="min-w-0 space-y-0.5">
-      <p data-testid="approval-title">{approvalTitleText(item.title, dates)}</p>
+      <p data-testid="approval-title">{approvalTitleText(item.title, dates, item.kind)}</p>
       {item.headline && <ChangeHeadline field={item.headline} />}
     </div>
   );
@@ -24,6 +25,7 @@ export function RecordCell({ item, dates }: { item: ApprovalItem; dates: TitleDa
  * return), and why a decision is blocked as a "!" with its one line. No click inside reaches the row.
  */
 export function RowActions({ item }: { item: ApprovalItem }) {
+  if (!hasRowActions(item)) return null;
   const open = item.actions.filter((action) => !action.disabledReason).map((action) => action.action);
   const ordered = [...open.filter((action) => POSITIVE.has(action)), ...open.filter((action) => !POSITIVE.has(action))];
   const blocked = item.decisionBlockedReason ?? item.actions.find((action) => action.disabledReason)?.disabledReason;

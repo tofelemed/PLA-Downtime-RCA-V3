@@ -47,7 +47,7 @@ describe('page 10 UI review — one card look (10.4 X20, 10.12)', () => {
   const TABS: ReadonlyArray<[string, string[]]> = [
     ['', ['Accounting result', 'Close checks', 'Loss value', 'Loss lines']],
     ['/actuals', ['Actuals', 'Actuals adjustments', 'Product dispositions']],
-    ['/history', ['Revision history', 'Change proposals', 'Export approved loss lines']],
+    ['/history', ['Revision history', 'Change proposals', 'Restatement of approved revision 1']],
   ];
   for (const [path, titles] of TABS) {
     it(`10.4 · every card of ${path || '/'} is a framed card, its title, badge and help inside the frame`, async () => {
@@ -60,31 +60,35 @@ describe('page 10 UI review — one card look (10.4 X20, 10.12)', () => {
     }, 30_000);
   }
 
-  it('recapture fix (D10) · each History & exports card has its one help button in its head', async () => {
+  it('owner P02 · the History cards have no help and no export card (the export is the header’s)', async () => {
     server.reconciliation = () => json(recon({}, { lifecycle: 'approved' }));
     open(`${BASE}/history`);
-    for (const title of ['Revision history', 'Change proposals', 'Export approved loss lines']) {
-      const heading = await screen.findByRole('heading', { name: title });
-      const head = heading.closest('[data-testid="section-head"]') as HTMLElement;
-      expect(within(head).getAllByRole('button', { name: `About this card: ${title}` })).toHaveLength(1);
-    }
+    for (const title of ['Revision history', 'Change proposals']) expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /^About this card/ })).toHaveLength(0);
+    expect(screen.queryByRole('heading', { name: 'Export approved loss lines' })).toBeNull();
   }, 15_000);
 
-  it('10.4 · “Accounting result” once, sharing its head with its help', async () => {
+  it('10.4 · “Accounting result” once, sharing its head with its help; the restatement (History) is a framed card without help', async () => {
     server.reconciliation = () => json(recon({}, { lifecycle: 'in_review', supersedesId: 'rev1' }));
-    open();
+    reply('/production-periods/p29/restatement', RESTATEMENT);
+    const first = open();
     const card = await screen.findByTestId('reconciliation-summary');
     expect(within(card).getAllByText('Accounting result')).toHaveLength(1);
     const head = within(card).getByTestId('card-head');
     expect(head).toContainElement(within(card).getByRole('heading', { name: 'Accounting result' }));
     expect(head).toContainElement(within(card).getByRole('button', { name: 'About this card: Accounting result' }));
     expect(card).toContainElement(screen.getByTestId('loss-statement'));
+    first.unmount();
+    open(`${BASE}/history`);
+    const restatement = await screen.findByTestId('restatement-panel');
+    expect(within(restatement).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    expect(restatement).toHaveClass(...FRAME);
   });
 
-  it('10.12 · empty adjustments and dispositions: one plain line each, no “No data” heading', async () => {
+  it('10.12 · empty adjustments and dispositions: one short line each, no “No data” heading', async () => {
     open(`${BASE}/actuals`);
-    const adjustments = await screen.findByText('No adjustments for this period.');
-    const dispositions = await screen.findByText('No dispositions recorded for this period.');
+    const adjustments = await screen.findByText('No adjustments');
+    const dispositions = await screen.findByText('No dispositions');
     for (const line of [adjustments, dispositions]) {
       expect(line.tagName).toBe('P');
       expect(line).toHaveClass('text-muted-foreground');

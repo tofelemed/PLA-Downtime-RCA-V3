@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
@@ -22,7 +21,6 @@ const END = '2026-10-29T20:30:00.000Z';
 const FORM = '/plans/plan1/periods/p29/adjustments/new';
 const BACK = '/plans/plan1/periods/p29/actuals?view=current';
 const ENTRY = { listSearch: '/events/e1', gridSearch: '?state=draft' };
-const FOLLOWING = Node.DOCUMENT_POSITION_FOLLOWING;
 
 type Json = Record<string, unknown>;
 const sliceOf = (id: string, productId: string, windowFrom = START, windowTo = END): Json => ({
@@ -107,7 +105,7 @@ function open(state: unknown = ENTRY) {
   );
 }
 
-const band = () => screen.getByRole('group', { name: 'Period' });
+const parent = () => screen.getByTestId('page-parent');
 const form = () => screen.findByTestId('adjustment-form');
 const probe = () => screen.getByTestId('probe');
 const probeState = () => JSON.parse(probe().getAttribute('data-state') ?? 'null') as unknown;
@@ -116,23 +114,34 @@ const periodGets = () => server.calls.filter((c) => c.method === 'GET' && c.url.
 const productSelect = () => screen.getByRole('combobox', { name: /^Product/ });
 const optionTexts = () => Array.from(productSelect().querySelectorAll('option')).map((o) => o.textContent);
 const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+const propose = () => fireEvent.click(screen.getByRole('button', { name: 'Propose adjustment' }));
 
+/** Fills the three required fields, walking to the window step (Next checks each step on the way). */
 function fillValid() {
   fireEvent.change(screen.getByLabelText(/^Change/), { target: { value: '-5' } });
-  fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: 'Silo 3 recount' } });
-  fireEvent.change(screen.getByLabelText(/^Evidence/), { target: { value: 'WB-1029' } });
+  next();
+  fireEvent.change(screen.getByRole('textbox', { name: /^Reason/ }), { target: { value: 'Silo 3 recount' } });
+  fireEvent.change(screen.getByRole('textbox', { name: /^Evidence/ }), { target: { value: 'WB-1029' } });
+  next();
+}
+
+/** Valid values, then on to the review. */
+function toReview() {
+  fillValid();
+  next();
 }
 
 async function proposeAndReadAlert() {
   const view = open();
   await form();
-  fillValid();
-  fireEvent.click(screen.getByTestId('adjustment-save'));
+  toReview();
+  propose();
   const alert = await screen.findByRole('alert');
   return { view, alert };
 }
 
-describe('page 11 — Propose an actuals adjustment', () => {
+describe('page 11 — Propose adjustment (owner P02 step form)', () => {
   beforeEach(() => {
     server = install();
   });
@@ -142,56 +151,38 @@ describe('page 11 — Propose an actuals adjustment', () => {
     actAs('SuperAdmin');
   });
 
-  it('1 · header is eyebrow and title only', async () => {
+  it('1 · the title names the period as its parent link; no eyebrow, no period band, no help', async () => {
     open();
     await form();
-    const h1 = screen.getByRole('heading', { level: 1, name: 'Propose an actuals adjustment' });
-    expect(screen.getByText('Production loss analysis')).toBeInTheDocument();
-    expect(document.querySelector('nav[aria-label="Breadcrumb"]')).toBeNull();
-    for (const link of screen.getAllByRole('link')) expect(h1.compareDocumentPosition(link) & FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Propose adjustment' })).toBeInTheDocument();
+    await waitFor(() => expect(parent()).toHaveTextContent('29 Oct'));
+    expect(parent()).toHaveAttribute('href', BACK);
+    expect(screen.queryByText('Production loss analysis')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Period' })).toBeNull();
+    expect(screen.queryAllByRole('button', { name: /^About this card/ })).toHaveLength(0);
     expect(document.body.textContent).not.toContain('A manager approver who is not you');
-    await waitFor(() => expect(document.title.startsWith('Production loss analysis · Propose an actuals adjustment')).toBe(true));
+    await waitFor(() => expect(document.title).toContain('Propose adjustment'));
   });
 
-  it('2 · band states the period once, read-only, with the unit', async () => {
-    open();
-    await form();
-    const period = within(band()).getByTestId('adjustment-period');
-    expect(period.textContent).toBe('29 Oct · Day');
-    expect(period).toHaveAttribute('aria-readonly', 'true');
-    expect(period).toHaveAccessibleName('Period');
-    expect(await within(band()).findByText('HDPE Extruder 1')).toBeInTheDocument();
-    expect(within(band()).queryByRole('combobox')).toBeNull();
-    expect(within(band()).queryByRole('link')).toBeNull();
-  });
-
-  it('3 · one way back: Cancel, or the band end without the form', async () => {
+  it('3 · ways back: Cancel and the parent link, with the period page’s context; the parent stays without the form', async () => {
     const view = open();
     await form();
-    const back = screen.getAllByRole('link').filter((link) => link.getAttribute('href') === BACK);
-    expect(back).toHaveLength(1);
-    expect(back[0]).toHaveAccessibleName('Cancel');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(probe().textContent).toBe(BACK));
+    expect(probeState()).toEqual(ENTRY);
     view.unmount();
     actAs('reliability_engineer', 'farid');
     open();
-    await within(band()).findByTestId('adjustment-period');
-    const exit = within(band()).getAllByRole('link').at(-1) as HTMLElement;
-    expect(exit).toHaveAccessibleName('Actuals & quality');
-    expect(exit).toHaveAttribute('href', BACK);
-    expect(exit.className).toMatch(/\bborder\b/);
-    expect(exit.querySelector('[data-exit-glyph]')).toHaveAttribute('aria-hidden', 'true');
-    expect(band().textContent).not.toContain('↗');
+    expect(await screen.findByText('Production engineers, production accountants and manager approvers propose adjustments.')).toBeInTheDocument();
+    expect(parent()).toHaveAttribute('href', BACK);
     expect(screen.queryByTestId('adjustment-form')).toBeNull();
-    fireEvent.click(exit);
-    expect(probe().textContent).toBe(BACK);
-    expect(probeState()).toEqual(ENTRY);
   });
 
-  it('4 · declared note only on declared periods, never blocking', async () => {
+  it('4 · the declared basis is the title’s one "!", only on declared periods, never blocking', async () => {
     let view = open();
-    const note = await screen.findByTestId('adjustment-declared-note');
-    expect(note.textContent).toMatch(/^Declared basis:/);
-    expect(note).toHaveTextContent('the statement takes its actual from the production loss event, not from the measured actuals this adjustment corrects.');
+    const glyph = await screen.findByTestId('adjustment-declared-note');
+    expect(glyph).toHaveAccessibleName('Declared period: the statement keeps the OT actual; this corrects the measured actuals.');
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toContainElement(glyph);
     view.unmount();
     server.reconciliation = () => json({ ...RECON, lossBasis: 'computed' });
     view = open();
@@ -205,47 +196,47 @@ describe('page 11 — Propose an actuals adjustment', () => {
     await settle();
     expect(screen.queryByTestId('adjustment-declared-note')).toBeNull();
     expect(screen.queryAllByRole('alert')).toHaveLength(0);
-    fillValid();
-    fireEvent.click(screen.getByTestId('adjustment-save'));
+    toReview();
+    propose();
     await waitFor(() => expect(posts()).toHaveLength(1));
   });
 
-  it('5 · one help button holds the explanations', async () => {
-    const user = userEvent.setup();
+  it('6 · four steps; Next checks the step’s own fields and keeps the step until they pass', async () => {
     open();
     await form();
-    const buttons = screen.getAllByRole('button', { name: /^About this card/ });
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0]).toHaveAccessibleName('About this card: Actuals adjustment');
-    for (const label of document.querySelectorAll('label, legend')) expect(label.textContent).not.toContain('e.g.');
-    await user.click(buttons[0]);
-    const dialog = screen.getByRole('dialog', { name: 'About actuals adjustments' });
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['What it does', 'Fields', 'Who decides', 'When it is refused', 'Declared periods']);
-    expect(dialog).toHaveTextContent('A manager approver who is not you');
-    expect(dialog).toHaveTextContent('never first-pass good');
+    const steps = within(screen.getByTestId('step-indicator')).getAllByRole('button').map((b) => b.textContent);
+    expect(steps).toEqual(['1Correction', '2Reason & evidence', '3Measurement window', '4Review']);
+    for (const id of ['adjSlice', 'adjKind', 'adjQuantity', 'adjBasis']) expect(document.getElementById(id)).not.toBeNull();
+    next();
+    expect(await screen.findByTestId('field-error-adjQuantity')).toBeInTheDocument();
+    expect(screen.getByTestId('adjustment-form-step-correction')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Change/), { target: { value: '-5' } });
+    next();
+    for (const id of ['adjReason', 'adjEvidence']) expect(document.getElementById(id)).not.toBeNull();
+    next();
+    expect(screen.getByTestId('field-error-adjReason')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: /^Reason/ }), { target: { value: 'Silo 3 recount' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /^Evidence/ }), { target: { value: 'WB-1029' } });
+    next();
+    for (const name of ['Measured from', 'Measured to']) expect(screen.getByRole('group', { name })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Within /);
+    fireEvent.change(screen.getByLabelText('Measured from date'), { target: { value: '2026-10-29' } });
+    next();
+    expect(screen.getByText('Enter both ends of the measurement window, or neither')).toBeInTheDocument();
+    expect(screen.getByTestId('adjustment-form-step-window')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('textbox', { name: /^Reason/ })).toHaveValue('Silo 3 recount');
   });
 
-  it('6 · three titled parts with aligned controls', async () => {
-    open();
-    const card = await form();
-    const parts = ['Correction', 'Reason and evidence', 'Measurement window (optional)'].map((name) => within(card).getByRole('group', { name }));
-    expect(parts[0].compareDocumentPosition(parts[1]) & FOLLOWING).toBeTruthy();
-    expect(parts[1].compareDocumentPosition(parts[2]) & FOLLOWING).toBeTruthy();
-    for (const id of ['adjSlice', 'adjKind', 'adjQuantity', 'adjBasis']) expect(parts[0]).toContainElement(document.getElementById(id));
-    for (const id of ['adjReason', 'adjEvidence']) expect(parts[1]).toContainElement(document.getElementById(id));
-    for (const name of ['Measured from', 'Measured to']) expect(within(parts[2]).getByRole('group', { name })).toBeInTheDocument();
-    for (const id of ['adjSlice', 'adjKind', 'adjBasis']) expect(document.getElementById(id)).toHaveClass('h-8');
-    expect(document.getElementById('adjReason')?.parentElement).toHaveClass('sm:col-span-2');
-  });
-
-  it('7 · labels name the field, examples are placeholders', async () => {
+  it('7 · labels name the field, examples are placeholders, no hints under fields', async () => {
     open();
     await form();
     // the name is the label and the required marker's hidden word, nothing else
     expect(screen.getByRole('textbox', { name: /^Change \(t\)\s*required$/ })).toHaveAttribute('placeholder', 'e.g. -5');
+    for (const id of ['adjSlice', 'adjKind', 'adjBasis']) expect(document.getElementById(id)).toHaveClass('h-8');
+    fireEvent.change(screen.getByLabelText(/^Change/), { target: { value: '-5' } });
+    next();
     expect(screen.getByRole('textbox', { name: /^Evidence\s*required$/ })).toHaveAttribute('placeholder', 'Ticket, report or sample number');
-    expect(screen.getByRole('group', { name: 'Measured from' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Measured to' })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\(optional\).*\(optional\)/);
   });
 
@@ -265,48 +256,42 @@ describe('page 11 — Propose an actuals adjustment', () => {
     await waitFor(() => expect(new Set(optionTexts()).size).toBe(2));
   });
 
-  it('9 · the window hint follows the chosen product', async () => {
-    const view = open();
-    await form();
-    expect(screen.getByRole('group', { name: 'Measurement window (optional)' })).toHaveAccessibleDescription('Within 29 Oct 00:00 – 30 Oct 00:00');
-    view.unmount();
-    server.slices = [sliceOf('s1', 'prod-a', START, TWO_PM), sliceOf('s2', 'prod-b', TWO_PM, END)];
+  it('9 · the review states the proposal once', async () => {
     open();
     await form();
-    const part = screen.getByRole('group', { name: 'Measurement window (optional)' });
-    expect(part).toHaveAccessibleDescription('Within 29 Oct 00:00 – 14:00');
-    fireEvent.change(productSelect(), { target: { value: 's2' } });
-    expect(part).toHaveAccessibleDescription('Within 29 Oct 14:00 – 30 Oct 00:00');
+    toReview();
+    const review = screen.getByTestId('adjustment-review');
+    for (const text of ['HDPE grade A', 'Good output', 'Measured', 'Silo 3 recount', 'WB-1029']) expect(review).toHaveTextContent(text);
+    expect(review).not.toHaveTextContent('Measured from');
   });
 
-  it('10 · submit says why it waits or cannot run', async () => {
+  it('10 · the save says why it waits or cannot run', async () => {
     server.post = () => new Promise<Response>(() => undefined);
     const view = open();
     await form();
-    fillValid();
-    fireEvent.click(screen.getByTestId('adjustment-save'));
-    await waitFor(() => expect(screen.getByTestId('adjustment-save')).toHaveTextContent('Proposing…'));
-    expect(screen.getByTestId('adjustment-save')).toBeDisabled();
+    toReview();
+    propose();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled());
     view.unmount();
     server.slices = [];
     server.post = () => json(SAVED, 201);
     open();
     await form();
-    const save = screen.getByTestId('adjustment-save');
-    expect(save).toBeDisabled();
-    expect(screen.getByTestId('disabled-reason')).toHaveTextContent('No product in this period to adjust.');
-    expect(save).toHaveAccessibleDescription('No product in this period to adjust.');
+    const nextButton = screen.getByRole('button', { name: 'Next' });
+    expect(nextButton).toBeDisabled();
+    expect(nextButton).toHaveAccessibleDescription('No product in this period to adjust.');
     const before = posts().length;
-    fireEvent.click(save);
+    fireEvent.click(nextButton);
     expect(posts()).toHaveLength(before);
   });
 
-  it('11 · refusals name the reason in the form’s words', async () => {
+  it('11 · refusals name the reason in the form’s words; Back to edit returns to the review', async () => {
     server.post = () => refusal(422, 'ADJUSTMENT_NEGATIVE_GOOD');
     let { view, alert } = await proposeAndReadAlert();
     expect(alert).toHaveTextContent('The adjustment makes good quantity negative');
     expect(alert).toHaveTextContent('Correct the adjusted quantities.');
-    expect(screen.queryByText('The adjustment was not saved')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to edit' }));
+    expect(screen.getByTestId('adjustment-form-step-review')).toBeInTheDocument();
     view.unmount();
     server.post = () => refusal(422, 'INVALID_RANGE');
     ({ view, alert } = await proposeAndReadAlert());
@@ -319,27 +304,23 @@ describe('page 11 — Propose an actuals adjustment', () => {
     expect(alert.textContent).not.toMatch(/Evidence ref/i);
   });
 
-  it('12 · after proposing: the new row, with the period page’s context', async () => {
-    const view = open();
+  it('12 · after proposing: the outcome, then "Open period" at the new row with the period page’s context', async () => {
+    open();
     await form();
-    fillValid();
-    fireEvent.click(screen.getByTestId('adjustment-save'));
+    toReview();
+    propose();
+    expect(await screen.findByRole('status')).toHaveTextContent('Adjustment proposed');
+    fireEvent.click(screen.getByRole('button', { name: 'Open period' }));
     await waitFor(() => expect(probe().textContent).toBe(`${BACK}#adjustment-adj-1`));
     expect(probeState()).toEqual(ENTRY);
     await waitFor(() => expect(document.getElementById('adjustment-adj-1')).not.toBeNull());
-    view.unmount();
-    open();
-    await form();
-    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }));
-    expect(probe().textContent).toBe(BACK);
-    expect(probeState()).toEqual(ENTRY);
   });
 
   it('13 · states: loading, Retry, not found, role words', async () => {
     server.period = () => new Promise<Response>(() => undefined);
     let view = open();
-    expect(await within(band()).findByRole('status')).toHaveAccessibleName('Loading the period');
-    expect(within(band()).queryByRole('link')).toBeNull();
+    expect(await screen.findByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    expect(parent()).toHaveTextContent('Period');
     view.unmount();
     server.period = () => serverError();
     view = open();
@@ -365,7 +346,7 @@ describe('page 11 — Propose an actuals adjustment', () => {
   it('14 · no time zone and no ISO date on the page', async () => {
     open();
     await form();
-    await within(band()).findByText('HDPE Extruder 1');
+    toReview();
     expect(document.body.textContent).not.toMatch(/Asia\/Tehran|\+03:30/);
     expect(document.body.textContent).not.toMatch(/2026-10-29/);
   });
@@ -378,14 +359,15 @@ describe('page 11 — Propose an actuals adjustment', () => {
     fireEvent.change(screen.getByLabelText('Measured from time'), { target: { value: '08:00' } });
     fireEvent.change(screen.getByLabelText('Measured to date'), { target: { value: '2026-10-29' } });
     fireEvent.change(screen.getByLabelText('Measured to time'), { target: { value: '12:00' } });
-    fireEvent.click(screen.getByTestId('adjustment-save'));
+    next();
+    propose();
     await waitFor(() => expect(posts()).toHaveLength(1));
     expect(posts()[0].body).toEqual({ sliceId: 's1', kind: 'good', quantity: '-5', basis: 'measured', reason: 'Silo 3 recount', evidenceRef: 'WB-1029', windowFrom: '2026-10-29T04:30:00.000Z', windowTo: '2026-10-29T08:30:00.000Z' });
     view.unmount();
     open();
     await form();
-    fillValid();
-    fireEvent.click(screen.getByTestId('adjustment-save'));
+    toReview();
+    propose();
     await waitFor(() => expect(posts()).toHaveLength(2));
     expect(posts()[1].body).toEqual({ sliceId: 's1', kind: 'good', quantity: '-5', basis: 'measured', reason: 'Silo 3 recount', evidenceRef: 'WB-1029' });
   });

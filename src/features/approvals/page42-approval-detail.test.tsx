@@ -65,7 +65,7 @@ describe('page 42: header (owner P01)', () => {
     expect(screen.queryByRole('group', { name: 'Approval' })).toBeNull();
   });
 
-  it('no action linking to the approval page itself; a period revision reads "Revision: 2" and its warning state', async () => {
+  it('no action linking to the approval page itself; a period revision reads "Revision: 2"; a stale one "Waiting for recompute" (P02 D11)', async () => {
     const { unmount } = await (async () => { stubDetail({ item: LOSS_ACCOUNTING }); const view = renderDetail(addressOf(LOSS_ACCOUNTING)); await screen.findByRole('heading', { level: 1 }); return view; })();
     expect(within(header()).getAllByRole('link').map((link) => link.textContent)).toEqual(['My work']);
     expect(facts()).toHaveTextContent(/Unit:\s*Plant-wide/);
@@ -73,8 +73,8 @@ describe('page 42: header (owner P01)', () => {
     await open(PERIOD);
     expect(facts()).toHaveTextContent(/Revision:\s*2/);
     const state = within(header()).getByTestId('approval-state');
-    expect(state).toHaveTextContent('In review (inputs changed)');
-    expect(state).toHaveAttribute('data-tone', 'warning');
+    expect(state).toHaveTextContent('Waiting for recompute');
+    expect(state).toHaveAttribute('data-tone', 'neutral');
   });
 
   it('phone: the header facts stay readable; the change table keeps three columns at most', async () => {

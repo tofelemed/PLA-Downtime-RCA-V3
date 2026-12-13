@@ -57,7 +57,7 @@ export function LossValueCard({ period, ledger, approvedOnly, historyHref, activ
       badge={notApprovedView ? <StatusBadge tone="neutral" data-testid="valuation-status" data-status="not_approved_view">Current policy view (not approved)</StatusBadge> : null}
       titleAside={<NoticesGlyph lines={notices} testId="valuation-notices" />}
     >
-      <RestatedValueNote view={period} reviewHref={historyHref} />
+      <RestatedValueNote view={period} historyHref={historyHref} />
       {period.approvedValuation && <ValuationBasisNote approved={period.approvedValuation} shown={choice.shown} onShow={(shown) => setWantCurrent(shown === 'current')} historyHref={historyHref} />}
       <DataState state={dataStateOf(report)} error={report.error}>
         <div className="space-y-1" data-testid="value-tile" data-status={tile?.status ?? 'none'} data-valuation-status={data?.valuationStatus}>

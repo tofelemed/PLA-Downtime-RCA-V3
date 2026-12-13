@@ -2,6 +2,7 @@ import { useLotDispositions } from '@/api/v2/queries/lot-dispositions';
 import { RECOVERABLE_CLASSES } from '@/features/ux-kit/disposition-labels';
 import { FormField } from '@/features/ux-kit/form-field';
 import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
+import { FIELD_WIDTH } from '@/features/event-hub/components/field-width';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { recoveryOptionLabel } from '../model/disposition-form';
 import { RecoverySourceState } from './recovery-source-state';
@@ -34,7 +35,7 @@ export function RecoveryFields({ unitId, before, form }: RecoveryFieldsProps) {
   // the select is described only while the line under it has something to say
   const says = status !== 'ready' || empty || truncated;
   return (
-    <div className="space-y-1">
+    <div className={`space-y-1 ${FIELD_WIDTH.wide}`}>
       <FormField id="dispRecoveryOf" label="Recovers" required error={form.errors.recoveryOfId}>
         <select id="dispRecoveryOf" required className={FORM_SELECT_CLASS} value={form.values.recoveryOfId} disabled={empty} aria-describedby={says ? STATE_ID : undefined} onChange={(e) => form.set('recoveryOfId', e.target.value)}>
           <option value="">— choose the original disposition —</option>

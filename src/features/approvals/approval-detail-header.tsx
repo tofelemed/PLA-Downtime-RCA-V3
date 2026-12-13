@@ -7,9 +7,18 @@ import { ApprovalStateBadge } from './approval-state-cell';
 import { approvalRecordFact } from './model/approval-titles';
 import type { WorkspaceLink } from './model/workspace-links';
 import { outcomeLabel, outcomeTone } from './model/outcome-words';
+import { isWaitingForRecompute, WAITING_FOR_RECOMPUTE } from './model/waiting-for-recompute';
 
 /** The state once, on the title's line: the pending state's badge, or a decided record's outcome. */
 export function ApprovalStateOrOutcome({ item }: { item: ApprovalItem }) {
+  if (!item.outcome && isWaitingForRecompute(item)) {
+    // owner P02 D11: a stale submission is nobody's decision until a writer recomputes it, as in the inbox
+    return (
+      <StatusBadge tone="neutral" data-testid="approval-state" data-state={item.state}>
+        {WAITING_FOR_RECOMPUTE}
+      </StatusBadge>
+    );
+  }
   if (!item.outcome) return <ApprovalStateBadge kind={item.kind} state={item.state} />;
   const tone = outcomeTone(item.outcome.decision);
   return (

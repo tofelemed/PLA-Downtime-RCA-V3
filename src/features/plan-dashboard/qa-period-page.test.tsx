@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -120,25 +120,29 @@ describe('QA planning: period page wording, chips, reasons and operator links', 
     }
   });
 
-  it('the adjustment form marks required fields and asks before Cancel discards typed text', () => {
+  it('the adjustment form marks required fields and asks before Cancel discards typed text', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     wrap(<AdjustmentForm period={PERIOD} timezone="UTC" backTo="/back" onSaved={vi.fn()} />);
-    expect(screen.getByLabelText(/^Reason/).getAttribute('aria-required')).toBe('true');
-    expect(screen.getByLabelText(/^Evidence/).getAttribute('aria-required')).toBe('true');
-    fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: 'recount' } });
-    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }));
-    expect(confirm).toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/^Change/), { target: { value: '-5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('textbox', { name: /^Reason/ }).getAttribute('aria-required')).toBe('true');
+    expect(screen.getByRole('textbox', { name: /^Evidence/ }).getAttribute('aria-required')).toBe('true');
+    fireEvent.change(screen.getByRole('textbox', { name: /^Reason/ }), { target: { value: 'recount' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(screen.getByTestId('where')).toHaveTextContent('/form');
   });
 
-  it('the disposition form marks required fields and guards unsaved edits', () => {
+  it('the disposition form marks required fields and guards unsaved edits', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     wrap(<DispositionForm period={PERIOD} timezone="UTC" backTo="/back" onSaved={vi.fn()} />);
     expect(screen.getByLabelText(/^Lot number/).getAttribute('aria-required')).toBe('true');
-    expect(screen.getByRole('group', { name: /Produced from/ }).textContent).toContain('*');
     fireEvent.change(screen.getByLabelText(/^Lot number/), { target: { value: 'A01' } });
-    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }));
+    fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('group', { name: /Produced from/ }).textContent).toContain('*');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(confirm).toHaveBeenCalled();
-    expect(screen.getByTestId('where')).toHaveTextContent('/back');
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/back'));
   });
 });

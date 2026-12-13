@@ -120,7 +120,7 @@ export function ApprovalDecisionDialog({ item, action, onDecided, showChanges = 
   const reasonRequired = needsReason(action) || item.resource === 'rules';
   const disabled = blockedReason({ label, reasonRequired, reason, changed, record });
   return (
-    <ConfirmDialog size="md" title={`${label}: ${approvalTitleText(item.title, titleDates)}`} confirmLabel={label} destructive={DESTRUCTIVE.includes(action)}
+    <ConfirmDialog size="md" title={`${label}: ${approvalTitleText(item.title, titleDates, item.kind)}`} confirmLabel={label} destructive={DESTRUCTIVE.includes(action)}
       trigger={<Button {...triggerLook(action, showChanges)}>{label}</Button>}
       description={action === 'retire' ? RETIRE_NOTE : undefined}
       busy={command.isPending} confirmDisabled={disabled !== null} confirmDisabledReason={disabled ?? undefined}

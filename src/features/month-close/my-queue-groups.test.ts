@@ -32,6 +32,15 @@ describe('My queue grouping (display only)', () => {
     expect(groups.map((g) => g.key)).toEqual(['later']);
   });
 
+  it('owner P02 D11: rows the reader cannot act on (stale, no recompute right) come last under "Waiting for recompute"', () => {
+    const stale = row('stale', { workflowState: 'stale', task: 'review', overdue: true });
+    const groups = groupQueueRows([stale, row('later', {})], NOW, 'Asia/Tehran', (r) => r.workflowState === 'stale');
+    expect(groups.map((g) => [g.title, g.rows.map((r) => r.periodId)])).toEqual([
+      ['Later', ['later']],
+      ['Waiting for recompute', ['stale']],
+    ]);
+  });
+
   it('leaves out empty groups', () => {
     expect(groupQueueRows([], NOW, 'UTC')).toEqual([]);
   });

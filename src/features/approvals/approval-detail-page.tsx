@@ -79,7 +79,7 @@ function ApprovalDetail({ item }: { item: ApprovalItem }) {
   const backTo = useInboxAddress();
   const decided = useDecided(item, backTo);
   const workspace = useWorkspaceLink(item);
-  const title = approvalTitleText(item.title, useApprovalDates().titleDates);
+  const title = approvalTitleText(item.title, useApprovalDates().titleDates, item.kind);
   useDocumentTitle(`${title} · approval`);
   const review = isPeriodReview(item);
   const actions = (

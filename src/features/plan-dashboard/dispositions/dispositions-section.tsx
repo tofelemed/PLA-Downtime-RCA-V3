@@ -11,9 +11,7 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { useCalendarPreference, type CalendarPreference } from '@/lib/dates';
-import { ActionIcon } from '@/lib/icons';
 import { canCorrect, SUPERSEDES_PARAM } from '../model/disposition-form';
-import { dispositionsHelp } from '../model/period-card-help';
 import { producedText, productColumnOf } from '../model/period-rows';
 import { FigureCell } from '../components/figure-cell';
 import { periodPath } from '../model/period-navigation';
@@ -21,8 +19,6 @@ import { DispositionActions } from './disposition-actions';
 import { FocusedListNotice } from '@/features/ux-kit/focused-list-notice';
 import { useAnchorFocus } from '@/features/ux-kit/use-anchor-focus';
 import { pageListState, useSeekAnchor } from '@/features/ux-kit/use-seek-anchor';
-import { LINK_CLASS } from '@/features/ux-kit/link-class';
-import { cn } from '@/lib/utils';
 
 function correctionPath(path: string, search: string, id: string): string {
   const params = new URLSearchParams(search);
@@ -30,8 +26,8 @@ function correctionPath(path: string, search: string, id: string): string {
   return `${path}?${params.toString()}`;
 }
 
-/** One plain line when the period has none (UI review 10.12), as "No manual lines." */
-const EMPTY = 'No dispositions recorded for this period.';
+/** One short line when the period has none (owner P02). */
+const EMPTY = 'No dispositions';
 
 export interface DispositionsSectionProps {
   /** null at `/periods/:periodId` (a period without a plan) */
@@ -58,9 +54,11 @@ function ActionCell({ row, options }: { row: LotDispositionView; options: Column
   if (row.state === 'proposed' && options.canDecide) return <DispositionActions disposition={row} />;
   if (options.correctLink && canCorrect(row, options.rows)) {
     return (
-      <Link className={cn(LINK_CLASS, 'text-sm')} to={options.correctLink(row.id)} state={state} data-testid="disposition-correct">
-        Correct this disposition…
-      </Link>
+      <Button asChild size="sm" variant="secondary">
+        <Link to={options.correctLink(row.id)} state={state} data-testid="disposition-correct">
+          Correct…
+        </Link>
+      </Button>
     );
   }
   return <>—</>;
@@ -91,15 +89,14 @@ function columnsOf(names: { products: NameResolver; users: NameResolver }, optio
   return [...columns, { id: 'actions', header: 'Action', cell: (d) => <ActionCell row={d} options={options} /> }];
 }
 
-/** "Record disposition" for disposition writers; it keeps the navigation state the period was opened with (page 12 ruling 14). */
+/** "Record disposition" (small primary, owner P02) for disposition writers; it keeps the navigation state the period was opened with (page 12 ruling 14). */
 function RecordLink({ to }: { to: string }) {
   const { state } = useLocation();
   const { canWriteDispositions } = useCapabilities();
   if (!canWriteDispositions) return null;
   return (
-    <Button asChild size="sm" variant="outline" data-testid="disposition-record">
+    <Button asChild size="sm" data-testid="disposition-record">
       <Link to={to} state={state}>
-        <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
         Record disposition
       </Link>
     </Button>
@@ -121,8 +118,9 @@ function useDispositionRows(periodId: string) {
 /**
  * SME E3: what became of the product made in this period — intentional wide-spec, downgrade, transition
  * off-grade, scrap, rework — and reprocessed material recovered in it. Approved rows classify the period
- * actuals (first-pass good never includes recovered material); rejected and corrected rows stay listed. What it means
- * is in the card's help; states are badges, the Product column only when the rows name several (page 10 ruling 20).
+ * actuals (first-pass good never includes recovered material); rejected and corrected rows stay listed. States are
+ * badges, the Product column only when the rows name several (page 10 ruling 20); one value per cell, the row's
+ * decision or correction as small buttons (owner P02).
  */
 export function DispositionsSection({ planId, periodId, timezone }: DispositionsSectionProps) {
   const { search } = useLocation();
@@ -133,10 +131,10 @@ export function DispositionsSection({ planId, periodId, timezone }: Dispositions
   const correctLink = canWriteDispositions ? (id: string) => correctionPath(newPath, search, id) : null;
   const title = product.title ? `Product dispositions · ${product.title}` : 'Product dispositions';
   return (
-    <Section framed title={title} headingLevel={3} actions={<RecordLink to={`${newPath}${search}`} />} help={dispositionsHelp()}>
+    <Section framed title={title} headingLevel={3} actions={<RecordLink to={`${newPath}${search}`} />}>
       <div data-testid="dispositions">
         <FocusedListNotice anchor={anchor} what="dispositions" />
-        {list.isSuccess && rows.length === 0 ? <p className="text-sm text-muted-foreground">{EMPTY}</p> : <DataTable
+        {list.isSuccess && rows.length === 0 ? <p className="text-[13px] text-muted-foreground">{EMPTY}</p> : <DataTable
           caption="Product dispositions"
           columns={columnsOf(names, { timezone, pref, canDecide: canApproveDispositions, withProduct: product.column, uom: sharedValueOf(rows, (d) => d.uom) ?? null, correctLink, rows })}
           rows={rows}

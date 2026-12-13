@@ -10,7 +10,8 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { useCalendarPreference } from '@/lib/dates';
-import { queuePeriodHref, queuePeriodText } from './model/queue-links';
+import { useCapabilities } from '@/features/auth/use-capabilities';
+import { isStaleSubmission, queuePeriodHref, queuePeriodText } from './model/queue-links';
 import { groupQueueRows, type QueueGroup, type QueueGroupKey } from './my-queue-groups';
 import { queueColumns, type QueueColumnOptions } from './queue-columns';
 
@@ -62,6 +63,8 @@ function QueueGroupBlock({ group, format }: { group: QueueGroup; format: Format 
 /** Loading and error through the shared table states; the empty words without a table (QA N9); else the groups and the pager. */
 function PeriodsBody({ queue, view }: { queue: Queue; view: ReturnType<typeof useQueueFormat> }) {
   const { rows, status, pager } = queue;
+  const { canWritePeriods } = useCapabilities();
+  const waiting = (row: QueueItemView) => !canWritePeriods && isStaleSubmission(row);
   if (status.isLoading || status.isError) return <QueueTable caption={TITLE} rows={[]} status={status} pager="none" format={view.format} group="later" />;
   if (rows.length === 0 && !pager.canPrevious) {
     return (
@@ -72,7 +75,7 @@ function PeriodsBody({ queue, view }: { queue: Queue; view: ReturnType<typeof us
   }
   return (
     <div className="space-y-4">
-      {groupQueueRows(rows, view.now, view.timezone).map((group) => (
+      {groupQueueRows(rows, view.now, view.timezone, waiting).map((group) => (
         <QueueGroupBlock key={group.key} group={group} format={view.format} />
       ))}
       <ListPager pager={pager} label={`${TITLE} pages`} />

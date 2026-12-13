@@ -6,7 +6,7 @@ import { OwnEmptyMessage } from '@/features/ux-kit/data-table/data-table-states'
 import { Section } from '@/features/ux-kit/page-layout';
 import { approvalColumns, type InboxFormat } from './approval-inbox-columns';
 import { approvalTitleText } from './model/approval-titles';
-import { byWorkflow } from './model/by-workflow';
+import { byWorkflow, workflowGroupOf } from './model/by-workflow';
 
 const TITLE = 'Records waiting for a decision';
 
@@ -44,11 +44,11 @@ function InboxBody({ inbox, format, grouped, empty, onOpen }: CardProps) {
         columns={columns}
         rows={grouped ? byWorkflow(rows) : rows}
         getRowKey={(item) => `${item.kind}:${item.id}`}
-        groupOf={grouped ? (item) => item.kindLabel : undefined}
+        groupOf={grouped ? workflowGroupOf : undefined}
         pager="none"
         density="compact"
         onRowClick={onOpen}
-        rowLabel={(item) => `Open the approval ${approvalTitleText(item.title, format.titleDates)}`}
+        rowLabel={(item) => `Open the approval ${approvalTitleText(item.title, format.titleDates, item.kind)}`}
       />
       <ListPager pager={pager} label="To approve pages" />
     </div>

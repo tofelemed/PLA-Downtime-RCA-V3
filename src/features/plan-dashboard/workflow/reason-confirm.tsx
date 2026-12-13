@@ -10,8 +10,8 @@ export interface ReasonConfirmProps {
   trigger?: ReactNode;
   triggerTestId?: string;
   triggerVariant?: 'outline' | 'ghost' | 'default' | 'secondary';
-  /** opt-in: the trigger's size (`sm` in a page header, owner P02) */
-  triggerSize?: 'sm';
+  /** opt-in (owner P02): `sm` in a page header or a table row; the default size otherwise */
+  triggerSize?: 'default' | 'sm';
   /** opt-in: controlled usage without a trigger (a menu item opens it) */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -43,7 +43,7 @@ function reasonProblem(trimmed: string, limits: ReasonConfirmProps['reasonLength
  * The trigger has the default 40 px button size, level with the Approve beside it (UI review 57.7).
  */
 export function ReasonConfirm(props: ReasonConfirmProps) {
-  const { trigger, triggerTestId, triggerVariant = 'outline', triggerSize, disabled, describedBy, title, description, confirmLabel, destructive, onConfirm, children, reasonLength } = props;
+  const { trigger, triggerTestId, triggerVariant = 'outline', triggerSize = 'default', disabled, describedBy, title, description, confirmLabel, destructive, onConfirm, children, reasonLength } = props;
   const [reason, setReason] = useState('');
   const id = useId();
   const problem = reasonProblem(reason.trim(), reasonLength);

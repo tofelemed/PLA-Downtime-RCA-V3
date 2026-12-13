@@ -1,21 +1,15 @@
-import { Link } from 'react-router-dom';
-import { Button } from '@/features/ux-kit/controls/button';
-import { Input } from '@/features/ux-kit/controls/input';
-import { Textarea } from '@/components/ui/textarea';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { PeriodAdjustmentView, PeriodDetailView } from '@/api/v2/types/periods';
-import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { ADJUSTMENT_MESSAGES, FriendlyErrorAlert } from '@/features/ux-kit/errors';
-import { FormField } from '@/features/ux-kit/form-field';
-import { FormPart } from '@/features/ux-kit/form-part';
+import { ADJUSTMENT_MESSAGES } from '@/features/ux-kit/errors';
 import { useProductNames } from '@/features/ux-kit/labels';
-import { Section } from '@/features/ux-kit/page-layout';
+import { StepForm, useSteps, type StepOutcome } from '@/features/ux-kit/step-form';
 import { useCalendarPreference } from '@/lib/dates';
-import { ADJUSTMENT_FIELDS, noProductReason, productOptions, sliceWindowText } from '../model/adjustment-form';
-import { adjustmentFormHelp } from '../model/adjustment-help';
-import { AdjustmentCorrectionPart } from './adjustment-correction-part';
-import { AdjustmentWindowPart } from './adjustment-window-part';
-import { useAdjustmentForm, type AdjustmentFormState } from './use-adjustment-form';
+import { ADJUSTMENT_FIELDS, productOptions } from '../model/adjustment-form';
 import type { PeriodEntryState } from '../model/period-entry-state';
+import { refusedOutcome, savedOutcome } from '../components/period-form-outcome';
+import { ADJUSTMENT_STEPS, adjustmentSteps } from './adjustment-steps';
+import { useAdjustmentForm } from './use-adjustment-form';
 
 export interface AdjustmentFormProps {
   period: PeriodDetailView;
@@ -23,72 +17,50 @@ export interface AdjustmentFormProps {
   backTo: string;
   /** the period page's navigation state, handed back by Cancel (page 11 ruling 12) */
   backState?: PeriodEntryState;
+  /** "Open period" after the proposal: receives the saved adjustment */
   onSaved: (saved: PeriodAdjustmentView) => void;
 }
 
-const SAVE_REASON_ID = 'adjustment-save-reason';
-
-/** "Reason and evidence": the reason across both columns, the evidence under it with its example as placeholder. */
-function ReasonPart({ form }: { form: AdjustmentFormState }) {
-  const { values, errors, set } = form;
-  return (
-    <FormPart title="Reason and evidence">
-      <FormField id="adjReason" label="Reason" required error={errors.reason} className="sm:col-span-2">
-        <Textarea id="adjReason" rows={2} value={values.reason} onChange={(e) => set('reason', e.target.value)} />
-      </FormField>
-      <FormField id="adjEvidence" label="Evidence" required error={errors.evidenceRef}>
-        <Input id="adjEvidence" placeholder="Ticket, report or sample number" value={values.evidenceRef} onChange={(e) => set('evidenceRef', e.target.value)} />
-      </FormField>
-    </FormPart>
-  );
-}
-
-interface FormActionsProps {
-  pending: boolean;
-  /** why the proposal cannot run at all (no product in the period); null when it can */
-  blocked: string | null;
-  back: { to: string; state?: PeriodEntryState };
-  onSave: () => void;
-}
-
-/** "Propose adjustment" (primary; "Proposing…" while it runs, disabled with its reason) and "Cancel" (ruling 10). */
-function FormActions({ pending, blocked, back, onSave }: FormActionsProps) {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button onClick={onSave} disabled={pending || blocked !== null} aria-describedby={blocked ? SAVE_REASON_ID : undefined} data-testid="adjustment-save">
-        {pending ? 'Proposing…' : 'Propose adjustment'}
-      </Button>
-      <Button asChild variant="outline">
-        <Link to={back.to} state={back.state}>
-          Cancel
-        </Link>
-      </Button>
-      <DisabledReason id={SAVE_REASON_ID} reason={blocked} />
-    </div>
-  );
+/** The end of the form: proposed, with "Open period", or refused, with the server's reason and "Back to edit". */
+function useOutcome(form: ReturnType<typeof useAdjustmentForm>, onSaved: AdjustmentFormProps['onSaved']): StepOutcome | null {
+  const [dismissed, setDismissed] = useState<unknown>(null);
+  const { saved, propose } = form;
+  if (saved) return savedOutcome('Adjustment proposed', () => onSaved(saved));
+  if (propose.error === null || propose.error === dismissed) return null;
+  return refusedOutcome({ error: propose.error, messages: ADJUSTMENT_MESSAGES, fields: ADJUSTMENT_FIELDS, onBack: () => setDismissed(propose.error) });
 }
 
 /**
- * Propose a correction of one product's measured actuals in the period (page 11 rulings 5–11): one card with one help
- * button, three titled parts (Correction · Reason and evidence · Measurement window), the refusal under the server's
- * reason in this form's words, then the two buttons. Fields, ids, defaults, checks and the payload are unchanged.
+ * Propose a correction of one product's measured actuals in the period (page 11; owner P02 step form): Correction ·
+ * Reason & evidence · Measurement window (optional) · Review, then the outcome. Next checks the step's own fields; the
+ * save runs every check. Fields, ids, defaults, checks, the payload and the unsaved-changes guard are unchanged.
  */
 export function AdjustmentForm({ period, timezone, backTo, backState, onSaved }: AdjustmentFormProps) {
-  const { state: form, propose, save } = useAdjustmentForm(period, onSaved);
+  const form = useAdjustmentForm(period);
+  const navigate = useNavigate();
+  const steps = useSteps(ADJUSTMENT_STEPS.length);
   const products = useProductNames();
-  const display = { timeZone: timezone, ...useCalendarPreference() };
-  const chosen = period.slices.find((s) => s.id === form.values.sliceId);
+  const options = productOptions(period.slices, products.nameOf, { timeZone: timezone, ...useCalendarPreference() });
+  const outcome = useOutcome(form, onSaved);
+  const next = () => {
+    if (form.checkStep(ADJUSTMENT_STEPS[steps.current].fields)) steps.next();
+  };
+  const save = () =>
+    void form.save().then((found) => {
+      const at = ADJUSTMENT_STEPS.findIndex((step) => step.fields.some((field) => found[field]));
+      if (at >= 0) steps.goTo(at);
+    });
+  const cancel = () => void form.confirmLeave().then((leave) => leave && navigate(backTo, { state: backState }));
   return (
-    <Section framed title="Actuals adjustment" help={adjustmentFormHelp()} attributes={{ 'data-testid': 'adjustment-form' }}>
-      <div className="space-y-4">
-        <div className="space-y-4">
-          <AdjustmentCorrectionPart form={form} options={productOptions(period.slices, products.nameOf, display)} uom={chosen?.quantityUom ?? null} />
-          <ReasonPart form={form} />
-          <AdjustmentWindowPart form={form} timezone={timezone} hint={chosen ? `Within ${sliceWindowText(chosen, display)}` : undefined} />
-        </div>
-        {propose.error !== null && <FriendlyErrorAlert error={propose.error} context={ADJUSTMENT_MESSAGES} fields={ADJUSTMENT_FIELDS} />}
-        <FormActions pending={propose.isPending} blocked={noProductReason(period.slices)} back={{ to: backTo, state: backState }} onSave={() => void save()} />
-      </div>
-    </Section>
+    <StepForm
+      testId="adjustment-form"
+      steps={adjustmentSteps({ form: form.state, period, options, timezone })}
+      state={{ ...steps, next }}
+      submitLabel="Propose adjustment"
+      onSubmit={save}
+      submitting={form.propose.isPending}
+      onCancel={cancel}
+      outcome={outcome}
+    />
   );
 }

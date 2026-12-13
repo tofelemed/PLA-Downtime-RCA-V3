@@ -7,8 +7,6 @@ import type { ReconciliationView } from '@/api/v2/types/reconciliation';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';
 import { cn } from '@/lib/utils';
-import { AdjustmentsSection } from '../adjustments/adjustments-section';
-import { DispositionsSection } from '../dispositions/dispositions-section';
 import { EditorProblem } from '../editor/editor-problem';
 import { LossLineEditorContent } from '../editor/loss-line-editor';
 import { useDraftEditor } from '../hooks/use-draft-editor';
@@ -20,7 +18,7 @@ import { periodPath, PERIOD_SECTIONS, sectionsFor, type PeriodSection } from '..
 import type { PeriodScope } from '../model/period-plan';
 import { PeriodActions } from '../workflow/period-actions';
 import { AccountingBody } from './accounting-body';
-import { ActualsProvenance } from './actuals-provenance';
+import { ActualsQualityTab } from './actuals-quality-tab';
 import { PeriodDraftNotices } from './period-draft-notices';
 import { PeriodHeader } from './period-header';
 import { PeriodLabels } from './period-labels';
@@ -45,15 +43,7 @@ interface Props {
 /** The tabs after Accounting (Accounting stays mounted: its draft and dialogs are local state); their content is unchanged. */
 function OtherSection({ section, planId, periodId, timezone, data }: Pick<Props, 'section' | 'planId' | 'periodId' | 'timezone' | 'data'>) {
   const { isDeclared } = usePeriodRegime(data);
-  if (section === 'actuals') {
-    return (
-      <div className="space-y-6">
-        <ActualsProvenance periodId={periodId} timezone={timezone} declared={isDeclared} />
-        <AdjustmentsSection planId={planId} periodId={periodId} />
-        <DispositionsSection planId={planId} periodId={periodId} timezone={timezone} />
-      </div>
-    );
-  }
+  if (section === 'actuals') return <ActualsQualityTab planId={planId} periodId={periodId} timezone={timezone} declared={isDeclared} />;
   if (section === 'history') {
     return (
       <Suspense fallback={<Skeleton className="h-24 w-full" />}>

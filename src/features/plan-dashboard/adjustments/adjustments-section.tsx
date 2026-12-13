@@ -8,9 +8,7 @@ import { ADJUSTMENT_STATE_TONES, labelOf, useProductNames, useUserNames, type Na
 import { Section } from '@/features/ux-kit/page-layout';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
-import { ActionIcon } from '@/lib/icons';
 import { ADJUSTMENT_BASIS_LABELS, ADJUSTMENT_KIND_LABELS, ADJUSTMENT_STATE_LABELS } from '../model/actuals-labels';
-import { adjustmentsHelp } from '../model/period-card-help';
 import { productColumnOf } from '../model/period-rows';
 import { FigureCell } from '../components/figure-cell';
 import { periodPath } from '../model/period-navigation';
@@ -61,20 +59,19 @@ function columnsOf(names: Names, { canDecide, withProduct, uom }: ColumnOptions)
   return [...columns, { id: 'actions', header: 'Decision', cell: (a) => (a.state === 'proposed' ? <AdjustmentActions adjustment={a} /> : '—') }];
 }
 
-/** One plain line when the period has none (UI review 10.12), as "No manual lines." */
-const EMPTY = 'No adjustments for this period.';
+/** One short line when the period has none (owner P02). */
+const EMPTY = 'No adjustments';
 
 const productOfSlice = (detail: PeriodDetailView | undefined) => (sliceId: string) => detail?.slices.find((s) => s.id === sliceId)?.productId ?? null;
 
-/** "Propose adjustment" for period writers; it keeps the address and the navigation state the period was opened with. */
+/** "Propose adjustment" (small primary, owner P02) for period writers; it keeps the address and the navigation state the period was opened with. */
 function ProposeLink({ planId, periodId }: AdjustmentsSectionProps) {
   const { search, state } = useLocation();
   const { canWritePeriods } = useCapabilities();
   if (!canWritePeriods) return null;
   return (
-    <Button asChild size="sm" variant="outline" data-testid="adjustment-propose">
+    <Button asChild size="sm" data-testid="adjustment-propose">
       <Link to={`${periodPath(planId, periodId)}/adjustments/new${search}`} state={state}>
-        <ActionIcon.add className="h-4 w-4" aria-hidden="true" />
         Propose adjustment
       </Link>
     </Button>
@@ -95,7 +92,7 @@ function useAdjustmentRows(periodId: string) {
 /**
  * Governed corrections of the period's actuals (weighbridge recount, lab result): engineers propose them
  * with a reason and evidence, a manager approver who is not the author approves (the period is then
- * recalculated) or rejects them with a reason. What it means is in the card's help (page 10 ruling 20).
+ * recalculated) or rejects them with a reason. One value per cell, the decision buttons small in the row (owner P02).
  */
 export function AdjustmentsSection({ planId, periodId }: AdjustmentsSectionProps) {
   const { canApproveAdjustments } = useCapabilities();
@@ -103,9 +100,9 @@ export function AdjustmentsSection({ planId, periodId }: AdjustmentsSectionProps
   const { period, rows, products, productOf, product, uom } = useAdjustmentRows(periodId);
   const title = product.title ? `Actuals adjustments · ${product.title}` : 'Actuals adjustments';
   return (
-    <Section framed title={title} headingLevel={3} actions={<ProposeLink planId={planId} periodId={periodId} />} help={adjustmentsHelp()}>
+    <Section framed title={title} headingLevel={3} actions={<ProposeLink planId={planId} periodId={periodId} />}>
       <div data-testid="adjustments">
-        {period.isSuccess && rows.length === 0 ? <p className="text-sm text-muted-foreground">{EMPTY}</p> : <DataTable
+        {period.isSuccess && rows.length === 0 ? <p className="text-[13px] text-muted-foreground">{EMPTY}</p> : <DataTable
           caption="Actuals adjustments"
           columns={columnsOf({ products, users, productOf }, { canDecide: canApproveAdjustments, withProduct: product.column, uom })}
           rows={rows}

@@ -88,13 +88,18 @@ describe('actuals adjustments in the period workspace', () => {
 
   it('proposing posts exactly the declared fields', async () => {
     const saved = vi.fn();
+    const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     wrap(<AdjustmentForm period={PERIOD} timezone="UTC" backTo="/plans/x/periods/p1" onSaved={saved} />);
-    fireEvent.click(screen.getByTestId('adjustment-save'));
+    next();
     expect(await screen.findByTestId('field-error-adjQuantity')).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/^Change/), { target: { value: '-5' } });
-    fireEvent.change(screen.getByLabelText(/^Evidence/), { target: { value: 'WB-1' } });
-    fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: 'weighbridge recount' } });
-    fireEvent.click(screen.getByTestId('adjustment-save'));
+    next();
+    fireEvent.change(screen.getByRole('textbox', { name: /^Evidence/ }), { target: { value: 'WB-1' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /^Reason/ }), { target: { value: 'weighbridge recount' } });
+    next();
+    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Propose adjustment' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open period' }));
     await waitFor(() => expect(saved).toHaveBeenCalledWith(expect.objectContaining({ id: 'adj-1' })));
     const post = calls.find((c) => c.method === 'POST');
     expect(post?.url.pathname).toMatch(/\/v2\/actuals\/adjustments$/);
@@ -105,7 +110,7 @@ describe('actuals adjustments in the period workspace', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     wrap(<AdjustmentForm period={PERIOD} timezone="UTC" backTo="/plans/x/periods/p1" onSaved={vi.fn()} />);
     fireEvent.change(screen.getByLabelText(/^Change/), { target: { value: 'qa test text' } });
-    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(confirm).toHaveBeenCalled();
   });
 });

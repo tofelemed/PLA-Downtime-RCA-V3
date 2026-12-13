@@ -127,14 +127,15 @@ describe('page 37 — list tabs', () => {
     expect(screen.getByTestId('test-location-path')).toHaveTextContent('/plans/plan-a/periods/p2/review');
   });
 
-  it('Periods: three rows, no capped line; a day period reads "Day"', async () => {
+  it('Periods: three rows, no capped line; each period by its one name, a whole day by its date (owner P02 D14)', async () => {
     view.prerequisites = { ...view.prerequisites, pendingCount: 2, pending: [
       { periodId: 'p1', unitId: 'u1', unitName: 'Extruder 1', localDate: '2026-10-20', shiftName: null, workflow: 'draft' },
       { periodId: 'p2', unitId: 'u1', unitName: 'Extruder 1', localDate: '2026-10-21', shiftName: 'A', workflow: 'none', planId: 'plan-a' },
     ] };
     renderClose('?month=1405-07&section=periods'); const card = await screen.findByTestId('pending-periods');
     expect(within(card).queryByText(/are listed/)).toBeNull();
-    expect(within(card).getByRole('cell', { name: 'Day' })).toBeInTheDocument();
+    expect(within(card).getByRole('cell', { name: /(^|\.)\s*20 Oct$/ })).toBeInTheDocument();
+    expect(within(card).getByRole('cell', { name: /(^|\.)\s*21 Oct · Shift A$/ })).toBeInTheDocument();
     expect(within(card).getByText('Not calculated')).toBeInTheDocument();
   });
 
