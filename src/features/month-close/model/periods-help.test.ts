@@ -26,8 +26,7 @@ describe('Periods help (page 36 ruling 11)', () => {
     expect(help.sections[2].terms?.[2].text).toContain('which you hold');
     expect(help.sections[2].terms?.[3].text).toContain('Due names the role it reached');
     // owner 13 Dec 2026 (decision 2): every period opens on its Review & close; without a plan on its own page (8 Dec)
-    expect(String(help.sections[5].text)).toContain('Every period opens on its Review & close');
-    expect(String(help.sections[5].text)).toContain('its own page when no plan covers it');
+    expect(String(help.sections[5].text)).toContain('Every period opens on its Accounting tab');
     // the declared target counts a period (owner D21)
     expect(String(help.sections[4].text)).toContain('an approved plan or declared target');
     expect(String(help.sections[4].text)).not.toContain('a period no plan covers');

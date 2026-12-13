@@ -3,6 +3,7 @@ import { useProductionPeriod } from '@/api/v2/queries/production-periods';
 import { usePagedQuery } from '@/api/v2/queries/use-paged-query';
 import type { ReconciliationExceptionView } from '@/api/v2/types/reconciliation-exceptions';
 import { exceptionHref, typeLabel } from '@/features/month-close/exceptions/exception-model';
+import { withTriggerWords } from '@/features/plan-dashboard/model/stale-reason';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
@@ -21,7 +22,7 @@ const COLUMNS: DataTableColumn<ReconciliationExceptionView>[] = [
     nowrap: true,
     cell: (row) => <StatusBadge tone="warning" icon={StatusIcon.warning} data-testid="period-exception-type" data-type={row.type}>{typeLabel(row.type)}</StatusBadge>,
   },
-  { id: 'message', header: 'What is wrong', cell: (row) => <span className="[overflow-wrap:anywhere]">{row.message}</span> },
+  { id: 'message', header: 'What is wrong', cell: (row) => <span className="[overflow-wrap:anywhere]">{withTriggerWords(row.message)}</span> },
 ];
 
 const EMPTY = { title: 'No open accounting problems' };

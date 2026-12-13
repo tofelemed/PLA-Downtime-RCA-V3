@@ -9,7 +9,7 @@ export function periodsHelp(): CardHelpContent {
 }
 
 export function daysHelp(): CardHelpContent {
-  return ruleOf('About days not certified', 'A manager certifies a day on its period’s Review & close page.');
+  return ruleOf('About days not certified', 'A manager certifies a day on its period’s Accounting tab.');
 }
 
 export function uncoveredHelp(): CardHelpContent {

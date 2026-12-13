@@ -34,6 +34,11 @@ export function staleReasonText(staleReason: string | null): string | null {
   return TRIGGER_LABELS[code] ?? humanize(code).toLowerCase();
 }
 
+/** A server sentence ending in a bracketed trigger code, with the code in words: "… (loss_event_changed)" → "… (loss event changed)". */
+export function withTriggerWords(text: string): string {
+  return text.replace(/\(([a-z0-9]+(?:_[a-z0-9]+)+)\)\s*$/, (_match, code: string) => `(${TRIGGER_LABELS[code] ?? humanize(code).toLowerCase()})`);
+}
+
 /** "Inputs changed after submission (loss event changed)": the period history's reason of a stale action. */
 export function staleSentence(staleReason: string | null): string {
   const what = staleReasonText(staleReason);

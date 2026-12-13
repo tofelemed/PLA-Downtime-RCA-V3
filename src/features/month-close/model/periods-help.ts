@@ -45,7 +45,7 @@ export function periodsHelp({ asOf }: { asOf: string | null }): CardHelpContent 
       },
       {
         heading: 'Where a row leads',
-        text: 'Every period opens on its Review & close (approval, stop coding, deadlines), under its unit’s plan, or on its own page when no plan covers it.',
+        text: 'Every period opens on its Accounting tab (statement, close checks, loss lines).',
       },
       { heading: 'Elsewhere', text: 'To approve holds period reviews among the decisions on other records. Stops to code or verify are in Event Hub.' },
       { heading: 'Data basis', text: asOf ? `${BASIS} As of ${asOf}.` : BASIS },

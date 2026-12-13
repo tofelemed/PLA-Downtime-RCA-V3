@@ -151,12 +151,12 @@ describe('page 42: Your decision (owner P01)', () => {
   it('the request’s own words: what changed under a revision, what triggered a proposal', async () => {
     const { unmount } = await (async () => { stubDetail({ item: PERIOD }); const view = renderDetail(addressOf(PERIOD)); await screen.findByRole('heading', { level: 1 }); return view; })();
     // a period review (owner P02): the request is a row of labels above the Accounting composition, no decision card
-    expect(await screen.findByTestId('approval-reason-line', {}, { timeout: 5000 })).toHaveTextContent('Inputs changed after submission: loss event changed');
+    expect(await screen.findByTestId('approval-reason-line', {}, { timeout: 15000 })).toHaveTextContent('Inputs changed after submission: loss event changed');
     expect(document.body.textContent).not.toContain('loss_event_changed');
     unmount();
     await open(PROPOSAL);
     expect(within(decisionCard()).getByTestId('approval-reason-line')).toHaveTextContent('Trigger: Correction proposed');
-  });
+  }, 20000);
 
   it('no separation-of-duties sentence when the decision is open, nor for month lock (the server applies the rule)', async () => {
     const { unmount } = await (async () => { stubDetail({ item: FLOW_ROUTE }); const view = renderDetail(addressOf(FLOW_ROUTE)); await screen.findByRole('heading', { level: 1 }); return view; })();

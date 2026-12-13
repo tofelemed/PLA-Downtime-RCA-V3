@@ -17,7 +17,7 @@ describe('workspaceLinkOf (page 41 ruling 11)', () => {
 
   it('passes the server’s address through, anchor included', () => {
     expect(workspaceLinkOf({ kind: 'period-review', reviewHref: '/plans/p/periods/x/review#period-review' }, OPEN)).toEqual({
-      label: 'Review & close',
+      label: 'Period accounting',
       href: '/plans/p/periods/x/review#period-review',
     });
   });

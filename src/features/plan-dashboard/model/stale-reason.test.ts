@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { historyReason, staleReasonText, staleSentence } from './stale-reason';
+import { historyReason, staleReasonText, staleSentence, withTriggerWords } from './stale-reason';
 
 describe('the stale reason in words (UI review 10.3, X21)', () => {
   it('takes the trigger code from the server’s sentence and names it', () => {
@@ -28,5 +28,12 @@ describe('the stale reason in words (UI review 10.3, X21)', () => {
     expect(historyReason('revise', 'inputs changed after submission (adjustment_approved)')).toBe('Inputs changed after submission (actuals adjustment approved)');
     expect(historyReason('reject', 'the 12 t share needs the OT confirmation')).toBe('the 12 t share needs the OT confirmation');
     expect(historyReason('approve', null)).toBe('—');
+  });
+});
+
+describe('withTriggerWords', () => {
+  it('puts the trailing trigger code in words and leaves other text alone', () => {
+    expect(withTriggerWords('Revision 2 · inputs changed after submission (loss_event_changed)')).toBe('Revision 2 · inputs changed after submission (loss event changed)');
+    expect(withTriggerWords('Unaccounted above tolerance (4 t)')).toBe('Unaccounted above tolerance (4 t)');
   });
 });

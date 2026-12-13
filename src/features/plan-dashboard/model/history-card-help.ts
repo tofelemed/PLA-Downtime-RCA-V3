@@ -24,7 +24,7 @@ export function changeProposalsHelp(): CardHelpContent {
     sections: [
       { heading: 'What it shows', text: 'Changes to the inputs of this approved period that arrived after its approval, such as an edited loss event, with the figures and the loss value before and after.' },
       { heading: 'Decisions', text: 'A revision approver accepts a change, which opens a new draft revision with the new inputs, or dismisses it. Either way the approved figures stay in force until a new revision is approved. Whoever proposed a manual correction does not decide it.' },
-      { heading: 'Correcting an approved period', text: 'While the month is open, use “Reopen for revision…” in Review & close. In a closing or locked month, production accounting and plant management propose a correction here instead.' },
+      { heading: 'Correcting an approved period', text: 'While the month is open, use “Reopen for revision…” in the page header. In a closing or locked month, production accounting and plant management propose a correction here instead.' },
       { heading: 'States', text: 'Open: waiting for a decision. Accepted or Dismissed: decided; the decision and its reason are in the revision history.' },
     ],
   };
