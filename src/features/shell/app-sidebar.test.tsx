@@ -279,16 +279,18 @@ describe('AppSidebar', () => {
     }
   }, 60_000);
 
-  it('the approvals link names the pending count but shows no number: the header icon shows it once', async () => {
+  it('My work (which holds To approve) names the pending count but shows no number: the header icon shows it once', async () => {
     window.localStorage.clear();
     inbox.count = 3;
     renderAt('/dashboard');
     const nav = screen.getByRole('navigation', { name: 'Main menu' });
     await userEvent.click(within(nav).getByRole('button', { name: 'Expand sidebar' }));
-    expect(within(nav).getByRole('link', { name: 'Pending approvals, 3 pending' })).not.toHaveTextContent(/\d/);
+    // My work sits in the collapsed Daily operations section: read the links whether shown or not
+    expect(within(nav).getByRole('link', { name: 'My work, 3 to approve', hidden: true })).not.toHaveTextContent(/\d/);
+    expect(within(nav).queryByRole('link', { name: /Pending approvals/, hidden: true })).toBeNull();
     expect(within(nav).getByRole('link', { name: 'Dashboard' })).not.toHaveTextContent(/\d/);
     inbox.count = 0;
     renderAt('/dashboard');
-    expect(screen.getAllByRole('link', { name: 'Pending approvals' })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: 'My work', hidden: true })).toHaveLength(1);
   });
 });

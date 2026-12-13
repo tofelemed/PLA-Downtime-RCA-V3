@@ -81,11 +81,11 @@ describe('page 43 setup guide', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/equipment-setup$/);
   });
 
-  it('no unit, no line 2: no product, operating mode or Pending approvals', () => {
+  it('no unit, no line 2: no product, operating mode or To approve', () => {
     show();
     expect(screen.queryByRole('combobox', { name: 'Product grade' })).toBeNull();
     expect(screen.queryByLabelText('Operating mode')).toBeNull();
-    expect(screen.queryByRole('link', { name: /Pending approvals/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /To approve/ })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Readiness checks' })).toBeNull();
   });
 
@@ -99,17 +99,17 @@ describe('page 43 setup guide', () => {
     expect(screen.getByTestId('band-summary')).toHaveTextContent('HDPE Extruder 1 · Extruder1');
   });
 
-  it('pending approvals: at the band end with a unit, for a role that reaches the inbox only', () => {
+  it('To approve: at the band end with a unit, for a role that reaches the inbox only', () => {
     actAs('manager_approver');
     const { unmount } = show(`/equipment-setup?unitId=${unitId}`);
-    const link = within(band()).getByRole('link', { name: /Pending approvals/ });
-    expect(link).toHaveAttribute('href', '/approvals');
+    const link = within(band()).getByRole('link', { name: /To approve/ });
+    expect(link).toHaveAttribute('href', '/my-queue?tab=approve');
     expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(within(band()).getByRole('combobox', { name: 'Product grade' })).toBeInTheDocument();
     unmount();
     actAs('master_data_admin');
     show(`/equipment-setup?unitId=${unitId}`);
-    expect(within(band()).queryByRole('link', { name: /Pending approvals/ })).toBeNull();
+    expect(within(band()).queryByRole('link', { name: /To approve/ })).toBeNull();
   });
 
   it('plant records: six tiles that open their lists, for master-data administrators; an error replaces them', () => {

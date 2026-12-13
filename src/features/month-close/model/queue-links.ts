@@ -8,15 +8,17 @@ import { formatShortDate, type CalendarDisplayOptions } from '@/lib/dates';
 /** Whether a plant date carries its year: outside the current plant year (`withYearOutside`, page 18 ruling 13). */
 export type YearRule = (value: string | null | undefined) => boolean;
 
-/** Submitted periods: the reviewer's decision, the coding gate and the deadlines are on Review & close. */
-const SUBMITTED: ReadonlySet<string> = new Set(['in_review', 'stale']);
-
 /**
- * Where a queue row and its Period link lead (page 36 Ask 2, ruling 9): a submitted period opens Review & close, a period
- * still to prepare opens Reconciliation; under its plan, or at `/periods/:periodId` without one (owner, 8 Dec 2026).
+ * A period's Review & close page (owner 13 Dec 2026, decision 2: one destination per period): under its plan, or at
+ * `/periods/:periodId/review` without one (owner, 8 Dec 2026). Every period row (Month close, My work, Approvals) opens it.
  */
-export function queuePeriodHref(row: Pick<QueueItemView, 'planId' | 'periodId' | 'workflowState'>): string {
-  return SUBMITTED.has(row.workflowState) ? periodPath(row.planId, row.periodId, 'review') : periodPath(row.planId, row.periodId);
+export function periodReviewPath(row: { planId?: string | null; periodId: string }): string {
+  return periodPath(row.planId, row.periodId, 'review');
+}
+
+/** Where a queue row and its Period link lead: the period's Review & close, whatever its state (owner 13 Dec 2026). */
+export function queuePeriodHref(row: Pick<QueueItemView, 'planId' | 'periodId'>): string {
+  return periodReviewPath(row);
 }
 
 /** "unit200 · 13 Oct · Morning" (ruling 8): the short plant day, the year outside this plant year, the shift when named. */

@@ -10,13 +10,13 @@ import { approvalItem } from '@/test/approval-item';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'UTC' }) }));
-const { ApprovalInboxPage } = await import('./approval-inbox-page');
+const { ApprovalInboxPanel } = await import('./approval-inbox-panel');
 const item = (extra: Partial<ApprovalItem> = {}): ApprovalItem => approvalItem({ reviewHref: '/planning/profiles/profile-1', ...extra });
 interface Call { method: string; url: URL; body: Record<string, unknown> | null; headers: Headers }
 let rows: ApprovalItem[], calls: Call[], reject = false, recordVersion = 3, client: QueryClient;
 let pausedInbox: Promise<Response> | null = null;
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-function mount(path = '/approvals') { return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><ApprovalInboxPage /></MemoryRouter></QueryClientProvider>); }
+function mount(path = '/approvals') { return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><ApprovalInboxPanel /></MemoryRouter></QueryClientProvider>); }
 beforeEach(() => {
   actAs('SuperAdmin', 'author'); rows = [item()]; calls = []; reject = false; recordVersion = 3; pausedInbox = null;
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -75,7 +75,7 @@ describe('pending approvals UI', () => {
   });
   it('lets SuperAdmin continue a review-stage decision in the existing workspace', async () => {
     rows = [item({ id: 'rev-1', kind: 'period-review', kindLabel: 'Period reconciliation', state: 'in_review', resource: null, actions: [], reviewHref: '/plans/plan-1/periods/period-1/review#period-review' })];
-    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/approvals']}><Routes><Route path="/approvals" element={<ApprovalInboxPage />} /><Route path="/approvals/:kind/:id" element={<p>Approval page</p>} /></Routes></MemoryRouter></QueryClientProvider>);
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/approvals']}><Routes><Route path="/approvals" element={<ApprovalInboxPanel />} /><Route path="/approvals/:kind/:id" element={<p>Approval page</p>} /></Routes></MemoryRouter></QueryClientProvider>);
     await screen.findByText('In review');
     expect(screen.queryByRole('button', { name: /Approve|Reject/ })).toBeNull();
     fireEvent.click(screen.getByText('Extruder HDPE'));

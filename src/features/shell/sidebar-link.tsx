@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { preloadRoute } from '@/app/routes';
 import { sidebarNameOf, type NavigationItem } from '@/features/auth/navigation-items';
+import { useCapabilities } from '@/features/auth/use-capabilities';
 import { cn } from '@/lib/utils';
 import { usePendingApprovalsCount } from './pending-approvals-badge';
 
@@ -19,24 +20,30 @@ export interface SidebarLinkProps {
  * name only when the name contains it (WCAG 2.5.3 label in name); otherwise the visible label is the name.
  */
 function accessibleNameOf(item: NavigationItem, collapsed: boolean, badge?: string): string | undefined {
-  if (badge) return `${item.name}, ${badge} pending`;
+  if (badge) return `${item.name}, ${badge} to approve`;
   if (collapsed) return item.name;
   if (!item.label || item.label === item.name) return undefined;
   return item.name.toLowerCase().includes(item.label.toLowerCase()) ? item.name : undefined;
 }
 
-const APPROVALS_HREF = '/approvals';
+/** My work holds the approvals (To approve, owner 13 Dec 2026): its link names the pending count for approvers. */
+const MY_WORK_HREF = '/my-queue';
 
 /**
  * One menu link: the label only, or on the collapsed rail the icon only (named by `aria-label`, with a
- * tooltip). The approvals link names the pending count for screen readers; the number itself shows once, on the
- * header's approvals icon (owner rule: each fact once).
+ * tooltip). For an approver the My work link names the pending approvals count for screen readers; the number itself
+ * shows once, on the header's approvals icon (owner rule: each fact once).
  */
 export function SidebarLink(props: SidebarLinkProps) {
-  return props.item.href === APPROVALS_HREF ? <ApprovalsLink {...props} /> : <MenuLink {...props} />;
+  return props.item.href === MY_WORK_HREF ? <MyWorkLink {...props} /> : <MenuLink {...props} />;
 }
 
-function ApprovalsLink(props: SidebarLinkProps) {
+function MyWorkLink(props: SidebarLinkProps) {
+  const { canReachApprovals } = useCapabilities();
+  return canReachApprovals ? <ApprovalsCountLink {...props} /> : <MenuLink {...props} />;
+}
+
+function ApprovalsCountLink(props: SidebarLinkProps) {
   return <MenuLink {...props} badge={usePendingApprovalsCount()} />;
 }
 

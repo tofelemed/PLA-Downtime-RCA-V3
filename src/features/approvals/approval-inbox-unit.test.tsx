@@ -12,12 +12,12 @@ vi.mock('@/contexts/PlantSelectionContext', () => ({
   usePlantSelection: () => ({ selection: header.unitId ? { unit: { id: header.unitId } } : null }),
 }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'UTC' }) }));
-const { ApprovalInboxPage } = await import('./approval-inbox-page');
+const { ApprovalInboxPanel } = await import('./approval-inbox-panel');
 
 let inboxUrls: URL[];
 let client: QueryClient;
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
-const page = () => <QueryClientProvider client={client}><MemoryRouter initialEntries={['/approvals']}><ApprovalInboxPage /></MemoryRouter></QueryClientProvider>;
+const page = () => <QueryClientProvider client={client}><MemoryRouter initialEntries={['/my-queue?tab=approve']}><ApprovalInboxPanel /></MemoryRouter></QueryClientProvider>;
 
 beforeEach(() => {
   actAs('SuperAdmin', 'author');

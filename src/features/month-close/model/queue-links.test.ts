@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QueueItemView } from '@/api/v2/types/period-sla';
 import { withYearOutside } from '@/features/event-hub/model/list-date';
-import { namesEscalationRole, queuePeriodHref, queuePeriodText, queueTaskText } from './queue-links';
+import { namesEscalationRole, periodReviewPath, queuePeriodHref, queuePeriodText, queueTaskText } from './queue-links';
 
 const row: QueueItemView = {
   periodId: 'per-1', unitId: 'u1', unitName: 'unit200', planId: 'plan-1', localDate: '2026-10-13', shiftName: 'Morning',
@@ -14,13 +14,18 @@ const dateOpts = { timeZone: 'Asia/Tehran', calendar: 'gregorian', digits: 'lati
 const withYear = withYearOutside(dateOpts, '2026-11-13T07:12:00Z');
 
 describe('queue links (page 36 Ask 2, rulings 7, 8, 9)', () => {
-  it('queuePeriodHref: a submitted period opens Review & close, the others Reconciliation, /periods/:id without a plan', () => {
-    expect(queuePeriodHref({ ...row, workflowState: 'none' })).toBe('/plans/plan-1/periods/per-1');
-    expect(queuePeriodHref({ ...row, workflowState: 'draft' })).toBe('/plans/plan-1/periods/per-1');
-    expect(queuePeriodHref({ ...row, workflowState: 'in_review' })).toBe('/plans/plan-1/periods/per-1/review');
-    expect(queuePeriodHref({ ...row, workflowState: 'stale' })).toBe('/plans/plan-1/periods/per-1/review');
-    expect(queuePeriodHref({ ...row, planId: null })).toBe('/periods/per-1');
-    expect(queuePeriodHref({ ...row, planId: null, workflowState: 'in_review' })).toBe('/periods/per-1/review');
+  it('queuePeriodHref (owner 13 Dec 2026, decision 2): every period opens Review & close, /periods/:id/review without a plan', () => {
+    for (const workflowState of ['none', 'draft', 'in_review', 'stale'] as const) {
+      const period: QueueItemView = { ...row, workflowState };
+      expect(queuePeriodHref(period)).toBe('/plans/plan-1/periods/per-1/review');
+    }
+    expect(queuePeriodHref({ ...row, planId: null })).toBe('/periods/per-1/review');
+  });
+
+  it('periodReviewPath: the Review & close page of any period, for the other period lists', () => {
+    expect(periodReviewPath({ planId: 'plan-2', periodId: 'per-9' })).toBe('/plans/plan-2/periods/per-9/review');
+    expect(periodReviewPath({ planId: null, periodId: 'per-9' })).toBe('/periods/per-9/review');
+    expect(periodReviewPath({ periodId: 'per-9' })).toBe('/periods/per-9/review');
   });
 
   it('queuePeriodText: unit · short plant day · shift; no shift on a day period; the year outside this plant year', () => {

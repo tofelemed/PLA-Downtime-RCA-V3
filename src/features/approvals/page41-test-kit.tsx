@@ -5,7 +5,7 @@ import type { ApprovalChangeField, ApprovalItem } from '@/api/v2/types/approvals
 import { LocationProbe } from '@/features/rca/pages/page18-location-probe';
 import { approvalItem } from '@/test/approval-item';
 import { errorBody, jsonResponse, stubV2Fetch, type V2Call } from '@/test/v2-fetch';
-import { ApprovalInboxPage } from './approval-inbox-page';
+import { ApprovalInboxPanel } from './approval-inbox-panel';
 
 /** The page 41 harness: the rows of `sample.html` (HDPE-TRAIN on Asia/Tehran, "now" 13 Nov 10:42 plant time). */
 export const NOW = '2026-11-13T07:12:00.000Z';
@@ -98,12 +98,13 @@ export function stubInbox(world: InboxWorld): V2Call[] {
 /** The address the app is at (path and search), updated on every navigation. */
 export const where = { current: '' };
 
-export function renderInbox(entry = '/approvals') {
+/** My work › To approve (owner 13 Dec 2026: Pending approvals is that tab now). */
+export function renderInbox(entry = '/my-queue?tab=approve') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[entry]}>
-        <ApprovalInboxPage />
+        <ApprovalInboxPanel />
         <LocationProbe onChange={(address) => (where.current = address)} />
       </MemoryRouter>
     </QueryClientProvider>,

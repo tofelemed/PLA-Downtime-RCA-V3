@@ -20,13 +20,13 @@ import { useApprovalDates } from './use-approval-dates';
 import { useApprovalItem } from './use-approval-item';
 import { useWorkspaceLink } from './use-workspace-link';
 
-const INBOX = '/approvals';
-const INBOX_NAME = 'Pending approvals';
+const INBOX = '/my-queue?tab=approve';
+const INBOX_NAME = 'My work';
 const GONE = 'This record is not waiting for your approval any more: it was decided, withdrawn or is outside your approval roles.';
 const NOT_FOUND = 'This address does not name an approval workflow. Open the record from the pending approvals list.';
 
 /** The inbox as the reader left it (`?back=`, page 41 ruling 18), else the bare inbox. */
-const useInboxAddress = () => useReturnTo(INBOX, [INBOX]);
+const useInboxAddress = () => useReturnTo(INBOX, ['/my-queue', '/approvals']);
 
 /** After a server-confirmed decision: the row leaves every cached inbox page, a toast says what happened, the inbox as left. */
 function useDecided(item: ApprovalItem, backTo: string) {

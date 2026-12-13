@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import { pageNameOf } from '@/features/auth/navigation-items';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { TO_APPROVE_PATH } from '@/features/month-close/my-work-tabs';
 import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { ReadinessFilterFields } from './readiness-filter-fields';
@@ -14,11 +14,11 @@ export interface GuideBandProps {
   onUnitChange: (unitId: string) => void;
 }
 
-/** "Pending approvals ↗" at the band's far end (ruling 4): flat, the exit glyph. */
+/** "To approve ↗" (My work's approvals tab, owner 13 Dec 2026) at the band's far end (ruling 4): flat, the exit glyph. */
 function ApprovalsLink() {
   return (
-    <Link to="/approvals" className="text-sm font-medium text-primary hover:underline">
-      {pageNameOf('/approvals')}
+    <Link to={TO_APPROVE_PATH} className="text-sm font-medium text-primary hover:underline">
+      To approve
       <ExitGlyph />
     </Link>
   );
@@ -40,7 +40,7 @@ function filterLine(guide: GuideReadiness) {
 
 /**
  * The guide's band (page 43 rulings 2–4): line 1 the unit selector, unlabelled and named by its options ("No unit
- * chosen" clears `unitId`); with a unit, line 2 holds the readiness filters and the far end "Pending approvals ↗" for the
+ * chosen" clears `unitId`); with a unit, line 2 holds the readiness filters and the far end "To approve ↗" for the
  * roles that reach the inbox. Below 640 px the whole band folds into one summary button, but only with a unit: a band of one
  * field never folds (UI review 43.2).
  */

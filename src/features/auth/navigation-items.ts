@@ -51,7 +51,6 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { name: 'Dashboard', href: '/dashboard', icon: EntityIcon.dashboard, section: 'overview', capability: 'canViewOperations', description: 'Key figures of the selected plant' },
   // owner D22 (page 40 Ask 3): operators reach Reports for the Shift handover, their only report (the page limits them)
   { name: 'Reports', href: '/reports', icon: EntityIcon.report, section: 'overview', capability: 'canViewOperations', description: 'OEE, loss, downtime and reconciliation reports' },
-  { name: 'Pending approvals', href: '/approvals', icon: EntityIcon.approvals, section: 'overview', capability: 'canReachApprovals', description: 'Pending records for your approval roles in the selected plant' },
   { name: 'Event Hub', href: '/events', icon: EntityIcon.event, section: 'production', capability: 'canViewOperations', description: 'Stops and production events' },
   {
     // owner 21 Oct 2026: plans are made every period, so they stay here; profiles and calendars moved to Setup
@@ -63,15 +62,18 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     description: 'Production plans, their versions and period accounting',
   },
   {
-    // UX audit §5.7: "My work" (route kept); tabs Periods · RCA actions · Tasks
+    // UX audit §5.7: "My work" (route kept); tabs To approve · Periods · RCA actions · Tasks, each only for who can use it.
+    // Owner 13 Dec 2026: Pending approvals merged in as To approve, so the approval pages `/approvals/…` belong here
     name: 'My work',
     href: '/my-queue',
     icon: EntityIcon.plan,
     section: 'production',
     // a read screen: the server lists only what the caller's roles can act on (empty for read-only roles);
-    // operators reach it for their RCA actions and tasks (Marun E2E owner rule)
+    // operators reach it for their RCA actions and tasks (Marun E2E owner rule). Every approver holds a plant role, so
+    // `canReachApprovals` implies `canViewOperations`: whoever reached Pending approvals reaches My work
     capability: 'canViewOperations',
-    description: 'Periods to prepare or review, your RCA actions and your tasks',
+    description: 'Records to approve, periods to prepare or review, your RCA actions and your tasks',
+    activeAlso: ['/approvals'],
   },
   {
     name: 'Month close',

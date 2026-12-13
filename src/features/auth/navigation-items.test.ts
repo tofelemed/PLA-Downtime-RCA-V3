@@ -16,8 +16,6 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   Dashboard: ALL,
   // page 40 (3e729c3a): operators read the Shift handover report
   Reports: ALL,
-  // QA re-test 19 Oct (W-OP): roles that decide an inbox kind (operators decide duplicate-stop merges)
-  'Pending approvals': ALL,
   // Production
   'Event Hub': ALL,
   // owner 21 Oct 2026: plans stay here; profiles and calendars moved to Setup
@@ -164,7 +162,6 @@ describe('navigation items by capability', () => {
 
   it.each([
     ['Equipment setup guide', 'canReachSetupGuide'],
-    ['Pending approvals', 'canReachApprovals'],
     ['User management', 'canUseUserManagement'],
     ['Approval delegations', 'canReachDelegationsOnly'],
     ['Connectivity', 'canReachIntegration'],
@@ -205,7 +202,7 @@ describe('navigation items by capability', () => {
       scopes: [{ tenantId: 'plant-demo-2', role: 'operator' }, { tenantId: HOME, role: 'viewer' }],
     };
     // a viewer decides no approval (QA re-test 19 Oct, W-OP) and records no buffer level (page 48 Ask 48.3: Plant & equipment)
-    expect(menuFor(grace, HOME)).toEqual(menuFor(legacyUser('Engineer')).filter((name) => name !== 'Pending approvals' && name !== 'Plant & equipment'));
+    expect(menuFor(grace, HOME)).toEqual(menuFor(legacyUser('Engineer')).filter((name) => name !== 'Plant & equipment'));
     expect(menuFor(grace, 'plant-demo-2')).toEqual(menuFor(legacyUser('Operator')));
     expect(menuFor(grace, 'plant-partner')).toEqual([]);
   });
@@ -214,8 +211,17 @@ describe('navigation items by capability', () => {
 describe('menus of the guide roles (QA re-test 19 Oct)', () => {
   const menuOf = (role: string) => visibleNavigationItems(capabilitiesOf([role])).map((item) => item.name);
 
-  it.each(['finance_maintainer', 'master_data_admin', 'integration_admin'])('%s has no Pending approvals: it decides no inbox kind', (role) => {
-    expect(menuOf(role)).not.toContain('Pending approvals');
+  it('owner 13 Dec 2026: no "Pending approvals" entry; its list is My work › To approve, so every approver reaches My work', () => {
+    expect(NAVIGATION_ITEMS.some((item) => item.href === '/approvals' || item.name === 'Pending approvals')).toBe(false);
+    for (const role of ['operator', 'viewer', 'finance_maintainer', 'master_data_admin', 'integration_admin', 'manager_approver', 'production_accountant', 'quality_approver', 'metrology_approver', 'finance_approver']) {
+      const capabilities = capabilitiesOf([role]);
+      if (capabilities.canReachApprovals) expect(menuOf(role), role).toContain('My work');
+    }
+    expect(capabilitiesOf(['master_data_admin']).canReachApprovals).toBe(false);
+  });
+
+  it('the approval pages belong to My work in the menu', () => {
+    expect(activeNavItem(NAVIGATION_ITEMS, '/approvals/flow-route/fr-1')?.name).toBe('My work');
   });
 
   it.each(['finance_approver', 'production_accountant', 'quality_approver', 'metrology_approver', 'manager_approver'])('%s records its own delegations under "Approval delegations", not User management', (role) => {
@@ -223,8 +229,9 @@ describe('menus of the guide roles (QA re-test 19 Oct)', () => {
     expect(menuOf(role)).not.toContain('User management');
   });
 
-  it('an operator decides duplicate-stop merges (Pending approvals) but has no Equipment setup guide', () => {
-    expect(menuOf('operator')).toContain('Pending approvals');
+  it('an operator decides duplicate-stop merges (My work › To approve) but has no Equipment setup guide', () => {
+    expect(capabilitiesOf(['operator']).canReachApprovals).toBe(true);
+    expect(menuOf('operator')).toContain('My work');
     expect(menuOf('operator')).not.toContain('Equipment setup guide');
   });
 });
@@ -244,7 +251,7 @@ describe('navigation sections', () => {
 
   it('sections in display order (owner 22 Oct 2026): Overview, Daily operations, PLA, Downtime, Asset reliability, then configuration and admin', () => {
     expect(NAV_SECTIONS.map((section) => section.key)).toEqual(['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'integration', 'administration']);
-    expect(NAVIGATION_ITEMS.filter((item) => item.section === 'overview').map((item) => item.name)).toEqual(['Dashboard', 'Reports', 'Pending approvals']);
+    expect(NAVIGATION_ITEMS.filter((item) => item.section === 'overview').map((item) => item.name)).toEqual(['Dashboard', 'Reports']);
   });
 
   it('section labels use the agreed copy', () => {

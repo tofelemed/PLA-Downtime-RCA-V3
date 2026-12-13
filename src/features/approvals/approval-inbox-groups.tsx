@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { useApprovalInbox } from '@/api/v2/queries/approvals';
 import type { ApprovalItem } from '@/api/v2/types/approvals';
 import { DataTable, ListPager } from '@/features/ux-kit/data-table';
@@ -54,10 +55,13 @@ function InboxBody({ inbox, format, grouped, empty, onOpen }: CardProps) {
   );
 }
 
-/** The one inbox card: titled for screen readers only (the page title names it), no help, the pager inside. */
-export function ApprovalInboxCard(props: CardProps) {
+/**
+ * The one inbox card: titled for screen readers only (the tab names it), no help, its filter at the right end of the
+ * head (owner 13 Dec 2026: a few filters go top right, never a row of their own), the pager inside.
+ */
+export function ApprovalInboxCard({ filter, ...props }: CardProps & { filter?: ReactNode }) {
   return (
-    <Section framed titleHidden title={TITLE} attributes={{ 'data-testid': 'approval-groups' }}>
+    <Section framed titleHidden title={TITLE} actions={filter && <div className="ml-auto">{filter}</div>} attributes={{ 'data-testid': 'approval-groups' }}>
       <InboxBody {...props} />
     </Section>
   );

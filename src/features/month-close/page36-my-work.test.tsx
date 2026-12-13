@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { actAs } from '@/test/acting-user';
+import { approvalItem } from '@/test/approval-item';
 import type { V2Call } from '@/test/v2-fetch';
 import { NOW, renderMyWork, stubMyWork, where } from './page36-test-render';
 
@@ -22,7 +23,7 @@ const tabRow = () => screen.getByRole('navigation', { name: 'My work tabs' });
 const tab = (name: string) => within(tabRow()).queryByRole('link', { name });
 const actionRequest = (calls: V2Call[]) => calls.filter((call) => call.url.pathname.endsWith('/rca-actions')).at(-1);
 
-describe('page 36: header, tabs and foot strip (rulings 1–3)', () => {
+describe('page 36: header, tabs and foot strip (rulings 1–3; owner 13 Dec 2026)', () => {
   it('the eyebrow "Daily operations" above the title', () => {
     stubMyWork();
     renderMyWork();
@@ -30,13 +31,15 @@ describe('page 36: header, tabs and foot strip (rulings 1–3)', () => {
     expect(within(header).getByText('Daily operations')).toBeInTheDocument();
   });
 
-  it('the shared tab row as links; the current one marked; no tablist', () => {
+  it('the shared tab row as links, To approve first for an approver; the current one marked; no tablist', () => {
     stubMyWork();
     renderMyWork();
-    expect(tab('Periods')).toHaveAttribute('href', '/my-queue');
+    expect(within(tabRow()).getAllByRole('link').map((link) => link.textContent)).toEqual(['To approve', 'Periods', 'RCA actions', 'Tasks']);
+    expect(tab('To approve')).toHaveAttribute('href', '/my-queue');
+    expect(tab('Periods')).toHaveAttribute('href', '/my-queue?tab=periods');
     expect(tab('RCA actions')).toHaveAttribute('href', '/my-queue?tab=rca-actions');
     expect(tab('Tasks')).toHaveAttribute('href', '/my-queue?tab=tasks');
-    expect(tab('Periods')).toHaveAttribute('aria-current', 'page');
+    expect(tab('To approve')).toHaveAttribute('aria-current', 'page');
     expect(tab('Tasks')).not.toHaveAttribute('aria-current');
     expect(screen.getByTestId('my-work-tab-tasks')).toBe(tab('Tasks'));
     expect(screen.queryByRole('tablist')).toBeNull();
@@ -45,45 +48,55 @@ describe('page 36: header, tabs and foot strip (rulings 1–3)', () => {
     expect(tab('Tasks')).toHaveAttribute('aria-current', 'page');
   });
 
-  it.each(['/my-queue', '/my-queue?tab=rca-actions', '/my-queue?tab=tasks'])('no foot strip "Next" link at %s (owner 9 Dec 2026)', (entry) => {
+  it.each(['/my-queue', '/my-queue?tab=periods', '/my-queue?tab=rca-actions', '/my-queue?tab=tasks'])('no foot strip "Next" link at %s (owner 9 Dec 2026)', (entry) => {
     stubMyWork();
     renderMyWork(entry);
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 });
 
-describe('page 36: the first tab by role (Ask 1, ruling 19)', () => {
-  it.each(['reliability_engineer', 'quality_approver'])('%s opens on RCA actions, Periods one link away', (role) => {
+describe('page 36: the first tab by role (Ask 1, ruling 19; owner 13 Dec 2026)', () => {
+  it.each(['reliability_engineer', 'quality_approver', 'production_accountant', 'manager_approver'])('%s decides approvals: opens on To approve', (role) => {
     actAs(role);
     stubMyWork();
     renderMyWork();
-    expect(tab('RCA actions')).toHaveAttribute('aria-current', 'page');
-    expect(tab('RCA actions')).toHaveAttribute('href', '/my-queue');
-    expect(tab('Periods')).toHaveAttribute('href', '/my-queue?tab=periods');
+    expect(tab('To approve')).toHaveAttribute('aria-current', 'page');
+    expect(tab('To approve')).toHaveAttribute('href', '/my-queue');
+    expect(screen.getByTestId('approval-inbox')).toBeInTheDocument();
   });
 
-  it('UI review 36.3 (Ask 1 (b)): a reader without a period role reads RCA actions · Periods · Tasks', () => {
+  it('UI review 36.3 (Ask 1 (b)): after To approve, a reader without a period role reads RCA actions · Periods · Tasks', () => {
     actAs('reliability_engineer', 'farid');
     stubMyWork();
     renderMyWork();
-    expect(within(tabRow()).getAllByRole('link').map((link) => link.textContent)).toEqual(['RCA actions', 'Periods', 'Tasks']);
+    expect(within(tabRow()).getAllByRole('link').map((link) => link.textContent)).toEqual(['To approve', 'RCA actions', 'Periods', 'Tasks']);
     expect(tab('Periods')).toHaveAttribute('href', '/my-queue?tab=periods');
     expect(tab('Tasks')).toHaveAttribute('href', '/my-queue?tab=tasks');
   });
 
-  it.each(['production_accountant', 'production_engineer'])('%s opens on Periods', (role) => {
-    actAs(role);
+  it('a production accountant reads To approve · Periods · RCA actions · Tasks', () => {
+    actAs('production_accountant');
     stubMyWork();
     renderMyWork();
-    expect(tab('Periods')).toHaveAttribute('aria-current', 'page');
+    expect(within(tabRow()).getAllByRole('link').map((link) => link.textContent)).toEqual(['To approve', 'Periods', 'RCA actions', 'Tasks']);
   });
 
-  it('an operator: no Periods, RCA actions first, then Tasks', () => {
+  it('a viewer decides nothing: no To approve, RCA actions first', () => {
+    actAs('viewer');
+    stubMyWork();
+    renderMyWork('/my-queue?tab=approve');
+    expect(tab('To approve')).toBeNull();
+    expect(tab('RCA actions')).toHaveAttribute('aria-current', 'page');
+    expect(tab('RCA actions')).toHaveAttribute('href', '/my-queue');
+    expect(screen.queryByTestId('approval-inbox')).toBeNull();
+  });
+
+  it('an operator: no Periods; To approve (duplicate stops), then RCA actions and Tasks', () => {
     actAs('operator', 'omid');
     stubMyWork();
     renderMyWork();
     expect(tab('Periods')).toBeNull();
-    expect(tab('RCA actions')).toHaveAttribute('aria-current', 'page');
+    expect(within(tabRow()).getAllByRole('link').map((link) => link.textContent)).toEqual(['To approve', 'RCA actions', 'Tasks']);
     expect(tab('Tasks')).toHaveAttribute('href', '/my-queue?tab=tasks');
   });
 
@@ -92,6 +105,38 @@ describe('page 36: the first tab by role (Ask 1, ruling 19)', () => {
     stubMyWork();
     renderMyWork('/my-queue?tab=periods');
     expect(tab('Periods')).toHaveAttribute('aria-current', 'page');
+  });
+});
+
+describe('My work › To approve (owner 13 Dec 2026)', () => {
+  const card = () => screen.getByRole('region', { name: 'Records waiting for a decision' });
+
+  it('the approvals list in one card, its workflow filter at the right of the card head; no "Pending approvals" link', async () => {
+    const calls = stubMyWork({ approvals: [approvalItem()] });
+    renderMyWork('/my-queue?tab=approve');
+    await screen.findByText('Extruder HDPE');
+    const select = within(card()).getByRole('combobox', { name: 'Workflow' }) as HTMLSelectElement;
+    expect(select.selectedOptions[0].textContent).toBe('All approvals');
+    expect(select.closest('[data-testid="section-head"]')).not.toBeNull();
+    expect(screen.queryByRole('link', { name: 'Pending approvals' })).toBeNull();
+    const reads = calls.filter((call) => call.url.pathname.endsWith('/approval-inbox'));
+    expect(reads.every((call) => call.url.searchParams.get('decidable') === 'true')).toBe(true);
+  });
+
+  it('the workflow goes to ?kind= beside the tab; a row opens its approval page with My work as the way back', async () => {
+    stubMyWork({ approvals: [approvalItem()] });
+    renderMyWork('/my-queue?tab=approve');
+    await screen.findByText('Extruder HDPE');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Workflow' }), { target: { value: 'profile' } });
+    await waitFor(() => expect(where.current).toBe('/my-queue?tab=approve&kind=profile'));
+    fireEvent.click(await screen.findByText('Extruder HDPE'));
+    await waitFor(() => expect(where.current).toMatch(/^\/approvals\/profile\/[^?]+\?back=%2Fmy-queue%3Ftab%3Dapprove%26kind%3Dprofile$/));
+  });
+
+  it('nothing to decide: the list’s own words', async () => {
+    stubMyWork({ approvals: [] });
+    renderMyWork('/my-queue?tab=approve');
+    expect(await screen.findByText('Nothing waits for your decision.')).toBeInTheDocument();
   });
 });
 

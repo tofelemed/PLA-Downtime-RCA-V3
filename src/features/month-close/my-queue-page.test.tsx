@@ -20,23 +20,24 @@ afterEach(() => {
 describe('My work page (UX audit §5.7)', () => {
   it('Periods: every call is the queue; escalation is not an alarm', async () => {
     const calls = stubMyWork();
-    renderMyWork();
+    renderMyWork('/my-queue?tab=periods');
     const overdue = await screen.findByRole('table', { name: 'Periods waiting for you: Overdue' });
     expect(within(overdue).getAllByTestId('queue-task')[0]).not.toHaveAttribute('data-tone', 'danger');
     expect(calls.every((call) => call.url.pathname.endsWith('/reconciliation-queue'))).toBe(true);
   });
 
-  it('owner 8 Dec 2026: a row of a period without a plan opens the period’s own page, not a dead end', async () => {
+  it('owner 8 Dec 2026: a row of a period without a plan opens the period’s own page (its Review & close), not a dead end', async () => {
     stubMyWork({ queue: [{ ...QUEUE[0], planId: null }] });
-    renderMyWork();
+    renderMyWork('/my-queue?tab=periods');
     const table = await screen.findByRole('table', { name: 'Periods waiting for you: Overdue' });
     expect(within(table).queryByTestId('no-plan')).toBeNull();
-    expect(within(table).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/periods/per-1']);
+    fireEvent.click(within(table).getAllByRole('cell')[2]);
+    expect(where.current).toBe('/periods/per-1/review');
   });
 
   it('QA re-test N9: an empty queue shows only the empty state, without a table header', async () => {
     stubMyWork({ queue: [] });
-    renderMyWork();
+    renderMyWork('/my-queue?tab=periods');
     expect(await screen.findByTestId('my-work-periods-empty')).toHaveTextContent('Nothing waiting for you');
     expect(screen.getByTestId('my-work-periods-empty')).toHaveTextContent('No ended period of the last two months needs your action.');
     expect(screen.queryByRole('table')).toBeNull();
@@ -66,12 +67,14 @@ describe('My work page (UX audit §5.7)', () => {
     expect(where.current).toBe('/tasks/task-1?back=%2Fmy-queue%3Ftab%3Dtasks');
   });
 
-  it('a tab click adds a history entry and the first tab clears ?tab=', () => {
+  it('a tab click adds a history entry and the first tab (To approve) clears ?tab=', () => {
     stubMyWork();
     renderMyWork('/my-queue?tab=tasks');
     fireEvent.click(screen.getByTestId('my-work-tab-rca-actions'));
     expect(where.current).toBe('/my-queue?tab=rca-actions');
     fireEvent.click(screen.getByTestId('my-work-tab-periods'));
+    expect(where.current).toBe('/my-queue?tab=periods');
+    fireEvent.click(screen.getByTestId('my-work-tab-approve'));
     expect(where.current).toBe('/my-queue');
   });
 });

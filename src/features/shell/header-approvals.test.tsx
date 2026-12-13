@@ -22,10 +22,10 @@ const renderButton = () =>
 describe('HeaderApprovals', () => {
   beforeEach(() => Object.assign(state, { canReachApprovals: true, count: 3 }));
 
-  it('links to /approvals and shows the pending count in the name and badge', () => {
+  it('links to My work › To approve (owner 13 Dec 2026) and shows the pending count in the name and badge', () => {
     renderButton();
     const link = screen.getByRole('link', { name: 'Pending approvals, 3 pending' });
-    expect(link).toHaveAttribute('href', '/approvals');
+    expect(link).toHaveAttribute('href', '/my-queue?tab=approve');
     expect(link).toHaveTextContent('3');
     // the one place the count shows (owner rule: each fact once); "pending" is the warning tone (skill §4)
     expect(screen.getByText('3')).toHaveClass('bg-status-warning-bg', 'text-status-warning-fg');

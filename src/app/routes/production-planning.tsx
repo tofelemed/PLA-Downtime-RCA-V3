@@ -49,8 +49,10 @@ const SETUP_PATHS = ['/setup/profiles', '/setup/calendars', '/planning/profiles'
  * The old `/production-plans` list now lives in `/planning`; its links keep working.
  */
 const planningRoutes: readonly AppRoute[] = [
+  // owner 13 Dec 2026: Pending approvals is My work's To approve tab; the old list address redirects there with its query
   { path: '/approvals', element: <Approvals />, preload: Approvals.preload },
-  { path: '/approvals/:kind/:id', element: <ApprovalDetail />, preload: ApprovalDetail.preload },
+  // the approval pages keep their addresses and their gate (the approvers), now that no menu entry names `/approvals`
+  { path: '/approvals/:kind/:id', element: <ApprovalDetail />, preload: ApprovalDetail.preload, requires: 'canReachApprovals', gateTitle: 'Approval' },
   { path: '/production-plans', element: <Navigate to="/planning" replace />, preload: Planning.preload },
   { path: '/planning', element: <Planning />, preload: Planning.preload, ...PLANS_GATE },
   // Setup → Profiles & rates and Calendars & crews (owner 21 Oct 2026); sub-pages keep their /planning/… paths

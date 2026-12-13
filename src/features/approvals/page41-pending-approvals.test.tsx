@@ -30,14 +30,14 @@ const rowWith = (title: string, index = 0) => screen.getAllByText(title)[index].
 const groupHeadings = () => [...table().querySelectorAll('th[scope="rowgroup"]')].map((node) => node.textContent ?? '');
 const ready = () => screen.findByText('17 Oct · restatement 2');
 
-describe('page 41: header (owner P01)', () => {
-  it('no eyebrow: the visible title "Pending approvals" with the workflow select beside it, "All approvals" first', async () => {
+describe('page 41: header (owner P01; My work › To approve, owner 13 Dec 2026)', () => {
+  it('no title of its own (the tab names it): the workflow select at the right of the card head, "All approvals" first', async () => {
     stubInbox(world());
     renderInbox();
     await ready();
-    const header = screen.getByRole('heading', { level: 1, name: 'Pending approvals' }).closest('header') as HTMLElement;
-    expect(header.textContent).not.toContain('Overview');
-    const select = within(header).getByRole('combobox', { name: 'Workflow' }) as HTMLSelectElement;
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    const head = within(card()).getByTestId('section-head');
+    const select = within(head).getByRole('combobox', { name: 'Workflow' }) as HTMLSelectElement;
     expect(select.selectedOptions[0].textContent).toBe('All approvals');
     for (const label of document.querySelectorAll('label')) if (label.textContent === 'Workflow') expect(label).toHaveClass('sr-only');
   });
@@ -55,7 +55,7 @@ describe('page 41: header (owner P01)', () => {
 
   it('always only what the reader may decide: decidable=true, also from an old ?decidable=0 link', async () => {
     const calls = stubInbox(world());
-    renderInbox('/approvals?decidable=0');
+    renderInbox('/my-queue?tab=approve&decidable=0');
     await ready();
     expect(inboxReads(calls).length).toBeGreaterThan(0);
     expect(inboxReads(calls).every((call) => call.url.searchParams.get('decidable') === 'true')).toBe(true);
@@ -66,7 +66,7 @@ describe('page 41: header (owner P01)', () => {
     renderInbox();
     await ready();
     fireEvent.change(screen.getByRole('combobox', { name: 'Workflow' }), { target: { value: 'change-proposal' } });
-    await waitFor(() => expect(where.current).toBe('/approvals?kind=change-proposal'));
+    await waitFor(() => expect(where.current).toBe('/my-queue?tab=approve&kind=change-proposal'));
     await waitFor(() => expect(inboxReads(calls).some((call) => call.url.searchParams.get('kind') === 'change-proposal')).toBe(true));
   });
 });
@@ -85,7 +85,7 @@ describe('page 41: the card and its table (owner P01)', () => {
 
   it('a chosen workflow is named by the select only: no heading row', async () => {
     stubInbox(world([FLOW_ROUTE]));
-    renderInbox('/approvals?kind=flow-route');
+    renderInbox('/my-queue?tab=approve&kind=flow-route');
     await screen.findByText('Alternate route');
     expect(groupHeadings()).toEqual([]);
   });
@@ -125,12 +125,12 @@ describe('page 41: rows (owner P01)', () => {
 
   it('clicking anywhere on the row opens the approval page, with the inbox address for the way back', async () => {
     stubInbox(world());
-    renderInbox('/approvals?kind=flow-route');
+    renderInbox('/my-queue?tab=approve&kind=flow-route');
     await screen.findByText('Alternate route');
     const row = rowWith('Alternate route');
     expect(row).toHaveClass('cursor-pointer');
     fireEvent.click(within(row).getByText('unit100'));
-    await waitFor(() => expect(where.current).toBe('/approvals/flow-route/fr-1?back=%2Fapprovals%3Fkind%3Dflow-route'));
+    await waitFor(() => expect(where.current).toBe('/approvals/flow-route/fr-1?back=%2Fmy-queue%3Ftab%3Dapprove%26kind%3Dflow-route'));
   });
 
   it('a row opens from the keyboard too', async () => {
@@ -140,7 +140,7 @@ describe('page 41: rows (owner P01)', () => {
     const row = rowWith('Alternate route');
     expect(row).toHaveAttribute('tabindex', '0');
     fireEvent.keyDown(row, { key: 'Enter' });
-    await waitFor(() => expect(where.current).toBe('/approvals/flow-route/fr-1?back=%2Fapprovals'));
+    await waitFor(() => expect(where.current).toBe('/approvals/flow-route/fr-1?back=%2Fmy-queue%3Ftab%3Dapprove'));
   });
 
   it('quick decisions: small outline buttons at one width, Approve before Retire, no arrows; a click on one does not open the row', async () => {
@@ -157,7 +157,7 @@ describe('page 41: rows (owner P01)', () => {
     expect(approve.compareDocumentPosition(retire) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(approve);
     await screen.findByRole('alertdialog');
-    expect(where.current).toBe('/approvals');
+    expect(where.current).toBe('/my-queue?tab=approve');
   });
 
   it('separation of duties: the author of a rate draft sees only Retire, and why behind a "!"', async () => {
@@ -237,7 +237,7 @@ describe('page 41: empty and error', () => {
 
   it('empty in a chosen workflow names it', async () => {
     stubInbox(world([]));
-    renderInbox('/approvals?kind=demand-status');
+    renderInbox('/my-queue?tab=approve&kind=demand-status');
     expect(await screen.findByText('No demand statuses wait for your decision.')).toBeInTheDocument();
   });
 
