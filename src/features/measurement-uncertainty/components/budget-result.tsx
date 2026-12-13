@@ -23,8 +23,8 @@ export function BudgetResult({ combinedStandardUncertainty, expandedUncertainty,
       </dd>
       <dt className="text-muted-foreground">Coverage factor (k)</dt>
       <dd className="text-right tabular-nums">{format.decimal(coverageFactor, 2)}</dd>
-      <dt className="font-semibold">Expanded uncertainty (U = k·u_c)</dt>
-      <dd className="text-right font-semibold tabular-nums" data-testid="budget-expanded">
+      <dt className="text-muted-foreground">Expanded uncertainty (U = k·u_c)</dt>
+      <dd className="text-right font-medium tabular-nums" data-testid="budget-expanded">
         <Quantity value={expandedUncertainty} uom={uom} fractionDigits={3} />
       </dd>
       {covarianceTerm !== '0' && (

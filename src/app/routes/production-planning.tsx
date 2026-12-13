@@ -33,6 +33,7 @@ const RecordDisposition = lazyNamedWithPreload(() => import('@/features/plan-das
 const PeriodAccounting = lazyNamedWithPreload(() => import('@/features/shell/period-accounting/period-accounting-page'), 'PeriodAccountingPage');
 /** SME E4 uncertainty budgets per measurement boundary (justification of the reconciliation tolerance). */
 const MeasurementUncertainty = lazyNamedWithPreload(() => import('@/features/measurement-uncertainty/uncertainty-page'), 'UncertaintyPage');
+const NewUncertaintyBudget = lazyNamedWithPreload(() => import('@/features/measurement-uncertainty/new-budget-page'), 'NewBudgetPage');
 
 /** The denied page of Plans and its plan pages and forms (page 33 ruling 13): the Daily operations section as eyebrow. */
 const PLANS_GATE = { gateEyebrow: 'Daily operations' } as const;
@@ -81,6 +82,8 @@ const planningRoutes: readonly AppRoute[] = [
   { path: '/month-close', element: <MonthClose />, preload: MonthClose.preload, ...PLANS_GATE },
   { path: '/my-queue', element: <MyQueue />, preload: MyQueue.preload },
   { path: '/measurement-uncertainty', element: <MeasurementUncertainty />, preload: MeasurementUncertainty.preload, ...PLANS_GATE },
+  // owner 13 Dec 2026: New budget is its own sub page; writers only, refused under the section with the way back to the list
+  { path: '/measurement-uncertainty/new', element: <NewUncertaintyBudget />, preload: NewUncertaintyBudget.preload, requires: 'canWriteUncertaintyBudgets', gateTitle: 'New budget', gateEyebrow: 'Daily operations', gateBack: { to: '/measurement-uncertainty', label: 'Measurement uncertainty' } },
 ];
 
 export const PLANNING_ROUTES: readonly AppRoute[] = withGateEyebrow(planningRoutes, 'Configuration', SETUP_PATHS);

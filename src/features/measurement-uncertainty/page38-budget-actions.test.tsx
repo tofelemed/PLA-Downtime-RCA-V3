@@ -11,7 +11,7 @@ vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () =>
 
 const SOD = 'You authored this: another approver must approve it (separation of duties).';
 
-describe('page 38 — steps, the new budget and phones', () => {
+describe('page 38 — steps, New budget and phones', () => {
   let budgets: UncertaintyBudgetView[];
   let tolerance: ToleranceInForceView;
   let calls: Call[];
@@ -126,75 +126,14 @@ describe('page 38 — steps, the new budget and phones', () => {
     expect(await screen.findByTestId('policy-approve')).toBeInTheDocument();
   });
 
-  it('one primary in the card: "New budget"', async () => {
+  it('no primary in the card: "New budget" sits top right in the header, the budget steps are secondary', async () => {
     actAs('SuperAdmin', 'admin');
     budgets = [PROPOSED, IN_FORCE];
     renderUncertainty(); await screen.findAllByTestId('budget-card');
     const filled = Array.from(screen.getByTestId('budget-section').querySelectorAll('button')).filter((b) => b.className.split(' ').includes('bg-primary'));
-    expect(filled.map((b) => b.textContent)).toEqual(['New budget']);
-  });
-
-  it('form: titled parts, "Unit of measure", 40 px kind selects, disabled reasons, the danger border on a bad row', async () => {
-    renderUncertainty(); fireEvent.click(await screen.findByTestId('budget-new'));
-    const form = screen.getByTestId('budget-form');
-    expect(within(form).getByRole('heading', { name: 'New uncertainty budget' })).toBeInTheDocument();
-    const parts = ['Boundary', 'Components', 'Correlations (optional)', 'Result', 'Evidence and dates'];
-    expect(Array.from(form.querySelectorAll('legend')).map((l) => l.textContent ?? '').filter((text) => parts.includes(text))).toEqual(parts);
-    expect(within(form).getByLabelText('Unit of measure')).toBeInTheDocument();
-    for (const kind of within(form).getAllByLabelText('Kind')) expect(kind.className).toContain('h-8');
-    const rows = within(form).getAllByTestId('budget-component');
-    fireEvent.click(within(rows[1]).getByRole('button', { name: 'Remove' }));
-    expect(within(form).getByRole('button', { name: 'Remove' })).toBeDisabled();
-    expect(within(form).getByText('A budget needs at least one component.')).toBeVisible();
-    expect(within(form).getByRole('button', { name: 'Add correlation' })).toBeDisabled();
-    expect(within(form).getByText('Add a second component first.')).toBeVisible();
-    fireEvent.click(screen.getByTestId('budget-save'));
-    expect(await within(form).findByText('Every component needs a name and a standard uncertainty')).toBeVisible();
-    expect(within(form).getByLabelText('Component')).toHaveAttribute('aria-invalid', 'true');
-    expect(calls.some((c) => c.method === 'POST')).toBe(false);
-  });
-
-  it('while the form is open "New budget" is hidden and the form has the focus; Cancel brings it back (fix round 2, 38.9)', async () => {
-    renderUncertainty(); fireEvent.click(await screen.findByTestId('budget-new'));
-    const form = screen.getByTestId('budget-form');
-    expect(screen.queryByTestId('budget-new')).toBeNull();
-    expect(within(form).getByLabelText('Measurement boundary')).toHaveFocus();
-    const filled = Array.from(document.querySelectorAll('button')).filter((b) => b.className.split(' ').includes('bg-primary'));
-    expect(filled.map((b) => b.textContent)).toEqual(['Propose budget']);
-    fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
-    expect(await screen.findByTestId('budget-new')).toBeEnabled();
-    expect(screen.queryByTestId('budget-form')).toBeNull();
-  });
-
-  it('component rows: one heading row from 640 px and a label above each field below it; placeholders only as examples (fix round 2, 38.10)', async () => {
-    renderUncertainty(); fireEvent.click(await screen.findByTestId('budget-new'));
-    const editor = screen.getByTestId('budget-components');
-    const head = within(editor).getByTestId('budget-component-head');
-    expect(head).toHaveClass('hidden', 'sm:grid');
-    expect(head).toHaveAttribute('aria-hidden', 'true');
-    expect(Array.from(head.children).map((cell) => cell.textContent)).toEqual(['Kind', 'Component', 'Standard uncertainty u (t)', 'Sensitivity c', '']);
-    const [first, second] = within(editor).getAllByTestId('budget-component');
-    for (const row of [first, second]) {
-      const labels = Array.from(row.querySelectorAll('label'));
-      expect(labels.map((label) => label.textContent)).toEqual(['Kind', 'Component', 'Standard uncertainty u (t)', 'Sensitivity c']);
-      for (const label of labels) expect(label).toHaveClass('sm:sr-only');
-    }
-    expect(within(first).getByLabelText('Standard uncertainty u (t)')).not.toHaveAttribute('placeholder');
-    expect(within(first).getByLabelText('Sensitivity c')).toHaveAttribute('placeholder', '1');
-    fireEvent.change(screen.getByLabelText('Unit of measure'), { target: { value: '' } });
-    expect(Array.from(head.children).map((cell) => cell.textContent)[2]).toBe('Standard uncertainty u');
-  });
-
-  it('unsaved draft: choosing another unit asks first; refused, the draft and the unit stay', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    renderUncertainty(); fireEvent.click(await screen.findByTestId('budget-new'));
-    fireEvent.change(screen.getByLabelText('Measurement boundary'), { target: { value: 'pellet_outlet' } });
-    const band = screen.getByRole('group', { name: 'Measurement uncertainty scope' });
-    fireEvent.click(within(band).getByRole('button', { name: 'Open the unit list' }));
-    fireEvent.click(screen.getByRole('option', { name: 'HDPE line 2' }));
-    await waitFor(() => expect(confirm).toHaveBeenCalled());
-    expect(screen.getByLabelText('Measurement boundary')).toHaveValue('pellet_outlet');
-    expect(screen.getByTestId('test-location')).not.toHaveTextContent('unit-2');
+    expect(filled).toEqual([]);
+    const header = screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
+    expect(within(header).getByRole('link', { name: 'New budget' })).toHaveAttribute('href', '/measurement-uncertainty/new?unitId=unit-1');
   });
 
   it('phones: the components table is one column of stacked rows', async () => {
