@@ -47,9 +47,11 @@ describe('loadDayCodingGate (owner N4: no code default)', () => {
         details: { kind: 'reconciliation_tolerance', unitId: 'u1' },
       },
     });
-    // the tolerance lookup is the gate's first query; nothing else is read once it fails
-    expect(manager.queries).toHaveLength(1);
-    expect(manager.queries[0]).toMatch(/"accounting_policies"/);
+    // the tolerance lookup is the gate's first query; once it fails only why it did is read
+    expect(manager.queries).toHaveLength(2);
+    for (const sql of manager.queries) {
+      expect(sql).toMatch(/"accounting_policies"/);
+    }
   });
 
   it('a day without a period has no gate and reads nothing', async () => {

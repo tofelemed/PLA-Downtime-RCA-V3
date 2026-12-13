@@ -8,10 +8,10 @@ Recorded 9 Dec 2026 at `main` c673ce5f. Each row needs a fix or an owner decisio
 |---|---|---|---|---|---|
 | - [ ] KB1 | DA → PLA | `downtime_equivalent` uses the raw derate fraction, not the ledger's capped one | Equivalent downtime can exceed what the accounting books | Use the capped fraction | System guide A1 |
 | - [ ] KB2 | RCA | The quantity and cost triggers do not filter by schedule class | Planned stops can open an investigation | Count unplanned stops only, or add a policy switch | Guide A2 |
-| - [ ] KB3 | RCA policy | The template names critical assets `critical`; asset criticality is only High / Medium / Low | The critical-asset factor never applies | Map to `high`, or validate the policy against the criticality list | Guide A3 |
+| - [x] KB3 | RCA policy | The template names critical assets `critical`; asset criticality is only High / Medium / Low | The critical-asset factor never applies | Map to `high`, or validate the policy against the criticality list | Guide A3 |
 | - [ ] KB4 | PLA | An OEE policy version without `overlapAllocation` falls back to `equal_share` (seeded policies use `first_out`) | Overlapping stops split differently depending on the policy's age | Default to `first_out`, or migrate the old versions | Guide A4 |
 | - [ ] KB5 | PLA | A negative declared shortfall is stored as 0 with no marker | Over-production on a declared day is silent | Add an info marker on the period | Guide A5 |
-| - [ ] KB6 | Setup | The plant-create form omits calendar and digits (the API accepts them) | Extra step in Plant settings | Add both to the create form | Guide A6 |
+| - [x] KB6 | Setup | The plant-create form omits calendar and digits (the API accepts them) | Extra step in Plant settings | Add both to the create form | Guide A6 · fixed on feat/setup-flow (S4): Calendar and Digits on the create form |
 | - [ ] KB7 | Security | No failed-login lockout (only rate limiting) | Slow password guessing is not blocked per account | Lock the account after N failures, with an admin unlock | Multi-process review |
 | - [ ] KB8 | No-plan page | Mixed units across plan slices: the note's unit is null, while the statement uses the first slice's unit | The note and statement show different units (edge case) | Use the same rule as `loss-statement.ts:183` | NP re-review |
 | - [ ] KB9 | No-plan page | The note's `sourceTime` is the event's current start, not the time the run read it | A revised event can show a newer time than the revision used | Store the source time in the run fingerprint | NP re-review |
@@ -41,6 +41,12 @@ Recorded 9 Dec 2026 at `main` c673ce5f. Each row needs a fix or an owner decisio
 | - [ ] T1 | Not run after the 9 Dec rebuild (skipped to save tokens): `scripts/realtime-two-process-check.mjs`, the 10-session load re-measure, `e2e/no-plan-period-page.spec.ts`, and the on-screen check of `/periods/<id>` by role |
 | - [ ] T2 | Missing unit tests: a run with no declared event in its fingerprint, the `/dispositions/new` redirect, navigation state kept on the new redirects, `ownPlanOf` with an older server, and the `verify.sh` throttle_buckets check |
 | - [ ] T3 | The app-sidebar "every sidebar path" test exceeds its 20 s timeout on this machine (the body takes about 28 s) |
+
+## Later work
+
+| # | Item |
+|---|---|
+| - [ ] LW1 | Remove the Site level completely (hidden on screen since 11 Dec 2026). About 62 backend files, 38 frontend files and 76 tests; tables `sites`, `units.site_id`, `calendar_versions.site_id`, `crews.site_id`. Risk: calendars and crews resolve by site, so a wrong move changes a unit's shifts and production day |
 
 ## Housekeeping
 

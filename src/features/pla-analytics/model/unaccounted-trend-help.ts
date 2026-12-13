@@ -20,7 +20,7 @@ const FIGURES: HelpSection = {
 
 const DECLARED: HelpSection = {
   heading: 'Declared accounting',
-  text: 'This plant declares its losses: availability, performance and quality in these losses are labels from the reason code, not measured parts. The OEE trends of a declared unit come from its meter readings and say so.',
+  text: 'This plant declares its losses: availability, performance and quality in these losses are labels from the reason code, not measured parts. The OEE trends of a declared unit come from its declared production and say so; performance and quality stay blank.',
 };
 
 /**

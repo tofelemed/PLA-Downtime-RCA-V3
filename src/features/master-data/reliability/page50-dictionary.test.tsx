@@ -84,7 +84,7 @@ describe('page 50 · failure dictionary', () => {
     expect(within(gearbox).getByText('Not set')).toBeInTheDocument();
     expect(within(gearbox).getByText('17 Oct')).toBeInTheDocument();
     expect(gearbox.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
-    expect(within(gearbox).getByRole('button', { name: 'Retire GEARBOX — Gearbox' })).toBeInTheDocument();
+    expect(within(gearbox).getByRole('button', { name: 'Retire Gearbox' })).toBeInTheDocument();
     const extruder = within(table).getByText('Extruders').closest('tr') as HTMLElement;
     expect(within(extruder).getByText('Not applicable')).toBeInTheDocument();
   });
@@ -119,13 +119,13 @@ describe('page 50 · failure dictionary', () => {
     const dialog = await screen.findByTestId('dictionary-entry-dialog');
     const add = within(dialog).getByRole('button', { name: 'Add entry' });
     expect(add).toBeDisabled();
-    expect(within(dialog).getByText('Enter the code and the name first.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Enter the name and the gateway code first.')).toBeInTheDocument();
     expect(within(dialog).getByText('Pending (failure not known yet)')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Code')).toHaveClass('h-8');
-    fireEvent.change(within(dialog).getByLabelText('Code'), { target: { value: 'PU' } });
+    expect(within(dialog).getByLabelText('Gateway code')).toHaveClass('h-8');
+    fireEvent.change(within(dialog).getByLabelText('Gateway code'), { target: { value: 'PU' } });
     fireEvent.change(within(dialog).getByLabelText('Name'), { target: { value: 'Pumps' } });
     expect(add).toBeEnabled();
-    expect(within(dialog).queryByText('Enter the code and the name first.')).toBeNull();
+    expect(within(dialog).queryByText('Enter the name and the gateway code first.')).toBeNull();
   });
 
   it('help: today\'s sentence word for word and the writers; no code words', () => {

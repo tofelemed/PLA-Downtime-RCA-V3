@@ -5,6 +5,7 @@ import { labelOf, RATE_KIND_LABELS } from '@/features/ux-kit/labels';
 import { PlantTimeRange } from '@/features/ux-kit/plant-time-range';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { VersionCell } from '../components/version-cell';
+import { ProfileNotApprovedBadge } from './profile-not-approved-badge';
 import { retireInForceNote } from './version-actions-model';
 import { VersionActions } from './version-actions';
 
@@ -25,6 +26,14 @@ const rowMarker = (r: RateView, children: ReactNode) => (
   <div data-testid="rate-row" {...markerAttributes(r)}>
     {children}
   </div>
+);
+
+/** The version cell, then "Profile not approved yet" when the rate is approved on a draft profile version (S3). */
+const versionOf = (r: RateView, profile: ProfileView, timezone: string, marker?: (children: ReactNode) => ReactNode) => (
+  <span className="inline-flex flex-wrap items-center gap-1.5">
+    <VersionCell version={r} timezone={timezone} marker={marker} />
+    <ProfileNotApprovedBadge rate={r} profile={profile} />
+  </span>
 );
 
 const rateOf = (r: RateView, uom: string | null) => <Quantity value={r.rate} uom={uom ? `${uom}/${r.timebase}` : null} />;
@@ -49,7 +58,7 @@ function wideColumns({ profile, timezone, withActions }: RateColumnsInput): Colu
   const uom = profile.quantityUom;
   const columns: Column[] = [
     { id: 'kind', header: 'Kind', cell: (r) => labelOf(RATE_KIND_LABELS, r.rateKind) },
-    { id: 'version', header: 'Version', cell: (r) => <VersionCell version={r} timezone={timezone} marker={withActions ? undefined : (cell) => rowMarker(r, cell)} /> },
+    { id: 'version', header: 'Version', cell: (r) => versionOf(r, profile, timezone, withActions ? undefined : (cell) => rowMarker(r, cell)) },
     { id: 'rate', header: 'Rate', align: 'right', nowrap: true, cell: (r) => rateOf(r, uom) },
     { id: 'perSecond', header: 'Per second', align: 'right', nowrap: true, cell: (r) => perSecondOf(r, uom) },
     { id: 'effective', header: 'Effective', nowrap: true, cell: (r) => effectiveOf(r, timezone) },
@@ -70,7 +79,7 @@ function stackedColumn({ profile, timezone, withActions }: RateColumnsInput): Co
         attributes={markerAttributes(r)}
         lines={[
           { parts: [labelOf(RATE_KIND_LABELS, r.rateKind)], tone: 'strong' },
-          { parts: [<VersionCell key="version" version={r} timezone={timezone} />] },
+          { parts: [<span key="version">{versionOf(r, profile, timezone)}</span>] },
           { parts: [rateOf(r, uom), perSecondOf(r, uom)], keepWhole: true },
           { parts: [effectiveOf(r, timezone)], keepWhole: true },
         ]}

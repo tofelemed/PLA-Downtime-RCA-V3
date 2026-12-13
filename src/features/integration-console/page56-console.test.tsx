@@ -70,13 +70,13 @@ describe('page 56 — the Connectivity console', () => {
     show('/connectivity?inactive=yes');
     const nav = screen.getByRole('navigation', { name: 'Connectivity tabs' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Connections', 'Quarantine']);
+    expect(links.map((link) => link.textContent)).toEqual(['Connections', 'Rejected messages']);
     expect(links[0]).toHaveAttribute('aria-current', 'page');
-    expect(links[1].getAttribute('href')).toContain('tab=quarantine');
+    expect(links[1].getAttribute('href')).toContain('tab=rejected');
     expect(links[1].getAttribute('href')).not.toContain('inactive');
   });
 
-  it('bands at 390 (UI review 56.4): the one-switch Connections band does not fold; Quarantine still does', () => {
+  it('bands at 390 (UI review 56.4): the one-switch Connections band does not fold; Rejected messages still does', () => {
     wide = false;
     const view = show();
     const band = screen.getByRole('group', { name: 'Connections scope' });
@@ -87,12 +87,12 @@ describe('page 56 — the Connectivity console', () => {
     expect(screen.getByTestId('band-summary')).toBeInTheDocument();
   });
 
-  it('bands: Show inactive on Connections; three unlabelled selects on Quarantine reading their defaults', () => {
+  it('bands: Show inactive on Connections; three unlabelled selects on Rejected messages reading their defaults', () => {
     const view = show();
     expect(within(screen.getByRole('group', { name: 'Connections scope' })).getByRole('switch', { name: 'Show inactive' })).toBeInTheDocument();
     view.unmount();
-    show('/connectivity?tab=quarantine');
-    const band = screen.getByRole('group', { name: 'Quarantine scope' });
+    show('/connectivity?tab=rejected');
+    const band = screen.getByRole('group', { name: 'Rejected messages scope' });
     const value = (name: string) => {
       const select = within(band).getByRole('combobox', { name }) as HTMLSelectElement;
       return select.options[select.selectedIndex].text;
@@ -168,9 +168,9 @@ describe('page 56 — the Connectivity console', () => {
     expect(table.innerHTML).not.toContain('break-all');
   });
 
-  it('quarantine row: Last seen in the short plant form; Open is a warning badge with its glyph', async () => {
+  it('rejected message row (an old ?tab=quarantine link still opens the tab): Last seen in the short plant form; Open is a warning badge with its glyph', async () => {
     show('/connectivity?tab=quarantine');
-    const table = await screen.findByRole('table', { name: 'Quarantined items' });
+    const table = await screen.findByRole('table', { name: 'Rejected messages' });
     const row = (await within(table).findByText('Source not mapped to a unit')).closest('tr') as HTMLElement;
     expect(row).toHaveTextContent('28 Oct 16:30');
     expect(row).not.toHaveTextContent('2026-10-28');
@@ -179,10 +179,10 @@ describe('page 56 — the Connectivity console', () => {
     expect(open.querySelector('svg')).not.toBeNull();
   });
 
-  it('phone: one column per table; the quarantine row keeps every fact', async () => {
+  it('phone: one column per table; the rejected message row keeps every fact', async () => {
     wide = false;
     show('/connectivity?tab=quarantine');
-    const table = await screen.findByRole('table', { name: 'Quarantined items' });
+    const table = await screen.findByRole('table', { name: 'Rejected messages' });
     await within(table).findByText('Source not mapped to a unit');
     expect(within(table).getAllByRole('columnheader')).toHaveLength(1);
     const row = within(table).getByText('Source not mapped to a unit').closest('tr') as HTMLElement;
@@ -193,7 +193,7 @@ describe('page 56 — the Connectivity console', () => {
     const one = show();
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
     one.unmount();
-    show('/connectivity?tab=quarantine');
+    show('/connectivity?tab=rejected');
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
   });
 });

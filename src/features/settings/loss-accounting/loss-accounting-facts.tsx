@@ -2,10 +2,12 @@ import { useMemo } from 'react';
 import { useProducts } from '@/api/v2/queries/profiles';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { LossAccountingPolicyView } from '@/api/v2/types/loss-accounting';
-import { QUANTITY_DIGITS } from '@/features/ux-kit/format/units';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { FactList, type Fact } from '../fact-list';
 import { basisLabel, targetLabel } from './loss-accounting-model';
+
+/** A configured tolerance keeps its precision (0.25 t, not 0.3 t): it is a setting, not a measured quantity. */
+const TOLERANCE_DIGITS = 2;
 
 /** The accounting product's name by id (the products list is cached by the query layer). */
 function useProductName(): (id: string | null) => string | undefined {
@@ -36,7 +38,7 @@ export function LossAccountingFacts({ policy, extra = [], testId }: LossAccounti
     facts.push(
       ['Target', targetLabel(policy)],
       ['Accounting product', productName(policy.accountingProductId) ?? 'Not set'],
-      ['Identity tolerance (t)', number(policy.identityTolerance, QUANTITY_DIGITS)],
+      ['Identity tolerance (t)', number(policy.identityTolerance, TOLERANCE_DIGITS)],
       ['Stops cross-check', policy.stopsCrossCheck ? 'On' : 'Off'],
     );
   }

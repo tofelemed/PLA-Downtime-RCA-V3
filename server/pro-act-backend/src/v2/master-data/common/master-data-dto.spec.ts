@@ -121,6 +121,19 @@ describe('v2 master-data DTOs', () => {
     expect(products.includeOrganization).toBe(false);
   });
 
+  it('accepts every criticality the asset form offers, Critical included (10 Dec 2026)', async () => {
+    for (const criticality of ['Critical', 'High', 'Medium', 'Low']) {
+      expect(
+        await rejects(AssetV2CreateDto, {
+          code: 'P',
+          name: 'Pump',
+          unitId: UNIT_ID,
+          criticality,
+        }),
+      ).toBe(false);
+    }
+  });
+
   it('validates asset criticality, checklist colours and logic tree nodes', async () => {
     expect(
       await rejects(AssetV2CreateDto, {

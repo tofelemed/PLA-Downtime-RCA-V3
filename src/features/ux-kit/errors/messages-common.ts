@@ -35,7 +35,7 @@ export const COMMON_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   TENANT_REQUIRED: { title: 'Choose a plant first', text: 'Select a plant at the top of the page and try again.' },
   TENANT_SCOPE_REQUIRED: { title: 'Choose a plant first', text: 'Select a plant at the top of the page and try again.' },
   TENANT_FROM_IDENTITY: { title: 'The plant comes from your sign-in', text: 'Remove the plant from the request and try again.' },
-  SITE_SCOPE_REQUIRED: { title: 'Choose a site first' },
+  SITE_SCOPE_REQUIRED: { title: 'Needs a wider scope' },
   UNIT_SCOPE: { title: 'This unit is outside your access', text: 'Choose one of your units, or ask an administrator for access.' },
   USER_REQUIRED: { title: 'Sign in to do this' },
   ACTOR_REQUIRED: { title: 'Sign in to do this' },

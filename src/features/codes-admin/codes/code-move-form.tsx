@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { useCodesSaveFeedback } from '../hooks/use-codes-save-feedback';
 import { moveTargets } from '../model/code-tree';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface CodeMoveFormProps {
   library: CodeLibraryPath;
@@ -26,7 +27,7 @@ export function CodeMoveForm({ library, code }: CodeMoveFormProps) {
   const [parentId, setParentId] = useState('');
   const options = [
     ...(code.parentId ? [{ value: ROOT, label: 'Top level' }] : []),
-    ...moveTargets(lookup.items, code.id).map((entry) => ({ value: entry.id, label: `${entry.code} — ${entry.name}` })),
+    ...moveTargets(lookup.items, code.id).map((entry) => ({ value: entry.id, label: codeNameLabel(entry) })),
   ];
   const movedText = parentId === ROOT ? `${code.code} moved to the top level` : `${code.code} moved under ${options.find((option) => option.value === parentId)?.label ?? 'its new parent'}`;
   const move = () =>

@@ -1,4 +1,5 @@
 import type { CardHelpContent } from '@/features/ux-kit/card-help';
+import { siteWordsOf } from '@/features/ux-kit/site-words';
 
 const LIST_EYEBROW = 'Calendars & crews';
 const VERSION_EYEBROW = 'Calendar version';
@@ -6,19 +7,22 @@ const VERSION_EYEBROW = 'Calendar version';
 export interface CalendarVersionsHelpInput {
   /** the rows carry the server's in-force mark (Ask 52.1) */
   inForceKnown: boolean;
+  /** the plant shows its sites (two or more) */
+  showsSites: boolean;
 }
 
 const HOW_CHOSEN = 'A unit uses its own calendar where one is published for the day, otherwise the site calendar. Of a calendar’s published versions whose days include the day, the newest wins.';
 const IN_FORCE_SHOWN = 'The version that governs today is marked “In force”.';
 
 /** The Calendar versions card's help (page 52 ruling 7): what it shows, how a calendar is chosen, what it feeds, who changes it. */
-export function calendarVersionsHelp({ inForceKnown }: CalendarVersionsHelpInput): CardHelpContent {
+export function calendarVersionsHelp({ inForceKnown, showsSites }: CalendarVersionsHelpInput): CardHelpContent {
+  const howChosen = siteWordsOf(showsSites)(HOW_CHOSEN);
   return {
     eyebrow: LIST_EYEBROW,
     title: 'About calendar versions',
     sections: [
       { heading: 'What it shows', text: 'The versions of the calendar chosen above, 20 per page. A row opens the version.' },
-      { heading: 'How a unit’s calendar is chosen', lines: inForceKnown ? [HOW_CHOSEN, IN_FORCE_SHOWN] : [HOW_CHOSEN] },
+      { heading: 'How a unit’s calendar is chosen', lines: inForceKnown ? [howChosen, IN_FORCE_SHOWN] : [howChosen] },
       { heading: 'States', text: 'Draft → Published. A published version never changes: a change is a new version.' },
       {
         heading: 'Production day',
@@ -45,12 +49,12 @@ export function calendarVersionsHelp({ inForceKnown }: CalendarVersionsHelpInput
 }
 
 /** The Rotations card's help (page 52 ruling 10). */
-export function crewsHelp(): CardHelpContent {
+export function crewsHelp({ showsSites }: { showsSites: boolean }): CardHelpContent {
   return {
     eyebrow: LIST_EYEBROW,
     title: 'About crews and rotations',
     sections: [
-      { heading: 'Crews', text: 'Crews belong to the whole site. They only label shifts: they never change shift times or scheduled time.' },
+      { heading: 'Crews', text: siteWordsOf(showsSites)('Crews belong to the whole site. They only label shifts: they never change shift times or scheduled time.') },
       { heading: 'Rotations', text: 'A rotation is a cycle of shift names from cycle day 1; “off” is a day off. Adding a rotation assigns the crew to its future shifts.' },
       { heading: 'Warnings', text: '“More than one crew rotates onto this shift” shows in the calendar preview when two crews rotate onto one shift.' },
       { heading: 'Who can change them', text: 'Master-data administrators and manager approvers add crews and rotations.' },

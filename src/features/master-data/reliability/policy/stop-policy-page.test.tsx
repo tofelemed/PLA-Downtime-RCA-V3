@@ -68,7 +68,7 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     actAs('SuperAdmin');
   });
 
-  it('QA M1 / M7: a seeded plant default reads "Built-in default (from the start)" with a plain note, never 1970 or D04', async () => {
+  it('QA M1 / M7: a seeded plant default reads "in force from the start" with a plain note, never 1970 or D04', async () => {
     const EPOCH = '1970-01-01T00:00:00.000Z';
     const SEED = 'Seeded on first use from the D04 / D05 / D06 / D13 default (DECISIONS.md, 2026-10-07); change by a new version.';
     stubV2Fetch((call) => {
@@ -80,7 +80,7 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     actAs('manager_approver');
     renderPage();
     // page 51 ruling 8: the version is said once, in the strip; the seed note's sentence goes
-    expect(await screen.findByTestId('policy-version-line')).toHaveTextContent('Version 1 · plant-wide · Built-in default (from the start)');
+    expect(await screen.findByTestId('policy-version-line')).toHaveTextContent('Version 1 · plant-wide · in force from the start');
     expect(screen.queryByText(/Built-in default; change it by recording a new version\./)).toBeNull();
     await screen.findByTestId('transition-allowance');
     await screen.findByTestId('stop-engine-current');
@@ -104,7 +104,7 @@ describe('Stop and plan policy page (SME D6, engine 2.5.6)', () => {
     renderPage();
     await waitFor(() => expect(screen.getAllByText('Plant rule not configured')).toHaveLength(1));
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
-    expect(screen.getByTestId('plant-rule-link')).toHaveAttribute('href', '/admin?tab=settings#plant-rule-oee_policy');
+    expect(screen.getByTestId('plant-rule-link')).toHaveAttribute('href', '/setup/loss-accounting#plant-rule-oee_policy');
     expect(screen.queryByTestId('stop-engine-current')).toBeNull();
     expect(screen.queryByTestId('transition-allowance')).toBeNull();
   });

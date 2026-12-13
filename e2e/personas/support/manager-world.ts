@@ -59,11 +59,13 @@ export async function publishedCalendar(token: string, unitId: string, effective
 async function approvedProfile(token: string, unitId: string, productId: string, from: string): Promise<string> {
   const profileId = await created(post(token, '/v2/profiles', { unitId, productId, quantityUom: 't', rateTimebase: 'h', effectiveFrom: from }), 'profile');
   const approver = await secondApproverToken(token);
-  await ok(post(approver, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
+  // the rates are drafted before the profile is approved: a profile without a planning or sustained rate is refused (B6)
+  const rateIds: string[] = [];
   for (const [rateKind, rate] of [['planning', '90'], ['sustained', '100']]) {
-    const rateId = await created(post(token, `/v2/profiles/${profileId}/rates`, { rateKind, rate, timebase: 'h', effectiveFrom: from }), `${rateKind} rate`);
-    await ok(post(approver, `/v2/rates/${rateId}/approve`, {}), `approve ${rateKind}`);
+    rateIds.push(await created(post(token, `/v2/profiles/${profileId}/rates`, { rateKind, rate, timebase: 'h', effectiveFrom: from }), `${rateKind} rate`));
   }
+  await ok(post(approver, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
+  for (const rateId of rateIds) await ok(post(approver, `/v2/rates/${rateId}/approve`, {}), 'approve rate');
   return profileId;
 }
 

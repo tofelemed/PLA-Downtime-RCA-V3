@@ -1,7 +1,4 @@
-import {
-  EventFacts,
-  FactRecord,
-} from '../../../../../production-event/revisions/event-facts';
+import { EventFacts } from '../../../../../production-event/revisions/event-facts';
 import { CanonicalEnvelope } from '../../../../envelope/canonical-envelope';
 import type { EventIngestService } from '../../../../events/event-ingest.service';
 import { decideEventRevision } from '../../../../events/event-revision-guard';
@@ -14,20 +11,18 @@ import {
   LinkedQuarantine,
   NormalizationResult,
 } from '../../../../normalization/normalization-handler';
+import { GatewayMessageTypeName } from '../message-types/message-type';
 import {
-  GatewayMessageTypeName,
-  GatewayPiSource,
-} from '../message-types/message-type';
-import type {
-  GatewayCodeResolver,
-  GatewayCodeScope,
+  codeScopeOf,
+  type GatewayCodeResolver,
+  type GatewayCodeScope,
 } from '../codes/gateway-code-resolver.service';
 import { GATEWAY_MESSAGE_TYPES } from '../message-types/registry';
 
-/** What the gateway event handlers need: the event-ingest path and the connection's code look-ups. */
+/** What the gateway event handlers need: the event-ingest path and the plant's code look-ups. */
 export interface GatewayEventDeps {
   events: EventIngestService;
-  codes: Pick<GatewayCodeResolver, 'scopeOf' | 'unit'>;
+  codes: Pick<GatewayCodeResolver, 'unit'>;
 }
 
 /** One event write of a handler: the event fields, the source facts and the end (null = open). */
@@ -35,11 +30,11 @@ export interface GatewayEventWrite {
   dto: Record<string, unknown>;
   facts: EventFacts;
   end: Date | null;
-  /** e.g. an unknown reason code: the event is stored uncoded and the code parked (`unknown_code`) */
+  /** rows kept open beside the stored event (a PLA `reason_split_invalid` or `uom_mismatch`) */
   quarantines?: LinkedQuarantine[];
 }
 
-/** The unit a message's event is written on, with the message's code scope (aliases read once). */
+/** The unit a message's event is written on, with the message's code scope. */
 export interface GatewayEventTarget {
   unitId: string;
   scope: GatewayCodeScope;
@@ -98,23 +93,9 @@ export function gatewayEventColumns(
   };
 }
 
-/** `pi_source` as a source fact (06 §5): stored as sent; the points joined by `; ` (never part of a PI point name). */
-export function piSourceFact(pi: GatewayPiSource | null): FactRecord | null {
-  if (!pi) return null;
-  return {
-    dataArchive: pi.dataArchive,
-    afServer: pi.afServer,
-    afDatabase: pi.afDatabase,
-    elementPath: pi.elementPath,
-    eventFrameTemplate: pi.eventFrameTemplate,
-    eventFrameId: pi.eventFrameId,
-    points: pi.points.length > 0 ? pi.points.join('; ') : null,
-  };
-}
-
 /**
- * The flow both event handlers share (06 §4.3): unit by code after the connection's alias (unknown → quarantine
- * `unknown_unit`; bind a `unit` alias, then replay) → the revision
+ * The flow both event handlers share: unit by code (unknown → quarantine `unknown_unit`; add the unit or correct
+ * the message, then Try again) → the revision
  * guard against the identity stored on the event → no change for a duplicate or a lower revision, `order_conflict`
  * for the same revision with other content or for a higher revision of a cancelled event (it stays retracted) →
  * retract on `CANCELLED` → else create or source-revise the event with the message's identity.
@@ -124,7 +105,7 @@ export async function writeGatewayEvent(
   draft: GatewayEventDraft,
 ): Promise<NormalizationResult> {
   const { envelope } = draft;
-  const scope = await deps.codes.scopeOf(envelope);
+  const scope = codeScopeOf(envelope);
   const unit = await deps.codes.unit(scope, draft.unitCode);
   if (unit.status === 'unknown') return unknownUnit(draft.unitCode);
   const context = sourceContextOf(envelope);
@@ -201,21 +182,21 @@ function applied(
   return { status: 'applied', outcome, canonicalEventId };
 }
 
-/** A unit code the plant does not have (06 §4.1): quarantined, replayable once the code is bound. */
+/** A unit code the plant does not have: quarantined, replayable once the unit exists. */
 export function unknownUnit(code: string): NormalizationResult {
   return {
     status: 'quarantined',
     outcome: 'unmapped',
     errorCode: 'unknown_unit',
     detail: {
-      reason: `No unit with code "${code}" in this plant; bind the code to a unit (a unit alias of the connection), then replay`,
+      reason: `No unit with code "${code}" in this plant; add the unit or have OT send a unit code of the plant, then try again`,
       field: 'unit_code',
       delivered: code,
     },
   };
 }
 
-/** The same `event_revision` with other content (06 §4.1): quarantined, the stored version kept, as intake's conflict. */
+/** The same `event_revision` with other content: quarantined, the stored version kept, as intake's conflict. */
 function orderConflict(revision: number): NormalizationResult {
   return {
     status: 'quarantined',

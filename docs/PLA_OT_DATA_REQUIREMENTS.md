@@ -1,5 +1,7 @@
 # Production loss accounting (PLA): what we need from OT
 
+> Superseded (12 Dec 2026): OT sends only the `pla` and `downtime` messages of [docs/MQTT_PAYLOADS_FOR_OT.md](MQTT_PAYLOADS_FOR_OT.md); no measurement topic. Kept as history.
+
 **Scope:** production loss only. Checked against the code and the live HDPE plant on 26 Oct 2026.
 **Question:** what must OT send so that Traverse Forge can account production loss, what is built today, and what changes if OT sends plant-level or shift-level figures.
 

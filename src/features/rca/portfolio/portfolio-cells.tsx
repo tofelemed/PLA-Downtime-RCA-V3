@@ -8,6 +8,7 @@ import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { statusLabel } from '../model/rca-labels';
 import { CaseSample } from './portfolio-case-sample';
 import { actionParts, NO_COUNTS, noCodeLabel, portfolioCasesHref, statusCasesHref } from './portfolio-model';
+import { CodeNameText } from '@/features/ux-kit/format/code-name-text';
 
 const LINK = 'text-primary underline-offset-2 hover:underline';
 
@@ -16,7 +17,7 @@ export function CauseCell({ row, kind }: { row: RcaPortfolioRowView; kind: RcaPo
   if (!row.causeCode) return <span className="text-muted-foreground">{noCodeLabel(kind)}</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span>{`${row.causeCode.code} · ${row.causeCode.name}`}</span>
+      <span><CodeNameText record={row.causeCode} /></span>
       {!row.causeCode.active && (
         <StatusBadge tone="neutral" data-testid="portfolio-retired">
           Retired

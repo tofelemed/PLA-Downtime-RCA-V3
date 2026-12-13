@@ -1,25 +1,18 @@
 /**
  * Guide lesson 9 / E2E §10–12, configured by the integration administrator (Mina): the MQTT gateway connection
- * (contract 1.0, P4 4.11a), the state and tonne-counter signals on the gateway's PI points (valid from the commissioning instant), the unit-state
- * mapping with its heartbeat, and the running subscription. The subscriber host creates the subscribe job
+ * (P4 4.11a) and the running subscription. No signals or unit-state mapping since the `measurement` topic was
+ * removed (12 Dec 2026): the gateway sends only `pla` and `downtime`. The subscriber host creates the subscribe job
  * of an active connection on its next sweep; this step waits for it and starts it when it is not running.
  */
 import { setTimeout as sleep } from 'timers/promises';
 import {
   ConnectionListRow,
-  mappingEffectiveFrom,
-  nonAuthorityVersion,
   overlappingConnections,
-  SignalListRow,
-  staleAuthorities,
 } from './integration-supersede';
 import {
   brokerSettings,
   CONNECTION_NAME,
   connectionBody,
-  SIGNALS,
-  STATE_MAPPING,
-  STATE_POINT,
 } from './train-catalog-setup';
 import { known, TrainContext } from './train-context';
 
@@ -27,11 +20,6 @@ type ConnectionRow = ConnectionListRow;
 
 const SUPERSEDED_REASON =
   'Superseded by the HDPE-TRAIN MQTT gateway (P4 4.11b)';
-
-interface SignalRow {
-  id: string;
-  sourceKey: string;
-}
 
 interface JobRow {
   id: string;
@@ -87,83 +75,6 @@ async function ensureConnection(ctx: TrainContext): Promise<void> {
   ctx.ids.connectionId = created.id;
 }
 
-async function ensureSignals(ctx: TrainContext): Promise<void> {
-  const connectionId = ctx.ids.connectionId;
-  if (!known(ctx, connectionId, 'MQTT connection')) return;
-  const mina = ctx.as('mina');
-  const rows = await mina.listAll<SignalRow>('/v2/signals', { connectionId });
-  for (const spec of SIGNALS) {
-    const found = rows.find((row) => row.sourceKey === spec.sourceKey);
-    if (found) {
-      ctx.ids.signals.set(spec.sourceKey, found.id);
-      ctx.tally.kept('signals');
-      continue;
-    }
-    ctx.tally.created('signals');
-    if (ctx.dryRun) continue;
-    const body = {
-      ...spec,
-      qualityPolicy: { ...spec.qualityPolicy },
-      connectionId,
-      unitId: ctx.ids.unitId,
-    };
-    const created = await mina.post<SignalRow>(
-      '/v2/signals',
-      body,
-      `signal ${spec.sourceKey}`,
-    );
-    ctx.ids.signals.set(spec.sourceKey, created.id);
-  }
-}
-
-/** Older authoritative signals of Extruder1 get a next version that is not authoritative (one authority per source). */
-async function retireStaleAuthorities(ctx: TrainContext): Promise<void> {
-  const connectionId = ctx.ids.connectionId;
-  const unitId = ctx.ids.unitId;
-  if (!connectionId || !unitId) return;
-  const mina = ctx.as('mina');
-  const rows = await mina.listAll<SignalListRow>('/v2/signals', { unitId });
-  for (const row of staleAuthorities(rows, { connectionId, unitId })) {
-    ctx.tally.add(
-      'older authoritative signals superseded',
-      1,
-      0,
-      row.sourceKey,
-    );
-    if (ctx.dryRun) continue;
-    await mina.post(
-      '/v2/signals',
-      nonAuthorityVersion(row, STATE_MAPPING.effectiveFrom),
-      `signal ${row.sourceKey} not authoritative`,
-    );
-  }
-}
-
-async function ensureStateMapping(ctx: TrainContext): Promise<void> {
-  const signalId = ctx.ids.signals.get(STATE_POINT);
-  if (!known(ctx, signalId, 'signal EXT1-State')) return;
-  const mina = ctx.as('mina');
-  const unitId = ctx.ids.unitId;
-  const versions = await mina.listAll<{
-    signalId: string;
-    effectiveFrom: string;
-  }>('/v2/unit-state-mappings', { unitId });
-  if (versions.some((v) => v.signalId === signalId)) {
-    ctx.tally.kept('unit state mapping');
-    return;
-  }
-  ctx.tally.created('unit state mapping');
-  if (ctx.dryRun) return;
-  const body = {
-    ...STATE_MAPPING,
-    rules: STATE_MAPPING.rules.map((r) => ({ ...r })),
-    unitId,
-    signalId,
-    effectiveFrom: mappingEffectiveFrom(versions, STATE_MAPPING.effectiveFrom),
-  };
-  await mina.post('/v2/unit-state-mappings', body, 'state mapping Extruder1');
-}
-
 async function subscribeJob(
   ctx: TrainContext,
   connectionId: string,
@@ -203,7 +114,7 @@ async function ensureSubscription(ctx: TrainContext): Promise<void> {
     .as('mina')
     .post(
       `/v2/ingestion-jobs/${job.id}/${action}`,
-      { reason: 'Commissioning of the Extruder1 measurement intake' },
+      { reason: 'Commissioning of the Extruder1 MQTT intake' },
       `${action} job ${job.id}`,
     );
 }
@@ -211,8 +122,5 @@ async function ensureSubscription(ctx: TrainContext): Promise<void> {
 export async function seedIntegration(ctx: TrainContext): Promise<void> {
   if (!known(ctx, ctx.ids.unitId, 'unit Extruder1')) return;
   await ensureConnection(ctx);
-  await ensureSignals(ctx);
-  await retireStaleAuthorities(ctx);
-  await ensureStateMapping(ctx);
   await ensureSubscription(ctx);
 }

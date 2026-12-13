@@ -15,7 +15,7 @@ const OPERATION_KIND_LABELS: Readonly<Record<OperationKind, string>> = {
 
 export interface WorkOrderColumnContext {
   times: OperationTimes;
-  /** "CODE — Name", "—" without an asset, "Asset not in the active list" for a retired one */
+  /** "Name · CODE", "—" without an asset, "Asset not in the active list" for a retired one */
   assetLabel: (id: string | null) => string;
   /** false on the stop's own page: no Stop column or action, a link to the same page (QA L13) */
   withStop: boolean;

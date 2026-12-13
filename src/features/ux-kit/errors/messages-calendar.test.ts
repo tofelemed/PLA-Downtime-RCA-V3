@@ -7,9 +7,9 @@ const refusal = (code: string, message: string) =>
 
 /** Task 1.5 fix round 1: a calendar refusal reads as guidance, never as the generic "Some values were not accepted". */
 describe('calendar refusals in plain language', () => {
-  it('without the plant’s site calendar: "Publish the site calendar first"', () => {
+  it('without the plant’s site calendar: "Publish the plant calendar first"', () => {
     const friendly = describeError(refusal('NO_PUBLISHED_CALENDAR', 'publish the plant’s site calendar first'));
-    expect(friendly.title).toBe('Publish the site calendar first');
+    expect(friendly.title).toBe('Publish the plant calendar first');
     expect(friendly.message).toContain('names the production day');
   });
 

@@ -68,7 +68,7 @@ function PlantRecordsOverview() {
       <Section title="Hierarchy and code libraries">
         <ul className="list-inside list-disc space-y-1 text-sm">
           <li>
-            <Link className={LINK_CLASS} to="/master-data/hierarchy">Plant hierarchy</Link> — organization, plants, units and assets as a tree.
+              <Link className={LINK_CLASS} to="/setup/hierarchy">Plant hierarchy</Link> — organization, plants, units and assets as a tree.
           </li>
           <li>
             <Link className={LINK_CLASS} to="/master-data/codes-rules">Codes & rules</Link> — reason and cost codes and rules.

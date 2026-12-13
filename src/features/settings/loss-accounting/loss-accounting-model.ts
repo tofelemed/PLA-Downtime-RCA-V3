@@ -21,6 +21,18 @@ export const TARGET_OPTIONS = [
   { value: 'declared', label: 'OT planned figure' },
 ];
 
+/**
+ * Where a first draft starts when the plant has no version at all: the seeded default
+ * (`contracts/policies/defaults/loss_accounting.default.json`, the server's `LOSS_ACCOUNTING_DEFAULT` base of a draft).
+ */
+export const LOSS_ACCOUNTING_SEED_DEFAULT: LossAccountingPolicyView = {
+  lossBasis: 'computed',
+  targetSource: 'plan',
+  accountingProductId: null,
+  stopsCrossCheck: true,
+  identityTolerance: 0,
+};
+
 /** The form as it opens: the version in force. */
 export function initialLossAccountingForm(policy: LossAccountingPolicyView): LossAccountingFormValues {
   return {

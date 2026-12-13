@@ -11,7 +11,7 @@ import { REPORT_EMPTY, useReportLook } from './report-look/use-report-look';
 import { describeError, type FriendlyError } from './errors/describe-error';
 import { FieldMessageList } from './errors/field-message-list';
 import { PlantRuleLink } from './errors/plant-rule-link';
-import { isPolicyNotApproved } from './errors/policy-not-approved';
+import { isPolicyDateGap, isPolicyNotApproved } from './errors/policy-not-approved';
 import { SupportReference } from './errors/support-reference';
 
 export interface DataStateProps {
@@ -65,11 +65,11 @@ const MESSAGES: Record<Exclude<DataStateKind, 'ready' | 'loading'>, { title: str
 };
 
 /**
- * The banner's tone, state name and glyph. A 422 POLICY_NOT_APPROVED (owner N4) is a neutral "not configured" state,
- * not a failure: retrying cannot help until someone signs the rule off, so it offers only the way there.
+ * The banner's tone, state name and glyph. A 422 POLICY_NOT_APPROVED (owner N4) is a neutral "not configured" state, or
+ * "rule-not-in-force" for an approved rule that does not cover the date, not a failure: retrying cannot help until someone signs the rule off, so it offers only the way there.
  */
 function bannerLook(state: Exclude<DataStateKind, 'ready' | 'loading'>, error: unknown): { variant: 'default' | 'destructive'; dataState: string; Icon: AppIcon } {
-  if (state === 'error' && isPolicyNotApproved(error)) return { variant: 'default', dataState: 'not-configured', Icon: StatusIcon.warning };
+  if (state === 'error' && isPolicyNotApproved(error)) return { variant: 'default', dataState: isPolicyDateGap(error) ? 'rule-not-in-force' : 'not-configured', Icon: StatusIcon.warning };
   return { variant: state === 'error' ? 'destructive' : 'default', dataState: state, Icon: MESSAGES[state].icon };
 }
 
@@ -115,7 +115,7 @@ function StandardDataState({ state, error, onRetry, detail, children, back }: Da
   const friendly = friendlyOf(state, error);
   const notFound = Boolean(back) && isNotFound(error);
   const look = bannerLook(state, error);
-  const notConfigured = look.dataState === 'not-configured';
+  const ruleMissing = look.dataState === 'not-configured' || look.dataState === 'rule-not-in-force';
   const banner = (
     <Alert variant={look.variant} data-state={look.dataState} data-code={friendly?.reference?.code ?? undefined}>
       <look.Icon className="h-4 w-4" aria-hidden="true" />
@@ -125,7 +125,7 @@ function StandardDataState({ state, error, onRetry, detail, children, back }: Da
         {friendly && <FieldMessageList fieldMessages={friendly.fieldMessages} />}
         {state === 'error' && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            {notConfigured ? <PlantRuleLink error={error} /> : <FailureActions onRetry={onRetry} back={back} notFound={notFound} reference={friendly?.reference} />}
+            {ruleMissing ? <PlantRuleLink error={error} /> : <FailureActions onRetry={onRetry} back={back} notFound={notFound} reference={friendly?.reference} />}
           </div>
         )}
       </AlertDescription>

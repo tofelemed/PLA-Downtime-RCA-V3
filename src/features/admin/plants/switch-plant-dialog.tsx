@@ -2,10 +2,11 @@ import { useNavigate } from 'react-router-dom';
 import type { OrganizationView, PlantView } from '@/api/v2/types/administration';
 import type { DirectoryOrganization, DirectoryPlant } from '@/api/v2/types/plant-directory';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
-import { pageNameOf } from '@/features/auth/navigation-items';
+import { sectionNameOf } from '@/features/master-data/components/master-data-sections';
 import { SaveResultDialog, type SaveResult } from '@/features/ux-kit/save-result';
 import { PLANTS_PAGE } from './plants-page-path';
 import type { CreatedPlant } from './use-hierarchy-create';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 /** The directory entry of a plant view (what the header selection stores). */
 function directoryPlantOf(plant: PlantView): DirectoryPlant {
@@ -40,12 +41,12 @@ function plantResult({ created, current, switchToIt, onAddAnother, onDismiss }: 
   const stay = current ? ` Until you switch, you stay in ${current}.` : '';
   return {
     title: 'Plant created',
-    recordLabel: `${plant.name} (${plant.code})`,
+    recordLabel: codeNameLabel(plant),
     message: `Units, assets and products are created in the plant selected in the header.${stay}`,
     viewPath: `${PLANTS_PAGE}/${plant.id}/edit`,
     viewLabel: 'View plant',
     listPath: PLANTS_PAGE,
-    listLabel: pageNameOf(PLANTS_PAGE),
+    listLabel: sectionNameOf(PLANTS_PAGE),
     onAddAnother,
     primaryAction: { label: `Switch to ${plant.name}`, onSelect: switchToIt },
     onDismiss,

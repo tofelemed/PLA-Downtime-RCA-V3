@@ -8,32 +8,28 @@ import { QUARANTINE_STATES, quarantineSummary } from './quarantine-summary';
 export interface QuarantineFiltersProps {
   filters: ExceptionFilters;
   connections: readonly ConnectionView[];
-  /** the connection is pinned by the page: no connection select (page 56 ruling 23) */
-  fixedConnection?: boolean;
   onChange: (filters: ExceptionFilters) => void;
 }
 
 /**
- * The quarantine band (page 56 rulings 3, 4 and 23): connection, problem and state as unlabelled selects named by their
+ * The Rejected messages band (page 56 rulings 3, 4 and 23): connection, problem and state as unlabelled selects named by their
  * options ("All connections", "All problems", "Open"), at fixed widths; the server filters and URL keys are unchanged.
  */
-export function QuarantineFilters({ filters, connections, fixedConnection = false, onChange }: QuarantineFiltersProps) {
+export function QuarantineFilters({ filters, connections, onChange }: QuarantineFiltersProps) {
   const connectionName = filters.connectionId ? connections.find((connection) => connection.id === filters.connectionId)?.displayName ?? 'Unknown connection' : 'All connections';
   return (
-    <PageBand label="Quarantine scope" summary={quarantineSummary(filters, fixedConnection ? null : connectionName)} testId="quarantine-filters">
-      {!fixedConnection && (
-        <div className="w-full sm:w-44">
-          <NativeSelect
-            id="q-connection"
-            testId="q-connection"
-            ariaLabel="Connection"
-            value={filters.connectionId ?? ''}
-            placeholder="All connections"
-            options={connections.map((connection) => ({ value: connection.id, label: connection.displayName }))}
-            onChange={(connectionId) => onChange({ ...filters, connectionId: connectionId || undefined })}
-          />
-        </div>
-      )}
+    <PageBand label="Rejected messages scope" summary={quarantineSummary(filters, connectionName)} testId="quarantine-filters">
+      <div className="w-full sm:w-44">
+        <NativeSelect
+          id="q-connection"
+          testId="q-connection"
+          ariaLabel="Connection"
+          value={filters.connectionId ?? ''}
+          placeholder="All connections"
+          options={connections.map((connection) => ({ value: connection.id, label: connection.displayName }))}
+          onChange={(connectionId) => onChange({ ...filters, connectionId: connectionId || undefined })}
+        />
+      </div>
       <div className="w-full sm:w-56">
         <NativeSelect
           id="q-code"

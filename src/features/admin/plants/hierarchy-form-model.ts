@@ -1,5 +1,6 @@
 import type { CreateOrganizationInput, CreatePlantInput, WeekStart } from '@/api/v2/types/administration';
 import { weekendError } from '@/features/settings/weekend-days';
+import type { CalendarSystem, DigitSystem } from '@/lib/dates';
 import type { HierarchyFieldErrors, HierarchyFieldValues } from './hierarchy-fields';
 
 const CODE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
@@ -11,6 +12,8 @@ export interface HierarchyFormValues extends HierarchyFieldValues {
   organizationId: string;
   weekStart: WeekStart;
   weekendDays: number[];
+  calendarSystem: CalendarSystem;
+  digits: DigitSystem;
 }
 
 export function validateHierarchy(values: HierarchyFormValues, plant: boolean): HierarchyFieldErrors {
@@ -24,14 +27,28 @@ export function validateHierarchy(values: HierarchyFormValues, plant: boolean): 
   return errors;
 }
 
-/** An empty form with the HDPE week pre-selected; "Add plant" on an organization row preselects it (`?organizationId=`). */
+/**
+ * An empty form with the HDPE week, the Gregorian calendar and Latin digits pre-selected (S4); "Add plant" on an
+ * organization row preselects it (`?organizationId=`).
+ */
 export function initialValues(organizationId: string | null): HierarchyFormValues {
-  return { code: '', name: '', description: '', organizationId: organizationId ?? '', timezone: '', weekStart: HDPE_WEEK_START, weekendDays: [...HDPE_WEEKEND] };
+  return {
+    code: '',
+    name: '',
+    description: '',
+    organizationId: organizationId ?? '',
+    timezone: '',
+    weekStart: HDPE_WEEK_START,
+    weekendDays: [...HDPE_WEEKEND],
+    calendarSystem: 'gregorian',
+    digits: 'latin',
+  };
 }
 
-/** "Add another": an empty form that keeps the organization and the week just used. */
+/** "Add another": an empty form that keeps the organization, the week, the calendar and the digits just used. */
 export function anotherOf(values: HierarchyFormValues): HierarchyFormValues {
-  return { ...initialValues(values.organizationId || null), weekStart: values.weekStart, weekendDays: [...values.weekendDays] };
+  const { weekStart, calendarSystem, digits } = values;
+  return { ...initialValues(values.organizationId || null), weekStart, weekendDays: [...values.weekendDays], calendarSystem, digits };
 }
 
 export function organizationBodyOf(values: HierarchyFormValues): CreateOrganizationInput {
@@ -39,7 +56,7 @@ export function organizationBodyOf(values: HierarchyFormValues): CreateOrganizat
   return { code: values.code, name: values.name.trim(), ...(description ? { description } : {}) };
 }
 
-/** The week start and weekend days are always sent: the server has no default (Task 1.6, A19). */
+/** The week start and weekend days are always sent: the server has no default (Task 1.6, A19); so are the calendar and digits (S4). */
 export function plantBodyOf(values: HierarchyFormValues): CreatePlantInput {
   return {
     ...organizationBodyOf(values),
@@ -47,5 +64,7 @@ export function plantBodyOf(values: HierarchyFormValues): CreatePlantInput {
     timezone: values.timezone,
     weekStart: values.weekStart,
     weekendDays: values.weekendDays,
+    calendarSystem: values.calendarSystem,
+    digits: values.digits,
   };
 }

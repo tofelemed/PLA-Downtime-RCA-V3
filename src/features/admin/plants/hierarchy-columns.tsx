@@ -9,7 +9,8 @@ import { AddPlantLink, DeleteButton, EditLink } from './hierarchy-row-actions';
 /** A code in the identifier style (design system §8, ruling 5). */
 const code = (value: string) => <span className="font-mono">{value}</span>;
 const NO_ORGANIZATION = 'Not recorded';
-const NO_ZONE = 'From its sites';
+/** A plant without a zone of its own; the sites are named only while the app shows them. */
+const noZoneOf = (showsSites: boolean) => (showsSites ? 'From its sites' : 'Not set');
 
 const ACTIONS_HEADER = { header: <span className="sr-only">Actions</span>, headerLabel: 'Actions' };
 const WIDE_ACTIONS = 'flex justify-end gap-1 whitespace-nowrap';
@@ -62,23 +63,24 @@ function usePlantActions() {
 const calendarOf = (plant: PlantView) => labelOf(CALENDAR_SYSTEM_LABELS, plant.calendarSystem);
 
 /** One plant as stacked lines: name and code, the organization, "Asia/Tehran · Gregorian · Week starts Saturday". */
-function stackedPlant(plant: PlantView) {
+function stackedPlant(plant: PlantView, noZone: string) {
   return [
     { parts: [<span key="name" className="font-medium">{plant.name}</span>, <span key="code" className="text-muted-foreground">{code(plant.code)}</span>] },
     { parts: [plant.organizationName ?? NO_ORGANIZATION] },
-    { parts: [plant.timezone ?? NO_ZONE, calendarOf(plant), `Week starts ${weekStartLabel(plant.weekStart)}`], tone: 'muted' as const, keepWhole: true },
+    { parts: [plant.timezone ?? noZone, calendarOf(plant), `Week starts ${weekStartLabel(plant.weekStart)}`], tone: 'muted' as const, keepWhole: true },
   ];
 }
 
 /** Wide: today's columns, codes in monospace. Below 640 px one stacked column with every fact and the actions (ruling 7). */
-export function usePlantColumns(wide: boolean): ReadonlyArray<DataTableColumn<PlantView>> {
+export function usePlantColumns(wide: boolean, showsSites: boolean): ReadonlyArray<DataTableColumn<PlantView>> {
   const actions = usePlantActions();
-  if (!wide) return [{ id: 'plant', header: 'Plant', cell: (plant) => <StackedCell lines={stackedPlant(plant)} action={actions(plant, STACKED_ACTIONS)} /> }];
+  const noZone = noZoneOf(showsSites);
+  if (!wide) return [{ id: 'plant', header: 'Plant', cell: (plant) => <StackedCell lines={stackedPlant(plant, noZone)} action={actions(plant, STACKED_ACTIONS)} /> }];
   return [
     { id: 'name', header: 'Plant', cell: (plant) => plant.name },
     { id: 'code', header: 'Code', cell: (plant) => code(plant.code), nowrap: true },
     { id: 'org', header: 'Organization', cell: (plant) => plant.organizationName ?? NO_ORGANIZATION },
-    { id: 'zone', header: 'Time zone', cell: (plant) => plant.timezone ?? NO_ZONE, nowrap: true },
+    { id: 'zone', header: 'Time zone', cell: (plant) => plant.timezone ?? noZone, nowrap: true },
     { id: 'calendar', header: 'Calendar', cell: calendarOf, nowrap: true },
     { id: 'week', header: 'Week starts', cell: (plant) => weekStartLabel(plant.weekStart), nowrap: true },
     { id: 'actions', ...ACTIONS_HEADER, cell: (plant) => actions(plant, WIDE_ACTIONS) },

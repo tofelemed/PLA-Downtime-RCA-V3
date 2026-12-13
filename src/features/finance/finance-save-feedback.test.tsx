@@ -147,7 +147,7 @@ describe('finance — save feedback (DECISIONS 2026-10-22)', () => {
     };
     wrap(<FinanceHeaderActions tab="demand" />);
     fireEvent.click(screen.getByTestId('demand-new'));
-    await screen.findByRole('option', { name: 'HD-1 · HDPE film' });
+    await screen.findByRole('option', { name: 'HDPE film · HD-1' });
     fireEvent.change(screen.getByLabelText('Product'), { target: { value: 'prod-1' } });
     setDateTime('Valid from', '2026-10-01', '00:00');
     if (screen.queryByLabelText('Source')) fireEvent.change(screen.getByLabelText('Source'), { target: { value: 'CBI fixing' } });

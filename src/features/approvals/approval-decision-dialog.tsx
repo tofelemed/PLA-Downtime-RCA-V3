@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { refreshApprovalInbox } from '@/api/v2/queries/approval-inbox-cache';
 import { useApprovalDecision } from '@/api/v2/queries/approvals';
@@ -7,6 +8,7 @@ import type { ApprovalAction, ApprovalItem } from '@/api/v2/types/approvals';
 import { Button } from '@/features/ux-kit/controls/button';
 import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
+import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { ACTION_LABELS, needsReason } from './approval-command';
 import { ApprovalDecisionFields } from './approval-decision-fields';
 import { ApprovalChangesPanel } from './changes/approval-changes-panel';
@@ -14,6 +16,7 @@ import { approvalRecordLine, approvalTitleText } from './model/approval-titles';
 import { useApprovalDates } from './use-approval-dates';
 import { APPROVAL_ITEM_KEY } from './use-approval-item';
 import { approvalRecordChanged, useApprovalRecord } from './use-approval-record';
+import { useWorkspaceLink } from './use-workspace-link';
 
 interface Props {
   item: ApprovalItem;
@@ -82,6 +85,24 @@ function RecordFacts({ item, record, showChanges, changed }: { item: ApprovalIte
   );
 }
 
+/** A refused decision: the server's reason, and the record's own page, where what it asks for is done. */
+function DecisionRefused({ item, error }: { item: ApprovalItem; error: unknown }) {
+  const workspace = useWorkspaceLink(item);
+  return (
+    <div className="space-y-2">
+      <FriendlyErrorAlert error={error} title="Decision could not be saved" />
+      {workspace?.href && (
+        <Button variant="outline" size="sm" asChild>
+          <Link to={workspace.href} data-testid="approval-refused-record">
+            {workspace.label}
+            <ExitGlyph />
+          </Link>
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /**
  * A decision after a confirmation: from a list row the record's line and What changes (on the approval page the record
  * is above), the stale guard, the supersede choice and the reason, and why Confirm waits. On the approval page Approve
@@ -108,7 +129,7 @@ export function ApprovalDecisionDialog({ item, action, onDecided, showChanges = 
       <div className="space-y-3">
         <RecordFacts item={item} record={record} showChanges={showChanges} changed={changed} />
         <ApprovalDecisionFields item={item} action={action} reason={reason} supersede={supersede} setReason={setReason} setSupersede={setSupersede} record={record.data} />
-        {command.isError && <FriendlyErrorAlert error={command.error} title="Decision could not be saved" />}
+        {command.isError && <DecisionRefused item={item} error={command.error} />}
       </div>
     </ConfirmDialog>
   );

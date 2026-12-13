@@ -3,6 +3,7 @@ import type { MasterProductView } from '../api/master-data-types';
 import { RecordLink } from '../components/record-link';
 import { RecordStatusBadge } from '../components/record-status-badge';
 import { AvailabilityBadge } from './availability-badge';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 type Column = DataTableColumn<MasterProductView>;
 
@@ -29,14 +30,14 @@ function wideColumns({ showStatus, prefetch }: ProductColumnContext): Column[] {
 }
 
 /**
- * Below 640 px: "CODE — Name" as the link; the availability badge; the status with "Active and retired".
+ * Below 640 px: "Name · CODE" as the link; the availability badge; the status with "Active and retired".
  */
 function stackedCell(product: MasterProductView, { showStatus, prefetch }: ProductColumnContext) {
   return (
     <StackedCell
       testId="product-stacked"
       lines={[
-        { parts: [<RecordLink key="name" to={productPath(product)} onPrefetch={() => prefetch(product.id)}>{`${product.code} — ${product.name}`}</RecordLink>] },
+        { parts: [<RecordLink key="name" to={productPath(product)} onPrefetch={() => prefetch(product.id)}>{codeNameLabel(product)}</RecordLink>] },
         { parts: [], badge: <AvailabilityBadge value={product.availability} />, tone: 'muted' },
         { parts: [], badge: showStatus ? <RecordStatusBadge retired={!product.isActive} /> : undefined },
       ]}

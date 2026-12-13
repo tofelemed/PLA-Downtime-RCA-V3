@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 import { Link } from 'react-router-dom';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -37,6 +37,8 @@ export interface VersionApproveProps {
   /** runs the approval; a refusal rejects (the confirmation then stays open) */
   onApprove: () => Promise<unknown>;
   onOpen: () => void;
+  /** opt-in: a warning inside the confirmation, above the supersede choice (B6: a profile version without rates) */
+  warning?: ReactNode;
 }
 
 /** Approve a draft version: a plain button with the supersede tick beside it, or (opt-in) "Approve…" behind a confirmation. */
@@ -61,6 +63,7 @@ export function VersionApprove(props: VersionApproveProps) {
     size: 'md' as const,
     body: (
       <>
+        {props.warning}
         <SupersedeChoice checked={supersede.checked} onChange={supersede.onChange} label={SUPERSEDE_IN_DIALOG} />
         <SaveRefusalAlert error={props.feedback.failure} timezone={props.timezone} />
       </>

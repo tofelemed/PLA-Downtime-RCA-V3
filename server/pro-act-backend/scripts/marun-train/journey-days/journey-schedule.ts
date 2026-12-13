@@ -195,6 +195,9 @@ export const OPERATOR_CODES: Readonly<Record<string, string>> = {
 /** OT's revision of the first merged trip after leila merged the pair (lands on the superseded original). */
 export const TRIP_A_LATE_END = '2026-10-28T14:36:00Z';
 /** leila splits the replayed Pelletizer stop here (16:38 plant time). */
+/** The pelletizer is equipment of Extruder1: OT's corrected revision 2 of the PELLETIZER stop names it so. */
+export const PELLETIZER_EQUIPMENT = 'Pelletizer1';
+
 export const PELLETIZER_SPLIT_AT = '2026-10-28T13:08:00Z';
 
 export interface JourneyPla {

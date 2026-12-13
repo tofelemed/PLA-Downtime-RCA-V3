@@ -18,11 +18,7 @@ describe('ensureDemoPlantRules (demo seeders, 6.3a c6)', () => {
 
     const kinds = calls.map((call) => call.params[1]);
     expect(kinds).toEqual(
-      expect.arrayContaining([
-        ...PLANT_POLICY_KINDS,
-        'loss_accounting',
-        'source_authority',
-      ]),
+      expect.arrayContaining([...PLANT_POLICY_KINDS, 'loss_accounting']),
     );
     expect(PLANT_POLICY_KINDS).toContain('work_reminders');
     expect(created).not.toContain('oee_policy');
@@ -34,20 +30,17 @@ describe('ensureDemoPlantRules (demo seeders, 6.3a c6)', () => {
     }
   });
 
-  it('gives the demo source priority manual output: the demo output events are people-entered (5.10 I04, 8.1a)', async () => {
-    const bodies = new Map<unknown, unknown>();
+  it('seeds no source priority: without an approved version the built-in default applies (12 Dec 2026)', async () => {
+    const kinds: unknown[] = [];
     const client = {
       query: (_sql: string, params: unknown[]) => {
-        bodies.set(params[1], JSON.parse(String(params[2])));
+        kinds.push(params[1]);
         return Promise.resolve({ rowCount: 1 });
       },
     } as unknown as Pick<Client, 'query'>;
 
     await ensureDemoPlantRules(client, 'plant-1');
 
-    expect(bodies.get('source_authority')).toMatchObject({
-      primarySource: 'manual',
-      fallback: null,
-    });
+    expect(kinds).not.toContain('source_authority');
   });
 });

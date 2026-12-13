@@ -125,7 +125,7 @@ describe('page 50 · Code libraries', () => {
     reply = (call) => (call.url.searchParams.get('rootsOnly') === 'true' ? jsonResponse(200, listPage([code('r1', 'ELEC-TRIP', 'Electrical trip')])) : undefined);
     show();
     const link = await screen.findByTestId('code-select');
-    expect(link).toHaveAttribute('title', 'ELEC-TRIP Electrical trip');
+    expect(link).toHaveAttribute('title', 'Electrical trip · ELEC-TRIP');
     expect(link).toHaveTextContent('ELEC-TRIP Electrical trip');
   });
 

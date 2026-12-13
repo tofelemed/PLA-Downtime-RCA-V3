@@ -56,7 +56,7 @@ describe('codes & rules save feedback (DECISIONS 2026-10-22)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const fillNewCode = () => {
-    fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'ELEC' } });
+    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'ELEC' } });
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Electrical' } });
     fireEvent.click(screen.getByTestId('code-create-submit'));
   };
@@ -68,7 +68,7 @@ describe('codes & rules save feedback (DECISIONS 2026-10-22)', () => {
     fillNewCode();
     const result = await screen.findByTestId('save-result-dialog');
     expect(within(result).getByText('Reason code created')).toBeTruthy();
-    expect(within(result).getByText('Electrical (ELEC)')).toBeTruthy();
+    expect(within(result).getByText('Electrical · ELEC')).toBeTruthy();
     expect(within(result).getByRole('link', { name: 'View code' }).getAttribute('href')).toBe('/master-data/codes-rules/reason-codes/r9');
     expect(screen.queryByTestId('code-create-dialog')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
@@ -83,7 +83,7 @@ describe('codes & rules save feedback (DECISIONS 2026-10-22)', () => {
     fillNewCode();
     fireEvent.click(within(await screen.findByTestId('save-result-dialog')).getByRole('button', { name: 'Add another' }));
     expect(await screen.findByTestId('code-create-dialog')).toBeTruthy();
-    expect((screen.getByLabelText(/^Code/) as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText(/^Gateway code/) as HTMLInputElement).value).toBe('');
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -94,7 +94,7 @@ describe('codes & rules save feedback (DECISIONS 2026-10-22)', () => {
     const dialog = screen.getByTestId('code-create-dialog');
     const alert = await within(dialog).findByTestId('save-failure-alert');
     expect(within(alert).getByTestId('admin-refusal')).toHaveAttribute('data-code', 'CODE_EXISTS');
-    expect((screen.getByLabelText(/^Code/) as HTMLInputElement).value).toBe('ELEC');
+    expect((screen.getByLabelText(/^Gateway code/) as HTMLInputElement).value).toBe('ELEC');
     expect(screen.queryByTestId('save-result-dialog')).toBeNull();
     expect(toast).not.toHaveBeenCalled();
   });

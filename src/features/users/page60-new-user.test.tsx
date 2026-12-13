@@ -17,6 +17,7 @@ let calls: V2Call[];
 beforeEach(() => {
   actAs('SuperAdmin');
   calls = stubUsers();
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 });
 afterEach(() => {
   vi.unstubAllGlobals();

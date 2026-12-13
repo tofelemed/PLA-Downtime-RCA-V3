@@ -12,6 +12,7 @@ import { PageGate } from '../shared/page-gate';
 import { organizationFormHelp, plantFormHelp } from './form-help';
 import { HierarchyEditForm } from './hierarchy-edit-form';
 import { HierarchyFields, PlantWeekFields, type HierarchyFieldErrors } from './hierarchy-fields';
+import { PlantCalendarFields } from './plant-calendar-fields';
 import type { HierarchyFormValues } from './hierarchy-form-model';
 import { PLANTS_PAGE } from './plants-page-path';
 import { SwitchPlantDialog } from './switch-plant-dialog';
@@ -91,6 +92,11 @@ function HierarchyForm({ kind }: { kind: Kind }) {
               <FormPart>{fields}</FormPart>
             )}
             {plant && <WeekPart values={form.values} set={form.set} />}
+            {plant && (
+              <FormPart title="Calendar and digits">
+                <PlantCalendarFields calendarSystem={form.values.calendarSystem} digits={form.values.digits} set={form.set} />
+              </FormPart>
+            )}
             <div className="flex gap-2">
               <Button type="submit" disabled={create.busy} aria-busy={create.busy || undefined}>
                 {create.busy && <StatusIcon.loading aria-hidden="true" className="animate-spin" />}

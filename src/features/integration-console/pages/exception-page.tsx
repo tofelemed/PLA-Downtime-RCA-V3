@@ -14,24 +14,24 @@ import { ExceptionDetail } from '../quarantine/exception-detail';
 import { problemLabelOf } from '../model/exception-flow';
 
 /**
- * `/connectivity/quarantine/:exceptionId` (page 56 rulings 1, 17): the eyebrow and "Quarantined item", the item's band,
+ * `/connectivity/quarantine/:exceptionId` (page 56 rulings 1, 17): the eyebrow and "Rejected message", the item's band,
  * then What happened · Resolve · Technical detail.
  */
 export function ExceptionPage() {
   const { exceptionId = '' } = useParams();
   const tenantId = useV2TenantId();
   const { timezone } = usePlantTimezone();
-  const back = useBackTarget(consolePath('quarantine'));
+  const back = useBackTarget(consolePath('rejected'));
   const query = useIngestionException(exceptionId);
   const connection = useConnection(query.data?.connectionId ?? null);
   const exception = query.data;
   const connectionName = connection.data?.displayName ?? 'Unknown connection';
-  useDocumentTitle(exception ? `${problemLabelOf(exception)} · Quarantined item` : 'Integration · Quarantined item');
+  useDocumentTitle(exception ? `${problemLabelOf(exception)} · Rejected message` : 'Integration · Rejected message');
   return (
     <Page>
-      <PageHeader eyebrow="Integration" title="Quarantined item" breadcrumbs={false} documentTitle={false} />
+      <PageHeader eyebrow="Integration" title="Rejected message" breadcrumbs={false} documentTitle={false} />
       {!tenantId ? (
-        <DataState state="no-permission" detail="Choose a plant to see its quarantine." />
+        <DataState state="no-permission" detail="Choose a plant to see its rejected messages." />
       ) : (
         <div className="space-y-4">
           <ExceptionBand exception={exception} connectionName={connectionName} back={back} />

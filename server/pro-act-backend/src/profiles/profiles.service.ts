@@ -15,6 +15,7 @@ import { ProductionProfile } from './entities/production-profile.entity';
 import { invalid, notFound } from './profile-errors';
 import { CarriedRate, carryRates } from './carry-rates';
 import { recordBaselineChanges } from './profile-events';
+import { assertProfileHasRates } from './profile-rate-check';
 import { ProfileReferences } from './profile-references';
 import {
   approveVersion,
@@ -125,7 +126,8 @@ export class ProfilesService {
 
   /**
    * Approves a draft; with `supersede` the predecessor's rates in force at the new start are carried over in the
-   * same transaction (7.3a, P07) and listed in `carriedRates`.
+   * same transaction (7.3a, P07) and listed in `carriedRates`. A version left with no planning or sustained rate is
+   * refused (422 PROFILE_WITHOUT_RATES, B6).
    */
   async approve(
     context: RequestContext,
@@ -166,6 +168,8 @@ export class ProfilesService {
             at: this.clock.now(),
           })
         : [];
+      // after the carry-over, so rates carried from the predecessor count; a refusal rolls the approval back
+      await assertProfileHasRates(manager, result.approved);
       return { profile: result.approved, carriedRates };
     });
   }

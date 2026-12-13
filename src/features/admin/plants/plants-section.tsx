@@ -7,6 +7,7 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { ActionIcon } from '@/lib/icons';
 import { useOrganizationColumns, usePlantColumns } from './hierarchy-columns';
+import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
 import { organizationsHelp, plantsHelp } from './plants-help';
 import { PLANTS_PAGE } from './plants-page-path';
 
@@ -29,7 +30,8 @@ export function PlantsSection() {
   const organizations = useOrganizations();
   const plants = usePlantsPage();
   const orgColumns = useOrganizationColumns(wide);
-  const plantColumns = usePlantColumns(wide);
+  const showsSites = useShowsSites();
+  const plantColumns = usePlantColumns(wide, showsSites);
   return (
     <>
       <Section
@@ -48,7 +50,7 @@ export function PlantsSection() {
           empty={{ title: 'No organizations', text: 'No organization you can see yet.' }}
         />
       </Section>
-      <Section framed title="Plants" help={plantsHelp()} actions={canManagePlants && <AddLink to={`${PLANTS_PAGE}/new`} label="Add plant" />} attributes={{ 'data-testid': 'plants-card' }}>
+      <Section framed title="Plants" help={plantsHelp({ showsSites })} actions={canManagePlants && <AddLink to={`${PLANTS_PAGE}/new`} label="Add plant" />} attributes={{ 'data-testid': 'plants-card' }}>
         <DataTable
           caption="Plants"
           columns={plantColumns}

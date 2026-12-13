@@ -6,6 +6,7 @@ import { VersionCell } from '../components/version-cell';
 import type { PlanningRefs } from '../hooks/use-planning-refs';
 import { percentOfShare } from '../model/stream-form';
 import { VersionActions } from '../profiles/version-actions';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 type Column = DataTableColumn<UnitStreamView>;
 
@@ -19,7 +20,7 @@ export interface StreamColumnsInput {
 
 const streamNameOf = (stream: UnitStreamView) => (
   <span className="font-medium" data-testid="unit-stream-row">
-    {stream.code} · {stream.name}
+    {codeNameLabel(stream)}
   </span>
 );
 

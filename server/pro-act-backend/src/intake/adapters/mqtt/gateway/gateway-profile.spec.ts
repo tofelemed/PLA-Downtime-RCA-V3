@@ -39,95 +39,51 @@ describe('gateway payload profile (P3 3.3a, P3-5)', () => {
     [{ topicPrefix: 'proact/Marun/hdpe' }, 'payloadProfile.topicPrefix'],
     [{ topicPrefix: 'proact/marun' }, 'payloadProfile.topicPrefix'],
     [{ topicPrefix: 'proact/marun/hdpe/#' }, 'payloadProfile.topicPrefix'],
-    [{ eventIdPrefix: 'MRN-HDPE' }, 'payloadProfile.eventIdPrefix'],
-    [{ eventIdPrefix: 'mrn-hdpe-' }, 'payloadProfile.eventIdPrefix'],
-    [{ schemaVersion: '1.1' }, 'payloadProfile.schemaVersion'],
-    [{ schemaVersion: undefined }, 'payloadProfile.schemaVersion'],
+    [{ topicPrefix: undefined }, 'payloadProfile.topicPrefix'],
     [{ topicTemplate: 'proact/{unit}' }, 'payloadProfile.topicTemplate'],
-    [
-      { monitoring: { plaUnits: 'Extruder1' } },
-      'payloadProfile.monitoring.plaUnits',
-    ],
-    [
-      {
-        monitoring: {
-          plaUnits: Array.from({ length: 21 }, (_, i) => `U${i}`),
-        },
-      },
-      'payloadProfile.monitoring.plaUnits: at most 20',
-    ],
-    [
-      { monitoring: { plaUnits: ['Extruder1', 'Extruder1'] } },
-      'payloadProfile.monitoring.plaUnits[1]',
-    ],
-    [
-      { monitoring: { plaDueMinutes: 0 } },
-      'payloadProfile.monitoring.plaDueMinutes',
-    ],
-    [
-      { monitoring: { plaDueMinutes: 1441 } },
-      'payloadProfile.monitoring.plaDueMinutes',
-    ],
-    [
-      { monitoring: { confirmDueMinutes: 10_081 } },
-      'payloadProfile.monitoring.confirmDueMinutes',
-    ],
-    [{ monitoring: { cadence: 'shift' } }, 'payloadProfile.monitoring.cadence'],
   ])('refuses %j naming %s', (change, named) => {
     const problems = validateGatewayProfile(profile(change));
     expect(problems.join('; ')).toContain(named);
   });
 
-  it('keeps the boundaries: 20 PLA units, 1–1440 and 1–10080 minutes', () => {
-    expect(
-      validateGatewayProfile(
-        profile({
-          monitoring: {
-            plaUnits: Array.from({ length: 20 }, (_, i) => `U${i}`),
-            plaDueMinutes: 1440,
-            confirmDueMinutes: 10_080,
-          },
-        }),
-      ),
-    ).toEqual([]);
-    expect(
-      validateGatewayProfile(
-        profile({ monitoring: { plaDueMinutes: 1, confirmDueMinutes: 1 } }),
-      ),
-    ).toEqual([]);
+  it('accepts the legacy schemaVersion and eventIdPrefix of stored profiles unchecked (12 Dec 2026)', () => {
+    for (const legacy of [
+      { schemaVersion: '1.0', eventIdPrefix: 'MRN-HDPE-' },
+      { schemaVersion: '1.1', eventIdPrefix: 'mrn-hdpe' },
+    ]) {
+      expect(validateGatewayProfile(profile(legacy))).toEqual([]);
+    }
   });
 
-  it('refuses topic filters that cannot reach the prefix', () => {
-    expect(
-      validateMqttConfig({
-        mqtt: { brokerUrl: BROKER, topics: ['proact/other/hdpe/#'] },
-        payloadProfile: HDPE_GATEWAY_PROFILE,
-      }),
-    ).toEqual([
-      'payloadProfile.topicPrefix: no topic filter of mqtt.topics reaches proact/marun/hdpe/#',
-    ]);
+  it('accepts a legacy monitoring block of any shape and ignores it (feed monitor removed 12 Dec 2026)', () => {
+    for (const monitoring of [
+      { plaUnits: ['Extruder1'], plaDueMinutes: 30, confirmDueMinutes: 120 },
+      { plaDueMinutes: 0, cadence: 'shift' },
+      'anything',
+    ]) {
+      expect(validateGatewayProfile(profile({ monitoring }))).toEqual([]);
+    }
   });
 
-  it('applies the monitoring defaults (30 and 120 minutes, no PLA unit)', () => {
-    expect(
-      gatewayProfileOf({
-        topicPrefix: 'proact/marun/hdpe',
-        eventIdPrefix: 'MRN-HDPE-',
-      }),
-    ).toEqual({
-      kind: 'gateway',
-      schemaVersion: '1.0',
+  it('reads the topic prefix and drops the legacy keys', () => {
+    const stored = {
       topicPrefix: 'proact/marun/hdpe',
       eventIdPrefix: 'MRN-HDPE-',
-      monitoring: { plaUnits: [], plaDueMinutes: 30, confirmDueMinutes: 120 },
+      monitoring: { plaUnits: ['Extruder1'] },
+    };
+    expect(gatewayProfileOf(stored)).toEqual({
+      kind: 'gateway',
+      topicPrefix: 'proact/marun/hdpe',
     });
   });
 });
 
-describe('gateway transport defaults (06 §1.2)', () => {
-  it('subscribes <topicPrefix>/# at QoS 1, clean start false, 64 KiB, when the block states nothing else', () => {
+const EXACT_TOPICS = ['proact/marun/hdpe/pla', 'proact/marun/hdpe/downtime'];
+
+describe('gateway transport defaults', () => {
+  it('subscribes the exact topics of the prefix at QoS 1, clean start false, 64 KiB, when the block states nothing else', () => {
     expect(gatewayTransportDefaults('proact/marun/hdpe')).toEqual({
-      topics: ['proact/marun/hdpe/#'],
+      topics: EXACT_TOPICS,
       qos: 1,
       cleanStart: false,
       maxMessageBytes: 65_536,
@@ -137,25 +93,30 @@ describe('gateway transport defaults (06 §1.2)', () => {
       payloadProfile: HDPE_GATEWAY_PROFILE,
     });
     expect(mqtt).toMatchObject({
-      topics: ['proact/marun/hdpe/#'],
+      topics: EXACT_TOPICS,
       qos: 0,
       cleanStart: true,
       maxMessageBytes: 65_536,
     });
   });
 
-  it('a stated topic list wins; a legacy profile still needs its topics', () => {
-    const { mqtt } = parseMqttConfig({
-      mqtt: { brokerUrl: BROKER, topics: ['proact/marun/hdpe/pla'] },
-      payloadProfile: HDPE_GATEWAY_PROFILE,
-    });
-    expect(mqtt.topics).toEqual(['proact/marun/hdpe/pla']);
+  it('the topics always come from the prefix: a stored <prefix>/# or any other list is ignored', () => {
+    for (const topics of [['proact/marun/hdpe/#'], ['proact/other/x/#']]) {
+      const { mqtt } = parseMqttConfig({
+        mqtt: { brokerUrl: BROKER, topics },
+        payloadProfile: HDPE_GATEWAY_PROFILE,
+      });
+      expect(mqtt.topics).toEqual(EXACT_TOPICS);
+    }
+    // an invalid prefix is reported once, on the prefix; there are no topics to check
     expect(
       validateMqttConfig({
         mqtt: { brokerUrl: BROKER },
         payloadProfile: { ...HDPE_GATEWAY_PROFILE, topicPrefix: 'bad' },
       }),
-    ).toContain('mqtt.topics: at least one topic filter is required');
+    ).toEqual([
+      'payloadProfile.topicPrefix: must be proact/<site>/<plant> (lower case letters, digits, - and _)',
+    ]);
   });
 });
 

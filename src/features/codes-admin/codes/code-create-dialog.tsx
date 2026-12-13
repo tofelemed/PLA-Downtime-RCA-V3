@@ -15,7 +15,10 @@ import { useNewCodeForm } from '../hooks/use-new-code-form';
 import { LIBRARIES, singularLabel } from '../model/code-fields';
 import { codeCreatedResult } from '../model/codes-save-result';
 import { CREATE_INFO } from '../model/codes-help';
+import { DefaultsPart, DescriptionFields } from './code-editor-parts';
 import { createDisabledReason, newCodeErrors } from '../model/new-code';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
+import { GATEWAY_CODE_LABEL, needsTypedCode, TYPE_GATEWAY_CODE_HINT } from '@/features/ux-kit/format/gateway-code';
 
 export interface CodeCreateDialogProps {
   library: CodeLibraryPath;
@@ -49,15 +52,16 @@ interface NewCodeFieldsProps {
   loading: boolean;
 }
 
-/** Code, name and parent of the new code. */
+/** Code, name, parent and, as in the edit form, description, category and the classification defaults (B2). */
 function NewCodeFields({ library, form, codeError, parents, loading }: NewCodeFieldsProps) {
+  const spec = LIBRARIES[library];
   return (
     <>
-      <Field id="new-code" label="Code" required hint="Unique in this library; letters, digits and . _ : -" error={codeError}>
-        <Input id="new-code" value={form.code} onChange={(event) => form.setCode(event.target.value)} />
-      </Field>
       <Field id="new-name" label="Name" required>
         <Input id="new-name" value={form.name} onChange={(event) => form.setName(event.target.value)} />
+      </Field>
+      <Field id="new-code" label={GATEWAY_CODE_LABEL} required hint={needsTypedCode(form) ? TYPE_GATEWAY_CODE_HINT : 'Proposed from the name; change it to the code the gateway sends. Unique in this library; letters, digits and . _ : -'} error={codeError}>
+        <Input id="new-code" value={form.code} onChange={(event) => form.setCode(event.target.value)} />
       </Field>
       {LIBRARIES[library].hierarchical && (
         <div className="space-y-1.5">
@@ -69,19 +73,21 @@ function NewCodeFields({ library, form, codeError, parents, loading }: NewCodeFi
             label="Parent"
             widthClass="w-full"
             allLabel={loading ? 'Loading codes…' : 'Top level'}
-            options={[{ value: '', label: 'Top level' }, ...parents.map((entry) => ({ value: entry.id, label: `${entry.code} — ${entry.name}` }))]}
+            options={[{ value: '', label: 'Top level' }, ...parents.map((entry) => ({ value: entry.id, label: codeNameLabel(entry) }))]}
             selected={form.parent ? [form.parent] : []}
             onChange={(next) => form.setParent(next[0] ?? '')}
             testId="new-parent"
           />
         </div>
       )}
+      <DescriptionFields form={form.fields} set={form.set} idPrefix="new-code" withCategory={spec.fields.includes('category')} />
+      {spec.fields.includes('defaults') && <DefaultsPart form={form.fields} set={form.set} idPrefix="new-code" />}
     </>
   );
 }
 
 /**
- * New code (version 1) under an optional parent; duplicates (409) and bad parents (422) come from the
+ * New code (version 1) under an optional parent, with every field the edit form has (B2); duplicates (409) and bad parents (422) come from the
  * server and show as the red alert at the top of the dialog, the input kept. A create ends in the result
  * dialog (View code · Add another · Back to Code libraries · Next). Mounted while open, so every opening
  * starts from an empty form.

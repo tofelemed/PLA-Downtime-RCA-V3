@@ -32,7 +32,7 @@ export function PlanDetail({ plan, refs }: PlanDetailProps) {
       {open && (
         <>
           <PeriodsCard key={`${open.id}-${open.rowVersion}`} version={open} timezone={refs.timezone} productName={refs.productName} job={{ id: jobId, onAccepted: setJobId }} />
-          <ApprovalCard plan={plan} version={open} history={history} timezone={refs.timezone} />
+          <ApprovalCard plan={plan} version={open} history={history} timezone={refs.timezone} onGenerationAccepted={setJobId} />
         </>
       )}
       <VersionHistory planId={plan.id} timezone={refs.timezone} shown={shown} />

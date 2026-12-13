@@ -12,10 +12,10 @@ const text = (entry: Entry) => {
 };
 
 describe('page 23: the realised difference in words (controller ruling F3b: the word carries the sign)', () => {
-  it('recurrences: the magnitude with two decimals, "fewer" when better than the baseline, "more" when worse', () => {
+  it('recurrences: the magnitude with at most two decimals, "fewer" when better than the baseline, "more" when worse', () => {
     expect(text({ metric: 'recurrences', difference: '0.0111', cases: 1 })).toBe('0.01 fewer recurrences than expected · 1 investigation');
-    expect(text({ metric: 'recurrences', difference: '3', cases: 1 })).toBe('3.00 fewer recurrences than expected · 1 investigation');
-    expect(text({ metric: 'recurrences', difference: '-0.5', cases: 1 })).toBe('0.50 more recurrences than expected · 1 investigation');
+    expect(text({ metric: 'recurrences', difference: '3', cases: 1 })).toBe('3 fewer recurrences than expected · 1 investigation');
+    expect(text({ metric: 'recurrences', difference: '-0.5', cases: 1 })).toBe('0.5 more recurrences than expected · 1 investigation');
   });
 
   it('downtime as a duration, never seconds: "less" when better, "more" when worse', () => {

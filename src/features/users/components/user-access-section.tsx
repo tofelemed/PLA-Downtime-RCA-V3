@@ -22,7 +22,15 @@ interface GrantProps {
   stacked?: boolean;
 }
 
-const whereOf = (scope: UserScopeView) => (scope.scopeKind === 'tenant' ? labelOf(SCOPE_KIND_LABELS, 'tenant') : scope.scopeName ?? labelOf(SCOPE_KIND_LABELS, scope.scopeKind));
+/**
+ * Where a grant applies. A site grant says so even while the plant hides its sites: it covers the units stored on that
+ * site only, and the site often has the plant's own name, so the bare name would read as the whole plant.
+ */
+function whereOf(scope: UserScopeView): string {
+  const kind = labelOf(SCOPE_KIND_LABELS, scope.scopeKind);
+  if (scope.scopeKind === 'tenant' || !scope.scopeName) return kind;
+  return scope.scopeKind === 'site' ? `${kind}: ${scope.scopeName}` : scope.scopeName;
+}
 const granterOf = (scope: UserScopeView) => scope.createdByName ?? 'Not recorded';
 
 /** The lock words, short, with the full sentence on hover and for screen readers (ruling 14); else Remove. */

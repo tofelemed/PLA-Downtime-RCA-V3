@@ -35,10 +35,10 @@ describe('readiness policy_signoff (owner N4)', () => {
       (k) => k !== 'oee_policy' && k !== 'reconciliation_tolerance',
     ).map((k) => row(k));
     rows.push(row('oee_policy', { approvedAt: null, approvedBy: null }));
-    const result = signoffCheck(rows, QUERY);
+    const result = signoffCheck(rows, QUERY, 'Asia/Tehran');
     expect(result).toMatchObject({
       id: 'policy_signoff',
-      stepId: 'plant',
+      stepId: 'cadence',
       label: 'Plant rules signed off',
       status: 'missing',
     });
@@ -52,14 +52,19 @@ describe('readiness policy_signoff (owner N4)', () => {
     rows[0] = row(SIGNOFF_KINDS[0], {
       effectiveFrom: new Date('2026-11-03T00:00:00Z'),
     });
-    expect(signoffCheck(rows, QUERY).status).toBe('missing');
+    const result = signoffCheck(rows, QUERY, 'Asia/Tehran');
+    expect(result.status).toBe('missing');
+    // approved, so never "Not configured" or "Sign off a version"
+    expect(result.detail).toBe(
+      'Approved, but not in force for the whole window: Month close (applies from 3 Nov 2026, 03:30).',
+    );
   });
 
   it('needs attention when a version in force was approved by no person (a system row)', () => {
     const rows = SIGNOFF_KINDS.map((k) =>
       k === 'reconciliation_tolerance' ? row(k, { approvedBy: null }) : row(k),
     );
-    const result = signoffCheck(rows, QUERY);
+    const result = signoffCheck(rows, QUERY, 'Asia/Tehran');
     expect(result.status).toBe('needs_attention');
     expect(result.detail).toContain(
       'No person signed off: Tolerance and coding gates',
@@ -71,6 +76,7 @@ describe('readiness policy_signoff (owner N4)', () => {
       signoffCheck(
         SIGNOFF_KINDS.map((k) => row(k)),
         QUERY,
+        'Asia/Tehran',
       ).status,
     ).toBe('ready');
   });

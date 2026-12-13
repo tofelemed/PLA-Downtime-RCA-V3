@@ -9,7 +9,7 @@ import { OeePolicyCard } from './oee-policy-card';
  * OEE (KPI03 / KPI04, D04): OEE on scheduled time and the labelled Reconciled PLA OEE on the capacity ledger, side by
  * side and never mixed (page 5 ruling 1). Both read the same periods, so the incomplete note is said once above the
  * cards — from the OEE response, the reconciled one when that has none (ruling 3); each card keeps its own help and
- * Provisional badge. Units that declare their losses show OEE from their meter readings, said once (owner 2026-12-08).
+ * Provisional badge. Units that declare their losses show OEE from their declared production, said once (owner 2026-12-12).
  */
 export function OeeTab({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();

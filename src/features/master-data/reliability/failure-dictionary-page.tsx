@@ -19,6 +19,7 @@ import { dictionaryColumns } from './dictionary-columns';
 import { DictionaryEntryForm } from './dictionary-entry-form';
 import { dictionaryHelp } from './dictionary-help';
 import { useDictionaryFilters } from './use-dictionary-filters';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 /**
  * "Retire <code>?": a retired entry is no longer offered on new stops; recorded stops keep it. Success → toast;
@@ -35,7 +36,7 @@ function RetireEntryDialog({ entry, onClose }: { entry: FailureDictionaryEntryVi
     <ConfirmDialog
       open={entry !== null}
       onOpenChange={(open) => !open && close()}
-      title={entry ? `Retire ${entry.code} — ${entry.name}?` : 'Retire entry?'}
+      title={entry ? `Retire ${codeNameLabel(entry)}?` : 'Retire entry?'}
       description="It is no longer offered when describing a stop's failure. Stops that already use it keep it."
       confirmLabel="Retire entry"
       destructive

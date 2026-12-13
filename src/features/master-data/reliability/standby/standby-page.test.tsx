@@ -45,7 +45,7 @@ const renderPage = (path = '/master-data/standby-equipment') =>
   );
 /** page 47 ruling 19: the measures and the log are the Measures view */
 const MEASURES = '/master-data/standby-equipment?view=measures';
-const RETIRE = 'Retire standby duty of P-101B — Spare feed pump';
+const RETIRE = 'Retire standby duty of Spare feed pump · P-101B';
 
 describe('Standby equipment page (SME D9)', () => {
   afterEach(() => {
@@ -61,7 +61,7 @@ describe('Standby equipment page (SME D9)', () => {
     await waitFor(() => expect(within(table).getByText(/\(1 of 20\)/)).toBeInTheDocument());
     expect(within(table).getByText('No failures in the window')).toBeInTheDocument();
     expect(within(table).queryByText(/infinit|∞/i)).toBeNull();
-    expect(within(table).getByText('P-101B — Spare feed pump')).toBeInTheDocument();
+    expect(within(table).getByText('Spare feed pump · P-101B')).toBeInTheDocument();
   });
 
   it('Retire asks for confirmation before ending the duty', async () => {
@@ -86,13 +86,13 @@ describe('Standby equipment page (SME D9)', () => {
     renderPage();
     fireEvent.click(await within(screen.getByTestId('standby-registrations')).findByRole('button', { name: 'Register standby' }));
     const form = await screen.findByTestId('standby-register-dialog');
-    await waitFor(() => expect(within(form).getAllByRole('option', { name: 'P-101B — Spare feed pump' }).length).toBeGreaterThan(0));
+    await waitFor(() => expect(within(form).getAllByRole('option', { name: 'Spare feed pump · P-101B' }).length).toBeGreaterThan(0));
     fireEvent.change(within(form).getByLabelText(/^Asset/), { target: { value: 'a1' } });
     fireEvent.change(within(form).getByLabelText('Evaluated'), { target: { value: 'running' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Register' }));
     const dialog = await screen.findByTestId('save-result-dialog');
     expect(within(dialog).getByText('Standby equipment registered')).toBeInTheDocument();
-    expect(within(dialog).getByText('P-101B — Spare feed pump')).toBeInTheDocument();
+    expect(within(dialog).getByText('Spare feed pump · P-101B')).toBeInTheDocument();
     // the dialog is opened on the list itself (page 47: Register sits in the Registrations card), so it offers no "Back to" the list
     expect(within(dialog).queryByRole('link', { name: 'Back to Standby equipment' })).toBeNull();
     expect(calls.find((c) => c.method === 'POST' && c.url.pathname.endsWith('/standby-equipment'))?.body).toEqual({ assetId: 'a1', evaluation: 'running' });

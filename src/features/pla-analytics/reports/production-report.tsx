@@ -73,8 +73,8 @@ function OeeDayTable({ scope }: { scope: AnalyticsScope }) {
 /**
  * OEE per plant date (operational policy): one row per day the periods start on, 20 per page. The card carries
  * the shown units and calculation runs (`data-unit-ids`, `data-run-ids`) for the end-to-end tests (T24). A unit that
- * declares its losses shows OEE from its meter readings, labelled so (owner decision 2026-12-08, superseding page 40
- * Ask 1 for OEE).
+ * declares its losses shows OEE from its declared production, labelled so (owner decision 2026-12-12, superseding
+ * page 40 Ask 1 for OEE).
  */
 export function OeeByDay({ scope }: { scope: AnalyticsScope }) {
   return <OeeDayTable scope={scope} />;

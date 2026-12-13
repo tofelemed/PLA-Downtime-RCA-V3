@@ -73,7 +73,7 @@ describe('plant-rule registry (D-P6-1)', () => {
       'production_accountant',
     ]);
     expect(plantPolicy('month_close').href(null)).toBe(
-      '/admin?tab=settings#plant-rule-month_close',
+      '/setup/loss-accounting#plant-rule-month_close',
     );
     expect(plantPolicy('oee_policy').href(null)).toBe(
       '/master-data/stop-policy',
@@ -91,7 +91,7 @@ describe('plant-rule registry (D-P6-1)', () => {
     expect(rule.approvers).toBe(WORK_REMINDER_APPROVERS);
     expect([...rule.approvers]).toEqual(['manager_approver']);
     expect(rule.href(null)).toBe(
-      '/admin?tab=settings#plant-rule-work_reminders',
+      '/setup/loss-accounting#plant-rule-work_reminders',
     );
     expect(rule.template()).toEqual({
       dueLeadDays: 2,

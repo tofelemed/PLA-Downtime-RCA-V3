@@ -6,7 +6,7 @@ import { FailureSource, FailureSpan } from '../../domain/kpi/reliability';
 import { BoundedInterval } from '../../domain/time/interval-algebra';
 import { parseOeePolicy } from '../../periods/engine-policy-bodies';
 import { policyBodiesInForce } from '../../periods/policy-bodies-in-force';
-import { policyNotApproved } from '../../policies/policy-errors';
+import { policyNotInForce } from '../../policies/policy-not-in-force';
 
 /**
  * Windows of the periods the run-based figures show (same selection as `SHOWN` without filters: start in
@@ -261,9 +261,17 @@ export async function loadCalendarPolicies(
       at: key.at,
     })),
   );
+  const without = key.unitIds.find((_, index) => bodies[index] === undefined);
+  if (without !== undefined) {
+    throw await policyNotInForce(manager, {
+      tenantId: key.tenantId,
+      unitId: without,
+      kind: 'oee_policy',
+      at: key.at,
+    });
+  }
   return key.unitIds.map((unitId, index) => {
     const body = bodies[index];
-    if (body === undefined) throw policyNotApproved('oee_policy', unitId);
     const oee = parseOeePolicy(body);
     return {
       unitId,

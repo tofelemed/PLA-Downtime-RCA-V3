@@ -1,18 +1,12 @@
 {
-  "schema_version": "1.0", "message_type": "pla_declared",
-  "event_id": "MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY", "event_revision": 2,
-  "published_at": "2026-11-04T07:15:00Z", "unit_code": "Extruder1",
-  "production_date": "2026-11-03", "cadence": "shift", "shift_name": "Day",
+  "event_id": "MRN-HDPE-EXT1-PLA-20261103-SHIFT-DAY", "event_revision": 2, "status": "CONFIRMED",
+  "unit_code": "Extruder1", "production_date": "2026-11-03", "shift_name": "Day",
   "period_start": "2026-11-03T02:30:00Z", "period_end": "2026-11-03T14:30:00Z",
   "product_code": "HD5502",
-  "planned": { "value": 336.0, "uom": "t" },
-  "actual_good": { "value": 323.2, "uom": "t" },
-  "shortfall": { "value": 12.8, "uom": "t" },
-  "status": "CONFIRMED",
+  "planned_t": 336.0, "actual_good_t": 323.2, "shortfall_t": 12.8,
+  "estimated": false,
   "reasons": [
-    { "reason_code": "MECH-VIBRATION", "quantity": { "value": 11.7, "uom": "t" } },
-    { "reason_code": "SPEED-LOSS", "quantity": { "value": 1.1, "uom": "t" } }
-  ],
-  "measurement_quality": { "flag": "GOOD", "weigher_fault": false,
-    "note": "FQ1001 values 15:40-16:05 Tehran back-filled from the interface buffer" }
+    { "reason_code": "MECH-VIBRATION", "quantity_t": 11.7 },
+    { "reason_code": "SPEED-LOSS", "quantity_t": 1.1 }
+  ]
 }

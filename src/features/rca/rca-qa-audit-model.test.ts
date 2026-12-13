@@ -164,8 +164,8 @@ describe('QA L9: RCA trigger settings', () => {
     expect(methods).not.toMatch(/five_why|logic_tree/);
   });
 
-  it('the seeded first version reads "Built-in default"; an out-of-range percent says why', () => {
-    expect(effectiveFromText('1970-01-01T00:00:00Z', () => '1970-01-01 03:30')).toMatch(/^Built-in default/);
+  it('the seeded first version reads "From the start"; an out-of-range percent says why', () => {
+    expect(effectiveFromText('1970-01-01T00:00:00Z', () => '1970-01-01 03:30')).toBe('From the start');
     expect(percentError('150', true)).toBe('Enter a percentage from 0 to 100.');
     expect(percentError('95', true)).toBeNull();
   });

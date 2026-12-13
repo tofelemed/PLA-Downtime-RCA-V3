@@ -51,13 +51,20 @@ describe('a superseding profile version keeps the rates (7.3a, P07)', () => {
     ).body as ApprovedBody;
 
   async function seedV1(unitId: string): Promise<ProfileBody> {
-    const profile = await env.profile({ unitId, effectiveFrom: V1_FROM });
+    // the rates are drafted before the profile is approved (B6), then approved
+    const draft = await env.profile({ unitId, effectiveFrom: V1_FROM }, false);
+    const drafted: string[] = [];
     for (const rateKind of ['planning', 'sustained']) {
-      await env.rate(profile.id, {
-        rateKind,
-        rate: '28',
-        effectiveFrom: V1_FROM,
-      });
+      const rate = await env.rate(
+        draft.id,
+        { rateKind, rate: '28', effectiveFrom: V1_FROM },
+        null,
+      );
+      drafted.push(rate.id);
+    }
+    const profile = await approve(draft, false);
+    for (const rateId of drafted) {
+      await env.post(`rates/${rateId}/approve`, {}, env.approver).expect(200);
     }
     const margin = (
       await env
@@ -208,7 +215,11 @@ describe('a superseding profile version keeps the rates (7.3a, P07)', () => {
       { unitId: env.world.unitA3, effectiveFrom: V2_FROM },
       false,
     );
+    // its own draft planning rate lets it be approved (B6); nothing else is carried in
+    await env.draftPlanningRate(lone.id, V2_FROM);
     expect((await approve(lone, false)).carriedRates).toEqual([]);
-    expect(await ratesOfProfile(lone.id)).toEqual([]);
+    expect(
+      (await ratesOfProfile(lone.id)).map((row) => [row.rate_kind, row.state]),
+    ).toEqual([['planning', 'draft']]);
   });
 });

@@ -7,6 +7,7 @@ import { jsonResponse, stubV2Fetch } from '@/test/v2-fetch';
 import type { EquipmentReadinessView, ReadinessCheckView } from '@/api/v2/types/equipment-readiness';
 import { EquipmentSetupPage } from './equipment-setup-page';
 
+vi.mock('./use-step-records', () => ({ useMqttConnectionId: () => null, useUnitPlanId: () => null }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Dubai', loading: false }) }));
@@ -92,6 +93,9 @@ describe('page 43 readiness checks', () => {
     expect(link).toHaveAttribute('href', '/setup/profiles');
     expect(link).toHaveTextContent('Profiles & rates');
     expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
+    // a check of a step the guide no longer lists (telemetry, owner 12 Dec 2026) is shown without a link
+    expect(within(list).getByText('state_coverage label')).toBeInTheDocument();
+    expect(within(list).queryByRole('link', { name: 'Go to Connectivity' })).toBeNull();
     unmount();
     actAs('manager_approver');
     show();

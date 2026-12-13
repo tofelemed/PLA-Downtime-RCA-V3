@@ -1,14 +1,13 @@
 import { Module } from '@nestjs/common';
 import { IntakeEventsModule } from '../../../../events/intake-events.module';
-import { CodeAliasesModule } from './code-aliases.module';
 import { GatewayCodeResolver } from './gateway-code-resolver.service';
 
 /**
- * The gateway's code mapping (P3 3.4, 06 §4.2): the resolver the gateway handlers look codes up with — the
- * connection's aliases first, then the plant's units, assets, products and the code library.
+ * The gateway's code look-ups: the resolver the gateway handlers find the plant's units, assets, products and the
+ * code library entries with (by the codes OT sends, no aliases since 12 Dec 2026).
  */
 @Module({
-  imports: [CodeAliasesModule, IntakeEventsModule],
+  imports: [IntakeEventsModule],
   providers: [GatewayCodeResolver],
   exports: [GatewayCodeResolver],
 })

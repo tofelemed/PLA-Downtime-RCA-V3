@@ -2,13 +2,13 @@ import type { ErrorMessage } from './error-message';
 
 /**
  * Calendar versions and the plant's production day (Task 1.5: the calendar version in force owns the day start).
- * Codes whose server reason names the site, units and day starts carry a title only, so the reason is shown as
+ * Codes whose server reason names the calendar, units and day starts carry a title only, so the reason is shown as
  * the text.
  */
 export const CALENDAR_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   NO_PUBLISHED_CALENDAR: {
-    title: 'Publish the site calendar first',
-    text: 'The plant’s site calendar names the production day; unit calendars, other sites and production-day figures follow it.',
+    title: 'Publish the plant calendar first',
+    text: 'The plant’s calendar names the production day; every other calendar and the production-day figures follow it.',
   },
   OPERATIONAL_DAY_START_REQUIRED: {
     title: 'Give the day start',

@@ -13,8 +13,6 @@ interface CheckBody {
 const HDPE2_DAY = '2026-11-03';
 /** The Day shift of 3 Nov (Asia/Tehran, 06:00 day start): the plant's one period. */
 const DAY_SHIFT = { from: '2026-11-03T02:30:00Z', to: '2026-11-03T14:30:00Z' };
-/** Commissioning backdate of the drafts approved in the calculation case (before every date this file reads). */
-const COMMISSIONED = '2026-10-01T00:00:00Z';
 
 /**
  * Task 6.3a on real Postgres (review focus 1, C03 C04 C05, owner N4): a plant created through `POST /v2/tenants` gets
@@ -153,7 +151,7 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
       'rca_policy',
       'reconciliation_sla',
       'reconciliation_tolerance',
-      'source_authority',
+      // no source priority draft since the MQTT simplification (12 Dec 2026): the default applies without one
       'valuation_basis', // P2's version 4 body, a finance draft (6.3b)
       'work_reminders',
     ]);
@@ -263,26 +261,14 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
     await env.get('month-closes/current', managerOfHdpe2).expect(200);
   });
 
-  it('the seeded loss-accounting and source-authority drafts are approvable; with every seeded draft approved an HDPE-2 period calculates (F02)', async () => {
-    // a commissioning backdate on the drafts, so the approved rules cover 2–3 Nov (approval alone takes effect now)
-    await env.rows(
-      `UPDATE accounting_policies SET requested_effective_from = $2, backdate_reason = 'commissioning of HDPE-2'
-        WHERE tenant_id = $1 AND approved_at IS NULL`,
-      [hdpe2, COMMISSIONED],
-    );
+  it('the seeded loss-accounting draft is approvable; with every seeded draft approved (no source priority needed) an HDPE-2 period calculates (F02)', async () => {
+    // no backdate: a first version applies from the plant's beginning (owner, 11 Dec 2026), so the period and the
+    // report window of 2–3 Nov, both before this approval, read the rules
     await env
       .post(
         `loss-accounting/versions/${seeded('loss_accounting')}/approve`,
         {},
         managerOfHdpe2,
-      )
-      .expect(200);
-    // SOURCE_AUTHORITY_APPROVERS
-    await env
-      .post(
-        `source-authority/versions/${seeded('source_authority')}/approve`,
-        {},
-        accountantOfHdpe2,
       )
       .expect(200);
     for (const kind of [
@@ -296,6 +282,16 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
       await env
         .post(`policy-versions/${seeded(kind)}/approve`, {}, managerOfHdpe2)
         .expect(200);
+    }
+    const starts = await env.rows<{ kind: string; effective_from: Date }>(
+      `SELECT policy_kind::text AS kind, effective_from FROM accounting_policies
+        WHERE tenant_id = $1 AND approved_at IS NOT NULL`,
+      [hdpe2],
+    );
+    expect(starts).toHaveLength(8);
+    expect(starts.map((start) => start.kind)).not.toContain('source_authority');
+    for (const start of starts) {
+      expect(start.effective_from).toEqual(new Date(0));
     }
     await env
       .post(
@@ -325,5 +321,42 @@ describe('plant rules of a new plant: drafts at creation, never a seed on read (
         }
       ).data.calendarBasis.units,
     ).toEqual([expect.objectContaining({ unitId: unit })]);
+  });
+
+  it('an approved rule that starts after the asked date is named with its start, never "not configured" (owner, 11 Dec 2026)', async () => {
+    await env.rows(
+      `UPDATE accounting_policies SET effective_from = '2026-11-10T06:47:00Z'
+        WHERE tenant_id = $1 AND policy_kind = 'oee_policy'`,
+      [hdpe2],
+    );
+    const body = (await env.get(DOWNTIME_2_NOV, managerOfHdpe2).expect(422))
+      .body as { code: string; message: string; details: object };
+    expect(body.code).toBe('POLICY_NOT_APPROVED');
+    expect(body.message).toMatch(
+      /^OEE rules: the approved version applies from 10 Nov 2026, \d\d:\d\d, so it does not cover 2 Nov 2026/,
+    );
+    expect(body.details).toMatchObject({
+      kind: 'oee_policy',
+      requestedAt: '2026-11-02T02:30:00.000Z',
+      appliesFrom: '2026-11-10T06:47:00.000Z',
+    });
+    // a period that starts before the rule is refused the same way, and calculates nothing
+    const before = await env.rows(
+      `SELECT id FROM calculation_runs WHERE period_id = $1`,
+      [hdpe2DayShiftPeriodId],
+    );
+    await env
+      .post(
+        `production-periods/${hdpe2DayShiftPeriodId}/recompute`,
+        {},
+        accountantOfHdpe2,
+      )
+      .expect(202);
+    await env.runActuals().catch(() => undefined);
+    const after = await env.rows(
+      `SELECT id FROM calculation_runs WHERE period_id = $1`,
+      [hdpe2DayShiftPeriodId],
+    );
+    expect(after).toEqual(before);
   });
 });

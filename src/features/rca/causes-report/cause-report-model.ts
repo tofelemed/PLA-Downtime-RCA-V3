@@ -1,5 +1,6 @@
 import type { RcaCauseReportQuery, RcaCauseReportSort } from '@/api/v2/types/rca-cause-report';
 import { RCA_CAUSE_KINDS, type RcaCauseKind } from '@/api/v2/types/rca-causes';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export const ALL_KINDS = 'all';
 
@@ -58,7 +59,7 @@ export function causeReportQuery(filters: CauseReportFilters): RcaCauseReportQue
 }
 
 /** "MIS-01 · Coupling misalignment": the code and its name in one cell (ruling S8). */
-export const causeText = (item: { code: string; name: string }) => `${item.code} · ${item.name}`;
+export const causeText = (item: { code: string; name: string }) => codeNameLabel(item);
 
 /** The investigations behind a cause code (the RCA list filtered on the server by `causeCodeId`). */
 export function causeCasesHref(causeCodeId: string): string {

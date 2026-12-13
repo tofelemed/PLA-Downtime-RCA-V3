@@ -4,6 +4,7 @@ import { StatusBadge } from '@/features/ux-kit/status-badge';
 import type { RcaCauseView } from '@/features/master-data/api/master-data-types';
 import { RCA_CAUSES } from '@/features/master-data/api/record-resource';
 import { useRecordLookup } from '@/features/master-data/api/use-record-queries';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface CauseCodeSelectProps {
   id: string;
@@ -13,7 +14,7 @@ export interface CauseCodeSelectProps {
   onChange: (causeCodeId: string) => void;
 }
 
-const optionText = (code: { code: string; name: string }) => `${code.code} — ${code.name}`;
+const optionText = (code: { code: string; name: string }) => codeNameLabel(code);
 
 interface KeptCode {
   id: string;

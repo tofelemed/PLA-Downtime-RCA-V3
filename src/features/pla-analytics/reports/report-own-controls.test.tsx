@@ -4,10 +4,10 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { stubV2Fetch } from '@/test/v2-fetch';
-import { viewportMatcher } from '@/features/rca/pages/page18-test-render';
 import type { AnalyticsScope } from '../model/analytics-scope';
 
 const world = vi.hoisted(() => ({ months: [] as string[] }));
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/api/v2/queries/use-v2-tenant', () => ({ useV2TenantId: () => 'tenant-a' }));
 vi.mock('@/features/auth/use-capabilities', () => ({ useCapabilities: () => ({ canViewAnalysis: true, canViewOperations: true, canViewMoney: true }) }));
 vi.mock('@/features/event-hub/event-hub-env', () => ({ EventHubEnvProvider: ({ children }: { children: ReactNode }) => children }));
@@ -43,12 +43,14 @@ function Location() {
 }
 
 const WINDOW = 'from=2026-11-01T02:30:00.000Z&to=2026-11-13T02:30:00.000Z&window=dates';
+/** Each report sits on its type page (`/reports/<type>?view=`, owner 13 Dec 2026). */
+const TYPE_OF: Readonly<Record<string, string>> = { chronic: 'downtime', shift: 'downtime', monthly: 'pla', daily: 'pla' };
 const open = (search: string) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={[`/reports?${WINDOW}&${search}`]}>
+      <MemoryRouter initialEntries={[`/reports/${TYPE_OF[new URLSearchParams(search).get('view') ?? 'daily']}?${WINDOW}&${search}`]}>
         <Routes>
-          <Route path="/reports" element={<><ReportsV2Page /><Location /></>} />
+          <Route path="/reports/:type" element={<><ReportsV2Page /><Location /></>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -56,7 +58,7 @@ const open = (search: string) =>
 
 const params = () => new URLSearchParams(screen.getByTestId('location').textContent ?? '');
 const probe = () => (screen.getByTestId('probe').textContent ?? '').split('|');
-const line2 = () => within(screen.getByRole('group', { name: 'Report scope' })).getByRole('group', { name: 'Report' });
+const line2 = () => screen.getByRole('group', { name: 'Report filters' });
 
 beforeEach(() => {
   world.months = [];
@@ -64,8 +66,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('page 40 Reports: each report’s own controls in the band and the URL (ruling 4, T5)', () => {
-  it('Chronic vs sporadic: "Group by" reads "By reason" on line 2; "By asset" writes ?groupBy=asset in place', () => {
+describe('page 40 Reports: each report’s own controls in the filter row and the URL (ruling 4, T5)', () => {
+  it('Chronic vs sporadic: "Group by" reads "By reason" in the filters; "By asset" writes ?groupBy=asset in place', () => {
     open('view=chronic');
     const group = within(line2()).getByRole('combobox', { name: 'Group by' });
     expect(group).toHaveDisplayValue('By reason');
@@ -77,11 +79,11 @@ describe('page 40 Reports: each report’s own controls in the band and the URL 
     expect(params().get('view')).toBe('chronic');
   });
 
-  it('Shift handover: "Plant date" and "Shift" on line 2, no window; defaults to the window’s last production day and the first shift', () => {
+  it('Shift handover: "Plant date" and "Shift" in the filters, no date range; defaults to the window’s last production day and the first shift', () => {
     open('view=shift');
     expect(within(line2()).getByRole('textbox', { name: 'Plant date' })).toBeInTheDocument();
     expect(within(line2()).getByRole('combobox', { name: 'Shift' })).toHaveDisplayValue('A');
-    expect(screen.queryByTestId('pla-window-group')).toBeNull();
+    expect(screen.queryByTestId('report-range')).toBeNull();
     expect(probe().slice(2)).toEqual(['2026-11-12', 'A']);
   });
 
@@ -94,10 +96,10 @@ describe('page 40 Reports: each report’s own controls in the band and the URL 
     expect(screen.getByTestId('location')).toHaveAttribute('data-type', 'REPLACE');
   });
 
-  it('Monthly statement: the month field with ‹ newer and › older on line 2, no window; ?month= is read and written in place', () => {
+  it('Monthly statement: the month field with ‹ newer and › older in the filters, no date range; ?month= is read and written in place', () => {
     const { unmount } = open('view=monthly');
     expect(within(line2()).getByTestId('month-nav')).toBeInTheDocument();
-    expect(screen.queryByTestId('pla-window-group')).toBeNull();
+    expect(screen.queryByTestId('report-range')).toBeNull();
     expect(probe()[1]).toBe('current');
     unmount();
     open('view=monthly&month=1405-06');
@@ -113,16 +115,10 @@ describe('page 40 Reports: each report’s own controls in the band and the URL 
     expect(probe().slice(0, 2)).toEqual(['reason', 'current']);
   });
 
-  it('a report without own controls adds none to the band', () => {
+  it('a report without own controls adds none to the filters', () => {
     open('view=daily');
     expect(within(line2()).queryByRole('combobox', { name: 'Group by' })).toBeNull();
     expect(within(line2()).queryByRole('textbox', { name: 'Plant date' })).toBeNull();
     expect(within(line2()).queryByTestId('month-nav')).toBeNull();
-  });
-
-  it('on a phone the summary names the shift report’s date and shift, not the window', () => {
-    vi.stubGlobal('matchMedia', viewportMatcher(390));
-    open('view=shift&date=2026-11-10&shift=B');
-    expect(screen.getByTestId('band-summary')).toHaveTextContent(/All units · Approved only · 10 Nov · B · Shift handover$/);
   });
 });

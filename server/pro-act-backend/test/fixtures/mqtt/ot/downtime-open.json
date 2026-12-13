@@ -1,0 +1,10 @@
+{
+  "event_id": "HDPE-EXT1-DT-20261211-001",
+  "event_revision": 1,
+  "status": "OPEN",
+  "unit_code": "Extruder1",
+  "start_time": "2026-12-11T05:42:00Z",
+  "equipment_code": "EXT1-GP",
+  "reason_code": "MECH-VIBRATION",
+  "description": "Melt gear pump trip"
+}

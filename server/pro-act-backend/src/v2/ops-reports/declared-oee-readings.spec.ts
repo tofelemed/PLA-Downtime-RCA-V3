@@ -41,7 +41,7 @@ const scope = {
 
 /**
  * Owner decision 2026-12-08 (P5 follow-up): the scorecard and the rate-loss report name the declared units of their
- * runs and carry the "from meter readings" label, as `GET /reports/oee` does, so their OEE columns show on declared
+ * runs and carry the "from declared production" label, as `GET /reports/oee` does, so their OEE columns show on declared
  * plants. A plant without declared units has no label.
  */
 describe('declared units on the scorecard and the rate-loss report (owner 2026-12-08)', () => {
@@ -53,7 +53,7 @@ describe('declared units on the scorecard and the rate-loss report (owner 2026-1
     async (_name, report) => {
       const { data } = await report(managerWith([UNIT]), scope);
       expect(data.declaredUnitIds).toEqual([UNIT]);
-      expect(data.readingsLabel).toBe('from meter readings');
+      expect(data.readingsLabel).toBe('from declared production');
     },
   );
 

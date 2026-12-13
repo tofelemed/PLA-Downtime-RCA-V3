@@ -178,6 +178,13 @@ export class ApprovalItemView {
   canDecide: boolean;
   @ApiProperty({ nullable: true, type: String })
   decisionBlockedReason: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description:
+      'What must be done on the record before it can be approved, e.g. a plan whose periods are not generated; null when nothing is missing. Approve then carries it as its disabledReason',
+  })
+  waitsFor?: string | null;
   @ApiProperty({
     type: ApprovalChangeFieldView,
     nullable: true,

@@ -92,7 +92,7 @@ describe('Setup sub-pages keep the list context', () => {
     const { unmount } = wrap(<CalendarsView />, '/setup/calendars', '/setup/calendars');
     const band = screen.getByRole('group', { name: 'Calendar' });
     fireEvent.click(within(band).getByRole('button', { name: 'Open the calendar of list' }));
-    fireEvent.click(await within(band).findByRole('option', { name: 'U1 — Unit 1' }));
+    fireEvent.click(await within(band).findByRole('option', { name: 'Unit 1 · U1' }));
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/setup/calendars?unitId=u1'));
     expect(screen.getByTestId('where')).toHaveTextContent('/setup/calendars?unitId=u1');
     expect(screen.getByTestId('calendar-new')).toHaveAttribute('href', `/planning/calendars/new?unitId=u1&${back('/setup/calendars?unitId=u1')}`);

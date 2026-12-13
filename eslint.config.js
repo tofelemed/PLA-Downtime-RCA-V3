@@ -91,6 +91,21 @@ export default tseslint.config(
     rules: { "no-restricted-imports": "off" },
   },
   {
+    // S8 (owner 10 Dec 2026): a record with a code is named through codeNameLabel (name first, code second, the code
+    // left out when it repeats the name); a template literal that joins `.code` and `.name` shows them its own way
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/features/ux-kit/format/code-name.ts", "**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "TemplateLiteral:has(> MemberExpression[property.name='code']):has(> MemberExpression[property.name='name'])",
+          message: "Name a record with a code through codeNameLabel / CodeNameText ('@/features/ux-kit/format/code-name'), not a template literal joining .code and .name.",
+        },
+      ],
+    },
+  },
+  {
     // Generated shadcn prop interfaces intentionally extend one React interface.
     // Keep generated files untouched and retain the stricter rule for owned code.
     files: ["src/components/ui/**/*.{ts,tsx}"],

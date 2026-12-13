@@ -43,13 +43,13 @@ describe('plant-rule approval inbox definitions (D-P6-1, F12)', () => {
     expect(POLICY_APPROVALS[6]).toMatchObject({
       label: 'Work reminders',
       roles: WORK_REMINDER_APPROVERS,
-      href: "CASE WHEN r.unitId IS NULL THEN '/admin?tab=settings#plant-rule-work_reminders' ELSE replace('/admin?tab=settings#plant-rule-work_reminders', '{unitId}', (r.unitId)::text) END",
+      href: "CASE WHEN r.unitId IS NULL THEN '/setup/loss-accounting#plant-rule-work_reminders' ELSE replace('/setup/loss-accounting#plant-rule-work_reminders', '{unitId}', (r.unitId)::text) END",
     });
   });
 
   it('links each draft to its rule’s page, a unit’s own where the page takes one', () => {
     expect(POLICY_APPROVALS[0].href).toBe(
-      "CASE WHEN r.unitId IS NULL THEN '/admin?tab=settings#plant-rule-month_close' ELSE replace('/admin?tab=settings#plant-rule-month_close', '{unitId}', (r.unitId)::text) END",
+      "CASE WHEN r.unitId IS NULL THEN '/setup/loss-accounting#plant-rule-month_close' ELSE replace('/setup/loss-accounting#plant-rule-month_close', '{unitId}', (r.unitId)::text) END",
     );
     expect(POLICY_APPROVALS[4].href).toBe(
       "CASE WHEN r.unitId IS NULL THEN '/master-data/stop-policy' ELSE replace('/master-data/stop-policy?unitId={unitId}', '{unitId}', (r.unitId)::text) END",

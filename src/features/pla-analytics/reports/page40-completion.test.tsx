@@ -79,7 +79,7 @@ describe('page 40 Reports: OEE by day (rulings 9, 10, 16)', () => {
     const table = within(card).getByRole('table');
     expect(within(table).getByText('No approved plan or declared target covers this period')).toBeInTheDocument();
     const glyph = within(card).getByTestId('snapshot-incomplete');
-    expect(glyph).toHaveAccessibleName(/^Totals are incomplete: .*20 periods missing/);
+    expect(glyph).toHaveAccessibleName(/^Totals are incomplete: .*20 periods not approved yet/);
     expect(within(card).queryByRole('link', { name: /Plans/ })).toBeNull();
     expect(card).not.toHaveTextContent('Totals are incomplete');
   });

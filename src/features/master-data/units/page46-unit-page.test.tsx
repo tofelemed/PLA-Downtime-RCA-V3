@@ -128,9 +128,9 @@ describe('page 46 unit page', () => {
     await ready();
     expect(within(band()).getByRole('link', { name: 'Production units' })).toHaveAttribute('href', '/master-data/units?status=all');
     second.unmount();
-    show(`/master-data/units/u1?back=${encodeURIComponent('/master-data/hierarchy')}`);
+    show(`/master-data/units/u1?back=${encodeURIComponent('/setup/hierarchy')}`);
     await ready();
-    expect(within(band()).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('href', '/master-data/hierarchy');
+    expect(within(band()).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('href', '/setup/hierarchy');
   });
 
   it('retire confirm (7.1, F08): the shifts and periods after now are removed and history stays', async () => {
@@ -150,7 +150,7 @@ describe('page 46 unit page', () => {
     show(`/master-data/units/u1?back=${backTo}`);
     await ready();
     fireEvent.click(within(band()).getByRole('button', { name: 'Open the production unit list' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'EXT-Line2 — EXT-Line2' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'EXT-Line2' }));
     expect(screen.getByTestId('location')).toHaveTextContent(`/master-data/units/u2?back=${backTo}`);
   });
 
@@ -162,7 +162,7 @@ describe('page 46 unit page', () => {
     expect(within(details()).getByRole('form', { name: 'Edit production unit' })).not.toHaveClass('max-w-2xl');
     const part = within(details()).getByRole('group', { name: 'Unit' });
     for (const label of [/^Name/, /^Code/, /^Description/]) expect(within(part).getByLabelText(label)).toBeInTheDocument();
-    expect(within(part).getByRole('combobox', { name: 'Site' })).toBeInTheDocument();
+    expect(await within(part).findByRole('combobox', { name: 'Site' })).toBeInTheDocument();
     expect(screen.queryByText('Marun › HDPE plant')).toBeNull();
     expect(within(details()).queryByRole('button', { name: /^About (?!this card)/ })).toBeNull();
     expect(within(part).getByText(/Rate import files name the unit by this code\./)).toBeInTheDocument();
@@ -226,7 +226,8 @@ describe('page 46 unit page', () => {
     world.extras = true;
     show();
     const attributes = await screen.findByRole('region', { name: 'Custom attributes' });
-    expect(attributes.querySelector('[aria-expanded]')).toBeNull();
+    // open, not collapsible: the only popup control is the card's "?"
+    expect(attributes.querySelector('[aria-expanded]:not([aria-label^="About this card"])')).toBeNull();
     expect(await within(attributes).findByText('Not set')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Data source mappings' })).toBeNull();
   });

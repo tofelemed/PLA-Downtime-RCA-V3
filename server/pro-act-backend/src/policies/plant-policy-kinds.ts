@@ -83,8 +83,9 @@ type PlantPolicyDefinitions = {
   [K in PlantPolicyKind]: PlantPolicyDefinition<PlantPolicyBody<K>>;
 };
 
+/** The plant rule's card on Loss accounting rules (Configuration › Loss accounting & valuation, 10 Dec 2026). */
 const settingsHref = (kind: PlantPolicyKind) => () =>
-  `/admin?tab=settings#plant-rule-${kind}`;
+  `/setup/loss-accounting#plant-rule-${kind}`;
 const copy =
   <T extends object>(value: T) =>
   (): T =>

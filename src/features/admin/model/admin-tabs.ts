@@ -1,6 +1,6 @@
 import type { Capabilities } from '@/features/auth/capabilities';
 
-export type AdminTab = 'settings' | 'attributes' | 'branding';
+export type AdminTab = 'attributes' | 'branding';
 
 export interface AdminTabSpec {
   key: AdminTab;
@@ -10,12 +10,11 @@ export interface AdminTabSpec {
 }
 
 /**
- * The Admin panel's tabs in work order (page 62 ruling 2, Asks 62.1, 62.3, 62.5): Plant settings for its readers
- * (administrators, plant settings writers, loss accounting drafters and approvers), Custom attributes for
- * administrators and master-data administrators, Branding for super administrators. Status automation is gone.
+ * The Admin panel's tabs in work order (page 62 ruling 2, Asks 62.1, 62.3, 62.5): Custom attributes for administrators
+ * and master-data administrators, Branding for super administrators. Plant settings moved to Configuration › Plant
+ * setup (owner 10 Dec 2026); status automation is gone.
  */
 export const ADMIN_TABS: readonly AdminTabSpec[] = [
-  { key: 'settings', label: 'Plant settings', may: (c) => c.canUseAdminPanel || c.canEditLossAccounting || c.canApproveLossAccounting },
   { key: 'attributes', label: 'Custom attributes', may: (c) => c.canAdministerTenant || c.canManageMasterData },
   { key: 'branding', label: 'Branding', may: (c) => c.isSuperAdmin },
 ];

@@ -4,6 +4,7 @@ import { useCodeList } from '@/api/v2/queries/codes-admin';
 import type { CodeDetailView, CodeLibraryPath } from '@/api/v2/types/codes-admin';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 import { ancestorsLabel, searchCodes } from '../model/code-tree';
 import { LIBRARIES } from '../model/code-fields';
 import { CodeStatusBadge } from './code-status-badge';
@@ -64,7 +65,7 @@ export function CodeSearchResults({ library, includeRetired, text }: CodeSearchR
       status={{ isLoading: lookup.isLoading, isError: lookup.isError, error: lookup.error, onRetry: () => void lookup.refetch() }}
       empty={{ title: 'No matching codes', text: 'No code matches the search.' }}
       onRowClick={(code) => navigate(`/master-data/codes-rules/${library}/${code.id}`)}
-      rowLabel={(code) => `${code.code} ${code.name}`}
+      rowLabel={(code) => codeNameLabel(code)}
     />
   );
 }

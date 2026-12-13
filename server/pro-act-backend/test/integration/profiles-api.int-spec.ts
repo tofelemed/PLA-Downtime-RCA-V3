@@ -125,6 +125,12 @@ describe('production profiles and rates (plan 2.2, v2 API)', () => {
       false,
     );
     expect(v2).toMatchObject({ version: 2, state: 'draft' });
+    // B6: without a planning or sustained rate of its own (v1's only one is a draft, so nothing is carried) it is refused
+    const bare = await env
+      .post(`profiles/${v2.id}/approve`, { supersede: true }, env.approver)
+      .expect(422);
+    expect((bare.body as ApiError).code).toBe('PROFILE_WITHOUT_RATES');
+    await env.draftPlanningRate(v2.id, '2026-11-01T00:00:00Z');
     const own = await env.post(`profiles/${v2.id}/approve`, {}).expect(403);
     expect((own.body as ApiError).code).toBe('SEPARATION_OF_DUTIES');
     const refused = await env

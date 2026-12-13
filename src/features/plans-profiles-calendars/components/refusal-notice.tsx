@@ -2,6 +2,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { describeError, FieldMessageList, SupportReference } from '@/features/ux-kit/errors';
 import { PlantTime } from '@/features/ux-kit/plant-time';
 import { StatusIcon } from '@/lib/icons';
+import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
 import { refusalOf } from '../model/refusal';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';
 import { cn } from '@/lib/utils';
@@ -19,6 +20,7 @@ export interface RefusalNoticeProps {
  * the correlation id stay behind "Copy support reference" (`data-code` is for tests only).
  */
 export function RefusalNotice({ error, timezone, onReload }: RefusalNoticeProps) {
+  const words = useSiteWords();
   const refusal = refusalOf(error);
   if (!refusal) return null;
   const friendly = describeError(error);
@@ -28,7 +30,7 @@ export function RefusalNotice({ error, timezone, onReload }: RefusalNoticeProps)
       <Icon className="h-4 w-4" aria-hidden="true" />
       <AlertTitle>{refusal.title}</AlertTitle>
       <AlertDescription className="space-y-1">
-        <p>{friendly.message}</p>
+        <p>{words(friendly.message)}</p>
         {refusal.conflicts.length > 0 && (
           <ul className="list-disc pl-5 text-sm" data-testid="refusal-conflicts">
             {refusal.conflicts.map((conflict, index) => (

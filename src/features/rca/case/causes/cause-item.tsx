@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/features/ux-kit/confirm-dialog';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { RcaErrorAlert } from '../../components/rca-error-alert';
 import { useCaseWorkspace } from '../case-context';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface CauseItemProps {
   cause: RcaCaseCauseView;
@@ -18,7 +19,7 @@ function CauseCode({ cause }: { cause: RcaCaseCauseView }) {
   if (!cause.causeCode) return <span className="text-muted-foreground">No cause code</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-1" data-testid="cause-code">
-      {cause.causeCode.code} — {cause.causeCode.name}
+      {codeNameLabel(cause.causeCode)}
       {!cause.causeCode.active && (
         <StatusBadge tone="neutral" data-testid="cause-code-retired">
           Retired

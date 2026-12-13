@@ -215,5 +215,8 @@ describe('page 54 · template and checklist pages', () => {
   it('new checklist: "New verification checklist"', () => {
     show(<ChecklistDetailPage />, '/master-data/rca/checklists/new', '/master-data/rca/checklists/new');
     expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: 'New verification checklist' })).toBeInTheDocument();
+    // S7: the code is proposed from the name, still editable
+    fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Bearing checks' } });
+    expect(screen.getByLabelText(/^Code/)).toHaveValue('BEARING-CHECKS');
   });
 });

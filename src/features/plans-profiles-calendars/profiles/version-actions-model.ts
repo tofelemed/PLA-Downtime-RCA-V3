@@ -75,3 +75,15 @@ export function retireInForceNote(resource: 'profiles' | 'rates' | 'valuation-ra
   if (resource === 'rates') return `until another is approved, new plans and calculations of this profile have no ${(detail ?? '').toLowerCase()} rate.`;
   return `until another is approved, new calculations leave losses of this profile unvalued on this basis (${detail ?? 'this basis'}).`;
 }
+
+/** the rate kinds a profile version needs one of before it is approved (B6; the server refuses PROFILE_WITHOUT_RATES) */
+const NEEDED_RATE_KINDS = new Set(['planning', 'sustained']);
+
+/** true when no planning or sustained rate of the version is drafted or approved (retired ones do not count) */
+export function lacksPlanningOrSustainedRate(rates: ReadonlyArray<{ rateKind: string; state: string }>): boolean {
+  return !rates.some((rate) => NEEDED_RATE_KINDS.has(rate.rateKind) && rate.state !== 'retired');
+}
+
+/** the approval dialog's warning on a version without rates (supersede may still carry its predecessor's) */
+export const NO_RATE_WARNING =
+  'This version has no planning or sustained rate. Approval is refused unless the supersede choice carries rates over from the version it replaces: add a rate in the Rates card first.';

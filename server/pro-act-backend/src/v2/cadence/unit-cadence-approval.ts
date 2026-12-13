@@ -29,7 +29,7 @@ export const UNIT_CADENCE_APPROVALS: ApprovalDefinition[] = [
     state: 'r.state',
     // a request carries no version number; the decision is addressed by its request id
     version: 'NULL::int',
-    href: "'/admin?tab=settings#pla-cadence'",
+    href: "'/setup/loss-accounting#pla-cadence'",
     resource: 'unit-period-grains/requests',
     actions: ['approve', 'reject'],
   },

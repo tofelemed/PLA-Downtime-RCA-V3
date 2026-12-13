@@ -6,7 +6,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { gatewayTopicOf } from '../../intake/adapters/mqtt/gateway/gateway-topic';
-import { GATEWAY_SCHEMA_VERSION } from '../../intake/adapters/mqtt/gateway/message-types/message-type';
 import { GATEWAY_MESSAGE_TYPES } from '../../intake/adapters/mqtt/gateway/message-types/registry';
 import { TenantQueryParamGuard } from '../common/tenant-query-param.guard';
 import {
@@ -26,8 +25,8 @@ export class IntakeCapabilitiesV2Controller {
     description:
       'The MQTT gateway is the only plant-data source. `sourceType pi_web_api` is refused (422 ' +
       'SOURCE_TYPE_REMOVED) and any MQTT payload profile kind other than `gateway` is refused (422 ' +
-      'INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_REMOVED). `gateway` lists the message types of the MQTT ' +
-      'gateway contract (payload profile kind `gateway`).',
+      'INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_REMOVED). `gateway` lists the message types the MQTT ' +
+      'gateway intake reads (payload profile kind `gateway`): `pla` and `downtime` since 12 Dec 2026.',
   })
   @ApiOkResponse({ type: IntakeCapabilitiesV2View })
   capabilities(): IntakeCapabilitiesV2View {
@@ -35,10 +34,9 @@ export class IntakeCapabilitiesV2Controller {
   }
 }
 
-/** The four message types of contract 1.0 with their topic under `<prefix>` (the connection's topicPrefix). */
+/** The message types the gateway intake reads, with their topic under `<prefix>` (the connection's topicPrefix). */
 function gatewayCapabilities(): GatewayCapabilitiesV2View {
   return {
-    schemaVersion: GATEWAY_SCHEMA_VERSION,
     messageTypes: Object.values(GATEWAY_MESSAGE_TYPES).map((type) => ({
       messageType: type.name,
       topic: gatewayTopicOf(type.name, '<prefix>'),

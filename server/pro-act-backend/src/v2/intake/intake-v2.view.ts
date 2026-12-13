@@ -1,4 +1,5 @@
 import { FeedStatusView } from '../../intake/adapters/mqtt/host/feed-status';
+import { ConnectionLastMessageV2View } from './connection-last-messages';
 import { effectiveClientId } from '../../intake/adapters/mqtt/mqtt-config';
 import { IngestionException } from '../../intake/entities/ingestion-exception.entity';
 import { IngestionJobTransition } from '../../intake/entities/ingestion-job-transition.entity';
@@ -46,9 +47,11 @@ export type ConnectionV2View = ReturnType<typeof toConnectionView>;
 /**
  * A row of the connection list (page 56 B1): the connection and whether its MQTT feed is receiving, from its
  * subscribe job's state and last heartbeat health; null for sources that have no subscription (PI and others).
+ * `lastMessages`: the last accepted message per message type (12 Dec 2026), empty when none arrived or not MQTT.
  */
 export type ConnectionListItemV2View = ConnectionV2View & {
   feed: FeedStatusView | null;
+  lastMessages: ConnectionLastMessageV2View[];
 };
 
 export function toJobView(job: IngestionJob) {

@@ -156,7 +156,7 @@ export class ProfilesV2Controller {
       'Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). ' +
       '409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version ' +
       'of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; ' +
-      '422 PROFILE_INCOMPLETE without quantityUom and rateTimebase. With `supersede`, the predecessor’s approved rates ' +
+      '422 PROFILE_INCOMPLETE without quantityUom and rateTimebase; 422 PROFILE_WITHOUT_RATES when the version has no planning or sustained rate (drafts count, retired do not; checked after the carry-over). With `supersede`, the predecessor’s approved rates ' +
       'and valuation rates within the new validity (in force at the new effectiveFrom, or approved changes that start ' +
       'later) are carried over as approved rows (from the later of the source row’s and the new effectiveFrom to the ' +
       'source row’s end, cut at the new effectiveTo), keeping their creator, approver and approval time, for every ' +

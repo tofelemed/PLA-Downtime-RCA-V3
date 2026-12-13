@@ -78,7 +78,7 @@ describe('window column', () => {
   it('note leaves out the calendar and unclassified clauses', () => {
     show();
     const note = within(column('This window')).getByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('98 % of periods calculated (1 period missing)');
+    expect(note).toHaveTextContent('98 % of periods calculated (1 period not calculated yet)');
     expect(within(note).getByTestId('data-coverage-no-plan')).toHaveTextContent('40 periods in this window');
     expect(within(note).getByTestId('data-coverage')).toHaveTextContent('data covers 5 % of the window');
     expect(note).not.toHaveTextContent(/calendar basis|not classed planned or unplanned/);

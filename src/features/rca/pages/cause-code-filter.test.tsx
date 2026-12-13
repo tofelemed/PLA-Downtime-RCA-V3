@@ -42,7 +42,7 @@ describe('item 1.1: the case list honours ?causeCodeId', () => {
     expect(isChipActive({ kind: 'all' }, filtersFromParams(new URLSearchParams(`causeCodeId=${CODE}`)))).toBe(false);
   });
 
-  it('shows a removable "Cause: CODE — Name" chip and lists the cases of that code', async () => {
+  it('shows a removable "Cause: Name · CODE" chip and lists the cases of that code', async () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={[`/rca?causeCodeId=${CODE}`]}>
@@ -53,10 +53,10 @@ describe('item 1.1: the case list honours ?causeCodeId', () => {
     const chip = await screen.findByTestId('case-cause-filter');
     // page 18 ruling 3: the chip follows the four selects on the band's second line
     expect(within(screen.getByRole('group', { name: 'Filters' })).getByTestId('case-cause-filter')).toBe(chip);
-    await waitFor(() => expect(chip).toHaveTextContent('Cause: MIS-01 — Coupling misalignment (retired)'));
+    await waitFor(() => expect(chip).toHaveTextContent('Cause: Coupling misalignment · MIS-01 (retired)'));
     const caseRequests = () => urls.filter((url) => url.pathname.endsWith('/v2/rcas'));
     await waitFor(() => expect(caseRequests().some((url) => url.searchParams.get('causeCodeId') === CODE)).toBe(true));
-    fireEvent.click(screen.getByRole('button', { name: /Remove the filter Cause: MIS-01/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Remove the filter Cause: Coupling misalignment · MIS-01/ }));
     await waitFor(() => expect(screen.queryByTestId('case-cause-filter')).toBeNull());
     await waitFor(() => expect(caseRequests().some((url) => !url.searchParams.has('causeCodeId'))).toBe(true));
   });

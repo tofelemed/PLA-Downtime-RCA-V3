@@ -90,7 +90,7 @@ describe('page 51 · Unit impact rules', () => {
   it('cells: the standby with its takeover, "No standby", "From …" for an open validity, no arrow and no ISO date', async () => {
     show();
     const table = await screen.findByRole('table', { name: 'Unit impact rules' });
-    expect(await within(table).findByText(/P-101B — Spare feed pump · within/)).toBeInTheDocument();
+    expect(await within(table).findByText(/Spare feed pump · P-101B · within/)).toBeInTheDocument();
     expect(within(table).getAllByText('No standby').length).toBeGreaterThan(0);
     expect(within(table).getAllByText(/^From 17 Oct \d\d:\d\d$/).length).toBeGreaterThan(0);
     expect(table.textContent).not.toContain('→');
@@ -155,7 +155,7 @@ describe('page 51 · Unit impact rules', () => {
     const table = await screen.findByRole('table', { name: 'Unit impact rules' });
     const first = (await within(table).findAllByTestId('impact-rule-stacked'))[0];
     expect(within(table).getAllByRole('columnheader')).toHaveLength(1);
-    expect(first).toHaveTextContent('P-101 — Feed pump');
+    expect(first).toHaveTextContent('Feed pump · P-101');
     expect(first).toHaveTextContent('Why: one of two trains');
     expect(first).toHaveTextContent('drafted by Farid');
   });

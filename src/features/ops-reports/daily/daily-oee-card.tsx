@@ -64,8 +64,8 @@ function OeeFigureCard({ figure, view }: { figure: OeeFigure; view: KpiAggregate
 
 /**
  * The operational OEE of the report's days with its availability, performance and quality as KPI cards, in a card titled
- * "OEE" (the Reports page's word for the policy label). A unit that declares its losses shows OEE from its meter readings:
- * the card's "!" says so (owner decision 2026-12-08).
+ * "OEE" (the Reports page's word for the policy label). A unit that declares its losses shows OEE from its declared
+ * production (PLA actual good tonnes over the ideal; performance and quality blank): the card's "!" says so (owner 2026-12-12).
  */
 export function DailyOeeCard({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();

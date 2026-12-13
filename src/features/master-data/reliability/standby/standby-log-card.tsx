@@ -33,7 +33,7 @@ function ImportLink() {
   );
 }
 
-/** The drill's filter said under the head (D2): "P-101B — Standby feed pump only" and the way back to every asset. */
+/** The drill's filter said under the head (D2): "Standby feed pump · P-101B only" and the way back to every asset. */
 function AssetFilterLine({ label, onShowEvery }: { label: string; onShowEvery: () => void }) {
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm" role="status">

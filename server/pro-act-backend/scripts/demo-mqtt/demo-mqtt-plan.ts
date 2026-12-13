@@ -1,7 +1,7 @@
 /**
- * The demo plant's equipment, codes and measurement points: the unit the demo feed is about, the reason and
- * impact codes its stops name and the two measurement points bound as signals. The feed itself speaks contract 1.0
- * through one gateway-profile connection (`demo-gateway-plan.ts`); legacy intake is off since P3.
+ * The demo plant's equipment and codes: the unit the demo feed is about and the reason and impact codes its stops
+ * name. The feed itself is one gateway-profile connection (`demo-gateway-plan.ts`); legacy intake is off since P3,
+ * and no measurement points are bound as signals since the `measurement` topic was removed (12 Dec 2026).
  */
 
 /** Where a piece of demo equipment sits in the plant hierarchy. */
@@ -50,29 +50,6 @@ export const SIM_CODES: {
   ],
   impact: { code: DEMO_CODE_VALUES.impact, name: 'Equipment Failure' },
 };
-
-export interface SignalPlan {
-  /** the measurement point (`samples[].point`) the signal is bound to */
-  sourceKey: string;
-  name: string;
-  semanticType: 'counter' | 'state';
-  canonicalUom: string | null;
-}
-
-export const SIM_SIGNALS: readonly SignalPlan[] = [
-  {
-    sourceKey: 'F1DPwebid-throughput',
-    name: 'Demo: Extruder1 pellet totalizer',
-    semanticType: 'counter',
-    canonicalUom: 't',
-  },
-  {
-    sourceKey: 'F1DPwebid-runstate',
-    name: 'Demo: Extruder1 run state',
-    semanticType: 'state',
-    canonicalUom: null,
-  },
-];
 
 export interface ConnectionBody {
   sourceType: 'mqtt';

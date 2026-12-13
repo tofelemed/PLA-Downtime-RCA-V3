@@ -1,4 +1,3 @@
-import { randomUUID } from 'crypto';
 import { countRows } from './support/intake-fixtures';
 import {
   MqttSubscriberWorld,
@@ -8,19 +7,14 @@ import {
   waitFor,
 } from './support/mqtt-subscriber-world';
 
-const COUNTER_POINT = 'MRN.HDPE.EXT1.FQ1001.TOT';
-const UNBOUND_POINT = 'MRN.HDPE.EXT1.FQ9999.TOT';
-const GATEWAY_ID = 'mrn-hdpe-pi2mqtt-gw01';
-
 /**
- * Plan 1.8 WP3 step 3 (a): a gateway connection + subscribe job → contract 1.0 messages on the Compose broker →
- * raw observations, production events (create / close / retract), measurement samples, gateway status; and the v2
- * read surface of the subscription job. Rewritten on the gateway contract in P8 8.1c.
+ * Plan 1.8 WP3 step 3 (a): a gateway connection + subscribe job → gateway messages on the Compose broker →
+ * raw observations and production events (create / close / retract); and the v2 read surface of the subscription
+ * job. Rewritten on the gateway contract in P8 8.1c; measurement samples went with that topic on 12 Dec 2026.
  */
 describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
   const w = new MqttSubscriberWorld();
   let events: string;
-  let signalId: string;
   let reasonCode: string;
   const eventOf = (objectId: string) =>
     w.rows<{
@@ -45,7 +39,6 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
     );
     reasonCode = reason.code;
     events = await w.createConnection('Line 1 gateway', w.gatewayConfig());
-    signalId = await w.registerSignal(events, COUNTER_POINT, w.world.unitA1);
   });
 
   afterAll(async () => {
@@ -61,7 +54,7 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
       sessionPresent: false,
       effectiveClientId: `proact-${events}`,
       configVersion: 1,
-      subscribedTopics: [`${w.prefix}/#`],
+      subscribedTopics: [`${w.prefix}/pla`, `${w.prefix}/downtime`],
       parkedReason: null,
       counters: { received: 0, accepted: 0 },
     });
@@ -134,7 +127,7 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
     ).toBe(1);
   });
 
-  it('quarantines an unknown unit as unknown_unit and keeps a stop with an unknown reason uncoded (linked unknown_code)', async () => {
+  it('quarantines an unknown unit as unknown_unit and stores a stop with an unknown reason uncoded (no exception)', async () => {
     const lost = stopEventId();
     await publishStop({
       eventId: lost,
@@ -163,107 +156,7 @@ describe('MQTT subscriber host end to end (plan 1.8 step 3)', () => {
         error_code: 'unknown_unit',
         source_object_id: stopKey(lost),
       }),
-      expect.objectContaining({
-        error_code: 'unknown_code',
-        source_object_id: stopKey(uncoded),
-      }),
     ]);
-    expect(exceptions[1].detail).toMatchObject({ delivered: 'NOT-A-CODE' });
-  });
-
-  it('stores a sample of a bound point and lists an unbound point as unmapped', async () => {
-    const sample = (point: string) => ({
-      point,
-      value: 182734.62,
-      uom: 't',
-      timestamp: recentIso(1),
-      quality: { good: true },
-    });
-    const accepted = w.health(events)?.counters.accepted ?? 0;
-    await w.publish(w.topic(`measurement/${w.unitCode}`), {
-      schema_version: '1.0',
-      message_type: 'measurement',
-      event_id: `MRN-HDPE-EXT1-MEAS-${randomUUID().slice(0, 8).toUpperCase()}`,
-      event_revision: 1,
-      published_at: new Date().toISOString(),
-      unit_code: w.unitCode,
-      samples: [sample(COUNTER_POINT), sample(UNBOUND_POINT)],
-    });
-    await waitFor(
-      () => w.health(events)?.counters.accepted === accepted + 1,
-      'the batch to be retained',
-    );
-    await w.relay();
-    expect(
-      await countRows(
-        w.harness.dataSource,
-        'measurement_samples',
-        'signal_id = $1',
-        [signalId],
-      ),
-    ).toBe(1);
-    expect(
-      await w.rows(
-        `SELECT point, issue FROM gateway_point_issues WHERE connection_id = $1 AND resolved_at IS NULL`,
-        [events],
-      ),
-    ).toEqual([{ point: UNBOUND_POINT, issue: 'unmapped' }]);
-  });
-
-  it('a heartbeat and the Last Will update the gateway status and are never a stop', async () => {
-    const topic = w.topic('status');
-    // a status message is stored under its gateway (`status:<gateway_id>`), not under its topic
-    const statusRef = `status:${GATEWAY_ID}`;
-    const before = await countRows(w.harness.dataSource, 'production_events');
-    const status = { schema_version: '1.0', message_type: 'gateway_status' };
-    const boot = { gateway_id: GATEWAY_ID, boot_id: '20261101T043512Z' };
-    await w.publish(
-      topic,
-      {
-        ...status,
-        ...boot,
-        state: 'ONLINE',
-        published_at: recentIso(2),
-        heartbeat_interval_s: 60,
-        pi_connected: true,
-        buffered_messages: 0,
-      },
-      { retain: true },
-    );
-    await waitFor(
-      async () => (await w.rawOutcomes(statusRef)).length === 1,
-      'ONLINE',
-    );
-    await w.relay();
-    const stateOf = async () =>
-      (
-        await w.rows<{ state: string }>(
-          `SELECT state FROM gateway_status WHERE connection_id = $1 AND gateway_id = $2`,
-          [events, GATEWAY_ID],
-        )
-      ).map((row) => row.state);
-    expect(await stateOf()).toEqual(['ONLINE']);
-    await w.publish(
-      topic,
-      {
-        ...status,
-        ...boot,
-        state: 'OFFLINE',
-        published_at: recentIso(60),
-        heartbeat_interval_s: 60,
-      },
-      { retain: true },
-    );
-    await waitFor(
-      async () => (await w.rawOutcomes(statusRef)).length === 2,
-      'OFFLINE',
-    );
-    await w.relay();
-    expect(await stateOf()).toEqual(['OFFLINE']);
-    expect(w.health(events)?.connected).toBe(true);
-    expect(await countRows(w.harness.dataSource, 'production_events')).toBe(
-      before,
-    );
   });
 
   it('GET /v2/ingestion-jobs/:id exposes the live health; the job commands work on subscribe jobs', async () => {

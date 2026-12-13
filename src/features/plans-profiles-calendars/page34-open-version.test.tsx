@@ -96,6 +96,18 @@ describe('page 34 — open version', () => {
       expect(within(card('Approval')).getByText('Generate the periods first: approval needs them.')).toBeTruthy();
     });
 
+    it('approve blocked by missing periods: "Generate periods" beside it runs the generation (setup flow B4)', async () => {
+      actAs('Manager', 'reza');
+      const calls = stubPlanWorld({ plan: plan(V2_DRAFT), versions: [V1, V2_DRAFT] }, (call) => (call.url.pathname.endsWith('/generate-periods') ? jsonResponse(202, { jobId: 'job-1' }) : undefined));
+      openPlanPage();
+      await screen.findByTestId('approve-plan-submit');
+      const generate = within(card('Approval')).getByRole('button', { name: 'Generate periods' });
+      fireEvent.click(generate);
+      await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/generate-periods'))).toBe(true));
+      const sent = calls.find((call) => call.url.pathname.endsWith('/generate-periods')) as V2Call;
+      expect(sent.body).toEqual({ version: 2, preview: false });
+    });
+
     it('preview: Σ as a status badge, one warning note, stacked rows on a phone', async () => {
       actAs('production_engineer', 'leila');
       stubPlanWorld({ plan: plan(V2_DRAFT), versions: [V1, V2_DRAFT] }, previewReply('672'));

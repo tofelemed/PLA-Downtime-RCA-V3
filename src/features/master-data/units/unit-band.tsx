@@ -9,6 +9,7 @@ import { LifecycleActions } from '../components/lifecycle-actions';
 import { RecordStatusBadge } from '../components/record-status-badge';
 import type { RecordListLink } from '../hooks/record-save-result';
 import { useUnitLiveText } from './unit-live';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface UnitBandProps {
   /** the shown unit; null while it loads or failed */
@@ -20,11 +21,11 @@ export interface UnitBandProps {
 
 const RETIRE_NOTE = 'Its shifts and periods after now are removed; history stays. Events, plans and profiles keep this unit; it can no longer be chosen for new records. A unit with active assets, or with an approved period after now, cannot be retired.';
 
-/** The plant's active units as "CODE — Name", plus the shown unit when it is retired (it is not among them). */
+/** The plant's active units as "Name · CODE", plus the shown unit when it is retired (it is not among them). */
 function useUnitOptions(unit: MasterUnitView | null) {
   const units = useRecordLookup<MasterUnitView>(UNITS, { status: 'active', sort: 'code' });
   const listed = unit === null || units.items.some((item) => item.id === unit.id) ? units.items : [...units.items, unit];
-  return listed.map((item) => ({ value: item.id, label: `${item.code} — ${item.name}` }));
+  return listed.map((item) => ({ value: item.id, label: codeNameLabel(item) }));
 }
 
 /** Another unit's page, keeping the way back the page was opened with. */

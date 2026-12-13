@@ -28,7 +28,7 @@ const REALIZED_TERM: HelpTerm = { term: 'Realized difference', text: 'Fewer or m
 const LEADS: HelpSection = {
   heading: 'Where the rows lead',
   terms: [
-    { term: 'Investigations count', text: 'RCA analysis filtered by the code (“Cause: CODE — Name”). It carries neither the window, the unit nor the cause kind, so it can list more, and older, investigations.' },
+    { term: 'Investigations count', text: 'RCA analysis filtered by the code (“Cause: Name · CODE”). It carries neither the window, the unit nor the cause kind, so it can list more, and older, investigations.' },
     { term: 'A status count', text: 'The same list, also filtered by that status.' },
     { term: 'Newest investigations', text: 'The investigation; its Actions tab; its Links tab, with the events and loss lines behind the approved loss.' },
     { term: 'Action and verdict counts', text: 'No list of their own: actions are not listed by cause code. The newest investigations’ Actions links open theirs.' },

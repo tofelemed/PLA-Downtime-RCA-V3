@@ -1,3 +1,4 @@
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 interface NamedCode {
   id: string;
   code: string;
@@ -11,7 +12,7 @@ interface NamedCode {
  * still loading (`complete` false) an id not yet seen reads "…", not "Unknown".
  */
 export function codeNameResolver(codes: readonly NamedCode[], complete = true): (id: string | null | undefined) => string {
-  const byId = new Map(codes.map((c) => [c.id, `${c.code} · ${c.name}${c.active ? '' : ' (retired)'}`]));
+  const byId = new Map(codes.map((c) => [c.id, `${codeNameLabel(c)}${c.active ? '' : ' (retired)'}`]));
   const missing = complete ? 'Unknown' : '…';
   return (id) => (id ? byId.get(id) ?? missing : '—');
 }

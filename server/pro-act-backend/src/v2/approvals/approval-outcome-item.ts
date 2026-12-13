@@ -35,6 +35,7 @@ export function toDecidedItem(
     actions: [],
     canDecide: false,
     decisionBlockedReason: null,
+    waitsFor: null,
     outcome: outcomeOf(row),
   };
 }

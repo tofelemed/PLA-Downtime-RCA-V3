@@ -20,7 +20,8 @@ describe('withMenuGates', () => {
   it('a route needs the capability of the menu item its path belongs to (longest match)', () => {
     const gated = withMenuGates([route('/finance/policies/:policyId'), route('/plans/:planId/periods/:periodId/*'), route('/connectivity/mappings/new'), route('/month-close'), route('/period-accounting')]);
     expect(gated.map((r) => [r.requires, r.gateTitle])).toEqual([
-      ['canViewAnalysis', 'Valuation'],
+      // the Loss accounting & valuation entry (10 Dec 2026); the real Valuation routes name their own gate (canViewAnalysis)
+      ['canReachLossValuation', 'Loss accounting & valuation'],
       ['canViewAnalysis', 'Period accounting'],
       ['canReachIntegration', 'Connectivity'],
       ['canViewAnalysis', 'Month close'],
@@ -49,10 +50,9 @@ describe('withMenuGates', () => {
 
 describe('canReachPath (breadcrumb targets, QA_MASTERDATA L23)', () => {
   const routes = withMenuGates(INTEGRATION_ROUTES);
-  it('a production accountant reaches Source priority but not the Connectivity console it sits under', () => {
+  it('a production accountant does not reach the Connectivity console; other paths are left to their own gates', () => {
     const accountant = capabilitiesOf(['production_accountant']);
     expect(canReachPath('/connectivity', accountant, routes)).toBe(false);
-    expect(canReachPath('/connectivity/source-authority?unitId=u1', accountant, routes)).toBe(true);
     expect(canReachPath('/somewhere-else', accountant, routes)).toBe(true);
     expect(canReachPath('/connectivity#jobs', capabilitiesOf(['SuperAdmin']), routes)).toBe(true);
   });
@@ -102,24 +102,37 @@ describe('Admin panel routes (page 62, owner D24)', () => {
     for (const path of ['/admin/attributes/new', '/admin/attributes/:attributeId']) expect(gates[path], path).toEqual(['canReachAdminPanel', 'Custom attribute']);
     expect(gates['/settings']?.[0]).toBe('canReachAdminPanel');
   });
+
+  it('the moved Configuration pages keep the gates they had (10 Dec 2026)', () => {
+    const gates = Object.fromEntries(withMenuGates(ADMINISTRATION_ROUTES).map((r) => [r.path, [r.requires, r.gateTitle]]));
+    expect(gates['/setup/plant-settings']).toEqual(['canReachAdminPanel', 'Plant settings']);
+    expect(gates['/setup/loss-accounting']).toEqual(['canReachAdminPanel', 'Loss accounting rules']);
+    expect(gates['/setup/hierarchy']).toEqual(['canReachMasterData', 'Plant hierarchy']);
+    expect(gates['/setup/plants']).toEqual(['canAdministerTenant', 'Organizations & plants']);
+    expect(gates['/finance']).toEqual(['canViewAnalysis', 'Valuation']);
+    expect(gates['/finance/policies/:policyId']).toEqual(['canViewAnalysis', 'Valuation']);
+  });
 });
 
 describe('Integration routes (owner 18 Oct 2026: SuperAdmin only)', () => {
-  it('every page is SuperAdmin-only except the maker-checker review page', () => {
-    const gates = Object.fromEntries(withMenuGates(INTEGRATION_ROUTES).map((r) => [r.path, r.requires]));
+  it('every page is SuperAdmin-only; the removed pages (owner 12 Dec 2026) are redirects, not pages', () => {
+    const routes = withMenuGates(INTEGRATION_ROUTES);
+    const gates = Object.fromEntries(routes.map((r) => [r.path, r.requires]));
     expect(gates['/connectivity']).toBe('canReachIntegration');
     expect(gates['/connectivity/connections/:connectionId']).toBe('canReachIntegration');
-    expect(gates['/enhanced-historian']).toBe('canReachIntegration');
-    expect(gates['/connectivity/source-authority']).toBe('canReviewSourcePriority');
+    for (const path of ['/enhanced-historian', '/connectivity/source-authority', '/connectivity/connections/:connectionId/signals/new']) {
+      const route = routes.find((r) => r.path === path);
+      expect(route?.element, path).toBeTruthy();
+      expect(route?.preload, path).toBeUndefined();
+    }
   });
 
-  it('an integration administrator gets the denied page; SuperAdmin and the production accountant (review page) get through', () => {
+  it('an integration administrator gets the denied page; SuperAdmin gets through', () => {
     const at = (path: string) =>
       render(
         <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/connectivity" element={<RouteCapabilityGate requires="canReachIntegration" title="Connectivity"><p>Console</p></RouteCapabilityGate>} />
-            <Route path="/connectivity/source-authority" element={<RouteCapabilityGate requires="canReviewSourcePriority" title="Source priority"><p>Priority</p></RouteCapabilityGate>} />
           </Routes>
         </MemoryRouter>,
       );
@@ -131,9 +144,6 @@ describe('Integration routes (owner 18 Oct 2026: SuperAdmin only)', () => {
     const second = at('/connectivity');
     expect(screen.getByText('Console')).toBeInTheDocument();
     second.unmount();
-    capabilities = capabilitiesOf(['production_accountant']);
-    at('/connectivity/source-authority');
-    expect(screen.getByText('Priority')).toBeInTheDocument();
   });
 
   it('page 56: an operator at /connectivity gets the gate with the eyebrow "Integration", one heading "Connectivity", no breadcrumb', () => {
@@ -182,36 +192,34 @@ describe('Integration routes (owner 18 Oct 2026: SuperAdmin only)', () => {
     },
   );
 
-  it('page 58: leila at /connectivity/source-authority gets the gate with the eyebrow "Integration", one heading "Source priority", no breadcrumb', () => {
-    capabilities = capabilitiesOf(['production_engineer']);
-    const entry = withMenuGates(INTEGRATION_ROUTES).find((r) => r.path === '/connectivity/source-authority');
+  it.each([
+    ['/enhanced-historian', '/enhanced-historian?signal=s1'],
+    ['/connectivity/source-authority', '/connectivity/source-authority?unitId=u1'],
+    ['/connectivity/connections/:connectionId/signals/new', '/connectivity/connections/c1/signals/new'],
+  ])('owner 12 Dec 2026: an old link to %s lands on the console (the page went with the measurement topic)', (path, url) => {
+    const entry = INTEGRATION_ROUTES.find((r) => r.path === path);
     render(
-      <MemoryRouter initialEntries={['/connectivity/source-authority']}>
+      <MemoryRouter initialEntries={[url]}>
         <Routes>
-          <Route path="/connectivity/source-authority" element={<RouteCapabilityGate requires={entry?.requires} title={entry?.gateTitle} back={entry?.gateBack} eyebrow={entry?.gateEyebrow}><p>Priority</p></RouteCapabilityGate>} />
+          <Route path={path} element={entry?.element} />
+          <Route path="/connectivity" element={<p>Console</p>} />
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.queryByText('Priority')).toBeNull();
-    expect(screen.getByText('Integration')).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { name: 'Source priority' })).toHaveLength(1);
-    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    expect(screen.getByText('Console')).toBeInTheDocument();
   });
 
-  it('page 59: farid at /enhanced-historian gets the gate with the eyebrow "Integration", one heading "Enhanced historian", no breadcrumb', () => {
-    capabilities = capabilitiesOf(['reliability_engineer']);
-    const entry = withMenuGates(INTEGRATION_ROUTES).find((r) => r.path === '/enhanced-historian');
+  it('owner 12 Dec 2026: an old Unit state link lands on Production rules (Stop and plan policy)', () => {
+    const entry = ADMINISTRATION_ROUTES.find((r) => r.path === '/master-data/unit-state');
     render(
-      <MemoryRouter initialEntries={['/enhanced-historian']}>
+      <MemoryRouter initialEntries={['/master-data/unit-state?unitId=u1']}>
         <Routes>
-          <Route path="/enhanced-historian" element={<RouteCapabilityGate requires={entry?.requires} title={entry?.gateTitle} back={entry?.gateBack} eyebrow={entry?.gateEyebrow}><p>Historian</p></RouteCapabilityGate>} />
+          <Route path="/master-data/unit-state" element={entry?.element} />
+          <Route path="/master-data/stop-policy" element={<p>Stop policy</p>} />
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.queryByText('Historian')).toBeNull();
-    expect(screen.getByText('Integration')).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { name: 'Enhanced historian' })).toHaveLength(1);
-    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    expect(screen.getByText('Stop policy')).toBeInTheDocument();
   });
 });
 

@@ -6,6 +6,7 @@ import { DateRangeInput } from '@/features/ux-kit/date-inputs';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import type { ReadinessFilters } from './readiness-model';
 import { useProductOptions } from './use-product-options';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface ReadinessFilterFieldsProps {
   filters: ReadinessFilters;
@@ -31,7 +32,7 @@ function ProductField({ filters, onChange }: FieldProps) {
       >
         <option value="">Choose a product grade</option>
         {selectedUnavailable && <option value={filters.productId}>Previously selected product (unavailable)</option>}
-        {products.items.map((product) => <option key={product.id} value={product.id}>{product.code} — {product.name}</option>)}
+        {products.items.map((product) => <option key={product.id} value={product.id}>{codeNameLabel(product)}</option>)}
       </select>
       {products.isError && <FriendlyErrorAlert error={products.error} onRetry={() => void products.refetch()} />}
     </>

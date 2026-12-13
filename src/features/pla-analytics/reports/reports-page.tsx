@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
+import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
 import { usePlantClock, usePlantDayRange } from '@/api/v2/queries/plant-clock';
 import { isPlantNotConfigured } from '@/features/ux-kit/plant-clock-refusal';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
@@ -86,11 +87,12 @@ function ReportTypeV2Page() {
  */
 function ReportsScreen({ type }: { type: ReportType }) {
   const env = useEventHubEnv();
+  const words = useSiteWords();
   const { clock, loading, error, refetch, days } = useRecentPlantDays();
   if (env.unitsLoading || loading) return <DataState state="loading" />;
   // a failed clock is an error with Retry; only a 422 "not set up" refusal or a clock without a day start is "not configured"
   if (error && !isPlantNotConfigured(error)) return <DataState state="error" error={error} onRetry={refetch} />;
-  if (!clock?.dayStart) return <DataState state="empty" detail={NO_DAY_START} />;
+  if (!clock?.dayStart) return <DataState state="empty" detail={words(NO_DAY_START)} />;
   return <ReportsBody type={type} dayStart={clock.dayStart} days={days} />;
 }
 

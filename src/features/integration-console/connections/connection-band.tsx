@@ -21,8 +21,6 @@ export interface ConnectionBandProps {
   connectionId: string;
   /** undefined while the connection loads or failed: the band keeps its selector (page 56 S1) */
   connection?: ConnectionView;
-  /** the open tab, kept when another connection is chosen */
-  tab: string | null;
 }
 
 function ConnectionCommands({ connection }: { connection: ConnectionView }) {
@@ -119,14 +117,14 @@ function bandWords(connectionId: string, connection: ConnectionView | undefined,
  * Edit, Deactivate / Activate (set apart), "Production loss events ↗" and "All connections ↗" (the list as left).
  * Below 640 px it folds into "<name> · <state>".
  */
-export function ConnectionBand({ connectionId, connection, tab }: ConnectionBandProps) {
+export function ConnectionBand({ connectionId, connection }: ConnectionBandProps) {
   const navigate = useNavigate();
   const { state } = useLocation();
   const options = useConnectionOptions();
   const back = useBackTarget(consolePath());
   const words = bandWords(connectionId, connection, options);
   const choose = (next: string[]) => {
-    if (next[0]) navigate(connectionPath(next[0], tab ?? undefined), { state });
+    if (next[0]) navigate(connectionPath(next[0]), { state });
   };
   return (
     <PageBand label="Connection" summary={words.summary} end={<BandEnd connection={connection} back={back} />} testId="connection-band">

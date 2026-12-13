@@ -42,8 +42,8 @@ describe('user form model', () => {
     });
   });
 
-  it('builds a create payload with a trimmed name and the chosen plant', () => {
-    const values = { name: ' Ida ', email: 'ida@x.io ', password: 'Secret-123', role: 'Engineer' as const, tenantId: 't2' };
+  it('builds a create payload with a trimmed name and the chosen plant; plant roles are granted after, not sent', () => {
+    const values = { name: ' Ida ', email: 'ida@x.io ', password: 'Secret-123', role: 'Engineer' as const, tenantId: 't2', plantRoles: ['viewer'] };
     expect(toCreateInput(values)).toEqual({ name: 'Ida', email: 'ida@x.io', password: 'Secret-123', role: 'Engineer', tenantId: 't2' });
     expect(toCreateInput({ ...values, tenantId: '' })).not.toHaveProperty('tenantId');
   });

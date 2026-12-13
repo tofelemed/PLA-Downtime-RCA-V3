@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import type { SiteV2View } from '@/api/v2/types/sites';
+import type { SiteView } from '@/api/v2/types/sites';
 import { DataTable } from '@/features/ux-kit/data-table';
 import { useCurrentAddress, withReturnTo } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
@@ -14,7 +14,7 @@ export interface UnitTableProps {
   units: ReturnType<typeof useRecordPage<MasterUnitView>>;
   filters: ListFilters;
   /** the plant's sites when it has more than one (Ask 45.1); null: no Site column */
-  sites: readonly SiteV2View[] | null;
+  sites: readonly SiteView[] | null;
 }
 
 /** The actual reason of an empty list (page 45 ruling 9): a search, the retired list, or no unit at all. */

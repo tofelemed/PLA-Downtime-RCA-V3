@@ -1,6 +1,6 @@
 /**
- * The October journey days in order: set-up, Extruder1's totaliser and run state, then 28 Oct and 29 Oct with the
- * gateway phases between the people's steps. Every wait is an "at least" condition, so a re-run after a failure
+ * The October journey days in order: set-up, then 28 Oct and 29 Oct with the gateway phases between the people's
+ * steps (no totaliser or run state since the `measurement` topic was removed, 12 Dec 2026). Every wait is an "at least" condition, so a re-run after a failure
  * passes the steps already done (each people step keeps what it finds).
  */
 import { plaEventId } from '../test-weeks/messages';
@@ -14,13 +14,12 @@ import {
   waitUntil,
 } from './journey-context';
 import {
-  bindAndReplayPelletizer,
+  closeUnknownPelletizer,
   codeStop,
   mergeTrips,
   splitPelletizer,
   verifyWorked,
 } from './journey-downtime';
-import { journeyMeasurementMessages } from './journey-measurements';
 import { Phase, phaseMessages } from './journey-messages';
 import {
   JOURNEY_STOPS,
@@ -49,22 +48,9 @@ const confirmed = (e: JourneyEvent) =>
 const publish =
   (phase: Phase): JourneyStep =>
   async (journey, settings) => {
-    const sent = await publishAll(settings, phaseMessages(phase, new Date()));
+    const sent = await publishAll(settings, phaseMessages(phase));
     journey.ctx.tally.add('gateway messages', sent, 0, phase);
   };
-
-const publishMeasurements: JourneyStep = async (journey, settings) => {
-  const sent = await publishAll(
-    settings,
-    journeyMeasurementMessages(new Date()),
-  );
-  journey.ctx.tally.add(
-    'gateway messages',
-    sent,
-    0,
-    'totaliser and run state 28–29 Oct',
-  );
-};
 
 const OCT_28_STOPS = JOURNEY_STOPS.filter(
   (s) => s.date === '2026-10-28' && s.unitCode !== 'Pelletizer1',
@@ -99,7 +85,6 @@ export const SETUP_STEPS: ReadonlyArray<[string, JourneyStep]> = [
   ['feed routes from commissioning', (j) => backfillRoutes(j)],
   ['periods of 28–29 Oct', (j) => materializeDays(j)],
   ['per day accounting on 28–29 Oct', (j) => accountPerDay(j)],
-  ['totaliser and run state', publishMeasurements],
 ];
 
 export const OCT_28_STEPS: ReadonlyArray<[string, JourneyStep]> = [
@@ -124,7 +109,18 @@ export const OCT_28_STEPS: ReadonlyArray<[string, JourneyStep]> = [
         stopEnded(j, 'SCREEN', journeyStop('SCREEN').end),
       ),
   ],
-  ['admin binds and replays Pelletizer1', (j) => bindAndReplayPelletizer(j)],
+  [
+    'admin closes the unknown unit Pelletizer1',
+    (j) => closeUnknownPelletizer(j),
+  ],
+  [
+    'publish oct28-pelletizer-correction',
+    publish('oct28-pelletizer-correction'),
+  ],
+  [
+    'wait for the corrected Pelletizer stop',
+    (j) => waitForEvents(j, ids(['PELLETIZER'])),
+  ],
   ['leila merges the trips', (j) => mergeTrips(j)],
   ['publish oct28-trip-revision', publish('oct28-trip-revision')],
   [

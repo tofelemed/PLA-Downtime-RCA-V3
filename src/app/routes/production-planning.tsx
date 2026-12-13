@@ -53,8 +53,8 @@ const planningRoutes: readonly AppRoute[] = [
   { path: '/production-plans', element: <Navigate to="/planning" replace />, preload: Planning.preload },
   { path: '/planning', element: <Planning />, preload: Planning.preload, ...PLANS_GATE },
   // Setup → Profiles & rates and Calendars & crews (owner 21 Oct 2026); sub-pages keep their /planning/… paths
-  { path: '/setup/profiles', element: <SetupProfiles />, preload: SetupProfiles.preload },
-  { path: '/setup/calendars', element: <SetupCalendars />, preload: SetupCalendars.preload },
+  { path: '/setup/profiles', element: <SetupProfiles />, preload: SetupProfiles.preload, gateTitle: 'Profiles & rates' },
+  { path: '/setup/calendars', element: <SetupCalendars />, preload: SetupCalendars.preload, gateTitle: 'Calendars & crews' },
   { path: '/planning/plans/new', element: <NewPlan />, preload: NewPlan.preload, ...PLANS_GATE },
   { path: '/planning/plans/:planId', element: <PlanPage />, preload: PlanPage.preload, ...PLANS_GATE },
   { path: '/planning/plans/:planId/versions/new', element: <NewPlanVersion />, preload: NewPlanVersion.preload, ...PLANS_GATE },

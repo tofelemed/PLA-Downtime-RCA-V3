@@ -5,8 +5,13 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
 import { EquipmentSetupPage } from './equipment-setup-page';
-import { SETUP_PHASES, SETUP_STEPS, setupStep } from './setup-steps';
+import { GUIDE_STEPS, SETUP_PHASES, SETUP_STEPS, setupStep } from './setup-steps';
 
+vi.mock('@/features/ux-kit/use-shows-sites', async () => {
+  const { siteWordsOf } = await import('@/features/ux-kit/site-words');
+  return { useShowsSites: () => false, useSiteWords: () => siteWordsOf(false) };
+});
+vi.mock('./use-step-records', () => ({ useMqttConnectionId: () => null, useUnitPlanId: () => null }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Dubai', loading: false }) }));
@@ -32,7 +37,7 @@ beforeEach(() => { actAs('SuperAdmin'); vi.stubGlobal('fetch', vi.fn()); });
 afterEach(() => { vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
 describe('equipment setup guide page', () => {
-  it('shows all twenty-one steps in order (7.8 adds PLA cadence and Go live), one phase at a time, with no journey controls', () => {
+  it('shows all twenty-nine guide steps in order (the setup sequence of 10 Dec 2026), one phase at a time, with no journey controls', () => {
     const titles: string[] = [];
     for (const phase of SETUP_PHASES) {
       const { unmount } = show(`/equipment-setup?phase=${phase.id}`);
@@ -41,8 +46,13 @@ describe('equipment setup guide page', () => {
       expect(screen.queryByText(/Exit guide|Next setup step|Start equipment setup/)).toBeNull();
       unmount();
     }
-    expect(titles).toEqual(SETUP_STEPS.map((step) => step.title));
-    expect(SETUP_STEPS.map((step) => step.id)).toEqual(['plant', 'unit', 'assets', 'products', 'codes', 'stop-policy', 'impact', 'calendar', 'profiles', 'cadence', 'connection', 'signals', 'state', 'authority', 'finance', 'telemetry', 'go-live', 'plan', 'events', 'period', 'analysis']);
+    expect(titles).toEqual(GUIDE_STEPS.map((step) => step.title));
+    // User management is a "Next:" link of the save dialogs only (Administration), not a guide step
+    expect(SETUP_STEPS.filter((step) => step.nextOnly).map((step) => step.id)).toEqual(['users']);
+    expect(GUIDE_STEPS.map((step) => step.id)).toEqual([
+      'plant', 'plant-settings', 'hierarchy', 'unit', 'assets', 'products', 'plant-flow', 'codes', 'failures', 'stop-policy', 'impact', 'standby', 'calendar', 'profiles', 'cadence',
+      'finance', 'rca-templates', 'rca-causes', 'rca-checklists', 'connection', 'go-live', 'plan', 'events', 'period', 'analysis',
+    ]);
     expect(SETUP_PHASES.flatMap((phase) => SETUP_STEPS.filter((step) => step.phase === phase.id))).toEqual(SETUP_STEPS);
     showStep('impact');
     expect(within(stepRow('impact')).getByText('Optional')).toBeInTheDocument();
@@ -50,15 +60,15 @@ describe('equipment setup guide page', () => {
   });
 
   it('links every step straight to its page, with the related pages beside it', () => {
-    for (const step of SETUP_STEPS) {
+    for (const step of GUIDE_STEPS) {
       const { unmount } = showStep(step.id);
       expect(goTo(step.id)).toHaveAttribute('href', step.to({ unitId: '' }));
       unmount();
     }
-    const signals = showStep('signals');
-    expect(goTo('signals')).toHaveAttribute('href', '/connectivity');
-    expect(within(stepRow('signals')).getByText(/Open the saved connection, then its Signals tab/)).toBeInTheDocument();
-    signals.unmount();
+    const connection = showStep('connection');
+    expect(goTo('connection')).toHaveAttribute('href', '/connectivity');
+    expect(within(stepRow('connection')).getByText(/Open the saved connection to see its last messages/)).toBeInTheDocument();
+    connection.unmount();
     const analysis = showStep('analysis');
     expect(within(stepRow('analysis')).getByRole('link', { name: setupStep('analysis').related![0].label })).toHaveAttribute('href', '/pla-analytics');
     analysis.unmount();
@@ -70,20 +80,17 @@ describe('equipment setup guide page', () => {
   it('fills unit deep links from the chosen unit and keeps it in the URL', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Open the production unit list' }));
-    fireEvent.click(screen.getByRole('option', { name: 'EXT-A — Extruder A' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Extruder A · EXT-A' }));
     expect(screen.getByTestId('location')).toHaveTextContent('/equipment-setup?unitId=unit-a');
     expect(goTo('unit')).toHaveAttribute('href', '/master-data/units/unit-a');
   });
 
   it('reads a shared unit from the URL', () => {
     const { unmount } = showStep('impact', 'unit-a');
-    expect(screen.getByRole('combobox', { name: 'Production unit' })).toHaveAttribute('placeholder', 'EXT-A — Extruder A');
+    expect(screen.getByRole('combobox', { name: 'Production unit' })).toHaveAttribute('placeholder', 'Extruder A · EXT-A');
     expect(goTo('impact')).toHaveAttribute('href', '/master-data/unit-impact-rules?unitId=unit-a');
     expect(goTo('stop-policy')).toHaveAttribute('href', '/master-data/stop-policy?unitId=unit-a');
     unmount();
-    showStep('state', 'unit-a');
-    expect(goTo('state')).toHaveAttribute('href', '/master-data/unit-state?unitId=unit-a');
-    expect(goTo('authority')).toHaveAttribute('href', '/connectivity/source-authority?unitId=unit-a');
   });
 
   it('disables a step the role cannot open and explains why', () => {
@@ -106,7 +113,7 @@ describe('equipment setup guide page', () => {
     for (const phase of SETUP_PHASES) expect(screen.queryByText(phase.description)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: `About this card: ${SETUP_PHASES[0].title}` }));
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('Set up a production unit in 6 phases and 21 steps.');
+    expect(dialog).toHaveTextContent('Set up a production unit in 6 phases and 25 steps.');
     expect(dialog).toHaveTextContent(SETUP_PHASES[0].description);
   });
 });

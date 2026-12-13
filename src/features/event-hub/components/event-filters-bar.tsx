@@ -32,6 +32,7 @@ import { MultiCheckSelect, type CheckOption } from './multi-check-select';
 import { FilterFlagToggle } from './filter-flag-toggle';
 import { MinDurationSelect } from './min-duration-select';
 import { OpenSelect } from './open-select';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface EventFilterLineProps {
   filters: EventFilterState;
@@ -82,7 +83,7 @@ function useFilterLine(filters: EventFilterState) {
   const moreActive = SECONDARY.filter((field) => filters[field].length > 0).length + flags;
   const reasonOptions = [...env.reasonCodes]
     .sort((a, b) => a.path.localeCompare(b.path))
-    .map((code) => ({ value: code.id, label: `${code.code} · ${code.name}`, level: Math.max(0, code.level - 1) }));
+    .map((code) => ({ value: code.id, label: codeNameLabel(code), level: Math.max(0, code.level - 1) }));
   const kinds: FilterSpec = { field: 'physicalTypes', label: 'Kind', testId: 'filter-physical-types', options: optionsOf(PHYSICAL_TYPES, PHYSICAL_TYPE_LABELS), all: 'All kinds', many: 'kinds', widthClass: 'w-40' };
   const reasons: FilterSpec = { field: 'reasonIds', label: 'Reason', testId: 'filter-reasons', options: reasonOptions, all: 'All reasons', many: 'reasons', widthClass: 'w-48' };
   return { declared, moreActive, primary: [kinds, reasons], secondary: secondarySpecs(assets) };

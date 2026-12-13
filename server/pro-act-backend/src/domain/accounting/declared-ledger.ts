@@ -168,7 +168,9 @@ function eventFlags(
 }
 
 /** A weigher fault, or a measurement quality other than GOOD (none stated = not estimated). */
-function actualEstimated(figures: NonNullable<LossEvent['declaredFigures']>) {
+export function actualEstimated(
+  figures: NonNullable<LossEvent['declaredFigures']>,
+) {
   const quality = figures.measurementQuality;
   return figures.weigherFault === true || (!!quality && quality !== 'GOOD');
 }

@@ -3,6 +3,7 @@ import type { CodeDetailView } from '@/api/v2/types/codes-admin';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DataTable, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface ImpactCodePickerProps {
   selected: readonly string[];
@@ -32,7 +33,7 @@ export function ImpactCodePicker({ selected, onChange, legend = 'Independent cos
         <Checkbox
           checked={selected.includes(code.id)}
           onCheckedChange={(checked) => toggle(code.id, checked === true)}
-          aria-label={`${checkLabel}: ${code.code} ${code.name}`}
+          aria-label={`${checkLabel}: ${codeNameLabel(code)}`}
         />
       ),
     },

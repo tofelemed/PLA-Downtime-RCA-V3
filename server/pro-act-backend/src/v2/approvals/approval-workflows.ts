@@ -100,6 +100,9 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     href: "'/planning/plans/' || r.planId || '?version=' || r.version",
     target: { planId: 'r.planId' },
     resource: 'production-plans',
+    // the plan approval refuses a version without periods (409 PERIODS_NOT_GENERATED)
+    waitsFor:
+      "CASE WHEN r.periodsGeneratedAt IS NULL THEN 'Generate the periods of this plan before it can be approved.' END",
     commandId: 'r.planId',
     actions: ['approve', 'return'],
   },
@@ -127,7 +130,9 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
     title: "'Measurement source priority'",
     summary: 'r.body::text',
     state: "'proposed'",
-    href: "'/connectivity/source-authority' || CASE WHEN r.unitId IS NOT NULL THEN '?unitId=' || r.unitId ELSE '' END || '#source-authority-version-' || r.id",
+    // the Source priority page was removed (owner 12 Dec 2026): a pending draft points at Connectivity, and the inbox
+    // shows the row without a record link
+    href: "'/connectivity'",
     resource: 'source-authority/versions',
     actions: ['approve', 'reject'],
   },
@@ -145,7 +150,7 @@ export const WORKFLOW_APPROVALS: ApprovalDefinition[] = [
       "concat(initcap(r.body->>'lossBasis'), ' accounting · target: ', r.body->>'targetSource')",
     state: "'proposed'",
     // page 62 Ask 62.2 (owner D24): the record is the Loss accounting card of Plant settings
-    href: "'/admin?tab=settings#loss-accounting'",
+    href: "'/setup/loss-accounting#loss-accounting'",
     resource: 'loss-accounting/versions',
     actions: ['approve', 'reject'],
   },

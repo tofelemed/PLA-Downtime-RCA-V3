@@ -3,7 +3,7 @@ import { PLA_PAGES, type PlaView } from '@/features/analysis-navigation/analysis
 import { DECLARED_NOT_AVAILABLE, declaredNotAvailable, declaredPagesFor, isCapacityBasedPage, waitsForAccountingMode } from './model/declared-access';
 
 describe('PLA pages in declared mode', () => {
-  it('hides Capacity gap from the menu and keeps the rest, OEE included (owner 2026-12-08: OEE from meter readings)', () => {
+  it('hides Capacity gap from the menu and keeps the rest, OEE included (owner 2026-12-08, 2026-12-12: OEE from declared production)', () => {
     const keys = declaredPagesFor(PLA_PAGES, true).map((page) => page.key);
     expect(keys).not.toContain('capacity');
     expect(keys).toEqual(expect.arrayContaining(['overview', 'losses', 'trends', 'oee', 'reconciliation', 'valuation']));

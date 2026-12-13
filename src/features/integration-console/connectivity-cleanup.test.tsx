@@ -5,8 +5,6 @@ import { useState, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import type { ConnectionView, IngestionExceptionDetailView, IngestionJobView, JobAction } from '@/api/v2/types/integrations';
-import type { SignalView } from '@/api/v2/types/integration-mappings';
-import type { MqttHealthView } from './mqtt/model/mqtt-health';
 import { MQTT_CONNECTION } from './mqtt/mqtt-test-fixtures';
 import { actAs } from '@/test/acting-user';
 
@@ -18,12 +16,9 @@ const { ConsolePage } = await import('./pages/console-page');
 const { ConnectionEditorPage } = await import('./pages/connection-editor-page');
 const { ConnectionBand } = await import('./connections/connection-band');
 const { ExceptionActions } = await import('./quarantine/exception-actions');
-const { MqttWizardBody } = await import('./mqtt/mqtt-wizard-body');
+const { MqttConnectionForm } = await import('./mqtt/mqtt-connection-form');
 const { MqttTestPanel } = await import('./mqtt/mqtt-test-panel');
 const { JobCommandDialog } = await import('./jobs/job-command-dialog');
-const { SignalsPanel } = await import('./signals/signals-panel');
-const { SubscriptionCounters } = await import('./mqtt/subscription-counters');
-const { HistorianBand } = await import('./historian/historian-band');
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const EMPTY = { items: [], nextCursor: null };
@@ -68,9 +63,9 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     expect(screen.queryByText('No data for these dates')).toBeNull();
   });
 
-  it('quarantine tab: Connection, Problem, State as unlabelled h-9 band selects; Refresh at the card title; own empty message', async () => {
-    wrap(<ConsolePage />, '/connectivity?tab=quarantine');
-    const card = screen.getByRole('region', { name: 'Quarantined items' });
+  it('Rejected messages tab: Connection, Problem, State as unlabelled h-9 band selects; Refresh at the card title; own empty message', async () => {
+    wrap(<ConsolePage />, '/connectivity?tab=rejected');
+    const card = screen.getByRole('region', { name: 'Rejected messages' });
     expect(within(card).getByTestId('quarantine-refresh')).toBeInTheDocument();
     const bar = screen.getByTestId('quarantine-filters');
     expect(bar.className).toContain('items-end');
@@ -82,7 +77,7 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
   it('8.1d: no Source mappings tab; an old ?tab=mappings link opens Connections', () => {
     wrap(<ConsolePage />, '/connectivity?tab=mappings');
     const tabs = screen.getByRole('navigation', { name: 'Connectivity tabs' });
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Connections', 'Quarantine']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Connections', 'Rejected messages']);
     expect(screen.queryByRole('region', { name: 'Source mappings' })).toBeNull();
     expect(screen.getByRole('region', { name: 'Connections' })).toBeInTheDocument();
   });
@@ -93,27 +88,6 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
     expect(screen.queryByText(/Endpoint settings are stored with the connection/)).toBeNull();
   });
 
-  it('signals: the empty text is a next step, not the title again', async () => {
-    wrap(<SignalsPanel connectionId="c1" timezone="UTC" />);
-    expect(await screen.findByText('Define the measurements this connection delivers.')).toBeInTheDocument();
-    expect(screen.queryByText('No signals defined yet.')).toBeNull();
-  });
-
-  it('MQTT counters: the note is announced once (the card help), not also as a hidden description', () => {
-    const counters = { received: 1, accepted: 1, duplicate: 0, stale: 0, conflict: 0, quarantined: 0, parked: 0 };
-    wrap(<SubscriptionCounters health={{ counters } as unknown as MqttHealthView} />);
-    expect(screen.getByRole('button', { name: 'About this card: Counters' })).toBeInTheDocument();
-    expect(screen.queryByText(/Counted since the worker last started/)).toBeNull();
-    expect(screen.getByTestId('mqtt-counters').getAttribute('aria-describedby')).toBeNull();
-  });
-
-  it('historian band: at five signals the list says why the others cannot be ticked (page 59 ruling 15)', async () => {
-    const signals = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, name: `S-${id}`, effectiveTo: null }) as unknown as SignalView);
-    wrap(<HistorianBand catalog={signals} signalIds={['a', 'b', 'c', 'd', 'e']} range={{ from: '2026-11-13T06:30:00.000Z', to: '2026-11-14T06:30:00.000Z' }} timezone="UTC" invalid={false} onSignals={() => undefined} onRange={() => undefined} onExport={null} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Show all signals' }));
-    expect(await screen.findByText('At most 5 signals per trend.')).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /S-f/ })).toHaveAttribute('aria-disabled', 'true');
-  });
 
   it('MQTT connection test: the CONNACK note moves behind the card help', () => {
     wrap(<MqttTestPanel connection={CONNECTION} last={null} timezone="UTC" onTested={() => undefined} />);
@@ -122,7 +96,7 @@ describe('Connectivity cleanup (25 Oct 2026)', () => {
   });
 });
 
-describe('Connectivity dialogs and wizard steps open and close', () => {
+describe('Connectivity dialogs and the connection form open and close', () => {
   let client: QueryClient;
   const wrap = (node: ReactNode) =>
     render(
@@ -147,7 +121,7 @@ describe('Connectivity dialogs and wizard steps open and close', () => {
   const buttonsOf = (dialog: HTMLElement) => within(dialog).getAllByRole('button').map((button) => button.textContent?.trim()).filter(Boolean);
 
   it('Deactivate: a 420 px confirm in sentence case, Cancel before the action, Esc closes', async () => {
-    wrap(<ConnectionBand connectionId="c1" connection={CONNECTION} tab={null} />);
+    wrap(<ConnectionBand connectionId="c1" connection={CONNECTION} />);
     fireEvent.click(screen.getByTestId('connection-toggle'));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Deactivate Gateway sim?')).toBeInTheDocument();
@@ -173,32 +147,23 @@ describe('Connectivity dialogs and wizard steps open and close', () => {
     await waitFor(() => expect(screen.queryByTestId('job-command-dialog')).toBeNull());
   });
 
-  it('Mark irrecoverable: needs the reason first, then confirms in a 420 px dialog', async () => {
+  it('Dismiss: needs the reason first, then confirms in a 420 px dialog', async () => {
     const exception = { id: 'e1', connectionId: 'c1', sourceObjectId: 'EF-1', rawId: 'r', errorCode: 'unknown_unit', detail: null, state: 'open', ownerId: null, firstSeen: null, lastSeen: null, occurrences: 1, resolution: null, replayRunId: null, rowVersion: 1, raw: null } as IngestionExceptionDetailView;
     wrap(<ExceptionActions exception={exception} />);
     expect(screen.getByTestId('exception-irrecoverable')).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/^Reason/), { target: { value: 'source deleted' } });
     fireEvent.click(screen.getByTestId('exception-irrecoverable'));
     const dialog = await screen.findByRole('alertdialog');
-    expect(within(dialog).getByText('Close this item as irrecoverable?')).toBeInTheDocument();
-    expect(buttonsOf(dialog)).toEqual(['Cancel', 'Mark irrecoverable']);
+    expect(within(dialog).getByText('Dismiss this message?')).toBeInTheDocument();
+    expect(buttonsOf(dialog)).toEqual(['Cancel', 'Dismiss']);
     fireEvent.keyDown(dialog, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   });
 
-  it('MQTT wizard: every step opens from the step list with its first field', () => {
-    wrap(<MqttWizardBody connection={null} onClose={() => undefined} onSaved={() => undefined} />);
-    const steps: Array<[string, string]> = [
-      ['gateway', 'Topic prefix'],
-      ['basics', 'Broker URL'],
-      ['connection', 'Protocol version'],
-    ];
-    for (const [step, field] of steps) {
-      fireEvent.click(screen.getByTestId(`mqtt-step-${step}`));
-      expect(screen.getByTestId('mqtt-wizard')).toHaveAttribute('data-step', step);
-      expect(screen.getByLabelText(field)).toBeInTheDocument();
-    }
-    // the last step: Cancel, Back, then the primary action on the right
-    expect(screen.getAllByRole('button').map((button) => button.textContent).slice(-3)).toEqual(['Cancel', 'Back', 'Create connection']);
+  it('MQTT connection form: one page, Cancel then the primary action on the right', () => {
+    wrap(<MqttConnectionForm connection={null} onClose={() => undefined} onSaved={() => undefined} />);
+    expect(screen.getByLabelText('Topic prefix')).toBeInTheDocument();
+    expect(screen.queryByTestId('mqtt-step-gateway')).toBeNull();
+    expect(screen.getAllByRole('button').map((button) => button.textContent).slice(-2)).toEqual(['Cancel', 'Create connection']);
   });
 });

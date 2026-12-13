@@ -50,12 +50,13 @@ const COST_PER_HOUR: Record<string, number> = {
   IC008: 3500,
 };
 
-async function ensureRate(
+/** The draft of a rate kind to approve (authored when missing); null when one is approved or in a dry run. */
+async function ensureDraftRate(
   ctx: ShowcaseContext,
   profile: ProfileRow,
   kind: string,
   rate: number,
-): Promise<void> {
+): Promise<RateRow | null> {
   const author = ctx.as('authors', 1);
   const rates = await author.listAll<RateRow>(
     `/v2/profiles/${profile.id}/rates`,
@@ -63,11 +64,11 @@ async function ensureRate(
   const same = rates.filter((r) => r.rateKind === kind);
   if (same.some((r) => r.state === 'approved')) {
     ctx.tally.kept('profile rates');
-    return;
+    return null;
   }
   ctx.tally.created('profile rates');
-  if (ctx.dryRun) return;
-  const draft =
+  if (ctx.dryRun) return null;
+  return (
     same.find((r) => r.state === 'draft') ??
     (await author.post<RateRow>(
       `/v2/profiles/${profile.id}/rates`,
@@ -78,9 +79,14 @@ async function ensureRate(
         effectiveFrom: FROM,
       },
       `rate ${profile.id} ${kind}`,
-    ));
+    ))
+  );
+}
+
+/** Approves a rate draft by a manager other than its author. */
+async function approveRate(ctx: ShowcaseContext, draft: RateRow): Promise<void> {
   await ctx
-    .approverOtherThan(ctx.personaOf(author), 1)
+    .approverOtherThan(ctx.personaOf(ctx.as('authors', 1)), 1)
     .post(`/v2/rates/${draft.id}/approve`, {}, `approve rate ${draft.id}`);
 }
 
@@ -89,7 +95,7 @@ async function ensureProfile(
   unit: UnitSpec,
   productCode: string,
   existing: ProfileRow[],
-): Promise<ProfileRow | null> {
+): Promise<{ profile: ProfileRow; approved: boolean } | null> {
   const unitId = ctx.ids.units.get(unit.key);
   const productId = ctx.ids.products.get(productCode);
   if (!unitId || !productId) return null;
@@ -99,7 +105,7 @@ async function ensureProfile(
   );
   if (profile?.state === 'approved') {
     ctx.tally.kept('profiles');
-    return profile;
+    return { profile, approved: true };
   }
   ctx.tally.created('profiles');
   if (ctx.dryRun) return null;
@@ -115,14 +121,33 @@ async function ensureProfile(
     },
     `profile ${unit.key} ${productCode}`,
   );
-  await ctx
-    .approverOtherThan(ctx.personaOf(author))
-    .post(
-      `/v2/profiles/${profile.id}/approve`,
-      {},
-      `approve profile ${profile.id}`,
-    );
-  return profile;
+  return { profile, approved: false };
+}
+
+/**
+ * The profile's rates are drafted before it is approved (a profile version without a planning or sustained rate is
+ * refused, 422 PROFILE_WITHOUT_RATES); then the profile and each draft are approved by someone other than the author.
+ */
+async function approveWithRates(
+  ctx: ShowcaseContext,
+  found: { profile: ProfileRow; approved: boolean },
+  rates: ReadonlyArray<[string, number]>,
+): Promise<void> {
+  const drafts: RateRow[] = [];
+  for (const [kind, rate] of rates) {
+    const draft = await ensureDraftRate(ctx, found.profile, kind, rate);
+    if (draft) drafts.push(draft);
+  }
+  if (ctx.dryRun) return;
+  if (!found.approved)
+    await ctx
+      .approverOtherThan(ctx.personaOf(ctx.as('authors', 0)))
+      .post(
+        `/v2/profiles/${found.profile.id}/approve`,
+        {},
+        `approve profile ${found.profile.id}`,
+      );
+  for (const draft of drafts) await approveRate(ctx, draft);
 }
 
 export async function seedProfiles(ctx: ShowcaseContext): Promise<void> {
@@ -134,7 +159,7 @@ export async function seedProfiles(ctx: ShowcaseContext): Promise<void> {
           .listAll<ProfileRow>('/v2/profiles', { unitId })
       : [];
     for (const productCode of unit.products) {
-      const profile = await ensureProfile(ctx, unit, productCode, existing);
+      const found = await ensureProfile(ctx, unit, productCode, existing);
       const random = new SeededRandom([
         ctx.seed,
         'rate',
@@ -144,12 +169,14 @@ export async function seedProfiles(ctx: ShowcaseContext): Promise<void> {
       const sustained =
         Math.round(unit.sustainedRate * random.between(0.9, 1.05) * 10) / 10;
       const planning = Math.round(sustained * PLANNING_FACTOR * 10) / 10;
-      if (!profile) continue;
-      await ensureRate(ctx, profile, 'nameplate', Math.round(sustained * 1.12));
-      await ensureRate(ctx, profile, 'sustained', sustained);
-      await ensureRate(ctx, profile, 'planning', planning);
+      if (!found) continue;
+      await approveWithRates(ctx, found, [
+        ['nameplate', Math.round(sustained * 1.12)],
+        ['sustained', sustained],
+        ['planning', planning],
+      ]);
       const ref: ProfileRef = {
-        id: profile.id,
+        id: found.profile.id,
         unitKey: unit.key,
         productCode,
         planningRate: planning,

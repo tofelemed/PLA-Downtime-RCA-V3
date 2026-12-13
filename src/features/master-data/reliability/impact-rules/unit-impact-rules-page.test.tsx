@@ -42,7 +42,7 @@ async function fillDraft() {
   await openAdd();
   const form = await screen.findByTestId('impact-rule-form');
   await within(form).findByRole('option', { name: 'Extruder 1' });
-  await waitFor(() => expect(within(form).getAllByRole('option', { name: 'P-101 — Feed pump' }).length).toBeGreaterThan(0));
+  await waitFor(() => expect(within(form).getAllByRole('option', { name: 'Feed pump · P-101' }).length).toBeGreaterThan(0));
   fireEvent.change(within(form).getByLabelText('Unit'), { target: { value: 'u1' } });
   fireEvent.change(screen.getByLabelText('Asset'), { target: { value: 'a1' } });
   fireEvent.change(screen.getByLabelText('Why'), { target: { value: 'one of two trains' } });
@@ -68,7 +68,7 @@ describe('Unit impact rules page (plan 1.10, SME Q5 + D9)', () => {
     renderPage();
     const table = await screen.findByRole('table', { name: 'Unit impact rules' });
     expect(await within(table).findByText('Partial: 50 % of the rate')).toBeInTheDocument();
-    expect(within(table).getByText(/P-101B — Spare feed pump · within/)).toBeInTheDocument();
+    expect(within(table).getByText(/Spare feed pump · P-101B · within/)).toBeInTheDocument();
     expect(screen.queryByTestId('impact-rule-form')).toBeNull();
     await openAdd();
     const dialog = await screen.findByRole('dialog');

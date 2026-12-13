@@ -1,6 +1,7 @@
 import type { ProductionEventFilters } from '@/api/v2/queries/production-events';
 import type { CodeView } from '@/api/v2/types/codes-admin';
 import type { DowntimeGroupView, DowntimeReportView } from '@/api/v2/types/reports';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 import { originTick } from './breakdown-label';
 import { downtimeQuery, type DowntimeFilters, type DowntimeQuery, type ScheduleFilter } from './downtime-filters';
 
@@ -69,9 +70,9 @@ export function drillEventQuery(filters: DowntimeFilters, reasonId: string | nul
   return query as ProductionEventFilters;
 }
 
-/** A library code as every reason surface names it: "CODE · Name", marked "(retired)" (page 15 ruling 12). */
+/** A library code as every reason surface names it: "Name · CODE" (codeNameLabel), marked "(retired)" (page 15 ruling 12). */
 export function reasonCodeName(code: Pick<CodeView, 'code' | 'name' | 'active'>): string {
-  return `${code.code} · ${code.name}${code.active ? '' : ' (retired)'}`;
+  return `${codeNameLabel(code)}${code.active ? '' : ' (retired)'}`;
 }
 
 /** Breadcrumb of the drill path with the library names. */
@@ -104,12 +105,14 @@ export function reasonBarLabel(group: Pick<DowntimeGroupView, 'key' | 'label'>, 
 const AXIS_LABEL_MAX = 18;
 
 /**
- * Pareto axis tick: the code of "CODE · Name" (as on the dashboard Pareto; the tooltip and the list keep the
- * full label), or "Starved: POLY1" for a derived starvation row (7.7d), cut to 18 characters so the slanted ticks never overlap.
+ * Pareto axis tick: the code of "Name · CODE" (codeNameLabel; as on the dashboard Pareto, the tooltip and the list keep
+ * the full label), or "Starved: POLY1" for a derived starvation row (7.7d), cut to 18 characters so the slanted ticks
+ * never overlap. A name the code repeats is the label itself; "(retired)" stays out of the tick.
  */
 export function paretoAxisLabel(label: string): string {
-  const cut = label.indexOf(' · ');
-  const code = originTick(label) ?? (cut > 0 ? label.slice(0, cut) : label);
+  const bare = label.replace(/ \(retired\)$/, '');
+  const cut = bare.lastIndexOf(' · ');
+  const code = originTick(label) ?? (cut > 0 ? bare.slice(cut + 3) : bare);
   return code.length > AXIS_LABEL_MAX ? `${code.slice(0, AXIS_LABEL_MAX - 1)}…` : code;
 }
 

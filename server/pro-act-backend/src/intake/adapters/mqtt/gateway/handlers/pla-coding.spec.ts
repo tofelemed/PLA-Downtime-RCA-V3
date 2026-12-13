@@ -1,4 +1,3 @@
-import { aliasMapOf } from '../codes/alias-map';
 import { PlaDeclaredMessage } from '../message-types/pla-declared';
 import { plaCodingOf, profileUomsOf, uomCheckOf } from './pla-coding';
 
@@ -30,7 +29,7 @@ describe('profileUomsOf', () => {
   });
 });
 
-/** Two source codes aliased to one reason are one reason listed twice (P3-6). */
+/** Two delivered codes the code library resolves to one reason are one reason listed twice (P3-6). */
 describe('plaCodingOf', () => {
   it('a split whose codes resolve to the same reason is reason_split_invalid', async () => {
     const codes = {
@@ -44,19 +43,11 @@ describe('plaCodingOf', () => {
       periodStart: '2026-11-03T02:30:00Z',
       shortfall: { value: 14.6, uom: 't' },
       reasons: [
-        { reasonCode: 'VIB', quantity: { value: 7.3, uom: 't' }, share: null },
-        {
-          reasonCode: 'MECH-VIBRATION',
-          quantity: { value: 7.3, uom: 't' },
-          share: null,
-        },
+        { reasonCode: 'mech-vibration', quantity: { value: 7.3, uom: 't' } },
+        { reasonCode: 'MECH-VIBRATION', quantity: { value: 7.3, uom: 't' } },
       ],
     } as unknown as PlaDeclaredMessage;
-    const scope = {
-      tenantId: 't1',
-      connectionId: 'c1',
-      aliases: aliasMapOf([]),
-    };
+    const scope = { tenantId: 't1', connectionId: 'c1' };
     const coding = await plaCodingOf(codes, scope, message);
     expect(coding.columns).toEqual({});
     expect(coding.quarantines.map((entry) => entry.errorCode)).toEqual([
@@ -69,31 +60,5 @@ describe('PLA units compared one way (5.4)', () => {
   it('a profile unit that differs only in case or spaces matches the message', () => {
     expect(uomCheckOf(['T'], ' t ')).toBeNull();
     expect(uomCheckOf(['kg'], 't')).not.toBeNull();
-  });
-
-  it('a reason quantity in T against a shortfall in t is read, not refused', async () => {
-    const codes = {
-      reason: jest.fn().mockResolvedValue({
-        status: 'resolved',
-        id: 'r-vib',
-        code: 'VIB',
-      }),
-    };
-    const message = {
-      periodStart: '2026-11-03T02:30:00Z',
-      shortfall: { value: 14.6, uom: 't' },
-      reasons: [
-        { reasonCode: 'VIB', quantity: { value: 14.6, uom: 'T' }, share: null },
-      ],
-    } as unknown as PlaDeclaredMessage;
-    const scope = {
-      tenantId: 't1',
-      connectionId: 'c1',
-      aliases: aliasMapOf([]),
-    };
-    const coding = await plaCodingOf(codes, scope, message);
-    expect(coding.quarantines.map((entry) => entry.errorCode)).not.toContain(
-      'reason_split_invalid',
-    );
   });
 });

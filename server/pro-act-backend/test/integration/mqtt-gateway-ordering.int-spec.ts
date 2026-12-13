@@ -1,8 +1,4 @@
-import {
-  contractSample,
-  TOPIC,
-  withPublishedAt,
-} from '../fixtures/mqtt/gateway';
+import { contractSample, TOPIC } from '../fixtures/mqtt/gateway';
 import { GatewayWorld } from './support/gateway-world';
 
 const EXT1_STOP = 'downtime:MRN-HDPE-EXT1-DT-20261103T1205Z';
@@ -69,12 +65,10 @@ describe('MQTT gateway ingestion ordering (P3 3.5)', () => {
     );
   });
 
-  it('a gateway restart re-sends sample 6 with a new published_at: duplicate (review focus 1)', async () => {
-    const restamped = withPublishedAt(
-      contractSample(6),
-      new Date(GatewayWorld.WORLD_NOW.getTime() + 5 * 60_000), // later than the stored copy
-    );
-    const sent = await env.deliver(TOPIC.downtime, restamped, {
+  it('a gateway restart re-sends sample 6 with an extra unread field: duplicate (review focus 1)', async () => {
+    // unknown fields are ignored and are not content: only the parsed fields are hashed
+    const resent = { ...contractSample(6), seq: 2 };
+    const sent = await env.deliver(TOPIC.downtime, resent, {
       receivedAt: '2026-11-06T00:05:01Z',
     });
     expect(sent.accepted.status).toBe('duplicate');

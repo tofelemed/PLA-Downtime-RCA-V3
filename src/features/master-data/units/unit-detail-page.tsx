@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom';
+import { useSites } from '@/api/v2/queries/reference-data';
 import { DataState } from '@/features/ux-kit/data-state';
 import { FriendlyErrorAlert } from '@/features/ux-kit/errors';
 import { Section } from '@/features/ux-kit/page-layout';
@@ -9,6 +10,7 @@ import { MasterDataLayout } from '../components/master-data-layout';
 import { RecordExtras } from '../components/record-extras';
 import { useMasterDataWriter } from '../hooks/use-master-data-writer';
 import { useRecordBack } from '../hooks/use-record-back';
+import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
 import { useRecordEditor } from '../hooks/use-record-editor';
 import type { RecordListLink } from '../hooks/record-save-result';
 import { changedFields } from '../model/changed-fields';
@@ -20,17 +22,27 @@ import { UNIT_PAGE_NAME, unitDetailsHelp } from './unit-help';
 
 const LIST = { to: '/master-data/units', label: 'Production units' };
 /** "Add unit" / "Open" in the plant hierarchy: Back and Cancel return there */
-const ORIGINS = [{ prefix: '/master-data/hierarchy', label: 'Plant hierarchy' }];
+const ORIGINS = [{ prefix: '/setup/hierarchy', label: 'Plant hierarchy' }];
 const EYEBROW = 'Configuration';
+
+/**
+ * A new unit's site when the selected plant is known to have it, else the default one (''): after a plant switch the
+ * Site field may be hidden or its sites still loading, and the other plant's site would be refused.
+ */
+function useSiteOfPlant() {
+  const sites = useSites().data?.items;
+  return (siteId: string) => (sites?.some((site) => site.id === siteId) ? siteId : '');
+}
 
 function UnitEditor({ unit, back }: { unit: MasterUnitView | null; back: RecordListLink }) {
   const canWrite = useMasterDataWriter();
+  const siteOfPlant = useSiteOfPlant();
   const editor = useRecordEditor<UnitDraft, MasterUnitView, UnitBody, Partial<UnitBody>>({
     source: UNITS,
     record: unit,
     initial: unitDraftOf(unit),
     validate: validateUnit,
-    toCreate: unitBodyOf,
+    toCreate: (draft) => unitBodyOf({ ...draft, siteId: siteOfPlant(draft.siteId) }),
     toChange: (draft, stored) => changedFields(unitChangeOf(draft), stored),
     kind: 'Unit',
     detailPath: (id) => `/master-data/units/${id}`,
@@ -59,8 +71,9 @@ function UnitEditor({ unit, back }: { unit: MasterUnitView | null; back: RecordL
 
 /** The one framed card of the form (page 46 ruling 4), with its help. */
 function DetailsCard({ unit, back }: { unit: MasterUnitView | null; back: RecordListLink }) {
+  const showsSites = useShowsSites();
   return (
-    <Section framed title="Details" help={unitDetailsHelp()}>
+    <Section framed title="Details" help={unitDetailsHelp({ showsSites })}>
       <UnitEditor unit={unit} back={back} />
     </Section>
   );

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { Section } from '@/features/ux-kit/page-layout';
+import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
 import { MasterDataLayout } from '../components/master-data-layout';
 import { visibleMasterDataSections } from '../components/master-data-sections';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';
@@ -11,6 +12,7 @@ import { LINK_CLASS } from '@/features/ux-kit/link-class';
  */
 export function ReachablePagesOverview() {
   const capabilities = useCapabilities();
+  const words = useSiteWords();
   const pages = visibleMasterDataSections(capabilities).filter((s) => !s.end);
   return (
     <MasterDataLayout title="Master data" description="Equipment setup, code libraries and the plant-data pages your role can reach." alsoAllowed={capabilities.canReachMasterData}>
@@ -18,7 +20,7 @@ export function ReachablePagesOverview() {
         <ul className="space-y-1 text-sm" aria-label="Master data pages you can open">
           {pages.map((page) => (
             <li key={page.to}>
-              <Link className={LINK_CLASS} to={page.to}>{page.label}</Link> — {page.text}
+              <Link className={LINK_CLASS} to={page.to}>{page.label}</Link> — {words(page.text)}
             </li>
           ))}
         </ul>

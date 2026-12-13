@@ -11,7 +11,7 @@ interface ReminderText {
 
 export const WORK_REMINDER_KINDS = ['rca_action_due', 'rca_action_overdue', 'task_due', 'task_overdue', 'uncoded_backlog', 'long_open_stop'] as const;
 
-/** Gateway feed alerts (P3 3.7, I15): a gateway offline, a shift's PLA declaration missing or left unconfirmed. */
+/** Feed alerts (P3 3.7, I15), no longer raised since 12 Dec 2026: kept so stored ones still read (history). */
 export const FEED_ALERT_KINDS = ['feed_gateway_offline', 'feed_pla_missing', 'feed_pla_unconfirmed'] as const;
 
 const text = (value: unknown): string | null => (typeof value === 'string' && value.trim() !== '' ? value : null);
@@ -64,22 +64,24 @@ function feedWhere(d: Record<string, unknown>, pref: CalendarDisplayOptions): st
   return [text(d.unitCode) ?? 'Unit', day ? formatShortDate(day, pref) : null, text(d.shiftName)].filter(Boolean).join(' · ');
 }
 
-/** The gateway feed alerts open the connection page (an unconfirmed declaration opens its event). */
+/**
+ * The feed alerts were removed on 12 Dec 2026 and are no longer raised; stored ones still read in plain words (history).
+ * An unconfirmed declaration still opens its event; the others open the connection page.
+ */
 function feedAlertText(n: NotificationView, pref: CalendarDisplayOptions): ReminderText {
   const d = n.detail;
   const connectionId = text(d.connectionId);
   const connectionHref = connectionId ? `/connectivity/connections/${encodeURIComponent(connectionId)}` : null;
   if (n.kind === 'feed_gateway_offline') {
-    const gateway = text(d.gatewayId) ?? 'The gateway';
-    return { title: 'Gateway offline', body: `${gateway} stopped reporting; PLA and stop messages may arrive late`, href: connectionHref };
+    return { title: 'MQTT feed stopped reporting', body: 'PLA and downtime messages may have arrived late', href: connectionHref };
   }
   if (n.kind === 'feed_pla_missing') {
-    return { title: 'PLA declaration missing', body: `${feedWhere(d, pref)}: no PLA message from the gateway`, href: connectionHref };
+    return { title: 'PLA message missing', body: `${feedWhere(d, pref)}: no PLA message arrived`, href: connectionHref };
   }
   const eventId = text(d.eventId);
   return {
     title: 'PLA declaration not confirmed',
-    body: `${feedWhere(d, pref)}: the declaration is still DETECTED`,
+    body: `${feedWhere(d, pref)}: the declaration was not confirmed`,
     href: eventId ? `/events/${encodeURIComponent(eventId)}` : connectionHref,
   };
 }

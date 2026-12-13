@@ -65,7 +65,7 @@ function Tree() {
 }
 
 /**
- * `/master-data/hierarchy` (page 48): the eyebrow header, the band (search, "Organizations & plants ↗"), then one framed
+ * `/setup/hierarchy` (page 48): the eyebrow header, the band (search, "Organizations & plants ↗"), then one framed
  * card holding organization → plants → units → assets. Units and assets load when their node opens; a search lists
  * matching units and assets of the selected plant instead of the tree. Manager approvers open it too (Ask 47.2).
  */

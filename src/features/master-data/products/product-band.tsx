@@ -9,6 +9,7 @@ import { RecordStatusBadge } from '../components/record-status-badge';
 import { mayLeave } from '../hooks/may-leave';
 import type { RecordListLink } from '../hooks/record-save-result';
 import { AvailabilityBadge } from './availability-badge';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 /** The band's way back, flat with ↗ (owner band pattern). */
 const EXIT_CLASS = 'text-sm font-medium text-primary hover:underline';
@@ -22,7 +23,7 @@ export interface ProductBandProps {
   dirty?: boolean;
 }
 
-const productLabel = (product: Pick<MasterProductView, 'code' | 'name'>) => `${product.code} — ${product.name}`;
+const productLabel = (product: Pick<MasterProductView, 'code' | 'name'>) => codeNameLabel(product);
 
 function fieldText(product: MasterProductView | null, failed: boolean): string {
   if (product) return productLabel(product);

@@ -6,7 +6,8 @@ import { User } from '../../users/user.entity';
 /**
  * `sla_reminder`: SME R3 due reminder of the preparer / checker; `sla_escalation`: R3 / R6 escalation;
  * item 6: due / overdue RCA actions and tasks, uncoded stop backlog of a unit and day, long open stops;
- * `feed_*` (P3 3.7, I15): a gateway offline, a shift's PLA declaration missing or left unconfirmed.
+ * `feed_*` (P3 3.7, I15): a gateway offline, a shift's PLA declaration missing or left unconfirmed. History only:
+ * nothing raises them since the feed monitor was removed (12 Dec 2026); they stay for the rows that exist.
  */
 export const NOTIFICATION_KINDS = [
   'sla_reminder',
@@ -18,6 +19,7 @@ export const NOTIFICATION_KINDS = [
   'task_overdue',
   'uncoded_backlog',
   'long_open_stop',
+  // history only (feed monitor removed 12 Dec 2026)
   'feed_gateway_offline',
   'feed_pla_missing',
   'feed_pla_unconfirmed',

@@ -4,11 +4,13 @@ import type { CalendarPublishView, CalendarVersionView } from '@/api/v2/types/ca
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
-import { Page, PageHeader, useDocumentTitle, useReturnTo } from '@/features/ux-kit/page-layout';
+import { Page, PageHeader, useReturnTo } from '@/features/ux-kit/page-layout';
 import { nextSetupLink, useSaveResult } from '@/features/ux-kit/save-result';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
 import { useCalendarVersion } from '../hooks/use-calendar-reads';
 import type { CalendarScope } from '../hooks/use-calendar-editor';
+import { useVersionTitle } from '../hooks/use-version-title';
 import { usePlanningRefs, type PlanningRefs } from '../hooks/use-planning-refs';
 import { CALENDARS_LIST, calendarVersionPath } from '../model/calendar-paths';
 import { calendarScopeText } from '../model/calendar-words';
@@ -33,18 +35,13 @@ function usePublishedDialog(refs: PlanningRefs, listPath: string) {
   const saved = useSaveResult();
   const { number } = useNumberFormat();
   const capabilities = useCapabilities();
+  const showsSites = useShowsSites();
   const onPublished = (result: CalendarPublishView) => {
     const next = nextSetupLink('/setup/calendars', { unitId: result.version.unitId ?? undefined, capabilities });
-    const scopeLabel = calendarScopeText(result.version.unitId, refs.unitName);
+    const scopeLabel = calendarScopeText(result.version.unitId, refs.unitName, showsSites);
     saved.open(calendarPublishedResult({ result, scopeLabel, count: (value) => number(value), unitName: refs.unitName, next, listPath }));
   };
   return { onPublished, element: saved.element };
-}
-
-/** The tab title of a stored version: "HDPE Extruder 1 · calendar version 2" (ruling 14). */
-function useVersionTitle(version: CalendarVersionView | undefined, refs: PlanningRefs) {
-  const scope = version?.unitId ? refs.unitName(version.unitId) : 'Site calendar';
-  useDocumentTitle(version ? `${scope} · calendar version ${version.version}` : `${EYEBROW} · Calendar version`);
 }
 
 /** A draft the user may edit opens as "Edit draft"; anything else is the read-only version. */

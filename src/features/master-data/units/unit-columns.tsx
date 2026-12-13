@@ -1,4 +1,4 @@
-import type { SiteV2View } from '@/api/v2/types/sites';
+import type { SiteView } from '@/api/v2/types/sites';
 import { StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import type { MasterUnitView } from '../api/master-data-types';
 import { RecordLink } from '../components/record-link';
@@ -8,7 +8,7 @@ export interface UnitColumnOptions {
   /** the Status column (and the phone badge): only with "Active and retired units" */
   showStatus: boolean;
   /** the plant's sites when it has more than one (page 45 Ask 45.1); null hides the Site column */
-  sites: readonly SiteV2View[] | null;
+  sites: readonly SiteView[] | null;
   /** the unit page's address, carrying the list's address as its way back */
   hrefOf: (unit: MasterUnitView) => string;
   prefetch: (id: string) => void;
@@ -17,7 +17,7 @@ export interface UnitColumnOptions {
 }
 
 /** "HDPE plant (default)" for the default site (as the unit form names it), the site's name otherwise. */
-export function siteTextOf(unit: MasterUnitView, sites: readonly SiteV2View[]): string {
+export function siteTextOf(unit: MasterUnitView, sites: readonly SiteView[]): string {
   const fallback = sites.find((site) => site.isDefault);
   const site = sites.find((candidate) => candidate.id === unit.siteId) ?? fallback;
   if (!site) return unit.siteName ?? 'Not set';

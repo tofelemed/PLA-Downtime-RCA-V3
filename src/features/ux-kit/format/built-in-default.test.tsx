@@ -16,16 +16,16 @@ describe('built-in default versions (QA M1, M7)', () => {
     expect(isBuiltInDefaultStart('not a date')).toBe(false);
   });
 
-  it('says "Built-in default (from the start)" instead of 1970-01-01 03:30', () => {
+  it('says "From the start" instead, whoever approved the version, of 1970-01-01 03:30', () => {
     expect(effectiveFromText('1970-01-01T00:00:00Z', format)).toBe(BUILT_IN_DEFAULT_START);
     expect(effectiveFromText('2026-10-17T02:00:00Z', format)).toBe('T(2026-10-17T02:00:00Z)');
-    expect(sinceText('1970-01-01T00:00:00Z', format)).toBe('Built-in default (from the start)');
+    expect(sinceText('1970-01-01T00:00:00Z', format)).toBe('From the start');
     expect(sinceText('2026-10-17T02:00:00Z', format)).toBe('since T(2026-10-17T02:00:00Z)');
   });
 
   it('EffectiveFrom renders the label or the plant time with its prefix', () => {
     const { rerender } = render(<p data-testid="line"><EffectiveFrom iso="1970-01-01T00:00:00Z" tz="Asia/Tehran" prefix="since" /></p>);
-    expect(screen.getByTestId('line')).toHaveTextContent('Built-in default (from the start)');
+    expect(screen.getByTestId('line')).toHaveTextContent('From the start');
     expect(screen.getByTestId('line')).not.toHaveTextContent('1970');
     rerender(<p data-testid="line"><EffectiveFrom iso="2026-10-17T02:00:00Z" tz="Asia/Tehran" prefix="since" /></p>);
     expect(screen.getByTestId('line')).toHaveTextContent('since 2026-10-17 05:30');

@@ -143,6 +143,35 @@ describe('approval inbox decision rules (owner decisions 2026-10-19)', () => {
     expect(superAdmin.canDecide).toBe(true);
   });
 
+  it('closes only Approve while the record waits for a step, and says which', () => {
+    const waitsFor =
+      'Generate the periods of this plan before it can be approved.';
+    const plan = definition('plan');
+    const item = toApprovalItem(
+      context({ isSuperAdmin: true }),
+      plan,
+      row({ waitsFor }),
+    );
+    expect(item).toMatchObject({
+      canDecide: true,
+      waitsFor,
+      decisionBlockedReason: null,
+    });
+    expect(item.actions).toEqual([
+      { action: 'approve', disabledReason: waitsFor },
+      { action: 'return', disabledReason: null },
+    ]);
+    const own = toApprovalItem(
+      context(),
+      plan,
+      row({ waitsFor, requesterId: userId }),
+    );
+    expect(own.actions[0].disabledReason).toMatch(/different approver/);
+    const ready = toApprovalItem(context(), plan, row());
+    expect(ready.actions[0].disabledReason).toBeNull();
+    expect(ready.waitsFor).toBeNull();
+  });
+
   it('lets the revision approver post a restatement without a human proposer', () => {
     const posting = definition('finance-posting');
     const item = toApprovalItem(

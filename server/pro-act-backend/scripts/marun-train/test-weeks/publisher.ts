@@ -15,8 +15,6 @@ export interface GatewayMessage {
 export const TOPICS = {
   pla: `${GATEWAY.topicPrefix}/pla`,
   downtime: `${GATEWAY.topicPrefix}/downtime`,
-  measurement: (unitCode: string) =>
-    `${GATEWAY.topicPrefix}/measurement/${unitCode}`,
 } as const;
 
 export interface PublisherSettings {

@@ -326,7 +326,7 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
     expect(within(figures).getAllByTestId('coverage-band')).toHaveLength(5);
     first.unmount();
     open(`/pla-analytics/reconciliation?${WINDOW}&inspection=quality&approved=1`);
-    expect(await screen.findByTestId('snapshot-incomplete')).toHaveAccessibleName('Totals are incomplete: 98 % of periods approved (1 period missing).');
+    expect(await screen.findByTestId('snapshot-incomplete')).toHaveAccessibleName('Totals are incomplete: 98 % of periods approved (1 period not approved yet).');
   });
 
   it('12 · actuals quality drills to every period\'s Actuals & quality', async () => {

@@ -5,10 +5,12 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { listDateTime } from '@/features/event-hub/model/list-date';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import { useSiteWords } from '@/features/ux-kit/use-shows-sites';
 import { useCalendarPreference } from '@/lib/dates';
-import { canOpenStep, setupStep } from './setup-steps';
+import { canOpenStep, SETUP_STEPS } from './setup-steps';
 import { STATUS_LABELS } from './readiness-model';
 import { ReadinessBadge } from './readiness-status';
+import { StepRecord } from './step-record';
 
 /** Today's order of severity: missing first, optional last. */
 const PRIORITY: readonly ReadinessStatus[] = ['missing', 'needs_attention', 'not_checked', 'ready', 'optional'];
@@ -35,20 +37,26 @@ function StatusLine({ snapshot, timezone }: { snapshot: EquipmentReadinessView; 
 function CheckItem({ check, unitId }: { check: ReadinessCheckView; unitId: string }) {
   const capabilities = useCapabilities();
   const numbers = useNumberFormat();
-  const step = setupStep(check.stepId);
+  const words = useSiteWords();
+  // a check of a step the guide no longer lists (signals, unit state, source priority, telemetry: owner 12 Dec 2026) has no link
+  const step = SETUP_STEPS.find((candidate) => candidate.id === check.stepId);
   return (
     <li className="grid content-start gap-1 border-t py-2.5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{check.label}</h3>
         <ReadinessBadge status={check.status} />
       </div>
-      <span className="text-muted-foreground">{numbers.text(check.detail)}</span>
+      <span className="text-muted-foreground">{numbers.text(words(check.detail))}</span>
       {check.coverage !== null && <span className="text-xs">Coverage {numbers.percent(check.coverage * 100, 1)}</span>}
-      {canOpenStep(step, capabilities) && (
-        <Link to={step.to({ unitId })} aria-label={`Go to ${step.page}`} className="justify-self-start font-medium text-primary hover:underline">
-          {step.page}
-          <ExitGlyph />
-        </Link>
+      {step && canOpenStep(step, capabilities) && (
+        <StepRecord step={step} unitId={unitId} enabled>
+          {(selection) => (
+            <Link to={step.to(selection)} aria-label={`Go to ${step.page}`} className="justify-self-start font-medium text-primary hover:underline">
+              {step.page}
+              <ExitGlyph />
+            </Link>
+          )}
+        </StepRecord>
       )}
     </li>
   );

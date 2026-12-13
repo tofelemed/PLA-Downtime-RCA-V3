@@ -140,12 +140,12 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
   it('5 · one "!" with the missing count; "approved" under Approved only', async () => {
     for (const series of ['', '&series=residual', '&series=units', '&series=products']) {
       const view = open(`/pla-analytics/trends?${WINDOW}${series}`);
-      expect(await screen.findByTestId('snapshot-incomplete')).toHaveAccessibleName(/^Totals are incomplete: 98 % of periods calculated \(3 periods missing\)/);
+      expect(await screen.findByTestId('snapshot-incomplete')).toHaveAccessibleName(/^Totals are incomplete: 98 % of periods calculated \(3 periods not calculated yet\)/);
       expect(screen.getAllByTestId('snapshot-incomplete')).toHaveLength(1);
       view.unmount();
     }
     open(`/pla-analytics/trends?${WINDOW}&approved=1`);
-    expect(await screen.findByTestId('snapshot-incomplete')).toHaveAccessibleName('Totals are incomplete: 98 % of periods approved (3 periods missing).');
+    expect(await screen.findByTestId('snapshot-incomplete')).toHaveAccessibleName('Totals are incomplete: 98 % of periods approved (3 periods not approved yet).');
     expect(screen.queryByTestId('provisional-mark')).toBeNull();
   });
 
@@ -205,7 +205,7 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
   it('10 · the unaccounted note adds the slices left out, per unit of measure, never summed', async () => {
     const note = async () => (await screen.findByTestId('snapshot-incomplete')).getAttribute('aria-label') ?? '';
     const cases: Array<[typeof fixture.totals, number, (text: string) => void]> = [
-      [[{ uom: 't', excludedSlices: 4 }, { uom: null, excludedSlices: 3 }], 0.98, (text) => expect(text).toMatch(/\(3 periods missing\); 4 product parts of periods left out \(target or actual unknown\)\.$/)],
+      [[{ uom: 't', excludedSlices: 4 }, { uom: null, excludedSlices: 3 }], 0.98, (text) => expect(text).toMatch(/\(3 periods not calculated yet\); 4 product parts of periods left out \(target or actual unknown\)\.$/)],
       [[{ uom: 't', excludedSlices: 4 }, { uom: 'm³', excludedSlices: 1 }], 0.98, (text) => expect(text).toContain('4 in t, 1 in m³')],
       [[{ uom: 't', excludedSlices: 0 }], 0.98, (text) => expect(text).not.toContain('left out')],
       [[{ uom: 't', excludedSlices: 4 }], 1, (text) => expect(text).toBe('Totals are incomplete: 4 product parts of periods left out (target or actual unknown).')],

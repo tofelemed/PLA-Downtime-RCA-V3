@@ -65,6 +65,11 @@ describe('SuperAdmin completes approval workflows alone', () => {
         admin,
       )
       .expect(201);
+    await env.draftPlanningRate(
+      (created.body as { id: string }).id,
+      '2026-10-01T00:00:00Z',
+      admin,
+    );
     const approved = await env
       .post(
         `profiles/${(created.body as { id: string }).id}/approve`,
@@ -96,6 +101,11 @@ describe('SuperAdmin completes approval workflows alone', () => {
       )
       .expect(201);
     expect(created.body).toMatchObject({ selfDecided: false });
+    await env.draftPlanningRate(
+      (created.body as { id: string }).id,
+      '2026-10-01T00:00:00Z',
+      admin,
+    );
     const approved = await env
       .post(
         `profiles/${(created.body as { id: string }).id}/approve`,

@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { gatewayHealth } from './support/gateway-world';
 import { CONSOLE_ADMIN, apiLogin, findConnection, INT_USERS, jobsOf, loadState, openConsole, PREFIX, selectConnection, uiLogin } from './support/integration-world';
 
 /**
@@ -12,23 +11,10 @@ import { CONSOLE_ADMIN, apiLogin, findConnection, INT_USERS, jobsOf, loadState, 
  * corrected through the edit wizard (config v2): the host restarts the failed job on its next sweep (audited
  * `config_changed`, failed → running). Formerly the job stayed `failed` with the old error forever.
  *
- * INT-04c: INT-04b published three measurement batches of one point while the subscription was paused; on resume the
- * broker delivered them within a few hundred milliseconds. Every batch is applied, so the point is listed once with
- * the samples of all three. Formerly a burst after a pause collapsed to its last message.
- *
- * INT-05d: an untouched edit wizard saves nothing (no PATCH, the config version stays). Formerly the key order of a
+ * INT-05d: an untouched edit form saves nothing (no PATCH, the config version stays). Formerly the key order of a
  * stored block produced an empty patch and a new config version.
  */
 test.describe('Integration admin — formerly failing (fixed in 6164e78)', () => {
-  test('INT-04c (omar): the batches queued during the pause are all applied after the resume', async () => {
-    const state = loadState();
-    expect(state.queuedPoint, 'INT-04b recorded the queued point').toBeTruthy();
-    const omar = await apiLogin(INT_USERS.omar);
-    const issueOf = async () => (await gatewayHealth(omar.token, state.connectionId)).pointIssues.find((issue) => issue.point === state.queuedPoint);
-    await expect.poll(async () => (await issueOf())?.samples ?? 0, { intervals: [2_000], timeout: 30_000 }).toBe(3);
-    expect((await issueOf())?.issue).toBe('unmapped');
-  });
-
   test('INT-03d (omar): a subscription that failed on a wrong password / missing CA recovers once the connection is corrected', async () => {
     const state = loadState();
     const omar = await apiLogin(INT_USERS.omar);

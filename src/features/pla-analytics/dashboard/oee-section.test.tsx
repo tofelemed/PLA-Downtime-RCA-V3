@@ -28,7 +28,7 @@ vi.mock('@/api/v2/queries/reports', async (original) => ({
     if (state.failOee && query.groupBy === 'unit' && query.policy === 'operational') return { data: undefined, isLoading: false, isError: true, error: new Error('boom'), refetch: state.refetch };
     if (query.groupBy !== 'unit') return result({ label: 'Operational OEE (ISO 22400)', groups: state.trendGroups, total: [] }, state.trendMissing);
     if (query.policy === 'reconciled') return result({ label: 'Reconciled PLA OEE', groups: [], total: [kpi('reconciled_oee', null, 'no_scheduled_time')] });
-    const readings = state.declared ? { declaredUnitIds: ['u1'], readingsLabel: 'from meter readings' } : { declaredUnitIds: [], readingsLabel: null };
+    const readings = state.declared ? { declaredUnitIds: ['u1'], readingsLabel: 'from declared production' } : { declaredUnitIds: [], readingsLabel: null };
     return result({ label: 'Operational OEE (ISO 22400)', groups: [], total: [kpi('oee', '0.924'), kpi('availability', '0.938'), kpi('performance', '0.99'), kpi('quality', '0.99')], ...readings });
   },
 }));
@@ -88,13 +88,13 @@ describe('OeeSection', () => {
     expect(within(tile).getByTestId('kpi-caption')).toHaveTextContent('No scheduled time');
   });
 
-  it('declared plant (owner 2026-12-08, superseding Ask 2): OEE asked and shown, labelled from meter readings', () => {
+  it('declared plant (owner 2026-12-08 and 2026-12-12): OEE asked and shown, labelled from declared production', () => {
     state.declared = true;
     state.oeeQueries = [];
     renderSection();
     expect(screen.queryByText('Not available: this plant declares its losses, so capacity figures are not computed')).toBeNull();
     expect(screen.getByTestId('dashboard-oee-operational-tile')).toBeInTheDocument();
-    expect(screen.getByTestId('oee-readings-label')).toHaveTextContent('OEE from meter readings for Extruder1 (declares its losses; the losses stay declared).');
+    expect(screen.getByTestId('oee-readings-label')).toHaveTextContent('OEE from declared production for Extruder1 (declares its losses; the losses stay declared).');
     expect(state.oeeQueries.some((query) => query !== null)).toBe(true);
     state.declared = false;
   });

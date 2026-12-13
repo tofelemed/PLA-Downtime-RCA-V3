@@ -8,7 +8,7 @@ import { DecodeFailure, DecodeResult } from '../decode-result';
 import { gatewayDecoder } from './gateway.decoder';
 import { GATEWAY_MESSAGE_TYPES } from './message-types/registry';
 
-/** A copy of sample `n` with the value at a JSON path replaced (`samples/0/timestamp`). */
+/** A copy of sample `n` with the value at a JSON path replaced (`period_start`). */
 function withValue(
   n: number,
   path: string,
@@ -40,13 +40,11 @@ const NONEXISTENT = [
 
 /** Where each message type carries an instant: one field per type, plus the PLA window and the stop end. */
 const FIELDS: Array<[string, number, string]> = [
-  [TOPIC.pla, 1, 'published_at'],
+  [TOPIC.pla, 1, 'period_start'],
   [TOPIC.downtime, 4, 'start_time'],
-  [TOPIC.measurement('Extruder1'), 8, 'samples/0/timestamp'],
-  [TOPIC.status, 10, 'published_at'],
 ];
 
-describe('a schema-valid message never makes the gateway decoder throw (P3 3.3a fix 1)', () => {
+describe('a readable message never makes the gateway decoder throw (P3 3.3a fix 1)', () => {
   it.each(
     FIELDS.flatMap(([topic, n, path]) =>
       NONEXISTENT.map((value) => [topic, n, path, value] as const),
@@ -66,12 +64,6 @@ describe('a schema-valid message never makes the gateway decoder throw (P3 3.3a 
     [TOPIC.pla, 1, 'period_start', '2026-11-03T02:30:00+03:60'],
     [TOPIC.downtime, 5, 'end_time', '2026-11-31T12:32:03Z'],
     [TOPIC.downtime, 5, 'end_time', '2026-11-03T23:59:60Z'],
-    [
-      TOPIC.measurement('DRY1'),
-      9,
-      'samples/2/timestamp',
-      '2025-02-29T08:13:00Z',
-    ],
   ])(
     '%s sample %d /%s = %s (no such date, clock or offset) → SCHEMA_INVALID',
     (topic, n, path, value) => {
@@ -82,13 +74,11 @@ describe('a schema-valid message never makes the gateway decoder throw (P3 3.3a 
   );
 
   it('real instants in every form still decode: an offset, a leap day, milliseconds', () => {
-    // received just after the leap-day stop ended, so the P3 3.5 time rules (no future instant) hold
+    // received just after the leap-day stop ended, so no instant is in the future
     const leapDay = {
       ...contractSample(5),
-      production_date: '2028-02-28',
       start_time: '2028-02-28T23:35:03+03:30',
       end_time: '2028-02-29T00:00:00.123Z',
-      published_at: '2028-02-29T00:01:00Z',
     };
     expect(
       gatewayDecoder.decode(

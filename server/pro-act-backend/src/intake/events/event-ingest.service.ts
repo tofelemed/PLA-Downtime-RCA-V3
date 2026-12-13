@@ -23,7 +23,7 @@ import {
   openAxesOf,
   withRuleBasis,
 } from '../../rules/rule-defaults';
-import { reviewDeclaredDay, reviewStatedDate } from './gateway-day-review';
+import { reviewDeclaredDay } from './gateway-day-review';
 import { sourceCodingOf, sourceRecodingOf } from './source-coding';
 import {
   DeclaredDay,
@@ -185,13 +185,6 @@ export class EventIngestService {
   async reviewDeclaredDay(rowId: string): Promise<void> {
     await this.events.manager.transaction((manager) =>
       reviewDeclaredDay(manager, rowId),
-    );
-  }
-
-  /** A gateway stop's stated production date against the plant's (P4 4.7, `production_date_mismatch`). */
-  async reviewStatedDate(rowId: string, statedDate: string): Promise<void> {
-    await this.events.manager.transaction((manager) =>
-      reviewStatedDate(manager, rowId, statedDate),
     );
   }
 

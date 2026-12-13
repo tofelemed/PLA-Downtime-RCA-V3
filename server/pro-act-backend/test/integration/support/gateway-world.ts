@@ -17,7 +17,6 @@ import {
   contractSample,
   gatewayPacket,
   HDPE_GATEWAY_PROFILE,
-  withPublishedAt,
 } from '../../fixtures/mqtt/gateway';
 import { GatewayWorldReads } from './gateway-world-reads';
 
@@ -36,12 +35,12 @@ export interface Delivery {
   outcome: InboxOutcome<NormalizationResult> | null;
 }
 
-/** Further reason codes of the contract samples, created as copies of R1 (`MECH-VIBRATION`). */
+/** Further reason codes of the gateway samples, created as copies of R1 (`MECH-VIBRATION`). */
 const REASON_COPIES = ['SPEED-LOSS', 'FEED-STARVED', 'PROC-SCREEN'] as const;
 
 /**
  * World of the MQTT gateway integration specs (P3): the accounting world with tenant A as the HDPE-TRAIN plant of
- * contract 1.0 — zone Asia/Tehran, unit A1 `Extruder1` (profile uom t), unit A2 `POLY1`, asset A1 `EXT1-GP`, reason
+ * the gateway samples — zone Asia/Tehran, unit A1 `Extruder1` (profile uom t), unit A2 `POLY1`, asset A1 `EXT1-GP`, reason
  * R1 `MECH-VIBRATION` plus `SPEED-LOSS`, `FEED-STARVED`, `PROC-SCREEN`, product P1 `HD5502` — and two gateway
  * connections with `HDPE_GATEWAY_PROFILE`: A on `mqtts://broker.test:8883` and B, a second site's gateway, on
  * `mqtts://broker-b.test:8883` (the same broker and topics would be refused 422 `DUPLICATE_FEED`). `deliver` runs a
@@ -75,15 +74,12 @@ export class GatewayWorld extends GatewayWorldReads {
     );
   }
 
-  /** Contract sample `n` with `change` applied, published at `WORLD_NOW`. */
+  /** Sample `n` with `change` applied (a `pla` / `downtime` sample has no `published_at`). */
   fresh(
     n: number,
     change: Record<string, unknown> = {},
   ): Record<string, unknown> {
-    return withPublishedAt(
-      { ...contractSample(n), ...change },
-      GatewayWorld.WORLD_NOW,
-    );
+    return { ...contractSample(n), ...change };
   }
 
   async deliver(

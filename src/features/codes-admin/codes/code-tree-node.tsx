@@ -7,6 +7,7 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { UiIcon } from '@/lib/icons';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 /** What every node of one tree shares: the library, the retired filter and the expanded nodes. */
 export interface CodeTreeContext {
@@ -66,7 +67,7 @@ export function CodeTreeNode({ code, depth, tree }: NodeProps) {
           to={`/master-data/codes-rules/${tree.library}/${code.id}`}
           className="min-w-0 flex-1 truncate rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           data-testid="code-select"
-          title={`${code.code} ${code.name}`}
+          title={codeNameLabel(code)}
           onMouseEnter={() => tree.seed(code)}
           onFocus={() => tree.seed(code)}
         >

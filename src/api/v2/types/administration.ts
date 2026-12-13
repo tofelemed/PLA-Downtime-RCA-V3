@@ -309,6 +309,10 @@ export interface CreatePlantInput extends CreateOrganizationInput {
   weekStart: WeekStart;
   /** weekend days, ISO 1 = Monday … 7 = Sunday; always sent, at least one working day left */
   weekendDays: number[];
+  /** how dates show in the plant (server default gregorian) */
+  calendarSystem?: 'gregorian' | 'persian';
+  /** digits of displayed dates and numbers (server default latin) */
+  digits?: 'latin' | 'persian';
 }
 
 /** `GET /v2/branding`. */

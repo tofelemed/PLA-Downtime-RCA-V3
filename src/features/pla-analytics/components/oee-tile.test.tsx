@@ -65,7 +65,7 @@ describe('OeeTile (page 5, rulings 3, 5, 7 and 12)', () => {
     for (const quality of ['ok', 'provisional']) {
       const { unmount } = tile({ view: view({ quality }) });
       expect(screen.getByTestId('tile').querySelector('[data-tone]')).toBeNull();
-      expect(screen.getByTestId('oee-tile-value')).toHaveTextContent('90.0 %');
+      expect(screen.getByTestId('oee-tile-value')).toHaveTextContent('90 %');
       unmount();
     }
   });

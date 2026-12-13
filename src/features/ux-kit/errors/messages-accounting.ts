@@ -90,6 +90,8 @@ export const ACCOUNTING_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
 
   VERSION_OVERLAP: { title: 'Another version already covers these dates', text: 'Change the dates or retire the other version first.' },
   PLAN_OVERLAP: { title: 'Another plan already covers these dates', text: 'Change the dates or the unit.' },
+  PERIODS_NOT_GENERATED: { title: 'The plan’s periods are not generated yet', text: 'Generate them on the plan, then approve.' },
+  PERIODS_WITHOUT_TARGET: { title: 'Some periods have no target yet', text: 'No planning rate covers them. Add the planning rate in Profiles & rates, generate the periods again, then approve.' },
   CAMPAIGN_OVERLAP: { title: 'Another campaign already covers these dates', text: 'Change the dates.' },
   VERSION_NOT_DRAFT: { title: 'Only a draft can be changed', text: 'Create a new version to make changes.' },
   NO_ELIGIBLE_TIME: { title: 'No production time in this window', text: 'Check the calendar and the plan dates.' },
@@ -113,6 +115,7 @@ export const ACCOUNTING_MESSAGES: Readonly<Record<string, ErrorMessage>> = {
   PRODUCT_NOT_ENABLED: { title: 'This grade is not enabled at this plant', text: 'Enable it on the product page first.' },
   PRODUCT_IN_USE: { title: 'This grade is in use, so it stays enabled', text: 'An approved profile, plan, demand status or loss-accounting policy, or a signal, uses it.' },
   PRODUCT_IS_PLANT_PRODUCT: { title: 'Only organisation grades are enabled per plant' },
+  PROFILE_WITHOUT_RATES: { title: 'This profile version has no rates', text: 'Add a planning or sustained rate to it in the Rates card, then approve it.' },
   PROFILE_PATCH_UNSUPPORTED: { title: 'This change needs a new version', text: 'Create a new version of the profile.' },
   SCENARIO_EXISTS: { title: 'A scenario with this name already exists', text: 'Choose another name.' },
   SAME_CURRENCY: { title: 'Choose two different currencies' },

@@ -172,12 +172,12 @@ export function triggerRows(policy: RcaPolicyVersion, format: PolicyFormat, { mo
 export const HISTORY_TRIGGER_KEYS: readonly TriggerKey[] = ['duration', 'quantity', 'repeat', 'cumulative', 'cost'];
 
 /**
- * A version and when it applied (rulings 4, 16, Ask 3): "Version 2 · in force since 18 Oct 19:48", "Version 1 · built-in
- * default – 18 Oct 19:48". The version number is an identifier and stays as it is.
+ * A version and when it applied (rulings 4, 16, Ask 3): "Version 2 · in force since 18 Oct 19:48", "Version 1 · from the
+ * start – 18 Oct 19:48". The version number is an identifier and stays as it is.
  */
 export function versionHeadText(policy: Pick<RcaPolicyVersion, 'version' | 'effectiveFrom' | 'effectiveTo'>, at: (iso: string | null | undefined) => string): string {
   const name = `Version ${policy.version}`;
-  const builtIn = isBuiltInDefaultStart(policy.effectiveFrom);
-  if (!policy.effectiveTo) return builtIn ? `${name} · built-in default` : `${name} · in force since ${at(policy.effectiveFrom)}`;
-  return `${name} · ${builtIn ? 'built-in default' : at(policy.effectiveFrom)} – ${at(policy.effectiveTo)}`;
+  const fromStart = isBuiltInDefaultStart(policy.effectiveFrom);
+  if (!policy.effectiveTo) return fromStart ? `${name} · in force from the start` : `${name} · in force since ${at(policy.effectiveFrom)}`;
+  return `${name} · ${fromStart ? 'from the start' : at(policy.effectiveFrom)} – ${at(policy.effectiveTo)}`;
 }

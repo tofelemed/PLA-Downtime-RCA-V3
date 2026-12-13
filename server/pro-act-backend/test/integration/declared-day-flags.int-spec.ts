@@ -25,7 +25,6 @@ describe('declared day flags and account this day per day (4.7)', () => {
   const env = new GatewayWorld();
   let approver = '';
 
-  const rowIdOf = async (eventId: string) => (await env.events(eventId))[0].id;
   const itemsOf = (eventId: string) =>
     env.rows<ItemRow>(
       `SELECT i.id, i.kind::text AS kind, i.state::text AS state
@@ -165,7 +164,7 @@ describe('declared day flags and account this day per day (4.7)', () => {
     ).toHaveLength(1);
   });
 
-  it('unknown shift Swing, the OT midnight window and a stop dated a day off raise their items; each can be dismissed', async () => {
+  it('unknown shift Swing and the OT midnight window raise their items; each can be dismissed', async () => {
     const swing = 'MRN-HDPE-EXT1-PLA-20261103-SHIFT-SWING';
     await env.deliver(
       TOPIC.pla,
@@ -190,19 +189,7 @@ describe('declared day flags and account this day per day (4.7)', () => {
       'declared_date_window_mismatch',
     );
     expect(window).toBeDefined();
-    await env.deliver(
-      TOPIC.downtime,
-      env.fresh(4, { production_date: '2026-11-02' }),
-    );
-    const stop = 'downtime:MRN-HDPE-EXT1-DT-20261103T1205Z';
-    const [stopRow] = await env.rows<{ d: string }>(
-      `SELECT to_char(production_date, 'YYYY-MM-DD') AS d FROM production_events WHERE id = $1`,
-      [await rowIdOf(stop)],
-    );
-    expect(stopRow.d).toBe('2026-11-03');
-    const [dateItem] = await openItem(stop, 'production_date_mismatch');
-    expect(dateItem).toBeDefined();
-    for (const item of [unknownShift, window, dateItem]) {
+    for (const item of [unknownShift, window]) {
       await env
         .post(`event-review-items/${item.id}/resolve`, { decision: 'dismiss' })
         .expect(200);

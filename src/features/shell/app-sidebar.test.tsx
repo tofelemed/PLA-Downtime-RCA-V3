@@ -242,13 +242,13 @@ describe('AppSidebar', () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     try {
-      for (const [path, name] of [['/connectivity/source-authority', 'Source priority']] as const) {
+      for (const [path, name] of [['/plans/p1/periods/x', 'Period accounting']] as const) {
         const view = renderAt(path);
         const nav = screen.getByRole('navigation', { name: 'Main menu' });
         const current = nav.querySelectorAll('a[aria-current="page"]');
         expect(current).toHaveLength(1);
         expect(current[0]).toBe(within(nav).getByRole('link', { name }));
-        expect(within(nav).getByRole('link', { name: 'Connectivity' })).not.toHaveAttribute('aria-current');
+        expect(within(nav).getByRole('link', { name: 'Plans' })).not.toHaveAttribute('aria-current');
         expect(scrollIntoView.mock.contexts.at(-1)).toBe(current[0]);
         view.unmount();
       }
@@ -257,6 +257,7 @@ describe('AppSidebar', () => {
     }
   });
 
+  // one render per path (the Configuration entries of 10 Dec 2026 claim more paths): a longer timeout
   it('UI review 57.1: every sidebar path, and every path under another entry, marks exactly the one entry the menu highlights', () => {
     window.localStorage.clear();
     acting.roles = ['SuperAdmin'];
@@ -276,7 +277,7 @@ describe('AppSidebar', () => {
     } finally {
       acting.roles = ['manager_approver', 'Manager'];
     }
-  });
+  }, 60_000);
 
   it('the approvals link names the pending count but shows no number: the header icon shows it once', async () => {
     window.localStorage.clear();

@@ -11,7 +11,7 @@ import {
 import { scopedQuery } from '../../common/query/scoped-query';
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
 import { Backdate } from '../../periods/policy-backdate';
-import { effectiveFromOf } from '../../periods/policy-backdate.guard';
+import { isPlantBeginning, policyStart } from '../../policies/policy-start';
 import {
   assertNotAuthor,
   invalidTransition,
@@ -48,7 +48,8 @@ type Applied = (
 
 /**
  * Maker-checker of `loss_accounting` versions: another user approves or rejects a draft, never its author.
- * Approval makes the draft the scope's version in force from now (or its commissioning backdate) — the open
+ * Approval makes the draft the scope's version in force from now (or its commissioning backdate; the plant's first
+ * version from the plant's beginning, `policyStart`) — the open
  * approved version of the scope ends there — and refuses a draft prepared from a version that is no longer
  * in force (409 STALE_DRAFT). A version has no grain (P4 4.2b): the per-unit PLA cadence cuts the periods, and a
  * computed version is refused while a unit it applies to has production-day periods (422 DAY_CADENCE_IN_FORCE).
@@ -156,13 +157,18 @@ export class LossAccountingDecisionsService {
       throw staleDraft(base?.row.version ?? null);
     }
     const now = new Date();
-    const from = await effectiveFromOf(
+    const from = await policyStart(
       manager,
       { ...scopeOf(draft), kind: LOSS_ACCOUNTING_KIND },
       requestedBackdate(draft),
       now,
     );
-    await assertNoDayCadence(manager, draft, from);
+    // a first version also covers the past, where the plant had no rule: the cadence in force today decides
+    await assertNoDayCadence(
+      manager,
+      draft,
+      isPlantBeginning(from) ? now : from,
+    );
     await manager.query(
       `UPDATE "accounting_policies" SET "effective_to" = $4, "updated_by" = $5
         WHERE "tenant_id" = $1 AND "policy_kind" = $2 AND "scope_key" = $3
@@ -204,6 +210,9 @@ export class LossAccountingDecisionsService {
         assertTenantWideWriter(context, tenantId);
         requireTenantRole(context, LOSS_ACCOUNTING_APPROVERS);
       }
+      // a unit's approval also waits for the plant's: whether it is the first version depends on both
+      if (found.unitId)
+        await lockLossAccountingScope(manager, tenantId, 'tenant');
       await lockLossAccountingScope(manager, tenantId, found.scopeKey);
       const draft = await manager.findOneByOrFail(AccountingPolicy, {
         id: found.id,

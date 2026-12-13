@@ -21,8 +21,8 @@ describe('reason drill over the whole library (FE-05)', () => {
 
   it('names a retired code on the breadcrumb, marked', () => {
     expect(drillCrumbs(['m', 'old', 'gone'], library).map((c) => c.label)).toEqual([
-      'M · Reason m',
-      'OLD · Reason old (retired)',
+      'Reason m · M',
+      'Reason old · OLD (retired)',
       'Unknown reason',
     ]);
   });
@@ -30,11 +30,11 @@ describe('reason drill over the whole library (FE-05)', () => {
 
 describe('listed Pareto bar in the URL (QA audit L15)', () => {
   const group = (key: string | null, label: string | null) => ({ key, label, value: '3600', share: '0.5', cumulativeShare: '0.5', periods: 1 });
-  const report = { unit: 's' as const, groups: [group('p', 'P · Reason p'), group(null, null), group('m', 'M · Reason m')] };
+  const report = { unit: 's' as const, groups: [group('p', 'Reason p · P'), group(null, null), group('m', 'Reason m · M')] };
   const level = { path: ['m'], codes: library };
 
   it('restores a leaf bar and the not-coded bar from the URL value', () => {
-    expect(drillSelectionOf('p', report, level)).toMatchObject({ reasonId: 'p', label: 'P · Reason p', unit: 's' });
+    expect(drillSelectionOf('p', report, level)).toMatchObject({ reasonId: 'p', label: 'Reason p · P', unit: 's' });
     expect(drillSelectionOf('uncoded', report, level)).toMatchObject({ reasonId: null, label: 'Not coded' });
     expect(drillParamOf({ reasonId: null })).toBe('uncoded');
     expect(drillParamOf({ reasonId: 'p' })).toBe('p');
@@ -55,16 +55,18 @@ describe('reason names on the reason card', () => {
   const bar = (key: string | null, label: string | null) => ({ key, label, value: '60', share: '0.5', cumulativeShare: '1', periods: 1 });
 
   it('the library name with the code, marked when retired; the label sent when the library lacks it; "Not coded" for none', () => {
-    expect(reasonBarLabel(bar('gear', 'MECH-GEARBOX Gearbox failure'), codes)).toBe('MECH-GEARBOX · Gearbox failure');
-    expect(reasonBarLabel(bar('old', 'MECH-OLD Old gearbox'), codes)).toBe('MECH-OLD · Old gearbox (retired)');
+    expect(reasonBarLabel(bar('gear', 'MECH-GEARBOX Gearbox failure'), codes)).toBe('Gearbox failure · MECH-GEARBOX');
+    expect(reasonBarLabel(bar('old', 'MECH-OLD Old gearbox'), codes)).toBe('Old gearbox · MECH-OLD (retired)');
     expect(reasonBarLabel(bar('gone', 'GONE Removed code'), codes)).toBe('GONE Removed code');
     expect(reasonBarLabel(bar('gone', null), codes)).toBe('Unknown reason');
     expect(reasonBarLabel(bar(null, null), codes)).toBe('Not coded');
-    expect(reasonCodeName(codes[1])).toBe('MECH-OLD · Old gearbox (retired)');
+    expect(reasonCodeName(codes[1])).toBe('Old gearbox · MECH-OLD (retired)');
   });
 
   it('the axis tick shows the code alone', () => {
     expect(paretoAxisLabel(reasonBarLabel(bar('gear', 'MECH-GEARBOX Gearbox failure'), codes))).toBe('MECH-GEARBOX');
+    // B5: the label reads "Name · CODE"; the tick keeps the code, without "(retired)"
+    expect(paretoAxisLabel('Old gearbox · MECH-OLD (retired)')).toBe('MECH-OLD');
   });
 
   it("the Dashboard's tick is the code of the server label, cut to 18 characters (UI review 39.5)", () => {
@@ -75,6 +77,6 @@ describe('reason names on the reason card', () => {
 
   it('the listed bar from the URL carries the library name', () => {
     const report = { unit: 's' as const, groups: [bar('gear', 'MECH-GEARBOX Gearbox failure')] };
-    expect(drillSelectionOf('gear', report, { path: [], codes })).toMatchObject({ reasonId: 'gear', label: 'MECH-GEARBOX · Gearbox failure' });
+    expect(drillSelectionOf('gear', report, { path: [], codes })).toMatchObject({ reasonId: 'gear', label: 'Gearbox failure · MECH-GEARBOX' });
   });
 });

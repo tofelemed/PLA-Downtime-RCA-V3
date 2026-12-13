@@ -9,6 +9,7 @@ import { MoveNodeDialog } from './move-node-dialog';
 import { NodeDialog } from './node-dialog';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { plural } from '@/features/ux-kit/format/plural';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 type Pending = { kind: 'add'; parent: LogicTreeNode | null } | { kind: 'edit' | 'move' | 'delete'; node: LogicTreeNode };
 
@@ -81,7 +82,7 @@ export function LogicTreeEditor({ tree, onChange, editable }: LogicTreeEditorPro
           currentParentId={parentIdOf(tree, pending.node.id)}
           targets={flatten(tree)
             .filter((entry) => entry.node.id !== pending.node.id && !findNode(pending.node.children ?? [], entry.node.id))
-            .map((entry) => ({ id: entry.node.id, label: `${'— '.repeat(entry.depth)}${entry.node.name} (${entry.node.code})` }))}
+            .map((entry) => ({ id: entry.node.id, label: `${'— '.repeat(entry.depth)}${codeNameLabel(entry.node)}` }))}
           onMove={(parentId) => onChange(moveUnder(tree, pending.node.id, parentId))}
           onClose={close}
         />

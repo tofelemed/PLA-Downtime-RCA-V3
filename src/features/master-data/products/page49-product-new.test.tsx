@@ -34,7 +34,7 @@ const show = () =>
 
 const fillIdentity = () => {
   fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'HDPE grade C' } });
-  fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'HD7000' } });
+  fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'HD7000' } });
 };
 
 // Page 49 (owner D24): no band; Identity · Description · Available to; no preselected availability (Ask 49.2); no legacy part (Ask 49.1)

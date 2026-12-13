@@ -61,7 +61,7 @@ describe('page 47 · New asset', () => {
     expect(screen.getByRole('combobox', { name: 'Operating status' })).toHaveTextContent('In operation');
     expect(screen.getByRole('combobox', { name: 'Criticality' })).toHaveTextContent('Not set');
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Main drive' } });
-    fireEvent.change(screen.getByLabelText(/^Code/), { target: { value: 'EXT1-Main' } });
+    fireEvent.change(screen.getByLabelText(/^Gateway code/), { target: { value: 'EXT1-Main' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
     const body = calls.find((call) => call.method === 'POST')?.body ?? {};

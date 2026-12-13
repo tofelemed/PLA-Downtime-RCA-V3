@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { viewportMatcher } from '@/features/rca/pages/page18-test-render';
 import { actAs } from '@/test/acting-user';
 import type { V2Call } from '@/test/v2-fetch';
-import { stubUsers } from './page60-test-fixtures';
+import { REZA_GRANTS, stubUsers } from './page60-test-fixtures';
 import { renderAt, where } from './page60-test-world';
 import { UserFormPage } from './user-form-page';
 
@@ -54,6 +54,17 @@ describe('page 60: the user page', () => {
     expect(exit.querySelector('[data-exit-glyph]')).not.toBeNull();
   });
 
+  // a site grant covers the units stored on that site only (hide-site review, item 1)
+  it('access: a site grant names its site even in a plant that hides the Site level; never the whole plant or all units', async () => {
+    const [, viewer] = REZA_GRANTS;
+    calls = stubUsers({ grants: [{ ...viewer, scopeKind: 'site', scopeId: 's1', scopeName: 'HDPE plant' }, { ...viewer, id: 'g-x', scopeKind: 'site', scopeId: 's2', scopeName: null, role: 'operator' }] });
+    show();
+    const access = await card('Access in this plant');
+    expect(await within(access).findByText('Site: HDPE plant')).toBeInTheDocument();
+    expect(within(access).getByText('Site')).toBeInTheDocument();
+    expect(within(access).queryByText(/All units|Whole plant/)).toBeNull();
+  });
+
   it('details: titled parts Profile and Sign-in at 40 px, one primary Save, the full hint in the help', async () => {
     show();
     const details = await card('Details');
@@ -63,7 +74,7 @@ describe('page 60: the user page', () => {
     expect(within(details).getByRole('combobox', { name: /Sign-in type/ })).toHaveClass('h-8');
     expect(within(details).getByLabelText('New password')).toHaveClass('h-8');
     expect(within(details).getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
-    expect(within(details).getByText('Gives the user a plant role in the home plant while no other role is granted there.')).toBeInTheDocument();
+    expect(within(details).getByText('How the user signs in, not what they may do: plant roles are under Access.')).toBeInTheDocument();
     fireEvent.click(within(details).getByRole('button', { name: 'About this card: Details' }));
     expect(await screen.findByRole('dialog', { name: 'About the details' })).toHaveTextContent('Changing it also changes the plant role it gave there');
   });

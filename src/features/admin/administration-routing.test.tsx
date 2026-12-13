@@ -6,6 +6,7 @@ import { actAs } from '@/test/acting-user';
 import { jsonResponse, stubV2Fetch } from '@/test/v2-fetch';
 import { AdministrationRedirect } from './shared/administration-redirect';
 import { AdminPage } from './admin-page';
+import { SettingsPage } from '@/features/settings/settings-page';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 function Location() { const location = useLocation(); return <output data-testid="location">{location.pathname}{location.search}{location.hash}</output>; }
@@ -23,6 +24,7 @@ function show(path: string) {
     <Route path="/codes-admin/*" element={<AdministrationRedirect kind="codes" />} />
     <Route path="/master-data/codes-rules/*" element={<p>Canonical code page</p>} />
     <Route path="/admin" element={<AdminPage />} />
+    <Route path="/setup/plant-settings" element={<SettingsPage />} />
     <Route path="/admin/organizations/*" element={<AdministrationRedirect kind="plants" />} />
     <Route path="/admin/plants/*" element={<AdministrationRedirect kind="plants" />} />
     <Route path="/setup/plants/*" element={<p>Organizations and plants page</p>} />
@@ -55,8 +57,8 @@ describe('moved administration pages', () => {
   it('a manager retains Settings access without getting plant administration or branding', async () => {
     actAs('manager_approver'); show('/settings?unitId=u1#display');
     expect(await screen.findByRole('group', { name: 'Calendar system' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin?unitId=u1&tab=settings#display');
-    // page 62 ruling 2: one tab, no tab row
+    // 10 Dec 2026: Plant settings is Configuration › Plant setup's second tab
+    expect(screen.getByTestId('location')).toHaveTextContent('/setup/plant-settings?unitId=u1#display');
     expect(screen.queryByRole('navigation', { name: 'Admin panel' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Branding' })).toBeNull();
     // calendar and digits, week start, weekend days (Task 1.6)
@@ -70,10 +72,10 @@ describe('moved administration pages', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
   });
-  it('a viewer is refused the Admin panel under "Administration", in the current words (page 62 Ask 62.1 (a), fix round 6)', async () => {
+  it('a viewer is refused Plant settings under "Configuration", in the current words (page 62 Ask 62.1 (a), 10 Dec 2026)', async () => {
     actAs('viewer'); show('/settings');
-    expect(await screen.findByText('Your roles in this plant do not include Admin panel.')).toBeInTheDocument();
-    const header = screen.getByRole('heading', { level: 1, name: 'Admin panel' }).closest('header') as HTMLElement;
-    expect(within(header).getByText('Administration')).toBeInTheDocument();
+    expect(await screen.findByText('Your roles in this plant do not include Plant settings.')).toBeInTheDocument();
+    const header = screen.getByRole('heading', { level: 1, name: 'Plant settings' }).closest('header') as HTMLElement;
+    expect(within(header).getByText('Configuration')).toBeInTheDocument();
   });
 });

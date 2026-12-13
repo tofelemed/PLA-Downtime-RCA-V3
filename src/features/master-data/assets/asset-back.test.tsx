@@ -73,16 +73,16 @@ describe('asset and unit pages return to where they were opened', () => {
     const plant = { id: 't1', code: 'HDPE', name: 'Marun HDPE', organizationId: 'o1', canEdit: false };
     show(
       <ul><PlantNode organization={organization} plant={plant} acting level={0} canWrite onSwitch={() => undefined} /></ul>,
-      '/master-data/hierarchy',
-      '/master-data/hierarchy',
+      '/setup/hierarchy',
+      '/setup/hierarchy',
     );
-    expect(screen.getByRole('link', { name: 'Add unit to Marun HDPE' })).toHaveAttribute('href', `/master-data/units/new?back=${encodeURIComponent('/master-data/hierarchy')}`);
+    expect(screen.getByRole('link', { name: 'Add unit to Marun HDPE' })).toHaveAttribute('href', `/master-data/units/new?back=${encodeURIComponent('/setup/hierarchy')}`);
   });
 
   // page 46: the new-unit page has no back button (eyebrow header); Cancel keeps the way back
   it('"Add unit" in the plant hierarchy returns to the hierarchy', () => {
-    show(<UnitDetailPage />, `/master-data/units/new?back=${encodeURIComponent('/master-data/hierarchy')}`, '/master-data/units/new');
+    show(<UnitDetailPage />, `/master-data/units/new?back=${encodeURIComponent('/setup/hierarchy')}`, '/master-data/units/new');
     expect(screen.queryByTestId('page-back')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/master-data/hierarchy');
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', '/setup/hierarchy');
   });
 });

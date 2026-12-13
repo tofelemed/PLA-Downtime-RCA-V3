@@ -14,8 +14,8 @@ export const CONNECTIONS_HELP: CardHelpContent = {
     {
       heading: 'Columns',
       terms: [
-        { term: 'Name', text: 'The connection, with where it points under it: the broker, protocol, user and gateway topic prefix.' },
-        { term: 'Feed', text: 'Whether an MQTT subscription is receiving: Connected, Disconnected, Parked: duplicate feed, Parked: message profile no longer supported, Paused, Stopped, Failed or No subscription yet, then how long ago its last message arrived ("Disconnected · 18 d"). No age shows when no message has arrived. PI connections read "Not a subscription".' },
+        { term: 'Name', text: 'The connection, with where it points under it: the broker, protocol, user and topic prefix.' },
+        { term: 'Feed', text: 'Whether the connection is receiving (Connected, Disconnected, Paused, Stopped, Failed or No subscription yet), then how long ago its last message arrived ("Disconnected · 18 d"). No age shows when no message has arrived. Open the connection for its last PLA and downtime message.' },
         { term: 'State', text: 'Active connections are read; an inactive one keeps its settings, and its jobs stop reading until it is activated again.' },
         { term: 'Settings version', text: 'How many times the address or the credential was saved.' },
         { term: 'Credential', text: 'Stored or Not stored. Credentials are stored encrypted and never shown.' },
@@ -28,13 +28,13 @@ export const CONNECTIONS_HELP: CardHelpContent = {
   ],
 };
 
-/** "About the quarantine": what lands here, each problem's usual fix, the open rule, the order. */
+/** "About rejected messages": what lands here, each problem's usual fix, the open rule. */
 export const QUARANTINE_HELP: CardHelpContent = {
   eyebrow: EYEBROW,
-  title: 'About the quarantine',
+  title: 'About rejected messages',
   sections: [
-    { heading: 'What it shows', text: 'Source records that could not be processed, newest first: rejected MQTT messages and stored events with a code to fix. Open an item to resolve it.' },
-    { heading: 'Open items', text: 'An item stays open until it is resolved by a replay or marked irrecoverable. The list shows 20 items per page.' },
+    { heading: 'What it shows', text: 'Messages Traverse Forge could not store as sent, newest first, and stored events with a code to fix. Open one to see the reason and the message.' },
+    { heading: 'Open items', text: 'A message stays open until Try again stores it or it is dismissed. The list shows 20 items per page.' },
     { heading: 'Problems and their usual fix', terms: ERROR_CODES.map((code) => ({ term: ERROR_CODE_INFO[code].label, text: ERROR_CODE_INFO[code].suggestion })) },
   ],
 };

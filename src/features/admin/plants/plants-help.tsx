@@ -28,7 +28,7 @@ export function organizationsHelp(): CardHelpContent {
  * "About plants" (ruling 4, Ask 44.1 (a)): the former ⓘ with today's menu words, the columns, the time zone lock, who
  * changes plants, and the way to Plant settings in the Admin panel.
  */
-export function plantsHelp(): CardHelpContent {
+export function plantsHelp({ showsSites }: { showsSites: boolean }): CardHelpContent {
   return {
     eyebrow: sectionEyebrow,
     title: 'About plants',
@@ -40,8 +40,8 @@ export function plantsHelp(): CardHelpContent {
       {
         heading: 'Columns',
         terms: [
-          { term: 'Time zone', text: 'Times of the plant are shown in it. “From its sites” when the plant has none of its own.' },
-          { term: 'Calendar · Week starts', text: 'Set in Admin panel › Plant settings, with the digits and loss accounting.' },
+          { term: 'Time zone', text: `Times of the plant are shown in it. ${showsSites ? '“From its sites” when the plant has none of its own.' : '“Not set” when the plant has none.'}` },
+          { term: 'Calendar · Week starts', text: 'Chosen with the digits when the plant is created; changed in Plant setup › Plant settings.' },
         ],
       },
       {
@@ -52,7 +52,7 @@ export function plantsHelp(): CardHelpContent {
       {
         heading: 'Settings of the selected plant',
         text: (
-          <Link to="/admin?tab=settings" className="font-medium text-primary hover:underline">
+          <Link to="/setup/plant-settings" className="font-medium text-primary hover:underline">
             Plant settings
             <ExitGlyph />
           </Link>

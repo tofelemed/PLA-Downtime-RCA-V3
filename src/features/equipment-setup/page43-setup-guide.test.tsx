@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { EquipmentReadinessView } from '@/api/v2/types/equipment-readiness';
 import { actAs } from '@/test/acting-user';
@@ -10,6 +10,12 @@ const summary = vi.hoisted(() => ({ state: 'ok' as 'ok' | 'error' | 'loading', r
 let wide = true;
 vi.mock('@/features/ux-kit/use-media-query', () => ({ useMediaQuery: (query: string, fallback: boolean) => (query === '(min-width: 640px)' ? wide : fallback) }));
 
+const records = vi.hoisted(() => ({ connectionId: null as string | null, planId: null as string | null }));
+vi.mock('@/features/ux-kit/use-shows-sites', async () => {
+  const { siteWordsOf } = await import('@/features/ux-kit/site-words');
+  return { useShowsSites: () => false, useSiteWords: () => siteWordsOf(false) };
+});
+vi.mock('./use-step-records', () => ({ useMqttConnectionId: () => records.connectionId, useUnitPlanId: () => records.planId }));
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: { tenant: { id: 'tenant-a' } } }) }));
 vi.mock('@/features/ux-kit/use-plant-timezone', () => ({ usePlantTimezone: () => ({ timezone: 'Asia/Dubai', loading: false }) }));
@@ -50,7 +56,7 @@ const chooseUnit = (label: string) => {
   fireEvent.click(screen.getByRole('option', { name: label }));
 };
 
-beforeEach(() => { actAs('SuperAdmin'); summary.state = 'ok'; wide = true; sessionStorage.clear(); });
+beforeEach(() => { actAs('SuperAdmin'); summary.state = 'ok'; wide = true; sessionStorage.clear(); records.connectionId = null; records.planId = null; });
 afterEach(() => { actAs('SuperAdmin'); });
 
 describe('page 43 setup guide', () => {
@@ -68,7 +74,7 @@ describe('page 43 setup guide', () => {
     const field = within(band()).getByRole('combobox', { name: 'Production unit' });
     expect(field).toHaveAttribute('placeholder', 'No unit chosen');
     expect(screen.queryByText('Production unit (optional)')).toBeNull();
-    chooseUnit('Extruder1 — HDPE Extruder 1');
+    chooseUnit('HDPE Extruder 1 · Extruder1');
     expect(screen.getByTestId('location')).toHaveTextContent(`/equipment-setup?unitId=${unitId}`);
     expect(within(stepRow('unit')).getByRole('link', { name: 'Go to Production units' })).toHaveAttribute('href', `/master-data/units/${unitId}`);
     chooseUnit('No unit chosen');
@@ -90,7 +96,7 @@ describe('page 43 setup guide', () => {
     expect(screen.queryByTestId('band-summary')).toBeNull();
     unmount();
     show(`/equipment-setup?unitId=${unitId}`);
-    expect(screen.getByTestId('band-summary')).toHaveTextContent('Extruder1 — HDPE Extruder 1');
+    expect(screen.getByTestId('band-summary')).toHaveTextContent('HDPE Extruder 1 · Extruder1');
   });
 
   it('pending approvals: at the band end with a unit, for a role that reaches the inbox only', () => {
@@ -141,7 +147,7 @@ describe('page 43 setup guide', () => {
   it('filter race review: a unit chosen just before a phase link is clicked is kept on that phase', () => {
     show('/equipment-setup?phase=rules');
     fireEvent.click(within(band()).getByRole('button', { name: 'Open the production unit list' }));
-    const option = screen.getByRole('option', { name: 'Extruder1 — HDPE Extruder 1' });
+    const option = screen.getByRole('option', { name: 'HDPE Extruder 1 · Extruder1' });
     act(() => {
       fireEvent.click(option);
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Setup phases' })).getByRole('link', { name: 'Connect the data' }));
@@ -154,7 +160,7 @@ describe('page 43 setup guide', () => {
   it('the first phase is the default; no phase has a "Next" link', () => {
     const { unmount } = show();
     expect(within(screen.getByRole('navigation', { name: 'Setup phases' })).getByRole('link', { name: 'Define the equipment' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByText('4 steps')).toBeInTheDocument();
+    expect(screen.getByText('7 steps')).toBeInTheDocument();
     unmount();
     show('/equipment-setup?phase=analysis');
     expect(screen.queryByRole('link', { name: /^Next:/ })).toBeNull();
@@ -175,8 +181,8 @@ describe('page 43 setup guide', () => {
     expect(link).toHaveTextContent('Organizations & plants');
     expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
     expect(link).toHaveAttribute('href', '/setup/plants');
-    const related = within(stepRow('plant')).getByRole('link', { name: 'Plant settings' });
-    expect(related).toHaveAttribute('href', '/admin?tab=settings');
+    const related = within(stepRow('unit')).getByRole('link', { name: 'Create production unit' });
+    expect(related).toHaveAttribute('href', '/master-data/units/new');
     expect(related.querySelector('[data-exit-glyph]')).not.toBeNull();
   });
 
@@ -186,29 +192,47 @@ describe('page 43 setup guide', () => {
     const button = within(stepRow('plant')).getByRole('button', { name: 'Go to Organizations & plants' });
     expect(button).toBeDisabled();
     expect(document.getElementById(button.getAttribute('aria-describedby')!)).toHaveTextContent('Your role cannot open this page.');
-    expect(within(stepRow('plant')).queryByRole('link', { name: 'Plant settings' })).toBeNull();
+    expect(within(stepRow('unit')).queryByRole('link', { name: 'Create production unit' })).toBeNull();
     expect(screen.queryByText(/ask a permitted user to do this step/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'About this card: Define the equipment' }));
     expect(screen.getByRole('dialog')).toHaveTextContent(/ask a permitted user to do this step/);
   });
 
-  it('disabled step (UI review 43.1): for a manager approver only steps 1 and 2 of the first phase are disabled; Plant hierarchy shows', () => {
+  it('disabled step (UI review 43.1): for a manager approver Organizations & plants and Production units are disabled; Plant hierarchy opens', () => {
     actAs('manager_approver');
     show();
-    const disabled = ['plant', 'unit', 'assets', 'products'].filter((id) => within(stepRow(id)).queryByText('Your role cannot open this page.'));
+    const disabled = ['plant', 'plant-settings', 'hierarchy', 'unit', 'assets', 'products'].filter((id) => within(stepRow(id)).queryByText('Your role cannot open this page.'));
     expect(disabled).toEqual(['plant', 'unit']);
     expect(within(stepRow('assets')).getByRole('link', { name: 'Go to Assets' })).toHaveAttribute('href', '/master-data/assets');
-    expect(within(stepRow('assets')).getByRole('link', { name: 'Plant hierarchy' })).toHaveAttribute('href', '/master-data/hierarchy');
+    expect(within(stepRow('hierarchy')).getByRole('link', { name: 'Go to Plant hierarchy' })).toHaveAttribute('href', '/setup/hierarchy');
     expect(within(stepRow('products')).getByRole('link', { name: 'Go to Products' })).toBeInTheDocument();
   });
 
-  it('related links (UI review 43.1): a production accountant gets Codes & rules without the Failure dictionary link', () => {
+  it('page links (UI review 43.1): a production accountant opens Codes & rules but not the Failure dictionary', () => {
     actAs('production_accountant');
     show('/equipment-setup?phase=rules');
     expect(within(stepRow('codes')).getByRole('link', { name: 'Go to Codes & rules' })).toBeInTheDocument();
-    expect(within(stepRow('codes')).queryByRole('link', { name: 'Failure dictionary' })).toBeNull();
+    expect(within(stepRow('failures')).queryByRole('link', { name: 'Go to Failure dictionary' })).toBeNull();
     expect(within(stepRow('stop-policy')).getByRole('link', { name: 'Go to Stop and plan policy' })).toBeInTheDocument();
     expect(within(stepRow('impact')).getByRole('link', { name: 'Go to Unit impact rules' })).toBeInTheDocument();
+  });
+
+  it('S5: once the connection and the plan exist, the connection and the first period open them, with what is left', () => {
+    show(`/equipment-setup?unitId=${unitId}&phase=connection`);
+    expect(within(stepRow('connection')).getByRole('link', { name: 'Go to Connectivity' })).toHaveAttribute('href', '/connectivity');
+    expect(stepRow('connection')).toHaveTextContent('Open the saved connection to see its last messages.');
+    cleanup();
+    records.connectionId = 'conn-1';
+    records.planId = 'plan-1';
+    show(`/equipment-setup?unitId=${unitId}&phase=connection`);
+    expect(within(stepRow('connection')).getByRole('link', { name: 'Go to Connectivity' })).toHaveAttribute('href', '/connectivity/connections/conn-1');
+    expect(stepRow('connection')).toHaveTextContent('Its page shows the last PLA and downtime messages.');
+    expect(stepRow('connection')).not.toHaveTextContent('Open the saved connection');
+    cleanup();
+    show(`/equipment-setup?unitId=${unitId}&phase=first-run`);
+    const period = within(stepRow('period')).getAllByRole('link').find((link) => link.getAttribute('href') === '/planning/plans/plan-1');
+    expect(period).toBeTruthy();
+    expect(stepRow('period')).toHaveTextContent('Open one of its generated periods.');
   });
 
   it('optional step: a neutral badge', () => {

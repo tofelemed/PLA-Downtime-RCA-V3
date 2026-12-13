@@ -3,7 +3,6 @@ import { EventFacts } from '../../../../../production-event/revisions/event-fact
 import { CanonicalEnvelope } from '../../../../envelope/canonical-envelope';
 import { EventIngestService } from '../../../../events/event-ingest.service';
 import {
-  LinkedQuarantine,
   NormalizationHandler,
   NormalizationHandlerRegistry,
   NormalizationInput,
@@ -17,35 +16,23 @@ import {
   GatewayEventWrite,
   gatewayMessageOf,
   isGatewayEnvelope,
-  piSourceFact,
   writeGatewayEvent,
 } from './gateway-message';
-import { unknownEquipment, unknownStopReason } from './linked-quarantines';
 
-/** Outcomes that wrote the stop: its plant date is compared with the stated one (P4 4.7, `production_date_mismatch`). */
-const STORED_OUTCOMES: ReadonlySet<string> = new Set([
-  'created',
-  'updated',
-  'unchanged',
-  'duplicate',
-]);
-
-/** The stop's equipment and reason as looked up, with the rows to keep open for the unknown ones. */
+/** The stop's equipment and reason as looked up (absent when unknown). */
 interface StopCodes {
   assetId?: string;
   reasonCodeId?: string;
-  quarantines: LinkedQuarantine[];
 }
 
 /**
- * Normaliser of `downtime_stop` (06 §3.2): one stop per unit (`downtime:<event_id>` of its connection), open while
- * `end_time` is null, closed and corrected by higher revisions, retracted by `CANCELLED`. Codes go through the
- * connection's aliases (06 §4.2): an unknown equipment keeps the stop on its unit (`unknown_equipment`), an unknown
- * reason leaves it uncoded (`unknown_code`); the reason is resolved at the stop start and its classification
- * defaults win over `schedule_class`. The classification is taken on create; a later revision re-codes only coding
- * the source itself set, or a stop nobody has coded (owner decision N1); the stated schedule class and the measured
- * capacity loss are source facts, so a revision correcting only them is still a source revision. The plant dates the
- * stop by its calendar; a stated `production_date` that differs opens `production_date_mismatch` (P4 4.7).
+ * Normaliser of `<prefix>/downtime` (`docs/MQTT_PAYLOADS_FOR_OT.md` §1): one stop per unit (`downtime:<event_id>` of
+ * its connection), open while it has no end, closed and corrected by higher revisions, retracted by `CANCELLED`. An
+ * unknown equipment keeps the stop on its unit and an unknown reason leaves it uncoded; both stay as delivered in the
+ * source facts, with no rejected row (12 Dec 2026). The reason is resolved at the stop start and its classification
+ * defaults apply. The classification is taken on create; a later revision re-codes only coding the source itself
+ * set, or a stop nobody has coded (owner decision N1); the capacity loss is a source fact, so a revision correcting
+ * only it is still a source revision. The plant dates the stop by its calendar.
  */
 @Injectable()
 export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
@@ -65,13 +52,13 @@ export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
     return isGatewayEnvelope(envelope, 'downtime_stop');
   }
 
-  async handle(input: NormalizationInput): Promise<NormalizationResult> {
+  handle(input: NormalizationInput): Promise<NormalizationResult> {
     const { envelope } = input;
     const message = gatewayMessageOf<DowntimeStopMessage>(
       envelope,
       'downtime_stop',
     );
-    const result = await writeGatewayEvent(
+    return writeGatewayEvent(
       { events: this.events, codes: this.codes },
       {
         envelope,
@@ -81,17 +68,6 @@ export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
         build: (target) => this.stopOf(envelope, message, target),
       },
     );
-    if (
-      result.status === 'applied' &&
-      result.canonicalEventId &&
-      STORED_OUTCOMES.has(result.outcome)
-    ) {
-      await this.events.reviewStatedDate(
-        result.canonicalEventId,
-        message.productionDate,
-      );
-    }
-    return result;
   }
 
   private async stopOf(
@@ -113,17 +89,16 @@ export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
       },
       facts: stopFacts(message),
       end,
-      quarantines: codes.quarantines,
     };
   }
 
-  /** Equipment under the unit and the reason in force at the stop start, both after the connection's aliases. */
+  /** Equipment under the unit and the reason in force at the stop start; an unknown one is left out. */
   private async codesOf(
     message: DowntimeStopMessage,
     target: GatewayEventTarget,
     start: Date,
   ): Promise<StopCodes> {
-    const codes: StopCodes = { quarantines: [] };
+    const codes: StopCodes = {};
     if (message.equipmentCode) {
       const asset = await this.codes.equipment(
         target.scope,
@@ -131,7 +106,6 @@ export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
         message.equipmentCode,
       );
       if (asset.status === 'resolved') codes.assetId = asset.id;
-      else codes.quarantines.push(unknownEquipment(asset.delivered));
     }
     if (message.reasonCode) {
       const reason = await this.codes.reason(
@@ -140,36 +114,30 @@ export class DowntimeStopHandler implements NormalizationHandler, OnModuleInit {
         start,
       );
       if (reason.status === 'resolved') codes.reasonCodeId = reason.id;
-      else {
-        codes.quarantines.push(
-          unknownStopReason(reason.delivered, reason.notUsable),
-        );
-      }
     }
     return codes;
   }
 }
 
-/** The stop's source facts (06 §5): the reason as delivered, its stated axes and capacity loss, date, provenance. */
+/** The stop's source facts: the reason and equipment as delivered and the capacity loss. */
 function stopFacts(message: DowntimeStopMessage): EventFacts {
   return {
     reason: message.reasonCode,
-    statedScheduleClass: message.scheduleClass,
+    equipmentCode: message.equipmentCode,
     capacityLossFraction: message.capacityLossFraction,
-    productionDate: message.productionDate,
-    piSource: piSourceFact(message.piSource),
   };
 }
 
-/** The stop's own fields (06 §5): its kind and axes (taken on create), its capacity loss and its text. */
+/** The stop's own fields: its kind and axes (taken on create), its capacity loss and its text. */
 function stopColumns(message: DowntimeStopMessage): Record<string, unknown> {
+  const partial = message.capacityLossFraction !== null;
   return {
     eventType: 'ProductionLoss',
     classification: {
       physicalType: 'downtime',
-      scheduleClass: message.scheduleClass ?? 'unknown',
+      scheduleClass: 'unknown',
       oeeComponent: 'availability',
-      impactMode: message.impact === 'partial' ? 'fractional' : 'full_stop',
+      impactMode: partial ? 'fractional' : 'full_stop',
     },
     impactFraction: message.capacityLossFraction ?? undefined,
     description: message.description,

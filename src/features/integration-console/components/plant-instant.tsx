@@ -11,7 +11,7 @@ export function PlantInstant({ iso, tz }: PlantInstantProps) {
   return <PlantTime iso={iso} tz={tz} withDate withZone={false} />;
 }
 
-/** The start of a version ("From 2026-10-17 05:30"), or "Built-in default (from the start)" for a seeded default. */
+/** The start of a version ("From 2026-10-17 05:30"), or "From the start" for the epoch sentinel. */
 export function EffectiveFromText({ iso, tz, prefix }: PlantInstantProps & { prefix: string }) {
   if (isBuiltInDefaultStart(iso)) return <span data-testid="built-in-default-start">{BUILT_IN_DEFAULT_START}</span>;
   return (

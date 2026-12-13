@@ -5,6 +5,7 @@ import { useProducts } from '@/api/v2/queries/profiles';
 import { useSites } from '@/api/v2/queries/reference-data';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import type { Option } from '../components/native-select';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export interface PlanningRefs {
   timezone: string;
@@ -12,6 +13,7 @@ export interface PlanningRefs {
   unitOptions: Option[];
   productOptions: Option[];
   siteOptions: Option[];
+  /** null while the sites load or after they failed: the server then takes the plant's default site */
   defaultSiteId: string | null;
   unitName: (id: string | null | undefined) => string;
   productName: (id: string | null | undefined) => string;
@@ -32,7 +34,7 @@ export function usePlanningRefs(): PlanningRefs {
     const productList = flattenPages(products.data?.pages);
     const siteList = sites.data?.items ?? [];
     const unitOptions = unitList.map((unit) => ({ value: unit.id, label: unit.name }));
-    const productOptions = productList.map((product) => ({ value: product.id, label: `${product.name} (${product.code})` }));
+    const productOptions = productList.map((product) => ({ value: product.id, label: codeNameLabel(product) }));
     return {
       timezone: zone.timezone,
       timezoneIsFallback: zone.source === 'utc-fallback',
@@ -42,7 +44,7 @@ export function usePlanningRefs(): PlanningRefs {
       defaultSiteId: (siteList.find((site) => site.isDefault) ?? siteList[0])?.id ?? null,
       unitName: nameOf(new Map(unitOptions.map((o) => [o.value, o.label])), 'Unknown unit'),
       productName: nameOf(new Map(productList.map((p) => [p.id, p.name])), 'Unknown product'),
-      loading: units.isLoading || products.isLoading || sites.isLoading || zone.loading,
+      loading: units.isLoading || products.isLoading || zone.loading,
     };
-  }, [units.data, products.data, sites.data, zone.timezone, zone.source, zone.loading, units.isLoading, products.isLoading, sites.isLoading]);
+  }, [units.data, products.data, sites.data, zone.timezone, zone.source, zone.loading, units.isLoading, products.isLoading]);
 }

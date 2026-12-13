@@ -65,11 +65,13 @@ async function unitWithProfile(token: string, approver: string, tenantId: string
   const productId = await created(call(token, 'POST', '/products', { name: `E2E PD product ${suffix}`, code: `E2E-PDP-${suffix}`, tenantId }), 'product');
   const from = `${utcDate(-10)}T00:00:00Z`;
   const profileId = await created(command(token, '/v2/profiles', { unitId, productId, quantityUom: 't', rateTimebase: 'h', effectiveFrom: from }), 'profile');
-  await created(command(approver, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
+  // the rates are drafted before the profile is approved: a profile without a planning or sustained rate is refused (B6)
+  const rateIds: string[] = [];
   for (const [rateKind, rate] of [['planning', '90'], ['sustained', '100']]) {
-    const rateId = await created(command(token, `/v2/profiles/${profileId}/rates`, { rateKind, rate, timebase: 'h', effectiveFrom: from }), `${rateKind} rate`);
-    await created(command(approver, `/v2/rates/${rateId}/approve`, {}), `approve ${rateKind}`);
+    rateIds.push(await created(command(token, `/v2/profiles/${profileId}/rates`, { rateKind, rate, timebase: 'h', effectiveFrom: from }), `${rateKind} rate`));
   }
+  await created(command(approver, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
+  for (const rateId of rateIds) await created(command(approver, `/v2/rates/${rateId}/approve`, {}), 'approve rate');
   return { unitId, unitName, productId };
 }
 

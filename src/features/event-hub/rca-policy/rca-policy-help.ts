@@ -103,7 +103,7 @@ export function historyHelp(): CardHelpContent {
     eyebrow: EYEBROW,
     title: 'About version history',
     sections: [
-      { heading: 'What it shows', text: 'Every version of this scope, newest first, with its triggers, when it was in force, who set it and why. Version 1 is the built-in default.' },
+      { heading: 'What it shows', text: 'Every version of this scope, newest first, with its triggers, when it was in force, who set it and why.' },
       { heading: 'Opening a version', text: 'Click a row to read the whole version under the table: the rules a recommendation or an action’s baseline that names this version was made under.' },
     ],
   };

@@ -21,15 +21,15 @@ const renderTotal = (s: LossStatementView, drills = {}) =>
 describe('StatementTotal (owner D8 Option A, D10 card help)', () => {
   it('shows each figure once: four tiles with their unit, the loss kinds and gross − recovery = net with the unit once per half', () => {
     renderTotal(statement());
-    expect(screen.getByTestId('statement-total-planned')).toHaveTextContent('Planned production1,392.00t');
-    expect(screen.getByTestId('statement-total-shortfall')).toHaveTextContent('140.00t');
-    expect(screen.getByTestId('statement-total-unaccounted')).toHaveTextContent('8.00t');
+    expect(screen.getByTestId('statement-total-planned')).toHaveTextContent('Planned production1,392t');
+    expect(screen.getByTestId('statement-total-shortfall')).toHaveTextContent('140t');
+    expect(screen.getByTestId('statement-total-unaccounted')).toHaveTextContent('8t');
     expect(screen.getAllByTestId('statement-total-kind').map((r) => r.dataset.key)).toEqual(['availability', 'performance', 'quality']);
     const ledger = screen.getAllByTestId('statement-total-ledger');
     expect(ledger.map((r) => r.dataset.key)).toEqual(['grossAttributed', 'recovery', 'netAccounted']);
-    // the minus sits in the operator column like "=", the figure carries no sign (UI review 2.8); 2 decimals (1.13)
-    expect(ledger[1]).toHaveTextContent(/^−Verified recovery8\.00$/);
-    expect(ledger[2]).toHaveTextContent(/^=Net accounted loss132\.00$/);
+    // the minus sits in the operator column like "=", the figure carries no sign (UI review 2.8); no trailing zeros (owner 9 Dec 2026)
+    expect(ledger[1]).toHaveTextContent(/^−Verified recovery8$/);
+    expect(ledger[2]).toHaveTextContent(/^=Net accounted loss132$/);
     expect(screen.getByRole('heading', { name: 'Losses by kind · t' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'How it is accounted · t' })).toBeInTheDocument();
   });
@@ -38,7 +38,7 @@ describe('StatementTotal (owner D8 Option A, D10 card help)', () => {
     renderTotal(statement({ recovery: '0', netAccounted: '140' }));
     const recovery = screen.getAllByTestId('statement-total-ledger')[1];
     expect(recovery.querySelector('td')).toHaveTextContent('−');
-    expect(recovery).toHaveTextContent(/^−Verified recovery0\.00$/);
+    expect(recovery).toHaveTextContent(/^−Verified recovery0$/);
   });
 
   it('an in-page drill reads "Per day ↓" (down arrow), a drill that leaves the page keeps the exit arrow (UI review 2.7)', () => {

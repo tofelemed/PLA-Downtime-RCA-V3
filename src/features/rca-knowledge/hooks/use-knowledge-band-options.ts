@@ -4,6 +4,7 @@ import { useCodeLibrary } from '@/api/v2/queries/reference-data';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import { useUnitNames } from '@/features/rca/use-unit-names';
 import { ALL, type BandNames } from '../model/knowledge-filters';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 /** A band select's choices: the values in order (the first is "all") and their words. */
 export interface BandChoices {
@@ -51,7 +52,7 @@ export function useKnowledgeBandOptions(unitId: string): KnowledgeBandOptions {
   const assets = useAssetChoices(unitId);
   const unitChoices = useMemo(() => choicesOf({ all: 'All units', one: 'Unknown unit' }, units.map((unit) => ({ value: unit.id, label: unit.name }))), [units]);
   const reasonChoices = useMemo(
-    () => choicesOf({ all: 'All reason codes', one: '1 reason code' }, flattenPages(reasons.data?.pages).map((code) => ({ value: code.id, label: `${code.code} · ${code.name}` }))),
+    () => choicesOf({ all: 'All reason codes', one: '1 reason code' }, flattenPages(reasons.data?.pages).map((code) => ({ value: code.id, label: codeNameLabel(code) }))),
     [reasons.data],
   );
   return useMemo(

@@ -10,9 +10,9 @@ export interface FeedArrival {
   tenantId: string;
   connectionId: string;
   messageType: string;
-  /** '' for `gateway_status` */
+  /** the unit code of the message */
   unitCode: string;
-  /** the message's `event_id` (status: the gateway id) */
+  /** the message's `event_id` */
   eventId: string;
   publishedAt: Date;
   receivedAt: Date;
@@ -62,7 +62,7 @@ function gatewayFactsOf(decoded: DecodeResult): {
   const controls = decoded.envelope.sourceControls?.mqtt;
   const messageType = controls?.messageType;
   if (typeof messageType !== 'string') return null;
-  const eventId = controls?.eventId ?? controls?.gatewayId;
+  const eventId = controls?.eventId;
   const publishedAt = controls?.publishedAt;
   return {
     messageType,

@@ -79,7 +79,7 @@ export interface MonthlyScorecardView {
    * meter readings (losses stay declared). A declared unit without readings has no figure (null with its reason).
    */
   declaredUnitIds: string[];
-  /** "from meter readings" when `declaredUnitIds` is not empty, else null */
+  /** "from declared production" when `declaredUnitIds` is not empty, else null */
   readingsLabel: string | null;
 }
 

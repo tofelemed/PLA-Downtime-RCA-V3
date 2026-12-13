@@ -12,19 +12,19 @@ import { ReplayRunStatus } from '../jobs/replay-run-status';
 import { canReplayAfterDryRun, resolutionReducer, type Resolution } from '../model/exception-flow';
 
 const CLOSED_TEXT: Record<'resolved' | 'irrecoverable', string> = {
-  resolved: 'This item is resolved.',
-  irrecoverable: 'This item is irrecoverable.',
+  resolved: 'This message was stored by Try again.',
+  irrecoverable: 'This message was dismissed.',
 };
 
 const isAccepted = (value: unknown): value is { jobId: string } => typeof (value as { jobId?: unknown } | null)?.jobId === 'string';
 
-/** Why "Replay and resolve" waits (page 56 ruling 18); null once it may run. */
+/** Why "Try again" waits (page 56 ruling 18); null once it may run. */
 function replayReason(why: string, dryRunDone: boolean): string | null {
-  if (!why) return 'Enter the reason and run a dry-run replay first.';
-  return dryRunDone ? null : 'Run a dry-run replay that finds this record first.';
+  if (!why) return 'Enter the reason and run a dry run first.';
+  return dryRunDone ? null : 'Run a dry run that finds this message first.';
 }
 
-/** "Mark irrecoverable", in the danger tone and set apart, with its reason while no reason is typed (ruling 18). */
+/** "Dismiss" (closes the item as irrecoverable), in the danger tone and set apart, with its reason while no reason is typed (ruling 18). */
 function IrrecoverableCommand({ why, pending, onConfirm }: { why: string; pending: boolean; onConfirm: () => Promise<void> }) {
   const reasonId = useId();
   const closeWhy = why ? null : 'Enter the reason first.';
@@ -33,12 +33,12 @@ function IrrecoverableCommand({ why, pending, onConfirm }: { why: string; pendin
       <ConfirmDialog
         trigger={
           <Button variant="outline" className={DANGER_APART} disabled={Boolean(closeWhy) || pending} aria-describedby={closeWhy ? reasonId : undefined} data-testid="exception-irrecoverable">
-            Mark irrecoverable
+            Dismiss
           </Button>
         }
-        title="Close this item as irrecoverable?"
-        description="It leaves the quarantine for good and is never replayed. The reason is kept in the audit trail."
-        confirmLabel="Mark irrecoverable"
+        title="Dismiss this message?"
+        description="It leaves Rejected messages for good and is never tried again. The reason is kept in the audit trail."
+        confirmLabel="Dismiss"
         destructive
         onConfirm={onConfirm}
       />
@@ -50,7 +50,7 @@ function IrrecoverableCommand({ why, pending, onConfirm }: { why: string; pendin
 /** The run of a dry run or a replay, or the closed note. */
 function ResolutionProgress({ state }: { state: Resolution }) {
   if (state.step === 'dry-run' || state.step === 'replaying') return <ReplayRunStatus runId={state.runId} />;
-  if (state.step === 'closed') return <p role="status" className="text-sm">Closed as irrecoverable.</p>;
+  if (state.step === 'closed') return <p role="status" className="text-sm">Dismissed.</p>;
   return null;
 }
 
@@ -86,10 +86,10 @@ export function ExceptionActions({ exception }: { exception: IngestionExceptionD
       </Field>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button variant="outline" onClick={() => void runDry()} disabled={request.isPending} data-testid="exception-dry-run">
-          Dry-run replay
+          Dry run
         </Button>
         <Button onClick={() => void close('replay')} disabled={Boolean(replayWhy) || resolve.isPending} aria-describedby={replayWhy ? replayId : undefined} data-testid="exception-replay">
-          Replay and resolve
+          Try again
         </Button>
         <DisabledReason id={replayId} reason={replayWhy} />
         <IrrecoverableCommand why={why} pending={resolve.isPending} onConfirm={() => close('irrecoverable')} />

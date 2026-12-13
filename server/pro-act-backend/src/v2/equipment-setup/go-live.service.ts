@@ -99,7 +99,7 @@ export class GoLiveService {
     const checks = products.length
       ? mergeChecks(lists)
       : withoutProfile(mergeChecks(lists));
-    const verdict = gateVerdict(checks, facts.basis);
+    const verdict = gateVerdict(checks);
     return {
       unitId,
       from: window.from,

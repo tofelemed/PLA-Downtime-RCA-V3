@@ -677,7 +677,7 @@ export interface paths {
         };
         /**
          * List connections of the caller tenant (redacted: `hasSecret` only)
-         * @description Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries `feed: { status, label, since } | null`: whether an MQTT connection is receiving, from its subscribe job state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, stopped, failed, created, no_job), and `since`, when its last message arrived (ISO; the later of the live last message and the newest stored delivery, replays excluded; null when none arrived); null for other source types.
+         * @description Keyset pages on (createdAt, id); inactive ones with includeInactive=true. Each item carries `feed: { status, label, since } | null`: whether an MQTT connection is receiving, from its subscribe job state and last heartbeat health (connected, disconnected, parked, persist_failed, no_lease, paused, draining, stopped, failed, created, no_job), and `since`, when its last message arrived (ISO; the later of the live last message and the newest stored delivery, replays excluded; null when none arrived); null for other source types. `lastMessages: [{ messageType, receivedAt, count }]`: the last accepted message per message type (newest across units, count over all units); empty when none arrived or for other source types.
          */
         get: operations["ConnectionsV2Controller_list_v2"];
         put?: never;
@@ -701,7 +701,7 @@ export interface paths {
         };
         /**
          * One connection (redacted); foreign ids are 404
-         * @description With the same `feed` as its list row (status and the time of its last message), so list and detail agree.
+         * @description With the same `feed` and `lastMessages` as its list row, so list and detail agree.
          */
         get: operations["ConnectionsV2Controller_get_v2"];
         put?: never;
@@ -793,110 +793,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/connections/{id}/code-aliases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The aliases of a connection
-         * @description Any member of the tenant. Ordered by field and source code. A foreign connection is 404.
-         */
-        get: operations["CodeAliasesV2Controller_list_v2"];
-        put?: never;
-        /**
-         * Bind a code the gateway sends to a code of the plant
-         * @description Applied to every later message of the connection, and to a replay of a quarantined one (bind EXT1 → Extruder1, then replay the unknown_unit item). 422 ALIAS_CONNECTION_NOT_GATEWAY when the connection is not a gateway connection; 422 ALIAS_TARGET_UNKNOWN when the target is not a unit, asset, reason or product code of the plant (a shift name is not checked); 409 ALIAS_EXISTS when the connection already aliases that field and source code (ignoring case).
-         */
-        post: operations["CodeAliasesV2Controller_create_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/connections/{id}/code-aliases/{aliasId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove an alias
-         * @description Later messages are looked up as sent. Events already stored keep their codes. Another id is 404.
-         */
-        delete: operations["CodeAliasesV2Controller_remove_v2"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/connections/{id}/gateway-health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The gateway health of a connection
-         * @description Any member of the tenant. Each gateway with its last heartbeat (offline when OFFLINE or silent for more than 3 × its heartbeat interval at the time of the read), the newest arrival per message type and unit, the measurement points that need a person, and the first page of open feed alerts, newest raised first (gateway offline, PLA missing for a shift, PLA left DETECTED; alertsNextCursor pages on in …/alerts). A foreign connection is 404.
-         */
-        get: operations["GatewayHealthV2Controller_read_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/connections/{id}/gateway-health/alerts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The open feed alerts of a connection, newest raised first
-         * @description Any member of the tenant. Keyset pages over the open alerts (cursor from alertsNextCursor of the health read or nextCursor of the previous page). A foreign connection is 404.
-         */
-        get: operations["GatewayHealthV2Controller_alerts_v2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/connections/{id}/mqtt-preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Decode a supplied MQTT gateway packet and name its message type; no broker I/O or writes
-         * @description Uses the saved gateway payload profile (contract 1.0): schema, topic prefix, time rules and identity. `bindingStatus` names how the message type is read. Does not prove actual ingestion, unit or code resolution, output authority or period accounting readiness.
-         */
-        post: operations["MqttPreviewV2Controller_preview_v2"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v2/intake/capabilities": {
         parameters: {
             query?: never;
@@ -906,7 +802,7 @@ export interface paths {
         };
         /**
          * Which intake paths this deployment runs (any plant member)
-         * @description The MQTT gateway is the only plant-data source. `sourceType pi_web_api` is refused (422 SOURCE_TYPE_REMOVED) and any MQTT payload profile kind other than `gateway` is refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_REMOVED). `gateway` lists the message types of the MQTT gateway contract (payload profile kind `gateway`).
+         * @description The MQTT gateway is the only plant-data source. `sourceType pi_web_api` is refused (422 SOURCE_TYPE_REMOVED) and any MQTT payload profile kind other than `gateway` is refused (422 INVALID_ENDPOINT_CONFIG, problem PROFILE_KIND_REMOVED). `gateway` lists the message types the MQTT gateway intake reads (payload profile kind `gateway`): `pla` and `downtime` since 12 Dec 2026.
          */
         get: operations["IntakeCapabilitiesV2Controller_capabilities_v2"];
         put?: never;
@@ -1079,8 +975,8 @@ export interface paths {
         get: operations["SignalsV2Controller_list_v2"];
         put?: never;
         /**
-         * Create a signal (or the next version of the signal of the same source key)
-         * @description Requires `Idempotency-Key`. A rate needs rateTimebase (422 RATE_TIMEBASE_REQUIRED); the unit must belong to the tenant (422 INVALID_REFERENCE); a gateway point the gateway sends (or last sent) under another plant unit is 422 POINT_UNIT_MISMATCH, also when it is already bound; binding marks the listed issues of the point resolved; a next version starts after the current one.
+         * Create a signal: refused since 12 Dec 2026
+         * @description Always 422 SIGNAL_BINDING_REMOVED: the MQTT intake takes only `pla` and `downtime` messages, so no source delivers samples to bind. Stored signals stay readable (list, get, preview).
          */
         post: operations["SignalsV2Controller_create_v2"];
         delete?: never;
@@ -1506,7 +1402,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a draft profile version
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase. With `supersede`, the predecessor’s approved rates and valuation rates within the new validity (in force at the new effectiveFrom, or approved changes that start later) are carried over as approved rows (from the later of the source row’s and the new effectiveFrom to the source row’s end, cut at the new effectiveTo), keeping their creator, approver and approval time, for every kind or basis the new version has in no state; `carriedRates` lists them (P07). Nothing is carried without supersede or when the quantity unit differs.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The draft author cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 VERSION_OVERLAP (details.conflicts) when it overlaps an approved version of the same unit, product and mode, unless `supersede` closes the predecessor at its effectiveFrom; 422 PROFILE_INCOMPLETE without quantityUom and rateTimebase; 422 PROFILE_WITHOUT_RATES when the version has no planning or sustained rate (drafts count, retired do not; checked after the carry-over). With `supersede`, the predecessor’s approved rates and valuation rates within the new validity (in force at the new effectiveFrom, or approved changes that start later) are carried over as approved rows (from the later of the source row’s and the new effectiveFrom to the source row’s end, cut at the new effectiveTo), keeping their creator, approver and approval time, for every kind or basis the new version has in no state; `carriedRates` lists them (P07). Nothing is carried without supersede or when the quantity unit differs.
          */
         post: operations["ProfilesV2Controller_approve_v2"];
         delete?: never;
@@ -1971,7 +1867,7 @@ export interface paths {
         put?: never;
         /**
          * Approve the open version (PLAN04); the previous approved version is superseded
-         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The author of the version (its creator) cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 PLAN_OVERLAP (details.conflicts) when an approved version of another plan in the same scenario plans the unit and product in an overlapping interval; 409 PERIODS_NOT_GENERATED; 409 INVALID_TRANSITION for an approved or superseded version. The optional reason is stored as the version's approvalReason; the author's changeReason is kept.
+         * @description SuperAdmin bypasses independence checks; it may perform every stage itself. Required data and workflow states still apply. Requires `Idempotency-Key`. The author of the version (its creator) cannot approve it (403 SEPARATION_OF_DUTIES, all non-SuperAdmin roles). 409 PLAN_OVERLAP (details.conflicts) when an approved version of another plan in the same scenario plans the unit and product in an overlapping interval; 409 PERIODS_NOT_GENERATED; 422 PERIODS_WITHOUT_TARGET while a generated, scheduled period has a zero target and no planning rate (not for a manual target, nor while the plant books declared targets; SuperAdmin too: a data-completeness rule); 409 INVALID_TRANSITION for an approved or superseded version. The optional reason is stored as the version's approvalReason; the author's changeReason is kept.
          */
         post: operations["ProductionPlansV2Controller_approve_v2"];
         delete?: never;
@@ -7972,6 +7868,8 @@ export interface components {
             /** @description Whether the caller may decide this record (role, scope and the requester rule); the decision command still decides */
             canDecide: boolean;
             decisionBlockedReason: string | null;
+            /** @description What must be done on the record before it can be approved, e.g. a plan whose periods are not generated; null when nothing is missing. Approve then carries it as its disabledReason */
+            waitsFor?: string | null;
             /** @description The one-line change of the row (first changed field); null where the change is read on the approval page only */
             headline: components["schemas"]["ApprovalChangeFieldView"] | null;
             target: components["schemas"]["ApprovalTargetView"];
@@ -8604,138 +8502,17 @@ export interface components {
              */
             dryRun: boolean;
         };
-        CodeAliasV2View: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            field: "unit" | "equipment" | "reason" | "shift" | "product";
-            /** @description The code the gateway sends. */
-            sourceCode: string;
-            /** @description The plant's code it stands for. */
-            targetCode: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: uuid */
-            createdBy: string | null;
-        };
-        CodeAliasListV2View: {
-            items: components["schemas"]["CodeAliasV2View"][];
-        };
-        CreateCodeAliasV2Dto: {
-            /** @enum {string} */
-            field: "unit" | "equipment" | "reason" | "shift" | "product";
-            /**
-             * @description The code the gateway sends (matched ignoring case).
-             * @example EXT1
-             */
-            sourceCode: string;
-            /**
-             * @description The plant's code it stands for: a unit, asset (equipment), reason or product code of the plant; a shift name is not checked (Phase 4 checks it against the calendar).
-             * @example Extruder1
-             */
-            targetCode: string;
-        };
-        GatewayHealthGatewayV2View: {
-            gatewayId: string;
-            bootId: string;
-            /** @enum {string} */
-            state: "ONLINE" | "OFFLINE";
-            /**
-             * Format: date-time
-             * @description The last heartbeat's published_at.
-             */
-            publishedAt: string;
-            /**
-             * Format: date-time
-             * @description The last heartbeat's receive time.
-             */
-            receivedAt: string;
-            heartbeatIntervalS: number;
-            piConnected: boolean | null;
-            bufferedMessages: number | null;
-            /** @description OFFLINE, or no heartbeat received for more than 3 × heartbeatIntervalS (06 §4.3), at the time of the read. */
-            offline: boolean;
-            /** Format: date-time */
-            offlineSince: string | null;
-        };
-        GatewayHealthArrivalV2View: {
-            /** @enum {string} */
-            messageType: "pla_declared" | "downtime_stop" | "measurement" | "gateway_status";
-            /** @description '' for gateway_status. */
-            unitCode: string;
-            /** Format: date-time */
-            lastReceivedAt: string;
-            /** Format: date-time */
-            lastPublishedAt: string;
-            /** @description The event_id of the newest message (gateway_status: the gateway id). */
-            lastEventId: string;
-            /** @description Accepted messages of this type and unit so far. */
-            messages: number;
-        };
-        GatewayHealthPointIssueV2View: {
-            point: string;
-            unitCode: string;
-            /** @enum {string} */
-            issue: "unmapped" | "uom_mismatch";
-            deliveredUom: string | null;
-            /** Format: date-time */
-            lastSeen: string;
-            samples: number;
-        };
-        GatewayHealthAlertV2View: {
-            /** @enum {string} */
-            kind: "gateway_offline" | "pla_missing" | "pla_unconfirmed";
-            /** @description '' for a gateway alert. */
-            unitCode: string;
-            /**
-             * Format: date
-             * @description Plant date of the shift.
-             */
-            productionDate: string | null;
-            shiftName: string | null;
-            /** Format: date-time */
-            dueAt: string;
-            /** Format: date-time */
-            raisedAt: string;
-        };
-        GatewayHealthV2View: {
-            gateways: components["schemas"]["GatewayHealthGatewayV2View"][];
-            arrivals: components["schemas"]["GatewayHealthArrivalV2View"][];
-            pointIssues: components["schemas"]["GatewayHealthPointIssueV2View"][];
-            /** @description The first page of open feed alerts, newest raised first; alertsNextCursor continues in GET …/gateway-health/alerts. */
-            alerts: components["schemas"]["GatewayHealthAlertV2View"][];
-            /** @description Cursor of the next page of open alerts; null when all are shown. */
-            alertsNextCursor: string | null;
-        };
-        GatewayHealthAlertPageV2View: {
-            items: components["schemas"]["GatewayHealthAlertV2View"][];
-            nextCursor: string | null;
-        };
-        MqttPreviewV2Dto: {
-            topic: string;
-            /** @description Raw JSON payload text; decoded by the saved profile */
-            payload: string;
-            /**
-             * Format: date-time
-             * @description Receive instant for timestamp validation, ISO 8601
-             */
-            receivedAt: string;
-            /** @default false */
-            retained: boolean;
-        };
         GatewayMessageTypeV2View: {
             /** @enum {string} */
-            messageType: "pla_declared" | "downtime_stop" | "measurement" | "gateway_status";
-            /** @description Where the gateway publishes it; `<prefix>` is the connection topicPrefix (`<prefix>/pla`, `<prefix>/measurement/{unit_code}`). */
+            messageType: "pla_declared" | "downtime_stop";
+            /** @description Where the gateway publishes it; `<prefix>` is the connection topicPrefix (`<prefix>/pla`, `<prefix>/downtime`). */
             topic: string;
-            /** @description Published retained (gateway_status only). */
+            /** @description Published retained (none of the types read since 12 Dec 2026). */
             retained: boolean;
-            /** @description `$id` of its closed JSON Schema. */
+            /** @description The section of the OT payload document that defines it. */
             schemaId: string;
         };
         GatewayCapabilitiesV2View: {
-            /** @enum {string} */
-            schemaVersion: "1.0";
             messageTypes: components["schemas"]["GatewayMessageTypeV2View"][];
         };
         IntakeCapabilitiesV2View: {
@@ -11632,7 +11409,7 @@ export interface components {
             model?: Record<string, never> | null;
             serialNumber?: Record<string, never> | null;
             /** @enum {string|null} */
-            criticality?: "High" | "Medium" | "Low" | null;
+            criticality?: "Critical" | "High" | "Medium" | "Low" | null;
             /** @example Active */
             status?: Record<string, never> | null;
             location?: Record<string, never> | null;
@@ -11652,7 +11429,7 @@ export interface components {
             model?: Record<string, never> | null;
             serialNumber?: Record<string, never> | null;
             /** @enum {string|null} */
-            criticality?: "High" | "Medium" | "Low" | null;
+            criticality?: "Critical" | "High" | "Medium" | "Low" | null;
             /** @example Active */
             status?: Record<string, never> | null;
             location?: Record<string, never> | null;
@@ -13362,141 +13139,6 @@ export interface operations {
         responses: {
             /** @description Replay run accepted */
             202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    CodeAliasesV2Controller_list_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CodeAliasListV2View"];
-                };
-            };
-        };
-    };
-    CodeAliasesV2Controller_create_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateCodeAliasV2Dto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CodeAliasV2View"];
-                };
-            };
-        };
-    };
-    CodeAliasesV2Controller_remove_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-                aliasId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    GatewayHealthV2Controller_read_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GatewayHealthV2View"];
-                };
-            };
-        };
-    };
-    GatewayHealthV2Controller_alerts_v2: {
-        parameters: {
-            query?: {
-                /** @description Opaque cursor returned as alertsNextCursor / nextCursor by the previous page */
-                cursor?: string;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GatewayHealthAlertPageV2View"];
-                };
-            };
-        };
-    };
-    MqttPreviewV2Controller_preview_v2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MqttPreviewV2Dto"];
-            };
-        };
-        responses: {
-            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16506,7 +16148,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -16653,7 +16295,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17592,7 +17234,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -18409,7 +18051,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -20473,7 +20115,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -21863,7 +21505,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23010,7 +22652,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23054,7 +22696,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23596,7 +23238,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23660,7 +23302,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23681,7 +23323,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23866,7 +23508,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -23938,7 +23580,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. */
+            /** @description 422 POLICY_NOT_APPROVED (details.kind, details.unitId) when no approved version of the plant rule is in force; nothing is seeded. When approved versions exist but none covers the date, details also has requestedAt and appliesFrom (null when none follows). */
             422: {
                 headers: {
                     [name: string]: unknown;

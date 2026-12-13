@@ -35,7 +35,7 @@ describe('AnalyticsCard on the PLA pages (page 5 O2 and the Data basis)', () => 
   it('by default the card says its incomplete data itself, as a "!" after the title with one hover line (owner P01 D4)', () => {
     onPlaPage(<AnalyticsCard title="OEE" testId="card" query={query} response={response}>figures</AnalyticsCard>);
     const glyph = within(screen.getByTestId('card')).getByTestId('snapshot-incomplete');
-    expect(glyph).toHaveAccessibleName('Totals are incomplete: 98 % of periods calculated (3 periods missing).');
+    expect(glyph).toHaveAccessibleName('Totals are incomplete: 98 % of periods calculated (3 periods not calculated yet).');
     expect(within(screen.getByTestId('card')).getByTestId('card-title-aside')).toContainElement(glyph);
     expect(screen.getByTestId('card')).not.toHaveTextContent(/Totals are incomplete/);
   });

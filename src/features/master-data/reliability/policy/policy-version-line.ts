@@ -1,4 +1,4 @@
-import { effectiveFromText } from '@/features/ux-kit/format/built-in-default';
+import { isBuiltInDefaultStart } from '@/features/ux-kit/format/built-in-default';
 import type { MetricFormat } from '../standby/standby-metrics-model';
 
 export interface PolicyVersionFacts {
@@ -15,11 +15,11 @@ export function policyScopeText(view: Pick<PolicyVersionFacts, 'unitId'>, asked:
 }
 
 /**
- * "Version 3 · plant-wide (this unit has no version of its own) · in force since 12 Nov 07:54", or "… · Built-in default
- * (from the start)": which policy version applies to the chosen scope (`asked` = the unit chosen, '' = the plant), in one
+ * "Version 3 · plant-wide (this unit has no version of its own) · in force since 12 Nov 07:54", or "… · in force
+ * from the start": which policy version applies to the chosen scope (`asked` = the unit chosen, '' = the plant), in one
  * format for every scope.
  */
 export function policyVersionLine(view: PolicyVersionFacts, asked: string, format: Pick<MetricFormat, 'number'> & { dateTime: (iso: string) => string }): string {
-  const since = effectiveFromText(view.effectiveFrom, (value) => `in force since ${format.dateTime(value ?? '')}`);
+  const since = isBuiltInDefaultStart(view.effectiveFrom) ? 'in force from the start' : `in force since ${format.dateTime(view.effectiveFrom)}`;
   return `Version ${format.number(view.version)} · ${policyScopeText(view, asked)} · ${since}`;
 }

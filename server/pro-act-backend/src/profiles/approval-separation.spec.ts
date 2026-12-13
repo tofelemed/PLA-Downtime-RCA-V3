@@ -78,6 +78,8 @@ function fakeManager(row: Record<string, unknown>) {
     getRepository: () => ({ metadata: { tableName: 'versioned' } }),
     query: () => Promise.resolve([]),
     createQueryBuilder: () => qb,
+    // the profile's rates (B6): one, so approval is not refused for missing rates
+    count: () => Promise.resolve(1),
     save,
   };
   return { manager: manager as unknown as EntityManager, save };

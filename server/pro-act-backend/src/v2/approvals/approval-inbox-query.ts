@@ -6,6 +6,7 @@ import { Unit } from '../../unit/unit.entity';
 import { User } from '../../users/user.entity';
 import {
   APPROVAL_TARGET_FACTS,
+  ApprovalAction,
   ApprovalDefinition,
   ApprovalTargetFact,
 } from './approval-catalog';
@@ -40,6 +41,8 @@ export interface InboxRow {
   targetMonthKey: string | null;
   targetEventId: string | null;
   targetProfileId: string | null;
+  /** what must be done on the record before it can be approved (its kind's `waitsFor` rule) */
+  waitsFor?: string | null;
   /** the decided-record read only (page 42 Ask 42.1) */
   outcomeDecision?: string | null;
   outcomeBy?: string | null;
@@ -101,6 +104,7 @@ function selectRow(
     `${definition.commandId ?? 'r.id'} AS "commandId"`,
     `${definition.version ?? (definition.actions?.length ? 'r.version' : 'NULL::int')} AS "version"`,
     'r.rowVersion AS "rowVersion"',
+    `(${definition.waitsFor ?? 'NULL'})::text AS "waitsFor"`,
     ...APPROVAL_TARGET_FACTS.map(
       (fact) =>
         `(${definition.target?.[fact] ?? 'NULL'})::${TARGET_CAST[fact]} AS "${targetAlias(fact)}"`,
@@ -295,6 +299,15 @@ const isRequester = (
   definition.requesters
     ? row.requesterConflict === true
     : row.requesterId === userId;
+/** Why a decision is closed: the reader's own request first, then what an approval still waits for. */
+function disabledReasonOf(
+  action: ApprovalAction,
+  own: boolean,
+  waitsFor: string | null,
+): string | null {
+  if (own && action !== 'retire') return OWN_REQUEST;
+  return action === 'approve' ? waitsFor : null;
+}
 export function toApprovalItem(
   context: RequestContext,
   definition: ApprovalDefinition,
@@ -304,7 +317,7 @@ export function toApprovalItem(
     !context.isSuperAdmin && isRequester(definition, row, context.userId);
   const actions = (definition.actions ?? []).map((action) => ({
     action,
-    disabledReason: own && action !== 'retire' ? OWN_REQUEST : null,
+    disabledReason: disabledReasonOf(action, own, row.waitsFor ?? null),
   }));
   return {
     id: row.id,
@@ -327,6 +340,7 @@ export function toApprovalItem(
     supersede: definition.supersede === true,
     actions,
     ...decision(definition, own, actions),
+    waitsFor: row.waitsFor ?? null,
     headline: null,
     target: {
       periodId: row.targetPeriodId,

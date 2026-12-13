@@ -1,4 +1,5 @@
 import { labelOf, QUALITY_DISPOSITION_LABELS } from '@/features/ux-kit/labels';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 /** One stored setting in words. */
 export interface PolicySetting {
@@ -24,7 +25,7 @@ function dispositionsText(value: unknown, codes: readonly ImpactCodeName[]): str
   return entries
     .map(([id, disposition]) => {
       const code = codes.find((entry) => entry.id === id);
-      return `${code ? `${code.code} · ${code.name}` : 'Unknown cost code'}: ${labelOf(QUALITY_DISPOSITION_LABELS, disposition as string)}`;
+      return `${code ? codeNameLabel(code) : 'Unknown cost code'}: ${labelOf(QUALITY_DISPOSITION_LABELS, disposition as string)}`;
     })
     .join('; ');
 }

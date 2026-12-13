@@ -87,7 +87,7 @@ test.describe('Accessibility of the main pages (axe, WCAG 2.1 AA, serious / crit
     ['Delegations', '/delegations', 'main'],
     ['Codes & rules', '/master-data/codes-rules', 'main'],
     ['Tasks', '/tasks', 'main'],
-    ['Settings', '/admin?tab=settings', 'main'],
+    ['Settings', '/setup/plant-settings', 'main'],
   ];
 
   for (const [name, path, ready] of STATIC_PAGES) {
@@ -129,7 +129,6 @@ test.describe('Accessibility of the Integration pages (SuperAdmin only, owner 18
   });
 
   const INTEGRATION_PAGES: ReadonlyArray<[string, string, string]> = [
-    ['Source priority', '/connectivity/source-authority', 'main'],
     ['Connectivity', '/connectivity', '[data-testid="integration-console"]'],
   ];
 

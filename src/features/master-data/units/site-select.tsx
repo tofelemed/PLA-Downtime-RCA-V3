@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { SiteV2View } from '@/api/v2/types/sites';
 import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
+import { useShowsSites } from '@/features/ux-kit/use-shows-sites';
 import { ReadOnlyField } from '../components/read-only-field';
 
 /** The default-site choice: sends `siteId: null` (radix selects take no empty value). */
@@ -63,14 +64,17 @@ function chosenSiteOf(sites: readonly SiteV2View[], value: string): ChosenSite {
 /**
  * Site of a production unit among the sites of the selected plant (`GET /v2/sites`). The default site is the
  * first choice and is stored as "no site" (null); a unit already saved on the default site by id keeps it until
- * another choice is made. The hint says what the chosen site sets.
+ * another choice is made. The hint says what the chosen site sets. A plant that shows no sites (`useShowsSites`) has no
+ * choice: the same words stand as the plant's, and the unit keeps the site it is saved on.
  */
 export function SiteSelect({ value, onChange, disabled, asText }: SiteSelectProps) {
+  const showsSites = useShowsSites();
   const sites = useSiteList();
   const others = sites.items.filter((site) => !site.isDefault);
   const chosen = chosenSiteOf(sites.items, value);
   const defaultLabel = chosenSiteOf(sites.items, '').label;
   const hint = useSiteHint(chosen.site);
+  if (!showsSites) return hint ? <ReadOnlyField label="Plant time zone and production day" value={hint} /> : null;
   if (asText) return <ReadOnlyField label="Site" value={chosen.label} />;
   return (
     <div className="space-y-1.5">

@@ -191,7 +191,7 @@ describe('page 15: band, titles, help and status (rulings 4–9)', () => {
     expect(screen.getByTestId('figure-status')).toHaveTextContent('Provisional');
     expect(screen.getByTestId('figure-status')).toHaveAttribute('data-tone', 'warning');
     const note = screen.getByTestId('snapshot-incomplete');
-    expect(note).toHaveTextContent('98 % of periods calculated (1 period missing)');
+    expect(note).toHaveTextContent('98 % of periods calculated (1 period not calculated yet)');
     expect(note).toHaveTextContent('calendar basis in the Downtime summary');
     expect(document.body.textContent).not.toMatch(/Incomplete data/);
     view.unmount();
@@ -221,7 +221,7 @@ describe('page 15: the reason card (rulings 6, 10–12, 19, 20)', () => {
     open('&analysis=reasons&reasons=mech');
     path = await screen.findByTestId('pareto-breadcrumb', {}, LONG);
     expect(within(path).getByRole('button', { name: 'All reasons' })).toBeInTheDocument();
-    expect(within(path).getByText('MECHANICAL · Mechanical')).toHaveAttribute('aria-current', 'location');
+    expect(within(path).getByText('Mechanical')).toHaveAttribute('aria-current', 'location');
   });
 
   it('reason table', async () => {
@@ -229,11 +229,11 @@ describe('page 15: the reason card (rulings 6, 10–12, 19, 20)', () => {
     const found = await bars();
     const table = screen.getByRole('table', { name: 'Reasons, largest first' });
     expect(within(table).getAllByRole('columnheader').map((cell) => cell.getAttribute('aria-label') ?? cell.textContent)).toEqual(['Reason', 'Downtime', 'Share', 'Cumulative', 'Investigate']);
-    expect(found[0]).toHaveTextContent(/^SPEED-LOSS · Reduced extrusion rate$/);
+    expect(found[0]).toHaveTextContent(/^Reduced extrusion rate · SPEED-LOSS$/);
     expect(found[0]).toHaveAttribute('data-key', 'speed');
     const mech = found.find((bar) => bar.dataset.key === 'mech') as HTMLElement;
     expect(mech.textContent).toMatch(/ ›$/);
-    expect(mech).toHaveAccessibleName('Show the sub-reasons of MECHANICAL · Mechanical');
+    expect(mech).toHaveAccessibleName('Show the sub-reasons of Mechanical');
     const uncoded = found.find((bar) => bar.dataset.key === '') as HTMLElement;
     expect(uncoded).toHaveAccessibleName('List the stops of Not coded');
     expect(within(uncoded.closest('tr') as HTMLElement).queryByTestId('start-rca')).toBeNull();

@@ -2,7 +2,6 @@ import { appConfig } from '../../../config/app-config';
 import { AdapterError } from '../adapter-error';
 import { BrokerUrl, parseBrokerUrl } from './broker-url';
 import { PayloadProfile, validatePayloadProfile } from './payload-profile';
-import { validateTopicFilter } from './topic-filter';
 import {
   gatewayTransportProblems,
   transportBlockOf,
@@ -70,7 +69,6 @@ export const MQTT_DEFAULTS = {
 
 export const CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_PEM_LENGTH = 65_536;
-const MAX_TOPICS = 64;
 const SERVERNAME_PATTERN = /^[A-Za-z0-9.-]{1,253}$/;
 const CA_REF_PATTERN = /^secrets:[0-9a-f-]{36}$/;
 const TRANSPORT_KEYS: ReadonlySet<string> = new Set([
@@ -236,40 +234,10 @@ function validatePem(pem: unknown, problems: Problems): void {
   }
 }
 
-/** The valid topic filters of the block (problems for the others are appended). */
-function validateTopics(
-  block: Record<string, unknown>,
-  problems: Problems,
-): string[] {
-  const topics = block.topics;
-  if (!Array.isArray(topics) || topics.length === 0) {
-    problems.push('mqtt.topics: at least one topic filter is required');
-    return [];
-  }
-  if (topics.length > MAX_TOPICS) {
-    problems.push(`mqtt.topics: at most ${MAX_TOPICS} topic filters`);
-  }
-  const valid: string[] = [];
-  topics.forEach((filter: unknown, index) => {
-    const problem = validateTopicFilter(filter);
-    if (problem) {
-      problems.push(`mqtt.topics[${index}]: ${problem}`);
-    } else if (valid.includes(filter as string)) {
-      problems.push(`mqtt.topics[${index}]: duplicate of an earlier filter`);
-    } else {
-      valid.push(filter as string);
-    }
-  });
-  const availability = block.availabilityTopic;
-  if (availability !== undefined) {
-    const problem = validateTopicFilter(availability);
-    if (problem) problems.push(`mqtt.availabilityTopic: ${problem}`);
-  }
-  return valid;
-}
-
 /**
- * Every rule of design §3 as `<path>: <message>` problems (empty = valid). Used by
+ * Every rule of design §3 as `<path>: <message>` problems (empty = valid). The topics are not checked: a gateway
+ * connection subscribes `<prefix>/pla` and `<prefix>/downtime` from its validated prefix (`transportBlockOf`),
+ * whatever the stored list holds, and an availability topic is refused (`gatewayTransportProblems`). Used by
  * `MqttAdapter.validateConfig` (422 INVALID_ENDPOINT_CONFIG with field errors), which refuses a removed profile
  * kind (`PROFILE_KIND_REMOVED`, P8 8.1c).
  */
@@ -283,7 +251,7 @@ export function validateMqttConfig(
   const block = transportBlockOf(config);
   if (!isRecord(block)) {
     problems.push('mqtt: required object');
-    problems.push(...validatePayloadProfile(config.payloadProfile, []));
+    problems.push(...validatePayloadProfile(config.payloadProfile));
     return problems;
   }
   for (const key of Object.keys(block)) {
@@ -298,9 +266,8 @@ export function validateMqttConfig(
   validateIdentity(block, problems);
   validateSession(block, problems);
   validateTls(block.tls, broker, problems);
-  const topics = validateTopics(block, problems);
   problems.push(...gatewayTransportProblems(config));
-  problems.push(...validatePayloadProfile(config.payloadProfile, topics));
+  problems.push(...validatePayloadProfile(config.payloadProfile));
   return problems;
 }
 

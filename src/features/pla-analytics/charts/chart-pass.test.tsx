@@ -98,7 +98,7 @@ describe('Series chart (OEE trend, unaccounted trend)', () => {
     render(<SeriesChart rows={rows} series={[{ key: 'oee', label: 'OEE' }]} kind="line" ratio valuesTable />);
     expect(screen.getByText(/over 2 periods\./)).toBeInTheDocument();
     const cells = screen.getAllByRole('cell').map((cell) => cell.textContent);
-    expect(cells).toEqual(['17 Oct 2026', '80.0 %', '19 Oct 2026', '90.0 %']);
+    expect(cells).toEqual(['17 Oct 2026', '80 %', '19 Oct 2026', '90 %']);
   });
 });
 

@@ -8,21 +8,24 @@ import { useUrlParam } from '../hooks/use-url-param';
 import type { ConsoleTab } from '../paths';
 import { QuarantineInbox } from '../quarantine/quarantine-inbox';
 
-const TABS: readonly ConsoleTab[] = ['connections', 'quarantine'];
+/** `quarantine` is the tab's old name: links made before the rename still open Rejected messages. */
+const TABS = ['connections', 'rejected', 'quarantine'] as const;
+const tabOf = (raw: (typeof TABS)[number]): ConsoleTab => (raw === 'quarantine' ? 'rejected' : raw);
 
 function TabBody({ tab, timezone }: { tab: ConsoleTab; timezone: string }) {
-  if (tab === 'quarantine') return <QuarantineInbox timezone={timezone} />;
+  if (tab === 'rejected') return <QuarantineInbox timezone={timezone} />;
   return <ConnectionsList />;
 }
 
 /**
  * Connectivity (integration console, UX06; page 56): the eyebrow and title, the two tabs as links, each tab's band
- * and card. Each connection and quarantined item has its own page.
+ * and card. Each connection and rejected message has its own page.
  */
 export function ConsolePage() {
   const tenantId = useV2TenantId();
   const { timezone } = usePlantTimezone();
-  const [tab] = useUrlParam('tab', TABS, 'connections');
+  const [raw] = useUrlParam('tab', TABS, 'connections');
+  const tab = tabOf(raw);
   return (
     <Page width="wide">
       <div className="space-y-4" data-testid="integration-console">

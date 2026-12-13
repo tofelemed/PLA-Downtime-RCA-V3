@@ -14,12 +14,16 @@ import { RequiredMarker } from '@/features/ux-kit/form-field';
 import { RefusalNotice } from '../components/refusal-notice';
 import { useReturnPlan } from '../hooks/use-plan-review';
 import { PERIODS_FIRST_REASON } from '../model/plan-version-facts';
+import { GeneratePeriodsNow } from './generate-periods-now';
+import { PeriodsWithoutTargetLink } from './periods-without-target-link';
 
 export interface ApprovePlanVersionProps {
   version: PlanVersionView;
   timezone: string;
   /** the plan's approved version that approving this one supersedes, from the history (null: none) */
   supersedes: number | null;
+  /** a generation started beside the blocked Approve (the Periods card follows its job) */
+  onGenerationAccepted?: (jobId: string) => void;
 }
 
 const REPLACES_HINT = 'Replaces the change reason in the history.';
@@ -62,10 +66,10 @@ function approvalText(version: PlanVersionView, supersedes: number | null): stri
 
 /**
  * "Approve version n…" (the Approval card's primary) and "Return to author…" (rulings 11, 12; Ask 34.1). Disabled
- * controls say why beside them: the author's own version, or periods not generated yet. The optional approval reason is
+ * controls say why beside them: the author's own version, or periods not generated yet (with "Generate periods" beside it). The optional approval reason is
  * typed in the confirmation; the request stays `{ expectedVersion, reason? }`. Refusals are shown, not hidden.
  */
-export function ApprovePlanVersion({ version, timezone, supersedes }: ApprovePlanVersionProps) {
+export function ApprovePlanVersion({ version, timezone, supersedes, onGenerationAccepted }: ApprovePlanVersionProps) {
   const approve = useApprovePlan();
   const reasonHintId = useId();
   const disabledId = useId();
@@ -85,8 +89,10 @@ export function ApprovePlanVersion({ version, timezone, supersedes }: ApprovePla
         </ApproveButton>
         {version.approvalState === 'submitted' && <ReturnToAuthor version={version} timezone={timezone} disabled={access !== 'allowed'} />}
         <DisabledReason id={disabledId} reason={blocked} />
+        {blocked === PERIODS_FIRST_REASON && <GeneratePeriodsNow version={version} timezone={timezone} onAccepted={onGenerationAccepted} />}
       </div>
       <RefusalNotice error={approve.error} timezone={timezone} />
+      <PeriodsWithoutTargetLink error={approve.error} unitId={version.unitId} />
       <ConfirmDialog open={confirming} onOpenChange={setConfirming} title={`Approve plan version ${version.version}?`} description={approvalText(version, supersedes)} confirmLabel="Approve version" onConfirm={submit} size="md">
         <div className="space-y-1">
           <Label htmlFor="planApprovalReason">Approval reason (optional)</Label>
@@ -98,6 +104,7 @@ export function ApprovePlanVersion({ version, timezone, supersedes }: ApprovePla
           )}
         </div>
         <RefusalNotice error={approve.error} timezone={timezone} />
+        <PeriodsWithoutTargetLink error={approve.error} unitId={version.unitId} />
       </ConfirmDialog>
     </div>
   );

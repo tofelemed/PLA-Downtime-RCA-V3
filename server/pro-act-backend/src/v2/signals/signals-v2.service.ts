@@ -12,11 +12,7 @@ import { SignalPreviewService } from '../../signals/signal-preview.service';
 import { SignalsService } from '../../signals/signals.service';
 import { keysetPage } from '../common/keyset-page';
 import { JobAccepted, listResponse, ListResponse } from '../common/response';
-import {
-  SignalListQueryDto,
-  SignalV2WriteDto,
-  SignalWindowDto,
-} from './signal-v2.dto';
+import { SignalListQueryDto, SignalWindowDto } from './signal-v2.dto';
 import {
   SignalBackfillV2View,
   SignalPreviewV2View,
@@ -72,11 +68,9 @@ export class SignalsV2Service {
     return toSignalView(await this.definitions.get(context, id));
   }
 
-  async create(
-    context: RequestContext,
-    body: SignalV2WriteDto,
-  ): Promise<SignalV2View> {
-    return toSignalView(await this.definitions.create(context, body));
+  /** Always refused (422 SIGNAL_BINDING_REMOVED): no intake path delivers samples since 12 Dec 2026. */
+  async create(): Promise<SignalV2View> {
+    return toSignalView(await this.definitions.create());
   }
 
   async preview(

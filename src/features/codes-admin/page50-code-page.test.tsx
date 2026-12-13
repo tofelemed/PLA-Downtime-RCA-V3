@@ -77,7 +77,7 @@ describe('page 50 · code page', () => {
     expect(within(banner).getByText('Configuration')).toBeInTheDocument();
     expect(within(banner).getByRole('heading', { level: 1, name: 'Reason code' })).toBeInTheDocument();
     const band = await screen.findByTestId('code-band');
-    expect(within(band).getByRole('combobox', { name: 'Code' })).toHaveAttribute('placeholder', 'ELEC-TRIP — Electrical trip');
+    expect(within(band).getByRole('combobox', { name: 'Code' })).toHaveAttribute('placeholder', 'Electrical trip · ELEC-TRIP');
     expect(within(band).getByText('Active')).toBeInTheDocument();
     expect(within(band).getByText('Version 2')).toBeInTheDocument();
     const back = within(band).getByRole('link', { name: 'Code libraries' });

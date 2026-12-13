@@ -11,7 +11,7 @@ import {
 
 /**
  * Plan 1.8 WP3 step 3 (b) durable before ack, (c) restart re-send / stale revision, (d) poison payloads (R1, R2,
- * R3, R4, R9, R10 of the integration plan on the Compose broker), on a contract 1.0 gateway connection (P8 8.1c).
+ * R3, R4, R9, R10 of the integration plan on the Compose broker), on a gateway connection (P8 8.1c).
  */
 describe('MQTT subscriber: durable-before-ack, redelivery and poison messages (plan 1.8 step 3)', () => {
   const w = new MqttSubscriberWorld();
@@ -89,19 +89,14 @@ describe('MQTT subscriber: durable-before-ack, redelivery and poison messages (p
     const eventId = stopEventId();
     const objectId = stopKey(eventId);
     const start = recentIso(60);
-    const open = w.stopMessage({
-      eventId,
-      revision: 1,
-      start,
-      publishedAt: recentIso(59),
-    });
+    const open = w.stopMessage({ eventId, revision: 1, start });
     await w.publish(topic(), open);
     await waitFor(
       async () => (await w.rawOutcomes(objectId)).length === 1,
       'open',
     );
-    // the gateway re-sends the open stop after a restart (06 §4.3): same content, a new published_at
-    await w.publish(topic(), { ...open, published_at: recentIso(30) });
+    // the gateway re-sends the open stop after a restart: same content, an extra field the decoder ignores
+    await w.publish(topic(), { ...open, seq: 2 });
     await waitFor(
       async () => (await identities(objectId))[0]?.duplicate_count === 1,
       'the re-send to be counted as a duplicate',
@@ -153,8 +148,7 @@ describe('MQTT subscriber: durable-before-ack, redelivery and poison messages (p
       w.stopMessage({
         eventId: stopEventId(),
         revision: 1,
-        start: recentIso(1),
-        publishedAt: new Date(Date.now() + 3_600_000).toISOString(),
+        start: new Date(Date.now() + 3_600_000).toISOString(),
       }),
     );
     const eventId = stopEventId();

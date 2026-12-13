@@ -73,6 +73,8 @@ async function unitWithCalendar(token: string, tenantId: string, suffix: string)
     command<{ id: string }>(token, '/v2/profiles', { unitId, productId: product, quantityUom: 't', rateTimebase: 'h', effectiveFrom: `${localDate(-5)}T00:00:00Z` }),
     'profile',
   );
+  // a draft planning rate: a profile without a planning or sustained rate is not approved (B6); the world needs no approved rate
+  await created(command<{ id: string }>(token, `/v2/profiles/${profile}/rates`, { rateKind: 'planning', rate: '10', timebase: 'h', effectiveFrom: `${localDate(-5)}T00:00:00Z` }), 'draft planning rate');
   await created(command<{ id: string }>(approver, `/v2/profiles/${profile}/approve`, {}), 'approve profile');
   return { unitId, unitName };
 }

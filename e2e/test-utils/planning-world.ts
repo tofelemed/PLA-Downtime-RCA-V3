@@ -40,9 +40,8 @@ interface Tokens {
   approver: string;
 }
 
-async function approvedRate(tokens: Tokens, profileId: string, rate: { kind: string; value: string }, from: string) {
-  const id = await created(command(tokens.author, `/v2/profiles/${profileId}/rates`, { rateKind: rate.kind, rate: rate.value, timebase: 'h', effectiveFrom: from }), `${rate.kind} rate`);
-  await created(command(tokens.approver, `/v2/rates/${id}/approve`, {}), `approve ${rate.kind}`);
+function draftRate(tokens: Tokens, profileId: string, rate: { kind: string; value: string }, from: string): Promise<string> {
+  return created(command(tokens.author, `/v2/profiles/${profileId}/rates`, { rateKind: rate.kind, rate: rate.value, timebase: 'h', effectiveFrom: from }), `${rate.kind} rate`);
 }
 
 /** Drafted by the manager, published by the second approver (page 52, owner D24: never the drafter). */
@@ -75,9 +74,10 @@ export async function seedPlanningWorld(token: string, tenantId: string): Promis
   await planCalendar(tokens, planUnitId);
   const from = `${utcDate(-10)}T00:00:00Z`;
   const profileId = await created(command(token, '/v2/profiles', { unitId: planUnitId, productId, quantityUom: 't', rateTimebase: 'h', effectiveFrom: from }), 'profile');
+  // the rates are drafted before the profile is approved: a profile without a planning or sustained rate is refused (B6)
+  const rateIds = [await draftRate(tokens, profileId, { kind: 'planning', value: '50' }, from), await draftRate(tokens, profileId, { kind: 'sustained', value: '60' }, from)];
   await created(command(tokens.approver, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
-  await approvedRate(tokens, profileId, { kind: 'planning', value: '50' }, from);
-  await approvedRate(tokens, profileId, { kind: 'sustained', value: '60' }, from);
+  for (const id of rateIds) await created(command(tokens.approver, `/v2/rates/${id}/approve`, {}), 'approve rate');
   return {
     suffix,
     planUnitId,

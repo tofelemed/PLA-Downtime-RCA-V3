@@ -19,6 +19,7 @@ import {
 import { approvalColumns } from './plan-approval-columns';
 import { recordPlanApproved } from './plan-events';
 import { slicesConflict } from './plan-overlap';
+import { assertPeriodsHaveTargets } from './plan-target-check';
 import { PlanVersionsService } from './plan-versions.service';
 
 export interface ApproveCommand {
@@ -112,6 +113,7 @@ export class PlanApprovalService {
       'plan version',
       context.isSuperAdmin,
     );
+    await assertPeriodsHaveTargets(manager, version);
     const slices = await manager.findBy(PlanProductSlice, {
       planVersionId: version.id,
     });

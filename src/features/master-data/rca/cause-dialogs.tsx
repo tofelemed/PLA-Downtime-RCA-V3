@@ -7,6 +7,7 @@ import { useChangeRecord, useRecordLifecycle } from '../api/use-record-commands'
 import { useRecordLookup } from '../api/use-record-queries';
 import { CauseDialog } from './cause-dialog';
 import { MoveNodeDialog } from './move-node-dialog';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 export type PendingCause =
   | { kind: 'add'; parent: RcaCauseView | null }
@@ -26,7 +27,7 @@ function CauseMoveDialog({ cause, onClose }: { cause: RcaCauseView; onClose: () 
       hint="Its sub-causes move with it."
       name={cause.name}
       currentParentId={cause.parentId}
-      targets={all.items.filter((entry) => entry.id !== cause.id).map((entry) => ({ id: entry.id, label: `${entry.code} — ${entry.name}` }))}
+      targets={all.items.filter((entry) => entry.id !== cause.id).map((entry) => ({ id: entry.id, label: codeNameLabel(entry) }))}
       onMove={move}
       onClose={onClose}
     />

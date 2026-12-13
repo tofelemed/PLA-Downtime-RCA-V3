@@ -255,9 +255,9 @@ export interface RateLossView {
   months: RateLossMonthView[];
   total: { equivalentDowntime: KpiAggregateView; performance: KpiAggregateView };
   calculationRunIds: string[];
-  /** owner 2026-12-08: units of the shown runs that declare their losses; their OEE is from meter readings (absent from older servers) */
+  /** units of the shown runs that declare their losses; their OEE is from declared production (owner 2026-12-12; absent from older servers) */
   declaredUnitIds?: string[];
-  /** "from meter readings" when `declaredUnitIds` is not empty, else null (absent from older servers) */
+  /** "from declared production" when `declaredUnitIds` is not empty, else null (absent from older servers) */
   readingsLabel?: string | null;
 }
 
@@ -343,8 +343,8 @@ export interface MonthlyScorecardView {
   calculationRunIds: string[];
   /** F01 (5.7b): the months sum these units (absent from older servers) */
   plantTotal?: PlantTotalV2View;
-  /** owner 2026-12-08: units of the shown runs that declare their losses; their OEE is from meter readings (absent from older servers) */
+  /** units of the shown runs that declare their losses; their OEE is from declared production (owner 2026-12-12; absent from older servers) */
   declaredUnitIds?: string[];
-  /** "from meter readings" when `declaredUnitIds` is not empty, else null (absent from older servers) */
+  /** "from declared production" when `declaredUnitIds` is not empty, else null (absent from older servers) */
   readingsLabel?: string | null;
 }

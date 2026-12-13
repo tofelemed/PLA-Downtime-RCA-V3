@@ -99,6 +99,23 @@ export class ProfileWorld {
     return this.http().get(`/api/v2/${path}`).set(bearer(token));
   }
 
+  /**
+   * Drafts a planning rate on a draft profile: a profile version is approved only with a planning or sustained rate
+   * of its own, drafts included (B6, 422 PROFILE_WITHOUT_RATES).
+   */
+  async draftPlanningRate(
+    profileId: string,
+    effectiveFrom: string,
+    token = this.admin,
+  ): Promise<string> {
+    const created = await this.post(
+      `profiles/${profileId}/rates`,
+      { rateKind: 'planning', rate: '10', timebase: 'h', effectiveFrom },
+      token,
+    ).expect(201);
+    return (created.body as { id: string }).id;
+  }
+
   post(path: string, body: object, token = this.admin): request.Test {
     return this.http()
       .post(`/api/v2/${path}`)
@@ -135,6 +152,7 @@ export class ProfileWorld {
     }).expect(201);
     const body = created.body as ProfileBody;
     if (!approve) return body;
+    await this.draftPlanningRate(body.id, body.effectiveFrom);
     const approved = await this.post(
       `profiles/${body.id}/approve`,
       {},

@@ -1,3 +1,4 @@
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 export interface PickableCode {
   id: string;
   code: string;
@@ -77,5 +78,5 @@ export function reasonCodeLabel(codes: readonly PickableCode[], id: string): str
     parent = parent.parentId ? byId.get(parent.parentId) : undefined;
   }
   const retired = code.active ? '' : ' (retired)';
-  return `${code.code} · ${code.name}${retired}${names.length ? ` — ${names.join(' › ')}` : ''}`;
+  return `${codeNameLabel(code)}${retired}${names.length ? ` — ${names.join(' › ')}` : ''}`;
 }

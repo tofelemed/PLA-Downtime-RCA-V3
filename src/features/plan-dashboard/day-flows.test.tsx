@@ -209,7 +209,7 @@ describe('day certification panel (SME R2, owner decision 14 Oct)', () => {
     const panel = (await screen.findByRole('heading', { name: /Production day 8 Oct/ })).closest('section') as HTMLElement;
     await waitFor(() => expect(panel).toHaveTextContent('Plant rule not configured'));
     expect(panel).toHaveTextContent('Tolerance and coding gates');
-    expect(within(panel).getByTestId('plant-rule-link')).toHaveAttribute('href', '/admin?tab=settings#plant-rule-reconciliation_tolerance');
+    expect(within(panel).getByTestId('plant-rule-link')).toHaveAttribute('href', '/setup/loss-accounting#plant-rule-reconciliation_tolerance');
     expect(screen.queryByTestId('day-certify')).toBeNull();
     expect(screen.queryByTestId('day-coding-gate')).toBeNull();
   });

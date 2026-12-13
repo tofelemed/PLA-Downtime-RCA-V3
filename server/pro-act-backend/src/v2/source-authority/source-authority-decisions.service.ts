@@ -11,7 +11,7 @@ import {
 import { scopedQuery } from '../../common/query/scoped-query';
 import { AccountingPolicy } from '../../periods/entities/accounting-policy.entity';
 import { Backdate } from '../../periods/policy-backdate';
-import { effectiveFromOf } from '../../periods/policy-backdate.guard';
+import { policyStart } from '../../policies/policy-start';
 import {
   assertNotAuthor,
   invalidTransition,
@@ -42,7 +42,8 @@ interface Decision {
 
 /**
  * Maker-checker of `source_authority` versions (owner, 15 Oct 2026): production accounting approves or
- * rejects a draft, never its author. Approval makes the draft the scope's version in force from now — the
+ * rejects a draft, never its author. Approval makes the draft the scope's version in force from now (the plant's
+ * first version from the plant's beginning, `policyStart`) — the
  * open approved version of the scope ends there — and refuses a draft prepared from a version that is no
  * longer in force (409 STALE_DRAFT). Periods already calculated keep their version until recalculated.
  * A draft with a commissioning backdate (owner, 18 Oct 2026) takes effect at its requested instant once the
@@ -129,7 +130,7 @@ export class SourceAuthorityDecisionsService {
         throw staleDraft(base?.row.version ?? null);
       }
       const now = new Date();
-      const from = await effectiveFromOf(
+      const from = await policyStart(
         manager,
         { ...scopeOf(draft), kind: SOURCE_AUTHORITY_KIND },
         requestedBackdate(draft),
@@ -193,6 +194,8 @@ export class SourceAuthorityDecisionsService {
         assertTenantWideWriter(context, tenantId);
         requireTenantRole(context, SOURCE_AUTHORITY_APPROVERS);
       }
+      // a unit's approval also waits for the plant's: whether it is the first version depends on both
+      if (found.unitId) await lockScope(manager, tenantId, 'tenant');
       await lockScope(manager, tenantId, found.scopeKey);
       const draft = await manager.findOneByOrFail(AccountingPolicy, {
         id: found.id,

@@ -46,8 +46,8 @@ describe('reasonTreeRows (FE-04)', () => {
 
 describe('reasonCodeLabel (FE-05)', () => {
   it('labels a code with its parents and marks a retired code', () => {
-    expect(reasonCodeLabel(library, 's')).toBe('SEAL · Seal failure — Mechanical › Pump');
-    expect(reasonCodeLabel(library, 'x')).toBe('OLD · Retired reason (retired)');
+    expect(reasonCodeLabel(library, 's')).toBe('Seal failure · SEAL — Mechanical › Pump');
+    expect(reasonCodeLabel(library, 'x')).toBe('Retired reason · OLD (retired)');
     expect(reasonCodeLabel(library, 'missing')).toBeNull();
   });
 });

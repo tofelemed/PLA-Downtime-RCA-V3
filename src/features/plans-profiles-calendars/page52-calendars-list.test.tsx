@@ -54,14 +54,22 @@ describe('page 52 — Calendars & crews list', () => {
   });
 
   // UI review 52.4: page 51's unit search field, "Site calendar" first; the URL key stays `unitId`
-  it('band: a group "Calendar" with the search field "Calendar of" reading "Site calendar"; a unit from the address', async () => {
+  it('band: a group "Calendar" with the search field "Calendar of" reading "Plant calendar"; a unit from the address', async () => {
     start();
     const view = openAt('/setup/calendars');
     const band = await screen.findByRole('group', { name: 'Calendar' });
-    expect(within(band).getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'Site calendar');
+    expect(within(band).getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'Plant calendar');
     view.unmount();
     openAt('/setup/calendars?unitId=u1');
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'EXT1 — HDPE Extruder 1'));
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'HDPE Extruder 1 · EXT1'));
+  });
+
+  it('a plant with two sites names the site calendar (owner 11 Dec 2026)', async () => {
+    start(world({ site: [], unit: {}, own: [], sites: [{ id: 's1', name: 'HDPE plant', isDefault: true }, { id: 's2', name: 'North yard', isDefault: false }] }));
+    openAt('/setup/calendars');
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Calendar of' })).toHaveAttribute('placeholder', 'Site calendar'));
+    expect(await screen.findByText(/^No site calendar version yet/)).toBeTruthy();
+    expect(await screen.findByText('Every unit uses the site calendar.')).toBeTruthy();
   });
 
   it('band below 640 px: one control, so the band does not fold; the field shows', async () => {
@@ -139,26 +147,26 @@ describe('page 52 — Calendars & crews list', () => {
     const failed = await screen.findByTestId('own-calendar-line');
     expect(failed).toHaveTextContent('The units on their own calendar could not be loaded.');
     expect(within(failed).getByRole('button', { name: 'Retry' })).toBeTruthy();
-    expect(failed).not.toHaveTextContent('Every unit uses the site calendar.');
+    expect(failed).not.toHaveTextContent('Every unit uses the plant calendar.');
   });
 
   it('own calendars before the plant has a published site calendar: a neutral line, no error and no Retry (Task 1.4)', async () => {
     start(world({ site: [], unit: {}, own: [], ownAsOf: null }));
     openAt('/setup/calendars');
     const line = await screen.findByTestId('own-calendar-line');
-    expect(line).toHaveTextContent('No site calendar is published yet.');
+    expect(line).toHaveTextContent('No plant calendar is published yet.');
     expect(within(line).queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(line).not.toHaveTextContent('could not be loaded');
-    expect(line).not.toHaveTextContent('Every unit uses the site calendar.');
+    expect(line).not.toHaveTextContent('Every unit uses the plant calendar.');
   });
 
   it('empty texts say what applies; a failed list shows its error and Retry, never the empty text', async () => {
     start(world({ site: [], unit: {} }));
     const site = openAt('/setup/calendars');
-    expect(await screen.findByText('No site calendar version yet: units without their own calendar get no shifts until one is published.')).toBeTruthy();
+    expect(await screen.findByText('No plant calendar version yet: units without their own calendar get no shifts until one is published.')).toBeTruthy();
     site.unmount();
     const unit = openAt('/setup/calendars?unitId=u2');
-    expect(await screen.findByText('HDPE Extruder 2 has no calendar of its own: the site calendar applies.')).toBeTruthy();
+    expect(await screen.findByText('HDPE Extruder 2 has no calendar of its own: the plant calendar applies.')).toBeTruthy();
     unit.unmount();
     vi.unstubAllGlobals();
     start(world({ failList: true }));
@@ -196,7 +204,7 @@ describe('page 52 — Calendars & crews list', () => {
     start(world({ crews: [] }));
     openAt('/setup/calendars?view=crews');
     await waitFor(() => expect(screen.getByTestId('rotation-add')).toBeDisabled());
-    expect(screen.getByText('Add a crew first.')).toBeTruthy();
+    expect(await screen.findByText('Add a crew first.')).toBeTruthy();
   });
 
   it('help: the versions help says what reduced hours do now, not the stale note', async () => {

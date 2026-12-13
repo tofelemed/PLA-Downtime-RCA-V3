@@ -10,6 +10,7 @@ import { PolicyPerson } from '../components/policy-person';
 import { useFinanceDates } from '../hooks/use-finance-dates';
 import { hiddenPolicySettings, type PolicySetting } from '../model/policy-settings';
 import { currenciesLabel, validUntilOf } from '../model/policy-status';
+import { codeNameLabel } from '@/features/ux-kit/format/code-name';
 
 const bodyText = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
@@ -31,7 +32,7 @@ function IndependentCodes({ ids }: { ids: readonly string[] }) {
   if (ids.length === 0) return <>None</>;
   if (impacts.isLoading) return <>Loading…</>;
   if (impacts.isError) return <InlineError title="Could not load the cost codes." error={impacts.error} onRetry={() => void impacts.refetch()} />;
-  return <>{ids.map((id) => impacts.items.find((entry) => entry.id === id)).map((code) => (code ? `${code.code} · ${code.name}` : 'Unknown cost code')).join(', ')}</>;
+  return <>{ids.map((id) => impacts.items.find((entry) => entry.id === id)).map((code) => (code ? codeNameLabel(code) : 'Unknown cost code')).join(', ')}</>;
 }
 
 function ViewsGroup({ policy }: { policy: ValuationPolicyView }) {

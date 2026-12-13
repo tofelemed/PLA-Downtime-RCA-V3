@@ -62,6 +62,8 @@ async function excludedDayUnit(token: string, tenantId: string, dayStart: number
   await ok(command(approver, `/v2/calendar-versions/${calendar}/publish`, {}), 'publish');
   const { id: productId } = await ok(call<{ id: string }>(token, 'POST', '/products', { name: `E2E PLA product ${suffix}`, code: `E2E-PLAP-${suffix}`, tenantId }), 'product');
   const { id: profileId } = await ok(command<{ id: string }>(token, '/v2/profiles', { unitId, productId, quantityUom: 't', rateTimebase: 'h', effectiveFrom: `${effectiveFrom}T00:00:00Z` }), 'profile');
+  // a draft planning rate: a profile without a planning or sustained rate is not approved (B6); a draft never feeds the figures
+  await ok(command(token, `/v2/profiles/${profileId}/rates`, { rateKind: 'planning', rate: '10', timebase: 'h', effectiveFrom: `${effectiveFrom}T00:00:00Z` }), 'draft planning rate');
   await ok(command(approver, `/v2/profiles/${profileId}/approve`, {}), 'approve profile');
   const window = { unitIds: [unitId], from: new Date(dayStart).toISOString(), to: new Date(dayStart + DAY).toISOString() };
   await ok(command(token, '/v2/production-periods/materialize', window), 'materialize');

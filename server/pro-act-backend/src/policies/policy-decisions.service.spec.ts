@@ -79,9 +79,13 @@ interface Recorded {
 /** Budgets `user-author` wrote, as the budget-author read sees them. */
 const AUTHORED_BUDGETS = new Set(['budget-1']);
 
+/** Whether an approved version of the kind exists already (the `policyStart` read). */
+let hasApproved = false;
+
 /** Answers of the raw queries: the unit row of `requireUnitRole`, the budget-author read, else nothing. */
 function answer(sql: string, params: unknown[]): unknown[] {
   if (sql.includes('FROM "units"')) return [{ id: params[0], siteId: null }];
+  if (sql.includes("IN ($3, 'tenant')")) return hasApproved ? [{}] : [];
   if (!sql.includes('"uncertainty_budgets"')) return [];
   const [, ids, user] = params as [string, string[], string];
   return user === AUTHOR && ids.some((id) => AUTHORED_BUDGETS.has(id))
@@ -235,6 +239,18 @@ describe('PolicyDecisionsService — decision rules (M8)', () => {
       decisionsWith(row).approve(managerContext(OTHER), 'row-1'),
     ).rejects.toMatchObject({ response: { code: 'STALE_DRAFT' } });
     expect(row).toMatchObject({ approvedAt: null });
+  });
+
+  it("a kind's first approval takes effect from the plant's beginning, a later one now", async () => {
+    const row = draftRow({ kind: 'oee_policy', createdBy: AUTHOR });
+    await decisionsWith(row).approve(managerContext(OTHER), 'row-1');
+    expect(row.effectiveFrom).toEqual(new Date(0));
+
+    hasApproved = true;
+    const later = draftRow({ kind: 'oee_policy', createdBy: AUTHOR });
+    await decisionsWith(later).approve(managerContext(OTHER), 'row-1');
+    hasApproved = false;
+    expect(later.effectiveFrom).toEqual(later.approvedAt);
   });
 
   it('the close UPDATE ends only approved versions, so other pending drafts keep effective_to NULL', async () => {

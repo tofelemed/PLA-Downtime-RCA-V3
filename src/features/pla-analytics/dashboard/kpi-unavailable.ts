@@ -32,7 +32,7 @@ export const NO_APPROVED_REASON = reasonText('no_approved_periods') ?? 'No appro
 
 /**
  * The line under a row of tiles that share one reason, or null when it would only repeat the card's incomplete note:
- * "No approved period" is said by "Totals are incomplete: 0 % of periods approved (180 periods missing)" above the tiles
+ * "No approved period" is said by "Totals are incomplete: 0 % of periods approved (180 periods not approved yet)" above the tiles
  * (UI review 39.3), so each tile shows "—" and the note says why once.
  */
 export function sharedReasonLine(reason: string | null): string | null {

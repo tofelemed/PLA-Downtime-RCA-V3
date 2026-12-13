@@ -173,7 +173,7 @@ describe('RCA history, recommendation → action → task, typed causes (items 2
     fireEvent.click(screen.getByTestId('add-cause'));
     const editor = screen.getByTestId('cause-editor');
     fireEvent.change(within(editor).getByLabelText('Kind'), { target: { value: 'direct' } });
-    await within(editor).findByRole('option', { name: 'MEC-02 — Misalignment' });
+    await within(editor).findByRole('option', { name: 'Misalignment · MEC-02' });
     fireEvent.change(within(editor).getByLabelText('Cause code'), { target: { value: 'code-1' } });
     fireEvent.change(within(editor).getByLabelText(/^Statement/), { target: { value: ' Coupling misaligned ' } });
     fireEvent.click(within(editor).getByLabelText('Seal leak'));

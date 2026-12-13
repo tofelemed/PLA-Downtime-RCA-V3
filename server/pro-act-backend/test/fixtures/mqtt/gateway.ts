@@ -7,28 +7,22 @@ import {
 import { parseMqttConfig } from '../../../src/intake/adapters/mqtt/mqtt-config';
 
 /**
- * Shared inputs of the MQTT gateway specs (P3, contract 1.0 = `docs/foundation/06_MQTT_PAYLOAD_CONTRACT.md`): the
- * eleven samples of 06 §3 under `1.0/`, the HDPE-TRAIN gateway profile and a packet as mqtt.js hands it over.
+ * Shared inputs of the MQTT gateway specs: the samples under `1.0/` (1–7 are the flat `pla` / `downtime` messages of
+ * `docs/MQTT_PAYLOADS_FOR_OT.md` on the 3–4 Nov HDPE-TRAIN days, 10–11 the retired `status` samples; the
+ * `measurement` samples 8–9 went with that topic on 12 Dec 2026), the exact examples of the OT document under `ot/`, the HDPE-TRAIN
+ * gateway profile and a packet as mqtt.js hands it over.
  */
 
 /** F8 / 06 §2.1: HDPE-TRAIN gateway, Day 06:00–18:00 = 02:30Z–14:30Z, Night 14:30Z–02:30Z, HD5502 28 t/h. */
 export const HDPE_GATEWAY_PROFILE = {
   kind: 'gateway',
-  schemaVersion: '1.0',
   topicPrefix: 'proact/marun/hdpe',
-  eventIdPrefix: 'MRN-HDPE-',
-  monitoring: {
-    plaUnits: ['Extruder1'],
-    plaDueMinutes: 30,
-    confirmDueMinutes: 120,
-  },
 } as const;
 
 export const TOPIC = {
   pla: 'proact/marun/hdpe/pla',
   downtime: 'proact/marun/hdpe/downtime',
   status: 'proact/marun/hdpe/status',
-  measurement: (unit: string) => `proact/marun/hdpe/measurement/${unit}`,
 };
 
 export const HDPE_PLANNED_PER_SHIFT_T = 336;
@@ -39,7 +33,7 @@ export const GATEWAY_CONNECTION_ID = '7a1b2c3d-4e5f-4a6b-9c7d-8e9f0a1b2c3d';
 
 const SAMPLE_DIR = resolve(__dirname, '1.0');
 
-/** Sample `n` (1–11) of 06 §3, read from `1.0/sample-NN-*.json` (a fresh copy on every call). */
+/** Sample `n` (1–7, 10–11), read from `1.0/sample-NN-*.json` (a fresh copy on every call). */
 export function contractSample(n: number): Record<string, unknown> {
   const prefix = `sample-${String(n).padStart(2, '0')}-`;
   const file = readdirSync(SAMPLE_DIR).find((name) => name.startsWith(prefix));
@@ -50,7 +44,22 @@ export function contractSample(n: number): Record<string, unknown> {
   >;
 }
 
-/** The sample republished at `at` (`published_at` is not content, 06 §4.3). */
+/** The exact examples of `docs/MQTT_PAYLOADS_FOR_OT.md` (a fresh copy on every call). */
+export const OT_EXAMPLES = [
+  'downtime-open',
+  'downtime-closed',
+  'pla-day-shift',
+] as const;
+
+export function otExample(
+  name: (typeof OT_EXAMPLES)[number],
+): Record<string, unknown> {
+  return JSON.parse(
+    readFileSync(resolve(__dirname, 'ot', `${name}.json`), 'utf8'),
+  ) as Record<string, unknown>;
+}
+
+/** The sample republished at `at` (`published_at` is not read, so not content). */
 export function withPublishedAt(
   sample: Record<string, unknown>,
   at: Date,
@@ -86,10 +95,6 @@ export function exampleMqttConfig(
     },
     payloadProfile: {
       ...HDPE_GATEWAY_PROFILE,
-      monitoring: {
-        ...HDPE_GATEWAY_PROFILE.monitoring,
-        plaUnits: [...HDPE_GATEWAY_PROFILE.monitoring.plaUnits],
-      },
       ...overrides.payloadProfile,
     },
   };
@@ -115,7 +120,7 @@ export function gatewayConnection(
   };
 }
 
-/** One packet as mqtt.js delivers it: an object payload is JSON-encoded; only status is retained (06 §1.2). */
+/** One packet as mqtt.js delivers it: an object payload is JSON-encoded; `/status` (no longer read) arrives retained. */
 export function gatewayPacket(
   topic: string,
   payload: unknown,

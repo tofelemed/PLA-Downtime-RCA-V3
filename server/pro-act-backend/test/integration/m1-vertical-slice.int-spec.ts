@@ -23,7 +23,7 @@ class GatewaySliceWorld extends ExportWorld {
     return [MqttAdapterModule];
   }
 
-  /** A gateway connection of tenant A (contract 1.0 profile). */
+  /** A gateway connection of tenant A (gateway profile). */
   async gatewayConnection(): Promise<string> {
     const created = await this.post('connections', {
       sourceType: 'mqtt',
@@ -101,9 +101,7 @@ describe('M1 vertical slice: gateway stop → … → approved revision → expo
         ...contractSample(5),
         event_id: EVENT_ID,
         event_revision: 1,
-        published_at: plus(A, 2 * HOUR + 20_000),
         unit_code: await env.codeOf('units', unitA1),
-        production_date: '2027-03-01',
         start_time: plus(A, HOUR),
         end_time: plus(A, 2 * HOUR),
         equipment_code: await env.codeOf('assets', assetA1),
