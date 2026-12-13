@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CapacityGapRowView, CapacityKindView } from '@/api/v2/types/capacity-gap';
 import { profileLink } from '../model/links';
-import { capacityGapQueryOf, derivedReasonText, inForceText, parseCapacityFilters, productLabel, rateUnit, RATIO_HEADINGS, showUnitColumn, STEP_HEADINGS, stepUnit, unsetKinds } from './capacity-gap-model';
+import { capacityGapQueryOf, derivedReasonText, parseCapacityFilters, productLabel, rateUnit, RATIO_HEADINGS, showUnitColumn, STEP_HEADINGS, stepUnit, unsetKinds } from './capacity-gap-model';
 
 const kind = (value: string | null, timebase: CapacityKindView['timebase'] = 'h'): CapacityKindView => ({
   value,
@@ -67,16 +67,11 @@ describe('capacity gap model (page 8)', () => {
     expect(showUnitColumn(['u1', 'u2'], 3)).toBe(true);
   });
 
-  it('in-force sentence in the plant zone with the year', () => {
-    expect(inForceText('2026-10-19T08:00:00.000Z', { timeZone: 'Asia/Tehran' })).toBe('Approved rates in force at 19 Oct 2026 11:30');
-    expect(inForceText('2026-10-19T08:00:00.000Z', { timeZone: 'Asia/Tehran', digits: 'persian' })).toBe('Approved rates in force at ۱۹ Oct ۲۰۲۶ ۱۱:۳۰');
-  });
-
-  it('step and ratio headings: the sign ends the first line, the step names its whole', () => {
-    expect(STEP_HEADINGS.map((step) => [step.upper, step.lower, step.lines, step.whole, step.label])).toEqual([
-      ['nameplate', 'demonstrated', ['Nameplate −', 'Demonstrated'], '% of Nameplate', 'Nameplate − Demonstrated'],
-      ['demonstrated', 'sustained', ['Demonstrated −', 'Sustained'], '% of Demonstrated', 'Demonstrated − Sustained'],
-      ['sustained', 'planning', ['Sustained −', 'Planning'], '% of Sustained', 'Sustained − Planning'],
+  it('step and ratio headings: the sign ends the first line', () => {
+    expect(STEP_HEADINGS.map((step) => [step.upper, step.lower, step.lines, step.label])).toEqual([
+      ['nameplate', 'demonstrated', ['Nameplate −', 'Demonstrated'], 'Nameplate − Demonstrated'],
+      ['demonstrated', 'sustained', ['Demonstrated −', 'Sustained'], 'Demonstrated − Sustained'],
+      ['sustained', 'planning', ['Sustained −', 'Planning'], 'Sustained − Planning'],
     ]);
     expect(RATIO_HEADINGS.map((ratio) => [ratio.numerator, ratio.denominator, ratio.lines, ratio.label])).toEqual([
       ['sustained', 'nameplate', ['Sustained ÷', 'Nameplate'], 'Sustained ÷ Nameplate'],

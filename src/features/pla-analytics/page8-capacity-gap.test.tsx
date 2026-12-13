@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -36,7 +36,7 @@ const ROW = {
   ],
 };
 
-describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
+describe('Page 8 — Capacity gap (D12, rulings 1–22; owner 13 Dec 2026)', () => {
   let client: QueryClient;
   let fetchMock: ReturnType<typeof vi.fn>;
   const capacityReads = () => fetchMock.mock.calls.map(([input]) => new URL(String(input))).filter((url) => url.pathname.endsWith('/reports/capacity-gap'));
@@ -66,27 +66,38 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     vi.unstubAllGlobals();
   });
 
-  it("one exit, at the band's end", async () => {
+  it('filters top right in the page header (units, products, As of); no window, ledger, revision or exit (owner 13 Dec 2026)', async () => {
     const { container } = open();
-    const band = await screen.findByRole('group', { name: 'Capacity gap scope' });
-    await screen.findByTestId('capacity-sustained');
-    expect(exits()).toHaveLength(1);
-    expect(within(band).getByRole('link', { name: 'Reports & exports' })).toBeInTheDocument();
-    expect(screen.queryByTestId('analytics-filters')).toBeNull();
+    // the first test loads the lazy page cold
+    await screen.findByTestId('capacity-kpi-sustained', undefined, { timeout: 10_000 });
+    const filters = screen.getByTestId('analytics-filters');
+    expect(filters.closest('header')).not.toBeNull();
+    expect(within(filters).getByTestId('filter-units')).toBeInTheDocument();
+    expect(within(filters).getByTestId('filter-products')).toBeInTheDocument();
+    expect(within(filters).getByTestId('capacity-as-of-date')).toHaveTextContent('As of now');
+    expect(screen.queryByTestId('pla-scope-toggles')).toBeNull();
+    expect(screen.queryByTestId('pla-approved')).toBeNull();
+    expect(screen.queryByTestId('capacity-gap-filters')).toBeNull();
     expect(container.querySelector('#pla-window')).toBeNull();
-    expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
-    // the instant read is the card header's line now; the last tab has no foot strip (UI review 8.4)
+    expect(exits()).toHaveLength(0);
     expect(screen.queryByTestId('capacity-foot-strip')).toBeNull();
-    expect(await screen.findByTestId('card-basis')).toHaveTextContent('Approved rates in force at 12 Nov 2026 14:05');
   });
 
-  it('operator: same table, no exit', async () => {
+  it('a picked As of date reads "As of <date>" and × goes back to now', async () => {
+    open('/pla-analytics/capacity-gap?units=u1&asOf=2026-11-10');
+    const field = await screen.findByTestId('capacity-as-of');
+    expect(field).toHaveTextContent(/^As of\s*2026-11-10$/);
+    fireEvent.click(within(field).getByRole('button', { name: 'As of now' }));
+    expect(await screen.findByTestId('capacity-as-of-date')).toHaveTextContent('As of now');
+  });
+
+  it('operator: same figures, no links to the profile', async () => {
     actAs('operator');
     open();
     expect(await screen.findByTestId('capacity-sustained')).toHaveTextContent('28 t/h');
-    expect(screen.getByRole('group', { name: 'Capacity gap scope' })).toBeInTheDocument();
+    expect(screen.getByTestId('capacity-kpi-sustained').tagName).not.toBe('A');
     expect(exits()).toHaveLength(0);
-    expect(screen.getByText('HDPE grade A').closest('a')).toBeNull();
+    expect(screen.getAllByText('HDPE grade A').every((node) => node.closest('a') === null)).toBe(true);
   });
 
   it('declared plant: the note alone, no band, no foot strip, no exit, no capacity request (owner 13 Dec 2026: no page tabs, no report links)', async () => {
@@ -94,8 +105,8 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     open();
     const note = await screen.findByTestId('declared-unavailable');
     expect(note).toHaveTextContent('Not available: this unit declares its losses, so capacity figures are not computed');
-    expect(screen.queryByTestId('capacity-gap-filters')).toBeNull();
-    expect(screen.queryByTestId('capacity-foot-strip')).toBeNull();
+    expect(screen.queryByTestId('analytics-filters')).toBeNull();
+    expect(screen.queryByTestId('capacity-as-of')).toBeNull();
     expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
     expect(screen.queryByRole('group', { name: /scope/ })).toBeNull();
     expect(exits()).toHaveLength(0);
@@ -116,7 +127,7 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     open();
     expect(await screen.findByTestId('pla-mode-loading')).toBeInTheDocument();
     expect(screen.queryByTestId('pla-capacity-gap')).toBeNull();
-    expect(screen.queryByTestId('capacity-gap-filters')).toBeNull();
+    expect(screen.queryByTestId('analytics-filters')).toBeNull();
     expect(capacityReads()).toHaveLength(0);
   });
 });

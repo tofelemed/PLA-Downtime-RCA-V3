@@ -15,20 +15,10 @@ export function RateCell({ view }: { view: CapacityKindView }) {
   return <Quantity value={view.value} uom={rateUnit(view)} className="whitespace-nowrap" />;
 }
 
-/** A step in its upper kind's unit, with its share of the upper kind under it (ruling 14); hovers keep the server values. */
+/** A step in its upper kind's unit, one value per cell (owner 13 Dec 2026: its share is on the ladder); the hover keeps the server value. */
 export function StepCell({ row, step }: { row: CapacityGapRowView; step: CapacityGapStepView | undefined }) {
-  const { digits } = useNumberFormat();
   if (!step || step.gap === null) return <NoFigure reason={step?.reason ?? null} />;
-  return (
-    <span>
-      <Quantity value={step.gap} uom={stepUnit(row, step)} className="whitespace-nowrap" />
-      {step.ratio !== null && (
-        <span className="block whitespace-nowrap text-xs text-muted-foreground" title={step.ratio}>
-          {formatRatio(step.ratio, 1, digits)}
-        </span>
-      )}
-    </span>
-  );
+  return <Quantity value={step.gap} uom={stepUnit(row, step)} className="whitespace-nowrap" />;
 }
 
 /** A utilisation ratio as a percentage, the heading names its whole (ruling 15); the hover keeps the server value. */
