@@ -1,6 +1,7 @@
 import type { PlantTotalV2View } from '@/api/v2/types/loss-statement';
 import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { StatusIcon } from '@/lib/icons';
+import { NoticesGlyph } from './notices-glyph';
 
 export interface PlantTotalNoteProps {
   plantTotal: PlantTotalV2View | null | undefined;
@@ -44,6 +45,15 @@ function plantTotalText({ plantTotal, units }: PlantTotalNoteProps): string | nu
 export function PlantTotalGlyph(props: PlantTotalNoteProps) {
   const text = plantTotalText(props);
   return text ? <WarnGlyph text={text} testId="plant-total-note" /> : null;
+}
+
+/**
+ * A card's ONE "!" (owner 13 Dec 2026, round 2): the card's own notices, then the plant-total note, each on its own
+ * hover line; nothing when there is none.
+ */
+export function PlantTotalNotices({ lines, testId, ...props }: PlantTotalNoteProps & { lines: readonly string[]; testId?: string }) {
+  const text = plantTotalText(props);
+  return <NoticesGlyph lines={text ? [...lines, text] : lines} testId={testId} />;
 }
 
 /**

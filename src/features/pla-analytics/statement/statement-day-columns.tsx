@@ -33,10 +33,12 @@ export interface DayColumnsOptions {
   /** the units report in different units of measure: each figure carries its own */
   mixedUnits: boolean;
   dateText: (isoDate: string) => string;
+  /** the figures to show, in statement order; all ten by default (the Recent days card shows five) */
+  figures?: typeof STATEMENT_COLUMNS;
 }
 
-function figureColumns(mixedUnits: boolean): Array<DataTableColumn<Row>> {
-  return STATEMENT_COLUMNS.map(({ key, header }) => ({
+function figureColumns(figures: typeof STATEMENT_COLUMNS, mixedUnits: boolean): Array<DataTableColumn<Row>> {
+  return figures.map(({ key, header }) => ({
     id: key,
     header,
     align: 'right' as const,
@@ -51,13 +53,13 @@ function figureColumns(mixedUnits: boolean): Array<DataTableColumn<Row>> {
   }));
 }
 
-/** The Per day table's columns: who and when (date, unit, shift, revision, each when needed), then the ten figures. */
-export function statementDayColumns({ shape, mixedUnits, dateText }: DayColumnsOptions): Array<DataTableColumn<Row>> {
+/** The Per day table's columns: who and when (date, unit, shift, revision, each when needed), then the figures. */
+export function statementDayColumns({ shape, mixedUnits, dateText, figures = STATEMENT_COLUMNS }: DayColumnsOptions): Array<DataTableColumn<Row>> {
   const lead: Array<DataTableColumn<Row> | false> = [
     shape.dateColumn && { id: 'date', header: 'Day', nowrap: true, cell: (row) => dateText(row.localDate) },
     shape.unitColumn && { id: 'unit', header: 'Unit', nowrap: true, cell: (row) => row.unitName ?? 'Unit' },
     shape.shiftColumn && { id: 'shift', header: 'Shift', nowrap: true, cell: shiftText },
     shape.revisionColumn && { id: 'revision', header: 'Revision', cell: (row) => <RevisionBadge state={row.revisionState} /> },
   ];
-  return [...lead.filter((column): column is DataTableColumn<Row> => column !== false), ...figureColumns(mixedUnits)];
+  return [...lead.filter((column): column is DataTableColumn<Row> => column !== false), ...figureColumns(figures, mixedUnits)];
 }

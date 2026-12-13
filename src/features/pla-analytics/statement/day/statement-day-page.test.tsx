@@ -84,12 +84,30 @@ describe('Accounting statement › one day (owner 13 Dec 2026)', () => {
     expect(screen.queryByTestId('day-open-period')).toBeNull();
   });
 
+  it('the bento: statement and losses by kind stacked left, by period right, each column ending on one line', () => {
+    periods = [period('p-a'), period('p-b', { shiftName: 'B' })];
+    renderDay(PATH);
+    const [left, right] = Array.from(screen.getByTestId('statement-bento').children) as HTMLElement[];
+    expect(Array.from(left.children).map((card) => (card as HTMLElement).dataset.testid)).toEqual(['statement-sheet', 'statement-kinds']);
+    expect(Array.from(right.children).map((card) => (card as HTMLElement).dataset.testid)).toEqual(['day-periods']);
+    expect(left).toHaveClass('[&>*:last-child]:flex-1');
+  });
+
+  it('opened from the Per day page, its parent link returns there with the same scope', () => {
+    periods = [period('p-a'), period('p-b', { shiftName: 'B' })];
+    renderDay(`${PATH}&back=days`);
+    expect(screen.getByRole('link', { name: 'Per day' })).toHaveAttribute('href', '/pla-analytics/statement/days?units=u1%2Cu2&window=30d');
+    expect(screen.queryByRole('link', { name: 'Accounting statement' })).toBeNull();
+  });
+
   it('a day of one period: its statement is the day’s, so no by-period card; the header opens the period', () => {
     periods = [period('p-a', { grain: 'day', shiftName: null })];
     renderDay(PATH);
     expect(screen.queryByTestId('day-periods')).toBeNull();
     expect(screen.getByTestId('day-open-period')).toHaveAttribute('href', '/plans/plan-1/periods/p-a');
     expect(screen.getByTestId('statement-kpi-planned')).toHaveAttribute('href', '/plans/plan-1/periods/p-a');
+    const [left, right] = Array.from(screen.getByTestId('statement-bento').children) as HTMLElement[];
+    expect([left, right].map((column) => Array.from(column.children).map((card) => (card as HTMLElement).dataset.testid))).toEqual([['statement-sheet'], ['statement-kinds']]);
   });
 
   it('an address without a production date opens no day', () => {

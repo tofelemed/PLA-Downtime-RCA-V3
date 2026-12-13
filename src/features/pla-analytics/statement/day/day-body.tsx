@@ -22,20 +22,25 @@ export interface DayBodyProps {
 }
 
 /**
- * The day's accounting: the KPI strip, the day's statement beside its losses by kind, then — when the day has more
- * than one period — the statement of each period side by side. A one-period day opens its period from the header.
+ * The day's accounting (owner 13 Dec 2026, round 2: a bento with no empty area): the KPI strip, then the day's statement
+ * and its losses by kind stacked left with — when the day has more than one period — the statement of each period
+ * right; a one-period day keeps statement | losses by kind and opens its period from the header.
  */
 export function DayBody({ first, periods, scope, single }: DayBodyProps) {
   const location = useLocation();
   useScrollToHash(true);
   const rowsTo = single ? periodPath(single.planId, single.periodId) : { pathname: location.pathname, search: location.search, hash: '#periods' };
   const oneUnit = scope.unitIds.length === 1 || sharedValueOf(periods, (period) => period.unitId) !== undefined;
+  const byPeriod = !single && periods.length > 0;
   return (
     <div className="space-y-4" data-testid="statement-day-page">
-      <StatementSummary statement={first.data.total} drills={statementDrills(scope, rowsTo)} notes={<StatementNotes first={first} />} emptyText="No complete period to state on this day." />
-      {!single && periods.length > 0 && (
-        <DayPeriodsCard periods={orderByUnit(periods)} oneUnit={oneUnit} mixedUnits={isMixedUnits(first)} uom={sharedUom(first, periods)} />
-      )}
+      <StatementSummary
+        statement={first.data.total}
+        drills={statementDrills(scope, rowsTo)}
+        notes={<StatementNotes first={first} />}
+        emptyText="No complete period to state on this day."
+        extra={byPeriod ? { card: <DayPeriodsCard periods={orderByUnit(periods)} oneUnit={oneUnit} mixedUnits={isMixedUnits(first)} uom={sharedUom(first, periods)} />, place: 'beside' } : undefined}
+      />
       {periods.length === 0 && <p className="text-[13px] text-muted-foreground">No production period starts on this day.</p>}
     </div>
   );

@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { useUnits } from '@/api/v2/queries/units';
 import { flattenPages } from '@/api/v2/queries/use-v2-list';
 import type { PlantTotalV2View } from '@/api/v2/types/loss-statement';
-import { PlantTotalGlyph, PlantTotalNote } from './plant-total-note';
+import { NoticesGlyph } from './notices-glyph';
+import { PlantTotalGlyph, PlantTotalNote, PlantTotalNotices } from './plant-total-note';
 
 function useUnitCodes() {
   const units = useUnits();
@@ -31,4 +32,24 @@ export function ScopePlantTotalNote({ plantTotal }: { plantTotal: PlantTotalV2Vi
 /** The same note as a card's "!" after its title (owner P01 D4), one hover line; the units are read only when it has something to say. */
 export function ScopePlantTotalGlyph({ plantTotal }: { plantTotal: PlantTotalV2View | null | undefined }) {
   return hasNote(plantTotal) ? <GlyphWithUnitCodes plantTotal={plantTotal} /> : null;
+}
+
+interface ScopeNoticesProps {
+  plantTotal: PlantTotalV2View | null | undefined;
+  /** the card's own notices, before the plant-total note */
+  lines: readonly string[];
+  testId?: string;
+}
+
+function NoticesWithUnitCodes({ plantTotal, lines, testId }: ScopeNoticesProps & { plantTotal: PlantTotalV2View }) {
+  return <PlantTotalNotices plantTotal={plantTotal} units={useUnitCodes()} lines={lines} testId={testId} />;
+}
+
+/**
+ * A card's ONE "!" (owner 13 Dec 2026, round 2): its own notices and the plant-total note, one hover line each; the
+ * units are read only when the plant total has something to say.
+ */
+export function ScopePlantTotalNotices({ plantTotal, lines, testId }: ScopeNoticesProps) {
+  if (hasNote(plantTotal)) return <NoticesWithUnitCodes plantTotal={plantTotal} lines={lines} testId={testId} />;
+  return <NoticesGlyph lines={lines} testId={testId} />;
 }

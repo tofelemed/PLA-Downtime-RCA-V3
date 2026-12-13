@@ -12,8 +12,17 @@ const PLANT_DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** A production date as the URL carries it (`2026-10-29`); anything else opens no day. */
 export const isPlantDate = (value: string | undefined): value is string => Boolean(value && PLANT_DATE.test(value));
 
-/** Parameters of the statement page that only concern its own rows (the period an event opened), not the scope. */
-const PAGE_ONLY = ['focus'];
+/** The route of the window's periods, paged (owner 13 Dec 2026 round 2: "All days" opens it). */
+export const STATEMENT_DAYS_ROUTE = `${STATEMENT_PATH}/days`;
+
+/** `back=days`: the day page was opened from the Per day page, so its parent link returns there. */
+const BACK_PARAM = 'back';
+
+/**
+ * Parameters that only concern one page (the period an event opened, the way back of a day page), not the scope: a
+ * link to another page and the parent link leave them out.
+ */
+const PAGE_ONLY = ['focus', BACK_PARAM];
 
 /** The statement's search without its own row parameters: the scope a day page keeps, and the way back. */
 function scopeSearch(search: string): string {
@@ -23,21 +32,43 @@ function scopeSearch(search: string): string {
   return text ? `?${text}` : '';
 }
 
-/**
- * The day page of `localDate` with the statement's scope (units, revision, window) in the query, so its parent link
- * returns to the same statement. The units and the revision are written explicitly: they may come from the header.
- */
-export function statementDayHref(localDate: string, search: string, scope: Pick<AnalyticsScope, 'unitIds' | 'approvedOnly'>): string {
+type LinkScope = Pick<AnalyticsScope, 'unitIds' | 'approvedOnly'>;
+
+/** The scope's query on another statement page; units and revision written explicitly (they may come from the header). */
+function scopedParams(search: string, scope: LinkScope): URLSearchParams {
   const params = new URLSearchParams(scopeSearch(search));
   if (scope.unitIds.length > 0) params.set('units', [...scope.unitIds].sort().join(','));
   if (scope.approvedOnly) params.set('approved', '1');
   else params.delete('approved');
-  const text = params.toString();
-  return `${STATEMENT_PATH}/day/${localDate}${text ? `?${text}` : ''}`;
+  return params;
 }
+
+const withQuery = (path: string, params: URLSearchParams): string => {
+  const text = params.toString();
+  return `${path}${text ? `?${text}` : ''}`;
+};
+
+/**
+ * The day page of `localDate` with the statement's scope (units, revision, window) in the query, so its parent link
+ * returns to the same statement; `fromDays` marks a day opened from the Per day page (its parent link returns there).
+ */
+export function statementDayHref(localDate: string, search: string, scope: LinkScope, fromDays = false): string {
+  const params = scopedParams(search, scope);
+  if (fromDays) params.set(BACK_PARAM, 'days');
+  return withQuery(`${STATEMENT_PATH}/day/${localDate}`, params);
+}
+
+/** The Per day page ("All days") with the statement's scope. */
+export const statementDaysHref = (search: string, scope: LinkScope): string => withQuery(STATEMENT_DAYS_ROUTE, scopedParams(search, scope));
 
 /** The statement the day page came from: the same search, on the statement path. */
 export const statementParentHref = (search: string): string => `${STATEMENT_PATH}${scopeSearch(search)}`;
+
+/** A day page's parent link: the Per day page when it was opened from there, else the statement (same scope). */
+export function dayParentOf(search: string): { to: string; label: string } {
+  if (new URLSearchParams(search).get(BACK_PARAM) === 'days') return { to: `${STATEMENT_DAYS_ROUTE}${scopeSearch(search)}`, label: 'Per day' };
+  return { to: statementParentHref(search), label: 'Accounting statement' };
+}
 
 /** The scope narrowed to one production day's window (the plant clock's bounds), for the day's drills. */
 export function dayScopeOf(scope: AnalyticsScope, bounds: { start: string; end: string }): AnalyticsScope {
@@ -100,6 +131,12 @@ export const RULED_KEYS: ReadonlySet<Key> = new Set(['shortfall', 'grossAttribut
 
 /** The window mixes units of measure: no total, each period on its own. */
 export const isMixedUnits = (first: LossStatementPage): boolean => first.dataQuality.notes?.includes('uom_mixed') ?? false;
+
+/** Every period of the window reads Approved (the counts of the whole window, not the rows loaded so far). */
+export function windowIsApproved(first: LossStatementPage): boolean {
+  const { provisionalCount, missingCount } = first.dataQuality;
+  return provisionalCount === 0 && missingCount === 0;
+}
 
 /** The unit the figures share, or null when they differ (each figure then carries its own). */
 export function sharedUom(first: LossStatementPage, periods: readonly LossStatementRowView[]): string | null {
