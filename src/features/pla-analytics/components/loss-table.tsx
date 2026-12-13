@@ -58,15 +58,16 @@ interface AmountColumn {
   bare: boolean;
 }
 
-/** The Amount heading: the unit keeps its own case in the uppercase header ("t", not "T"); the view on its own line. */
+/**
+ * The Amount heading: the unit keeps its own case in the uppercase header ("t", not "T"). The valuation view is named
+ * by the card (title or view select), so it is read out here but not shown again (owner 13 Dec 2026: one value per cell).
+ */
 function AmountHeader({ amount, metric }: { amount: AmountColumn; metric: LossTreeMetric }) {
   const unit = amount.unit === undefined ? null : (amount.unit ?? (metric === 'qty' ? 'unit unknown' : 'no currency'));
   return (
-    <span className="inline-flex flex-col items-end">
-      <span>
-        {unitHeading('Amount', unit).header}
-      </span>
-      {amount.view && <span className="text-xs font-normal normal-case tracking-normal">{amount.view}</span>}
+    <span>
+      {unitHeading('Amount', unit).header}
+      {amount.view && <span className="sr-only"> · {amount.view}</span>}
     </span>
   );
 }
