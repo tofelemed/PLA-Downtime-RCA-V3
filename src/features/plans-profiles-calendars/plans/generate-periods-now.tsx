@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '@/features/ux-kit/controls/button';
 import { useGeneratePeriods } from '@/api/v2/queries/plans';
 import type { PlanVersionView } from '@/api/v2/types/plans';
 import { useCapabilities } from '@/features/auth/use-capabilities';
@@ -25,7 +25,7 @@ export function GeneratePeriodsNow({ version, timezone, onAccepted }: GeneratePe
   };
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => void run()} disabled={generate.isPending} data-testid="approve-generate-periods">
+      <Button size="sm" variant="secondary" onClick={() => void run()} disabled={generate.isPending} data-testid="approve-generate-periods">
         {generate.isPending ? 'Generating…' : 'Generate periods'}
       </Button>
       <RefusalNotice error={generate.error} timezone={timezone} />

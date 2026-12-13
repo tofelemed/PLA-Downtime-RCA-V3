@@ -47,11 +47,13 @@ function viewOfTab(tab: string | null): PlanningView | null {
 }
 
 /**
- * Every view's header is the eyebrow and the title: plans (page 33 ruling 1; "New plan" sits in the Plan list card),
- * Calendars & crews (page 52 ruling 1) and Profiles & rates (page 53 ruling 1), whose buttons sit in their cards.
+ * The views' headers: Plans is a top-level page the sidebar names, so its title is for screen readers only (owner P01
+ * D5; "New plan" sits in the Plan list card); Calendars & crews (page 52 ruling 1) and Profiles & rates (page 53 ruling
+ * 1) keep the eyebrow and the title, their buttons in their cards.
  */
 function ViewHeader({ view, title }: { view: PlanningView; title: string }) {
-  return <PageHeader eyebrow={view === 'plans' ? 'Daily operations' : 'Configuration'} title={title} />;
+  if (view === 'plans') return <PageHeader title={title} titleHidden />;
+  return <PageHeader eyebrow="Configuration" title={title} />;
 }
 
 /**

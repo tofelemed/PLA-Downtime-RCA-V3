@@ -22,34 +22,48 @@ describe('page 34 — Plan page (approved version)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: eyebrow and "Plan", no breadcrumb; the tab title starts with the plan name', async () => {
-    openPlanPage();
+  it('header: the parent link "Plans", the title "Plan", no breadcrumb; the tab title starts with the plan name', async () => {
+    openPlanPage('/planning/plans/p1?back=%2Fplanning%3Fstate%3Dapproved');
     await screen.findByTestId('plan-summary', undefined, { timeout: 15000 });
     const header = screen.getByRole('banner');
-    expect(within(header).getByText('Daily operations')).toBeTruthy();
+    expect(within(header).getByTestId('page-parent')).toHaveTextContent('Plans');
+    expect(within(header).getByTestId('page-parent').getAttribute('href')).toBe('/planning?state=approved');
     expect(within(header).getByRole('heading', { level: 1, name: 'Plan' })).toBeTruthy();
+    expect(screen.queryByText('Daily operations')).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
     expect(document.title.startsWith('Extruder1 HD5502 — 17 Oct 2026')).toBe(true);
   });
 
-  it('band: plan, steppers, unit, the version select naming its state, then the two exits; the state badge only in the card (34.1)', async () => {
+  it('header actions: "Period accounting" and "All plans" beside the title, secondary buttons without arrows', async () => {
     openPlanPage('/planning/plans/p1?back=%2Fplanning%3Fstate%3Dapproved');
     await screen.findByTestId('plan-summary');
+    const header = screen.getByRole('banner');
+    const periods = within(header).getByRole('link', { name: 'Period accounting' });
+    expect(periods.getAttribute('href')).toBe('/plans/p1');
+    expect(periods.getAttribute('data-testid')).toBe('plan-open-periods');
+    expect(periods.querySelector('[data-exit-glyph]')).toBeNull();
+    expect(periods).toHaveClass('bg-surface-raised');
+    const list = within(header).getByRole('link', { name: 'All plans' });
+    expect(list.getAttribute('href')).toBe('/planning?state=approved');
+    expect(list).toHaveClass('bg-surface-raised');
+  });
+
+  it('filter row: plan, unit, the version select naming its state; no ‹ › steppers and no card; the state badge only in the card (34.1)', async () => {
+    openPlanPage();
+    await screen.findByTestId('plan-summary');
     const band = screen.getByRole('group', { name: 'Plan' });
+    expect(band.className).not.toMatch(/bg-card/);
     await waitFor(() => expect(within(band).getByRole('combobox', { name: 'Plan' })).toHaveAttribute('placeholder', 'Extruder1 HD5502 — 17 Oct 2026'));
-    expect(within(band).getByRole('button', { name: 'Newer plan' })).toBeTruthy();
-    expect(within(band).getByRole('button', { name: 'Older plan' })).toBeTruthy();
+    expect(within(band).queryByRole('button', { name: 'Newer plan' })).toBeNull();
+    expect(within(band).queryByRole('button', { name: 'Older plan' })).toBeNull();
     expect(within(band).getByText('HDPE Extruder 1')).toBeTruthy();
     const select = within(band).getByRole('combobox', { name: 'Version' }) as HTMLSelectElement;
     await waitFor(() => expect(select.selectedOptions[0]?.textContent).toBe('Version 1 · Approved (in force)'));
+    expect(select.className).not.toMatch(/sm:w-/);
     // each fact once: the select says "Approved (in force)" (34.13), the Version card's head carries the badge with its glyph
     expect(within(band).queryByTestId('version-state')).toBeNull();
     expect(within(card('Version 1')).getAllByTestId('version-state')[0].textContent).toMatch(/Approved/);
-    const periods = within(band).getByRole('link', { name: 'Period accounting' });
-    expect(periods.getAttribute('href')).toBe('/plans/p1');
-    expect(periods.querySelector('[data-exit-glyph]')).not.toBeNull();
-    expect(periods.getAttribute('data-testid')).toBe('plan-open-periods');
-    expect(within(band).getByRole('link', { name: 'All plans' }).getAttribute('href')).toBe('/planning?state=approved');
+    expect(within(band).queryByRole('link')).toBeNull();
   });
 
   it('band without back: "All plans" opens the list; below 640 px one summary button that never breaks "Version" from its number (34.2)', async () => {
@@ -60,7 +74,7 @@ describe('page 34 — Plan page (approved version)', () => {
     expect(summary.textContent).not.toContain('Version 1');
   });
 
-  it('version card: badge, head line, facts in the short form and its help', async () => {
+  it('version card: badge, head line, facts in the short form; no "?" on any card (owner 13 Dec 2026)', async () => {
     openPlanPage();
     await screen.findByTestId('plan-summary');
     const version = card('Version 1');
@@ -70,9 +84,7 @@ describe('page 34 — Plan page (approved version)', () => {
     for (const fact of ['Quantity-based', 'Proportional to scheduled planning capacity', '17 Oct 06:00 – 18 Oct 06:00', 'Generated 18 Oct 15:40']) expect(facts.textContent).toContain(fact);
     await waitFor(() => expect(within(version).getByTestId('plan-header-target').textContent).toBe('672 t'));
     expect(document.body.textContent).not.toMatch(/\(\+03:30/);
-    fireEvent.click(within(version).getByRole('button', { name: 'About this card: Version 1' }));
-    const dialog = await screen.findByRole('dialog', { name: 'About plan versions' });
-    expect(within(dialog).getByText(/Approved and superseded versions never change/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
   it('products: "Products" with five columns, "Plan target" for a shared target, no "slice" anywhere', async () => {
@@ -121,7 +133,10 @@ describe('page 34 — Plan page (approved version)', () => {
   it('declared note only on a declared unit whose target comes from the OT system', async () => {
     mode.current = { isDeclared: true, targetSource: 'declared' };
     const first = openPlanPage();
-    expect((await screen.findByTestId('declared-target-note')).textContent).toBe('Declared unit: period accounting takes the planned figure the OT system declares, not this plan’s target.');
+    const note = await screen.findByTestId('declared-target-note');
+    // the "!" after the title, its one line on hover (owner P01 D4)
+    expect(note).toHaveAccessibleName('Declared unit: period accounting takes the planned figure the OT system declares, not this plan’s target.');
+    expect(within(screen.getByRole('banner')).getByTestId('declared-target-note')).toBe(note);
     first.unmount();
     mode.current = { isDeclared: true, targetSource: 'plan' };
     openPlanPage();
@@ -129,7 +144,7 @@ describe('page 34 — Plan page (approved version)', () => {
     expect(screen.queryByTestId('declared-target-note')).toBeNull();
   });
 
-  it('errors: a failed plan keeps the band and offers Retry; a 404 says the plan is not in this plant', async () => {
+  it('errors: a failed plan keeps the filter row and offers Retry; a 404 says the plan is not in this plant', async () => {
     stubPlanWorld({ plan: plan(V1), versions: [V1], planStatus: 500 });
     const first = openPlanPage();
     expect(await screen.findByRole('button', { name: /Retry/ })).toBeTruthy();
@@ -138,7 +153,7 @@ describe('page 34 — Plan page (approved version)', () => {
     stubPlanWorld({ plan: plan(V1), versions: [V1], planStatus: 404 });
     openPlanPage();
     expect(await screen.findByText('This plan is not in this plant.')).toBeTruthy();
-    expect(within(screen.getByRole('group', { name: 'Plan' })).getByRole('link', { name: 'All plans' })).toBeTruthy();
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'All plans' })).toBeTruthy();
   });
 });
 

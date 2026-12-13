@@ -23,7 +23,7 @@ function EditDraft({ version, back }: { version: PlanVersionView; back: string }
   if (version.approvalState === 'submitted') {
     return (
       <>
-        <Button size="sm" variant="outline" disabled aria-describedby={reasonId} data-testid="plan-edit">
+        <Button size="sm" variant="secondary" disabled aria-describedby={reasonId} data-testid="plan-edit">
           <ActionIcon.edit className="h-4 w-4" aria-hidden="true" />
           Edit draft
         </Button>
@@ -32,7 +32,7 @@ function EditDraft({ version, back }: { version: PlanVersionView; back: string }
     );
   }
   return (
-    <Button asChild size="sm" variant="outline" data-testid="plan-edit">
+    <Button asChild size="sm" variant="secondary" data-testid="plan-edit">
       <Link to={withReturnTo(`/planning/plans/${version.planId}/versions/${version.version}/edit`, back)}>
         <ActionIcon.edit className="h-4 w-4" aria-hidden="true" />
         Edit draft

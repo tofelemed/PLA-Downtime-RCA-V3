@@ -24,11 +24,14 @@ describe('page 34 — open version', () => {
   describe('a draft without generated periods', () => {
     beforeEach(() => stubPlanWorld({ plan: plan(V2_DRAFT), versions: [V1, V2_DRAFT] }));
 
-    it('Periods card: the warning, one primary, the unlabelled distribution select; Approval card: not submitted yet', async () => {
+    it('Periods card: "Not generated yet" with its "!", one primary, the unlabelled distribution select; Approval card: not submitted yet', async () => {
       actAs('production_engineer', 'leila');
       openPlanPage();
       const periods = await screen.findByTestId('open-version-actions', undefined, { timeout: 15000 });
-      expect(within(periods).getByTestId('periods-generated').textContent).toBe('Not generated yet: approval needs generated periods.');
+      expect(within(periods).getByTestId('periods-generated').textContent).toBe('Not generated yet');
+      // the "!" after it carries the rule on hover (owner P01 D4), no "?" on the card
+      expect(within(periods).getByTestId('periods-not-generated')).toHaveAccessibleName('Approval needs generated periods.');
+      expect(within(periods).queryByRole('button', { name: /^About this card/ })).toBeNull();
       expect(within(periods).getByTestId('plan-preview').textContent).toBe('Preview periods');
       expect(within(periods).getByTestId('plan-generate').className).toMatch(/border/);
       const select = within(periods).getByRole('combobox', { name: 'Distribution for the preview' }) as HTMLSelectElement;

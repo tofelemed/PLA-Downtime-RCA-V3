@@ -12,7 +12,7 @@ export function SubmitPlanVersion({ version, timezone }: { version: PlanVersionV
     <>
       <Button
         size="sm"
-        variant="outline"
+        variant="secondary"
         data-testid="plan-submit"
         disabled={submit.isPending}
         onClick={() => void submit.submit({ planId: version.planId, expectedVersion: version.version }).catch(() => undefined)}

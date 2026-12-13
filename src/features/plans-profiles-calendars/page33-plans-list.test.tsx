@@ -60,22 +60,24 @@ describe('page 33 — Plans list', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: the eyebrow "Daily operations" above "Plans", no actions in it', async () => {
+  it('header (owner P01 D5): the sidebar names the page, so "Plans" is for screen readers only; no eyebrow, no actions', async () => {
     open();
     // the first test pays for the lazy list's import
     await screen.findAllByTestId('plan-row', undefined, { timeout: 15000 });
     const header = screen.getByRole('banner');
-    expect(within(header).getByText('Daily operations')).toBeTruthy();
-    expect(within(header).getByRole('heading', { level: 1, name: 'Plans' })).toBeTruthy();
+    expect(within(header).getByRole('heading', { level: 1, name: 'Plans' })).toHaveClass('sr-only');
+    expect(screen.queryByText('Daily operations')).toBeNull();
     expect(within(header).queryByTestId('plan-new')).toBeNull();
     expect(within(header).queryByTestId('read-only-hint')).toBeNull();
   });
 
-  it('band first: unlabelled unit and version-state selects, no "Superseded"', async () => {
+  it('filter row first: unlabelled unit and version-state selects as wide as their content, no card, no "Superseded"', async () => {
     open();
     await screen.findAllByTestId('plan-row');
     const band = screen.getByRole('group', { name: 'Plans scope' });
     expect(band.compareDocumentPosition(card()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(band.className).not.toMatch(/\bborder\b|bg-card/);
+    for (const select of band.querySelectorAll('select')) expect(select.className).not.toMatch(/\bw-\d|sm:w-/);
     const unit = within(band).getByRole('combobox', { name: 'Unit' }) as HTMLSelectElement;
     const state = within(band).getByRole('combobox', { name: 'Current version' }) as HTMLSelectElement;
     expect(unit.selectedOptions[0].textContent).toBe('All units');
@@ -104,26 +106,12 @@ describe('page 33 — Plans list', () => {
     await waitFor(() => expect(requests().some((call) => call.url.searchParams.get('approvalState') === 'approved')).toBe(true));
   });
 
-  it('card: "New plan" and the help in its head, the help last', async () => {
+  it('card: "New plan" in its head, no "?" (owner 13 Dec 2026)', async () => {
     open();
     await screen.findAllByTestId('plan-row');
     const head = within(card()).getByTestId('section-head');
     expect(within(head).getByTestId('plan-new').getAttribute('href')).toBe('/planning/plans/new?back=%2Fplanning');
-    const help = within(head).getByRole('button', { name: 'About this card: Plan list' });
-    const buttons = within(head).getAllByRole('button');
-    expect(buttons[buttons.length - 1]).toBe(help);
-    fireEvent.click(help);
-    const dialog = await screen.findByRole('dialog', { name: 'About the plan list' });
-    expect(within(dialog).queryByText(/an earlier approved version stays in force/)).toBeNull();
-  });
-
-  it('card help without the in-force field says the column shows the latest version', async () => {
-    calls = stubV2Fetch(plansReply([HDPE]));
-    open();
-    await screen.findAllByTestId('plan-row');
-    fireEvent.click(screen.getByRole('button', { name: 'About this card: Plan list' }));
-    const dialog = await screen.findByRole('dialog', { name: 'About the plan list' });
-    expect(within(dialog).getByText(/an earlier approved version stays in force/)).toBeTruthy();
+    expect(within(head).queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
   it('card head by role: a viewer gets the Read-only hint, an accountant neither', async () => {
@@ -156,7 +144,9 @@ describe('page 33 — Plans list', () => {
     expect(within(first).queryByText(/in force/)).toBeNull();
     const link = within(first).getByRole('link', { name: 'Period accounting of Extruder1 HD5502 — 17 Oct 2026' });
     expect(link.getAttribute('href')).toBe('/plans/p1');
-    expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
+    // the row button standard: a small secondary button, no arrow
+    expect(link).toHaveClass('h-7');
+    expect(link.querySelector('[data-exit-glyph]')).toBeNull();
   });
 
   it('phone rows: one column of stacked facts', async () => {

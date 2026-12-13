@@ -7,7 +7,6 @@ import { useUserNames } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { planHistoryHelp } from '../model/plan-page-help';
 import { inForceOf } from '../model/plan-version-facts';
 import { historyColumns, historyStackedColumns, type HistoryContext } from './history-columns';
 
@@ -45,7 +44,7 @@ export function VersionHistory({ planId, timezone, shown }: { planId: string; ti
     sameContent: items.every((v) => v.basis === items[0].basis && v.distribution === items[0].distribution),
   };
   return (
-    <Section framed title="Version history" help={planHistoryHelp()} attributes={{ 'data-testid': 'version-history' }}>
+    <Section framed title="Version history" attributes={{ 'data-testid': 'version-history' }}>
       <DataTable
         caption="Plan versions"
         columns={wide ? historyColumns(ctx) : historyStackedColumns(ctx)}

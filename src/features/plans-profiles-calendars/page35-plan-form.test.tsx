@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { actAs } from '@/test/acting-user';
-import { jsonResponse, listPage, type V2Call } from '@/test/v2-fetch';
+import { errorBody, jsonResponse, listPage, type V2Call } from '@/test/v2-fetch';
 import { Page34Probe } from './page34-probe';
 import { plan, stubPlanWorld, V1, version } from './page34-test-kit';
 
@@ -18,6 +18,7 @@ const V1_REASON = version({ changeReason: 'Monthly plan' });
 const DRAFT2 = version({ id: 'v2', version: 2, approvalState: 'draft', approvedBy: null, approvedAt: null, changeReason: 'Planning rate revised', createdAt: '2026-10-20T05:00:00.000Z' });
 const SUBMITTED2 = version({ ...DRAFT2, approvalState: 'submitted' });
 const DRAFT1 = version({ approvalState: 'draft', approvedBy: null, approvedAt: null, periodsGeneratedAt: null, changeReason: null });
+const hang = () => new Promise<Response>(() => undefined) as unknown as Response;
 
 function open(entry: string) {
   return render(
@@ -35,9 +36,46 @@ function open(entry: string) {
   );
 }
 
-const legends = (root: HTMLElement) => [...root.querySelectorAll(':scope fieldset > legend')].map((l) => l.textContent).filter((t) => !/^(Window start|Window end|Campaign|Shift start|Product \d)/.test(t ?? ''));
+const steps = () => within(screen.getByTestId('step-indicator')).getAllByRole('listitem').map((item) => item.textContent?.replace(/^\d/, ''));
+const nextButton = () => screen.getByRole('button', { name: 'Next' });
+/** why the step's Next (or the save) is closed, beside it */
+const reason = () => document.getElementById('plan-form-blocked')?.textContent ?? null;
+const next = () => fireEvent.click(nextButton());
 
-describe('page 35 — plan form', () => {
+/** Types a plant date and time into a date-and-time field ("Window start date" / "Window start time"). */
+function typeDateTime(label: string, date: string, time: string) {
+  const day = screen.getByLabelText(`${label} date`);
+  fireEvent.change(day, { target: { value: date } });
+  fireEvent.blur(day);
+  const clock = screen.getByLabelText(`${label} time`);
+  fireEvent.change(clock, { target: { value: time } });
+  fireEvent.blur(clock);
+}
+
+/** The new plan's first step filled: name, unit and window. */
+async function fillPlanStep() {
+  fireEvent.change(await screen.findByLabelText(/^Name/, undefined, { timeout: 15000 }), { target: { value: 'November plan' } });
+  const unit = screen.getByLabelText(/^Unit/) as HTMLSelectElement;
+  await waitFor(() => expect(unit.options.length).toBeGreaterThan(1));
+  fireEvent.change(unit, { target: { value: 'u1' } });
+  typeDateTime('Window start', '2026-11-01', '06:00');
+  typeDateTime('Window end', '2026-11-02', '06:00');
+  await waitFor(() => expect(nextButton()).toBeEnabled());
+}
+
+/** Next until the review, for a version form whose steps are prefilled. */
+async function toReview() {
+  await screen.findByTestId('plan-form-step-plan', undefined, { timeout: 15000 });
+  for (const step of ['targets', 'products', 'review']) {
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    next();
+    await screen.findByTestId(`plan-form-step-${step}`);
+  }
+}
+
+const save = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+describe('page 35 — plan form, step-wise (owner 13 Dec 2026)', () => {
   let calls: V2Call[] = [];
   beforeEach(() => {
     actAs('production_engineer', 'leila');
@@ -45,15 +83,18 @@ describe('page 35 — plan form', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header: eyebrow and the three titles; no breadcrumb and no description', async () => {
+  it('header: the parent link and the three titles; no breadcrumb and no description', async () => {
     const first = open('/planning/plans/new');
     expect(await screen.findByRole('heading', { level: 1, name: 'New plan' }, { timeout: 15000 })).toBeTruthy();
-    expect(within(screen.getByRole('banner')).getByText('Daily operations')).toBeTruthy();
+    const parent = within(screen.getByRole('banner')).getByTestId('page-parent');
+    expect([parent.textContent, parent.getAttribute('href')]).toEqual(['Plans', '/planning']);
+    expect(screen.queryByText('Daily operations')).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
     expect(screen.queryByText(/Saved as draft version 1/)).toBeNull();
     first.unmount();
     open('/planning/plans/p1/versions/new');
     expect(await screen.findByRole('heading', { level: 1, name: 'New version' })).toBeTruthy();
+    expect(within(screen.getByRole('banner')).getByTestId('page-parent').getAttribute('href')).toBe('/planning/plans/p1');
   });
 
   it('band: none on a new plan; a read-only band naming the plan on a new version', async () => {
@@ -75,43 +116,54 @@ describe('page 35 — plan form', () => {
     expect(within(form).queryByRole('combobox', { name: /^Scenario/ })).toBeNull();
   });
 
-  it('card and parts: "Details" with its help, the parts in order, 40 px selects, no code words', async () => {
+  it('steps: Plan & window → Targets → Products → Review; Next says why it is closed; no "?" and no hints under the fields', async () => {
     open('/planning/plans/new');
     const form = await screen.findByTestId('plan-form', undefined, { timeout: 15000 });
-    expect(within(form).getByRole('heading', { level: 2, name: 'Details' })).toBeTruthy();
-    expect(legends(form)).toEqual(['Start from an existing plan', 'Plan', 'Window', 'Targets', 'Products']);
-    // 35.3: "Change reason" once, as the field label (with its marker and hint); its part keeps the rule, not the title
-    expect(within(form).getByLabelText(/^Change reason/)).toBeTruthy();
-    expect(within(form).getAllByText(/^Change reason/)).toHaveLength(1);
-    expect(within(form).getByTestId('plan-change-reason')).toHaveClass('border-t');
+    expect(steps()).toEqual(['Plan & window', 'Targets', 'Products', 'Review']);
+    expect(within(form).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    expect(within(form).queryByText('The window ends just before this time.')).toBeNull();
+    expect(within(form).queryByText('Default: the accounting baseline')).toBeNull();
+    expect(nextButton()).toBeDisabled();
+    expect(reason()).toBe('Enter a name.');
+    // shorter inputs: each field as wide as its content from 640 px, the selects at the form height
+    expect(screen.getByLabelText(/^Name/).closest('div.space-y-1')).toHaveClass('sm:w-80');
     for (const select of form.querySelectorAll('select')) expect(select.className).toMatch(/\bh-10\b/);
-    expect(within(form).getByText('The window ends just before this time.')).toBeTruthy();
-    expect(within(form).getByLabelText(/^Plan target/)).toBeTruthy();
-    expect(within(form).getByLabelText(/^Product target/)).toBeTruthy();
-    expect(within(form).getByLabelText(/^Weight/)).toBeTruthy();
-    fireEvent.change(within(form).getByLabelText(/^Basis/), { target: { value: 'manual' } });
+    await fillPlanStep();
+    next();
+    await screen.findByTestId('plan-form-step-targets');
+    expect(screen.getByLabelText(/^Plan target/)).toBeTruthy();
+    expect(within(form).queryByText('Quantity in the product profile unit')).toBeNull();
+    // a time basis calculates its target: the field leaves
+    fireEvent.change(screen.getByLabelText(/^Basis/), { target: { value: 'time' } });
+    expect(screen.queryByLabelText(/^Plan target/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/^Basis/), { target: { value: 'manual' } });
+    next();
+    const products = await screen.findByTestId('plan-form-step-products');
+    expect(reason()).toBe('Choose a product.');
+    expect(within(products).getByRole('group', { name: 'Manual shift targets' })).toBeTruthy();
+    // the weight is asked for only with explicit product weights
+    expect(within(products).queryByLabelText(/^Weight/)).toBeNull();
+    expect(within(products).queryByText('Replaces the plan target for this product.')).toBeNull();
     expect(form.textContent).not.toMatch(/slice|header target|server/i);
-    fireEvent.click(within(form).getByRole('button', { name: 'About this card: Details' }));
-    const dialog = await screen.findByRole('dialog', { name: 'About plans and versions' });
-    expect(dialog.textContent).toContain('saving a draft clears its generated periods');
-    expect(dialog.textContent).toContain('cannot approve it');
   });
 
-  it('products: a remove that says why with one product; "Add product" adds a second', async () => {
+  it('products: a remove that says why with one product; "Add product" adds a second; weights with explicit weights only', async () => {
     open('/planning/plans/new');
-    const products = await screen.findByTestId('slices', undefined, { timeout: 15000 });
+    const copy = within(await screen.findByTestId('plan-copy', undefined, { timeout: 15000 }));
+    expect(copy.getByTestId('plan-copy-apply').compareDocumentPosition(copy.getByText('Choose a plan to copy first.')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await fillPlanStep();
+    next();
+    fireEvent.change(await screen.findByLabelText(/^Distribution/), { target: { value: 'explicit_weights' } });
+    next();
+    const products = await screen.findByTestId('slices');
     const group = within(products).getByRole('group', { name: 'Product 1' });
     const remove = within(products).getByRole('button', { name: 'Remove product 1' });
     const why = within(products).getByText('A plan needs at least one product.');
     expect(remove).toBeDisabled();
-    // 35.2: one order in the form, the button then its reason (as in "Start from an existing plan"); on a phone the
-    // reason wraps under the button, kept clear of the legend by the legend's right margin
     expect(remove.compareDocumentPosition(why) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(why.parentElement).toBe(remove.parentElement);
-    expect(why.parentElement).toHaveClass('flex-wrap', 'justify-end');
     expect(group.querySelector('legend')).toHaveClass('float-left', 'mr-3');
-    const copy = within(screen.getByTestId('plan-copy'));
-    expect(copy.getByTestId('plan-copy-apply').compareDocumentPosition(copy.getByText('Choose a plan to copy first.')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(products).getByLabelText(/^Weight/)).toBeTruthy();
     fireEvent.click(within(products).getByRole('button', { name: 'Add product' }));
     expect(within(products).getByRole('group', { name: 'Product 2' })).toBeTruthy();
     expect(within(products).getByRole('button', { name: 'Remove product 1' })).not.toBeDisabled();
@@ -131,53 +183,90 @@ describe('page 35 — plan form', () => {
     expect(apply).toBeDisabled();
     expect(within(copy).getByText('Choose a plan to copy first.')).toBeTruthy();
     const field = within(copy).getByRole('combobox', { name: 'Plan to copy' });
-    // 35.1: the plan search is a 40 px form field, level with "Copy into this plan" and the fields below
     expect(field.parentElement).toHaveClass('h-8');
-    expect(field.parentElement).not.toHaveClass('h-9');
     fireEvent.click(within(copy).getByRole('button', { name: 'Open the plan to copy list' }));
     await within(copy).findByRole('option', { name: /Extruder1/ });
-    // using the field loads the remaining pages (page 9's plan search)
     fireEvent.focusIn(field);
     fireEvent.click(await within(copy).findByRole('option', { name: /Older plan/ }));
     await waitFor(() => expect(apply).not.toBeDisabled());
     fireEvent.click(apply);
-    expect((screen.getByLabelText(/^Plan target/) as HTMLInputElement).value).toBe('500');
     expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText(/^Unit/) as HTMLSelectElement).value).toBe('u1');
+    await fillPlanStep();
+    next();
+    expect(((await screen.findByLabelText(/^Plan target/)) as HTMLInputElement).value).toBe('500');
     expect((screen.getByLabelText(/^Distribution/) as HTMLSelectElement).value).toBe('equal');
   });
 
-  it('new version: the band alone names the unit, no Unit field and no "Plan" part; the unit is still sent (35.4)', async () => {
-    const hang = () => new Promise<Response>(() => undefined) as unknown as Response;
-    calls = stubPlanWorld({ plan: plan(V1_REASON), versions: [V1_REASON] }, (call) => (call.method === 'POST' ? hang() : undefined));
-    open('/planning/plans/p1/versions/new');
-    const form = await screen.findByTestId('plan-form', undefined, { timeout: 15000 });
-    expect(legends(form)).toEqual(['Window', 'Targets', 'Products']);
-    expect(within(form).queryByLabelText(/^Unit/)).toBeNull();
-    expect(form.textContent).not.toContain('A new version keeps the unit of the plan');
-    await waitFor(() => expect(screen.getByTestId('plan-form-band').textContent).toContain('HDPE Extruder 1'));
-    fireEvent.change(screen.getByLabelText(/^Change reason/), { target: { value: 'New rate' } });
-    fireEvent.click(screen.getByTestId('plan-save'));
-    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Create version' }));
-    await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ unitId: 'u1', changeReason: 'New rate' }));
+  it('new plan saved: the success result with "Open plan" (primary) and "All plans" (secondary)', async () => {
+    calls = stubPlanWorld({ plan: plan(V1_REASON), versions: [V1_REASON] }, (call) => (call.method === 'POST' ? jsonResponse(201, plan(DRAFT1, { id: 'p7' })) : undefined));
+    open('/planning/plans/new');
+    await fillPlanStep();
+    next();
+    fireEvent.change(await screen.findByLabelText(/^Plan target/), { target: { value: '672' } });
+    next();
+    fireEvent.change(await screen.findByRole('combobox', { name: /^Product/ }), { target: { value: 'prod-a' } });
+    next();
+    const review = await screen.findByTestId('plan-form-review');
+    expect(review.textContent).toContain('Name:November plan');
+    expect(review.textContent).toContain('Plan target:672');
+    save('Save draft');
+    const result = await screen.findByTestId('step-result-success');
+    expect(result.textContent).toContain('Plan saved as draft version 1');
+    expect(within(result).getByRole('link', { name: 'Open plan' }).getAttribute('href')).toBe('/planning/plans/p7');
+    const list = within(result).getByRole('link', { name: 'All plans' });
+    expect(list.getAttribute('href')).toBe('/planning');
+    expect(list).toHaveClass('bg-surface-raised');
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ name: 'November plan', unitId: 'u1', headerTarget: '672', slices: [{ productId: 'prod-a' }] });
   });
 
-  it('a later draft keeps the plan’s unit as a new version does: no Unit field and no "Plan" part, the stored unit still sent; a version 1 draft keeps its Unit (35.11, owner D28)', async () => {
+  it('new version: the window step first, no Unit field; the reason closes Create version; confirm, the unit sent, the result', async () => {
+    calls = stubPlanWorld({ plan: plan(V1_REASON), versions: [V1_REASON] }, (call) => (call.method === 'POST' ? jsonResponse(201, DRAFT2) : undefined));
+    open('/planning/plans/p1/versions/new');
+    await screen.findByTestId('plan-form', undefined, { timeout: 15000 });
+    expect(steps()).toEqual(['Window', 'Targets', 'Products', 'Review']);
+    expect(screen.queryByLabelText(/^Unit/)).toBeNull();
+    await toReview();
+    const create = screen.getByRole('button', { name: 'Create version' });
+    expect(create).toBeDisabled();
+    expect(reason()).toBe('Say why this version changes the approved plan.');
+    fireEvent.change(screen.getByLabelText(/^Change reason/), { target: { value: 'New rate' } });
+    save('Create version');
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Create version' }));
+    await waitFor(() => expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ unitId: 'u1', changeReason: 'New rate' }));
+    expect((await screen.findByTestId('step-result-success')).textContent).toContain('Version 2 created as a draft');
+  });
+
+  it('a later draft keeps the plan’s unit: no Unit field, the stored unit still sent; a version 1 draft keeps its Unit (35.11, owner D28)', async () => {
     const draft = { ...DRAFT2, periodsGeneratedAt: null };
     calls = stubPlanWorld({ plan: plan(draft), versions: [V1, draft] }, (call) => (call.method === 'PATCH' ? jsonResponse(200, draft) : undefined));
     const first = open('/planning/plans/p1/versions/2/edit');
-    const form = await screen.findByTestId('plan-form', undefined, { timeout: 15000 });
-    await waitFor(() => expect(legends(form)).toEqual(['Window', 'Targets', 'Products']));
-    expect(within(form).queryByLabelText(/^Unit/)).toBeNull();
-    await waitFor(() => expect(screen.getByTestId('plan-form-band').textContent).toContain('HDPE Extruder 1'));
-    fireEvent.click(screen.getByTestId('plan-save'));
+    await screen.findByTestId('plan-form', undefined, { timeout: 15000 });
+    expect(steps()[0]).toBe('Window');
+    expect(screen.queryByLabelText(/^Unit/)).toBeNull();
+    await toReview();
+    save('Save draft');
     await waitFor(() => expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ unitId: 'u1' }));
+    expect((await screen.findByTestId('step-result-success')).textContent).toContain('Draft version 2 saved');
     first.unmount();
-    const one = { ...DRAFT1 };
-    stubPlanWorld({ plan: plan(one), versions: [one] });
+    stubPlanWorld({ plan: plan(DRAFT1), versions: [DRAFT1] });
     open('/planning/plans/p1/versions/1/edit');
     const unit = (await screen.findByLabelText(/^Unit/, undefined, { timeout: 15000 })) as HTMLSelectElement;
     expect(unit).not.toBeDisabled();
-    expect(legends(screen.getByTestId('plan-form'))).toEqual(['Plan', 'Window', 'Targets', 'Products']);
+    expect(steps()[0]).toBe('Plan & window');
+  });
+
+  it('a refusal ends in the failure result; "Back to the form" returns to the review with the full refusal', async () => {
+    const draft = { ...DRAFT2, periodsGeneratedAt: null };
+    stubPlanWorld({ plan: plan(draft), versions: [V1, draft] }, (call) => (call.method === 'PATCH' ? jsonResponse(409, errorBody('PLAN_OVERLAP', 'overlap')) : undefined));
+    open('/planning/plans/p1/versions/2/edit');
+    await toReview();
+    save('Save draft');
+    const failed = await screen.findByTestId('step-result-error');
+    expect(failed).toHaveAttribute('role', 'alert');
+    fireEvent.click(within(failed).getByRole('button', { name: 'Back to the form' }));
+    expect(await screen.findByTestId('plan-form-step-review')).toBeTruthy();
+    expect(screen.getByTestId('refusal').getAttribute('data-code')).toBe('PLAN_OVERLAP');
   });
 
   it('non-writer: the refusal on every route, no form; version modes keep "Plan" at the band end', async () => {
@@ -213,15 +302,16 @@ describe('page 35 — plan form', () => {
     expect(screen.queryByTestId('plan-form')).toBeNull();
   });
 
-  it('a generated draft warns that saving clears its periods; without periods no note', async () => {
+  it('a generated draft warns on the review that saving clears its periods; without periods no note', async () => {
     const generated = version({ ...DRAFT2, periodsGeneratedAt: '2026-10-20T06:00:00.000Z' });
     stubPlanWorld({ plan: plan(generated), versions: [V1, generated] });
     const first = open('/planning/plans/p1/versions/2/edit');
-    expect((await screen.findByTestId('plan-generated-note', undefined, { timeout: 15000 })).textContent).toBe('Saving clears the generated periods: generate them again before approval.');
+    await toReview();
+    expect(screen.getByTestId('plan-generated-note').textContent).toBe('Saving clears the generated periods: generate them again before approval.');
     first.unmount();
     stubPlanWorld({ plan: plan(DRAFT2), versions: [V1, { ...DRAFT2, periodsGeneratedAt: null }] });
     open('/planning/plans/p1/versions/2/edit');
-    await screen.findByTestId('plan-form');
+    await toReview();
     expect(screen.queryByTestId('plan-generated-note')).toBeNull();
   });
 
@@ -229,57 +319,66 @@ describe('page 35 — plan form', () => {
     const draft = { ...DRAFT2, periodsGeneratedAt: null };
     calls = stubPlanWorld({ plan: plan(draft), versions: [V1, draft] }, (call) => (call.method === 'PATCH' ? jsonResponse(200, draft) : undefined));
     const first = open('/planning/plans/p1/versions/2/edit');
-    const reason = (await screen.findByLabelText(/^Change reason/, undefined, { timeout: 15000 })) as HTMLTextAreaElement;
-    // 35.12: a text area of three rows, as the approval and return reasons, so a long reason reads without scrolling sideways
-    expect(reason.tagName).toBe('TEXTAREA');
-    expect(reason.rows).toBe(3);
-    expect(reason.value).toBe('Planning rate revised');
-    expect(reason.getAttribute('aria-required')).toBe('true');
-    fireEvent.click(screen.getByTestId('plan-save'));
+    await toReview();
+    const field = screen.getByLabelText(/^Change reason/) as HTMLTextAreaElement;
+    // 35.12: a text area of three rows, as the approval and return reasons
+    expect(field.tagName).toBe('TEXTAREA');
+    expect(field.rows).toBe(3);
+    expect(field.value).toBe('Planning rate revised');
+    expect(field.getAttribute('aria-required')).toBe('true');
+    expect(screen.getAllByText(/^Change reason/)).toHaveLength(1);
+    save('Save draft');
     await waitFor(() => expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ changeReason: 'Planning rate revised' }));
     first.unmount();
     calls = stubPlanWorld({ plan: plan(draft), versions: [V1, draft] });
     const second = open('/planning/plans/p1/versions/2/edit');
-    fireEvent.change(await screen.findByLabelText(/^Change reason/), { target: { value: '' } });
-    fireEvent.click(screen.getByTestId('plan-save'));
-    expect(await screen.findByText('Say why this version changes the approved plan')).toBeTruthy();
+    await toReview();
+    fireEvent.change(screen.getByLabelText(/^Change reason/), { target: { value: '' } });
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+    expect(reason()).toBe('Say why this version changes the approved plan.');
     expect(calls.some((call) => call.method === 'PATCH')).toBe(false);
     second.unmount();
     stubPlanWorld({ plan: plan(DRAFT1), versions: [DRAFT1] });
     open('/planning/plans/p1/versions/1/edit');
-    expect((await screen.findByLabelText(/^Change reason/)).getAttribute('aria-required')).not.toBe('true');
+    await toReview();
+    expect(screen.getByLabelText(/^Change reason/).getAttribute('aria-required')).not.toBe('true');
   });
 
   it('Cancel returns to the back address, else the list or the plan page', async () => {
     const first = open('/planning/plans/p1/versions/new?back=%2Fplanning%2Fplans%2Fp1%3Fversion%3D1');
     await screen.findByTestId('plan-form', undefined, { timeout: 15000 });
-    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/planning/plans/p1?version=1');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('/planning/plans/p1?version=1'));
     first.unmount();
     const second = open('/planning/plans/new?back=%2Fplanning%3Fstate%3Ddraft');
     await screen.findByTestId('plan-form');
-    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/planning?state=draft');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('/planning?state=draft'));
     second.unmount();
     const third = open('/planning/plans/new');
     await screen.findByTestId('plan-form');
-    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/planning');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('/planning'));
     third.unmount();
     open('/planning/plans/p1/versions/new');
     await screen.findByTestId('plan-form');
-    expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/planning/plans/p1');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('/planning/plans/p1'));
   });
 
   it('saving words: "Saving…" while a draft saves, "Creating…" on the confirmation while a version is created', async () => {
     const draft = { ...DRAFT2, periodsGeneratedAt: null };
-    const hang = () => new Promise<Response>(() => undefined) as unknown as Response;
     stubPlanWorld({ plan: plan(draft), versions: [V1, draft] }, (call) => (call.method === 'PATCH' ? hang() : undefined));
     const first = open('/planning/plans/p1/versions/2/edit');
-    fireEvent.click(await screen.findByTestId('plan-save', undefined, { timeout: 15000 }));
-    await waitFor(() => expect(screen.getByTestId('plan-save').textContent).toBe('Saving…'));
+    await toReview();
+    save('Save draft');
+    expect(await screen.findByRole('button', { name: 'Saving…' })).toBeDisabled();
     first.unmount();
     stubPlanWorld({ plan: plan(V1_REASON), versions: [V1_REASON] }, (call) => (call.method === 'POST' ? hang() : undefined));
     open('/planning/plans/p1/versions/new');
-    fireEvent.change(await screen.findByLabelText(/^Change reason/), { target: { value: 'New rate' } });
-    fireEvent.click(screen.getByTestId('plan-save'));
+    await toReview();
+    fireEvent.change(screen.getByLabelText(/^Change reason/), { target: { value: 'New rate' } });
+    save('Create version');
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create version' }));
     await waitFor(() => expect(within(dialog).getByRole('button', { name: /Creating…/ })).toBeTruthy());

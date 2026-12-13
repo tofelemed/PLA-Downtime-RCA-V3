@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { PlanView } from '@/api/v2/types/plans';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
+import { Button } from '@/features/ux-kit/controls/button';
 import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import { inForceText, latestVersionOf } from '../model/plan-list-filters';
 
@@ -27,12 +27,13 @@ export function CurrentVersionCell({ plan }: { plan: PlanView }) {
   );
 }
 
-/** "Periods ↗": the plan's period accounting (ruling 8); the row's own click is not triggered. */
+/** "Periods": the plan's period accounting (ruling 8), a small secondary row button; the row's own click is not triggered. */
 export function PeriodsLink({ plan }: { plan: PlanView }) {
   return (
-    <Link to={`/plans/${plan.id}`} className="text-sm font-medium text-primary hover:underline" aria-label={`Period accounting of ${plan.name}`} data-testid="plan-periods-link" onClick={(event) => event.stopPropagation()}>
-      Periods
-      <ExitGlyph />
-    </Link>
+    <Button asChild size="sm" variant="secondary">
+      <Link to={`/plans/${plan.id}`} aria-label={`Period accounting of ${plan.name}`} data-testid="plan-periods-link" onClick={(event) => event.stopPropagation()}>
+        Periods
+      </Link>
+    </Button>
   );
 }
