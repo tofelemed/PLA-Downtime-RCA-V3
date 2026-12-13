@@ -10,6 +10,8 @@ export interface ReasonConfirmProps {
   trigger: ReactNode;
   triggerTestId: string;
   triggerVariant?: 'outline' | 'ghost' | 'default';
+  /** opt-in (owner P02): `sm` for a trigger inside a table row; the default size otherwise */
+  triggerSize?: 'default' | 'sm';
   disabled?: boolean;
   /** opt-in (page 58): the id of the reason shown beside a disabled trigger (`DisabledReason`) */
   describedBy?: string;
@@ -37,7 +39,7 @@ function reasonProblem(trimmed: string, limits: ReasonConfirmProps['reasonLength
  * A workflow command that needs a reason: the reason is a required field of its confirmation dialog, focused on open.
  * The trigger has the default 40 px button size, level with the Approve beside it (UI review 57.7).
  */
-export function ReasonConfirm({ trigger, triggerTestId, triggerVariant = 'outline', disabled, describedBy, title, description, confirmLabel, destructive, onConfirm, children, reasonLength }: ReasonConfirmProps) {
+export function ReasonConfirm({ trigger, triggerTestId, triggerVariant = 'outline', triggerSize = 'default', disabled, describedBy, title, description, confirmLabel, destructive, onConfirm, children, reasonLength }: ReasonConfirmProps) {
   const [reason, setReason] = useState('');
   const id = useId();
   const problem = reasonProblem(reason.trim(), reasonLength);
@@ -48,7 +50,7 @@ export function ReasonConfirm({ trigger, triggerTestId, triggerVariant = 'outlin
     <ConfirmDialog
       initialFocus={field}
       trigger={
-        <Button variant={triggerVariant} data-testid={triggerTestId} disabled={disabled} aria-describedby={describedBy}>
+        <Button variant={triggerVariant} size={triggerSize} data-testid={triggerTestId} disabled={disabled} aria-describedby={describedBy}>
           {trigger}
         </Button>
       }

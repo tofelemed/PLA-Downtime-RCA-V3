@@ -5,11 +5,11 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { HEAD_CELL } from '@/features/ux-kit/data-table';
 import { formatDecimal } from '@/features/ux-kit/format/decimal';
 import { Section } from '@/features/ux-kit/page-layout';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import { blankFiguresText } from '../model/restatement-rows';
 import { useReasonCodeName } from '../hooks/use-reason-code-name';
 import { reasonChangesOf } from '../model/reason-changes';
-import { restatementHelp } from '../model/review-card-help';
 import { DeltaRow, TotalsRows } from './delta-rows';
 import { DELTA_BODY, DELTA_HEAD, DELTA_NAME, DELTA_ROW, DELTA_TABLE, deltaColumns } from './delta-table-layout';
 import { PostingDecisionText } from './posting-decision-text';
@@ -54,17 +54,17 @@ function DeltaTable({ data }: { data: RestatementView }) {
   );
 }
 
-/** The figures neither revision has, named once instead of rows of dashes. */
+/** The figures neither revision has, named once instead of rows of dashes: the card's "!" (owner P02, no text under tables). */
 function BlankFigures({ data }: { data: RestatementView }) {
   const text = blankFiguresText([...data.totals, ...data.actuals]);
-  return text ? <p className="text-xs text-muted-foreground" data-testid="restatement-blank-figures">{text}</p> : null;
+  return text ? <WarnGlyph text={text} testId="restatement-blank-figures" /> : null;
 }
 
 /**
  * A restatement of an approved period (SME R5): old vs new figures from the server, the operational date
  * the figures describe, the loss value before / after, and finance's posting date and treatment (finance
- * approvers decide them once; a decided posting is read-only). A framed card with its one help button (UI review 10.4,
- * X20, D10): what a restatement is, the two dates, the treatments, decided once.
+ * approvers decide them once; a decided posting is read-only). A framed card on the History tab (owner P02): no help, the
+ * figures neither revision has as its "!", the posting date from the calendar only.
  */
 export function RestatementPanel({ view }: { view: ReconciliationView }) {
   const pref = useCalendarPreference();
@@ -74,15 +74,13 @@ export function RestatementPanel({ view }: { view: ReconciliationView }) {
   if (!data) return null;
   const title = `Restatement of approved revision ${data.supersededRevision}${data.afterClose ? ' — correction after month close' : ''}`;
   return (
-    <Section framed id="restatement" className="scroll-mt-24" title={title} headingLevel={3} help={restatementHelp()} attributes={{ 'data-testid': 'restatement-panel', 'data-highlight-label': 'the restatement posting' }}>
+    <Section framed id="restatement" className="scroll-mt-24" title={title} headingLevel={3} titleAside={<BlankFigures data={data} />} attributes={{ 'data-testid': 'restatement-panel', 'data-highlight-label': 'the restatement posting' }}>
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">
           Operational date {formatShortDate(data.operationalEffectiveDate, pref)} · <PostingDecisionText data={data} />
         </p>
         <DeltaTable data={data} />
-        <BlankFigures data={data} />
-        {canDecidePosting && !data.posting && <PostingForm data={data} />}
-        {canDecidePosting && data.posting && <p className="text-xs text-muted-foreground" data-testid="posting-final">The posting decision is final. To change it, propose a correction of this period: its new revision gets its own posting.</p>}
+        {canDecidePosting && !data.posting && <PostingForm data={data} calendarOnly />}
       </div>
     </Section>
   );

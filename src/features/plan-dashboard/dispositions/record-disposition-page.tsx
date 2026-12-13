@@ -5,10 +5,10 @@ import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf, type DataStateKind } from '@/features/ux-kit/data-state-of';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
-import { DeclaredPeriodNote } from '../components/declared-period-note';
-import { PeriodContextBand } from '../components/period-context-band';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { useCorrectedDisposition, type CorrectedStatus } from '../hooks/use-corrected-disposition';
 import { useOwnPeriodForm } from '../hooks/use-own-period-form';
+import { usePeriodFormHead } from '../hooks/use-period-form-head';
 import { correctionOf } from '../model/disposition-form';
 import { savedRowHref } from '../model/disposition-route';
 import { DispositionForm } from './disposition-form';
@@ -17,26 +17,25 @@ import { useDispositionRoute } from './use-disposition-route';
 /** Who may record: the server's `DISPOSITION_WRITERS` (text kept). */
 const NO_ACCESS = 'Operators, production engineers, production accountants, manager approvers and Quality / Lab approvers record dispositions.';
 const CANNOT_CORRECT = 'This disposition cannot be corrected: it is not approved, it was already corrected, or a correction of it is waiting for approval.';
-/** Page 12 ruling 4: what a disposition does not move on a declared period. */
-const DECLARED = 'the statement takes its actual from the production loss event, not from the measured actuals this disposition reclassifies.';
+/** What a disposition does not move on a declared period: the form's one "!" (owner P02). */
+const DECLARED = 'Declared period: the statement keeps the OT actual; this reclassifies the measured actuals.';
 
-/** The form shows once the period (and a corrected disposition) are there; while either loads the band end stays empty. */
+/** The form shows once the period (and a corrected disposition) are there. */
 function viewOf(canWrite: boolean, period: DataStateKind, corrected: CorrectedStatus): { form: boolean; waiting: boolean } {
   if (!canWrite) return { form: false, waiting: false };
   if (period !== 'ready') return { form: false, waiting: period === 'loading' };
   return { form: corrected === 'none' || corrected === 'ready', waiting: corrected === 'loading' };
 }
 
-/** The period, the corrected disposition (`?supersedes=`) and what the page shows: the form, or why not, with the exit. */
+/** The period, the corrected disposition (`?supersedes=`) and what the page shows: the form, or why not. */
 function useDispositionPage() {
   const route = useDispositionRoute();
   const { canWriteDispositions } = useCapabilities();
   const period = useProductionPeriod(route.periodId || null);
   const corrected = useCorrectedDisposition(canWriteDispositions ? period.data?.data : undefined, route.supersedesId);
   const state = dataStateOf(period);
-  const { form, waiting } = viewOf(canWriteDispositions, state, corrected.status);
-  const exit = form || waiting ? null : { to: route.back, label: 'Actuals & quality', state: route.entryState };
-  return { route, canWriteDispositions, period, state, corrected, form, exit };
+  const { form } = viewOf(canWriteDispositions, state, corrected.status);
+  return { route, canWriteDispositions, period, state, corrected, form, head: usePeriodFormHead(period.data?.data, route.periodId, route.view) };
 }
 
 type DispositionPage = ReturnType<typeof useDispositionPage>;
@@ -55,11 +54,12 @@ function DispositionPageBody({ page, timezone }: { page: DispositionPage; timezo
 }
 
 /**
- * `/plans/:planId/periods/:periodId/dispositions/new` (`/periods/:periodId/…` without a plan) (page 12): record a lot disposition or a recovery movement; with
- * `?supersedes=<id>` a correction of that approved disposition. The eyebrow and title, the band with the period it was
- * opened from, the declared-basis note, then the form — or the no-access, cannot-be-corrected or load state. A record
- * returns to Actuals & quality at its new row when its interval overlaps the period, with the navigation state. A route
- * whose plan is not the period's goes to the period's own form address (`useOwnPeriodForm`).
+ * `/plans/:planId/periods/:periodId/dispositions/new` (`/periods/:periodId/…` without a plan) (page 12; owner P02):
+ * record a lot disposition or a recovery movement; with `?supersedes=<id>` a correction of that approved disposition.
+ * The title "<period> › Record disposition" (or "Correct disposition") with the period as the parent link back to
+ * Actuals & quality, the declared basis as the title's "!", then the step form — or the no-access, cannot-be-corrected
+ * or load state. "Open period" returns to Actuals & quality at the new row when its interval overlaps the period, with
+ * the navigation state. A route whose plan is not the period's goes to the period's own form address (`useOwnPeriodForm`).
  */
 export function RecordDispositionPage() {
   const page = useDispositionPage();
@@ -68,11 +68,10 @@ export function RecordDispositionPage() {
   const { state: navState } = useLocation();
   const own = useOwnPeriodForm(route.planId, route.periodId, period.data?.data, 'dispositions');
   if (own) return <Navigate to={own} state={navState as unknown} replace />;
+  const glyph = page.form && page.head.declared ? <WarnGlyph text={DECLARED} testId="disposition-declared-note" /> : undefined;
   return (
     <Page>
-      <PageHeader eyebrow="Production loss analysis" title={route.supersedesId ? 'Correct a product disposition' : 'Record a product disposition'} breadcrumbs={false} />
-      <PeriodContextBand detail={period.data?.data} loading={period.isLoading} exit={page.exit} testId="disposition-band" periodTestId="disposition-period" />
-      {page.form && <DeclaredPeriodNote periodId={route.periodId} view={route.view} text={DECLARED} testId="disposition-declared-note" />}
+      <PageHeader parent={{ to: route.back, label: page.head.parentLabel }} title={route.supersedesId ? 'Correct disposition' : 'Record disposition'} titleAside={glyph} />
       {/* the form converts typed plant-local times: it waits for the plant zone (1.9 review fix 10) */}
       {zone.source === 'loading' ? <DataState state="loading" /> : <DispositionPageBody page={page} timezone={zone.timezone} />}
     </Page>
