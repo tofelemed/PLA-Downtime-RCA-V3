@@ -188,9 +188,9 @@ describe('change proposals panel: manual correction (SME R4)', () => {
     expect((await screen.findByTestId('proposal-triggers')).textContent).toBe('Event changed, then Valuation policy changed');
     // UI review 10.16: the view's name in lower case mid-phrase
     expect(screen.getByTestId('proposal-values').textContent).toContain('Loss value before (approved, contribution margin)');
-    expect(screen.getByTestId('proposal-values').textContent).toContain('2,250.00');
-    await waitFor(() => expect(screen.getByTestId('proposal-coding-changes').textContent).toContain('Reason changed: SPEED-LOSS'));
-    expect(screen.getByTestId('proposal-coding-changes').textContent).toContain('→ none · availability loss line 14.00');
+    expect(screen.getByTestId('proposal-values').textContent).toContain('2,250 USD');
+    await waitFor(() => expect(screen.getByTestId('proposal-coding-changes').textContent).toContain('Reason changed: Reduced extrusion rate · SPEED-LOSS'));
+    expect(screen.getByTestId('proposal-coding-changes').textContent).toContain('→ none · availability loss line 14');
   });
 
   it('QA P-1: curated figures with units, reconciliation apart from the ledgers, no internal fields; value after once accepted', async () => {
