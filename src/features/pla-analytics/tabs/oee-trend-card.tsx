@@ -60,9 +60,9 @@ function OeeTrendBody({ report, scope, metric }: TrendBodyProps) {
 /** "OEE by day": the server's policy label (the band's while it loads) and the grain; screen readers alone read it. */
 const trendTitle = (report: OeeReportView | undefined, scope: AnalyticsScope) => `${report?.label ?? TREND_POLICY_LABELS[scope.policy]} by ${inSentence(TREND_LABELS[scope.trendBy])}`;
 
-/** By shift: the one figure the shift lines draw, in the card head (OEE first). */
+/** By shift: the one figure the shift lines draw, in the card head (OEE first); "… by shift" so it never reads as the band's OEE policy. */
 function FigurePicker({ value, onChange }: { value: OeeTileComponent; onChange: (value: OeeTileComponent) => void }) {
-  return <BandSelect<OeeTileComponent> id="trend-shift-metric" label="Figure" value={value} options={OEE_TILE_COMPONENTS} labelOf={(component) => OEE_METRIC_LABELS[component]} onChange={onChange} />;
+  return <BandSelect<OeeTileComponent> id="trend-shift-metric" label="Figure" value={value} options={OEE_TILE_COMPONENTS} labelOf={(component) => `${OEE_METRIC_LABELS[component]} by shift`} onChange={onChange} />;
 }
 
 /**

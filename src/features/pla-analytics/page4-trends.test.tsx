@@ -320,10 +320,9 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
 
   it('17 · by shift each shift is a line of the chosen figure on a date axis; the Figure picker sits in the card head (owner 13 Dec 2026)', async () => {
     open(`/pla-analytics/trends?${WINDOW}&trend=shift`);
-    await screen.findByTestId('oee-trend');
-    expect(screen.getByTestId('chart-series')).toHaveTextContent(/^Day;Night$/);
+    expect(await screen.findByTestId('chart-series')).toHaveTextContent(/^Day;Night$/);
     const picker = within(screen.getByTestId('card-head')).getByRole('combobox', { name: 'Figure' });
-    expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual(['OEE', 'Availability', 'Performance', 'Quality']);
+    expect(within(picker).getAllByRole('option').map((option) => option.textContent)).toEqual(['OEE by shift', 'Availability by shift', 'Performance by shift', 'Quality by shift']);
     await userEvent.selectOptions(picker, 'quality');
     expect(picker).toHaveValue('quality');
     expect(screen.getByTestId('chart-series')).toHaveTextContent(/^Day;Night$/);
