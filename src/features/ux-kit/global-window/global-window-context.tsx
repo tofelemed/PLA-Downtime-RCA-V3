@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { storeCustom, storedCustom, storedKey, storeKey } from './global-window-storage';
+import { useOptionalPlantSelection } from '@/contexts/PlantSelectionContext';
+import { storeCustom, storedCustom, storedKey, storeKey, storedPlant, storePlant } from './global-window-storage';
 import { GlobalWindowContext, type CustomWindow, type GlobalWindowApi } from './global-window-store';
 import { windowKeyOf, type WindowPresetKey } from './window-presets';
 
@@ -45,6 +46,20 @@ function useWindowChoice() {
   return { key, custom, adopt, pick };
 }
 
+/** A range picked on one plant does not carry over to another (owner 13 Dec 2026): a plant change clears it. */
+function useResetOnPlantChange(pick: (next: CustomWindow | null) => void) {
+  const plants = useOptionalPlantSelection();
+  const plantId = plants?.selection?.tenant?.id ?? null;
+  const loading = plants?.loading ?? true;
+  useEffect(() => {
+    if (loading || !plantId) return;
+    const before = storedPlant();
+    if (before === plantId) return;
+    if (before !== null) pick(null);
+    storePlant(plantId);
+  }, [plantId, loading, pick]);
+}
+
 /**
  * The header time window (owner P01 D2, 12 Dec 2026): one rolling preset for every windowed page, or production days
  * picked in "Custom range" (owner 13 Dec 2026, round 3), remembered across pages and visits. A URL's own range
@@ -57,6 +72,7 @@ export function GlobalWindowProvider({ children }: { children: ReactNode }) {
   const [consumers, setConsumers] = useState(0);
   const dropUrlWindow = useDropUrlWindow();
   useUrlWindow(adopt);
+  useResetOnPlantChange(pick);
   const setKey = useCallback(
     (next: WindowPresetKey) => {
       adopt(next);

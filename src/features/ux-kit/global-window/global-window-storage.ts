@@ -3,6 +3,7 @@ import { DEFAULT_WINDOW_KEY, windowKeyOf, type WindowPresetKey } from './window-
 
 const KEY_STORAGE = 'tf.global-window';
 const CUSTOM_STORAGE = 'tf.global-window-custom';
+const PLANT_STORAGE = 'tf.global-window-plant';
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function read(name: string): string | null {
@@ -54,4 +55,13 @@ export function storedCustom(): CustomWindow | null {
 
 export function storeCustom(custom: CustomWindow | null) {
   write(CUSTOM_STORAGE, custom ? JSON.stringify(custom) : null);
+}
+
+/** The plant the remembered range was picked on (owner 13 Dec 2026: a picked range resets when the plant changes). */
+export function storedPlant(): string | null {
+  return read(PLANT_STORAGE);
+}
+
+export function storePlant(plantId: string) {
+  write(PLANT_STORAGE, plantId);
 }

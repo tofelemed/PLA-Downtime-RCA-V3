@@ -57,6 +57,9 @@ export const PlantSelectionProvider = ({ children }: { children: ReactNode }) =>
   );
 };
 
+/** The plant selection where a provider is mounted, else null (shell pieces also rendered without one, e.g. in tests). */
+export const useOptionalPlantSelection = (): PlantSelectionContextType | null => useContext(PlantSelectionContext) ?? null;
+
 export const usePlantSelection = () => {
   const ctx = useContext(PlantSelectionContext);
   if (!ctx) throw new Error('usePlantSelection must be used within PlantSelectionProvider');

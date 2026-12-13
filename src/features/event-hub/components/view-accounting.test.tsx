@@ -13,9 +13,9 @@ const eventOf = (accountingPeriod: typeof PERIOD | null) =>
 const wrap = (node: JSX.Element) => render(<MemoryRouter>{node}</MemoryRouter>);
 
 describe('Task 13: View accounting from the event', () => {
-  it('builds the statement URL of the event period: unit, window, focus and the way back', () => {
+  it('opens the accounting page of the event’s production day for its unit, with the way back (owner 13 Dec 2026)', () => {
     const href = accountingHrefOf(eventOf(PERIOD));
-    expect(href).toBe('/pla-analytics/statement?from=2026-10-29T02%3A30%3A00.000Z&to=2026-10-30T02%3A30%3A00.000Z&window=dates&units=u-1&focus=p-29&source=event%3Ae-1');
+    expect(href).toBe('/pla-analytics/statement/day/2026-10-29?source=event%3Ae-1&units=u-1');
     expect(accountingHrefOf(eventOf(null))).toBeNull();
   });
 

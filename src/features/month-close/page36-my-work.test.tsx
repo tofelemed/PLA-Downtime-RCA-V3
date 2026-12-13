@@ -91,13 +91,20 @@ describe('page 36: the first tab by role (Ask 1, ruling 19; owner 13 Dec 2026)',
     expect(screen.queryByTestId('approval-inbox')).toBeNull();
   });
 
-  it('an operator: no Periods; To approve (duplicate stops), then RCA actions and Tasks', () => {
+  it('an operator: no Periods; no To approve while no duplicate stop waits (owner 13 Dec 2026)', () => {
     actAs('operator', 'omid');
     stubMyWork();
     renderMyWork();
     expect(tab('Periods')).toBeNull();
-    expect(within(tabRow()).getAllByRole('link').map((link) => link.textContent)).toEqual(['To approve', 'RCA actions', 'Tasks']);
+    expect(within(tabRow()).getAllByRole('link').map((link) => link.textContent)).toEqual(['RCA actions', 'Tasks']);
     expect(tab('Tasks')).toHaveAttribute('href', '/my-queue?tab=tasks');
+  });
+
+  it('an operator: To approve first once a duplicate stop waits for a decision', async () => {
+    actAs('operator', 'omid');
+    stubMyWork({ approvalCount: 1 });
+    renderMyWork();
+    await waitFor(() => expect(within(tabRow()).getAllByRole('link').map((link) => link.textContent)).toEqual(['To approve', 'RCA actions', 'Tasks']));
   });
 
   it('an explicit ?tab=periods wins', () => {
@@ -111,13 +118,13 @@ describe('page 36: the first tab by role (Ask 1, ruling 19; owner 13 Dec 2026)',
 describe('My work › To approve (owner 13 Dec 2026)', () => {
   const card = () => screen.getByRole('region', { name: 'Records waiting for a decision' });
 
-  it('the approvals list in one card, its workflow filter at the right of the card head; no "Pending approvals" link', async () => {
+  it('the approvals list in one card, its workflow filter left above the list (owner 13 Dec 2026); no "Pending approvals" link', async () => {
     const calls = stubMyWork({ approvals: [approvalItem()] });
     renderMyWork('/my-queue?tab=approve');
     await screen.findByText('Extruder HDPE');
     const select = within(card()).getByRole('combobox', { name: 'Workflow' }) as HTMLSelectElement;
     expect(select.selectedOptions[0].textContent).toBe('All approvals');
-    expect(select.closest('[data-testid="section-head"]')).not.toBeNull();
+    expect(select.closest('[data-testid="section-head"]')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Pending approvals' })).toBeNull();
     const reads = calls.filter((call) => call.url.pathname.endsWith('/approval-inbox'));
     expect(reads.every((call) => call.url.searchParams.get('decidable') === 'true')).toBe(true);

@@ -1,3 +1,4 @@
+import { useApprovalInboxCount } from '@/api/v2/queries/approvals';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { ApprovalInboxPanel } from '@/features/approvals/approval-inbox-panel';
@@ -10,12 +11,23 @@ import { MyWorkTabRow } from './my-work-tab-row';
 import { defaultTabFor, myWorkTabOf, myWorkTabsFor } from './my-work-tabs';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 
+/**
+ * To approve for who decides approvals; an operator decides only duplicate stops, so the tab shows for one only while
+ * such a decision waits (owner 13 Dec 2026).
+ */
+function useShowsToApprove(): boolean {
+  const capabilities = useCapabilities();
+  const count = useApprovalInboxCount().data?.count ?? 0;
+  if (!capabilities.canReachApprovals) return false;
+  return capabilities.canViewAnalysis || count > 0;
+}
+
 /** The reader's tabs (To approve first, then the first work tab: Ask 1, 36.3), first tab and current tab (`?tab=` wins). */
 function useMyWorkTabs() {
   const capabilities = useCapabilities();
   const [params] = useLatestSearchParams();
   const reader = {
-    canReachApprovals: capabilities.canReachApprovals,
+    canReachApprovals: useShowsToApprove(),
     canViewAnalysis: capabilities.canViewAnalysis,
     hasPeriodRole: capabilities.canWritePeriods || capabilities.canApproveRevisions,
   };

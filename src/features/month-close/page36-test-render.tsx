@@ -46,6 +46,8 @@ export const TASK = {
 };
 
 export interface MyWorkWorld {
+  /** the caller's decidable approvals count (header badge read); default 0 */
+  approvalCount?: number;
   queue?: readonly QueueItemView[];
   failQueue?: boolean;
   /** the queue has a next page */
@@ -62,13 +64,19 @@ function queueReply(world: MyWorkWorld): Response {
   return world.failQueue ? jsonResponse(500, errorBody('INTERNAL', 'Failed')) : jsonResponse(200, pageOf(world.queue ?? QUEUE, world.queueNext ? 'next' : null));
 }
 
+/** To approve's reads: the decidable count (header badge) and the list. */
+function approvalsReply(path: string, world: MyWorkWorld) {
+  if (path.endsWith('/count')) return jsonResponse(200, { count: world.approvalCount ?? 0 });
+  return jsonResponse(200, pageOf(world.approvals ?? []));
+}
+
 export function stubMyWork(world: MyWorkWorld = {}): V2Call[] {
   return stubV2Fetch((call) => {
     const path = call.url.pathname;
     if (path.endsWith('/reconciliation-queue')) return queueReply(world);
     if (path.endsWith('/rca-actions')) return jsonResponse(200, pageOf(world.actions ?? ACTIONS));
     if (path.endsWith('/tasks')) return jsonResponse(200, pageOf(world.tasks ?? [TASK]));
-    if (path.endsWith('/approval-inbox')) return jsonResponse(200, pageOf(world.approvals ?? []));
+    if (path.includes('/approval-inbox')) return approvalsReply(path, world);
     if (path.endsWith('/users/directory')) return jsonResponse(200, USERS);
     return undefined;
   });
