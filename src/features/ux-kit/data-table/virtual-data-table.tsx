@@ -86,7 +86,7 @@ export function VirtualDataTable<T>(props: VirtualDataTableProps<T>) {
   const template = gridTemplate(columns);
   return (
     <div className="w-full overflow-x-auto">
-      <div role="table" aria-label={caption} aria-rowcount={rows.length + 1} className="w-full min-w-max text-sm">
+      <div role="table" aria-label={caption} aria-rowcount={rows.length + 1} className="w-full min-w-max text-[13px]">
         <VirtualHeader columns={columns} density={density} template={template} />
         {rows.length === 0 ? (
           <div className="px-4 py-10">

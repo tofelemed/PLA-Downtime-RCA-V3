@@ -58,7 +58,7 @@ function GridHeader<T>({ columns, density, sticky, stickyFirst }: GridHeaderProp
 function GroupRow({ label, span }: { label: string; span: number }) {
   return (
     <TableRow className="bg-surface-raised hover:bg-surface-raised">
-      <th scope="rowgroup" colSpan={span} className="px-3 py-1.5 text-left text-sm font-semibold">
+      <th scope="rowgroup" colSpan={span} className="px-3 py-1.5 text-left text-[13px] font-semibold">
         <span className="sticky start-3">{label}</span>
       </th>
     </TableRow>
@@ -109,7 +109,7 @@ export function DataTableGrid<T>(props: DataTableGridProps<T>) {
   );
   return (
     <OverflowRegion label={caption} alwaysRegion={scrollable} style={{ maxHeight }} attributes={{ 'data-sticky-header': stickyHeader ? 'true' : undefined }}>
-      <table className={cn('w-full caption-bottom text-sm', stickyFirstColumn && STICKY_FOOT)} aria-busy={isLoading || undefined}>
+      <table className={cn('w-full caption-bottom text-[13px]', stickyFirstColumn && STICKY_FOOT)} aria-busy={isLoading || undefined}>
         <caption className="sr-only">{caption}</caption>
         <GridHeader columns={columns} density={density} sticky={stickyHeader} stickyFirst={stickyFirstColumn} />
         <TableBody>{body}</TableBody>

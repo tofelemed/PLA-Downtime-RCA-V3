@@ -24,35 +24,16 @@ const help = (facts: Partial<PeriodStatementFacts> = {}): CardHelpContent => sta
 const headings = (content: CardHelpContent) => content.sections.map((s) => s.heading);
 const text = (content: CardHelpContent) => JSON.stringify(content);
 
-describe('the period statement help (page 10 ruling 13)', () => {
-  it('declared: the parts in order, with the stops cross-check; Data basis last', () => {
-    expect(headings(help())).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Checks', 'Stops cross-check', 'Raw calculation', 'Ledger', 'When figures are missing', 'Data basis']);
+describe('the period statement help (page 10 ruling 13; owner 13 Dec 2026: the formula only)', () => {
+  it('one part, how the figures fit together, under the period title', () => {
+    for (const facts of [{}, { declared: false }, { declared: false, ledger: 'capacity' as const }]) expect(headings(help(facts))).toEqual(['How the figures fit together']);
     expect(help().title).toBe('About the accounting result');
-  });
-
-  it('computed: no stops cross-check part', () => {
-    expect(headings(help({ declared: false }))).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Checks', 'Raw calculation', 'Ledger', 'When figures are missing', 'Data basis']);
   });
 
   it('describes one period, never the window texts of the PLA statement page', () => {
     const all = text(help());
     for (const word of ['Include drafts', 'Approved only', 'selected units', 'left out of the total']) expect(all).not.toContain(word);
-    expect(help().sections[0].text).toMatch(/revision 2 \(approved\)/);
-  });
-
-  it('the ledger part says the statement stays on the plan ledger, also while the band shows capacity', () => {
-    const ledger = (facts: Partial<PeriodStatementFacts>) => String(help(facts).sections.find((s) => s.heading === 'Ledger')?.text);
-    expect(ledger({ declared: false, ledger: 'capacity' })).toMatch(/always on the plan ledger/);
-    expect(ledger({ declared: false, ledger: 'capacity' })).toMatch(/capacity ledger is chosen/i);
-    expect(ledger({ declared: true })).toMatch(/no capacity ledger is computed/);
-  });
-
-  it('Data basis states only the given revision, run, policies and time', () => {
-    const basis = String(help().sections.at(-1)?.text);
-    for (const part of ['revision 2', '29 Oct 10:33', 'Loss policy v2', 'Reconciliation tolerance v1', '10 Nov 14:11', 'plant clock']) expect(basis).toContain(part);
-    const bare = String(help({ run: null, policies: [], asOf: null }).sections.at(-1)?.text);
-    expect(bare).toContain('not calculated yet');
-    expect(bare).not.toContain('as of');
+    expect(help().sections[0].lines?.[0]).toBe('Planned 240 t − actual good 208 t = shortfall 32 t');
   });
 
   it('no model words in the help', () => {

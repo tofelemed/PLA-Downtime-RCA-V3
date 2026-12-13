@@ -130,21 +130,12 @@ describe('PLA Accounting statement page (Task 13; redesign D8, D10, D11)', () =>
     expect(within(screen.getByTestId('statement-total-unaccounted')).getByRole('link', { name: 'Reconciliation' })).toBeInTheDocument();
   });
 
-  it('the help says where each figure leads and, on a declared window, that the loss kinds are reason-code labels', async () => {
+  it('the help holds the formula only (owner 13 Dec 2026)', async () => {
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Total' }));
     const dialog = screen.getByRole('dialog', { name: 'About the total' });
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'What it shows',
-      'How the figures fit together',
-      'Figures',
-      'Where the figures lead',
-      'Declared accounting',
-      'Data basis',
-      'When figures are missing',
-    ]);
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['How the figures fit together']);
     expect(dialog).toHaveTextContent('Net accounted 32 t + unaccounted 0 t = shortfall 32 t');
-    expect(dialog).toHaveTextContent('labels from the reason code');
   });
 
   it('lists one row per day under its day header, the unit once for the card, Revision as badges; a row expands to its statement and "Open the period ↗"', () => {

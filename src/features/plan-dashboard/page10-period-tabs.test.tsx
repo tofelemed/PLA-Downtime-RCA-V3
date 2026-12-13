@@ -34,11 +34,9 @@ describe('page 10 — Production period: tabs', () => {
     await ready();
     await user.click(screen.getByRole('button', { name: 'About this card: Accounting result' }));
     const dialog = screen.getByRole('dialog', { name: 'About the accounting result' });
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'Checks', 'Stops cross-check', 'Raw calculation', 'Ledger', 'When figures are missing', 'Data basis']);
+    // owner 13 Dec 2026: the "?" holds the formula only
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['How the figures fit together']);
     for (const text of ['Include drafts', 'Approved only', 'selected units']) expect(dialog).not.toHaveTextContent(text);
-    const basis = within(dialog).getByRole('heading', { name: 'Data basis' }).parentElement as HTMLElement;
-    await waitFor(() => expect(basis).toHaveTextContent('29 Oct 10:33'));
-    for (const text of ['revision 2', '10 Nov 14:11']) expect(basis).toHaveTextContent(text);
     expect(dialog.textContent).not.toMatch(/engine/i);
   });
 
@@ -96,7 +94,7 @@ describe('page 10 — Production period: tabs', () => {
     expect(change.querySelector('span.normal-case')).toHaveTextContent('(t)');
     expect(within(waterfall).getByRole('columnheader', { name: 'Running total (t)' })).toBeInTheDocument();
     // UI review 10.17 (X8): one minus sign in the bar table; a gap between the two numeric heads
-    expect(within(waterfall).getAllByRole('cell').some((cell) => cell.textContent === '−32.00')).toBe(true);
+    expect(within(waterfall).getAllByRole('cell').some((cell) => cell.textContent === '−32')).toBe(true);
     expect(within(waterfall).getAllByRole('cell').some((cell) => cell.textContent?.includes('-'))).toBe(false);
     expect(change).toHaveClass('ps-4');
     expect(within(waterfall).getByRole('columnheader', { name: 'Running total (t)' })).toHaveClass('ps-4');

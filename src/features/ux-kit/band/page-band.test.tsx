@@ -5,14 +5,15 @@ import { PageBand } from './page-band';
 
 /** Owner page pattern (11 Nov 2026): a band card at the top with the page's controls and its exits at the far end (no foot strip, owner 9 Dec 2026). */
 describe('page band', () => {
-  it('the band is one named card: controls first, the far-end slot last', () => {
+  it('the band is one named compact row (owner 13 Dec 2026: no card around filters): controls first, the far-end slot last', () => {
     render(
       <PageBand label="Analytics scope" testId="band" end={<button type="button">Export</button>}>
         <span>Units</span>
       </PageBand>,
     );
     const band = screen.getByRole('group', { name: 'Analytics scope' });
-    expect(band).toHaveClass('rounded-lg', 'border', 'bg-card');
+    expect(band).not.toHaveClass('border');
+    expect(band).not.toHaveClass('p-4');
     const end = screen.getByRole('button', { name: 'Export' });
     expect(screen.getByText('Units').compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(end.parentElement).toHaveClass('ms-auto');
@@ -140,7 +141,7 @@ describe('page band end slot', () => {
         <select aria-label="Units"><option>All units</option></select>
       </PageBand>,
     );
-    expect(screen.getByRole('link', { name: 'Reports & exports' }).parentElement).toHaveClass('min-h-9', 'items-center', 'ms-auto');
+    expect(screen.getByRole('link', { name: 'Reports & exports' }).parentElement).toHaveClass('min-h-8', 'items-center', 'ms-auto');
   });
 });
 

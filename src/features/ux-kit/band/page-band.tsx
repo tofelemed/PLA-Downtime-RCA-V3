@@ -52,7 +52,7 @@ export function PageBand({ label, children, end, testId, summary, second }: Page
   }
   return (
     // bottom-aligned: a page's own field that still carries a label above lines up with the unlabelled controls
-    <section role="group" aria-label={label} data-testid={testId} className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4">
+    <section role="group" aria-label={label} data-testid={testId} className="flex flex-wrap items-end gap-2">
       {children}
       {end && <div className={BAND_END_CLASS}>{end}</div>}
     </section>

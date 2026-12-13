@@ -33,25 +33,20 @@ describe('shared loss accounting statement (owner D8 item 2, D10, D11-8)', () =>
     expect(s.queryByTestId('statement-identity')).not.toBeInTheDocument();
   });
 
-  it('its help holds the identity with the figures and every row meaning', async () => {
+  it('its help holds the identity with the figures only (owner 13 Dec 2026)', async () => {
     render(<LossAccountingStatement statement={statement()} title="Day accounting" />);
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Day accounting' }));
     const dialog = screen.getByRole('dialog', { name: 'About Day accounting' });
     expect(dialog).toHaveTextContent('Net accounted 132 t + unaccounted 8 t = shortfall 140 t');
-    expect(within(dialog).getAllByRole('term').map((t) => t.textContent)).toContain('Verified recovery');
+    expect(within(dialog).queryAllByRole('term')).toHaveLength(0);
   });
 
-  it('a host may give its own help texts (page 10); without them the texts stay as they were', async () => {
-    const { unmount } = render(<LossAccountingStatement statement={statement()} helpOptions={{ title: 'About the accounting result', whatItShows: 'One period.', whenMissing: 'Not calculated.', tail: [{ heading: 'Data basis', text: 'Revision 2.' }] }} />);
+  it('a host may give its own title (page 10); the content is the formula either way', async () => {
+    render(<LossAccountingStatement statement={statement()} helpOptions={{ title: 'About the accounting result', whatItShows: 'One period.' }} />);
     await userEvent.click(screen.getByRole('button', { name: 'About this card: Accounting result' }));
     const dialog = screen.getByRole('dialog', { name: 'About the accounting result' });
-    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['What it shows', 'How the figures fit together', 'Figures', 'When figures are missing', 'Data basis']);
-    expect(dialog).toHaveTextContent('One period.');
-    expect(dialog).toHaveTextContent('Not calculated.');
-    unmount();
-    render(<LossAccountingStatement statement={statement()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'About this card: Accounting result' }));
-    expect(screen.getByRole('dialog', { name: 'About Accounting result' })).toHaveTextContent('Include drafts');
+    expect(within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['How the figures fit together']);
+    expect(dialog).not.toHaveTextContent('One period.');
   });
 
   it('embedded in a card that carries the marker and the help (an opened per-day row): neither is repeated', () => {

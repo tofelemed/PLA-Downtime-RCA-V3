@@ -52,21 +52,13 @@ export interface StatementHelpOptions {
 }
 
 /**
- * The help of a loss accounting statement (owner D10): what it shows, how the figures fit together with the
- * server's figures, each figure's meaning, any further parts, and what happens when figures are missing.
+ * The help of a loss accounting statement: the identity with the server's figures only (owner 13 Dec 2026: a "?" shows
+ * the formula, no documentation). The host options stay accepted for their eyebrow and title.
  */
 export function statementHelp(statement: LossStatementView, text: FigureText, options: StatementHelpOptions = {}): CardHelpContent {
-  const figures = options.figures ?? statementRows(statement);
   return {
     eyebrow: options.eyebrow,
     title: options.title,
-    sections: [
-      { heading: 'What it shows', text: options.whatItShows ?? STATEMENT_WHAT_IT_SHOWS },
-      { heading: 'How the figures fit together', lines: identityLines(statement, text) },
-      { heading: 'Figures', terms: figures.map((row) => ({ term: row.label, text: row.info })) },
-      ...(options.extra ?? []),
-      { heading: 'When figures are missing', text: options.whenMissing ?? STATEMENT_WHEN_MISSING },
-      ...(options.tail ?? []),
-    ],
+    sections: [{ heading: 'How the figures fit together', lines: identityLines(statement, text) }],
   };
 }

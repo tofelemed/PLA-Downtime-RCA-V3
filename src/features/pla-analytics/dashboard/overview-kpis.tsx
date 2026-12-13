@@ -11,7 +11,7 @@ import { useOverviewCards, type OverviewCardState } from './use-overview-cards';
 const ICONS: Readonly<Record<OverviewIcon, KpiCardProps['icon']>> = {
   output: EntityIcon.plant,
   belowPlan: EntityIcon.downtime,
-  unexplained: ActionIcon.help,
+  unexplained: EntityIcon.reconciliation,
   oee: EntityIcon.oee,
   availability: StatusIcon.time,
   unplanned: EntityIcon.stop,

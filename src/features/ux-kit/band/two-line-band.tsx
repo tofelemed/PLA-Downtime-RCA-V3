@@ -39,7 +39,7 @@ function SecondLine({ second, unfolded, testId }: Pick<TwoLineBandProps, 'second
     );
   }
   return (
-    <div role="group" aria-label={second.label} className="flex flex-wrap items-center gap-3" data-band-line="2">
+    <div role="group" aria-label={second.label} className="flex flex-wrap items-center gap-2" data-band-line="2">
       {second.content}
     </div>
   );
@@ -52,8 +52,8 @@ function SecondLine({ second, unfolded, testId }: Pick<TwoLineBandProps, 'second
  */
 export function TwoLineBand({ label, children, end, second, unfolded, testId }: TwoLineBandProps) {
   return (
-    <section role="group" aria-label={label} data-testid={testId} className="space-y-3 rounded-lg border bg-card p-4">
-      <div className="flex flex-wrap items-center gap-3" data-band-line="1">
+    <section role="group" aria-label={label} data-testid={testId} className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2" data-band-line="1">
         {children}
         {end && <div className={BAND_END_CLASS}>{end}</div>}
       </div>
