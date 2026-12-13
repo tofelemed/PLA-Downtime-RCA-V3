@@ -14,7 +14,7 @@ vi.mock('@/features/event-hub/event-hub-env', () => ({ EventHubEnvProvider: ({ c
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({
   useEventHubEnv: () => ({ tenantId: 'tenant-a', timezone: 'Asia/Tehran', timezoneIsFallback: false, units: [], unitsLoading: false, allReasonCodes: [], reasonCodes: [], unitName: (id: string) => id, reasonName: (id: string) => id }),
 }));
-vi.mock('@/features/pla-analytics/charts/loss-treemap', () => ({ LossTreemap: () => <div>Treemap</div> }));
+vi.mock('@/features/pla-analytics/charts/loss-pareto-bars', () => ({ LossParetoBars: () => <div data-testid="loss-pareto-chart">Chart</div> }));
 vi.mock('@/api/v2/queries/plant-clock', async () => (await import('@/test/plant-clock-view')).plantClockModuleMock());
 
 const { PlaAnalyticsPage } = await import('./pla-analytics-page');
@@ -49,6 +49,8 @@ const event = (id: string, startTime: string, durationSeconds: number | null) =>
   classification: { physicalType: 'downtime' }, states: { rca: 'none' },
 });
 const EVENTS = [event('e1', '2026-10-05T06:00:00.000Z', null), event('e2', '2026-10-04T05:00:00.000Z', 720)];
+
+const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
   let client: QueryClient;
@@ -88,6 +90,28 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(within(card).getByRole('button', { name: /^About this card: / })).toBeInTheDocument();
   });
 
+  it('loss tree card head (owner 13 Dec 2026): "?" and "!" open the head row, then Group by and the primary "Downtime stops"; no Metric, nothing of the tree in the header filters', async () => {
+    open(`/pla-analytics/losses?${WINDOW}&approved=1`);
+    const card = await screen.findByTestId('pla-loss-tree');
+    const help = within(card).getByRole('button', { name: /^About this card: / });
+    const warn = await within(card).findByTestId('snapshot-incomplete');
+    const groupBy = within(card).getByLabelText('Group by');
+    const stops = within(card).getByRole('link', { name: 'Downtime stops' });
+    expect(before(help, warn) && before(warn, groupBy) && before(groupBy, stops)).toBe(true);
+    expect(stops.getAttribute('href')).toMatch(/^\/downtime\/stops\?.*units=u1/);
+    expect(stops).toHaveClass('bg-primary', 'h-7');
+    expect(within(card).queryByLabelText('Metric')).toBeNull();
+    expect(within(screen.getByTestId('analytics-filters')).queryByLabelText('Group by')).toBeNull();
+    expect(await within(card).findByTestId('loss-pareto-chart')).toBeInTheDocument();
+  });
+
+  it('loss tree: the tree is lost quantity for every role (money is Top opportunities\'); an old value link opens Top opportunities in that view', async () => {
+    open(`/pla-analytics/losses?${WINDOW}&metric=margin`);
+    const card = await screen.findByTestId('pla-opportunities');
+    expect(within(card).getByLabelText('Valuation view')).toHaveValue('margin');
+    expect(screen.queryByTestId('pla-loss-tree')).toBeNull();
+  });
+
   it('loss tree table: the unit in the Amount heading, the total as a footer "Total (6 groups)" on every page, no browser-made share', async () => {
     open(`/pla-analytics/losses?${WINDOW}`);
     const table = await screen.findByTestId('loss-table');
@@ -96,6 +120,9 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(footer.tagName).toBe('TR');
     expect(footer).toHaveTextContent(/^Total \(6 groups\)140\s*12$/);
     expect(within(table).getAllByTestId('loss-group')[0]).toHaveTextContent(/^MECH-GEARBOX Gearbox failure$/);
+    // owner P01: the row opens its drill (pointer), the name is plain table text without a link look
+    expect(within(table).getAllByTestId('loss-group')[0].className).not.toMatch(/underline|text-primary/);
+    expect(within(table).getAllByTestId('loss-group')[0].closest('tr')).toHaveClass('cursor-pointer');
     // UI review 3.1 (X5): the group name and the footer's "Total" stay at the start edge while the figures scroll sideways
     expect(within(table).getByRole('columnheader', { name: 'Reason' })).toHaveClass('sticky', 'start-0');
     expect(within(table).getAllByTestId('loss-group')[0].closest('td')).toHaveClass('sticky', 'start-0', 'bg-card');
@@ -107,14 +134,18 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(await within(card).findByRole('columnheader', { name: 'Reason (top 10)' })).toBeInTheDocument();
     expect(within(card).getByRole('columnheader', { name: /^Amount \(USD\) · Contribution margin/ })).toBeInTheDocument();
     expect(within(card).queryByRole('heading', { level: 4, name: 'USD' })).toBeNull();
-    expect(card).toHaveTextContent('2 smaller groups not listed; totals cover every group.');
+    // the groups left out are a "!" in the card head, not a line under the table (owner 13 Dec 2026)
+    expect(within(card).getByTestId('opportunity-truncated')).toHaveAccessibleName('2 smaller groups not listed; totals cover every group.');
+    expect(card).not.toHaveTextContent('smaller groups not listed');
+    expect(within(card).getByLabelText('Valuation view')).toBeInTheDocument();
   });
 
-  it('repeat causes: one note and one Provisional badge above both cards; a coded reason opens its events, "Not coded" says why it has no list', async () => {
+  it('repeat causes: each card carries its "!" and Provisional mark in its head; a coded reason opens its events, "Not coded" says why it has no list', async () => {
     open(`/pla-analytics/losses?${WINDOW}&breakdown=repeat-causes`);
     await screen.findByTestId('pla-repeat-reasons');
-    expect(await screen.findAllByTestId('snapshot-incomplete')).toHaveLength(1);
-    expect(screen.getAllByText('Provisional')).toHaveLength(1);
+    expect(await screen.findAllByTestId('snapshot-incomplete')).toHaveLength(2);
+    expect(screen.getAllByText('Provisional')).toHaveLength(2);
+    expect(screen.queryByTestId('repeat-status')).toBeNull();
     const reasons = screen.getByTestId('pla-repeat-reasons');
     const link = await within(reasons).findByRole('link', { name: 'MECH-GEARBOX Gearbox failure' });
     expect(link.getAttribute('href')).toContain('/events?');
@@ -122,10 +153,12 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(within(reasons).getByText('Not coded')).not.toHaveAttribute('href');
   });
 
-  it('loss events: the OEE component is a band field, not a line in the card; the card title is for screen readers only', async () => {
+  it('loss events: the event type and OEE component are card-head fields after the "?", not header filters; the card title is for screen readers only', async () => {
     open(`/pla-analytics/losses?${WINDOW}&breakdown=loss-events&oee=availability`);
     const card = await screen.findByTestId('loss-events-card');
-    expect(within(screen.getByTestId('analytics-filters')).getByLabelText('OEE component')).toHaveValue('availability');
+    expect(within(card).getByLabelText('OEE component')).toHaveValue('availability');
+    expect(before(within(card).getByRole('button', { name: /^About this card: / }), within(card).getByLabelText('Event type'))).toBe(true);
+    expect(within(screen.getByTestId('analytics-filters')).queryByLabelText('OEE component')).toBeNull();
     expect(card).not.toHaveTextContent(/OEE component:|Show all components/);
     expect(within(card).getByRole('heading', { level: 2, name: 'Loss events' })).toHaveClass('sr-only');
   });
@@ -189,7 +222,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(card).not.toHaveTextContent(/IRR|R1 One/);
   });
 
-  it('loss tree, value: USD and the not-valued lines are offered, a legacy IRR total never; no USD: the not-valued lines with their reasons', async () => {
+  it('top opportunities: USD and the not-valued lines are offered, a legacy IRR total never; no USD: the not-valued lines with their reasons', async () => {
     const notValuedTotal = { unit: null, amount: null, lines: 2, groups: 1, status: 'unvalued', reasons: ['not_valued'] };
     const notValued = { ...group('R2', 'R2 Two', '5', null as unknown as string), amount: null, status: 'unvalued', reasons: ['not_valued'] };
     const answer = (totals: unknown[], groups: unknown[]) =>
@@ -203,20 +236,25 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
       }));
     const usdTotal = { unit: 'USD', amount: '140', lines: 12, groups: 1, status: 'valued', reasons: [] };
     answer([{ ...usdTotal, unit: 'IRR' }, notValuedTotal, usdTotal], [group('R1', 'R1 One', '140', 'USD'), group('R3', 'R3 Rial', '9', 'IRR'), notValued]);
-    const { unmount } = open(`/pla-analytics/losses?${WINDOW}&metric=margin`);
-    const radios = await within(await screen.findByTestId('pla-loss-tree')).findByRole('radiogroup', { name: 'Unit or currency' });
-    expect(within(radios).getAllByRole('radio')).toHaveLength(2);
-    expect(radios).toHaveTextContent('USD');
-    expect(radios).toHaveTextContent('Not valued');
-    expect(radios).not.toHaveTextContent('IRR');
+    const { unmount } = open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities&value=margin`);
+    const card = await screen.findByTestId('pla-opportunities');
+    const currency = await within(card).findByRole('combobox', { name: 'Currency' });
+    expect(within(currency).getAllByRole('option').map((o) => o.textContent)).toEqual(['USD', 'Not valued']);
+    expect(currency).toHaveValue('USD');
+    // while US dollars show, the lines with no value stay on screen as a "!" (pla-sme invariant 20)
+    expect(within(card).getByTestId('opportunity-unvalued')).toBeInTheDocument();
+    await userEvent.selectOptions(currency, '');
+    expect(within(card).getByTestId('opportunity-table')).toHaveTextContent('R2 Two');
+    expect(within(card).queryByTestId('opportunity-unvalued')).toBeNull();
     unmount();
     client.clear();
     answer([{ ...usdTotal, unit: 'IRR' }, notValuedTotal], [group('R3', 'R3 Rial', '9', 'IRR'), notValued]);
-    open(`/pla-analytics/losses?${WINDOW}&metric=margin`);
-    const table = await within(await screen.findByTestId('pla-loss-tree')).findByTestId('loss-table');
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities&value=margin`);
+    const table = await within(await screen.findByTestId('pla-opportunities')).findByTestId('opportunity-table');
     expect(table).toHaveTextContent('R2 Two');
     expect(table).toHaveTextContent('Not valued (no valuation recorded)');
-    expect(screen.getByTestId('pla-loss-tree')).not.toHaveTextContent(/IRR|R3 Rial/);
+    expect(within(screen.getByTestId('pla-opportunities')).queryByRole('combobox', { name: 'Currency' })).toBeNull();
+    expect(screen.getByTestId('pla-opportunities')).not.toHaveTextContent(/IRR|R3 Rial/);
   });
 
   it('3.4 · in the loss events rows "Start investigation" is a flat link, not an outlined button, with the same name', async () => {
@@ -228,12 +266,21 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(starts[0]).toHaveClass('text-action-primary');
   });
 
-  it('3.5 · repeat causes: the Provisional badge comes first, then the note at full width', async () => {
+  it('3.5 · repeat causes: the title, its "?", the "!" and the Provisional mark share one head row above the table', async () => {
     open(`/pla-analytics/losses?${WINDOW}&breakdown=repeat-causes`);
-    const note = await screen.findByTestId('snapshot-incomplete');
-    const badge = screen.getByTestId('provisional-mark');
-    expect(badge.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(note.parentElement).not.toHaveClass('flex');
+    const card = await screen.findByTestId('pla-repeat-reasons');
+    const note = await within(card).findByTestId('snapshot-incomplete');
+    const heading = within(card).getByRole('heading', { level: 2, name: 'By reason' });
+    expect(heading).not.toHaveClass('sr-only');
+    expect(before(heading, note) && before(note, within(card).getByTestId('provisional-mark'))).toBe(true);
+    expect(before(note, within(card).getByTestId('repeat-reasons'))).toBe(true);
+  });
+
+  it('loss events: "Not coded" is the Event Hub\'s warning badge, as on the Overview', async () => {
+    open(`/pla-analytics/losses?${WINDOW}&breakdown=loss-events`);
+    const card = await screen.findByTestId('loss-events-card');
+    const badge = (await within(card).findAllByText('Not coded'))[0];
+    expect(badge.closest('[data-tone]')).toHaveAttribute('data-tone', 'warning');
   });
 
   it('3.1 · the code part of a reason stays on one line', async () => {

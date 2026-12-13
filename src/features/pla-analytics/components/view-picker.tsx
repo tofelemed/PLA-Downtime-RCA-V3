@@ -1,14 +1,11 @@
 import type { TrendGroup } from '@/api/v2/types/pla-analytics';
 import type { PlaView } from '@/features/analysis-navigation/analysis-pages';
-import { useCapabilities } from '@/features/auth/use-capabilities';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { OEE_POLICIES, TREND_GROUPS, type AnalyticsScope, type OeePolicy } from '../model/analytics-scope';
 import { TREND_BAND_LABELS } from '../model/display';
-import { breakdownModesFor } from '../model/money-access';
 import { valuationChoice, valuationViewLabel } from '../model/valuation-card';
-import { BREAKDOWN_MODES, resolveView, TREND_POLICY_LABELS, trendViewsFor, VALUATION_MODES } from '../model/view-modes';
+import { resolveView, TREND_POLICY_LABELS, trendViewsFor, VALUATION_MODES } from '../model/view-modes';
 import { BandSelect } from './band-select';
-import { LossBreakdownFields } from './loss-breakdown-fields';
 
 export interface ViewPickerProps {
   view: PlaView;
@@ -16,22 +13,15 @@ export interface ViewPickerProps {
   onChange: (patch: Partial<AnalyticsScope>) => void;
 }
 
-/** What the page shows — its mode, trend grouping and OEE policy, or valuation view — as filter-bar fields after Units; the Reconciliation inspections are the row of views (page 6 ruling 1). */
+/**
+ * What the page shows — its trend grouping and OEE policy, or valuation view — as filter-bar fields after Units; the
+ * Reconciliation inspections are the row of views (page 6 ruling 1). Loss breakdown's fields are in its cards' heads
+ * (owner 13 Dec 2026).
+ */
 export function ViewPicker({ view, scope, onChange }: ViewPickerProps) {
-  const { canViewMoney } = useCapabilities();
-  if (view === 'losses') return <LossFields scope={scope} onChange={onChange} canViewMoney={canViewMoney} />;
   if (view === 'valuation') return <ValuationField />;
   if (view === 'trends') return <TrendFields scope={scope} onChange={onChange} />;
   return null;
-}
-
-function LossFields({ scope, onChange, canViewMoney }: Omit<ViewPickerProps, 'view'> & { canViewMoney: boolean }) {
-  const [params] = useLatestSearchParams();
-  const breakdown = resolveView(breakdownModesFor(BREAKDOWN_MODES, canViewMoney), params.get('breakdown'));
-  return (
-    // the views themselves are the row under the tabs (owner D8); the band keeps each view's own fields
-    <LossBreakdownFields breakdown={breakdown} scope={scope} onChange={onChange} />
-  );
 }
 
 /**

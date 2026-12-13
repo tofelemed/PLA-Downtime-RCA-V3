@@ -59,9 +59,12 @@ describe('QA PLA M3 re-test: the Performance drill of a manual line', () => {
     expect(section).toHaveTextContent('SPEED-LOSS Reduced extrusion rate');
     expect(section).toHaveTextContent('4 t');
     expect(section).toHaveTextContent('Observed rate deficit after the 09:00 restart · Log: shift log');
-    // a titled report card with its count; the explanation is in the card's help (owner D10), not a paragraph
+    // a titled report card with its count; no "?" (owner P01 D4: no formula on this card) and no paragraph
     expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent('Loss lines with no event (1)');
-    expect(within(section).getByRole('button', { name: /^About this card: Loss lines with no event/ })).toBeInTheDocument();
+    expect(within(section).queryByRole('button', { name: /^About this card: / })).toBeNull();
+    // owner P01: the row opens its period (pointer), the period is plain table text
+    expect(screen.getByTestId('line-without-event-period').closest('tr')).toHaveClass('cursor-pointer');
+    expect(screen.getByTestId('line-without-event-period').className).not.toMatch(/underline|text-primary/);
     expect(section).not.toHaveTextContent('explain no stop or event');
     expect(screen.getByTestId('line-without-event-period')).toHaveAttribute('href', '/plans/plan-1/periods/p-a');
     // the plant short date (page 6 ruling 12, shared periodLabel)

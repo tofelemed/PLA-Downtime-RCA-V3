@@ -1,25 +1,27 @@
-import { lazy, Suspense, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLossTree } from '@/api/v2/queries/pla-analytics';
-import type { LossTreeView } from '@/api/v2/types/pla-analytics';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/features/ux-kit/controls/button';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { AnalyticsCard } from '../components/analytics-card';
-import { LossTable } from '../components/loss-table';
-import { ScopePlantTotalNote } from '../components/scope-plant-total-note';
-import { useCapabilities } from '@/features/auth/use-capabilities';
+import { LossBreakdownFields } from '../components/loss-breakdown-fields';
+import { LossParetoBody } from '../components/loss-pareto-body';
+import { LossUnitSelect } from '../components/loss-unit-select';
+import { ScopePlantTotalGlyph } from '../components/scope-plant-total-note';
+import { useLossUnit } from '../hooks/use-loss-unit';
 import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
-import { scopeForMoneyAccess } from '../model/money-access';
-import { inSentence, LOSS_BREAKDOWN_EYEBROW, LOSS_GROUP_LABELS, shownMetricLabel } from '../model/display';
-import { lossLinesNote, lossGroupLink, noLinkReason } from '../model/links';
-import { REPORTING_CURRENCY, usdOrNotValued } from '@/features/ux-kit/format/money-format';
+import { inSentence, LOSS_BREAKDOWN_EYEBROW, LOSS_GROUP_LABELS } from '../model/display';
+import { downtimeLink } from '../model/links';
 
-/** What the total and the shares cover, and why it is not the statement's figure (pla-sme §3.10, SME check D4). */
-const TREE_TOTALS = {
-  heading: 'Totals and shares',
-  text: 'Share and Cumulative are of the total of all groups in the chosen unit or currency. The total is the sum of these loss lines; it is not the Accounting statement’s gross attributed loss, which is taken after each period’s decisions. A row opens the records behind it; rows of manual lines with no event, impact rows and "Not coded" have no list of their own. The stops of this scope: "Downtime stops ↗" at the end of the band.',
+/** The "?" (owner P01 D4): the shares' formula and why the total is not the statement's gross (pla-sme §3.10, SME check D4). */
+const TREE_HELP: CardHelpContent = {
+  eyebrow: LOSS_BREAKDOWN_EYEBROW,
+  title: 'About the loss tree',
+  sections: [
+    { heading: 'Formula', lines: ['Share = group ÷ total of all groups', 'Cumulative = running sum of the shares, largest first'] },
+    { heading: 'Total', text: 'The sum of these loss lines, not the Accounting statement’s gross attributed loss (taken after each period’s decisions).' },
+  ],
 };
-
-const LossTreemap = lazy(() => import('../charts/loss-treemap').then((m) => ({ default: m.LossTreemap })));
 
 export interface LossTreeTabProps {
   scope: AnalyticsScope;
@@ -27,57 +29,46 @@ export interface LossTreeTabProps {
 }
 
 /**
- * Loss tree (AN02): the shown runs' loss lines per reason, impact, OEE component, kind or unit, as lost
- * quantity or one valuation view (policy default, economic impact, margin, standard cost, operational cost — never added together), largest
- * first with the cumulative share; grouping and metric (filter bar) go to the server (`groupBy`, `metric`).
+ * Loss tree (AN02): the shown runs' lost quantity per reason, impact, OEE component, kind or unit, largest first with the
+ * cumulative share, as Pareto bars and the table of every group; the grouping (card head) goes to the server. Money is
+ * Top opportunities' (owner 13 Dec 2026: no repeated reason table), so the tree is quantity for every role.
  */
-export function LossTreeTab({ scope: shown }: LossTreeTabProps) {
+export function LossTreeTab({ scope: shown, onChange }: LossTreeTabProps) {
   const env = useEventHubEnv();
-  const scope = scopeForMoneyAccess(shown, useCapabilities().canViewMoney);
+  const scope: AnalyticsScope = { ...shown, lossMetric: 'qty' };
   const query = useLossTree(lossTreeQuery(scope), env.timezone);
   const data = query.data?.data;
+  const choice = useLossUnit(data);
   return (
     <AnalyticsCard
-      title={`${shownMetricLabel(scope.lossMetric, data)} by ${inSentence(LOSS_GROUP_LABELS[scope.lossGroupBy])}`}
+      title={`Lost quantity by ${inSentence(LOSS_GROUP_LABELS[scope.lossGroupBy])}`}
       testId="pla-loss-tree"
       query={query}
       response={query.data}
       isEmpty={data !== undefined && data.groups.length === 0}
       emptyText="No loss lines in this window."
-      info={lossLinesNote(scope.approvedOnly)}
       approvedOnly={scope.approvedOnly}
       titleHidden
-      help={{ eyebrow: LOSS_BREAKDOWN_EYEBROW, title: 'About the loss tree', sections: [TREE_TOTALS] }}
+      marksFirst
+      help={TREE_HELP}
+      titleAside={<ScopePlantTotalGlyph plantTotal={data?.plantTotal} />}
+      actions={
+        <>
+          <LossBreakdownFields breakdown="tree" scope={scope} onChange={onChange} />
+          <LossUnitSelect choice={choice} metric="qty" />
+          <Button asChild size="sm">
+            <Link to={downtimeLink(scope)} data-testid="loss-tree-downtime">
+              Downtime stops
+            </Link>
+          </Button>
+        </>
+      }
     >
-      {data && <LossTreeBody data={data} scope={scope} />}
-    </AnalyticsCard>
-  );
-}
-
-function LossTreeBody({ data, scope }: { data: LossTreeView; scope: AnalyticsScope }) {
-  // value: US dollars and the not-valued lines only; a legacy currency is never offered (owner decision 9)
-  const units = (data.metric === 'qty' ? data.totals : usdOrNotValued(data.totals, (t) => t.unit)).map((t) => t.unit);
-  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
-  const fallback = units.includes(REPORTING_CURRENCY) ? REPORTING_CURRENCY : (units[0] ?? null);
-  const unit = chosen !== undefined && units.includes(chosen) ? chosen : fallback;
-  const groups = data.groups.filter((g) => g.unit === unit);
-  return (
-    <div className="space-y-2" data-testid="loss-tree" data-group-by={data.groupBy} data-metric={data.metric}>
-      {units.length > 1 && (
-        <div className="flex gap-2 text-sm" role="radiogroup" aria-label="Unit or currency">
-          {units.map((u) => (
-            <label key={u ?? '-'} className="flex items-center gap-1">
-              <input type="radio" name="loss-unit" checked={u === unit} onChange={() => setChosen(u)} />
-              {u ?? (data.metric === 'qty' ? 'unknown unit' : 'Not valued')}
-            </label>
-          ))}
+      {data && (
+        <div data-testid="loss-tree" data-group-by={data.groupBy} data-metric={data.metric}>
+          <LossParetoBody data={data} scope={scope} unit={choice.unit} groupTitle={LOSS_GROUP_LABELS[data.groupBy]} testId="loss-table" />
         </div>
       )}
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-        <LossTreemap groups={groups} unit={unit} linkOf={(group) => lossGroupLink(scope, data.groupBy, group)} />
-      </Suspense>
-      <ScopePlantTotalNote plantTotal={data.plantTotal} />
-      <LossTable groups={groups} total={data.totals.find((t) => t.unit === unit)} metric={data.metric} groupTitle={LOSS_GROUP_LABELS[data.groupBy]} testId="loss-table" rowLink={(group) => lossGroupLink(scope, data.groupBy, group)} noLinkReason={(group) => noLinkReason(data.groupBy, group)} />
-    </div>
+    </AnalyticsCard>
   );
 }

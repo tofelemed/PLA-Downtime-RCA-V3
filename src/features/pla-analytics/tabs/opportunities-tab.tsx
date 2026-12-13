@@ -1,13 +1,16 @@
 import { useLossTree } from '@/api/v2/queries/pla-analytics';
 import type { LossTreeView } from '@/api/v2/types/pla-analytics';
-import { usdOrNotValued } from '@/features/ux-kit/format/money-format';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
-import { LOSS_BREAKDOWN_EYEBROW, shownMetricLabel, truncationText } from '../model/display';
-import { cn } from '@/lib/utils';
+import { REPORTING_CURRENCY } from '@/features/ux-kit/format/money-format';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { AnalyticsCard } from '../components/analytics-card';
-import { LossTable } from '../components/loss-table';
-import { lossGroupLink, lossLinesNote, noLinkReason } from '../model/links';
+import { LossBreakdownFields } from '../components/loss-breakdown-fields';
+import { LossParetoBody } from '../components/loss-pareto-body';
+import { LossUnitSelect } from '../components/loss-unit-select';
+import { ScopePlantTotalGlyph } from '../components/scope-plant-total-note';
+import { useLossUnit, type LossUnitChoice } from '../hooks/use-loss-unit';
+import { lossTreeQuery, type AnalyticsScope } from '../model/analytics-scope';
+import { shownMetricLabel, truncationText } from '../model/display';
 
 const TOP = 10;
 
@@ -16,46 +19,57 @@ export interface OpportunitiesTabProps {
   onChange: (patch: Partial<AnalyticsScope>) => void;
 }
 
+/** The card's "!" glyphs: the groups left out (pla-sme invariant 12) and, while US dollars show, the lines with no value (invariant 20). */
+function OpportunityGlyphs({ data, choice }: { data: LossTreeView | undefined; choice: LossUnitChoice }) {
+  if (!data) return null;
+  const unvalued = choice.unit === REPORTING_CURRENCY && choice.units.includes(null);
+  return (
+    <>
+      <ScopePlantTotalGlyph plantTotal={data.plantTotal} />
+      {data.truncated > 0 && <WarnGlyph text={truncationText(data.truncated)} testId="opportunity-truncated" />}
+      {unvalued && <WarnGlyph text="Some loss lines have no value: choose “Not valued” to list them." testId="opportunity-unvalued" />}
+    </>
+  );
+}
+
 /**
- * Top opportunities and cost / margin impact (AN02): the largest valued losses by reason in US dollars
- * (owner decision 9) for one valuation view,
- * with the server's basis label; lines without a price are shown as not valued with the reason, never as 0.
+ * Top opportunities (AN02): the ten reasons with the largest loss value in US dollars (owner decision 9) for one
+ * valuation view, never added to another (pla-sme invariant 8); money roles only. The money view of the loss breakdown:
+ * the loss tree shows lost quantity, so no reason table is repeated (owner 13 Dec 2026). Lines without a price show as
+ * not valued with the reason, never as 0.
  */
-export function OpportunitiesTab({ scope }: OpportunitiesTabProps) {
+export function OpportunitiesTab({ scope, onChange }: OpportunitiesTabProps) {
   const env = useEventHubEnv();
   const query = useLossTree(lossTreeQuery(scope, { metric: scope.valueMetric, groupBy: 'reason', limit: TOP }), env.timezone);
   const data = query.data?.data;
+  const choice = useLossUnit(data);
+  const viewLabel = shownMetricLabel(scope.valueMetric, data);
   return (
     <AnalyticsCard
-      title={`Top ${TOP} opportunities · ${shownMetricLabel(scope.valueMetric, data)}`}
+      title={`Top ${TOP} opportunities · ${viewLabel}`}
       testId="pla-opportunities"
       query={query}
       response={query.data}
       isEmpty={data !== undefined && data.groups.length === 0}
       emptyText="No loss lines in this window."
-      info={`${lossLinesNote(scope.approvedOnly)} Valuation views are never added to each other.`}
       approvedOnly={scope.approvedOnly}
       titleHidden
-      help={{ eyebrow: LOSS_BREAKDOWN_EYEBROW, title: 'About top opportunities', sections: [] }}
+      marksFirst
+      titleAside={<OpportunityGlyphs data={data} choice={choice} />}
+      actions={
+        <>
+          <LossBreakdownFields breakdown="opportunities" scope={scope} onChange={onChange} />
+          <LossUnitSelect choice={choice} metric={data?.metric ?? 'margin'} />
+        </>
+      }
     >
-      {data && <Currencies data={data} scope={scope} />}
+      {data && (
+        <div data-testid="opportunities" data-metric={data.metric}>
+          <div data-testid="opportunity-currency" data-currency={choice.unit ?? ''} data-status={data.totals.find((total) => total.unit === choice.unit)?.status}>
+            <LossParetoBody data={data} scope={scope} unit={choice.unit} groupTitle={`Reason (top ${TOP})`} viewLabel={viewLabel} testId="opportunity-table" />
+          </div>
+        </div>
+      )}
     </AnalyticsCard>
-  );
-}
-
-function Currencies({ data, scope }: { data: LossTreeView; scope: AnalyticsScope }) {
-  // US dollars and the not-valued lines with their reasons; never a legacy currency (owner decision 9)
-  const totals = data.metric === 'qty' ? data.totals : usdOrNotValued(data.totals, (t) => t.unit);
-  return (
-    // two columns only for two currency tables; one table takes the card's width (UI review 3.3)
-    <div className={cn('grid min-w-0 gap-4', totals.length > 1 && 'lg:grid-cols-2')} data-testid="opportunities" data-metric={data.metric}>
-      {totals.map((total) => (
-        <section key={total.unit ?? '-'} className="min-w-0 space-y-1" data-testid="opportunity-currency" data-currency={total.unit ?? ''} data-status={total.status}>
-          {totals.length > 1 && <h4 className="text-sm font-medium">{total.unit ?? 'Not valued'}</h4>}
-          <LossTable groups={data.groups.filter((g) => g.unit === total.unit)} total={total} metric={data.metric} groupTitle={`Reason (top ${TOP})`} viewLabel={shownMetricLabel(scope.valueMetric, data)} testId="opportunity-table" rowLink={(group) => lossGroupLink(scope, data.groupBy, group)} noLinkReason={(group) => noLinkReason(data.groupBy, group)} />
-        </section>
-      ))}
-      {data.truncated > 0 && <p className="text-xs text-muted-foreground">{truncationText(data.truncated)}</p>}
-    </div>
   );
 }

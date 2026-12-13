@@ -1,4 +1,4 @@
-import { Link, type To } from 'react-router-dom';
+import { Link, useNavigate, type To } from 'react-router-dom';
 import type { LossTreeGroupView, LossTreeMetric, LossTreeTotalView } from '@/api/v2/types/pla-analytics';
 import { DataTable, unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
@@ -6,8 +6,6 @@ import { type NumberFormat, useNumberFormat } from '@/features/ux-kit/use-number
 import { amountFigure, amountHeading, amountText, shareText } from '../model/display';
 import { ValueFlags } from './value-flags';
 import { ReasonText } from './reason-text';
-import { LINK_CLASS } from '@/features/ux-kit/link-class';
-import { cn } from '@/lib/utils';
 
 export interface LossTableProps {
   groups: readonly LossTreeGroupView[];
@@ -17,7 +15,7 @@ export interface LossTableProps {
   testId: string;
   /** drill-down of a row (events of its reason, unit or OEE component); null = no link for that row */
   rowLink?: (group: LossTreeGroupView) => To | null;
-  /** why a row without a link has none (e.g. manual lines with no event), shown on the row */
+  /** why a row without a link has none (e.g. manual lines with no event): on hover of its name, and for screen readers */
   noLinkReason?: (group: LossTreeGroupView) => string | null;
   /** the valuation view in use, named beside the currency in the Amount heading (owner D11-5) */
   viewLabel?: string;
@@ -25,17 +23,21 @@ export interface LossTableProps {
 
 const groupLabel = (group: LossTreeGroupView) => group.label ?? (group.key ? 'Unknown code' : 'Not coded');
 
+/** The row's name in the plain table text (owner P01: rows open their drill, no link look); the link is the keyboard path. */
+const NAME_LINK_CLASS = 'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
 function GroupLabel({ group, to, reason }: { group: LossTreeGroupView; to: To | null; reason: string | null }) {
   const testProps = { 'data-testid': 'loss-group', 'data-key': group.key ?? '', 'data-amount': group.amount ?? '', 'data-cumulative': group.cumulativeShare ?? '' };
   if (!to) {
+    // one value per cell (owner 13 Dec 2026): why the row opens nothing is its name's hover, not a second line
     return (
-      <span {...testProps}>
+      <span title={reason ?? undefined} {...testProps}>
         <ReasonText label={groupLabel(group)} />
-        {reason && <span className="block text-xs text-muted-foreground" data-testid="loss-group-no-link">{reason}</span>}
+        {reason && <span className="sr-only" data-testid="loss-group-no-link">{reason}</span>}
       </span>
     );
   }
-  return <Link to={to} className={LINK_CLASS} title="Show the records behind this row" {...testProps}><ReasonText label={groupLabel(group)} /></Link>;
+  return <Link to={to} className={NAME_LINK_CLASS} title="Show the records behind this row" {...testProps}><ReasonText label={groupLabel(group)} /></Link>;
 }
 
 type Links = Pick<LossTableProps, 'rowLink' | 'noLinkReason'>;
@@ -123,6 +125,7 @@ function TotalRow({ total, metric, format, bare }: { total: LossTreeTotalView; m
  */
 export function LossTable({ groups, total, metric, groupTitle, testId, rowLink, noLinkReason, viewLabel }: LossTableProps) {
   const format = useNumberFormat();
+  const navigate = useNavigate();
   const unit = sharedUnit(groups, total);
   const bare = unit !== undefined;
   const amount = { label: bare ? amountHeading(unit, metric, viewLabel) : viewLabel ? `Amount · ${viewLabel}` : 'Amount', unit, view: viewLabel, bare };
@@ -134,6 +137,15 @@ export function LossTable({ groups, total, metric, groupTitle, testId, rowLink, 
         rows={groups}
         getRowKey={(group) => `${group.key ?? '-'}|${group.unit ?? '-'}`}
         empty={{ text: 'No loss lines in this window.' }}
+        onRowClick={
+          rowLink
+            ? (group) => {
+                const to = rowLink(group);
+                if (to) navigate(to);
+              }
+            : undefined
+        }
+        rowsHaveLink
         density="compact"
         stickyFirstColumn
         footer={total ? <TotalRow total={total} metric={metric} format={format} bare={bare} /> : undefined}
