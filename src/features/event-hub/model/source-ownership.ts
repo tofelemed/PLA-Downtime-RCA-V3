@@ -17,7 +17,7 @@ export const OVERRIDABLE_FORM_FIELDS: Readonly<Record<string, string>> = {
 };
 
 export interface SourceOwnership {
-  /** the source in words ("PI", "MQTT"), never empty */
+  /** the source in words ("PI", "OT"), never empty */
   source: string;
   /** true: start, end and duration belong to the source (read only) */
   intervalOwned: boolean;
@@ -36,9 +36,15 @@ export function eventSourceText(event: Pick<ProductionEventView, 'source' | 'sou
   return event.sourceKind === 'manual' || !source ? kindLabel : `${source} · ${kindLabel}`;
 }
 
-/** Where a source event comes from, in words (the stored name in screen words, `sourceNameText`). */
+/** Owner 13 Dec 2026: the event form names the plant's MQTT feed "OT" (the operational-technology source). */
+export function otSourceText(name: string): string {
+  return name.replace(/\bMQTT\b/gi, 'OT');
+}
+
+/** Where a source event comes from, in words (the stored name in screen words, `sourceNameText`; MQTT reads OT). */
 export function sourceNameOf(event: Pick<ProductionEventView, 'source'>): string {
-  return sourceNameText(event.source) ?? 'the source system';
+  const name = sourceNameText(event.source);
+  return name ? otSourceText(name) : 'the source system';
 }
 
 /**

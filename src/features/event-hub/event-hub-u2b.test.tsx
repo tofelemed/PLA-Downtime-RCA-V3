@@ -35,7 +35,7 @@ const { EventFormFields } = await import('./components/event-form-fields');
 const { WindowSelect } = await import('./components/window-select');
 const { offeredPresets } = await import('./model/event-filters');
 const { EventListDialogs } = await import('./components/event-list-dialogs');
-const { SourceBadge, SourceLine } = await import('./components/source-override-banner');
+const { SourceBadge } = await import('./components/source-override-banner');
 const { VerificationChip } = await import('./components/verification-chip');
 const { UnitLabel } = await import('./components/unit-label');
 const { SplitDialog } = await import('./components/split-dialog');
@@ -68,12 +68,14 @@ const wrap = (node: ReactNode) =>
     </MemoryRouter>,
   );
 
-function Form({ mode, initial = EMPTY_FORM, event = null }: { mode: 'create' | 'edit'; initial?: EventFormValues; event?: ProductionEventView | null }) {
+type FormStepKey = Parameters<typeof EventFormFields>[0]['step'];
+
+function Form({ mode, step, initial = EMPTY_FORM, event = null }: { mode: 'create' | 'edit'; step: FormStepKey; initial?: EventFormValues; event?: ProductionEventView | null }) {
   const [values, setValues] = useState<EventFormValues>(initial);
   const setField = <F extends keyof EventFormValues>(field: F, value: EventFormValues[F]) => setValues((v) => ({ ...v, [field]: value }));
   return (
     <>
-      <EventFormFields form={{ values, errors: {}, setField } as unknown as Parameters<typeof EventFormFields>[0]['form']} mode={mode} event={event} />
+      <EventFormFields form={{ values, errors: {}, setField } as unknown as Parameters<typeof EventFormFields>[0]['form']} mode={mode} step={step} event={event} />
       <output data-testid="values">{JSON.stringify(values)}</output>
     </>
   );
@@ -97,21 +99,23 @@ afterEach(() => {
 });
 
 describe('event form (A-1, E-3, E-4)', () => {
-  it('a stop shows its reason first, with "Investigation pending"; other kinds keep it last', () => {
-    const { unmount } = wrap(<Form mode="create" />);
-    const order = [...document.querySelectorAll('[data-testid="reason-fields"], #unitId')].map((node) => node.id || node.getAttribute('data-testid'));
-    expect(order).toEqual(['reason-fields', 'unitId']);
+  it('owner 13 Dec 2026: the unit comes first, the reason has its own step with "Investigation pending" for a stop only', () => {
+    const first = wrap(<Form mode="create" step="event" />);
+    expect(document.getElementById('unitId')).not.toBeNull();
+    expect(screen.queryByTestId('reason-fields')).toBeNull();
+    first.unmount();
+    const { unmount } = wrap(<Form mode="create" step="reason" />);
+    expect(document.getElementById('unitId')).toBeNull();
     fireEvent.click(screen.getByTestId('form-investigation-pending'));
     expect(valuesShown().investigationPending).toBe(true);
     unmount();
-    wrap(<Form mode="create" initial={{ ...EMPTY_FORM, physicalType: 'quality_loss' }} />);
-    const later = [...document.querySelectorAll('[data-testid="reason-fields"], #unitId')].map((node) => node.id || node.getAttribute('data-testid'));
-    expect(later).toEqual(['unitId', 'reason-fields']);
+    wrap(<Form mode="create" step="reason" initial={{ ...EMPTY_FORM, physicalType: 'quality_loss' }} />);
+    expect(screen.getByTestId('reason-fields')).toBeInTheDocument();
     expect(screen.queryByTestId('form-investigation-pending')).toBeNull();
   });
 
   it('A-1: the asset picker lists the chosen unit\'s assets and resets when the unit changes', () => {
-    wrap(<Form mode="create" />);
+    wrap(<Form mode="create" step="event" />);
     expect(screen.getByLabelText('Asset')).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/^Unit/), { target: { value: 'u1' } });
     fireEvent.change(screen.getByLabelText('Asset'), { target: { value: 'a1' } });
@@ -122,8 +126,9 @@ describe('event form (A-1, E-3, E-4)', () => {
 
   it('E-4: end time or duration is an explicit choice; the typed end is kept, the server duration is shown', () => {
     const initial = { ...EMPTY_FORM, unitId: 'u1', startLocal: '2026-10-15T06:00', endLocal: '2026-10-15T08:00' };
-    wrap(<Form mode="edit" initial={initial} event={STOP} />);
-    expect(screen.getByTestId('server-duration')).toHaveTextContent('Stored duration: 2 h');
+    wrap(<Form mode="edit" step="time" initial={initial} event={STOP} />);
+    expect(screen.getByTestId('server-duration')).toHaveTextContent(/^2 h$/);
+    expect(screen.getByText('Stored duration').tagName).toBe('DT');
     expect(document.getElementById('durationMinutes')).toBeNull();
     fireEvent.click(screen.getByTestId('interval-mode-duration'));
     expect(screen.queryByTestId('field-endLocal')).toBeNull();
@@ -246,16 +251,16 @@ describe('event list (C-9, C-10, E-1, E-6)', () => {
 });
 
 describe('event detail and form context (E-5, E-8, E-9, E-10, C-10)', () => {
-  it('E-5 / page 31 ruling 6: a source event names its source in the card head, with the override rule once', () => {
-    const { unmount } = wrap(<><SourceBadge event={STOP} /><SourceLine event={STOP} /></>);
+  it('E-5: a source event names its source in a badge beside the title (no rule line, owner 13 Dec 2026); MQTT reads OT', () => {
+    const { unmount } = wrap(<SourceBadge event={STOP} />);
     expect(screen.getByTestId('form-source-badge')).toHaveTextContent(/^PI$/);
     expect(screen.getByTestId('form-source-badge')).toHaveAttribute('data-tone', 'neutral');
-    expect(screen.getByTestId('form-source-line')).toHaveTextContent('Changes to source fields are recorded as overrides of the source value.');
-    expect(screen.queryByTestId('source-override-banner')).toBeNull();
     unmount();
-    wrap(<><SourceBadge event={{ ...STOP, sourceKind: 'manual' }} /><SourceLine event={{ ...STOP, sourceKind: 'manual' }} /></>);
+    const ot = wrap(<SourceBadge event={{ ...STOP, source: 'MQTT' }} />);
+    expect(screen.getByTestId('form-source-badge')).toHaveTextContent(/^OT$/);
+    ot.unmount();
+    wrap(<SourceBadge event={{ ...STOP, sourceKind: 'manual' }} />);
     expect(screen.queryByTestId('form-source-badge')).toBeNull();
-    expect(screen.queryByTestId('form-source-line')).toBeNull();
   });
 
   it('E-10: verification is a chip next to the states', () => {

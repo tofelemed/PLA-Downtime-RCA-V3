@@ -9,7 +9,9 @@ import { DURATION_INPUT_HINT } from '../model/duration-input';
 import { endBeforeStartError, type IntervalMode } from '../model/event-form';
 import { useEventHubEnv } from '../use-event-hub-env';
 import type { EventFormState } from '../hooks/use-event-form';
+import { FormFacts } from './form-facts';
 import { PlantTimeField } from './plant-time-field';
+import { FIELD_WIDTH } from './field-width';
 
 export interface IntervalFieldsProps {
   form: Pick<EventFormState, 'values' | 'errors' | 'setField'>;
@@ -30,43 +32,32 @@ function StoredDuration({ event }: { event: ProductionEventView }) {
   );
 }
 
-/** E-4: the duration stored now, read only, next to start and end of an edited stop without a source (page 31 ruling 9). */
+/** E-4: the duration stored now, read only, after start and end of an edited stop without a source (page 31 ruling 9). */
 function ServerDuration({ event }: { event: ProductionEventView }) {
   return (
-    <p className="text-sm sm:col-span-2" data-testid="server-duration">
-      <span className="text-muted-foreground">Stored duration: </span>
-      <StoredDuration event={event} />
-    </p>
+    <div className="basis-full">
+      <FormFacts items={[{ term: 'Stored duration', value: <StoredDuration event={event} />, testId: 'server-duration' }]} />
+    </div>
   );
 }
 
 /**
  * E-5: the interval of a source event — changes to start, end and duration are refused (409 SOURCE_OWNED), so they are
- * read-only rows of the Time part in the short plant form, "Stored duration" the third (fix round 31.5), with the reason
- * in one line (page 31 ruling 10).
+ * labels in the short plant form: Start, End, Stored duration (owner 13 Dec 2026); why, on the hover.
  */
 function SourceInterval({ event, sourceName }: { event: ProductionEventView; sourceName: string }) {
   const { shortDateTime } = usePlantFormat();
-  return (
-    <div className="space-y-1 text-sm sm:col-span-2" data-testid="source-interval">
-      <dl className="grid grid-cols-[7rem_1fr] gap-x-4 gap-y-1">
-        <dt className="text-muted-foreground">Start</dt>
-        <dd data-testid="source-interval-start">{shortDateTime(event.startTime)}</dd>
-        <dt className="text-muted-foreground">End</dt>
-        <dd>{event.endTime ? shortDateTime(event.endTime) : 'Ongoing'}</dd>
-        <dt className="text-muted-foreground">Stored duration</dt>
-        <dd data-testid="server-duration">
-          <StoredDuration event={event} />
-        </dd>
-      </dl>
-      <p className="text-xs text-muted-foreground">From {sourceName}: start, end and duration belong to the source; correct them in the source system.</p>
-    </div>
-  );
+  const items = [
+    { term: 'Start', value: shortDateTime(event.startTime), testId: 'source-interval-start' },
+    { term: 'End', value: event.endTime ? shortDateTime(event.endTime) : 'Ongoing' },
+    { term: 'Stored duration', value: <StoredDuration event={event} />, testId: 'server-duration' },
+  ];
+  return <FormFacts items={items} testId="source-interval" title={`From ${sourceName}: correct start, end and duration in the source system`} />;
 }
 
 function IntervalModeChoice({ value, onChange }: { value: IntervalMode; onChange: (next: IntervalMode) => void }) {
   return (
-    <fieldset className="space-y-2" data-testid="interval-mode">
+    <fieldset className="basis-full space-y-2" data-testid="interval-mode">
       <legend className="text-sm font-medium leading-none">End given as</legend>
       <RadioGroup value={value} onValueChange={(next) => onChange(next === 'duration' ? 'duration' : 'end')} className="flex gap-4">
         <div className="flex items-center gap-2">
@@ -108,9 +99,9 @@ export function IntervalFields({ form, mode, event, sourceName = null }: Interva
           error={errors.durationMinutes}
           errorTestId="error-durationMinutes"
           required
-          hint={`${DURATION_INPUT_HINT}. The end is set from the start plus this duration.`}
+          className={FIELD_WIDTH.short}
         >
-          <Input id="durationMinutes" value={values.durationMinutes} onChange={(e) => setField('durationMinutes', e.target.value)} />
+          <Input id="durationMinutes" value={values.durationMinutes} placeholder="2h 30m" title={DURATION_INPUT_HINT} onChange={(e) => setField('durationMinutes', e.target.value)} />
         </FormField>
       ) : (
         <PlantTimeField field="endLocal" label="End (empty = still ongoing)" form={withEndOrder(form, timezone)} nowSlot={mode === 'create'} />

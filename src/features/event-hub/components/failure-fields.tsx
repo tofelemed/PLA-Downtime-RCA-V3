@@ -2,13 +2,15 @@ import { useId, useMemo, type ReactNode } from 'react';
 import { Input } from '@/features/ux-kit/controls/input';
 import { DataState } from '@/features/ux-kit/data-state';
 import { FormField } from '@/features/ux-kit/form-field';
-import { FORM_SELECT_CLASS, FormPart } from '@/features/ux-kit/form-part';
+import { FORM_SELECT_CLASS } from '@/features/ux-kit/form-part';
 import { useAssetDirectory } from '@/api/v2/queries/assets';
 import { useFailureDictionary } from '@/api/v2/queries/failure-dictionary';
 import type { FailureDictionaryEntryView } from '@/api/v2/types/failure-dictionary';
 import type { EventFormField, EventFormValues, FieldErrors } from '../model/event-form';
 import { dictionaryOptions, equipmentClassOf } from '../model/failure-dictionary-options';
 import type { FailureField } from '../model/failure-form';
+import { FIELD_WIDTH } from './field-width';
+import { StepSection } from './step-section';
 
 const SEVERITIES: ReadonlyArray<[string, string]> = [
   ['', 'Pending investigation'],
@@ -68,14 +70,14 @@ function CodedField({ field, label, placeholder, form, dictionary, waitingFor }:
   const { values, errors, setField } = form;
   if (dictionary.loading || dictionary.error) {
     return (
-      <FormField id={field} label={label} error={errors[field]}>
+      <FormField id={field} label={label} error={errors[field]} className={FIELD_WIDTH.select}>
         <WaitingSelect field={field} value={values[field]} describedBy={waitingFor} />
       </FormField>
     );
   }
   const options = dictionaryOptions(dictionary.entries, field, { assetClass: dictionary.assetClass, current: values[field] });
   return (
-    <FormField id={field} label={label} error={errors[field]}>
+    <FormField id={field} label={label} error={errors[field]} className={FIELD_WIDTH.select}>
       {options ? (
         <select id={field} className={FORM_SELECT_CLASS} value={values[field]} onChange={(e) => setField(field, e.target.value)}>
           <option value="">— not known yet —</option>
@@ -92,14 +94,14 @@ function CodedField({ field, label, placeholder, form, dictionary, waitingFor }:
 function DictionaryState({ dictionary, lineId }: { dictionary: FailureDictionaryContext; lineId: string }) {
   if (dictionary.error) {
     return (
-      <div className="sm:col-span-2" id={lineId}>
+      <div className="basis-full" id={lineId}>
         <DataState state="error" error={dictionary.error} onRetry={dictionary.onRetry} />
       </div>
     );
   }
   if (!dictionary.loading) return null;
   return (
-    <p id={lineId} role="status" className="text-sm text-muted-foreground sm:col-span-2">
+    <p id={lineId} role="status" className="basis-full text-sm text-muted-foreground">
       {DICTIONARY_LOADING}
     </p>
   );
@@ -115,20 +117,22 @@ function DictionaryState({ dictionary, lineId }: { dictionary: FailureDictionary
 export interface FailureFieldsViewProps {
   form: FailureForm;
   dictionary: FailureDictionaryContext;
-  /** opt-in: wraps the fields (the source's "Override…" for an owned failure mode) */
+  /** opt-in: wraps the fields (the lock of a source-owned failure mode) */
   wrap?: (children: ReactNode) => ReactNode;
-  /** opt-in: the part's last line (page 31 Ask 3: who validated the failure detail) */
-  footer?: ReactNode;
+  /** opt-in: the glyph after the label (page 31 Ask 3: who validated the failure detail) */
+  glyph?: ReactNode;
+  /** opt-in: the section's action at the right end of its label (the source's Override) */
+  action?: ReactNode;
 }
 
-export function FailureFieldsView({ form, dictionary, wrap = (children) => children, footer }: FailureFieldsViewProps) {
+export function FailureFieldsView({ form, dictionary, wrap = (children) => children, glyph, action }: FailureFieldsViewProps) {
   const { values, setField } = form;
   const lineId = useId();
   if (values.physicalType !== 'downtime') return null;
   const waitingFor = dictionary.loading || dictionary.error ? lineId : undefined;
   const fields = (
     <>
-      <FormField id="failureSeverity" label="Severity">
+      <FormField id="failureSeverity" label="Severity" className={FIELD_WIDTH.wide}>
         <select id="failureSeverity" className={FORM_SELECT_CLASS} value={values.failureSeverity} onChange={(e) => setField('failureSeverity', e.target.value)}>
           {SEVERITIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
@@ -139,16 +143,15 @@ export function FailureFieldsView({ form, dictionary, wrap = (children) => child
     </>
   );
   return (
-    <FormPart title="Failure detail (maintenance)" hint={dictionary.assetClass ? `Equipment class ${dictionary.assetClass}` : undefined} testId="failure-fields">
+    <StepSection title="Failure detail" aside={dictionary.assetClass ? `Equipment class ${dictionary.assetClass}` : undefined} glyph={glyph} action={action} testId="failure-fields">
       {wrap(fields)}
       <DictionaryState dictionary={dictionary} lineId={lineId} />
-      {footer}
-    </FormPart>
+    </StepSection>
   );
 }
 
-/** The failure fields with the plant's dictionary and the event asset's equipment class (page 31 ruling 5: a titled part). */
-export function FailureFields({ form, assetId, wrap, footer }: { form: FailureForm; assetId: string | null } & Pick<FailureFieldsViewProps, 'wrap' | 'footer'>) {
+/** The failure fields with the plant's dictionary and the event asset's equipment class (page 31 ruling 5: a titled section). */
+export function FailureFields({ form, assetId, wrap, glyph, action }: { form: FailureForm; assetId: string | null } & Pick<FailureFieldsViewProps, 'wrap' | 'glyph' | 'action'>) {
   const isDowntime = form.values.physicalType === 'downtime';
   const { entries, isLoading, error, refetch } = useFailureDictionary(isDowntime);
   const { assets } = useAssetDirectory();
@@ -157,5 +160,5 @@ export function FailureFields({ form, assetId, wrap, footer }: { form: FailureFo
     () => ({ entries, assetClass: equipmentClassOf(entries, assetType), loading: isLoading === true, error: error ?? null, onRetry: refetch ? () => void refetch() : undefined }),
     [entries, assetType, isLoading, error, refetch],
   );
-  return <FailureFieldsView form={form} dictionary={dictionary} wrap={wrap} footer={footer} />;
+  return <FailureFieldsView form={form} dictionary={dictionary} wrap={wrap} glyph={glyph} action={action} />;
 }

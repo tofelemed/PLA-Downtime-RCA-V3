@@ -5,7 +5,7 @@ import { useEventHubEnv } from '../use-event-hub-env';
 
 /**
  * E-9: a recent unsaved new event of another unit than the page was opened for — resume it or start new; one info line
- * at the top of the Details card (page 31 ruling 7, wording kept).
+ * above the steps (page 31 ruling 7, wording kept).
  */
 export function DraftOfferAlert({ form }: { form: Pick<EventFormState, 'offered' | 'resumeOffered' | 'dropOffered'> }) {
   const env = useEventHubEnv();
@@ -15,10 +15,10 @@ export function DraftOfferAlert({ form }: { form: Pick<EventFormState, 'offered'
       <StatusIcon.info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
       <p className="min-w-0 flex-1 basis-60">You have an unsaved new event for {env.unitName(form.offered.values.unitId)}. Resume that draft or start a new event?</p>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={form.resumeOffered} data-testid="draft-resume">
+        <Button type="button" size="sm" variant="secondary" onClick={form.resumeOffered} data-testid="draft-resume">
           Resume draft
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={form.dropOffered} data-testid="draft-start-new">
+        <Button type="button" size="sm" variant="secondary" onClick={form.dropOffered} data-testid="draft-start-new">
           Start new
         </Button>
       </div>

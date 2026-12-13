@@ -110,8 +110,9 @@ describe('production loss form', () => {
     expect(screen.queryByTestId('declared-identity-hint')).toBeNull();
     rerender(<DeclaredFields form={{ values: { ...base, declaredShortfall: '9' }, errors: {}, setField }} />);
     // UI review 31.12: what happens, in the reader's words; never "server"
-    expect(screen.getByTestId('declared-identity-hint')).toHaveTextContent(/^Planned − actual does not equal the shortfall\. The day’s accounting flags this for review\.$/);
-    expect(screen.getByTestId('declared-identity-hint').textContent).not.toMatch(/server/i);
+    // owner 13 Dec 2026: the mismatch is the "!" after the section label, its words on hover
+    expect(screen.getByTestId('declared-identity-hint')).toHaveAccessibleName('Planned − actual does not equal the shortfall. The day’s accounting flags this for review.');
+    expect(screen.getByTestId('declared-identity-hint').getAttribute('aria-label')).not.toMatch(/server/i);
     fireEvent.change(screen.getByLabelText('OT status'), { target: { value: 'DETECTED' } });
     expect(setField).toHaveBeenCalledWith('declaredStatus', 'DETECTED');
   });
