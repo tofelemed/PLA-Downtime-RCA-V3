@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { usePlan } from '@/api/v2/queries/period-overview';
 import { usePlanVersion } from '@/api/v2/queries/plans';
 import type { PlanVersionView, PlanView } from '@/api/v2/types/plans';
@@ -16,17 +16,19 @@ const LIST = '/planning';
 const PREFIXES = ['/planning'] as const;
 const TITLE = { edit: 'Edit draft', 'new-version': 'New version' } as const;
 
-/** `/planning/plans/new` (page 35): a new plan saved as draft version 1, or the refusal for a role that cannot write plans. */
+/**
+ * `/planning/plans/new` (page 35): a new plan saved as draft version 1, or the refusal for a role that cannot write
+ * plans. The parent link "Plans" leads back to the list that opened it (owner P01: sub-pages name their parent).
+ */
 export function NewPlanPage() {
   const refs = usePlanningRefs();
-  const navigate = useNavigate();
   const { canWritePlans } = useCapabilities();
   const back = useReturnTo(LIST, PREFIXES);
   return (
     <Page>
-      <PageHeader eyebrow="Daily operations" title="New plan" breadcrumbs={false} />
+      <PageHeader parent={{ to: back, label: 'Plans' }} title="New plan" />
       {canWritePlans ? (
-        <PlanForm mode={{ kind: 'create' }} refs={refs} cancelTo={back} onSaved={(planId) => navigate(`/planning/plans/${planId}`)} />
+        <PlanForm mode={{ kind: 'create' }} refs={refs} cancelTo={back} />
       ) : (
         <PlanFormNotice gate="no-write" version={null} canWritePlans={false} listExit={back} />
       )}
@@ -44,7 +46,6 @@ interface LoadedProps {
 /** The loaded version: the read-only band, then the form, the refusal or the wrong-address notice (rulings 2, 10, 11). */
 function LoadedVersionForm({ kind, plan, version, back }: LoadedProps) {
   const refs = usePlanningRefs();
-  const navigate = useNavigate();
   const { canWritePlans } = useCapabilities();
   const gate = planFormGate({ kind, version, canWritePlans });
   return (
@@ -55,7 +56,7 @@ function LoadedVersionForm({ kind, plan, version, back }: LoadedProps) {
       ) : refs.loading ? (
         <DataState state="loading" />
       ) : (
-        <PlanForm key={`${version.id}-${version.rowVersion}`} mode={{ kind, plan, version }} refs={refs} cancelTo={back} onSaved={(planId) => navigate(`/planning/plans/${planId}`)} />
+        <PlanForm key={`${version.id}-${version.rowVersion}`} mode={{ kind, plan, version }} refs={refs} cancelTo={back} />
       )}
     </>
   );
@@ -63,8 +64,9 @@ function LoadedVersionForm({ kind, plan, version, back }: LoadedProps) {
 
 /**
  * `/planning/plans/:planId/versions/:version/edit` (the open draft, If-Match) and `/planning/plans/:planId/versions/new`
- * (the next version, prefilled from the current one): eyebrow and title, the read-only band, the form. Cancel returns to
- * the `back` the plan page handed (its `?version`), else the plan page. The tab reads "<plan> · new version".
+ * (the next version, prefilled from the current one): the parent link "Plan" and the title, the read-only band, the
+ * form. Cancel and the parent return to the `back` the plan page handed (its `?version`), else the plan page. The tab
+ * reads "<plan> · new version".
  */
 function PlanVersionFormPage({ kind }: { kind: 'edit' | 'new-version' }) {
   const params = useParams();
@@ -79,7 +81,7 @@ function PlanVersionFormPage({ kind }: { kind: 'edit' | 'new-version' }) {
   const state = current ? dataStateOf(version) : dataStateOf(plan);
   return (
     <Page>
-      <PageHeader eyebrow="Daily operations" title={TITLE[kind]} breadcrumbs={false} documentTitle={false} />
+      <PageHeader parent={{ to: back, label: 'Plan' }} title={TITLE[kind]} documentTitle={false} />
       {state === 'ready' && current && shown ? (
         <LoadedVersionForm kind={kind} plan={current} version={shown} back={back} />
       ) : (

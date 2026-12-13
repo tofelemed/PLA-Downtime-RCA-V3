@@ -204,7 +204,7 @@ describe('G-2(b) attributed losses of an event', () => {
     losses.query = stub({ ...LOSSES, truncated: true, items: [unvalued] });
     wrap(<AttributedLossesCard event={STOP} />);
     expect(screen.getByTestId('attributed-value')).toHaveTextContent('Not valued in USD (no line has a value yet)');
-    expect(screen.getByTestId('attributed-truncated')).toHaveTextContent(/only the earliest periods are listed/);
+    expect(screen.getByTestId('attributed-truncated')).toHaveAccessibleName(/only the earliest periods are listed/);
   });
 
   it('shows the empty, loading and error states', () => {
@@ -338,22 +338,28 @@ function Form({ event }: { event: ProductionEventView }) {
   const [initial] = useState(values);
   const setField = <F extends keyof EventFormValues>(field: F, value: EventFormValues[F]) => setValues((v) => ({ ...v, [field]: value }));
   const form = { values, errors: {}, setField, draft: { initial, values, baseRevision: event.rowVersion } };
-  return <EventFormFields form={form as unknown as Parameters<typeof EventFormFields>[0]['form']} mode="edit" event={event} />;
+  const steps = ['event', 'time', 'details', 'reason'] as const;
+  return (
+    <>
+      {steps.map((step) => (
+        <EventFormFields key={step} form={form as unknown as Parameters<typeof EventFormFields>[0]['form']} mode="edit" step={step} event={event} />
+      ))}
+    </>
+  );
 }
 
 describe('E-5 fields the source owns', () => {
-  it('shows the interval read only and locks owned fields until "Override…"', () => {
+  it('shows the interval read only and locks owned fields until their section\'s Override', () => {
     wrap(<Form event={STOP} />);
     expect(screen.queryByTestId('field-startLocal')).toBeNull();
-    expect(screen.getByTestId('source-interval')).toHaveTextContent('From PI: start, end and duration belong to the source');
+    expect(screen.getByTestId('source-interval')).toHaveAttribute('title', 'From PI: correct start, end and duration in the source system');
     expect(screen.getByTestId('server-duration')).toBeInTheDocument();
     const asset = screen.getByTestId('source-owned-assetId');
     expect(within(asset).getByLabelText('Asset')).toBeDisabled();
-    // page 31 ruling 6: a single owned field's hint drops its own name
-    expect(asset).toHaveTextContent(/From PI(?! \()/);
-    fireEvent.click(within(asset).getByTestId('source-override'));
+    expect(screen.queryAllByTestId('source-owned-hint')).toHaveLength(0);
+    fireEvent.click(within(screen.getByTestId('part-event')).getByRole('button', { name: 'Override' }));
     expect(within(asset).getByLabelText('Asset')).toBeEnabled();
-    expect(asset).toHaveTextContent('your change is recorded as an override of the source value');
+    expect(screen.getByLabelText('Type')).toBeEnabled();
     expect(within(screen.getByTestId('source-owned-description')).getByLabelText('Description')).toBeDisabled();
   });
 
@@ -361,8 +367,9 @@ describe('E-5 fields the source owns', () => {
     const classification = { ...STOP.classification, impactBasis: 'unit_rule' };
     wrap(<Form event={{ ...STOP, sourceKind: 'derived', source: 'State engine', classification, sourceOwnedFields: [...STOP.sourceOwnedFields, 'impactMode'] }} />);
     const impact = screen.getByTestId('source-owned-impactMode');
-    expect(impact).toHaveTextContent('From the approved impact rule for');
-    expect(impact).not.toHaveTextContent('From Unit state');
+    // owner 13 Dec 2026: the basis is the label's hover, not a line under the field
+    expect(within(impact).getByTestId('impact-basis').getAttribute('title')).toMatch(/^From the approved impact rule for/);
+    expect(within(impact).getByLabelText('Impact on production')).toBeDisabled();
     expect(screen.getByLabelText('OEE component')).toHaveValue('availability');
   });
 
@@ -370,15 +377,13 @@ describe('E-5 fields the source owns', () => {
     wrap(<Form event={{ ...STOP, sourceKind: 'manual', sourceOwnedFields: [] }} />);
     expect(screen.getByTestId('field-startLocal')).toBeInTheDocument();
     expect(screen.queryByTestId('source-interval')).toBeNull();
-    expect(screen.queryAllByTestId('source-owned-hint')).toHaveLength(0);
+    expect(screen.queryAllByTestId('source-override')).toHaveLength(0);
     expect(screen.getByLabelText('Asset')).toBeEnabled();
   });
 
-  it('the Event card says which values come from the source, in one phrase of the Source row (page 30 ruling 11)', () => {
+  it('the Event card names the source in one word, without the owned-field phrase (owner 13 Dec 2026)', () => {
     wrap(<EventCard event={STOP} />);
-    expect(screen.getByTestId('from-source-startTime')).toHaveTextContent(/^start$/);
-    expect(screen.getByTestId('from-source-assetId')).toHaveTextContent(/^asset$/);
-    expect(screen.getByTestId('event-source')).toHaveTextContent('PI · From a connected source · start, end and asset come from it');
+    expect(screen.getByTestId('event-source')).toHaveTextContent(/^PI$/);
   });
 
   it('a production loss event has no OEE impact of its own; the summary points to the loss lines', () => {
@@ -390,7 +395,7 @@ describe('E-5 fields the source owns', () => {
   it('Marun E2E 1.5: names the data source "Source" and shows the failure severity beside the event severity', () => {
     const failure = { mode: null, severity: 'critical', maintainableItem: null, mechanism: null, cause: null, detectionMethod: null };
     wrap(<EventCard event={{ ...STOP, severity: null, failure }} />);
-    expect(screen.getByTestId('event-source')).toHaveTextContent(/^PI · From a connected source/);
+    expect(screen.getByTestId('event-source')).toHaveTextContent(/^PI$/);
     expect(screen.getByTestId('event-severity')).toHaveTextContent('Not set');
     expect(screen.getByTestId('failure-severity')).toHaveTextContent('Critical');
     expect(screen.getByText('Event severity')).toBeInTheDocument();

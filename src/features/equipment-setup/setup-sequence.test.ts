@@ -30,7 +30,7 @@ describe('one setup sequence (owner 10 Dec 2026): menu, tabs and "Next:" follow 
       ['Stop and plan policy', 'Unit impact rules', 'Standby equipment'],
       ['Calendars & crews', 'Profiles & rates'],
       ['Loss accounting rules', 'Valuation'],
-      ['RCA templates', 'Cause library', 'Verification checklists'],
+      ['RCA templates', 'Cause library', 'Verification checklists', 'RCA triggers'],
     ]);
   });
 
@@ -48,7 +48,7 @@ describe('one setup sequence (owner 10 Dec 2026): menu, tabs and "Next:" follow 
     const at = (to: string) => stepPaths.indexOf(to);
     expect(at('/setup/hierarchy')).toBeLessThan(at('/users'));
     expect(at('/users')).toBeLessThan(at('/master-data/units'));
-    expect(at('/master-data/rca/checklists')).toBeLessThan(at('/connectivity'));
+    expect(at('/master-data/rca/triggers')).toBeLessThan(at('/connectivity'));
     expect(at('/connectivity')).toBeLessThan(at('/equipment-setup'));
     expect(at('/equipment-setup')).toBeLessThan(at('/planning'));
   });
@@ -67,7 +67,8 @@ describe('one setup sequence (owner 10 Dec 2026): menu, tabs and "Next:" follow 
     expect(next('/setup/profiles')).toBe('/setup/loss-accounting');
     expect(next('/setup/loss-accounting')).toBe('/finance');
     expect(next('/finance')).toBe('/master-data/rca/templates');
-    expect(next('/master-data/rca/checklists')).toBe('/connectivity');
+    expect(next('/master-data/rca/checklists')).toBe('/master-data/rca/triggers');
+    expect(next('/master-data/rca/triggers')).toBe('/connectivity');
     expect(next('/connectivity')).toBe('/equipment-setup');
     expect(next('/equipment-setup')).toBe('/planning');
   });

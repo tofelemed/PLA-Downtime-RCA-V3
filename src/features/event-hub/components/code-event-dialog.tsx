@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { Button } from '@/features/ux-kit/controls/button';
+import { DialogShell } from '@/features/ux-kit/controls/dialog-shell';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useCodeEvent, type CodeChanges } from '../hooks/use-code-and-close';
@@ -65,14 +65,21 @@ function titleOf(event: ProductionEventView): string {
   return event.classification.physicalType === 'downtime' ? 'Code stop' : 'Code event';
 }
 
-/**
- * FE-06 inline "Code": pick a reason and save — the reason code brings its classification defaults. A stop can
- * instead be split across several reasons (D-T5); the server normalises the split and answers with its reason
- * when it does not add up.
- */
-export function CodeEventDialog({ event, onClose, onDone }: CodeEventDialogProps) {
+/** "HDPE Extruder 1 · 29 Oct 09:30 – 29 Oct 10:30", or "· since 29 Oct 09:30" while it runs: the object of the dialog. */
+function useSubtitle(event: ProductionEventView): string {
   const env = useEventHubEnv();
   const { dateTime } = usePlantFormat();
+  const span = event.endTime ? `${dateTime(event.startTime)} – ${dateTime(event.endTime)}` : `since ${dateTime(event.startTime)}`;
+  return `${env.unitName(event.unitId)} · ${span}`;
+}
+
+/**
+ * FE-06 inline "Code" on the app's dialog shell (owner 13 Dec 2026: compact, no extra text): pick a reason and save — the
+ * reason code brings its classification defaults. A stop can instead be split across several reasons (D-T5); the
+ * server normalises the split and answers with its reason when it does not add up.
+ */
+export function CodeEventDialog({ event, onClose, onDone }: CodeEventDialogProps) {
+  const subtitle = useSubtitle(event);
   const code = useCodeEvent(event);
   const savedToast = useSavedReasonToast(event);
   const [reasonCodeId, setReasonCodeId] = useState(event.reasonCodeId ?? '');
@@ -88,36 +95,32 @@ export function CodeEventDialog({ event, onClose, onDone }: CodeEventDialogProps
     savedToast();
     onDone();
   };
+  const footer = (
+    <>
+      <Button variant="secondary" onClick={onClose}>
+        Cancel
+      </Button>
+      <Button disabled={saveBlocked({ changes, reasonGiven, pending, locked, split, busy: code.pending })} aria-describedby={locked ? SPLIT_LOCKED_ID : undefined} onClick={() => void save()}>
+        Save reason
+      </Button>
+    </>
+  );
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent data-testid="code-dialog">
-        <DialogHeader>
-          <DialogTitle>{titleOf(event)}</DialogTitle>
-          <DialogDescription>
-            {env.unitName(event.unitId)}, {event.endTime ? `${dateTime(event.startTime)} – ${dateTime(event.endTime)}` : `since ${dateTime(event.startTime)}`}
-          </DialogDescription>
-        </DialogHeader>
+    <DialogShell open onOpenChange={(open) => !open && onClose()} title={titleOf(event)} subtitle={subtitle} footer={footer} testId="code-dialog">
+      <div className="space-y-3">
         <ReasonChoice event={event} split={split} reasonCodeId={reasonCodeId} onReason={setReasonCodeId} />
         <div className="space-y-1">
-          <Label htmlFor="code-note">Note (optional, in your own words)</Label>
-          <Textarea id="code-note" data-testid="code-note" value={note} maxLength={NOTE_MAX} rows={2} placeholder="What happened, for the reader and the investigation; the reason code stays the attribution" onChange={(e) => setNote(e.target.value)} />
+          <Label htmlFor="code-note">Note (optional)</Label>
+          <Textarea id="code-note" data-testid="code-note" value={note} maxLength={NOTE_MAX} rows={2} onChange={(e) => setNote(e.target.value)} />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" title="No specific reason is known yet">
           <Checkbox id="code-investigation-pending" data-testid="code-investigation-pending" checked={pending} onCheckedChange={(value) => setPending(value === true)} />
-          <Label htmlFor="code-investigation-pending" className="font-normal">Investigation pending (no specific reason known yet)</Label>
+          <Label htmlFor="code-investigation-pending" className="font-normal">
+            Investigation pending
+          </Label>
         </div>
         <CommandError error={code.error} />
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button
-            disabled={saveBlocked({ changes, reasonGiven, pending, locked, split, busy: code.pending })}
-            aria-describedby={locked ? SPLIT_LOCKED_ID : undefined}
-            onClick={() => void save()}
-          >
-            Save reason
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </DialogShell>
   );
 }

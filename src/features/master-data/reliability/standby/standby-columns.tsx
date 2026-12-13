@@ -61,7 +61,7 @@ function stackedMeasure(m: StandbyMetricsView, context: MeasureColumnContext) {
     <StackedCell
       testId="measure-stacked"
       lines={[
-        { parts: [<span key="asset" className="font-medium">{context.assetLabel(m.assetId)}</span>, EVALUATION_LABELS[m.evaluation]] },
+        { parts: [<span key="asset">{context.assetLabel(m.assetId)}</span>, EVALUATION_LABELS[m.evaluation]] },
         { parts: [`Failure on demand ${fractionText(m.failureOnDemand, format)}`] },
         { parts: [`Test failures ${fractionText(m.testFailureFraction, format)}`] },
         { parts: [mtbf, <>running <DurationText seconds={m.runningSeconds} /></>], keepWhole: true },

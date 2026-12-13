@@ -7,7 +7,7 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import type { DataTableEmpty } from '@/features/ux-kit/data-table';
 import { Page, PageHeader } from '@/features/ux-kit/page-layout';
 import { ActionIcon } from '@/lib/icons';
-import { CurrentStopsPanel } from './components/current-stops-panel';
+import { CurrentStopsLabel } from './components/current-stops-label';
 import { EventHubBand } from './components/event-hub-band';
 import { EventListDialogs } from './components/event-list-dialogs';
 import { EventListCard } from './components/event-list-card';
@@ -17,13 +17,12 @@ import { WindowFiguresCard } from './components/window-figures-card';
 import { EventHubFrame } from './event-hub-frame';
 import { useEventHubState, type EventHubState } from './hooks/use-event-hub-state';
 import { isNarrowed, isToCodeFilters, selectionQuery, toEventQuery, type EventFilterState, type EventSort } from './model/event-filters';
-import { eventListHelp } from './model/event-hub-help';
 import { NO_EVENTS, NO_EVENTS_IN_WINDOW } from './model/event-list-empty';
 
 /**
- * Event Hub (plan 3.2; page 29): the band (server filters in the URL), Window figures, current stops and the paged event
- * list (rows open `/events/:id`) with merge / bulk coding of selected rows. No browser-side rules, KPIs or demo data;
- * read-only roles see no event command.
+ * Event Hub (plan 3.2; page 29; owner 13 Dec 2026 on the P01 standard): the filter row under the header's window, the
+ * Window figures with the current stops as a label, and the paged event list (rows open `/events/:id`) with merge / bulk
+ * coding of selected rows. No browser-side rules, KPIs or demo data; read-only roles see no event command.
  */
 export function EventHubPage() {
   return (
@@ -69,13 +68,10 @@ function ListActions({ hub }: { hub: EventHubState }) {
   );
 }
 
-/**
- * The basis of the chosen scope (F10, 4.10b): declared (production loss days) when the one unit is, or when some unit
- * of the plant is for several; day grain (no window under a day) only for one unit accounted per day today.
- */
-function useScopeBasis(unitIds: readonly string[]) {
+/** The basis of the chosen scope (F10, 4.10b): declared (production loss days) when the one unit is, or when some unit of the plant is for several. */
+function useDeclaredBasis(unitIds: readonly string[]) {
   const mode = useLossAccountingMode(unitIds.length === 1 ? unitIds[0] : undefined);
-  return { declared: mode.perUnit ? mode.anyDeclared : mode.isDeclared, dayGrain: mode.isDay };
+  return mode.perUnit ? mode.anyDeclared : mode.isDeclared;
 }
 
 function EventHubScreen() {
@@ -83,29 +79,21 @@ function EventHubScreen() {
   const hub = useEventHubState();
   const { filters, changeFilters, openDialog } = hub;
   const query = useMemo(() => toEventQuery(filters), [filters]);
-  const { declared, dayGrain } = useScopeBasis(filters.unitIds);
+  const declared = useDeclaredBasis(filters.unitIds);
   const sort = useMemo(() => ({ value: filters.sort, onChange: (next: EventSort) => changeFilters({ ...filters, sort: next }) }), [filters, changeFilters]);
   const selection = useMemo(
     () => (canWriteEvents ? { selectedIds: hub.selectedIds, toggle: hub.toggle, toggleMany: hub.toggleMany } : undefined),
     [canWriteEvents, hub.selectedIds, hub.toggle, hub.toggleMany],
   );
   const openCode = useCallback((event: ProductionEventView) => openDialog({ kind: 'code', event }), [openDialog]);
+  const currentStops = <CurrentStopsLabel unitIds={filters.unitIds} onClose={(event) => openDialog({ kind: 'close', event })} onCode={openCode} />;
   return (
     <Page width="wide">
-      <div data-testid="event-hub-v2" className="space-y-6">
+      <div data-testid="event-hub-v2" className="space-y-4">
         <PageHeader eyebrow="Daily operations" title="Event Hub" />
-        <EventHubBand filters={filters} onChange={changeFilters} onReset={hub.resetFilters} />
-        <WindowFiguresCard filters={filters} declared={declared} />
-        <CurrentStopsPanel unitIds={filters.unitIds} onClose={(event) => openDialog({ kind: 'close', event })} onCode={openCode} />
-        <EventListCard
-          query={query}
-          selection={selection}
-          onCode={canWriteEvents ? openCode : undefined}
-          sort={sort}
-          empty={emptyOf(filters, declared)}
-          actions={<ListActions hub={hub} />}
-          help={eventListHelp({ declared, dayGrain })}
-        />
+        <EventHubBand filters={filters} onChange={changeFilters} onReset={hub.resetFilters} pageWindow={hub.pageWindow} onClearPageWindow={hub.clearPageWindow} />
+        <WindowFiguresCard filters={filters} declared={declared} aside={currentStops} />
+        <EventListCard query={query} selection={selection} onCode={canWriteEvents ? openCode : undefined} sort={sort} empty={emptyOf(filters, declared)} actions={<ListActions hub={hub} />} />
         <HubDialogs hub={hub} />
       </div>
     </Page>

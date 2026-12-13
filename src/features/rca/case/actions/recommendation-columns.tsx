@@ -38,7 +38,7 @@ const muted = (text: string): ReactNode => <span className="text-muted-foregroun
 
 function wideColumns({ owner, day, readOnly, basePath, money }: RecommendationColumnContext): DataTableColumn<Row>[] {
   return [
-    { id: 'title', header: 'Recommendation', cell: (row) => <span className="font-medium">{row.title}</span> },
+    { id: 'title', header: 'Recommendation', cell: (row) => <span>{row.title}</span> },
     { id: 'status', header: 'Status', cell: statusBadgeOf, nowrap: true },
     { id: 'priority', header: 'Priority', cell: (row) => (row.priority ? row.priority : muted(priorityText(null))), nowrap: true },
     { id: 'owner', header: 'Owner', cell: (row) => (row.ownerId ? owner(row.ownerId) : muted('No owner')) },

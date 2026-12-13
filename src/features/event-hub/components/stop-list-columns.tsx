@@ -49,6 +49,8 @@ export interface StackedRowOptions {
   kind?: (event: ProductionEventView) => string;
   /** a fourth line, e.g. the declared loss of a production loss day; null when the event has none */
   extraLine?: (event: ProductionEventView) => ReactNode | null;
+  /** opt-out (the Event Hub, owner 13 Dec 2026: no Source): the source at the end of line 2 (default true) */
+  withSource?: boolean;
 }
 
 const STOP_ROW: StackedRowOptions = { id: 'stop', header: 'Stop', testId: 'stop-stacked' };
@@ -66,7 +68,7 @@ export function stackedRowColumn(context: EventColumnContext, options: StackedRo
     const scheduleClass = context.oneClass ? [] : [labelOf(SCHEDULE_CLASS_LABELS, event.classification.scheduleClass)];
     // a mixed list names the kind first, its class beside it (page 29 ruling 18); a stop list leads with the asset
     const facts = options.kind ? [options.kind(event), ...scheduleClass, ...assetPart] : [...assetPart, ...scheduleClass];
-    return [...facts, originCell(event)];
+    return options.withSource === false ? facts : [...facts, originCell(event)];
   };
   const extra = (event: ProductionEventView) => options.extraLine?.(event) ?? null;
   return {

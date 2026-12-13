@@ -21,7 +21,7 @@ export function plantRolesText(user: UserView): string {
 /** The name with its badge on line 1, the e-mail muted on line 2. */
 const nameCell = (user: UserView) => (
   <div className="min-w-0">
-    <p className="flex flex-wrap items-center gap-2 font-medium">
+    <p className="flex flex-wrap items-center gap-2">
       {user.name}
       <FromPlantBadge user={user} />
     </p>

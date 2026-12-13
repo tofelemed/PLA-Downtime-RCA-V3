@@ -61,7 +61,7 @@ function narrowColumns(cells: Cells, uom: string): DataTableColumn<UncertaintyCo
     header: 'Component',
     cell: (c) => (
       <StackedCell testId="component-stacked" lines={[
-        { parts: [c.label, cells.kind(c)], tone: 'strong' },
+        { parts: [c.label, cells.kind(c)] },
         { parts: [`u ${cells.u(c)} ${uom}`, `c ${cells.sensitivity(c)}`, `|c·u| ${cells.contribution(c)} ${uom}`], keepWhole: true },
         { parts: [c.shareOfVariance === null ? 'Share of variance not available' : `${cells.share(c)} of the variance`], tone: 'muted' },
       ]} />

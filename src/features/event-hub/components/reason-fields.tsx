@@ -7,6 +7,7 @@ import type { EventFormState } from '../hooks/use-event-form';
 import { useFormReasonSplit } from '../hooks/use-form-reason-split';
 import { ReasonChoice } from './reason-choice';
 import { ReasonCodeSelect } from './reason-code-select';
+import { FIELD_WIDTH } from './field-width';
 
 const NOTE_MAX = 1000;
 
@@ -25,7 +26,7 @@ export function ReasonFields({ form, event = null }: ReasonFieldsProps) {
   const { values, errors, setField } = form;
   const split = useFormReasonSplit(form, event);
   return (
-    <div className="space-y-2 sm:col-span-2" data-testid="reason-fields">
+    <div className="w-full max-w-xl space-y-3" data-testid="reason-fields">
       {event ? (
         <ReasonChoice event={event} split={split} reasonCodeId={values.reasonCodeId} onReason={(value) => setField('reasonCodeId', value)} selectId="reasonCodeId" error={errors.reasonCodeId} allowEmpty />
       ) : (
@@ -34,7 +35,7 @@ export function ReasonFields({ form, event = null }: ReasonFieldsProps) {
       {errors.splitRows && (
         <p className="text-sm text-destructive" role="alert" data-testid="error-splitRows">{errors.splitRows}</p>
       )}
-      <FormField id="codingNote" label="Coding note (optional, in your own words)" error={errors.codingNote} errorTestId="error-codingNote" hint="What happened, for the reader and the investigation; the reason code stays the attribution">
+      <FormField id="codingNote" label="Coding note" error={errors.codingNote} errorTestId="error-codingNote" className={FIELD_WIDTH.text}>
         <Textarea id="codingNote" data-testid="form-coding-note" value={values.codingNote} maxLength={NOTE_MAX} rows={2} onChange={(e) => setField('codingNote', e.target.value)} />
       </FormField>
       {values.physicalType === 'downtime' && (

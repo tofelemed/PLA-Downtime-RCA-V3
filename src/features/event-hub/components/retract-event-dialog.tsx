@@ -23,7 +23,7 @@ export function RetractEventDialog({ event, onDone }: { event: ProductionEventVi
   return (
     <ConfirmDialog
       trigger={
-        <Button size="sm" variant="outline" className="text-destructive" data-testid="retract-event">
+        <Button size="sm" variant="secondary" className="text-destructive" data-testid="retract-event">
           <ActionIcon.delete aria-hidden className="mr-1 h-4 w-4" />
           Retract this {noun}
         </Button>

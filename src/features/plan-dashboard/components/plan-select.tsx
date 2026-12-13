@@ -15,6 +15,8 @@ export interface PlanSelectProps {
    * with the grid's filters (`planSwitchHref`)
    */
   hrefOf?: (planId: string) => string;
+  /** opt-in false: no ‹ › plan steppers (the plan page, owner 13 Dec 2026: the select already chooses); default true */
+  steppers?: boolean;
 }
 
 /** ‹ the newer and › the older plan of the open plan's unit; › past the oldest loaded plan loads the rest first. */
@@ -43,7 +45,7 @@ function PlanSteppers({ planId, open }: { planId: string; open: (id: string) => 
  * same unit. Choosing keeps the grid's filters and drops "Go to date"; the remaining pages of plans load when the field
  * is used. With no plan chosen yet the list opens on focus and there is nothing to step from.
  */
-export function PlanSelect({ planId, planName, hrefOf }: PlanSelectProps) {
+export function PlanSelect({ planId, planName, hrefOf, steppers = true }: PlanSelectProps) {
   const navigate = useNavigate();
   const { search } = useLocation();
   const { plans, options, loadAll } = usePlanOptions();
@@ -67,7 +69,7 @@ export function PlanSelect({ planId, planName, hrefOf }: PlanSelectProps) {
           testId="plan-select"
         />
       </div>
-      {planId && <PlanSteppers planId={planId} open={open} />}
+      {planId && steppers && <PlanSteppers planId={planId} open={open} />}
     </>
   );
 }

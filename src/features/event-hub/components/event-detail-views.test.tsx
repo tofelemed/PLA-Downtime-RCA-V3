@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { ProductionEventView } from '@/api/v2/types/events';
+import { actAs } from '@/test/acting-user';
 import { EventDetailViews } from './event-detail-views';
+
+vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
+vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
 vi.mock('@/api/v2/queries/production-events', () => ({
   useProductionEventHistory: () => ({ data: { revisions: [], reviewItems: [], coding: [], relations: [] }, refetch: vi.fn() }),
@@ -42,6 +46,8 @@ const nav = () => screen.getByRole('navigation', { name: 'Event details' });
 const current = () => within(nav()).getAllByRole('link').find((link) => link.getAttribute('aria-current') === 'page')?.textContent;
 const view = () => screen.getByTestId('event-view');
 
+beforeEach(() => actAs('SuperAdmin'));
+
 describe('event detail view deep links (page 30 rulings 24, 25)', () => {
   it.each(['repair', 'related', 'unknown', 'periods'])('shows Values for an unavailable %s view on a non-stop event', (tab) => {
     open('quality_loss', tab);
@@ -69,5 +75,18 @@ describe('event detail view deep links (page 30 rulings 24, 25)', () => {
     fireEvent.click(within(nav()).getByRole('link', { name: 'History' }));
     expect(screen.getByTestId('location').textContent).toBe('?tab=history&keep=scope');
     expect(view().textContent).toContain('Revision timeline');
+  });
+
+  it('owner 13 Dec 2026: Evidence and History for audit readers only; an operator lands on Values', () => {
+    actAs('Operator');
+    open('downtime', 'history');
+    expect(within(nav()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Values', 'Source conflicts', 'Repair', 'Duplicates & repeats']);
+    expect(current()).toBe('Values');
+    expect(view().textContent).toContain('Effective values');
+  });
+
+  it('no "?" on the view card', () => {
+    open('downtime', 'conflicts');
+    expect(within(view()).queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 });

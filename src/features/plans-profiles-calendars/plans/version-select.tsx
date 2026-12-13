@@ -18,5 +18,5 @@ export function VersionSelect({ planId, param }: { planId: string; param: PlanVe
     const version = byNumber.get(value);
     return version ? versionOptionLabel(version, inForce) : `Version ${value}`;
   };
-  return <BandSelect id="planVersion" label="Version" value={String(param.shown)} options={options} labelOf={labelOf} onChange={(value) => param.setVersion(Number(value))} widthClass="sm:w-64" />;
+  return <BandSelect id="planVersion" label="Version" value={String(param.shown)} options={options} labelOf={labelOf} onChange={(value) => param.setVersion(Number(value))} />;
 }

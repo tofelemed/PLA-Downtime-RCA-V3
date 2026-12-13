@@ -21,8 +21,9 @@ const NOW_WIDTH = 'w-16 shrink-0';
 
 /**
  * A plant-clock date and time (tenant calendar); the form keeps the wall-clock text it always had. Its message goes to the
- * shared date entry (danger border, described controls, page 31 ruling 8); the zone is the Time part's hint, once; "Now"
- * ends the field's line in a column of its own, and a line without it can keep that column empty (`nowSlot`).
+ * shared date entry (danger border, described controls, page 31 ruling 8); the zone is named once on the Time label; the
+ * date is sized to its characters (owner 13 Dec 2026: inputs fit their content); "Now" ends the field's line in a column of
+ * its own, and a line without it can keep that column empty (`nowSlot`).
  */
 export function PlantTimeField({ field, label, form, withNow = false, nowSlot = false, required = false }: PlantTimeFieldProps) {
   const env = useEventHubEnv();
@@ -31,11 +32,11 @@ export function PlantTimeField({ field, label, form, withNow = false, nowSlot = 
   const set = (iso: string | null) => form.setField(field, utcToPlantLocal(iso, env.timezone) as EventFormValues[typeof field]);
   return (
     <div className="flex flex-wrap items-end gap-2" data-testid={`field-${field}`}>
-      <div className="min-w-0 flex-1">
-        <DateTimeInput label={label} required={required} value={value} timeZone={env.timezone} calendar={preference.calendar} error={form.errors[field] ?? null} onChange={set} />
+      <div className="min-w-0">
+        <DateTimeInput label={label} required={required} value={value} timeZone={env.timezone} calendar={preference.calendar} error={form.errors[field] ?? null} onChange={set} compact />
       </div>
       {withNow && (
-        <Button type="button" variant="outline" className={`px-0 ${NOW_WIDTH}`} data-testid={`now-${field}`} onClick={() => set(new Date().toISOString())}>
+        <Button type="button" variant="secondary" className={`px-0 ${NOW_WIDTH}`} data-testid={`now-${field}`} onClick={() => set(new Date().toISOString())}>
           Now
         </Button>
       )}

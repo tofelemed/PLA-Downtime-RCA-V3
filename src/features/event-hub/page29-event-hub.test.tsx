@@ -74,78 +74,103 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const band = () => screen.getByRole('group', { name: 'Event Hub scope' });
+const band = () => screen.getByRole('group', { name: 'Event filters' });
 const listCard = () => screen.getByTestId('event-list-card');
 const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 const rowOf = async (name: RegExp) => (await within(listCard()).findByRole('link', { name })).closest('tr') as HTMLElement;
 const hrefOf = (link: HTMLElement) => new URL(link.getAttribute('href') ?? '', 'http://app');
+const listRequests = () => calls.filter((url) => url.pathname.endsWith('/production-events') && url.searchParams.get('isOpen') !== 'true' && url.searchParams.get('limit') !== '100');
+const tickUnit = async () => {
+  const units = await screen.findByTestId('filter-units');
+  fireEvent.click(within(units).getByRole('button', { name: 'Show all units' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'HDPE Extruder 1' }));
+  return within(units).getByRole('button', { name: 'Show all units' });
+};
+const withUnit = (url: URL) => url.searchParams.getAll('unitIds').join(',').split(',').includes('u1');
 
-describe('page 29: header and band', () => {
-  it('header: eyebrow and title only', async () => {
+describe('page 29: header and filter row (owner 13 Dec 2026)', () => {
+  it('header: the section label over the title (owner 13 Dec); no Export CSV and no RCA trigger settings on the page', async () => {
     openHub();
-    const header = (await screen.findByRole('heading', { level: 1, name: 'Event Hub' })).closest('header') as HTMLElement;
-    expect(within(header).getByText('Daily operations')).toBeInTheDocument();
-    expect(within(header).queryByRole('link', { name: /New event/ })).toBeNull();
-    expect(within(header).queryByRole('button', { name: /Export CSV/ })).toBeNull();
+    const title = await screen.findByRole('heading', { level: 1, name: 'Event Hub' });
+    expect(title).not.toHaveClass('sr-only');
+    expect(screen.getByText('Daily operations')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Export CSV/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /RCA trigger settings/ })).toBeNull();
   });
 
-  it('band: line 1 the scope with its far end, line 2 the filters, no visible labels', async () => {
+  it('one row: search, units, kind, reason, coding, ongoing / ended, schedule, asset, the dates; no window select, no dropped filters', async () => {
     actAs('manager_approver');
     openHub();
-    expect(follows(band(), await screen.findByRole('heading', { name: 'Window figures' }))).toBe(true);
-    expect(within(band()).getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', 'All units');
-    const window = within(band()).getByRole('combobox', { name: 'Window' });
-    expect(window.closest('label')).toBeNull();
-    expect(within(band()).getByRole('button', { name: 'Custom range…' })).toBeInTheDocument();
-    expect(within(band()).getByRole('button', { name: /Export CSV/ })).toBeInTheDocument();
-    expect(within(band()).getByRole('link', { name: 'RCA trigger settings' }).querySelector('[data-exit-glyph]')).not.toBeNull();
-    const filters = within(band()).getByRole('group', { name: 'Filters' });
-    for (const name of [/^Kind: All kinds$/, /^Reason: All reasons$/, /^More filters$/, /^To code$/, /^Reset filters$/]) expect(within(filters).getByRole('button', { name })).toBeInTheDocument();
-    expect(within(filters).getByRole('combobox', { name: 'Ongoing or ended' })).toHaveDisplayValue('Ongoing and ended');
-    expect(within(filters).getByRole('searchbox', { name: 'Search description or source id' })).toBeInTheDocument();
-    expect(document.querySelectorAll('label[for="event-window"], label[for="filter-open"]')).toHaveLength(0);
+    const row = band();
+    expect(follows(row, await screen.findByRole('heading', { name: 'Window figures' }))).toBe(true);
+    const parts = [
+      within(row).getByRole('searchbox', { name: 'Search description or source id' }),
+      within(row).getByRole('combobox', { name: 'Units' }),
+      within(row).getByRole('button', { name: 'Kind: All kinds' }),
+      within(row).getByRole('button', { name: 'Reason: All reasons' }),
+      within(row).getByRole('button', { name: 'Coding: All coding states' }),
+      within(row).getByRole('combobox', { name: 'Ongoing or ended' }),
+      within(row).getByRole('button', { name: 'Schedule: All classes' }),
+      within(row).getByRole('button', { name: 'Asset: All assets' }),
+      within(row).getByTestId('event-from'),
+      within(row).getByTestId('event-to'),
+      within(row).getByRole('button', { name: 'Reset filters' }),
+    ];
+    expect(parts.slice(1).every((part, i) => follows(parts[i], part))).toBe(true);
+    expect(within(row).getByRole('combobox', { name: 'Ongoing or ended' })).toHaveDisplayValue('Ongoing and ended');
+    for (const gone of [/^Window$/, /^Custom range/, /More filters/, /^To code$/, /Export CSV/, /Severity/, /Origin/, /Investigation/, /Verification/, /Event family/]) {
+      expect(within(row).queryByRole('button', { name: gone })).toBeNull();
+      expect(within(row).queryByRole('combobox', { name: gone })).toBeNull();
+    }
+    expect(within(row).queryByRole('checkbox')).toBeNull();
+    expect(within(row).queryByTestId('event-custom-clear')).toBeNull();
   });
 
-  it('window hint: the select’s description on a day-grain plant, no toggletip', async () => {
-    openHub('?units=u1');
-    const window = await within(band()).findByRole('combobox', { name: 'Window' });
-    expect(window).toHaveAccessibleDescription(/windows shorter than a day are not offered/);
-    expect(screen.queryByRole('button', { name: 'About Window' })).toBeNull();
+  it('the header window: the last 30 days ending now (with the rolling look-ahead), never written to the address', async () => {
+    openHub();
+    await waitFor(() => expect(listRequests().length).toBeGreaterThan(0));
+    const request = listRequests().at(-1) as URL;
+    expect(request.searchParams.get('from')).toBe('2026-10-14T08:00:00.000Z');
+    expect(request.searchParams.get('to')).toBe('2026-11-13T09:00:00.000Z');
+    const stops = hrefOf(screen.getByTestId('quick-stats-downtime'));
+    expect(stops.searchParams.has('window')).toBe(false);
+    expect(stops.searchParams.has('from')).toBe(false);
+  });
+
+  it('a page range overrides it with "Custom range ×"; the chip puts the header window back', async () => {
+    openHub('?from=2026-11-01T06:00:00.000Z&to=2026-11-02T06:00:00.000Z&window=Custom%20range');
+    const chip = await within(band()).findByRole('button', { name: 'Custom range: clear it to use the header window' });
+    await waitFor(() => expect(listRequests().some((url) => url.searchParams.get('from') === '2026-11-01T06:00:00.000Z')).toBe(true));
+    fireEvent.click(chip);
+    await waitFor(() => expect(listRequests().at(-1)?.searchParams.get('from')).toBe('2026-10-14T08:00:00.000Z'));
+    expect(within(band()).queryByTestId('event-custom-clear')).toBeNull();
   });
 
   it('units: a unit ticked from "Show all units" and closed with Escape reaches the list request (P4 follow-up 1)', async () => {
     openHub();
-    const units = await screen.findByTestId('filter-units');
-    fireEvent.click(within(units).getByRole('button', { name: 'Show all units' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'HDPE Extruder 1' }));
-    fireEvent.keyDown(within(units).getByRole('button', { name: 'Show all units' }), { key: 'Escape' });
-    const listed = (url: URL) => url.pathname.endsWith('/production-events') && url.searchParams.getAll('unitIds').join(',').split(',').includes('u1');
-    await waitFor(() => expect(calls.some(listed)).toBe(true));
+    const toggle = await tickUnit();
+    fireEvent.keyDown(toggle, { key: 'Escape' });
+    await waitFor(() => expect(calls.some((url) => url.pathname.endsWith('/production-events') && withUnit(url))).toBe(true));
   });
 
-  it('final wave 5a: a unit ticked and the window chosen before the router shows the new address (a transition) both reach the list request', async () => {
+  it('final wave 5a: a unit ticked and another filter chosen before the router shows the new address (a transition) both reach the list request', async () => {
     openHub();
-    const units = await screen.findByTestId('filter-units');
-    fireEvent.click(within(units).getByRole('button', { name: 'Show all units' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'HDPE Extruder 1' }));
+    const toggle = await tickUnit();
     act(() => {
-      fireEvent.keyDown(within(units).getByRole('button', { name: 'Show all units' }), { key: 'Escape' });
-      fireEvent.change(within(band()).getByRole('combobox', { name: 'Window' }), { target: { value: 'preset:7d' } });
+      fireEvent.keyDown(toggle, { key: 'Escape' });
+      fireEvent.change(within(band()).getByRole('combobox', { name: 'Ongoing or ended' }), { target: { value: 'closed' } });
     });
-    await waitFor(() => expect(within(band()).getByRole('combobox', { name: 'Window' })).toHaveValue('preset:7d'));
-    const listed = (url: URL) => url.pathname.endsWith('/production-events') && url.searchParams.getAll('unitIds').join(',').split(',').includes('u1');
-    await waitFor(() => expect(calls.some(listed)).toBe(true));
+    await waitFor(() => expect(within(band()).getByRole('combobox', { name: 'Ongoing or ended' })).toHaveValue('closed'));
+    await waitFor(() => expect(calls.some((url) => url.pathname.endsWith('/production-events') && withUnit(url) && url.searchParams.get('isOpen') === 'false')).toBe(true));
   });
 
-  it('final wave 5b: New event keeps the chosen unit when the window is chosen right after it', async () => {
+  it('final wave 5b: New event keeps the chosen unit when another filter is chosen right after it', async () => {
     actAs('manager_approver');
     openHub();
-    const units = await screen.findByTestId('filter-units');
-    fireEvent.click(within(units).getByRole('button', { name: 'Show all units' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'HDPE Extruder 1' }));
+    const toggle = await tickUnit();
     act(() => {
-      fireEvent.keyDown(within(units).getByRole('button', { name: 'Show all units' }), { key: 'Escape' });
-      fireEvent.change(within(band()).getByRole('combobox', { name: 'Window' }), { target: { value: 'preset:7d' } });
+      fireEvent.keyDown(toggle, { key: 'Escape' });
+      fireEvent.change(within(band()).getByRole('combobox', { name: 'Ongoing or ended' }), { target: { value: 'closed' } });
     });
     await waitFor(() => expect(hrefOf(screen.getByRole('link', { name: /New event/ })).search).toBe('?unitId=u1'));
   });
@@ -159,7 +184,7 @@ describe('page 29: header and band', () => {
     render(
       <QueryClientProvider client={client}>
         <TooltipProvider>
-          <MemoryRouter initialEntries={['/events?window=7d', '/events?window=30d']} initialIndex={1}>
+          <MemoryRouter initialEntries={['/events?open=open', '/events?open=closed']} initialIndex={1}>
             <Back />
             <Routes>
               <Route path="/events" element={<EventHubPage />} />
@@ -168,34 +193,23 @@ describe('page 29: header and band', () => {
         </TooltipProvider>
       </QueryClientProvider>,
     );
-    const units = await screen.findByTestId('filter-units');
-    fireEvent.click(within(units).getByRole('button', { name: 'Show all units' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'HDPE Extruder 1' }));
+    const toggle = await tickUnit();
     act(() => {
-      fireEvent.keyDown(within(units).getByRole('button', { name: 'Show all units' }), { key: 'Escape' });
+      fireEvent.keyDown(toggle, { key: 'Escape' });
       fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     });
-    await waitFor(() => expect(within(band()).getByRole('combobox', { name: 'Window' })).toHaveValue('preset:30d'));
+    const open = () => within(band()).getByRole('combobox', { name: 'Ongoing or ended' });
+    await waitFor(() => expect(open()).toHaveValue('closed'));
     expect(hrefOf(screen.getByRole('link', { name: /New event/ })).search).toBe('');
-    fireEvent.change(within(band()).getByRole('combobox', { name: 'Window' }), { target: { value: 'preset:7d' } });
-    await waitFor(() => expect(within(band()).getByRole('combobox', { name: 'Window' })).toHaveValue('preset:7d'));
+    fireEvent.change(open(), { target: { value: 'any' } });
+    await waitFor(() => expect(open()).toHaveValue('any'));
     // the unit written before Back stays undone
     expect(hrefOf(screen.getByRole('link', { name: /New event/ })).search).toBe('');
-  });
-
-  it('phone band: one summary button; To code adds its words', async () => {
-    phone(true);
-    openHub();
-    const summary = await within(band()).findByRole('button', { name: 'Event Hub scope: All units · Last 30 days' });
-    expect(summary).toBe(screen.getByTestId('band-summary'));
-    fireEvent.click(summary);
-    fireEvent.click(await screen.findByRole('button', { name: 'To code' }));
-    await waitFor(() => expect(screen.getByTestId('band-summary')).toHaveAccessibleName('Event Hub scope: All units · Last 30 days · Production loss · Not coded'));
   });
 });
 
 describe('page 29: window figures and current stops', () => {
-  it('window figures: Provisional badge, Total downtime, one note, one help', async () => {
+  it('window figures: Provisional badge, Total downtime as a KPI card, the "!" instead of a note, no "?"', async () => {
     openHub();
     const card = screen.getByTestId('quick-stats');
     const badge = within(card).getByText('Provisional').closest('[data-tone]') as HTMLElement;
@@ -203,48 +217,51 @@ describe('page 29: window figures and current stops', () => {
     // fix round 29.2: the app's one "Provisional" (page 13's FigureStatus): the pending glyph, never the warning triangle
     expect(badge).toBe(within(card).getByTestId('figure-status'));
     expect(badge.querySelector('svg.lucide-circle-dashed')).not.toBeNull();
-    expect(badge.querySelector('svg.lucide-triangle-alert')).toBeNull();
-    expect(within(screen.getByTestId('quick-stats-downtime')).getByText('Total downtime')).toBeInTheDocument();
-    expect(screen.getByTestId('quick-stats-downtime')).toHaveTextContent('7 d 16 h');
-    expect(within(card).getAllByRole('status')).toHaveLength(1);
-    expect(within(card).getByRole('status')).toHaveTextContent('Total downtime is incomplete: only calculated periods are counted.');
-    expect(within(card).getAllByRole('button', { name: /^About this card/ })).toHaveLength(1);
-    expect(within(card).getByRole('button', { name: 'About this card: Window figures' })).toBeInTheDocument();
+    const downtime = screen.getByTestId('quick-stats-downtime');
+    expect(within(downtime).getByText('Total downtime')).toBeInTheDocument();
+    expect(within(downtime).getByTestId('kpi-card-value')).toHaveTextContent('7 d 16 h');
+    expect(within(card).getByTestId('quick-stats-note')).toHaveAccessibleName('Total downtime is incomplete: only calculated periods are counted.');
+    expect(within(card).queryAllByRole('status')).toHaveLength(0);
+    expect(within(card).queryAllByRole('button', { name: /^About this card/ })).toHaveLength(0);
     expect(card).not.toHaveTextContent('Incomplete data');
   });
 
-  it('figure drills: the window’s stops; the to-code list per plant basis', async () => {
+  it('figure drills: the whole card opens the window’s stops or the to-code list; no "Stops" or "List" links', async () => {
     openHub('?units=u1&reasons=r1&q=seal');
-    const stops = hrefOf(await screen.findByRole('link', { name: 'List the stops of this window' }));
+    const downtime = await screen.findByTestId('quick-stats-downtime');
+    expect(downtime.tagName).toBe('A');
+    const stops = hrefOf(downtime);
     expect(stops.searchParams.get('kinds')).toBe('downtime');
     expect(stops.searchParams.get('units')).toBe('u1');
-    expect(stops.searchParams.get('window')).toBe('30d');
-    for (const key of ['reasons', 'coding', 'q']) expect(stops.searchParams.has(key)).toBe(false);
-    await waitFor(() => expect(screen.getByTestId('quick-stats-production-loss')).toHaveTextContent('6'));
+    for (const key of ['reasons', 'coding', 'q', 'window']) expect(stops.searchParams.has(key)).toBe(false);
+    await waitFor(() => expect(within(screen.getByTestId('quick-stats-production-loss')).getByTestId('kpi-card-value')).toHaveTextContent('6'));
     expect(within(screen.getByTestId('quick-stats-production-loss')).getByText('Production loss days to code')).toBeInTheDocument();
-    expect(hrefOf(screen.getByRole('link', { name: 'List the production loss days to code' })).searchParams.get('coding')).toBe('uncoded');
+    expect(hrefOf(screen.getByTestId('quick-stats-production-loss')).searchParams.get('coding')).toBe('uncoded');
+    expect(within(screen.getByTestId('quick-stats')).queryByRole('link', { name: /^(Stops|List)$/ })).toBeNull();
   });
 
-  it('computed plant: a "Stops to code" tile (Ask 3)', async () => {
+  it('computed plant: a "Stops to code" card (Ask 3)', async () => {
     Object.assign(world, { declared: false, rows: COMPUTED_ROWS });
     openHub();
-    expect(await screen.findByTestId('quick-stats-stops-to-code')).toHaveTextContent('Stops to code');
-    expect(screen.getByRole('link', { name: 'List the stops to code' })).toBeInTheDocument();
+    const toCode = await screen.findByTestId('quick-stats-stops-to-code');
+    expect(toCode).toHaveTextContent('Stops to code');
+    expect(hrefOf(toCode).searchParams.get('kinds')).toBe('downtime');
   });
 
-  it('current stops: stops only, framed card without a count, Ongoing and Not coded; read-only roles cannot act', async () => {
+  it('current stops: a label beside the title that opens the running stops; read-only roles cannot act', async () => {
     Object.assign(world, { declared: false, rows: COMPUTED_ROWS, openStops: OPEN_STOPS });
     actAs('production_accountant');
     openHub();
-    const cards = await screen.findAllByTestId('current-stop');
+    const label = await within(screen.getByTestId('quick-stats')).findByRole('button', { name: 'Current stops: 2 open' });
     const request = calls.find((url) => url.searchParams.get('isOpen') === 'true');
     expect(request?.searchParams.getAll('physicalTypes')).toEqual(['downtime']);
     expect(request?.searchParams.get('physicalStates')).toBe('open');
-    expect(screen.getByRole('heading', { level: 2, name: 'Current stops' })).toBeInTheDocument();
-    expect(screen.queryByText(/Current stops \(/)).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Current stops' })).toBeNull();
+    fireEvent.click(label);
+    const cards = await screen.findAllByTestId('current-stop');
+    expect(cards).toHaveLength(2);
     for (const card of cards) {
       expect(within(card).getByTestId('current-stop-elapsed')).toHaveTextContent('Ongoing');
-      expect(within(card).getByTestId('current-stop-elapsed').querySelector('svg')).not.toBeNull();
       expect(card).toHaveTextContent('Since');
     }
     expect((within(cards[0]).getByText('Not coded').closest('[data-tone]') as HTMLElement).dataset.tone).toBe('warning');
@@ -252,35 +269,38 @@ describe('page 29: window figures and current stops', () => {
     expect(screen.queryByTestId('current-stop-code')).toBeNull();
   });
 
-  it('current stops: one quiet line when none is open', async () => {
+  it('current stops: "Current stops: none open" as a small label beside the Window figures title', async () => {
     openHub();
-    expect(await screen.findByText('Current stops: none open.')).toHaveAttribute('data-testid', 'current-stops');
+    const label = await within(screen.getByTestId('quick-stats')).findByText('Current stops: none open');
+    expect(label).toHaveAttribute('data-testid', 'current-stops');
+    expect(label.tagName).toBe('SPAN');
     expect(screen.queryByRole('heading', { name: 'Current stops' })).toBeNull();
   });
 });
 
 describe('page 29: the Events card', () => {
-  it('events head: the help after the title, then toolbar, its reason, New event; "n selected" once ticked', async () => {
+  it('events head: no "?" and no text; Code all matching and New event at the title’s size; Merge and Bulk code once ticked', async () => {
     actAs('Operator');
     openHub();
     const card = listCard();
-    const heading = within(card).getByRole('heading', { level: 2, name: 'Events' });
-    const help = within(card).getByRole('button', { name: 'About this card: Events' });
-    expect(heading.nextElementSibling).toBe(within(card).getByTestId('title-help'));
-    expect(within(card).getByTestId('title-help')).toContainElement(help);
-    const merge = within(card).getByRole('button', { name: 'Merge' });
-    expect(merge).toBeDisabled();
-    expect(within(card).getByRole('button', { name: 'Bulk code' })).toBeDisabled();
-    const reason = within(card).getByTestId('selection-reason');
-    expect(reason).toHaveTextContent('Tick events to merge or code them.');
-    const parts = [help, merge, reason, within(card).getByTestId('code-all-matching'), within(card).getByRole('link', { name: 'New event' })];
-    expect(parts.slice(1).every((part, i) => follows(parts[i], part))).toBe(true);
-    expect(within(card).queryByTestId('selection-count')).toBeNull();
+    within(card).getByRole('heading', { level: 2, name: 'Events' });
+    expect(within(card).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Merge' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: 'Bulk code' })).toBeNull();
+    expect(within(card).queryByText('Tick events to merge or code them.')).toBeNull();
+    const all = within(card).getByTestId('code-all-matching');
+    const add = within(card).getByRole('link', { name: 'New event' });
+    expect(follows(all, add)).toBe(true);
+    expect(all).toHaveClass('h-7');
+    expect(add).toHaveClass('h-7');
     const day = await rowOf(/^Open production loss on HDPE Extruder 1, starting 30 Oct 00:00$/i);
     fireEvent.click(within(day).getByRole('checkbox'));
     expect(within(card).getByTestId('selection-count')).toHaveTextContent('1 selected');
+    expect(within(card).getByRole('button', { name: 'Bulk code' })).toBeEnabled();
+    expect(within(card).queryByTestId('code-all-matching')).toBeNull();
     fireEvent.click(within(await rowOf(/starting 29 Oct 09:30$/)).getByRole('checkbox'));
-    expect(within(card).getByTestId('selection-reason')).toHaveTextContent('A production loss day cannot be merged.');
+    expect(within(card).getByRole('button', { name: 'Merge' })).toBeDisabled();
+    expect(within(card).getByRole('button', { name: 'Merge' })).toHaveAccessibleDescription('A production loss day cannot be merged.');
   });
 
   it.each(['production_accountant', 'quality_approver'])('events head as %s: read only, no tick boxes, no New event', async (role) => {
@@ -295,11 +315,13 @@ describe('page 29: the Events card', () => {
     expect(badge.getAttribute('title')).toMatch(/operators, production engineers, reliability engineers and manager approvers/);
   });
 
-  it('columns: Kind, one declared column, Production day, the reason badge, no live chips', async () => {
+  it('columns: like Latest loss events — no Source, no repeated unit; Kind, one declared column, Production day, the reason badge, no live chips', async () => {
     openHub();
     const day = await rowOf(/starting 30 Oct 00:00$/);
     const headers = within(listCard()).getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim());
-    expect(headers.slice(1)).toEqual(['Start', 'Duration', 'Unit · asset', 'Kind', 'Reason', 'Declared loss (t)', 'States', 'Source']);
+    // one unit in the plant: the unit is the same on every row, so the column holds the asset alone
+    expect(headers.slice(1)).toEqual(['Start', 'Duration', 'Asset', 'Kind', 'Reason', 'Declared loss (t)', 'States']);
+    expect(within(day).queryByTestId('event-origin')).toBeNull();
     expect(within(day).getByTestId('event-duration')).toHaveTextContent(/^Production day$/);
     expect(within(day).getByTestId('event-declared-shortfall')).toHaveTextContent(/^25$/);
     expect(day).toHaveTextContent('Planned 240 · Actual 215');
@@ -330,16 +352,16 @@ describe('page 29: the Events card', () => {
     expect(screen.getByTestId('sort-start')).toHaveAccessibleName(/^Start, /);
   });
 
-  it('below 1280 px: Source folds into the Kind cell and the declared parts wrap; nothing is removed (fix round 29.3)', async () => {
+  it('below 1280 px: the states fold into the Kind cell and the declared parts wrap; no source (fix round 29.3, owner 13 Dec 2026)', async () => {
     screenWidth(1000);
     openHub();
     const day = await rowOf(/starting 30 Oct 00:00$/);
     const headers = within(listCard()).getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim());
-    expect(headers.slice(1)).toEqual(['Start', 'Duration', 'Unit · asset', 'Kind · states', 'Reason', 'Declared loss (t)']);
+    expect(headers.slice(1)).toEqual(['Start', 'Duration', 'Asset', 'Kind · states', 'Reason', 'Declared loss (t)']);
     const kind = within(day).getByTestId('event-kind');
     expect(kind).toHaveTextContent('Production loss');
-    expect(within(kind).getByTestId('event-kind-detail')).toHaveTextContent(/^External · MQTT$/);
-    expect(within(kind).getByTestId('event-origin')).toHaveAttribute('title', 'From a connected source');
+    expect(within(kind).getByTestId('event-kind-detail')).toHaveTextContent(/^External$/);
+    expect(within(kind).queryByTestId('event-origin')).toBeNull();
     expect(within(day).getByTestId('event-declared-shortfall')).toHaveTextContent(/^25$/);
     const planned = within(day).getByTestId('event-declared-planned');
     const actual = within(day).getByTestId('event-declared-actual');
@@ -357,7 +379,7 @@ describe('page 29: the Events card', () => {
     const kindCellOf = (row: HTMLElement) => within(row).getByTestId('event-kind').closest('td') as HTMLElement;
     const states = within(kindCellOf(stop)).getByTestId('event-state-cell');
     expect(within(states).getByTestId('event-accounting-state')).toHaveTextContent('Accounting: approved');
-    expect(within(states).getByTestId('row-view-accounting')).toBeInTheDocument();
+    expect(within(states).getByTestId('row-view-accounting')).toHaveAccessibleName('View accounting');
     expect(states).toHaveClass('flex-col');
     expect(states.className).not.toMatch(/min-w-\[10rem\]|max-w-\[18rem\]/);
     expect(within(stop).getAllByTestId('event-state-cell')).toHaveLength(1);
@@ -366,13 +388,16 @@ describe('page 29: the Events card', () => {
     expect(declaredHead).not.toHaveClass('whitespace-nowrap');
   });
 
-  it('from 1280 px: the Source column and one declared line stay', async () => {
+  it('from 1280 px: States is the last column, one declared line stays; View accounting is a clickable badge', async () => {
     screenWidth(1440);
     openHub();
     const day = await rowOf(/starting 30 Oct 00:00$/);
-    expect(within(listCard()).getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim()).slice(1)).toEqual(['Start', 'Duration', 'Unit · asset', 'Kind', 'Reason', 'Declared loss (t)', 'States', 'Source']);
+    expect(within(listCard()).getAllByRole('columnheader').map((header) => header.textContent?.replace(/[↑↓↕]/g, '').trim()).slice(1)).toEqual(['Start', 'Duration', 'Asset', 'Kind', 'Reason', 'Declared loss (t)', 'States']);
     expect(within(day).getByTestId('event-state-cell')).toHaveClass('min-w-[10rem]');
-    expect(within(listCard()).getAllByRole('columnheader').at(-1)).toHaveTextContent('Source');
+    const accounting = within(day).getByTestId('row-view-accounting');
+    expect(accounting.tagName).toBe('A');
+    expect(accounting).toHaveClass('rounded-full');
+    expect(accounting.querySelector('[data-exit-glyph]')).toBeNull();
     expect(within(day).queryByTestId('event-kind-detail')).toHaveTextContent(/^External$/);
     expect(day).toHaveTextContent('Planned 240 · Actual 215');
   });
@@ -384,6 +409,7 @@ describe('page 29: the Events card', () => {
     expect(within(day).getByRole('checkbox')).toBeInTheDocument();
     const stack = within(day).getByTestId('event-stacked');
     for (const text of ['30 Oct 00:00', 'Production day', 'Production loss · External', 'Declared loss 25 t · planned 240 · actual 215', 'View accounting']) expect(stack).toHaveTextContent(text);
+    expect(stack).not.toHaveTextContent('MQTT');
   });
 });
 
@@ -408,18 +434,13 @@ describe('page 29: empty, error and roles', () => {
     expect(within(listCard()).queryByText(/No events/)).toBeNull();
   });
 
-  // page 32 Ask 1 (owner D21): every role that reaches the Event Hub gets the link; the policy page is read-only for most
-  it.each([
-    ['Operator', true],
-    ['production_engineer', true],
-    ['manager_approver', true],
-    ['reliability_engineer', true],
-  ])('roles: %s writes; RCA trigger settings %s', async (role, settings) => {
+  // owner 13 Dec 2026: the RCA trigger settings live in Configuration › RCA library now, for every role
+  it.each(['Operator', 'production_engineer', 'manager_approver', 'reliability_engineer'])('roles: %s writes; no RCA trigger link on the page', async (role) => {
     actAs(role);
     openHub();
     await rowOf(/starting 30 Oct 00:00$/);
     expect(within(listCard()).getByRole('link', { name: 'New event' })).toBeInTheDocument();
     expect(within(listCard()).getAllByRole('checkbox').length).toBeGreaterThan(0);
-    expect(within(band()).queryByRole('link', { name: 'RCA trigger settings' }) !== null).toBe(settings);
+    expect(screen.queryByRole('link', { name: /RCA trigger/ })).toBeNull();
   });
 });

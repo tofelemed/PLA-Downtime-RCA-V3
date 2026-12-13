@@ -104,14 +104,19 @@ describe('QA planning: forms, reasons and URL state', () => {
   });
 
   it('Create new version: reason required, unit kept (no Unit field, page 35 UI review 35.4), then a confirmation before the POST (P-3)', async () => {
-    wrap(<PlanForm mode={{ kind: 'new-version', plan: PLAN, version: APPROVED }} refs={REFS} cancelTo="/planning" onSaved={() => undefined} />);
+    wrap(<PlanForm mode={{ kind: 'new-version', plan: PLAN, version: APPROVED }} refs={REFS} cancelTo="/planning" />);
     expect(screen.queryByLabelText(/^Unit/)).toBeNull();
+    for (const step of ['targets', 'products', 'review']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+      await screen.findByTestId(`plan-form-step-${step}`);
+    }
     expect(screen.getByLabelText(/^Change reason/).getAttribute('aria-required')).toBe('true');
-    fireEvent.click(screen.getByTestId('plan-save'));
-    expect(await screen.findByTestId('field-error-changeReason')).toBeTruthy();
+    // step-wise (owner 13 Dec 2026): the save stays closed, saying why, until the reason is given
+    expect(screen.getByRole('button', { name: 'Create version' })).toBeDisabled();
+    expect(document.getElementById('plan-form-blocked')?.textContent).toBe('Say why this version changes the approved plan.');
     expect(screen.queryByRole('alertdialog')).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Change reason/), { target: { value: 'Planning rate revised' } });
-    fireEvent.click(screen.getByTestId('plan-save'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create version' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Create version 2 of Extruder plan?')).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
@@ -122,22 +127,22 @@ describe('QA planning: forms, reasons and URL state', () => {
     expect(post?.body).toMatchObject({ unitId: 'u1', changeReason: 'Planning rate revised' });
   });
 
-  it('New plan marks its required fields and asks before Cancel leaves typed text (P-5)', () => {
+  it('New plan marks its required fields and asks before Cancel leaves typed text (P-5)', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    wrap(<PlanForm mode={{ kind: 'create' }} refs={REFS} cancelTo="/planning" onSaved={() => undefined} />);
+    wrap(<PlanForm mode={{ kind: 'create' }} refs={REFS} cancelTo="/planning" />);
     expect(screen.getByLabelText(/^Name/).getAttribute('aria-required')).toBe('true');
     expect(screen.getByRole('group', { name: /Window start/ }).textContent).toContain('*');
-    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/planning'));
     expect(confirm).not.toHaveBeenCalled();
-    expect(screen.getByTestId('where').textContent).toBe('/planning');
   });
 
-  it('a dirty New plan form stays when the user declines to leave', () => {
+  it('a dirty New plan form stays when the user declines to leave', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    wrap(<PlanForm mode={{ kind: 'create' }} refs={REFS} cancelTo="/planning" onSaved={() => undefined} />);
+    wrap(<PlanForm mode={{ kind: 'create' }} refs={REFS} cancelTo="/planning" />);
     fireEvent.change(screen.getByLabelText(/^Name/), { target: { value: 'Extruder plan' } });
-    fireEvent.click(screen.getByRole('link', { name: 'Cancel' }));
-    expect(confirm).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(screen.getByTestId('where').textContent).toBe('/form');
   });
 

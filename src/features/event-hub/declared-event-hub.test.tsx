@@ -42,7 +42,7 @@ const show = (node: ReactNode) => render(<MemoryRouter>{node}</MemoryRouter>);
 describe('declared column (page 29 ruling 16)', () => {
   it('appears only in declared mode, after Reason, as one "Declared loss (t)" column', () => {
     expect(ids(context())).not.toContain('declared');
-    expect(ids(context({ declared: true }))).toEqual(['start', 'duration', 'unit', 'kind', 'reason', 'declared', 'states', 'origin']);
+    expect(ids(context({ declared: true }))).toEqual(['start', 'duration', 'unit', 'kind', 'reason', 'declared', 'states']);
     expect(declaredLossColumn().headerLabel).toBe('Declared loss (t)');
   });
 
@@ -110,8 +110,9 @@ describe('production loss form', () => {
     expect(screen.queryByTestId('declared-identity-hint')).toBeNull();
     rerender(<DeclaredFields form={{ values: { ...base, declaredShortfall: '9' }, errors: {}, setField }} />);
     // UI review 31.12: what happens, in the reader's words; never "server"
-    expect(screen.getByTestId('declared-identity-hint')).toHaveTextContent(/^Planned − actual does not equal the shortfall\. The day’s accounting flags this for review\.$/);
-    expect(screen.getByTestId('declared-identity-hint').textContent).not.toMatch(/server/i);
+    // owner 13 Dec 2026: the mismatch is the "!" after the section label, its words on hover
+    expect(screen.getByTestId('declared-identity-hint')).toHaveAccessibleName('Planned − actual does not equal the shortfall. The day’s accounting flags this for review.');
+    expect(screen.getByTestId('declared-identity-hint').getAttribute('aria-label')).not.toMatch(/server/i);
     fireEvent.change(screen.getByLabelText('OT status'), { target: { value: 'DETECTED' } });
     expect(setField).toHaveBeenCalledWith('declaredStatus', 'DETECTED');
   });

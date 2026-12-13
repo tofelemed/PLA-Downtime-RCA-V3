@@ -17,6 +17,9 @@ export interface EventRcaPanelProps {
 
 const LINK = 'text-sm font-medium text-primary hover:underline';
 
+/** A titled part inside the investigation card or dialog. */
+const PART = 'text-xs font-semibold uppercase tracking-wider text-muted-foreground';
+
 /** The linked investigation by its name (page 30 ruling 19), "Open the linked investigation" while it loads or cannot be read. */
 function LinkedInvestigation({ rcaId }: { rcaId: string }) {
   const investigation = useRcaCase(rcaId);
@@ -30,7 +33,7 @@ function LinkedInvestigation({ rcaId }: { rcaId: string }) {
 }
 
 /** The open recommendations, the linked investigation, or why there is none (rulings 18, 19). */
-function InvestigationState({ event }: { event: ProductionEventView }) {
+export function InvestigationState({ event }: { event: ProductionEventView }) {
   const { canWriteRca } = useCapabilities();
   const recommendations = useRcaRecommendations([event.id]);
   const items = recommendations.data ?? [];
@@ -45,30 +48,43 @@ function InvestigationState({ event }: { event: ProductionEventView }) {
   );
 }
 
+/** "Similar past investigations" (page 20's form part): one muted line when there are none. */
+export function SimilarPastInvestigations({ eventId }: { eventId: string }) {
+  return (
+    <section aria-labelledby="similar-past-title" className="space-y-1">
+      <h3 id="similar-past-title" className={PART}>
+        Similar past investigations
+      </h3>
+      <SimilarKnowledgePanel eventId={eventId} headingHidden showLesson quietEmpty emptyText="No similar past investigation found." />
+    </section>
+  );
+}
+
 /**
- * The report card "Investigation" of the event page (page 30 rulings 18, 19): "Create or link investigation" in the head
- * (RCA writers, until the event's investigation is completed — QA L14; opens `/rca/new?eventId=`), the open
- * recommendations, the linked investigation by name, and the part "Similar past investigations" (page 20's form).
+ * "Create or link investigation" (RCA writers, until the event's investigation is completed — QA L14; opens
+ * `/rca/new?eventId=`); nothing for anyone else.
+ */
+export function CreateOrLinkInvestigation({ event, size = 'sm' }: { event: ProductionEventView; size?: 'sm' | 'default' }) {
+  const { canWriteRca } = useCapabilities();
+  if (!canWriteRca || event.states?.rca === 'completed') return null;
+  return (
+    <Button asChild size={size} data-testid="open-link-rca">
+      <Link to={`/rca/new?eventId=${encodeURIComponent(event.id)}`}>Create or link investigation</Link>
+    </Button>
+  );
+}
+
+/**
+ * The report card "Investigation" (page 30 rulings 18, 19): "Create or link investigation" in the head, the open
+ * recommendations, the linked investigation by name, and the part "Similar past investigations". The event page shows
+ * the same parts in its Investigation dialog (owner 13 Dec 2026).
  */
 export function EventRcaPanel({ event }: EventRcaPanelProps) {
-  const { canWriteRca } = useCapabilities();
-  const completed = event.states?.rca === 'completed';
-  const action =
-    canWriteRca && !completed ? (
-      <Button asChild size="sm" variant="outline" data-testid="open-link-rca">
-        <Link to={`/rca/new?eventId=${encodeURIComponent(event.id)}`}>Create or link investigation</Link>
-      </Button>
-    ) : undefined;
   return (
-    <Section framed title="Investigation" actions={action} help={investigationHelp()} attributes={{ 'data-testid': 'event-rca-panel' }}>
+    <Section framed title="Investigation" actions={<CreateOrLinkInvestigation event={event} />} help={investigationHelp()} attributes={{ 'data-testid': 'event-rca-panel' }}>
       <div className="space-y-4">
         <InvestigationState event={event} />
-        <section aria-labelledby="similar-past-title" className="space-y-1">
-          <h3 id="similar-past-title" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Similar past investigations
-          </h3>
-          <SimilarKnowledgePanel eventId={event.id} headingHidden showLesson quietEmpty emptyText="No similar past investigation found." />
-        </section>
+        <SimilarPastInvestigations eventId={event.id} />
       </div>
     </Section>
   );

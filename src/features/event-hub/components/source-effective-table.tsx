@@ -55,7 +55,7 @@ function rowOf(field: string, facts: { effective: Facts; source: Facts | null },
   };
 }
 
-/** The Values rows, A–Z, and the fields empty on both sides (named in one line under the table, ruling 26). */
+/** The Values rows, A–Z; fields empty on both sides leave the table (owner 13 Dec 2026: no line under it). */
 function useValueRows({ revisions, overriddenFields, current = {} }: SourceEffectiveTableProps) {
   const resolvers = useFactResolvers({ short: true });
   const latest = latestFacts(revisions);
@@ -63,7 +63,7 @@ function useValueRows({ revisions, overriddenFields, current = {} }: SourceEffec
   const facts = { effective, source: latest.source };
   const fields = [...new Set([...Object.keys(effective), ...Object.keys(latest.source ?? {})])].filter((field) => !HIDDEN_FIELDS.has(field));
   const rows = fields.map((field) => rowOf(field, facts, revisions, { overridden: overriddenFields, resolvers })).sort((a, b) => factLabel(a.field).localeCompare(factLabel(b.field)));
-  return { kept: rows.filter((row) => row.effective !== null || row.source !== null), empty: rows.filter((row) => row.effective === null && row.source === null), manual: latest.source === null };
+  return { kept: rows.filter((row) => row.effective !== null || row.source !== null), manual: latest.source === null };
 }
 
 /** The field's name with its badges beside it, or below 640 px under it, free to wrap (fix round 30.2). */
@@ -99,22 +99,16 @@ function valueColumns({ manual, narrow, nameOf }: { manual: boolean; narrow: boo
 
 /**
  * ING06 Values (page 30 ruling 26): Field · In use · From the source, A–Z; an override is a neutral badge, a difference a
- * warning badge; fields empty on both sides leave the table and are named in one muted line; a manual event has no
- * source column.
+ * warning badge; fields empty on both sides leave the table; a manual event has no source column.
  */
 export function SourceEffectiveTable(props: SourceEffectiveTableProps) {
   const users = useUserNames(props.revisions.map((revision) => revision.actorId));
-  const { kept, empty, manual } = useValueRows(props);
+  const { kept, manual } = useValueRows(props);
   const narrow = !useMediaQuery('(min-width: 640px)', true);
   const columns = valueColumns({ manual, narrow, nameOf: users.nameOf });
   return (
-    <div data-testid="source-effective" className="space-y-2">
+    <div data-testid="source-effective">
       <DataTable caption="Values in use and values from the source" columns={columns} rows={kept} getRowKey={(row) => row.field} density="compact" empty={{ title: 'No revisions recorded' }} />
-      {empty.length > 0 && (
-        <p className="text-sm text-muted-foreground" data-testid="values-not-recorded">
-          Not recorded: {empty.map((row) => factLabel(row.field)).join(', ')}.
-        </p>
-      )}
     </div>
   );
 }

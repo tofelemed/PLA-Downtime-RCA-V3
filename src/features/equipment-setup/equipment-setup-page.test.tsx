@@ -51,7 +51,7 @@ describe('equipment setup guide page', () => {
     expect(SETUP_STEPS.filter((step) => step.nextOnly).map((step) => step.id)).toEqual(['users']);
     expect(GUIDE_STEPS.map((step) => step.id)).toEqual([
       'plant', 'plant-settings', 'hierarchy', 'unit', 'assets', 'products', 'plant-flow', 'codes', 'failures', 'stop-policy', 'impact', 'standby', 'calendar', 'profiles', 'cadence',
-      'finance', 'rca-templates', 'rca-causes', 'rca-checklists', 'connection', 'go-live', 'plan', 'events', 'period', 'analysis',
+      'finance', 'rca-templates', 'rca-causes', 'rca-checklists', 'rca-triggers', 'connection', 'go-live', 'plan', 'events', 'period', 'analysis',
     ]);
     expect(SETUP_PHASES.flatMap((phase) => SETUP_STEPS.filter((step) => step.phase === phase.id))).toEqual(SETUP_STEPS);
     showStep('impact');
@@ -113,7 +113,7 @@ describe('equipment setup guide page', () => {
     for (const phase of SETUP_PHASES) expect(screen.queryByText(phase.description)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: `About this card: ${SETUP_PHASES[0].title}` }));
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('Set up a production unit in 6 phases and 25 steps.');
+    expect(dialog).toHaveTextContent('Set up a production unit in 6 phases and 26 steps.');
     expect(dialog).toHaveTextContent(SETUP_PHASES[0].description);
   });
 });

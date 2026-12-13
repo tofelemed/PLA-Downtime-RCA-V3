@@ -19,7 +19,7 @@ export interface StreamColumnsInput {
 }
 
 const streamNameOf = (stream: UnitStreamView) => (
-  <span className="font-medium" data-testid="unit-stream-row">
+  <span data-testid="unit-stream-row">
     {codeNameLabel(stream)}
   </span>
 );

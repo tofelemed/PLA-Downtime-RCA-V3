@@ -80,7 +80,7 @@ function TitleRow({ spec, lines }: { spec: KpiTileSpec; lines: 1 | 2 }) {
 function ValueRow({ value, drill }: { value: ReactNode | null; drill?: KpiDrill }) {
   return (
     <div className="mt-2 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
-      <span className="whitespace-nowrap text-2xl font-semibold tabular-nums">{value ?? '—'}</span>
+      <span className="whitespace-nowrap text-lg font-semibold tabular-nums">{value ?? '—'}</span>
       {drill && <DrillLink drill={drill} />}
     </div>
   );

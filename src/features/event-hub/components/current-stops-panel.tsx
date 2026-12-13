@@ -66,7 +66,7 @@ export function CurrentStopsPanel({ unitIds, onClose, onCode, emptyLine = NONE_O
   );
 }
 
-interface CurrentStopProps {
+export interface CurrentStopProps {
   stop: ProductionEventView;
   onClose: CurrentStopsPanelProps['onClose'];
   onCode?: CurrentStopsPanelProps['onCode'];
@@ -85,7 +85,8 @@ function StopReason({ stop }: { stop: ProductionEventView }) {
   );
 }
 
-function CurrentStop({ stop, onClose, onCode }: CurrentStopProps) {
+/** One running stop as a small card: unit, elapsed time, since when, the reason or "Not coded", then Open, Close stop and Code. */
+export function CurrentStop({ stop, onClose, onCode }: CurrentStopProps) {
   const { canWriteEvents } = useCapabilities();
   const env = useEventHubEnv();
   const pref = useCalendarPreference();

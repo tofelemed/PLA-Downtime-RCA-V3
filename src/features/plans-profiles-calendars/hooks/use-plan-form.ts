@@ -52,6 +52,8 @@ export function usePlanForm(mode: PlanFormMode, timezone: string) {
 
   return {
     values,
+    /** the request-shape errors of the values as they stand (the steps' closed Next), without showing them on the fields */
+    checks: validatePlanForm(values, timezone, mode.kind === 'create', needsChangeReason(mode)),
     set: <K extends keyof PlanFormValues>(key: K, value: PlanFormValues[K]) => setValues((prev) => ({ ...prev, [key]: value })),
     /** several fields at once, e.g. the content copied from another plan */
     merge: (patch: Partial<PlanFormValues>) => setValues((prev) => ({ ...prev, ...patch })),

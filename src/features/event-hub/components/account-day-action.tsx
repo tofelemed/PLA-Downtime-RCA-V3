@@ -44,7 +44,7 @@ export function AccountDayAction({ item, event }: AccountDayActionProps) {
   return (
     <div className="space-y-2">
       <CommandError error={request.error} />
-      <Button size="sm" variant="outline" disabled={request.isPending} onClick={submit}>
+      <Button size="sm" variant="secondary" disabled={request.isPending} onClick={submit}>
         {label}
       </Button>
     </div>

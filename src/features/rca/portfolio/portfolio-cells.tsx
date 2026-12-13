@@ -37,13 +37,13 @@ export function CasesCount({ row }: { row: RcaPortfolioRowView }) {
   if (!href || !row.causeCode) {
     return (
       <span>
-        <span className="font-medium">{text}</span>
+        <span>{text}</span>
         <span className="block text-xs text-muted-foreground">No list for investigations without a code: the newest are below</span>
       </span>
     );
   }
   return (
-    <Link to={href} className={`font-medium ${LINK}`} data-testid="portfolio-drill" data-code={row.causeCode.code}>
+    <Link to={href} className={`${LINK}`} data-testid="portfolio-drill" data-code={row.causeCode.code}>
       {text}
       <ExitGlyph />
     </Link>

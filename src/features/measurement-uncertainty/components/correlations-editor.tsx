@@ -32,17 +32,17 @@ export function CorrelationsEditor({ rows, components, invalidRows, onChange }: 
       {rows.map((row, index) => {
         const invalid = invalidRows.includes(index);
         return (
-          <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_auto]">
+          <div key={index} className="grid gap-2 sm:grid-cols-[16rem_16rem_7rem_auto]">
             {choose(row.a, (a) => update(index, { a }), 'First component', (invalid && row.a === row.b) || undefined)}
             {choose(row.b, (b) => update(index, { b }), 'Second component', (invalid && row.a === row.b) || undefined)}
             <DecimalInput aria-label="Correlation coefficient" aria-invalid={(invalid && row.coefficient === null) || undefined} placeholder="r" allowNegative value={row.coefficient} onChange={(v) => update(index, { coefficient: v })} />
-            <Button type="button" variant="ghost" onClick={() => onChange(rows.filter((_, i) => i !== index))}>
+            <Button type="button" size="sm" variant="ghost" className="self-end justify-self-start" onClick={() => onChange(rows.filter((_, i) => i !== index))}>
               Remove
             </Button>
           </div>
         );
       })}
-      <Button type="button" size="sm" variant="outline" disabled={single} aria-describedby={single ? reasonId : undefined} onClick={() => onChange([...rows, { a: 0, b: 1, coefficient: null }])}>
+      <Button type="button" size="sm" variant="secondary" disabled={single} aria-describedby={single ? reasonId : undefined} onClick={() => onChange([...rows, { a: 0, b: 1, coefficient: null }])}>
         Add correlation
       </Button>
       <DisabledReason id={reasonId} reason={single ? 'Add a second component first.' : null} />

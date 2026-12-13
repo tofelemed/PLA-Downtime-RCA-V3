@@ -48,7 +48,7 @@ function Form({ event }: { event: ProductionEventView | null }) {
   const form = { values, errors: {}, setField, draft: { initial, values, baseRevision: event?.rowVersion ?? null } };
   return (
     <>
-      <EventFormFields form={form as unknown as Parameters<typeof EventFormFields>[0]['form']} mode={event ? 'edit' : 'create'} event={event} />
+      <EventFormFields form={form as unknown as Parameters<typeof EventFormFields>[0]['form']} mode={event ? 'edit' : 'create'} step="reason" event={event} />
       <output data-testid="note-state">{values.codingNote}</output>
     </>
   );
@@ -90,7 +90,7 @@ describe('edit page: several reasons and the coding note (D-T5, owner decision 2
     expect(screen.getByTestId('split-locked')).toHaveTextContent('A production engineer, reliability engineer or manager changes its reasons');
     expect(screen.queryByTestId('reason-split')).toBeNull();
     expect(document.getElementById('reasonCodeId')).toBeNull();
-    const note = screen.getByLabelText('Coding note (optional, in your own words)') as HTMLTextAreaElement;
+    const note = screen.getByLabelText('Coding note') as HTMLTextAreaElement;
     fireEvent.change(note, { target: { value: 'Belt slipped after the trip' } });
     expect(screen.getByTestId('note-state')).toHaveTextContent('Belt slipped after the trip');
   });

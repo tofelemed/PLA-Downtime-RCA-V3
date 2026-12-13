@@ -102,7 +102,7 @@ export function ConflictDialog({ open, eventId, draft, onApplyMine, onDiscardMin
                 <TableRow key={field}>
                   <TableCell>{FIELD_LABEL[field]}</TableCell>
                   <TableCell>{server ? show(field, server[field]) : '…'}</TableCell>
-                  <TableCell className="font-medium">{show(field, draft.values[field])}</TableCell>
+                  <TableCell>{show(field, draft.values[field])}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

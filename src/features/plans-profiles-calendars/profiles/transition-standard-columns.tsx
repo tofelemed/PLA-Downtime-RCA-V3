@@ -23,7 +23,7 @@ export interface TransitionColumnsInput {
 const appliesTo = (s: TransitionStandardView) => `${s.catalystFamily ?? 'Any catalyst'} · ${s.operatingMode ? operatingModeLabel(s.operatingMode) : 'Any mode'}`;
 
 const gradeChangeOf = (standard: TransitionStandardView, refs: PlanningRefs) => (
-  <span className="font-medium" data-testid="transition-standard-row">
+  <span data-testid="transition-standard-row">
     {refs.productName(standard.fromProductId)} → {refs.productName(standard.toProductId)}
   </span>
 );

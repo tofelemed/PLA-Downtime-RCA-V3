@@ -38,7 +38,7 @@ function useOrganizationActions() {
 export function useOrganizationColumns(wide: boolean): ReadonlyArray<DataTableColumn<OrganizationView>> {
   const actions = useOrganizationActions();
   if (!wide) {
-    return [{ id: 'organization', header: 'Organization', cell: (org) => <StackedCell lines={[{ parts: [<span key="name" className="font-medium">{org.name}</span>, <span key="code" className="text-muted-foreground">{code(org.code)}</span>] }]} action={actions(org, STACKED_ACTIONS)} /> }];
+    return [{ id: 'organization', header: 'Organization', cell: (org) => <StackedCell lines={[{ parts: [<span key="name">{org.name}</span>, <span key="code" className="text-muted-foreground">{code(org.code)}</span>] }]} action={actions(org, STACKED_ACTIONS)} /> }];
   }
   return [
     { id: 'name', header: 'Organization', cell: (org) => org.name },
@@ -65,7 +65,7 @@ const calendarOf = (plant: PlantView) => labelOf(CALENDAR_SYSTEM_LABELS, plant.c
 /** One plant as stacked lines: name and code, the organization, "Asia/Tehran · Gregorian · Week starts Saturday". */
 function stackedPlant(plant: PlantView, noZone: string) {
   return [
-    { parts: [<span key="name" className="font-medium">{plant.name}</span>, <span key="code" className="text-muted-foreground">{code(plant.code)}</span>] },
+    { parts: [<span key="name">{plant.name}</span>, <span key="code" className="text-muted-foreground">{code(plant.code)}</span>] },
     { parts: [plant.organizationName ?? NO_ORGANIZATION] },
     { parts: [plant.timezone ?? noZone, calendarOf(plant), `Week starts ${weekStartLabel(plant.weekStart)}`], tone: 'muted' as const, keepWhole: true },
   ];
