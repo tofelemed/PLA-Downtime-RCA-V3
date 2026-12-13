@@ -11,6 +11,7 @@ import { useNumberFormat } from '@/features/ux-kit/use-number-format';
 import { useDraftEditor, type DraftEditor } from '../hooks/use-draft-editor';
 import { addManual } from '../model/draft-lines';
 import { issuesByRow } from '../model/workflow-errors';
+import { countDraftChanges } from '../model/draft-changes';
 import { ConflictDialogs } from './conflict-dialogs';
 import { DecisionDialog } from './decision-dialog';
 import { DiscardChanges } from './discard-changes';
@@ -87,7 +88,12 @@ function ToleranceLines({ view }: { view: ReconciliationView }) {
 /** The new manual line in a small dialog with today's fields (owner P02 D13); it reopens where the draft keeps it. */
 function AddLineDialog({ view, timezone, editor, open }: { view: ReconciliationView; timezone: string; editor: DraftEditor; open: boolean }) {
   const pending = editor.draft.pendingManual ?? null;
-  const cancel = () => editor.setDraft((current) => ({ ...current, pendingManual: null }));
+  // a cancelled entry leaves nothing unsaved behind unless the draft had other edits
+  const cancel = () =>
+    editor.setDraft((current) => {
+      const next = { ...current, pendingManual: null };
+      return { ...next, dirty: countDraftChanges(next, view) > 0 };
+    });
   return (
     <DialogShell open={open && pending !== null} onOpenChange={(next) => !next && cancel()} title="Add line" size="md" testId="add-line-dialog">
       {pending && (

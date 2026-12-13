@@ -115,6 +115,17 @@ describe('page 10 — Period accounting: tabs (owner P02)', () => {
     expect(screen.getByTestId('candidate-decision')).toHaveValue('');
   });
 
+  it('16 · Add line opens its dialog; closing it cancels the entry and leaves nothing unsaved (D13)', async () => {
+    const user = userEvent.setup();
+    server.reconciliation = () => json(draft({ candidates: [{ lossLineId: 'l1', autoKey: 'k1', sliceId: 's1', kind: 'availability', quantity: '4', basis: 'planning_rate', reasonCodeId: null, impactCodeId: null, causeEventId: 'e1', state: 'proposed', effectiveQuantity: '4', derivation: null }] }));
+    open();
+    await user.click(await screen.findByTestId('add-manual-line'));
+    expect(await screen.findByTestId('add-line-dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('add-line-dialog')).toBeNull());
+    expect(screen.getByTestId('loss-line-editor')).toHaveAttribute('data-dirty', 'false');
+  });
+
   it('17 · Actuals & quality: open Actuals card, its "!", state badges, product column', async () => {
     const adjustment = (id: string, sliceId: string) => ({ id, sliceId, kind: 'good', quantity: '-2.5', uom: 't', basis: 'measured', reason: 'Recount of silo 3', evidenceRef: 'WB-1029', authorId: 'leila', state: 'proposed' });
     reply('/products', { items: [{ id: 'prod1', name: 'HDPE 5502' }, { id: 'prod2', name: 'HDPE 7000' }], nextCursor: null });
