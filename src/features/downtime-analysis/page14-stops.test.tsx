@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
 import { DOWNTIME_PAGES } from '@/features/analysis-navigation/analysis-pages';
 import { actAs } from '@/test/acting-user';
@@ -26,6 +26,11 @@ vi.mock('@/features/event-hub/use-event-hub-env', () => ({
 
 const { DowntimeAnalysisPage } = await import('./downtime-page');
 
+function StopPage() {
+  const { id } = useParams();
+  return <p>stop page {id}</p>;
+}
+
 const world: StopsWorld = { ongoing: false, empty: false };
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 let client: QueryClient;
@@ -37,6 +42,7 @@ const openStops = (search = '') =>
       <MemoryRouter initialEntries={[`/downtime/stops?${WINDOW}${search}`]}>
         <Routes>
           {DOWNTIME_PAGES.map((page) => <Route key={page.path} path={page.path} element={<DowntimeAnalysisPage />} />)}
+          <Route path="/events/:id" element={<StopPage />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -108,22 +114,30 @@ describe('page 14: views and band', () => {
 });
 
 describe('page 14: the stop records card', () => {
-  it('card heading for screen readers, one help button', async () => {
+  it('card heading for screen readers, no "?" (owner 13 Dec 2026: no formula here), no head row while nothing is to note', async () => {
     openStops();
     await screen.findByRole('link', { name: /^Open stop on HDPE Extruder 1, starting 29 Oct 09:30$/ }, { timeout: 10000 });
     expect(within(card()).getByRole('heading', { level: 2, name: 'Stop records' })).toHaveClass('sr-only');
-    expect(within(card()).getByRole('button', { name: 'About this card: Stop records' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'About States' })).toBeNull();
-    expect(within(card()).getAllByRole('button', { name: /^About / })).toHaveLength(1);
+    expect(within(card()).queryAllByRole('button', { name: /^About / })).toHaveLength(0);
+    expect(within(card()).queryByTestId('card-head')).toBeNull();
   });
 
-  it('stop-list columns, also on a declared plant', async () => {
+  it('stop-list columns, one value per cell, also on a declared plant; the row actions last for writers', async () => {
     accounting.declared = true;
     openStops();
     await screen.findByRole('link', { name: /29 Oct 09:30$/ });
+    await waitFor(() => expect(within(card()).getByRole('columnheader', { name: 'Asset' })).toBeInTheDocument());
     const headers = within(card()).getAllByRole('columnheader').map((th) => th.getAttribute('aria-label') ?? th.textContent);
-    expect(headers).toEqual(['Start', 'Duration', 'Unit · asset', 'Schedule class', 'Reason', 'States', 'Source']);
+    expect(headers).toEqual(['Start', 'Duration', 'Unit', 'Asset', 'Schedule class', 'Reason', 'States', 'Actions']);
     expect(within(card()).queryAllByRole('cell').some((cell) => cell.textContent === 'Downtime')).toBe(false);
+  });
+
+  it('the whole row opens the stop; the start reads as plain text', async () => {
+    openStops();
+    const row = await rowOf('Open stop on HDPE Extruder 1, starting 29 Oct 09:30');
+    expect(within(row).getByRole('link', { name: /29 Oct 09:30$/ }).className).not.toMatch(/underline|text-primary/);
+    fireEvent.click(within(row).getByTestId('event-duration'));
+    expect(await screen.findByText('stop page s-0930')).toBeInTheDocument();
   });
 
   it('short start dates and stop link names', async () => {
@@ -133,7 +147,7 @@ describe('page 14: the stop records card', () => {
     expect(card()).not.toHaveTextContent(/2026-10-29/);
   });
 
-  it('coding in the Reason cell, Code for writers only', async () => {
+  it('coding in the Reason cell; Code at the row end for writers only', async () => {
     actAs('operator');
     const { unmount } = openStops();
     const row = await rowOf('Open stop on HDPE Extruder 1, starting 28 Oct 19:18');
@@ -143,7 +157,10 @@ describe('page 14: the stop records card', () => {
     expect(reason.querySelector('svg')).not.toBeNull();
     expect(row.querySelector('[data-state-dimension]')).toBeNull();
     expect(row).not.toHaveTextContent(/Uncoded|Ended|Ongoing/);
-    fireEvent.click(within(row).getByRole('button', { name: 'Code stop on HDPE Extruder 1, starting 28 Oct 19:18' }));
+    const code = within(row).getByRole('button', { name: 'Code stop on HDPE Extruder 1, starting 28 Oct 19:18' });
+    expect(reason.contains(code)).toBe(false);
+    expect(code).toHaveClass('h-7');
+    fireEvent.click(code);
     expect(await screen.findByRole('dialog', { name: 'Code stop' })).toBeInTheDocument();
     unmount();
     client.clear();
@@ -153,15 +170,28 @@ describe('page 14: the stop records card', () => {
     expect(within(readOnly).queryByRole('button', { name: /^Code / })).toBeNull();
   });
 
-  it('ongoing row: the live glyph and the elapsed time, no Ongoing chip', async () => {
+  it('ongoing row: the live glyph and the elapsed time, no Ongoing chip; Close stop for writers only', async () => {
     world.ongoing = true;
-    openStops();
+    actAs('operator');
+    const { unmount } = openStops();
     const row = await rowOf('Open stop on EXT-Line2, starting 10 Nov 11:33');
     const duration = within(row).getByTestId('event-duration');
     expect(duration).toHaveTextContent(/^Ongoing 1 h 20 min$/);
     expect(duration.querySelector('.text-info')).not.toBeNull();
     expect(duration.querySelector('svg')).not.toBeNull();
     expect(row.querySelector('[data-state-value="open"]')).toBeNull();
+    const ended = await rowOf('Open stop on HDPE Extruder 1, starting 29 Oct 09:30');
+    expect(within(ended).queryByRole('button', { name: /^Close / })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: 'Close stop on EXT-Line2, starting 10 Nov 11:33' }));
+    expect(await screen.findByRole('dialog', { name: 'Close stop' })).toBeInTheDocument();
+    expect(screen.queryByText('stop page s-ongoing')).toBeNull();
+    unmount();
+    client.clear();
+    actAs('production_accountant');
+    openStops();
+    const readOnly = await rowOf('Open stop on EXT-Line2, starting 10 Nov 11:33');
+    expect(within(readOnly).queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Actions' })).toBeNull();
   });
 
   it('one class chosen: no Schedule class column; the request is unchanged', async () => {
@@ -171,11 +201,11 @@ describe('page 14: the stop records card', () => {
     expect(stopRequest()?.searchParams.get('scheduleClasses')).toBe('unplanned');
   });
 
-  it('one unit chosen: the Asset column', async () => {
+  it('one unit chosen: the Asset column, no Unit column', async () => {
     openStops('&units=u1');
     const first = await rowOf('Open stop on HDPE Extruder 1, starting 29 Oct 09:30');
     expect(within(card()).getByRole('columnheader', { name: 'Asset' })).toBeInTheDocument();
-    expect(within(card()).queryByRole('columnheader', { name: 'Unit · asset' })).toBeNull();
+    expect(within(card()).queryByRole('columnheader', { name: 'Unit' })).toBeNull();
     await waitFor(() => expect(within(first).getByTestId('event-asset')).toHaveTextContent(/^Main drive and gearbox$/));
     const piRow = await rowOf('Open stop on HDPE Extruder 1, starting 28 Oct 19:32');
     expect(within(piRow).getByTestId('event-asset')).toHaveTextContent(/^—$/);
@@ -189,13 +219,12 @@ describe('page 14: the stop records card', () => {
     expect(screen.queryByText('No events')).toBeNull();
   });
 
-  it('badges carry a glyph; View accounting leaves the page with the exit glyph', async () => {
+  it('badges carry a glyph; View accounting is a clickable badge, as on the Event Hub', async () => {
     openStops();
     const row = await rowOf('Open stop on HDPE Extruder 1, starting 28 Oct 19:32');
     expect(within(row).getByTestId('event-accounting-state').querySelector('svg')).not.toBeNull();
     expect(within(row).getByTestId('event-incident').querySelector('svg')).not.toBeNull();
-    const link = within(row).getByRole('link', { name: 'View accounting' });
-    expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(within(row).getByRole('link', { name: 'View accounting' })).toHaveClass('rounded-full');
   });
 });
 
@@ -220,20 +249,20 @@ describe('page 14: phones', () => {
 });
 
 describe('page 14: carried filters', () => {
-  it('said once, only when carried', async () => {
+  it('said once, as a line of the card\u2019s one "!", only when carried (owner 13 Dec 2026: no note rows)', async () => {
     const { unmount } = openStops('&products=p1&shifts=Day');
     await screen.findByRole('link', { name: /29 Oct 09:30$/ });
-    const notes = screen.getAllByTestId('carried-filters-note');
-    expect(notes).toHaveLength(1);
-    expect(notes[0]).toHaveTextContent(/^Not applied to this list: the product and shift choices carried from another page\. It lists every stop of the units, window and schedule class\.$/);
+    expect(screen.queryByTestId('carried-filters-note')).toBeNull();
+    const glyph = within(card()).getByTestId('stop-records-notices');
+    expect(glyph).toHaveAccessibleName('Not applied to this list: the product and shift choices carried from another page. It lists every stop of the units, window and schedule class.');
     expect(stopRequest()?.searchParams.has('productIds')).toBe(false);
     unmount();
     client.clear();
     const plain = openStops();
     await screen.findByRole('link', { name: /29 Oct 09:30$/ });
-    expect(screen.queryByTestId('carried-filters-note')).toBeNull();
+    expect(screen.queryByTestId('stop-records-notices')).toBeNull();
     plain.unmount();
     openStops('&presentation=timeline&class=planned');
-    expect(await screen.findByTestId('carried-filters-note')).toHaveTextContent(/^Not applied to the timeline: the schedule class carried from another page\. It draws every stop of the units and window, in every class\.$/);
+    expect(await screen.findByRole('button', { name: 'Not applied to the timeline: the schedule class carried from another page. It draws every stop of the units and window, in every class.' })).toBeInTheDocument();
   });
 });

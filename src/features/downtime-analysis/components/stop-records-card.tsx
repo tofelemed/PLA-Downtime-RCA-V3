@@ -1,12 +1,11 @@
 import type { ProductionEventFilters } from '@/api/v2/queries/production-events';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { EventTable } from '@/features/event-hub/components/event-table';
-import { useDeclaredScope } from '@/features/event-hub/hooks/use-declared-scope';
+import { ReportCard } from '@/features/pla-analytics/components/report-card';
 import type { DataTableEmpty } from '@/features/ux-kit/data-table';
-import { Section } from '@/features/ux-kit/page-layout';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import { drillEventQuery } from '../model/reason-drill';
-import { stopRecordsHelp } from '../model/stop-records-help';
 
 /** Ruling 15: an empty stop list says no stop was recorded, in stop words. */
 const NO_STOPS: DataTableEmpty = { title: 'No stops recorded', text: 'No stop of these units overlaps this window.' };
@@ -20,19 +19,24 @@ function stopRecordsQuery(filters: DowntimeFilters): ProductionEventFilters {
 
 export interface StopRecordsCardProps {
   filters: DowntimeFilters;
-  /** event writers only (ruling 12): Code beside "Not coded" opens the page's Code dialog */
+  /** event writers only (ruling 12): Code on an uncoded stop opens the page's Code dialog */
   onCode?: (event: ProductionEventView) => void;
+  /** event writers only (owner 13 Dec 2026): Close stop on an ongoing stop opens the page's Close stop dialog */
+  onClose?: (event: ProductionEventView) => void;
+  /** the card's notices, one line each behind its one "!" (none: no glyph) */
+  notices?: readonly string[];
 }
 
 /**
- * Stop records (page 14 rulings 4, 5, 8–15, 24): the report card look (UI review X20) with its heading for screen readers
- * (the views row names it) and the one help button, around the shared event table in its stop-list form.
+ * Stop records (owner 13 Dec 2026, the global table): the card's heading for screen readers (the views row names it), no
+ * "?" (no formula here), the card's notices as its one "!" in a slim head, then the shared event table in its stop-list
+ * form — the whole row opens the stop, Code and Close stop are the writers' row actions.
  */
-export function StopRecordsCard({ filters, onCode }: StopRecordsCardProps) {
-  const declared = useDeclaredScope(filters.unitIds);
+export function StopRecordsCard({ filters, onCode, onClose, notices = [] }: StopRecordsCardProps) {
+  const glyph = notices.length > 0 ? <WarnGlyph text={notices} testId="stop-records-notices" /> : undefined;
   return (
-    <Section framed titleHidden title="Stop records" help={stopRecordsHelp({ declared })} attributes={{ 'data-testid': 'event-list-card' }}>
-      <EventTable caption="Stop records" stopList query={stopRecordsQuery(filters)} onCode={onCode} empty={NO_STOPS} testId="downtime-stop-list" />
-    </Section>
+    <ReportCard title="Stop records" titleHidden splitHead titleAside={glyph} testId="event-list-card">
+      <EventTable caption="Stop records" stopList query={stopRecordsQuery(filters)} onCode={onCode} onClose={onClose} empty={NO_STOPS} testId="downtime-stop-list" />
+    </ReportCard>
   );
 }

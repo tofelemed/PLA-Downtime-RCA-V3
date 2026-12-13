@@ -108,8 +108,8 @@ describe('focused analysis pages and their server reads', () => {
     expect(screen.queryByLabelText('Approved only')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Revision')).not.toBeInTheDocument();
     expect(reads()).toHaveLength(0);
-    // page 14 ruling 6: the list says once which carried choices it does not apply
-    expect(screen.getByTestId('carried-filters-note')).toHaveTextContent('the product and shift choices');
+    // page 14 ruling 6 (owner 13 Dec 2026: as the card's one "!"): the list says once which carried choices it does not apply
+    expect(screen.getByTestId('stop-records-notices')).toHaveAccessibleName(/the product and shift choices/);
   });
 
   it('loads reliability alone and retains its authoritative units/date/revision scope', async () => {

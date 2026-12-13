@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import type { ProductionEventView } from '@/api/v2/types/events';
 import { Button } from '@/features/ux-kit/controls/button';
 import { DurationText } from '@/features/ux-kit/duration-text';
@@ -23,6 +24,45 @@ export function CodeButton({ event, label, onCode }: { event: ProductionEventVie
     >
       Code
     </Button>
+  );
+}
+
+export interface StopRowActionsProps {
+  event: ProductionEventView;
+  /** the row's name for the buttons ("stop on HDPE Extruder 1, starting 29 Oct 09:30") */
+  label: string;
+  /** event writers only: Code on an uncoded stop */
+  onCode?: (event: ProductionEventView) => void;
+  /** event writers only: Close stop on an ongoing stop */
+  onClose?: (event: ProductionEventView) => void;
+}
+
+/**
+ * A stop list's row actions (owner 13 Dec 2026: grey secondary buttons, `sm`, at the row's end): Code on an uncoded stop,
+ * Close stop on an ongoing one. Each opens its dialog without opening the row. Roles that may not write get no buttons
+ * (downtime-sme R2: no dead buttons), so nothing is shown disabled.
+ */
+export function StopRowActions({ event, label, onCode, onClose }: StopRowActionsProps) {
+  const code = event.states.coding === 'uncoded' ? onCode : undefined;
+  const close = event.isOpen ? onClose : undefined;
+  if (!code && !close) return null;
+  const act = (run: (event: ProductionEventView) => void) => (e: MouseEvent) => {
+    e.stopPropagation();
+    run(event);
+  };
+  return (
+    <span className="inline-flex items-center justify-end gap-2" data-testid="stop-row-actions">
+      {code && (
+        <Button size="sm" variant="secondary" data-testid="event-code" aria-label={`Code ${label}`} onClick={act(code)}>
+          Code
+        </Button>
+      )}
+      {close && (
+        <Button size="sm" variant="secondary" data-testid="event-close" aria-label={`Close ${label}`} onClick={act(close)}>
+          Close stop
+        </Button>
+      )}
+    </span>
   );
 }
 
