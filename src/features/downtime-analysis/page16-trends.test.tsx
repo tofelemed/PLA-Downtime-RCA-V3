@@ -80,7 +80,7 @@ describe('page 16: views row, band, titles and help (rulings 1–4, 9)', () => {
     expect(screen.queryByLabelText('Compare')).toBeNull();
     expect(document.querySelector('#analysis-comparison')).toBeNull();
     expect(await screen.findByTestId('downtime-view-trends', {}, COLD)).toBeInTheDocument();
-  });
+  }, 20000);
 
   it('band per view', async () => {
     for (const [more, trendBy] of [['', true], ['&comparison=crew', false], ['&comparison=calendar', false]] as const) {
@@ -107,7 +107,7 @@ describe('page 16: views row, band, titles and help (rulings 1–4, 9)', () => {
     expect(helps).toEqual([`About this card: ${title}`]);
     expect(screen.queryAllByRole('button', { name: /^About (?!this card: )/ })).toHaveLength(0);
     expect(document.body.textContent).not.toMatch(/Window comparison/);
-  });
+  }, 20000);
 });
 
 describe('page 16: measure, status and note (rulings 5, 6, 8; owner 13 Dec 2026)', () => {

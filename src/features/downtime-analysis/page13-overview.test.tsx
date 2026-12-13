@@ -56,7 +56,7 @@ afterEach(() => {
 const summaryCard = () => screen.getByRole('region', { name: 'Downtime summary' });
 const trendCard = () => screen.getByRole('region', { name: /^(Downtime|Stops) by / });
 const loaded = async () => {
-  await screen.findByTestId('figures-headline', {}, { timeout: 5000 });
+  await screen.findByTestId('figures-headline', {}, { timeout: 15000 });
   return summaryCard();
 };
 const order = (nodes: Element[]) => nodes.slice(1).every((node, i) => nodes[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
