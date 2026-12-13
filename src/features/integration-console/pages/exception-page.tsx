@@ -29,7 +29,7 @@ export function ExceptionPage() {
   useDocumentTitle(exception ? `${problemLabelOf(exception)} · Rejected message` : 'Integration · Rejected message');
   return (
     <Page>
-      <PageHeader eyebrow="Integration" title="Rejected message" breadcrumbs={false} documentTitle={false} />
+      <PageHeader eyebrow="Administration" title="Rejected message" breadcrumbs={false} documentTitle={false} />
       {!tenantId ? (
         <DataState state="no-permission" detail="Choose a plant to see its rejected messages." />
       ) : (

@@ -22,7 +22,7 @@ export function ConnectionPage() {
   useDocumentTitle(connection ? `${connection.displayName} · Connection` : 'Integration · Connection');
   return (
     <Page width="wide">
-      <PageHeader eyebrow="Integration" title="Connection" breadcrumbs={false} documentTitle={false} />
+      <PageHeader eyebrow="Administration" title="Connection" breadcrumbs={false} documentTitle={false} />
       {!tenantId ? (
         <DataState state="no-permission" detail="Choose a plant (tenant) to manage its integrations." />
       ) : (

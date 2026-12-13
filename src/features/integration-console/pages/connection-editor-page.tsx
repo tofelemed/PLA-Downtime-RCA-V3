@@ -37,7 +37,7 @@ export function ConnectionEditorPage() {
   };
   return (
     <Page>
-      <PageHeader eyebrow="Integration" title={connectionId ? 'Edit connection' : 'New connection'} breadcrumbs={false} />
+      <PageHeader eyebrow="Administration" title={connectionId ? 'Edit connection' : 'New connection'} breadcrumbs={false} />
       <div className="space-y-4">
         {connectionId && existing.data && (
           <ObjectReadBand label="Connection" object={existing.data.displayName} facts={sourceTypeLabel(existing.data.sourceType)} exit={{ to: cancelTo, label: 'Connection' }} testId="connection-edit-band" />

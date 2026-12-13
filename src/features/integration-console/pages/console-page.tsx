@@ -29,7 +29,7 @@ export function ConsolePage() {
   return (
     <Page width="wide">
       <div className="space-y-4" data-testid="integration-console">
-        <PageHeader eyebrow="Integration" title="Connectivity" breadcrumbs={false} />
+        <PageHeader eyebrow="Administration" title="Connectivity" breadcrumbs={false} />
         {!tenantId ? (
           <DataState state="no-permission" detail="Choose a plant (tenant) to manage its integrations." />
         ) : (

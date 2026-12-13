@@ -76,7 +76,7 @@ const PREVIOUS_MENU: Record<string, string[]> = {
   'Loss accounting & valuation': NOT_OPERATOR,
   // page 54 Ask 54.1: master-data administrators and RCA writers (Manager writes RCA)
   'RCA library': [...ADMINS, 'Manager'],
-  // Integration: owner 18 Oct 2026, SuperAdmin only. Owner 12 Dec 2026: Unit state, Source priority and Enhanced
+  // Administration (owner 14 Dec 2026, was Integration): owner 18 Oct 2026, SuperAdmin only. Owner 12 Dec 2026: Unit state, Source priority and Enhanced
   // historian went with the `measurement` topic
   Connectivity: ['SuperAdmin'],
   // QA re-test 19 Oct: administrators; approval-role holders (Manager = manager_approver) record their own
@@ -136,12 +136,12 @@ describe('navigation items by capability', () => {
     expect(gained).toEqual(['Work-order operations', 'Plant setup']);
   });
 
-  it('the Integration section lists Connectivity for SuperAdmin only (owner 12 Dec 2026: no Unit state, Source priority or Enhanced historian)', () => {
-    const integration = (roles: string[]) =>
-      groupNavigationItems(visibleNavigationItems(capabilitiesOf(roles))).find((group) => group.section.key === 'integration')?.items.map((item) => item.name) ?? [];
-    expect(integration(['SuperAdmin'])).toEqual(['Connectivity']);
+  it('Connectivity sits in Administration, for SuperAdmin only (owner 14 Dec 2026: no Integration section)', () => {
+    const connectivity = (roles: string[]) =>
+      groupNavigationItems(visibleNavigationItems(capabilitiesOf(roles))).find((group) => group.section.key === 'administration')?.items.some((item) => item.name === 'Connectivity') ?? false;
+    expect(connectivity(['SuperAdmin'])).toBe(true);
     for (const roles of [['OrgAdmin'], ['TenantAdmin'], ['integration_admin'], ['production_accountant'], ['manager_approver'], ['viewer']]) {
-      expect([roles.join(), integration(roles)]).toEqual([roles.join(), []]);
+      expect([roles.join(), connectivity(roles)]).toEqual([roles.join(), false]);
     }
   });
 
@@ -250,12 +250,12 @@ describe('navigation sections', () => {
   });
 
   it('sections in display order (owner 22 Oct 2026): Overview, Daily operations, PLA, Downtime, Asset reliability, then configuration and admin', () => {
-    expect(NAV_SECTIONS.map((section) => section.key)).toEqual(['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'integration', 'administration']);
+    expect(NAV_SECTIONS.map((section) => section.key)).toEqual(['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'administration']);
     expect(NAVIGATION_ITEMS.filter((item) => item.section === 'overview').map((item) => item.name)).toEqual(['Dashboard', 'Reports']);
   });
 
   it('section labels use the agreed copy', () => {
-    expect(NAV_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Daily operations', 'Production loss analysis (PLA)', 'Downtime analysis', 'Asset reliability', 'Configuration', 'Integration', 'Administration']);
+    expect(NAV_SECTIONS.map((s) => s.label)).toEqual(['Overview', 'Daily operations', 'Production loss analysis (PLA)', 'Downtime analysis', 'Asset reliability', 'Configuration', 'Administration']);
   });
 
   it('every item has its own icon', () => {
@@ -263,8 +263,7 @@ describe('navigation sections', () => {
   });
 
   it.each([
-    ['SuperAdmin', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'integration', 'administration']],
-    // owner 12 Dec 2026: Integration holds Connectivity only, so only SuperAdmin sees the section
+    ['SuperAdmin', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'administration']],
     ['TenantAdmin', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'administration']],
     ['Manager', ['overview', 'production', 'pla', 'downtime', 'reliability', 'setup', 'administration']],
     // engineers and operators have no administration page any more (master data and finance moved to Setup)

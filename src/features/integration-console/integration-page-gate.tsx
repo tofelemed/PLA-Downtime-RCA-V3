@@ -15,7 +15,7 @@ export interface IntegrationPageGateProps {
 export function IntegrationPageGate({ title, children }: IntegrationPageGateProps) {
   const { canReachIntegration } = useCapabilities();
   return (
-    <PageGate title={title} allowed={canReachIntegration} deniedText="The Integration section is available to SuperAdmin only." eyebrow="Integration">
+    <PageGate title={title} allowed={canReachIntegration} deniedText="Connectivity is available to SuperAdmin only." eyebrow="Administration">
       {children}
     </PageGate>
   );
