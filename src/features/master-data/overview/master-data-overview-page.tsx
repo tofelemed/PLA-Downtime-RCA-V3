@@ -29,7 +29,7 @@ function TileGrid({ tiles, summary, loading }: { tiles: readonly PlantRecordTile
                 {loading ? (
                   <Skeleton className="h-7 w-12" />
                 ) : (
-                  <p className="text-2xl font-semibold tabular-nums">
+                  <p className="text-lg font-semibold tabular-nums">
                     {number(summary?.[tile.count])}
                     <span className="sr-only"> active</span>
                   </p>

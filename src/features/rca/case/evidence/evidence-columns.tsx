@@ -15,7 +15,7 @@ export interface EvidenceColumnOptions {
 
 function wideColumns({ shortDay, userName }: EvidenceColumnOptions): DataTableColumn<RcaEvidenceItem>[] {
   return [
-    { id: 'title', header: 'Evidence', cell: (row) => <span className="font-medium">{row.title}</span> },
+    { id: 'title', header: 'Evidence', cell: (row) => <span>{row.title}</span> },
     { id: 'type', header: 'Type', cell: (row) => evidenceTypeText(row.type), nowrap: true },
     { id: 'fiveP', header: '5P', cell: (row) => (row.fiveP ? <ClassBadge value={row.fiveP} /> : '—'), nowrap: true },
     { id: 'task', header: REQ.request, cell: (row) => <span className="line-clamp-2">{row.task ?? '—'}</span> },

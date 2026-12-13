@@ -182,7 +182,7 @@ describe('page 30: cards', () => {
     expect(follows(parts[0], parts[1])).toBe(true);
     expect(parts[0]).toHaveClass('bg-primary');
     expect(parts[1]).toHaveClass('bg-surface-raised', 'text-foreground');
-    expect(within(event).getByTestId('event-source')).toHaveTextContent('Unit state · Derived · start, end and asset come from it');
+    expect(within(event).getByTestId('event-source')).toHaveTextContent(/^Unit state · Derived$/);
     expect(within(event).getByTestId('event-severity')).toHaveTextContent('Not set');
     expect(within(event).getByTestId('failure-severity')).toHaveTextContent('Critical');
     const terms = within(event).getAllByRole('term').map((term) => term.textContent);

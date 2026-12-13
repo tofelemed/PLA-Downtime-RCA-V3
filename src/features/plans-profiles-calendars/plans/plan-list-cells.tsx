@@ -7,7 +7,7 @@ import { inForceText, latestVersionOf } from '../model/plan-list-filters';
 /** The plan's name (the row's name; hovering warms the version the row opens). */
 export function PlanName({ plan, prefetch }: { plan: PlanView; prefetch: (plan: PlanView) => void }) {
   return (
-    <span className="font-medium" data-testid="plan-row" data-plan-id={plan.id} onMouseEnter={() => prefetch(plan)}>
+    <span data-testid="plan-row" data-plan-id={plan.id} onMouseEnter={() => prefetch(plan)}>
       {plan.name}
     </span>
   );

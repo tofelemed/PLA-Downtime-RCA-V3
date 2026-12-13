@@ -111,7 +111,7 @@ describe('page 31: header and steps', () => {
   it('header: the parent link above the title, no "?"; the edit title in the short form', () => {
     const { unmount } = open('/events/new');
     const header = screen.getByRole('heading', { level: 1, name: 'New event' }).closest('header') as HTMLElement;
-    expect(within(header).getByTestId('page-parent')).toHaveTextContent('Event Hub');
+    expect(within(header).getByTestId('page-parent')).toHaveTextContent('Events');
     expect(screen.queryByRole('button', { name: /About this card/ })).toBeNull();
     unmount();
     open('/events/e1/edit');

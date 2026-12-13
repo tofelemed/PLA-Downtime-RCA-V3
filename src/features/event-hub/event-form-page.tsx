@@ -1,3 +1,4 @@
+import { eventParentOf } from './model/event-header';
 import { useLocation, useParams } from 'react-router-dom';
 import { useProductionEvent } from '@/api/v2/queries/production-events';
 import type { ProductionEventView } from '@/api/v2/types/events';
@@ -38,7 +39,7 @@ function useEditTitle(event: ProductionEventView | undefined): string {
 function EventFormScreen({ eventId }: { eventId: string | null }) {
   const detail = useProductionEvent(eventId);
   const [params] = useLatestSearchParams();
-  const listBack = useBackTarget();
+  const listBack = eventParentOf(useBackTarget());
   const editTitle = useEditTitle(detail.data);
   useScrollToTop(eventId ?? 'new');
   // "Keep draft and close" and Discard return here: the event page on edit, the opener on a new event

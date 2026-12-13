@@ -20,7 +20,7 @@ const RUNNING_TEXT = 'Running';
 const NO_LOT = 'Not recorded';
 
 const streamCodeOf = (run: StreamRunView) => (
-  <span className="font-medium" data-testid="stream-run-row">
+  <span data-testid="stream-run-row">
     {run.streamCode}
   </span>
 );

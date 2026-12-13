@@ -63,7 +63,7 @@ const productColumn = (profileTo: CapacityGapTableProps['profileTo']): Column =>
   cell: (row) => (
     <span className="inline-block min-w-[11rem]">
       {profileTo ? (
-        <Link to={profileTo(row)} className={cn(LINK_CLASS, 'font-medium')}>
+        <Link to={profileTo(row)} className={LINK_CLASS}>
           {productLabel(row)}
         </Link>
       ) : (

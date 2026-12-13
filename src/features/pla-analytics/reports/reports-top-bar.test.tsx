@@ -43,9 +43,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Reports landing (owner 13 Dec 2026)', () => {
-  it('four report type cards, each opening its own page; no visible title', () => {
+  it('four report type cards, each opening its own page, under the title Reports (owner 13 Dec)', () => {
     open();
-    expect(screen.getByRole('heading', { level: 1, name: 'Reports' })).toHaveClass('sr-only');
+    expect(screen.getByRole('heading', { level: 1, name: 'Reports' })).not.toHaveClass('sr-only');
     for (const [key, label] of [['pla', 'Production loss (PLA)'], ['downtime', 'Downtime'], ['reliability', 'Reliability & RCA'], ['management', 'Management']]) {
       const card = screen.getByTestId(`report-type-${key}`);
       expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(label);

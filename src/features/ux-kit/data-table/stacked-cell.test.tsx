@@ -10,7 +10,7 @@ describe('StackedCell', () => {
     const one = screen.getByTestId('one');
     expect(one.textContent).toBe('17 Oct\u00a0· 06:00');
     expect(one.textContent).not.toMatch(/ ·/);
-    expect(one).toHaveClass('font-medium');
+    expect(one).not.toHaveClass('font-medium');
     expect(within(one).getByText('06:00')).toHaveClass('whitespace-nowrap');
     expect(screen.getByTestId('two')).toHaveClass('text-muted-foreground');
     expect(within(screen.getByTestId('two')).getByText('Gap 35.00')).not.toHaveClass('whitespace-nowrap');

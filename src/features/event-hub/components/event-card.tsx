@@ -4,7 +4,7 @@ import { eventDescriptionText, labelOf, OEE_COMPONENT_LABELS, SCHEDULE_CLASS_LAB
 import { EVENT_TYPE_LABELS, FAILURE_SEVERITY_LABELS, SEVERITY_LABELS } from '@/features/ux-kit/labels/event-hub-labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { hasSplit } from '../model/reason-split';
-import { eventSourceText, joinWord, ownedFieldWords } from '../model/source-ownership';
+import { eventSourceText, otSourceText, sourceNameOf } from '../model/source-ownership';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { DeclaredSummary } from './declared-summary';
 import { EventCommands, EventRetract } from './event-detail-actions';
@@ -39,26 +39,10 @@ function ReasonFact({ event }: { event: ProductionEventView }) {
   return event.reasonCodeId ? <>{env.reasonName(event.reasonCodeId)}</> : <Muted>Not coded</Muted>;
 }
 
-/** "State engine · Derived · start, end and asset come from it" (ruling 11); each owned word keeps its test id. */
+/** Owner 13 Dec 2026: the source in one word ("OT", "PI"), with how it was recorded only when it was not simply sent ("Unit state · Derived"). */
 function SourceFact({ event }: { event: ProductionEventView }) {
-  const words = ownedFieldWords(event);
-  return (
-    <>
-      {eventSourceText(event, labelOf(SOURCE_KIND_LABELS, event.sourceKind))}
-      {words.length > 0 && (
-        <>
-          {' · '}
-          {words.map((entry, i) => (
-            <span key={entry.field}>
-              {joinWord(i, words.length)}
-              <span data-testid={`from-source-${entry.field}`}>{entry.word}</span>
-            </span>
-          ))}
-          {words.length === 1 ? ' comes from it' : ' come from it'}
-        </>
-      )}
-    </>
-  );
+  const kind = labelOf(SOURCE_KIND_LABELS, event.sourceKind);
+  return <>{otSourceText(event.sourceKind === 'source' ? sourceNameOf(event) : eventSourceText(event, kind))}</>;
 }
 
 function ClassificationFacts({ event }: { event: ProductionEventView }) {

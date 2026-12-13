@@ -32,7 +32,7 @@ function ComponentLabel({ row, to }: { row: BreakdownRow; to: To | null }) {
   const testProps = { 'data-testid': 'breakdown-row', 'data-key': row.key };
   if (!to) return <span {...testProps}>{row.label}</span>;
   return (
-    <Link to={to} className={cn(LINK_CLASS, 'font-medium')} title="Show the records behind this row" {...testProps}>
+    <Link to={to} className={LINK_CLASS} title="Show the records behind this row" {...testProps}>
       {row.label}
     </Link>
   );

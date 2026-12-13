@@ -45,7 +45,7 @@ const ownerOf = (action: Row, context: ColumnContext) => (action.ownerId ? conte
 
 function wideColumns(context: ColumnContext): DataTableColumn<Row>[] {
   return [
-    { id: 'title', header: 'Action', cell: (action) => <span className="font-medium">{action.title}</span> },
+    { id: 'title', header: 'Action', cell: (action) => <span>{action.title}</span> },
     { id: 'case', header: 'Investigation', cell: (action) => <CaseLink action={action} /> },
     ...(context.showOwner ? [{ id: 'owner', header: 'Owner', cell: (action: Row) => ownerOf(action, context) }] : []),
     { id: 'due', header: 'Due', cell: (action) => <DueCell action={action} shortDay={context.shortDay} />, nowrap: true },

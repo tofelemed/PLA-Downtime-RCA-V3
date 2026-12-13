@@ -28,7 +28,7 @@ export interface StackedCellProps {
 }
 
 const TONE_CLASS: Readonly<Record<NonNullable<StackedLine['tone']>, string>> = {
-  strong: 'font-medium',
+  strong: 'text-foreground',
   muted: 'text-muted-foreground',
 };
 

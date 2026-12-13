@@ -50,7 +50,7 @@ function CardBody({ label, value, icon: Icon, iconTone = 'neutral', alert, hover
           <Icon className="h-4 w-4" aria-hidden />
         </span>
       </span>
-      <span className="whitespace-nowrap text-[22px] font-semibold leading-tight tabular-nums" data-testid="kpi-card-value">
+      <span className="whitespace-nowrap text-lg font-semibold leading-tight tabular-nums" data-testid="kpi-card-value">
         {value ?? '—'}
       </span>
       <span id={captionId} role="tooltip" className={CAPTION_CLASS}>

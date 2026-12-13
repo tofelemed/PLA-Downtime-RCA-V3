@@ -12,6 +12,7 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { usePlantFormat } from '../hooks/use-plant-format';
 import { latestCoding, type LatestCoding } from '../model/source-facts';
+import { otSourceText } from '../model/source-ownership';
 
 /** Why the server skipped the stop, in words (the codes of `POST …/verification` / `…/validate-failure`). */
 const SKIP_TEXT: Readonly<Record<string, string>> = {
@@ -38,10 +39,10 @@ function Skipped({ outcome }: { outcome: VerificationOutcomeView | undefined }) 
 
 type NameOf = (id: string) => string;
 
-/** "Coded by Omid, 17 Oct 08:20", or "Coded from MQTT, …" when a source coded it (page 30 Ask 3). */
+/** "Coded by Omid, 17 Oct 08:20", or "Coded from System (OT), …" when a source coded it (page 30 Ask 3). */
 function codedLine(coding: LatestCoding | null, nameOf: NameOf, when: (iso: string) => string): string | null {
   if (!coding) return null;
-  const who = coding.authorId ? `by ${nameOf(coding.authorId)}` : `from ${actorText({ source: coding.authorSource }, nameOf)}`;
+  const who = coding.authorId ? `by ${nameOf(coding.authorId)}` : `from ${otSourceText(actorText({ source: coding.authorSource }, nameOf))}`;
   return `Coded ${who}, ${when(coding.createdAt)}`;
 }
 

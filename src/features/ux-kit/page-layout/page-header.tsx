@@ -42,16 +42,26 @@ export interface PageHeaderProps {
 
 const EYEBROW_CLASS = 'text-xs font-semibold uppercase tracking-wide text-muted-foreground';
 
-/** The line above the title: the parent page as a link, or the section name. */
-function Eyebrow({ eyebrow, parent }: Pick<PageHeaderProps, 'eyebrow' | 'parent'>) {
-  if (parent) {
-    return (
-      <Link to={parent.to} className={`${EYEBROW_CLASS} block w-fit no-underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`} data-testid="page-parent">
+/** The small line above the title naming the section, on pages without a parent link. */
+function Eyebrow({ eyebrow }: Pick<PageHeaderProps, 'eyebrow'>) {
+  return eyebrow ? <p className={EYEBROW_CLASS}>{eyebrow}</p> : null;
+}
+
+const PARENT_CLASS =
+  'shrink-0 text-lg font-medium text-muted-foreground no-underline hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+/** Owner 13 Dec 2026: a sub-page's title reads as one trail, the parent clickable ("Measurement uncertainty › New budget"). */
+function ParentCrumb({ parent }: { parent: { to: string; label: string } }) {
+  return (
+    <>
+      <Link to={parent.to} className={PARENT_CLASS} data-testid="page-parent">
         {parent.label}
       </Link>
-    );
-  }
-  return eyebrow ? <p className={EYEBROW_CLASS}>{eyebrow}</p> : null;
+      <span aria-hidden className="text-lg text-muted-foreground">
+        ›
+      </span>
+    </>
+  );
 }
 
 /**
@@ -68,8 +78,8 @@ export function PageHeader({ title, eyebrow, description, actions, meta, titleAs
       <HeaderTrail title={title} back={back} breadcrumbs={parent ? false : breadcrumbs} />
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 space-y-1">
-          <Eyebrow eyebrow={eyebrow} parent={parent} />
-          <TitleLine title={title} titleAside={titleAside} />
+          {!parent && <Eyebrow eyebrow={eyebrow} />}
+          <TitleLine title={title} titleAside={titleAside} parent={parent} />
           {description && <div className="text-sm text-muted-foreground">{description}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -82,14 +92,15 @@ export function PageHeader({ title, eyebrow, description, actions, meta, titleAs
 /** The tab title: `section · title`, or the title alone. */
 const tabTitleOf = (title: string, section: string | undefined) => (section ? `${section} · ${title}` : title);
 
-/** The h1, with a small status after it on the same line when there is one. */
-function TitleLine({ title, titleAside }: Pick<PageHeaderProps, 'title' | 'titleAside'>) {
-  const heading = <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>;
-  if (!titleAside) return heading;
+/** The h1 (18 px, owner 13 Dec 2026), after the parent link when there is one, and a small status on the same line. */
+function TitleLine({ title, titleAside, parent }: Pick<PageHeaderProps, 'title' | 'titleAside' | 'parent'>) {
+  const heading = <h1 className="text-lg font-semibold leading-7 tracking-tight">{title}</h1>;
+  if (!titleAside && !parent) return heading;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {parent && <ParentCrumb parent={parent} />}
       {heading}
-      {titleAside}
+      {titleAside && <span className="ms-1">{titleAside}</span>}
     </div>
   );
 }

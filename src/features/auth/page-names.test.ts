@@ -26,7 +26,7 @@ function isSentenceCase(name: string): boolean {
 const PAGE_FILES: Readonly<Record<string, string>> = {
   '/dashboard': 'pla-analytics/dashboard/dashboard-header.tsx',
   '/approvals': 'approvals/approval-inbox-page.tsx',
-  '/reports': 'pla-analytics/reports/reports-header.tsx',
+  '/reports': 'pla-analytics/reports/reports-landing.tsx',
   '/events': 'event-hub/event-hub-page.tsx',
   '/planning': 'plans-profiles-calendars/planning-page.tsx',
   '/my-queue': 'month-close/my-queue-page.tsx',

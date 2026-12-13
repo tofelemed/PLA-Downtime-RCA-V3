@@ -14,7 +14,7 @@ const actionsOf = (rule: Rule, context: ImpactRuleColumnContext): ReactNode => (
 
 function wideColumns(context: ImpactRuleColumnContext): Column[] {
   return [
-    { id: 'asset', header: 'Asset', cell: (r) => <span className="font-medium" data-testid="impact-rule-row">{context.assetLabel(r.assetId)}</span> },
+    { id: 'asset', header: 'Asset', cell: (r) => <span data-testid="impact-rule-row">{context.assetLabel(r.assetId)}</span> },
     // the unit name keeps one line (UI review 51.6); asset, why and the impact words may wrap
     ...(context.withUnit ? [{ id: 'unit', header: 'Unit', nowrap: true, cell: (r: Rule) => context.unitName(r.unitId) }] : []),
     { id: 'mode', header: 'Impact on the unit', cell: (r) => impactText(r, context.share) },

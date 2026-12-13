@@ -19,7 +19,7 @@ const closedOf = (row: RcaKnowledgeView, date: KnowledgeColumnsContext['date']) 
 function entryCell(row: RcaKnowledgeView, prefetch: (id: string) => void) {
   return (
     <span onMouseEnter={() => prefetch(row.id)}>
-      <span className="block font-medium">{row.title}</span>
+      <span className="block">{row.title}</span>
       {row.rootCause && (
         <span className="line-clamp-1 text-xs text-muted-foreground" title={row.rootCause}>
           {row.rootCause}

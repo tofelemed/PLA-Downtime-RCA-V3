@@ -48,7 +48,7 @@ function ReportTypeCard({ type }: { type: ReportType }) {
 export function ReportsLanding({ types }: { types: readonly ReportType[] }) {
   return (
     <Page width="wide">
-      <PageHeader title="Reports" titleHidden />
+      <PageHeader title="Reports" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="reports-landing">
         {types.map((type) => (
           <ReportTypeCard key={type.key} type={type} />

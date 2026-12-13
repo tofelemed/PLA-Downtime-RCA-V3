@@ -381,11 +381,9 @@ describe('E-5 fields the source owns', () => {
     expect(screen.getByLabelText('Asset')).toBeEnabled();
   });
 
-  it('the Event card says which values come from the source, in one phrase of the Source row (page 30 ruling 11)', () => {
+  it('the Event card names the source in one word, without the owned-field phrase (owner 13 Dec 2026)', () => {
     wrap(<EventCard event={STOP} />);
-    expect(screen.getByTestId('from-source-startTime')).toHaveTextContent(/^start$/);
-    expect(screen.getByTestId('from-source-assetId')).toHaveTextContent(/^asset$/);
-    expect(screen.getByTestId('event-source')).toHaveTextContent('PI · From a connected source · start, end and asset come from it');
+    expect(screen.getByTestId('event-source')).toHaveTextContent(/^PI$/);
   });
 
   it('a production loss event has no OEE impact of its own; the summary points to the loss lines', () => {
@@ -397,7 +395,7 @@ describe('E-5 fields the source owns', () => {
   it('Marun E2E 1.5: names the data source "Source" and shows the failure severity beside the event severity', () => {
     const failure = { mode: null, severity: 'critical', maintainableItem: null, mechanism: null, cause: null, detectionMethod: null };
     wrap(<EventCard event={{ ...STOP, severity: null, failure }} />);
-    expect(screen.getByTestId('event-source')).toHaveTextContent(/^PI · From a connected source/);
+    expect(screen.getByTestId('event-source')).toHaveTextContent(/^PI$/);
     expect(screen.getByTestId('event-severity')).toHaveTextContent('Not set');
     expect(screen.getByTestId('failure-severity')).toHaveTextContent('Critical');
     expect(screen.getByText('Event severity')).toBeInTheDocument();

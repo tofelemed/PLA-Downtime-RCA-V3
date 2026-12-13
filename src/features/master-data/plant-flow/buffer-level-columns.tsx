@@ -34,7 +34,7 @@ function stackedLevel(level: BufferLevelView, context: BufferLevelColumnContext)
     <StackedCell
       testId="buffer-level-stacked"
       lines={[
-        { parts: name ? [<span key="name" className="font-medium">{name}</span>, units] : [<span key="units" className="font-medium">{units}</span>] },
+        { parts: name ? [<span key="name">{name}</span>, units] : [<span key="units">{units}</span>] },
         { parts: [`Read ${context.times.at(level.observedAt)}`, <Quantity key="level" value={level.level} uom={level.uom} />], keepWhole: true },
         { parts: [], badge: sourceBadge(level) },
       ]}
