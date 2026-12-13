@@ -53,7 +53,7 @@ describe('automatic equipment readiness', () => {
     expect(screen.getByRole('combobox', { name: 'Product grade' })).toHaveClass('h-8');
     expect(screen.getByLabelText('Operating mode')).toHaveClass('h-8');
     expect(screen.getByTestId('readiness-filters')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Pending approvals/ })).toHaveAttribute('href', '/approvals');
+    expect(screen.getByRole('link', { name: /To approve/ })).toHaveAttribute('href', '/my-queue?tab=approve');
     expect(within(screen.getByRole('list', { name: 'Equipment readiness checks' })).getAllByRole('link', { name: `Go to ${setupStep('profiles').page}` })[0]).toHaveAttribute('href', '/setup/profiles');
     fireEvent.click(screen.getByRole('button', { name: 'Refresh checks' }));
     await waitFor(() => expect(calls.length).toBeGreaterThan(1));

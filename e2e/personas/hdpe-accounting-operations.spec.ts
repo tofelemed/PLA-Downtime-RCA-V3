@@ -19,7 +19,8 @@ test.beforeAll(async () => {
 test('accountant queue agrees with the server and opens the selected period', async ({ page }) => {
   await signIn(page, ACCOUNTING_USERS.accountant);
   const response = page.waitForResponse((r) => r.url().includes('/v2/reconciliation-queue?') && r.status() === 200);
-  await page.goto('/my-queue');
+  // owner 13 Dec 2026: an approver opens My work on To approve; Periods is its own tab
+  await page.goto('/my-queue?tab=periods');
   const list = await (await response).json() as { items: QueueItemView[] };
   await expect(page.getByTestId('my-queue')).toBeVisible();
   expect(list.items.length).toBeGreaterThan(0);
@@ -29,8 +30,8 @@ test('accountant queue agrees with the server and opens the selected period', as
   const row = page.getByRole('row').filter({ has: page.locator(`[data-testid="queue-row"][data-period-id="${selected!.periodId}"]`) });
   await expect(row.getByTestId('queue-task')).toHaveAttribute('data-task', selected!.task);
   await row.click();
-  // page 36 Ask 2: a submitted period lands on Review & close, one to prepare on Reconciliation
-  await expect(page).toHaveURL(new RegExp(`/plans/${selected!.planId}/periods/${selected!.periodId}(/review)?$`));
+  // owner 13 Dec 2026 (decision 2): every period row lands on Review & close
+  await expect(page).toHaveURL(new RegExp(`/plans/${selected!.planId}/periods/${selected!.periodId}/review$`));
   await expect(page.getByTestId('period-detail')).toBeVisible();
   await openPeriodSection(page, 'Review & close');
   await expect(page.getByTestId('sla-panel')).toBeVisible();

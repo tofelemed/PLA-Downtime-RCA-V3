@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCapabilities } from '@/features/auth/use-capabilities';
+import { TO_APPROVE_PATH } from '@/features/month-close/my-work-tabs';
 import { EntityIcon } from '@/lib/icons';
 import { usePendingApprovalsBadge, usePendingApprovalsCount } from './pending-approvals-badge';
 
@@ -13,7 +14,7 @@ function ApprovalsButton() {
     <Tooltip>
       <TooltipTrigger asChild>
         <Link
-          to="/approvals"
+          to={TO_APPROVE_PATH}
           aria-label={count ? `${LABEL}, ${count} pending` : LABEL}
           data-testid="header-approvals"
           className="relative inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -32,7 +33,10 @@ function ApprovalsButton() {
   );
 }
 
-/** The header's Pending approvals shortcut with its count ("99+" past 99); only for users who can reach the approvals inbox. */
+/**
+ * The header's one approvals badge with its count ("99+" past 99), opening My work › To approve (owner 13 Dec 2026); only
+ * for users who decide approvals.
+ */
 export function HeaderApprovals() {
   const { canReachApprovals } = useCapabilities();
   return canReachApprovals ? <ApprovalsButton /> : null;

@@ -45,9 +45,9 @@ export function periodsHelp({ asOf }: { asOf: string | null }): CardHelpContent 
       },
       {
         heading: 'Where a row leads',
-        text: 'A submitted period opens on Review & close (approval, stop coding, deadlines); a period still to prepare opens on Reconciliation. A period opens under its unit’s plan; “This unit has no plan to open the period from” leads to Plans instead.',
+        text: 'Every period opens on its Review & close (approval, stop coding, deadlines), under its unit’s plan, or on its own page when no plan covers it.',
       },
-      { heading: 'Elsewhere', text: 'Pending approvals holds period reviews among the decisions on other records. Stops to code or verify are in Event Hub.' },
+      { heading: 'Elsewhere', text: 'To approve holds period reviews among the decisions on other records. Stops to code or verify are in Event Hub.' },
       { heading: 'Data basis', text: asOf ? `${BASIS} As of ${asOf}.` : BASIS },
     ],
   };

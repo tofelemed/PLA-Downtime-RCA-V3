@@ -39,6 +39,7 @@ export function renderDetail(entry: string, client = new QueryClient({ defaultOp
       <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/approvals" element={<p>Inbox page</p>} />
+          <Route path="/my-queue" element={<p>Inbox page</p>} />
           <Route path="/approvals/:kind/:id" element={<ApprovalDetailPage />} />
         </Routes>
         <LocationProbe onChange={(address) => (where.current = address)} />

@@ -80,6 +80,7 @@ function mount(current: ApprovalItem | null, path = current ? `/approvals/${curr
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/approvals" element={<p>Inbox page</p>} />
+          <Route path="/my-queue" element={<p>Inbox page</p>} />
           <Route path="/approvals/:kind/:id" element={<ApprovalDetailPage />} />
         </Routes>
         <Toaster />
@@ -243,14 +244,14 @@ describe('approval detail page', () => {
   it('a record decided elsewhere says it is no longer pending, with the way back', async () => {
     mount(null);
     expect(await screen.findByRole('heading', { level: 1, name: 'No longer pending' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Pending approvals' }).getAttribute('href')).toBe('/approvals');
+    expect(screen.getByRole('link', { name: 'My work' }).getAttribute('href')).toBe('/my-queue?tab=approve');
   });
 
   it('an unknown workflow in the address is "Approval not found" with a page title, not a server error', async () => {
     mount(null, '/approvals/nonsense/123');
     expect(await screen.findByRole('heading', { level: 1, name: 'Approval not found' })).toBeTruthy();
-    expect(document.title.startsWith('Pending approvals · Approval not found · ')).toBe(true);
-    expect(screen.getByRole('link', { name: 'Pending approvals' }).getAttribute('href')).toBe('/approvals');
+    expect(document.title.startsWith('My work · Approval not found · ')).toBe(true);
+    expect(screen.getByRole('link', { name: 'My work' }).getAttribute('href')).toBe('/my-queue?tab=approve');
     expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
     expect(calls.some((call) => call.url.pathname.includes('/approval-inbox/nonsense'))).toBe(false);
   });

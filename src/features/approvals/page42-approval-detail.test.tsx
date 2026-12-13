@@ -34,13 +34,13 @@ const decisionCard = () => screen.getByRole('region', { name: 'Your decision' })
 const posts = (calls: ReturnType<typeof stubDetail>) => calls.filter((call) => call.method === 'POST');
 
 describe('page 42: header (owner P01)', () => {
-  it('the parent "Pending approvals" as a plain link above the record’s title in sentence case; no breadcrumb, no eyebrow; the tab names the approval', async () => {
+  it('the parent "My work" (owner 13 Dec 2026) as a plain link above the record’s title in sentence case; no breadcrumb, no eyebrow; the tab names the approval', async () => {
     await open(FLOW_ROUTE);
     const h1 = screen.getByRole('heading', { level: 1, name: 'Alternate route' });
     expect(header().textContent).not.toContain('Overview');
     const parent = within(header()).getByTestId('page-parent');
-    expect(parent).toHaveTextContent(/^Pending approvals$/);
-    expect(parent).toHaveAttribute('href', '/approvals');
+    expect(parent).toHaveTextContent(/^My work$/);
+    expect(parent).toHaveAttribute('href', '/my-queue?tab=approve');
     expect(parent.querySelector('[data-exit-glyph]')).toBeNull();
     expect(h1).toBeInTheDocument();
     expect(document.title.startsWith('Alternate route · approval')).toBe(true);
@@ -61,13 +61,13 @@ describe('page 42: header (owner P01)', () => {
     expect(workspace).toHaveAttribute('href', '/master-data/plant-flow#flow-route-fr-1');
     expect(workspace.querySelector('[data-exit-glyph]')).toBeNull();
     expect(within(header()).getByTestId('page-parent')).toHaveAttribute('href', '/approvals?kind=flow-route');
-    expect(screen.getAllByRole('link', { name: 'Pending approvals' })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: 'My work' })).toHaveLength(1);
     expect(screen.queryByRole('group', { name: 'Approval' })).toBeNull();
   });
 
   it('no action linking to the approval page itself; a period revision reads "Revision: 2" and its warning state', async () => {
     const { unmount } = await (async () => { stubDetail({ item: LOSS_ACCOUNTING }); const view = renderDetail(addressOf(LOSS_ACCOUNTING)); await screen.findByRole('heading', { level: 1 }); return view; })();
-    expect(within(header()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Pending approvals']);
+    expect(within(header()).getAllByRole('link').map((link) => link.textContent)).toEqual(['My work']);
     expect(facts()).toHaveTextContent(/Unit:\s*Plant-wide/);
     unmount();
     await open(PERIOD);
@@ -282,8 +282,8 @@ describe('page 42: no longer pending (ruling 13)', () => {
     await screen.findByRole('heading', { level: 1, name: 'No longer pending' });
     expect(header().textContent).not.toContain('Overview');
     expect(screen.getByText(/not waiting for your approval any more/)).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Pending approvals' })).toHaveLength(1);
-    expect(within(header()).getByTestId('page-parent')).toHaveAttribute('href', '/approvals');
+    expect(screen.getAllByRole('link', { name: 'My work' })).toHaveLength(1);
+    expect(within(header()).getByTestId('page-parent')).toHaveAttribute('href', '/my-queue?tab=approve');
     expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
   });
 

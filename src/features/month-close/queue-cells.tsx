@@ -1,12 +1,10 @@
-import { Link } from 'react-router-dom';
 import type { QueueItemView } from '@/api/v2/types/period-sla';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { OverdueBadge, SlaBadges } from '@/features/plan-dashboard/sla/sla-badges';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
-import { namesEscalationRole, queuePeriodHref, queueTaskText } from './model/queue-links';
+import { namesEscalationRole, queueTaskText } from './model/queue-links';
 import type { QueueGroupKey } from './my-queue-groups';
-import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 type Row = QueueItemView;
 
@@ -18,16 +16,6 @@ export function QueueTaskBadge({ row }: { row: Row }) {
     <StatusBadge tone={escalated ? 'info' : 'neutral'} icon={escalated ? toneIcon('info') : undefined} data-testid="queue-task" data-task={row.task}>
       {queueTaskText(row, roles)}
     </StatusBadge>
-  );
-}
-
-/** The Period (ruling 8): the link to the period page (its click does not bubble); `/periods/:id` without a plan. */
-export function QueuePeriodLink({ row, text }: { row: Row; text: string }) {
-  const href = queuePeriodHref(row);
-  return (
-    <Link to={href} className={LINK_CLASS} onClick={(event) => event.stopPropagation()}>
-      {text}
-    </Link>
   );
 }
 

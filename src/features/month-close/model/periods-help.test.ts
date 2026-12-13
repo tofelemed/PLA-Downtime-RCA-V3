@@ -25,13 +25,13 @@ describe('Periods help (page 36 ruling 11)', () => {
     // UI review 36.2: the role is named only for a reader who holds it
     expect(help.sections[2].terms?.[2].text).toContain('which you hold');
     expect(help.sections[2].terms?.[3].text).toContain('Due names the role it reached');
-    expect(String(help.sections[5].text)).toContain('Review & close');
-    expect(String(help.sections[5].text)).toContain('Reconciliation');
-    // UI review 36.1: a period opens under its unit's plan; the declared target counts it (owner D21)
-    expect(String(help.sections[5].text)).toContain('This unit has no plan to open the period from');
+    // owner 13 Dec 2026 (decision 2): every period opens on its Review & close; without a plan on its own page (8 Dec)
+    expect(String(help.sections[5].text)).toContain('Every period opens on its Review & close');
+    expect(String(help.sections[5].text)).toContain('its own page when no plan covers it');
+    // the declared target counts a period (owner D21)
     expect(String(help.sections[4].text)).toContain('an approved plan or declared target');
     expect(String(help.sections[4].text)).not.toContain('a period no plan covers');
-    expect(String(help.sections[6].text)).toContain('Pending approvals');
+    expect(String(help.sections[6].text)).toContain('To approve');
     expect(String(help.sections[6].text)).toContain('Event Hub');
   });
 

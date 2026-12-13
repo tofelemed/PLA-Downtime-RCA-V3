@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useReconciliationQueue } from '@/api/v2/queries/period-sla';
 import type { QueueItemView } from '@/api/v2/types/period-sla';
-import { useCapabilities } from '@/features/auth/use-capabilities';
 import { withYearOutside } from '@/features/event-hub/model/list-date';
 import { OverdueBadge } from '@/features/plan-dashboard/sla/sla-badges';
 import { DataTable, ListPager, type DataTableProps } from '@/features/ux-kit/data-table';
@@ -11,7 +10,6 @@ import { Section } from '@/features/ux-kit/page-layout';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
 import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
-import { HeadExitLink } from './head-exit-link';
 import { periodsHelp } from './model/periods-help';
 import { queuePeriodHref, queuePeriodText } from './model/queue-links';
 import { groupQueueRows, type QueueGroup, type QueueGroupKey } from './my-queue-groups';
@@ -37,7 +35,7 @@ function useQueueFormat() {
 
 type TableProps = Omit<DataTableProps<QueueItemView>, 'getRowKey' | 'columns'> & { format: Format; group: QueueGroupKey };
 
-/** One group's table: a row opens its period where its Period link leads (Ask 2); a row without its plan does not. */
+/** One group's table: a row opens its period's Review & close, where its Period link leads (owner 13 Dec 2026). */
 function QueueTable({ format, group, ...props }: TableProps) {
   const navigate = useNavigate();
   return (
@@ -45,8 +43,8 @@ function QueueTable({ format, group, ...props }: TableProps) {
       {...props}
       columns={queueColumns({ ...format, group })}
       getRowKey={(row) => row.periodId}
+      density="compact"
       onRowClick={(row) => navigate(queuePeriodHref(row))}
-      rowsHaveLink
       rowLabel={(row) => `Open the period ${queuePeriodText(row, format.dateOpts, format.withYear)}`}
     />
   );
@@ -85,10 +83,10 @@ function PeriodsBody({ queue, view }: { queue: Queue; view: ReturnType<typeof us
 
 /**
  * "My work" → Periods (SME R3 / R6, page 36 rulings 4–11, 20, 22): the periods the server picks and orders for the
- * reader, in one framed card grouped Overdue / Due today / Later, with "Pending approvals ↗" and the help in its head.
+ * reader, in one framed card grouped Overdue / Due today / Later, the help in its head (the approvals are My work's To
+ * approve tab, owner 13 Dec 2026). Every row opens the period's Review & close (owner 13 Dec 2026, decision 2).
  */
 export function MyPeriodsTab() {
-  const { canReachApprovals } = useCapabilities();
   const queue = useReconciliationQueue();
   const view = useQueueFormat();
   const asOf = queue.query.data?.pages[queue.pager.pageIndex]?.asOf;
@@ -98,7 +96,6 @@ export function MyPeriodsTab() {
       framed
       titleHidden
       title={TITLE}
-      actions={canReachApprovals ? <HeadExitLink to="/approvals" label="Pending approvals" /> : undefined}
       help={help}
       attributes={{ 'data-testid': 'my-work-periods' }}
     >

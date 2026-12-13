@@ -19,7 +19,7 @@ export function ApprovalNotice({ title, detail, backTo, workspace }: Props) {
   return (
     <Page>
       <div className="space-y-4" data-testid="approval-notice">
-        <PageHeader parent={{ to: backTo, label: 'Pending approvals' }} title={title} />
+        <PageHeader parent={{ to: backTo, label: 'My work' }} title={title} />
         <Section framed titleHidden title={title}>
           <div className="space-y-3">
             <p className="text-sm">{detail}</p>

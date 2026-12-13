@@ -19,12 +19,14 @@ afterEach(() => {
 });
 
 const card = () => screen.getByRole('region', { name: 'Periods waiting for you' });
+/** Periods is a tab after To approve for the readers here (owner 13 Dec 2026) */
+const PERIODS = '/my-queue?tab=periods';
 const overdueTable = () => screen.findByRole('table', { name: 'Periods waiting for you: Overdue' });
 
 describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
   it('one framed card titled for screen readers, one help, the groups as h3 without counts, no Status or Open', async () => {
     stubMyWork();
-    renderMyWork();
+    renderMyWork(PERIODS);
     await overdueTable();
     expect(card()).toHaveAttribute('data-testid', 'my-work-periods');
     expect(within(card()).getByRole('heading', { level: 2, name: 'Periods waiting for you' })).toHaveClass('sr-only');
@@ -42,21 +44,21 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
 
   it('the pager sits inside the card, under the last group', async () => {
     stubMyWork({ queueNext: true });
-    renderMyWork();
+    renderMyWork(PERIODS);
     await overdueTable();
     expect(within(card()).getByRole('navigation', { name: 'Periods waiting for you pages' })).toBeInTheDocument();
   });
 
   it('Overdue once: the group heading only, never on its rows', async () => {
     stubMyWork();
-    renderMyWork();
+    renderMyWork(PERIODS);
     expect(within(await overdueTable()).queryByTestId('sla-overdue')).toBeNull();
     expect(screen.getAllByText('Overdue')).toHaveLength(1);
   });
 
   it('escalation once (ruling 7): the To do names the role, Due does not repeat it; review rows keep it in Due', async () => {
     stubMyWork();
-    renderMyWork();
+    renderMyWork(PERIODS);
     await overdueTable();
     const first = queueRowOf('per-1');
     expect(within(first).getByTestId('queue-task')).toHaveTextContent('Escalated to Manager (approver)');
@@ -72,7 +74,7 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
   it('UI review 36.2: a reader reached by an earlier escalation level reads "Escalated to you"; Due names the role', async () => {
     actAs('production_accountant', 'sara');
     stubMyWork();
-    renderMyWork();
+    renderMyWork(PERIODS);
     await overdueTable();
     const first = queueRowOf('per-1');
     expect(within(first).getByTestId('queue-task')).toHaveTextContent(/^Escalated to you$/);
@@ -84,7 +86,7 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
   it('UI review 36.2: the manager reads the role in To do, once', async () => {
     actAs('manager_approver', 'reza');
     stubMyWork();
-    renderMyWork();
+    renderMyWork(PERIODS);
     await overdueTable();
     const first = queueRowOf('per-1');
     expect(within(first).getByTestId('queue-task')).toHaveTextContent('Escalated to Manager (approver)');
@@ -93,7 +95,7 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
 
   it('dates in the short plant form, no zone per row; on hold shows the badge and no time', async () => {
     stubMyWork();
-    renderMyWork();
+    renderMyWork(PERIODS);
     await overdueTable();
     const cells = within(queueRowOf('per-1')).getAllByRole('cell');
     expect(cells[1]).toHaveTextContent('unit200 · 13 Oct · Morning');
@@ -104,57 +106,54 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
     expect(screen.queryByText(/paused/)).toBeNull();
   });
 
-  it('row target (Ask 2, UI review 36.1): a submitted period opens Review & close, a draft Reconciliation; a period without a plan its own page (owner 8 Dec 2026)', async () => {
+  it('row target (owner 13 Dec 2026, decision 2): every row opens its period’s Review & close, without a plan at /periods/:id/review', async () => {
     stubMyWork();
-    renderMyWork();
+    renderMyWork(PERIODS);
     await overdueTable();
-    expect(within(queueRowOf('per-2')).getByRole('link', { name: 'unit200 · 13 Oct · Night' })).toHaveAttribute('href', '/plans/plan-1/periods/per-2/review');
-    expect(within(queueRowOf('per-1')).getByRole('link', { name: 'unit200 · 13 Oct · Morning' })).toHaveAttribute('href', '/plans/plan-1/periods/per-1');
     const orphan = queueRowOf('per-7');
     expect(within(orphan).queryByTestId('no-plan')).toBeNull();
-    expect(within(orphan).getByRole('link', { name: /unit200/ })).toHaveAttribute('href', '/periods/per-7');
     fireEvent.click(within(orphan).getAllByRole('cell')[2]);
-    expect(where.current).toBe('/periods/per-7');
+    expect(where.current).toBe('/periods/per-7/review');
     fireEvent.click(within(queueRowOf('per-2')).getAllByRole('cell')[2]);
     expect(where.current).toBe('/plans/plan-1/periods/per-2/review');
+    fireEvent.keyDown(queueRowOf('per-1'), { key: 'Enter' });
+    expect(where.current).toBe('/plans/plan-1/periods/per-1/review');
   });
 
-  it('Pending approvals (Ask 3) in the card head before the help, for readers who reach it', async () => {
+  it('tables on the standard: plain cells, no links, the whole row opens (pointer, keyboard)', async () => {
+    stubMyWork();
+    renderMyWork(PERIODS);
+    await overdueTable();
+    expect(within(card()).queryAllByRole('link')).toHaveLength(0);
+    expect(queueRowOf('per-1')).toHaveClass('cursor-pointer');
+    expect(queueRowOf('per-1')).toHaveAttribute('tabindex', '0');
+  });
+
+  it('no "Pending approvals" link in the card head (To approve is a tab of My work), the help still there', async () => {
     actAs('production_accountant');
     stubMyWork();
-    renderMyWork();
+    renderMyWork(PERIODS);
     await overdueTable();
-    const link = within(card()).getByRole('link', { name: 'Pending approvals' });
-    expect(link).toHaveAttribute('href', '/approvals');
-    expect(link.querySelector('[data-exit-glyph]')).not.toBeNull();
-    const help = within(card()).getByRole('button', { name: 'About this card: Periods waiting for you' });
-    expect(link.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('a viewer gets no Pending approvals link', async () => {
-    actAs('viewer');
-    stubMyWork();
-    renderMyWork('/my-queue?tab=periods');
-    await overdueTable();
-    expect(screen.queryByRole('link', { name: 'Pending approvals' })).toBeNull();
+    expect(within(card()).queryByRole('link', { name: 'Pending approvals' })).toBeNull();
+    expect(within(card()).getByRole('button', { name: 'About this card: Periods waiting for you' })).toBeInTheDocument();
   });
 
   it('phone (ruling 10): one stacked column per table, each row with its Period, To do and Due', async () => {
     vi.stubGlobal('matchMedia', viewportMatcher(390));
     stubMyWork();
-    renderMyWork();
+    renderMyWork(PERIODS);
     await overdueTable();
     for (const table of screen.getAllByRole('table')) expect(within(table).getAllByRole('columnheader')).toHaveLength(1);
     expect(screen.getAllByTestId('queue-row')).toHaveLength(7);
     const stacked = screen.getAllByTestId('queue-row').find((node) => node.getAttribute('data-period-id') === 'per-1') as HTMLElement;
-    expect(within(stacked).getByRole('link', { name: 'unit200 · 13 Oct · Morning' })).toBeInTheDocument();
+    expect(within(stacked).getByText('unit200 · 13 Oct · Morning')).toBeInTheDocument();
     expect(within(stacked).getByTestId('queue-task')).toHaveTextContent('Escalated to Manager (approver)');
     expect(stacked).toHaveTextContent('14 Oct 14:30');
   });
 
   it('the help: the former sentence, where a row leads, where other work lives, and the list time', async () => {
     stubMyWork();
-    renderMyWork();
+    renderMyWork(PERIODS);
     await overdueTable();
     fireEvent.click(within(card()).getByRole('button', { name: 'About this card: Periods waiting for you' }));
     const dialog = screen.getByRole('dialog', { name: 'About periods waiting for you' });
@@ -170,7 +169,7 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
 
   it('empty: the own words inside the card, no table, the help still there', async () => {
     stubMyWork({ queue: [] });
-    renderMyWork();
+    renderMyWork(PERIODS);
     expect(await screen.findByTestId('my-work-periods-empty')).toHaveTextContent('Nothing waiting for you');
     expect(card()).toContainElement(screen.getByTestId('my-work-periods-empty'));
     expect(screen.queryByRole('table')).toBeNull();
@@ -179,7 +178,7 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
 
   it('error: Retry inside the card, never the empty words', async () => {
     stubMyWork({ failQueue: true });
-    renderMyWork();
+    renderMyWork(PERIODS);
     expect(await within(card()).findByRole('button', { name: /Retry/ })).toBeInTheDocument();
     expect(screen.queryByText('Nothing waiting for you')).toBeNull();
   });

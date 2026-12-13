@@ -52,6 +52,8 @@ export interface MyWorkWorld {
   queueNext?: boolean;
   actions?: readonly unknown[];
   tasks?: readonly unknown[];
+  /** the To approve list (owner 13 Dec 2026) */
+  approvals?: readonly unknown[];
 }
 
 const pageOf = (items: readonly unknown[], nextCursor: string | null = null) => ({ items, nextCursor, asOf: NOW, scope: { tenantId: 'tenant-a' } });
@@ -66,6 +68,7 @@ export function stubMyWork(world: MyWorkWorld = {}): V2Call[] {
     if (path.endsWith('/reconciliation-queue')) return queueReply(world);
     if (path.endsWith('/rca-actions')) return jsonResponse(200, pageOf(world.actions ?? ACTIONS));
     if (path.endsWith('/tasks')) return jsonResponse(200, pageOf(world.tasks ?? [TASK]));
+    if (path.endsWith('/approval-inbox')) return jsonResponse(200, pageOf(world.approvals ?? []));
     if (path.endsWith('/users/directory')) return jsonResponse(200, USERS);
     return undefined;
   });

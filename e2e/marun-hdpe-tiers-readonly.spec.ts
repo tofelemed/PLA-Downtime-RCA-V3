@@ -96,7 +96,9 @@ test.describe('Marun HDPE plant — Tier 1 / Tier 2 pages (read-only)', () => {
 
   test('maryam: approvals inbox and the notification bell', async ({ page }) => {
     await signInReadOnly(page, 'maryam');
+    // owner 13 Dec 2026: the old address redirects to My work › To approve
     await page.goto('/approvals');
+    await expect(page).toHaveURL(/\/my-queue\?tab=approve$/);
     await expect(page.getByTestId('approval-inbox')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('notification-bell')).toBeVisible();
   });
