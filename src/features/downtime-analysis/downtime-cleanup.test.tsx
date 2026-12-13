@@ -104,16 +104,18 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
     expect(screen.getByRole('heading', { level: 2, name: 'Downtime summary' }).closest('[data-testid="section-head"]')).toContainElement(status);
   });
 
-  it('filters: the band card — Units, window, Revision on line 1; what, class, trend step, micro-stops on line 2; h-9 controls named by their options', async () => {
+  it('filters: the band card — Units, Revision on line 1 (the window is the header\'s, round 3); what, class, trend step, micro-stops on line 2; h-9 controls named by their options', async () => {
     openDowntime(`/downtime/trends?${WINDOW}`);
     const band = await screen.findByTestId('downtime-filters');
     expect(band).toHaveClass('rounded-lg', 'border', 'bg-card');
-    const order = ['filter-units', 'downtime-window', 'downtime-revision', 'filter-products', 'filter-shifts', 'filter-crews', 'downtime-class', 'downtime-trend', 'downtime-micro'];
+    const order = ['filter-units', 'downtime-revision', 'filter-products', 'filter-shifts', 'filter-crews', 'downtime-class', 'downtime-trend', 'downtime-micro'];
     const found = Array.from(band.querySelectorAll('[data-testid], select, button[role="checkbox"]'))
       .map((node) => node.getAttribute('data-testid') ?? node.id)
       .filter((id, index, all) => order.includes(id) && all.indexOf(id) === index);
     expect(found).toEqual(order);
-    for (const label of ['Schedule class', 'Window', 'Trend by', 'Revision']) {
+    expect(screen.queryByTestId('downtime-window')).toBeNull();
+    expect(screen.queryByTestId('downtime-dates')).toBeNull();
+    for (const label of ['Schedule class', 'Trend by', 'Revision']) {
       const control = screen.getByLabelText(label);
       expect(control.className).toContain('h-8');
       expect(document.querySelector(`label[for="${control.id}"]`)).toHaveClass('sr-only');
@@ -131,18 +133,6 @@ describe('Downtime analysis cleanup (24 Oct 2026): header and filter bar', () =>
     expect(select.value).toBe('approved');
   });
 
-  it('dates: From / To typed in the plant format with the calendar button, as on Reports', async () => {
-    const { ProductionDateRange } = await import('./components/production-date-range');
-    render(<QueryClientProvider client={client}><ProductionDateRange from="2026-10-17T02:30:00.000Z" to="2026-10-18T02:30:00.000Z" timeZone="Asia/Tehran" onChange={() => undefined} /></QueryClientProvider>);
-    expect(await screen.findByLabelText('From')).toBeInTheDocument();
-    expect(screen.getByLabelText('To')).toBeInTheDocument();
-    expect(screen.queryByText('To (inclusive)')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Open calendar for From' })).toBeInTheDocument();
-    expect(screen.getByLabelText('From').getAttribute('type')).not.toBe('date');
-    // page 13 ruling 5: the labels are for screen readers; the toolbar fields size themselves to a date (UI review X1)
-    expect(document.querySelector('label:not(.sr-only)')).toBeNull();
-    expect(screen.getByTestId('downtime-dates').className).not.toContain('w-28');
-  });
 });
 
 describe('Downtime analysis cleanup: Overview', () => {

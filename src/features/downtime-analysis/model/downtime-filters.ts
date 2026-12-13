@@ -37,6 +37,8 @@ export interface DowntimeFilters {
   windowLabel: string;
   /** A-5: a rolling window (bounds resolved from now); null = explicit bounds */
   relativeWindow: RelativeWindowKey | null;
+  /** the header's window (owner P01 D2; round 3), never written to the URL; absent: the page's own (URL) window */
+  headerWindow?: boolean;
   scheduleClass: ScheduleFilter;
   includeMicroStops: boolean;
   approvedOnly: boolean;
@@ -96,11 +98,16 @@ export function parseFilters(params: URLSearchParams, now: number, timeZone?: st
   };
 }
 
-/** The URL form of the filters (a rolling window as its key only; defaults left out, so equal filters give equal URLs). */
+/** The page's own window in the URL: a rolling one as its key only; the header's is never written. */
+function windowParams(filters: DowntimeFilters): URLSearchParams {
+  if (filters.headerWindow) return new URLSearchParams();
+  if (filters.relativeWindow) return new URLSearchParams({ window: filters.relativeWindow });
+  return new URLSearchParams({ from: filters.from, to: filters.to, window: filters.windowLabel });
+}
+
+/** The URL form of the filters (the page's own window; defaults left out, so equal filters give equal URLs). */
 export function toSearchParams(filters: DowntimeFilters): URLSearchParams {
-  const params = filters.relativeWindow
-    ? new URLSearchParams({ window: filters.relativeWindow })
-    : new URLSearchParams({ from: filters.from, to: filters.to, window: filters.windowLabel });
+  const params = windowParams(filters);
   if (filters.unitIds.length > 0) params.set('units', [...filters.unitIds].sort().join(','));
   if (filters.scheduleClass !== 'all') params.set('class', filters.scheduleClass);
   if (filters.includeMicroStops) params.set('micro', '1');
@@ -177,5 +184,5 @@ export function downtimeQuery(filters: DowntimeFilters, groupBy: DowntimeGroupBy
 export function previousWindow(filters: DowntimeFilters): DowntimeFilters {
   const length = Date.parse(filters.to) - Date.parse(filters.from);
   const from = new Date(Date.parse(filters.from) - length).toISOString();
-  return { ...filters, from, to: filters.from, windowLabel: 'Chosen dates', relativeWindow: null };
+  return { ...filters, from, to: filters.from, windowLabel: 'Chosen dates', relativeWindow: null, headerWindow: undefined };
 }

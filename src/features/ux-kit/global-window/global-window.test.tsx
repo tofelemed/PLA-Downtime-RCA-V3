@@ -4,7 +4,9 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GlobalWindowProvider } from './global-window-context';
 import { useGlobalWindow, useGlobalWindowControl } from './use-global-window';
-import { windowEnd, windowRangeText } from './window-range';
+import { customRangeText, windowEnd, windowSignature } from './window-range';
+
+const PICKED = { from: '2026-11-12T02:30:00.000Z', to: '2026-11-21T02:30:00.000Z', start: '2026-11-12', end: '2026-11-20' };
 
 const wrapper = (entry = '/dashboard') =>
   function Wrapper({ children }: { children: ReactNode }) {
@@ -24,7 +26,7 @@ describe('global window (owner P01 D2)', () => {
 
   it('defaults to 30 days ending now and remembers a change across visits', () => {
     const { result, unmount } = renderHook(() => ({ page: useGlobalWindow(), control: useGlobalWindowControl() }), { wrapper: wrapper() });
-    expect(result.current.page).toEqual({ key: '30d', offset: 0 });
+    expect(result.current.page).toEqual({ key: '30d', offset: 0, custom: null });
     act(() => result.current.control?.setKey('1y'));
     expect(result.current.page.key).toBe('1y');
     unmount();
@@ -50,6 +52,28 @@ describe('global window (owner P01 D2)', () => {
     act(() => result.current.control?.setKey('3m'));
     expect(result.current.page.key).toBe('3m');
     expect(screen.getByTestId('search').textContent).toBe('?units=u1');
+  });
+
+  it('a custom range applies to every reader and is remembered; choosing a preset drops it (owner 13 Dec, round 3)', () => {
+    const { result, unmount } = renderHook(() => ({ page: useGlobalWindow(), control: useGlobalWindowControl() }), { wrapper: wrapper() });
+    act(() => result.current.control?.setCustom(PICKED));
+    expect(result.current.page.custom).toEqual(PICKED);
+    unmount();
+    const again = renderHook(() => ({ page: useGlobalWindow(), control: useGlobalWindowControl() }), { wrapper: wrapper() });
+    expect(again.result.current.page.custom).toEqual(PICKED);
+    act(() => again.result.current.control?.setKey('7d'));
+    expect(again.result.current.page).toEqual({ key: '7d', offset: 0, custom: null });
+    expect(window.localStorage.getItem('tf.global-window-custom')).toBeNull();
+  });
+
+  it('clearing the custom range puts the remembered preset back; a stored value that is not a range is ignored', () => {
+    window.localStorage.setItem('tf.global-window', '1y');
+    window.localStorage.setItem('tf.global-window-custom', JSON.stringify({ from: 'x', to: 'y', start: 'a', end: 'b' }));
+    const { result } = renderHook(() => ({ page: useGlobalWindow(), control: useGlobalWindowControl() }), { wrapper: wrapper() });
+    expect(result.current.page.custom).toBeNull();
+    act(() => result.current.control?.setCustom(PICKED));
+    act(() => result.current.control?.clearCustom());
+    expect(result.current.page).toEqual({ key: '1y', offset: 0, custom: null });
   });
 
   it('counts the pages that read it, so the header shows the control only then', () => {
@@ -92,8 +116,9 @@ describe('window range', () => {
     expect(now - windowEnd('7d', 1, now)).toBe(7 * 24 * 3_600_000);
     expect(windowEnd('7d', 0, now)).toBe(now);
   });
-  it('reads as plant dates, with times for 24 h', () => {
-    expect(windowRangeText('30d', now, { timeZone: 'Asia/Tehran' })).toBe('12 Nov – 12 Dec 2026');
-    expect(windowRangeText('24h', now, { timeZone: 'Asia/Tehran' })).toBe('11 Dec 08:59 – 12 Dec 08:59');
+  it('a custom range reads as its picked plant days, and each window has its own signature', () => {
+    expect(customRangeText(PICKED, {})).toBe('12 – 20 Nov 2026');
+    expect(windowSignature({ key: '7d', offset: 0, custom: null })).not.toBe(windowSignature({ key: '7d', offset: 0, custom: PICKED }));
+    expect(windowSignature({ key: '7d', offset: 0, custom: null })).not.toBe(windowSignature({ key: '30d', offset: 0, custom: null }));
   });
 });

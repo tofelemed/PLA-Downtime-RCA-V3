@@ -9,7 +9,7 @@ const parsed = () => parseEventFilters(new URLSearchParams(), NOW);
 /** Owner P01 D2: the Event Hub lists under the header's window unless the page holds its own range. */
 describe('Event Hub header window', () => {
   it('the live header window ends now plus the rolling look-ahead and is never written to the address', () => {
-    const state = withHeaderWindow(parsed(), { key: '7d', offset: 0 }, NOW);
+    const state = withHeaderWindow(parsed(), { key: '7d', offset: 0, custom: null }, NOW);
     expect(state.from).toBe('2026-11-30T15:41:00.000Z');
     expect(state.to).toBe('2026-12-07T16:41:00.000Z');
     expect(state.headerWindow).toBe('live');
@@ -19,10 +19,18 @@ describe('Event Hub header window', () => {
   });
 
   it('stepped back with ‹, the window keeps its length and ends before now', () => {
-    const state = withHeaderWindow(parsed(), { key: '7d', offset: 1 }, NOW);
+    const state = withHeaderWindow(parsed(), { key: '7d', offset: 1, custom: null }, NOW);
     expect(Date.parse(state.to) - Date.parse(state.from)).toBe(7 * 24 * HOUR);
     expect(Date.parse(state.to)).toBeLessThan(NOW);
     expect(state.headerWindow).toBe('stepped');
+  });
+
+  it("the header's custom range lists exactly the picked production days and is never written to the address", () => {
+    const custom = { from: '2026-11-12T02:30:00.000Z', to: '2026-11-21T02:30:00.000Z', start: '2026-11-12', end: '2026-11-20' };
+    const state = withHeaderWindow(parsed(), { key: '7d', offset: 0, custom }, NOW);
+    expect([state.from, state.to, state.windowLabel, state.headerWindow]).toEqual([custom.from, custom.to, 'Custom range', 'custom']);
+    const params = toEventSearchParams(state);
+    expect(params.has('from') || params.has('to') || params.has('window')).toBe(false);
   });
 
   it('only chosen bounds or a page-only rolling key count as the page window', () => {

@@ -1,18 +1,19 @@
 import { HOUR_MS, rollingWindow } from '@/api/v2/queries/time-window';
-import { windowEnd, windowPresetOf, type WindowPresetKey } from '@/features/ux-kit/global-window';
+import { windowEnd, windowPresetOf, type GlobalWindow } from '@/features/ux-kit/global-window';
 import { presetWindow, type EventFilterState } from './event-filters';
 
-/** The header's window as the page reads it: its preset and how many window lengths ‹ stepped back. */
-export interface HeaderWindow {
-  key: WindowPresetKey;
-  offset: number;
-}
+/** The list's label for production days picked in the header's "Custom range". */
+export const CUSTOM_RANGE = 'Custom range';
 
 /**
- * The list under the header's window (owner P01 D2): the preset ending now, with the rolling look-ahead so stops that
- * start before the next re-resolve stay listed, or, stepped back with ‹, ending whole window lengths earlier.
+ * The list under the header's window (owner P01 D2): the production days picked in its "Custom range" (owner 13 Dec
+ * 2026, round 3), else the preset ending now, with the rolling look-ahead so stops that start before the next
+ * re-resolve stay listed, or, stepped back, ending whole window lengths earlier.
  */
-export function withHeaderWindow(state: EventFilterState, header: HeaderWindow, now: number): EventFilterState {
+export function withHeaderWindow(state: EventFilterState, header: GlobalWindow, now: number): EventFilterState {
+  if (header.custom) {
+    return { ...state, from: header.custom.from, to: header.custom.to, windowLabel: CUSTOM_RANGE, relativeWindow: null, headerWindow: 'custom' };
+  }
   const preset = windowPresetOf(header.key);
   if (header.offset <= 0) {
     const live = presetWindow(preset.hours, preset.label, now);

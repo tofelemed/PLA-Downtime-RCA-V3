@@ -19,6 +19,8 @@ vi.mock('@/features/event-hub/use-event-hub-env', () => ({
 vi.mock('@/features/plan-dashboard/components/waterfall-chart', () => ({ WaterfallChart: () => <div>Waterfall chart</div> }));
 
 const { PlaAnalyticsPage } = await import('./pla-analytics-page');
+const { GlobalWindowProvider } = await import('@/features/ux-kit/global-window');
+const { HeaderWindow } = await import('@/features/shell/header-window');
 // whole production days on the plant clock (06:00 Asia/Tehran = 02:30 UTC): 1–7 Oct 2026
 const FROM = '2026-10-01T02:30:00.000Z';
 const TO = '2026-10-08T02:30:00.000Z';
@@ -37,7 +39,10 @@ const lastRequest = (path: string) => [...requests].reverse().find((url) => url.
 const pickDay = async (testId: string, isoDate: string) => {
   await userEvent.click(screen.getByTestId(testId));
   const day = () => document.querySelector<HTMLElement>(`[data-date="${isoDate}"]`);
-  for (let page = 0; page < 3 && !day(); page += 1) await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
+  for (let page = 0; page < 24 && !day(); page += 1) {
+    const shown = document.querySelector('[data-date]')?.getAttribute('data-date') ?? '';
+    await userEvent.click(screen.getByRole('button', { name: isoDate < shown ? 'Previous month' : 'Next month' }));
+  }
   await userEvent.click(day() as HTMLElement);
 };
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -54,13 +59,16 @@ const waterfall = {
 
 describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
   let client: QueryClient;
-  const open = (path: string) =>
+  const open = (path: string, withHeader = false) =>
     render(
       <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            {PLA_PAGES.map((page) => <Route key={page.path} path={page.path} element={<PlaAnalyticsPage />} />)}
-          </Routes>
+          <GlobalWindowProvider>
+            {withHeader && <HeaderWindow />}
+            <Routes>
+              {PLA_PAGES.map((page) => <Route key={page.path} path={page.path} element={<PlaAnalyticsPage />} />)}
+            </Routes>
+          </GlobalWindowProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     );
@@ -69,6 +77,7 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
     ranges = new Map();
     requests = [];
+    window.localStorage.clear();
     vi.stubGlobal('fetch', vi.fn(async (input: string) => {
       const url = new URL(input);
       requests.push(url);
@@ -104,31 +113,31 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     const filters = screen.getByTestId('analytics-filters');
-    for (const id of ['filter-units', 'report-from', 'report-to', 'pla-approved']) expect(within(filters).getByTestId(id)).toBeInTheDocument();
+    for (const id of ['filter-units', 'pla-approved']) expect(within(filters).getByTestId(id)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('button', { name: /Export/ })).toBeNull();
   });
 
-  it('X1 · the window is the header\'s: no preset select, the dates are calendar fields; a picked range shows "Custom range ×", which puts the header window back', async () => {
+  it('X1 · the window is the header\'s (round 3): no preset select or date fields; a link\'s dates show "Clear dates ×", which puts the header window back', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     const filters = screen.getByTestId('analytics-filters');
     expect(within(filters).queryByTestId('pla-window')).toBeNull();
-    for (const id of ['report-from', 'report-to']) expect(within(filters).getByTestId(id).tagName).toBe('BUTTON');
-    expect(within(filters).queryByRole('textbox')).toBeNull();
+    for (const id of ['report-from', 'report-to', 'report-range']) expect(within(filters).queryByTestId(id)).toBeNull();
+    expect(within(filters).getByTestId('report-custom-clear')).toHaveTextContent('Clear dates');
     await userEvent.click(within(filters).getByTestId('report-custom-clear'));
     await waitFor(() => expect(screen.queryByTestId('report-custom-clear')).toBeNull());
     await waitFor(() => expect(lastRequest('/scope-waterfall').searchParams.get('from')).not.toBe(FROM));
   });
 
-  it('3–5 · the filters: units search field first, then the dates, the ledger and the revision; labels for screen readers; no export', async () => {
+  it('3–5 · the filters: units search field first, then the ledger and the revision; labels for screen readers; no export', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     const band = screen.getByRole('group', { name: 'Analytics scope' });
     const units = within(band).getByRole('combobox', { name: 'Units' });
     expect(units).toHaveAttribute('placeholder', 'HDPE Extruder 1');
     expect(within(band).getByText('Revision', { selector: 'label' })).toHaveClass('sr-only');
-    const order = [units, within(band).getByTestId('report-from'), within(band).getByTestId('ledger-plan'), within(band).getByTestId('pla-approved')];
+    const order = [units, within(band).getByTestId('ledger-plan'), within(band).getByTestId('pla-approved')];
     order.slice(1).forEach((next, index) => expect(order[index].compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
     expect(within(band).queryByRole('button', { name: /Export/ })).toBeNull();
   });
@@ -237,17 +246,17 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
   });
 
   // Task 1.8b: a picked window is the server's (`GET /v2/plant-clock` range), never midnight or a browser boundary
-  it('picking 1–14 Nov from the calendar sends the server window, never midnight or a browser-computed boundary', async () => {
-    open(`/pla-analytics?${WINDOW}`);
+  it('a header custom range of 1–14 Nov replaces the link\'s dates and sends the server window, never midnight or a browser-computed boundary', async () => {
+    open(`/pla-analytics?${WINDOW}`, true);
     await screen.findByTestId('waterfall');
-    serveClockRange({ fromDate: '2026-11-01', toDate: '2026-11-01', start: '2026-11-01T02:30:00.000Z', end: '2026-11-02T02:30:00.000Z' });
     serveClockRange({ fromDate: '2026-11-01', toDate: '2026-11-14', start: '2026-11-01T02:30:00.000Z', end: '2026-11-15T02:30:00.000Z' });
-    // a From after To makes the range that one day; then To ends it on 14 Nov
-    await pickDay('report-from', '2026-11-01');
-    await waitFor(() => expect(lastRequest('/v2/plant-clock').searchParams.toString()).toBe('fromDate=2026-11-01&toDate=2026-11-01'));
-    await pickDay('report-to', '2026-11-14');
+    await userEvent.click(screen.getByTestId('header-custom-range'));
+    await pickDay('header-custom-from', '2026-11-01');
+    await pickDay('header-custom-to', '2026-11-14');
+    await userEvent.click(screen.getByTestId('header-custom-apply'));
     await waitFor(() => expect(lastRequest('/v2/reports/scope-waterfall').search).toContain('from=2026-11-01T02%3A30%3A00.000Z&to=2026-11-15T02%3A30%3A00.000Z'));
     expect(lastRequest('/v2/plant-clock').searchParams.toString()).toBe('fromDate=2026-11-01&toDate=2026-11-14');
+    expect(screen.queryByTestId('report-custom-clear')).toBeNull();
     const sent = requests.filter((url) => url.pathname.endsWith('/v2/reports/scope-waterfall')).map((url) => url.searchParams.get('from'));
     expect(sent).not.toContain('2026-10-31T20:30:00.000Z'); // plant midnight of 1 Nov
     expect(sent).not.toContain('2026-11-01T00:00:00.000Z'); // UTC midnight

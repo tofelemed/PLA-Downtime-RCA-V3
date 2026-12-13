@@ -78,24 +78,18 @@ describe('Report type page (owner 13 Dec 2026)', () => {
     expect(screen.queryByText('Overview')).toBeNull();
   });
 
-  it('filters: units, the type’s reports, approved only and the dates; no report type select, no window presets', () => {
+  it('filters: units, the type’s reports and approved only; no dates (the header’s custom range), no report type select, no window presets', () => {
     open('/reports/pla');
     const row = screen.getByRole('group', { name: 'Report filters' });
     expect(within(row).getByTestId('report-units')).toBeInTheDocument();
     expect(within(row).getByTestId('report-revision')).toHaveDisplayValue('Approved only');
     expect(optionsOf('report-view')).toEqual(['Daily production', 'Monthly statement', 'Reconciliation', 'Loss value', 'Rate loss', 'Plan adherence', 'Quality and off-grade', 'Grade transitions']);
-    expect(within(row).getByTestId('report-from')).toBeInTheDocument();
-    expect(within(row).getByTestId('report-to')).toBeInTheDocument();
+    expect(within(row).queryByTestId('report-from')).toBeNull();
+    expect(within(row).queryByTestId('report-to')).toBeNull();
+    expect(within(row).queryByTestId('report-range')).toBeNull();
     expect(screen.queryByTestId('report-type')).toBeNull();
     expect(screen.queryByTestId('pla-window-group')).toBeNull();
     expect(screen.getByTestId('shown-view')).toHaveTextContent('daily');
-  });
-
-  it('the dates are picked from a calendar only: no text field to type in', () => {
-    open('/reports/pla');
-    const from = screen.getByTestId('report-from');
-    expect(from.tagName).toBe('BUTTON');
-    expect(within(screen.getByTestId('report-range')).queryByRole('textbox')).toBeNull();
   });
 
   it('choosing a report writes ?view=, keeping the other parameters', () => {
@@ -112,20 +106,21 @@ describe('Report type page (owner 13 Dec 2026)', () => {
     expect(screen.getByTestId('shown-view')).toHaveTextContent('reliability');
   });
 
-  it('the shift handover and the monthly statement read no date range (ruling 4)', () => {
-    const { unmount } = open('/reports/downtime?view=shift');
-    expect(screen.queryByTestId('report-range')).toBeNull();
+  it('the shift handover and the monthly statement read no date range (ruling 4): no "Clear dates ×" even with a link’s dates', () => {
+    const { unmount } = open('/reports/downtime?view=shift&window=dates&from=2026-10-01&to=2026-10-08');
+    expect(screen.queryByTestId('report-custom-clear')).toBeNull();
     unmount();
-    open('/reports/pla?view=monthly');
-    expect(screen.queryByTestId('report-range')).toBeNull();
+    open('/reports/pla?view=monthly&window=dates&from=2026-10-01&to=2026-10-08');
+    expect(screen.queryByTestId('report-custom-clear')).toBeNull();
   });
 
-  it('the header window applies until the page has its own range; "Custom range ×" drops it', () => {
+  it('the header window applies until a link brings its own dates; "Clear dates ×" drops them', () => {
     const { unmount } = open('/reports/pla');
     expect(screen.queryByTestId('report-custom-clear')).toBeNull();
     expect(location().searchParams.get('from')).toBeNull();
     unmount();
     open('/reports/pla?window=dates&from=2026-10-01&to=2026-10-08&units=u1');
+    expect(screen.getByTestId('report-custom-clear')).toHaveTextContent('Clear dates');
     fireEvent.click(screen.getByTestId('report-custom-clear'));
     expect(location().searchParams.get('from')).toBeNull();
     expect(location().searchParams.get('window')).toBeNull();

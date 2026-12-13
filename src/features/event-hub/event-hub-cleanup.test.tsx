@@ -129,14 +129,14 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
     expect(columns.find((c) => c.id === 'states')?.header).toBe('States');
   });
 
-  it('filter row (owner 13 Dec 2026): units, kind, reason, coding, ongoing / ended, schedule, asset, the dates, Reset; no window, export or RCA link', () => {
+  it('filter row (owner 13 Dec 2026): units, kind, reason, coding, ongoing / ended, schedule, asset, Reset; no window, dates, export or RCA link', () => {
     const filters = defaultFilters({ from: '2026-10-17T00:00:00.000Z', to: '2026-10-24T00:00:00.000Z', label: 'Last 7 days' });
     wrap(<EventHubBand filters={filters} onChange={vi.fn()} onReset={vi.fn()} pageWindow={false} onClearPageWindow={vi.fn()} />);
     const band = screen.getByTestId('event-filters');
     const ids = Array.from(band.querySelectorAll('[data-testid]')).map((node) => node.getAttribute('data-testid'));
-    const order = ['filter-units', 'filter-physical-types', 'filter-reasons', 'filter-coding-states', 'filter-open', 'filter-schedule-classes', 'filter-assets', 'event-from', 'event-to', 'filter-reset'];
+    const order = ['filter-units', 'filter-physical-types', 'filter-reasons', 'filter-coding-states', 'filter-open', 'filter-schedule-classes', 'filter-assets', 'filter-reset'];
     expect(ids.filter((id) => order.includes(id ?? ''))).toEqual(order);
-    for (const gone of ['event-window', 'event-window-custom', 'export-events', 'rca-trigger-settings', 'more-filters', 'filter-to-code', 'event-shift', 'event-custom-clear']) expect(ids).not.toContain(gone);
+    for (const gone of ['event-window', 'event-window-custom', 'export-events', 'rca-trigger-settings', 'more-filters', 'filter-to-code', 'event-shift', 'event-custom-clear', 'event-from', 'event-to']) expect(ids).not.toContain(gone);
     expect(screen.getByLabelText('Ongoing or ended')).toBe(screen.getByTestId('filter-open'));
   });
 
@@ -178,8 +178,8 @@ describe('Event Hub cleanup (daily operations, 24 Oct 2026)', () => {
     expect(screen.getByTestId('filter-physical-types').className).not.toMatch(/\bw-\d/);
     expect(screen.getByTestId('filter-reasons').className).not.toMatch(/\bw-\d/);
     expect(screen.getByTestId('filter-open').className).toContain('w-auto');
-    // the page's own window is in force: the chip puts the header's back
-    expect(screen.getByRole('button', { name: 'Custom range: clear it to use the header window' })).toBeInTheDocument();
+    // a link's dates are in force: "Clear dates ×" puts the header's window back (owner 13 Dec 2026, round 3)
+    expect(screen.getByRole('button', { name: 'Clear dates: use the header window' })).toHaveTextContent('Clear dates');
   });
 
   it('a current stop shows only "Since <time>" (date when not today), without type, "as of" or the zone', async () => {

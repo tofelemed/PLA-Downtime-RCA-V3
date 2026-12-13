@@ -17,7 +17,7 @@ import { useStatementPages } from './use-statement-pages';
 function DaysScreen() {
   const location = useLocation();
   const env = useEventHubEnv();
-  // the PLA pages' scope (owner P01 D2): the header window unless a range is picked here, drafts by default
+  // the PLA pages' scope (owner P01 D2): the header window (preset or custom range) unless a link's dates override it, drafts by default
   const { scope, change, custom, clearCustom } = useReportScope(undefined, false);
   useHeaderUnitSync(scope.unitIds.length > 0, useCallback((unitIds: string[]) => change({ unitIds }), [change]));
   const { first, rows, pager, status } = useStatementPages(scope, env.timezone);

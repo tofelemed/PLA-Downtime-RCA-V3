@@ -168,9 +168,8 @@ describe('the downtime band on a phone', () => {
     // the production day (06:00) comes with the plant's site, so the range settles once the site is read
     fireEvent.click(await within(band).findByRole('button', { name: 'Downtime scope: HDPE Extruder 1 · 13 Oct – 11 Nov 2026 · Include drafts · Planned' }));
     const sheet = await screen.findByRole('dialog', { name: 'Downtime scope' });
-    await waitFor(() => expect(within(sheet).getByLabelText('From')).toBeInTheDocument());
     const order = [
-      within(sheet).getByRole('combobox', { name: 'Units' }), within(sheet).getByLabelText('Window'), within(sheet).getByLabelText('From'), within(sheet).getByLabelText('To'),
+      within(sheet).getByRole('combobox', { name: 'Units' }),
       within(sheet).getByLabelText('Revision'), within(sheet).getByRole('combobox', { name: 'Products' }), within(sheet).getByLabelText('Schedule class'),
       within(sheet).getByRole('checkbox', { name: 'Include micro-stops' }), within(sheet).getByTestId('downtime-export'),
     ];

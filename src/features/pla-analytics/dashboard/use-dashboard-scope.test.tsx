@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { GlobalWindowProvider } from '@/features/ux-kit/global-window';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stepOfSpan } from '../model/dashboard-scope';
+import { dashboardContext } from './dashboard-links';
 import { reliabilityScope } from './reliability-model';
 import { useDashboardScope } from './use-dashboard-scope';
 
@@ -56,6 +58,17 @@ describe('useDashboardScope', () => {
     rerender();
     expect(result.current.node).toEqual({ unitId: 'u1' });
     expect(result.current.scope.unitIds).toEqual(['u1']);
+  });
+
+  it('reads the header custom range: exactly the picked production days, approved only, the step by its length, a dated label and context (round 3)', () => {
+    window.localStorage.setItem('tf.global-window-custom', JSON.stringify({ from: '2026-11-12T02:30:00.000Z', to: '2026-11-21T02:30:00.000Z', start: '2026-11-12', end: '2026-11-20' }));
+    selection = { tenant: { id: 't1' }, unit: { id: 'u1' } };
+    const { result } = renderHook(() => useDashboardScope(), { wrapper: at('/') });
+    expect(result.current.scope).toMatchObject({ from: '2026-11-12T02:30:00.000Z', to: '2026-11-21T02:30:00.000Z', approvedOnly: true, unitIds: ['u1'], trendBy: 'day' });
+    expect(result.current.label).toBe('12 – 20 Nov 2026');
+    expect(dashboardContext(result.current.scope)).toMatchObject({ from: '2026-11-12T02:30:00.000Z', to: '2026-11-21T02:30:00.000Z' });
+    expect(stepOfSpan('2026-01-01T00:00:00.000Z', '2026-06-01T00:00:00.000Z')).toBe('month');
+    expect(stepOfSpan('2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z')).toBe('shift');
   });
 
   it('is orgOnly when an organisation is chosen without a plant', () => {

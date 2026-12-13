@@ -98,7 +98,7 @@ describe('page 29: header and filter row (owner 13 Dec 2026)', () => {
     expect(screen.queryByRole('link', { name: /RCA trigger settings/ })).toBeNull();
   });
 
-  it('one row: search, units, kind, reason, coding, ongoing / ended, schedule, asset, the dates; no window select, no dropped filters', async () => {
+  it('one row: search, units, kind, reason, coding, ongoing / ended, schedule, asset; no window select or dates (the header has them), no dropped filters', async () => {
     actAs('manager_approver');
     openHub();
     const row = band();
@@ -112,8 +112,6 @@ describe('page 29: header and filter row (owner 13 Dec 2026)', () => {
       within(row).getByRole('combobox', { name: 'Ongoing or ended' }),
       within(row).getByRole('button', { name: 'Schedule: All classes' }),
       within(row).getByRole('button', { name: 'Asset: All assets' }),
-      within(row).getByTestId('event-from'),
-      within(row).getByTestId('event-to'),
       within(row).getByRole('button', { name: 'Reset filters' }),
     ];
     expect(parts.slice(1).every((part, i) => follows(parts[i], part))).toBe(true);
@@ -124,6 +122,8 @@ describe('page 29: header and filter row (owner 13 Dec 2026)', () => {
     }
     expect(within(row).queryByRole('checkbox')).toBeNull();
     expect(within(row).queryByTestId('event-custom-clear')).toBeNull();
+    expect(within(row).queryByTestId('event-from')).toBeNull();
+    expect(within(row).queryByTestId('event-to')).toBeNull();
   });
 
   it('the header window: the last 30 days ending now (with the rolling look-ahead), never written to the address', async () => {
@@ -137,9 +137,10 @@ describe('page 29: header and filter row (owner 13 Dec 2026)', () => {
     expect(stops.searchParams.has('from')).toBe(false);
   });
 
-  it('a page range overrides it with "Custom range ×"; the chip puts the header window back', async () => {
+  it('a link\'s dates override it with "Clear dates ×"; the chip puts the header window back', async () => {
     openHub('?from=2026-11-01T06:00:00.000Z&to=2026-11-02T06:00:00.000Z&window=Custom%20range');
-    const chip = await within(band()).findByRole('button', { name: 'Custom range: clear it to use the header window' });
+    const chip = await within(band()).findByRole('button', { name: 'Clear dates: use the header window' });
+    expect(chip).toHaveTextContent('Clear dates');
     await waitFor(() => expect(listRequests().some((url) => url.searchParams.get('from') === '2026-11-01T06:00:00.000Z')).toBe(true));
     fireEvent.click(chip);
     await waitFor(() => expect(listRequests().at(-1)?.searchParams.get('from')).toBe('2026-10-14T08:00:00.000Z'));
