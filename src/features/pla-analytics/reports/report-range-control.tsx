@@ -10,7 +10,7 @@ export interface ReportRangeControlProps {
   /** the page's own range is in force */
   custom: boolean;
   timeZone: string;
-  dayStart: string;
+  dayStart: string | null;
   onChange: (patch: Partial<AnalyticsScope>) => void;
   /** back to the header window */
   onClear: () => void;

@@ -5,24 +5,20 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { AnalysisSnapshotContext } from '@/features/analysis-navigation/analysis-snapshot-context';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { unitsLabel } from './model/links';
-import { AnalysisPageNav } from '@/features/analysis-navigation/analysis-page-nav';
 import { legacyPlaPath, PLA_PAGES, type PlaView } from '@/features/analysis-navigation/analysis-pages';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page } from '@/features/ux-kit/page-layout';
 import { EventHubEnvProvider } from '@/features/event-hub/event-hub-env';
-import { AnalyticsFilters } from './components/analytics-filters';
+import { PlaHeaderFilters } from './components/pla-header-filters';
 import { AnalyticsHeader } from './components/analytics-header';
-import { useAnalyticsScope, type AnalyticsScopeState } from './hooks/use-analytics-scope';
-import { useHeaderUnitStart } from './hooks/use-header-unit-start';
+import { useReportScope, type ReportScopeState } from './reports/use-report-scope';
 import { useHeaderUnitSync } from './hooks/use-header-unit-sync';
 import { useCapabilities } from '@/features/auth/use-capabilities';
-import { plaPagesFor } from './model/money-access';
 import { useScopeDeclared } from '@/features/accounting-mode/use-scope-declared';
 import { DeclaredUnavailable } from './components/declared-unavailable';
-import { declaredPagesFor, isCapacityBasedPage, waitsForAccountingMode } from './model/declared-access';
+import { isCapacityBasedPage, waitsForAccountingMode } from './model/declared-access';
 import { ReportChrome } from './components/report-chrome';
 import { ViewPicker } from './components/view-picker';
-import { ScopeActions } from './components/scope-actions';
 import { ViewRow } from './components/view-row';
 import { pageViewsOf } from './model/page-views';
 import { useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
@@ -87,9 +83,10 @@ function bandOf(view: PlaView, breakdown: string | null, isDeclared: boolean) {
  * request appears on a declared unit.
  */
 function AccountingModeGate({ view }: { view: PlaView }) {
-  const scopeState = useAnalyticsScope(useHeaderUnitStart());
+  // the header window (owner P01 D2), drafts included by default on PLA pages; a picked range overrides it here
+  const scopeState = useReportScope(undefined, false);
   const { change } = scopeState;
-  useHeaderUnitSync(scopeState.scope.unitIds.length > 0, useCallback((unitIds: string[]) => change({ unitIds }), [change]), false);
+  useHeaderUnitSync(scopeState.scope.unitIds.length > 0, useCallback((unitIds: string[]) => change({ unitIds }), [change]));
   const mode = useScopeDeclared(scopeState.scope.unitIds);
   if (!mode.isLoading || !waitsForAccountingMode(view)) return <PlaAnalyticsScreen view={view} scopeState={scopeState} isDeclared={mode.declared} />;
   return (
@@ -109,12 +106,12 @@ function AccountingModeGate({ view }: { view: PlaView }) {
  */
 interface PlaAnalyticsScreenProps {
   view: PlaView;
-  scopeState: AnalyticsScopeState;
+  scopeState: ReportScopeState;
   isDeclared: boolean;
 }
 
 function PlaAnalyticsScreen({ view, scopeState, isDeclared }: PlaAnalyticsScreenProps) {
-  const { scope: urlScope, change } = scopeState;
+  const { scope: urlScope, change, custom, clearCustom } = scopeState;
   const [params] = useLatestSearchParams();
   const env = useEventHubEnv();
   const { canViewMoney } = useCapabilities();
@@ -123,20 +120,25 @@ function PlaAnalyticsScreen({ view, scopeState, isDeclared }: PlaAnalyticsScreen
   const { unavailable, banded, showLedger, showApproved, showProducts } = bandOf(view, params.get('breakdown'), isDeclared);
   // a page without the product field never filters by a product the URL still carries (no hidden filter)
   const scope = showProducts ? urlScope : { ...urlScope, productIds: [] };
-  const tabs = declaredPagesFor(plaPagesFor(PLA_PAGES, canViewMoney), isDeclared, view);
   const views = pageViewsOf(view, { canViewMoney, isDeclared });
   return (
     <Page width="wide">
       <div className="space-y-5" data-testid="pla-analytics-v2" data-view={view}>
-        <AnalyticsHeader title={page.label} />
-        <AnalysisPageNav label="Production loss analysis pages" pages={tabs} />
-        {views && <ViewRow param={views.param} options={views.options} reset={views.reset} label={`${page.label} views`} />}
-        {/* the capacity gap draws its own band (units, products, as of and the exit): no window or ledger */}
-        {banded && <AnalyticsFilters scope={scope} onChange={change} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} showProducts={showProducts} end={<ScopeActions scope={scope} view={view} />} />}
+        {/* owner 13 Dec 2026: no page tabs (the sidebar lists the pages), no exports or report links (Reports exports);
+            the views and the filters top right; the capacity gap draws its own band (units, products, as of) */}
+        <AnalyticsHeader
+          title={page.label}
+          actions={
+            <div className="flex flex-col items-end gap-2">
+              {views && <ViewRow param={views.param} options={views.options} reset={views.reset} label={`${page.label} views`} />}
+              {banded && <PlaHeaderFilters scope={scope} onChange={change} custom={custom} onClearCustom={clearCustom} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} showProducts={showProducts} />}
+            </div>
+          }
+        />
         <AnalysisSnapshotContext.Provider value={view === 'overview' ? null : { scopeLabel: `${unitsLabel(scope.unitIds, env.unitName)} · ${scope.windowLabel}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }}>
           <ReportChrome approvedOnly={scope.approvedOnly} ownEmpty>
             {/* an unavailable page has no band: its exit sits at the end of the note's row (UI review X11) */}
-            {unavailable ? <DeclaredUnavailable end={<ScopeActions scope={scope} view={view} />} unitScope={scope.unitIds.length === 1} /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
+            {unavailable ? <DeclaredUnavailable unitScope={scope.unitIds.length === 1} /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
           </ReportChrome>
         </AnalysisSnapshotContext.Provider>
       </div>

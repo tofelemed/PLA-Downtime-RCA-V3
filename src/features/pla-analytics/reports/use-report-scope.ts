@@ -17,11 +17,8 @@ export interface ReportScopeState {
   clearCustom: () => void;
 }
 
-/** Management reports show approved figures first (SME R12). */
-const DEFAULTS = { approvedByDefault: true } as const;
-
-const paramsOf = (scope: AnalyticsScope, withRange: boolean) => {
-  const params = scopeToParams(scope, DEFAULTS);
+const paramsOf = (scope: AnalyticsScope, withRange: boolean, approvedByDefault: boolean) => {
+  const params = scopeToParams(scope, { approvedByDefault });
   return withRange ? params : withoutCustomRange(params);
 };
 
@@ -36,11 +33,12 @@ function useHeaderChangeDropsRange(headerKey: string, setParams: ReturnType<type
 }
 
 /**
- * The Reports scope (owner P01 D2, 13 Dec 2026): the header window as whole production days, unless the page's own
+ * The Reports and PLA scope (owner P01 D2, 13 Dec 2026): the header window (Reports: whole production days, `days`;
+ * PLA: rolling, no `days`, drafts by default with `approvedByDefault` false), unless the page's own
  * range is in the URL (dates no header preset names), which overrides it on this page. Units, revision and the other
  * filters stay in the URL as before; the header window itself is never written to the URL.
  */
-export function useReportScope(days: readonly PlantDay[] | undefined): ReportScopeState {
+export function useReportScope(days: readonly PlantDay[] | undefined, approvedByDefault = true): ReportScopeState {
   const [params, setParams] = useLatestSearchParams();
   const [openedAt] = useState(() => Date.now());
   const { key, offset } = useGlobalWindow();
@@ -49,7 +47,7 @@ export function useReportScope(days: readonly PlantDay[] | undefined): ReportSco
     () => ({ ...headerWindowBounds(key, windowEnd(key, offset, openedAt), days), windowLabel: windowPresetOf(key).label }),
     [key, offset, openedAt, days],
   );
-  const options = useMemo(() => ({ ...DEFAULTS, productionDays: days, timeZone }), [days, timeZone]);
+  const options = useMemo(() => ({ approvedByDefault, productionDays: days, timeZone }), [approvedByDefault, days, timeZone]);
   const read = useCallback(
     (source: URLSearchParams): AnalyticsScope => {
       const parsed = parseScope(source, openedAt, options);
@@ -65,9 +63,9 @@ export function useReportScope(days: readonly PlantDay[] | undefined): ReportSco
       setParams((latest) => {
         const wasCustom = isCustomRange(latest);
         const base = read(latest);
-        return applyParamChange(latest, paramsOf(base, wasCustom), paramsOf({ ...base, ...patch }, wasCustom || 'from' in patch));
+        return applyParamChange(latest, paramsOf(base, wasCustom, approvedByDefault), paramsOf({ ...base, ...patch }, wasCustom || 'from' in patch, approvedByDefault));
       }),
-    [setParams, read],
+    [setParams, read, approvedByDefault],
   );
   const clearCustom = useCallback(() => setParams((latest) => withoutCustomRange(latest)), [setParams]);
   return { scope, change, custom: isCustomRange(params), clearCustom };
