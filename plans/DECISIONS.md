@@ -2168,3 +2168,21 @@ Proposal `docs/theme/cpa-reshape/P01-global-standard-and-overview.html`; owner: 
 **My work and Pending approvals are one page:** My work tabs To approve · Periods · RCA actions · Tasks, each only for who can use it; `/approvals` redirects to To approve; approval detail pages, decisions and the two-person rule unchanged; one sidebar entry and one header badge.
 
 **Measurement uncertainty:** Unit dropdown top right; "?" keeps the formulas only; New budget is its own sub page (`/measurement-uncertainty/new`, "Measurement uncertainty › New budget") as a step form. No server change.
+
+## 2026-12-13 — P02 Period accounting reshape (owner)
+
+The owner reviewed `docs/theme/cpa-reshape/P02-period-accounting.html` (analysis: `P02-period-accounting-analysis.md`) and approved all fourteen recommendations:
+- D1 `/period-accounting` is a period register by header units + header window (plan or no plan); `/plans/:planId` redirects to it filtered to that plan.
+- D2 Period tabs 5 → 3: Accounting · Actuals & quality · History; `/review` and `/value` redirect to Accounting. The approval detail page uses the same Accounting composition.
+- D3 Workflow actions only in the page header, by role; the sticky strip and the Approval card go.
+- D4 Waterfall is a view of the statement card; its bar table goes.
+- D5 Export of approved loss lines stays, in the header's More menu, approved revisions only.
+- D6 Register KPIs: the window statement's 4 figures (no server change); state counts later if wanted.
+- D7 "Before decisions" (raw calculation) stays as a statement view for writers and approvers.
+- D8 "Gap" reads "Shortfall"; the grid's "Attributed" column goes.
+- D9 One period dropdown, no ‹ › steppers.
+- D10 Day certification: header action on whole-day periods; a Close checks row (Certify + day page link) on shift days.
+- D11 Stale submissions: "Recompute" in the writer's My work › Periods, "Waiting for recompute" (not actionable) in To approve.
+- D12 The register shows its title "Period accounting".
+- D13 Loss-line decisions inline in the table; adjust / replace / reject / add in small dialogs.
+- D14 One period name everywhere: "11 Nov" for a whole-day period, "8 Nov · Day shift" / "8 Nov · Night shift" for shifts.

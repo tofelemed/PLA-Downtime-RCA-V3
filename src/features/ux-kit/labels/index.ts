@@ -20,3 +20,4 @@ export { PersonName, ActorName, type PersonNameProps } from './person-name';
 export { actorText, resolvedActorText, systemActorText, SYSTEM_ACTOR, SERVICE_LABELS, FORMER_USER_TEXT, type ActorRef } from './actor-labels';
 export * from './status-tones';
 export { GLOSSARY } from './glossary';
+export { periodName, shiftWord, type PeriodNameParts } from './period-name';
