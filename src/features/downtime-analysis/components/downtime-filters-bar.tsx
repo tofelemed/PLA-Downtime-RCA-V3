@@ -2,7 +2,6 @@ import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import type { ViewSlots } from '@/features/pla-analytics/components/view-slots-context';
 import { PageDatesChip } from '@/features/ux-kit/global-window';
-import { cn } from '@/lib/utils';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import type { DowntimeFilterScope } from '../model/page-settings';
 import { MicroStopsToggle, RevisionSelect, ScheduleSelect, TrendSelect } from './band-selects';
@@ -51,8 +50,8 @@ function UnitsField({ filters, onChange }: Pick<DowntimeFiltersBarProps, 'filter
 }
 
 /**
- * The Downtime filters (owner 13 Dec 2026, the PLA pattern): in the page header, top right, or — on a page with a row of
- * views — one full-width row under the title (`row`). Units, then the products / shifts / crews, "Clear dates ×" while a
+ * The Downtime filters (owner 13 Dec 2026, the PLA pattern): one full-width row under the title, left aligned (more than
+ * three filters never go top right); on a page with a row of views the view's own fields follow (`row`). Units, then the products / shifts / crews, "Clear dates ×" while a
  * link's dates override the header window (the window itself is the header's, round 3), the revision, the schedule class,
  * the trend step and micro-stops. Filters that do not apply to the page's figures are not offered; every filter keeps
  * its URL parameter. No export: Reports exports.
@@ -61,7 +60,7 @@ export function DowntimeFiltersBar(props: DowntimeFiltersBarProps) {
   const { filters, onChange, onClearDates, row } = props;
   const shown = shownFilters(props);
   return (
-    <div role="group" aria-label="Downtime scope" data-testid="downtime-filters" className={cn('flex flex-wrap items-center gap-2', row ? 'w-full justify-start' : 'justify-end')}>
+    <div role="group" aria-label="Downtime scope" data-testid="downtime-filters" className="flex w-full flex-wrap items-center justify-start gap-2">
       <UnitsField filters={filters} onChange={onChange} />
       {shown.period && <PeriodSelectionFilters filters={filters} onChange={onChange} />}
       {onClearDates && <PageDatesChip onClear={onClearDates} testId="downtime-dates-clear" />}

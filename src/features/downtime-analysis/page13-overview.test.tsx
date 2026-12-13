@@ -76,10 +76,10 @@ describe('page 13 (owner 13 Dec 2026): header and filters', () => {
     expect(screen.queryByTestId('downtime-export')).toBeNull();
   });
 
-  it('the filters sit top right in the header, in order (the window is the header\'s, round 3)', async () => {
+  it('the filters sit in one row under the title, in order (more than three; the window is the header\'s, round 3)', async () => {
     openDowntime(WINDOW);
     const group = await screen.findByRole('group', { name: 'Downtime scope' });
-    expect(group.closest('header')).not.toBeNull();
+    expect(group.closest('header')).toBeNull();
     for (const gone of ['Window', 'From', 'To']) expect(within(group).queryByLabelText(gone)).toBeNull();
     const filters = [
       within(group).getByRole('combobox', { name: 'Units' }), within(group).getByRole('combobox', { name: 'Products' }), within(group).getByRole('combobox', { name: 'Shifts' }),
