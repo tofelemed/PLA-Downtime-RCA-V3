@@ -19,7 +19,7 @@ vi.mock('@/api/v2/queries/reports', () => ({
   useDowntimeReport: () => ({ data: RESPONSE, isLoading: false, isError: false, isSuccess: true, error: null, refetch: () => undefined }),
 }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'Asia/Tehran', allReasonCodes: [] }) }));
-vi.mock('./charts/pareto-chart', () => ({ ParetoChart: () => null }));
+vi.mock('./charts/reason-pareto-bars', () => ({ ReasonParetoBars: () => null }));
 
 const { ReasonPareto } = await import('./reason-pareto');
 const { CountedAtOrigin } = await import('./counted-at-origin');
@@ -48,7 +48,9 @@ describe('derived starvation on the reason card and the summary (7.7d, D-P7-9, O
     expect(origin).toHaveTextContent('Starved by upstream (derived) — POLY1 · Ongoing');
     expect(within(table).getByRole('button', { name: 'List the stops of Not coded' })).toBeInTheDocument();
     expect(within(origin.closest('tr') as HTMLElement).queryByTestId('start-rca')).toBeNull();
-    expect(screen.getByTestId('origin-drill-note')).toHaveTextContent("POLY1's stop durations can exceed the seconds charged here");
+    // owner 13 Dec 2026: the note is a line of the card's one "!", not a text row
+    expect(screen.queryByTestId('origin-drill-note')).toBeNull();
+    expect(screen.getByTestId('reason-pareto-notices')).toHaveAccessibleName(/POLY1's stop durations can exceed the seconds charged here/);
     fireEvent.click(origin);
     expect(onEvents).not.toHaveBeenCalled();
     expect(landed).toContain('/events?');

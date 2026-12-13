@@ -1,26 +1,23 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { DowntimeGroupView } from '@/api/v2/types/reports';
-import { useCapabilities } from '@/features/auth/use-capabilities';
 import { StartRcaLink } from '@/features/rca/components/start-rca-link';
 import { DataTable, StackedCell, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { DurationText } from '@/features/ux-kit/duration-text';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
-import { type DigitSystem, useCalendarPreference } from '@/lib/dates';
+import { useNumberFormat } from '@/features/ux-kit/use-number-format';
+import type { DigitSystem } from '@/lib/dates';
 import type { DowntimeBundleResult } from '../hooks/use-downtime-bundle';
-import { useCausesBasis } from '../hooks/use-causes-basis';
 import { useRcaWindowText } from '../hooks/use-rca-window-text';
-import { badActorsHelp } from '../model/bad-actors-help';
+import { BAD_ACTORS_HELP } from '../model/bad-actors-help';
 import { viewOf, type PageViews } from '../model/bundle-views';
+import { incompleteNotice, noticeLines } from '../model/causes-notices';
 import type { DowntimeFilters } from '../model/downtime-filters';
 import { assetStopsHref } from '../model/downtime-links';
 import { noPeriodText } from '../model/empty-text';
 import { formatCount, formatRatio } from '../model/kpi-display';
 import { assetStartRca } from '../model/start-rca-context';
 import { ReportCard } from './report-card';
-import { LINK_CLASS } from '@/features/ux-kit/link-class';
-import { cn } from '@/lib/utils';
 
 interface ActorRow {
   group: DowntimeGroupView;
@@ -33,23 +30,31 @@ interface CellContext {
   windowText: string;
 }
 
-/** The asset opens its stops in the Event Hub; "No asset" says why it opens nothing (page 15 ruling 21). */
+/** Why "No asset" opens nothing: its name's hover and screen-reader text (one value per cell, owner 13 Dec 2026). */
+const NO_ASSET_LIST = 'Stops with no asset: no list of their own';
+
+/** The row's name in the plain table text (the whole row opens, no link look); the link is the keyboard path. */
+const NAME_LINK_CLASS = 'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+/** The asset opens its stops in the Event Hub; "No asset" says why it opens nothing on hover (page 15 ruling 21). */
 function AssetName({ group, filters }: { group: DowntimeGroupView; filters: DowntimeFilters }) {
   if (group.key === null) {
     return (
-      <span>
-        <span>{group.label ?? 'No asset'}</span>
-        <span className="block text-xs text-muted-foreground">Stops with no asset: no list of their own</span>
+      <span title={NO_ASSET_LIST}>
+        {group.label ?? 'No asset'}
+        <span className="sr-only">: {NO_ASSET_LIST}</span>
       </span>
     );
   }
   return (
-    <Link to={assetStopsHref(filters, group.key)} className={cn(LINK_CLASS, 'font-medium')} title="Event Hub: the stops of this asset, same units, window and schedule class">
+    <Link to={assetStopsHref(filters, group.key)} className={NAME_LINK_CLASS} title="Event Hub: the stops of this asset, same units, window and schedule class">
       {group.label ?? 'Unknown asset'}
-      <ExitGlyph />
     </Link>
   );
 }
+
+/** Several rows can come without an asset (e.g. "No asset" and an asset no longer in the register): their label and figure tell them apart. */
+const rowKey = (row: ActorRow) => row.group.key ?? `none:${row.group.label ?? ''}:${row.group.value}`;
 
 const downtimeOf = (row: ActorRow) => (
   <span data-testid="bad-actor" data-key={row.group.key ?? ''} data-value={row.group.value}>
@@ -59,7 +64,7 @@ const downtimeOf = (row: ActorRow) => (
 
 const stopsOf = (row: ActorRow, digits: DigitSystem) => (row.stops === undefined ? '—' : formatCount(row.stops, digits));
 
-/** Start investigation in link tone (UI review 3.4), for investigation writers; never on "No asset". */
+/** Start investigation for investigation writers; never on "No asset". */
 function startRcaOf(row: ActorRow, { filters, windowText }: CellContext): ReactNode {
   const context = assetStartRca(row.group, filters, windowText);
   return context ? <StartRcaLink flat context={context} label={`Start investigation for ${row.group.label ?? 'this asset'}`} /> : null;
@@ -100,36 +105,48 @@ export interface BadActorsProps {
 }
 
 /**
- * Downtime by asset (AN01; page 15 rulings 5, 7–9, 18, 21; page 21 Ask S2): downtime per asset, largest first, with the stop count beside
- * it — both from the page snapshot. The breakdown is allocated: where stops of several assets overlap, each moment is
- * shared, so the asset rows add up to the unit downtime (decision 2.7). The title is for screen readers; one help button.
+ * Downtime by asset (AN01; owner 13 Dec 2026): downtime per asset, largest first, with the stop count beside it — both
+ * from the page snapshot — as the global table, the whole row opening the asset's stops. The breakdown is allocated, so
+ * the asset rows add up to the unit downtime (decision 2.7, the "?"). The slim head holds the snapshot's badge, the "?"
+ * and ONE "!" (incomplete totals).
  */
 export function BadActors({ bundle, views, filters, status }: BadActorsProps) {
-  const { digits } = useCalendarPreference();
-  const { canViewMoney } = useCapabilities();
+  const { digits } = useNumberFormat();
+  const navigate = useNavigate();
   const windowText = useRcaWindowText(filters);
   const wide = useMediaQuery('(min-width: 640px)', true);
-  const basis = useCausesBasis(bundle.data, filters.approvedOnly);
   const duration = viewOf(bundle.data?.data, views.assetDuration);
   const frequency = viewOf(bundle.data?.data, views.assetFrequency);
   const stops = new Map((frequency?.groups ?? []).map((group) => [group.key, group.value]));
   const rows = (duration?.groups ?? []).map((group) => ({ group, stops: stops.get(group.key) }));
   const context = { digits, filters, windowText };
+  const notices = noticeLines([incompleteNotice({ response: bundle.data, approvedOnly: filters.approvedOnly, digits })]);
   return (
     <ReportCard
       title="Downtime by asset"
       titleHidden
+      splitHead
       testId="bad-actors"
       query={bundle}
       response={bundle.data}
-      showMeta={false}
       status={status}
-      approvedOnly={filters.approvedOnly}
+      notices={notices}
       emptyText={noPeriodText(bundle.data, 'No asset downtime in this window.')}
       isEmpty={rows.length === 0}
-      help={badActorsHelp({ basis, withExport: canViewMoney })}
+      help={BAD_ACTORS_HELP}
     >
-      <DataTable caption="Downtime by asset" columns={wide ? wideColumns(context) : stackedColumns(context)} rows={rows} getRowKey={(row) => row.group.key ?? 'none'} density="compact" />
+      <DataTable
+        caption="Downtime by asset"
+        columns={wide ? wideColumns(context) : stackedColumns(context)}
+        rows={rows}
+        getRowKey={rowKey}
+        density="compact"
+        onRowClick={(row) => {
+          if (row.group.key !== null) navigate(assetStopsHref(filters, row.group.key));
+        }}
+        canActivateRow={(row) => row.group.key !== null}
+        rowsHaveLink
+      />
     </ReportCard>
   );
 }
