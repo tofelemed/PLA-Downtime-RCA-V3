@@ -90,7 +90,7 @@ function EventHubScreen() {
   return (
     <Page width="wide">
       <div data-testid="event-hub-v2" className="space-y-4">
-        <PageHeader eyebrow="Daily operations" title="Event Hub" titleHidden />
+        <PageHeader title="Event Hub" />
         <EventHubBand filters={filters} onChange={changeFilters} onReset={hub.resetFilters} pageWindow={hub.pageWindow} onClearPageWindow={hub.clearPageWindow} />
         <WindowFiguresCard filters={filters} declared={declared} aside={currentStops} />
         <EventListCard query={query} selection={selection} onCode={canWriteEvents ? openCode : undefined} sort={sort} empty={emptyOf(filters, declared)} actions={<ListActions hub={hub} />} />

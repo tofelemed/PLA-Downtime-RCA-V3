@@ -52,7 +52,7 @@ function viewOfTab(tab: string | null): PlanningView | null {
  * 1) keep the eyebrow and the title, their buttons in their cards.
  */
 function ViewHeader({ view, title }: { view: PlanningView; title: string }) {
-  if (view === 'plans') return <PageHeader title={title} titleHidden />;
+  if (view === 'plans') return <PageHeader title={title} />;
   return <PageHeader eyebrow="Configuration" title={title} />;
 }
 

@@ -60,12 +60,12 @@ describe('page 33 — Plans list', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('header (owner P01 D5): the sidebar names the page, so "Plans" is for screen readers only; no eyebrow, no actions', async () => {
+  it('header (owner 13 Dec): the title "Plans" shown, no eyebrow, no actions', async () => {
     open();
     // the first test pays for the lazy list's import
     await screen.findAllByTestId('plan-row', undefined, { timeout: 15000 });
     const header = screen.getByRole('banner');
-    expect(within(header).getByRole('heading', { level: 1, name: 'Plans' })).toHaveClass('sr-only');
+    expect(within(header).getByRole('heading', { level: 1, name: 'Plans' })).not.toHaveClass('sr-only');
     expect(screen.queryByText('Daily operations')).toBeNull();
     expect(within(header).queryByTestId('plan-new')).toBeNull();
     expect(within(header).queryByTestId('read-only-hint')).toBeNull();
