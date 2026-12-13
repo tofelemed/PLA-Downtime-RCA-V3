@@ -214,14 +214,20 @@ export function formatRatioPercent(ratio: string | null, digitSystem?: DigitSyst
 }
 
 /**
- * Names of server waterfall bars whose server label differs: the glossary's "Unaccounted" for the residual, and the
- * accounting statement's loss names for the two time losses (pla-sme M1, M6; UI review 1.6).
+ * Names of server waterfall bars whose server label differs: the accounting statement's row names and the KPI cards'
+ * words (pla-sme §4, M1, M6; UI review 1.6; owner 13 Dec 2026 "fix labels"), so a bar, its table row and its card read alike.
  */
 const WATERFALL_BAR_NAMES: Readonly<Record<string, string>> = {
-  unaccounted: GLOSSARY.residual,
-  residual: GLOSSARY.residual,
+  capacity: 'Sustained capacity',
+  actual: 'Actual good production',
+  unaccounted: `${GLOSSARY.residual} loss`,
+  residual: `${GLOSSARY.residual} loss`,
   availability: 'Equipment downtime loss',
   performance: 'Reduced throughput loss',
+  transition_allowance: 'Transition loss — within standard',
+  transition_excess: 'Transition loss — over standard',
+  unaccounted_classified: 'Classified as unaccounted',
+  gain: 'Recovery',
 };
 
 export function waterfallBarLabel(bar: { key: string; label: string }): string {

@@ -46,3 +46,21 @@ export function slantedAxisRoom(ticks: readonly string[], yAxisWidth: number, mi
     height: Math.max(minHeight, Math.ceil(longest * Math.sin(SLANT) + TICK_FONT * Math.cos(SLANT) + TICK_MARGIN)),
   };
 }
+
+/**
+ * A category tick as at most `maxLines` lines of whole words, each up to `maxChars` long (a longer word keeps its own
+ * line); words that do not fit end the last line with "…". For a level axis of long names (the waterfall's steps), so
+ * no tick is slanted or clipped; the tooltip and the values table keep the full name.
+ */
+export function wrapTick(text: string, maxChars: number, maxLines: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && `${last} ${word}`.length <= maxChars) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  kept[maxLines - 1] = `${kept[maxLines - 1]}…`;
+  return kept;
+}

@@ -21,6 +21,7 @@ export interface DataTableGridProps<T> {
   isLoading: boolean;
   empty?: DataTableEmpty;
   onRowClick?: (row: T) => void;
+  canActivateRow?: (row: T) => boolean;
   rowLabel?: (row: T) => string;
   rowsHaveLink?: boolean;
   scrollable?: boolean;
@@ -65,13 +66,19 @@ function GroupRow({ label, span }: { label: string; span: number }) {
   );
 }
 
+/** A row's click and keyboard props and its screen-reader action text; none for a row `canActivateRow` turns down. */
+function rowActivation<T>(row: T, props: DataTableGridProps<T>) {
+  const { onRowClick, canActivateRow, rowsHaveLink } = props;
+  if (!onRowClick || canActivateRow?.(row) === false) return { activation: rowActivationProps(undefined), hint: undefined };
+  return { activation: rowActivationProps(() => onRowClick(row), rowsHaveLink), hint: rowHintOf(row, props) };
+}
+
 function GridRows<T>(props: DataTableGridProps<T>) {
-  const { columns, rows, getRowKey, getRowAnchor, density, onRowClick, rowsHaveLink, caption, stickyFirstColumn, groupOf } = props;
+  const { columns, rows, getRowKey, getRowAnchor, density, caption, stickyFirstColumn, groupOf } = props;
   return (
     <>
       {rows.map((row, index) => {
-        const activation = rowActivationProps(onRowClick && (() => onRowClick(row)), rowsHaveLink);
-        const hint = rowHintOf(row, props);
+        const { activation, hint } = rowActivation(row, props);
         const group = groupOf?.(row);
         const opensGroup = group !== undefined && (index === 0 || groupOf?.(rows[index - 1]) !== group);
         return (

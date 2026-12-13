@@ -84,18 +84,19 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(document.body.textContent).not.toMatch(/Trace plan or capacity|Periods are grouped|Asia\/Tehran|\+03:30|Baseline:|Unit: t/);
   });
 
-  it('the filter bar is one bottom-aligned row: Units, then the window, the ledger and the revision, labels above', async () => {
+  it('the filters sit in the page header, top right, on one centred row: Units, then the dates, the ledger and the revision (owner 13 Dec 2026)', async () => {
     open(`/pla-analytics?${WINDOW}`);
     const bar = await screen.findByTestId('analytics-filters');
-    expect(bar).toHaveClass('items-end');
+    expect(bar.closest('header')).not.toBeNull();
+    expect(bar).toHaveClass('items-center', 'justify-end');
     const units = within(bar).getByTestId('filter-units');
-    const window = within(bar).getByLabelText('Window');
+    const dates = within(bar).getByRole('group', { name: 'Dates' });
     const ledger = within(bar).getByRole('group', { name: 'Ledger' });
     const revision = within(bar).getByLabelText('Revision');
-    expect(before(units, window) && before(window, ledger) && before(ledger, revision)).toBe(true);
+    expect(before(units, dates) && before(dates, ledger) && before(ledger, revision)).toBe(true);
     expect(within(ledger).getByTestId('ledger-plan')).toHaveTextContent(/^Plan$/);
     expect(revision).toHaveValue('shown');
-    expect(window).not.toHaveTextContent(/^Window/);
+    expect(within(bar).queryByLabelText('Window')).toBeNull();
   });
 
   it('the overview card is a report card: one "Provisional" marker beside its title, no caption', async () => {

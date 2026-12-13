@@ -12,8 +12,8 @@ export const OPENING: Readonly<Record<Ledger, { term: string; text: string }>> =
 };
 export const CLOSING = { term: 'Actual good production', text: 'On-spec product made in these periods; off-grade output is a quality loss' } as const;
 
-/** The one rule of the card (owner P01 D4): what the server's close check means when it fails. */
-const CLOSE_RULE = '“Does not close” means a figure is missing or inconsistent, and the bars need review.';
+/** What the server's close check means when it fails: the "Does not close" badge's hover line (owner 13 Dec 2026: "?" holds the formula only). */
+export const CLOSE_RULE = 'A figure is missing or inconsistent, and the bars need review.';
 
 /** One step of the identity as a line: "− Equipment downtime loss 121.00 t" (the sign is the server delta's, shown once). */
 function stepLine(bar: Bar, quantity: (value: string) => string): string {
@@ -43,16 +43,13 @@ export interface WaterfallHelpInput {
 }
 
 /**
- * The overview card's "?" (owner P01 D4): the identity with the live figures — the same figures as "View waterfall
- * values", nothing computed here — and the close check's rule.
+ * The overview card's "?" (owner P01 D4; owner 13 Dec 2026: trimmed to the formula): the identity with the live
+ * figures — the same figures as the values table, nothing computed here.
  */
 export function waterfallHelp({ ledger, data, quantity }: WaterfallHelpInput): CardHelpContent {
   const lines = data ? fitLines(data, quantity) : [`${OPENING[ledger].term} − the losses ± the closing steps = ${CLOSING.term}`];
   return {
     title: 'About the waterfall',
-    sections: [
-      { heading: 'Formula', lines },
-      { heading: 'Rule', text: CLOSE_RULE },
-    ],
+    sections: [{ heading: 'Formula', lines }],
   };
 }

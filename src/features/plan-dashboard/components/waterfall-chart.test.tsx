@@ -59,15 +59,15 @@ describe('Waterfall chart (owner D16: two chart changes only)', () => {
     expect(fills()).toEqual(['hsl(var(--chart-8))', 'hsl(var(--chart-danger))', 'hsl(var(--chart-success))', 'hsl(var(--chart-danger))', 'hsl(var(--chart-8))']);
   });
 
-  it('from 640 px every bar carries its value label, as before', () => {
+  it('from 640 px every bar carries its value label, without trailing zeros (owner 9 Dec 2026)', () => {
     viewport(1440);
     renderChart();
-    expect(labels()).toEqual(['1,392.0', '-121.0', '4.0', '115.3', '1,390.3']);
+    expect(labels()).toEqual(['1,392', '-121', '4', '115.3', '1,390.3']);
   });
 
   it('below 640 px only the two total bars carry value labels; the figures stay in the values table and tooltips (UI review 1.8)', () => {
     viewport(390);
     renderChart();
-    expect(labels()).toEqual(['1,392.0', '', '', '', '1,390.3']);
+    expect(labels()).toEqual(['1,392', '', '', '', '1,390.3']);
   });
 });

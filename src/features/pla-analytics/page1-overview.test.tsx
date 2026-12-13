@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -33,13 +33,12 @@ const clockAnswer = (url: URL) => {
   return asked ? hdpeClockView({ range: asked }) : plantClockReply(url);
 };
 const lastRequest = (path: string) => [...requests].reverse().find((url) => url.pathname.endsWith(path)) ?? new URL('http://none');
-const pickDates = async (from: string, to: string) => {
-  const group = await screen.findByTestId('pla-window-group');
-  for (const [name, value] of [['From', from], ['To', to]] as const) {
-    const field = within(group).getByRole('textbox', { name });
-    fireEvent.change(field, { target: { value } });
-    fireEvent.blur(field);
-  }
+/** Picks a day from a date field's calendar (owner 13 Dec 2026: dates from a calendar only), paging to its month. */
+const pickDay = async (testId: string, isoDate: string) => {
+  await userEvent.click(screen.getByTestId(testId));
+  const day = () => document.querySelector<HTMLElement>(`[data-date="${isoDate}"]`);
+  for (let page = 0; page < 3 && !day(); page += 1) await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
+  await userEvent.click(day() as HTMLElement);
 };
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
 const bars = [
@@ -75,6 +74,8 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
       requests.push(url);
       const clock = url.pathname.endsWith('/plant-clock') ? clockAnswer(url) : null;
       if (clock) return json(clock);
+      // the plant's own week start, which the date fields' calendar waits for
+      if (url.pathname.endsWith('/tenants/tenant-a')) return json({ id: 'tenant-a', name: 'HDPE-TRAIN', weekStart: 'saturday', calendarSystem: 'gregorian', digits: 'latin' });
       if (url.pathname.endsWith('/scope-waterfall')) return json(waterfall);
       if (url.pathname.endsWith('/reports/loss-statement')) return json({ ...waterfall, data: { total: null, incomplete: null, items: [], nextCursor: null } });
       return json({ items: [], nextCursor: null, asOf: TO, scope: { tenantId: 'tenant-a' } });
@@ -85,47 +86,51 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('1 · the header is the eyebrow and the title only', async () => {
+  it('1 · the header is the eyebrow, the title and the filters top right; no page tabs, no Expert control (owner 13 Dec 2026)', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     const header = screen.getByRole('heading', { level: 1, name: 'Overview' }).closest('header') as HTMLElement;
     expect(within(header).getByText('Production loss analysis')).toBeInTheDocument();
     expect(within(header).queryByText(/Incomplete data/)).toBeNull();
     expect(within(header).queryByText('Details')).toBeNull();
-    expect(within(header).queryByRole('button')).toBeNull();
+    const filters = within(header).getByTestId('analytics-filters');
+    for (const button of within(header).queryAllByRole('button')) expect(filters).toContainElement(button);
+    expect(screen.queryByRole('navigation', { name: 'Production loss analysis pages' })).toBeNull();
+    expect(screen.queryByText(/Expert/)).toBeNull();
   });
 
-  it('X2 · on a phone the band is one summary button; its sheet holds every band control and the export', async () => {
+  it('X2 · on a phone the filters stay in the header as they are; no summary sheet and no export', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: 390 >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1] ?? 0), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }));
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
-    const band = screen.getByRole('group', { name: 'Analytics scope' });
-    await userEvent.click(await within(band).findByRole('button', { name: 'Analytics scope: HDPE Extruder 1 · 1 – 7 Oct 2026 · Plan · Include drafts' }));
-    const sheet = screen.getByRole('dialog', { name: 'Analytics scope' });
-    for (const id of ['filter-units', 'pla-window', 'pla-approved']) expect(within(sheet).getByTestId(id)).toBeInTheDocument();
-    expect(within(sheet).getByRole('button', { name: /Export period summary \(CSV\)/ })).toBeInTheDocument();
+    const filters = screen.getByTestId('analytics-filters');
+    for (const id of ['filter-units', 'report-from', 'report-to', 'pla-approved']) expect(within(filters).getByTestId(id)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Export/ })).toBeNull();
   });
 
-  it('X1 · the window preset, From and To are one group that wraps as a unit; the date fields fit their dates', async () => {
+  it('X1 · the window is the header\'s: no preset select, the dates are calendar fields; a picked range shows "Custom range ×", which puts the header window back', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
-    const group = screen.getByTestId('pla-window-group');
-    expect(group).toHaveClass('flex', 'sm:flex-nowrap');
-    expect(group).toContainElement(screen.getByTestId('pla-window'));
-    const from = within(group).getByRole('textbox', { name: 'From' });
-    expect(group).toContainElement(within(group).getByRole('textbox', { name: 'To' }));
-    expect(from).toHaveClass('md:w-[7.5rem]');
+    const filters = screen.getByTestId('analytics-filters');
+    expect(within(filters).queryByTestId('pla-window')).toBeNull();
+    for (const id of ['report-from', 'report-to']) expect(within(filters).getByTestId(id).tagName).toBe('BUTTON');
+    expect(within(filters).queryByRole('textbox')).toBeNull();
+    await userEvent.click(within(filters).getByTestId('report-custom-clear'));
+    await waitFor(() => expect(screen.queryByTestId('report-custom-clear')).toBeNull());
+    await waitFor(() => expect(lastRequest('/scope-waterfall').searchParams.get('from')).not.toBe(FROM));
   });
 
-  it('3–5 · the band: units search field first, unlabelled controls, the export at the far end', async () => {
+  it('3–5 · the filters: units search field first, then the dates, the ledger and the revision; labels for screen readers; no export', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     const band = screen.getByRole('group', { name: 'Analytics scope' });
     const units = within(band).getByRole('combobox', { name: 'Units' });
     expect(units).toHaveAttribute('placeholder', 'HDPE Extruder 1');
-    for (const label of ['Window', 'Revision']) expect(within(band).getByText(label, { selector: 'label' })).toHaveClass('sr-only');
-    const exportButton = within(band).getByRole('button', { name: /Export period summary \(CSV\)/ });
-    expect(units.compareDocumentPosition(exportButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(band).getByText('Revision', { selector: 'label' })).toHaveClass('sr-only');
+    const order = [units, within(band).getByTestId('report-from'), within(band).getByTestId('ledger-plan'), within(band).getByTestId('pla-approved')];
+    order.slice(1).forEach((next, index) => expect(order[index].compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy());
+    expect(within(band).queryByRole('button', { name: /Export/ })).toBeNull();
   });
 
   it('9 · Revision reads "Approved only" / "Include drafts"; "Provisional" shows once, as the card\'s warning badge', async () => {
@@ -151,26 +156,54 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
     expect(dialog.textContent).not.toMatch(/calculation runs|Calculation policy/);
   });
 
-  it('1.4 · the "?" is the identity with the live figures and the close rule; no "Rates" on the plan ledger (owner P01 D4)', async () => {
+  it('1.4 · the "?" is the identity with the live figures only; no "Rates" on the plan ledger (owner P01 D4)', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     await userEvent.click(screen.getByRole('button', { name: /^About this card: Waterfall/ }));
     const dialog = await screen.findByRole('dialog', { name: 'About the waterfall' });
     const headings = within(dialog).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(headings).toEqual(['Formula', 'Rule']);
+    // owner 13 Dec 2026: the "?" is trimmed to the formula; the close rule is the "Does not close" badge's hover
+    expect(headings).toEqual(['Formula']);
     for (const line of ['Plan target 1,392 t', '− Equipment downtime loss 121 t', '= Actual good production 1,252 t']) expect(dialog).toHaveTextContent(line);
-    expect(dialog).toHaveTextContent('“Does not close” means');
-    expect(dialog.textContent).not.toMatch(/Rates|OEE policy|slice|server|What it shows/);
+    expect(dialog.textContent).not.toMatch(/Does not close|Rates|OEE policy|slice|server|What it shows/);
   });
 
-  it('1.6 · the bars and drills use the statement loss names; the closing tile reads "Actual good production"', async () => {
+  it('1.6 · the values table uses the statement names and the cards\' words, in view, one value per cell; a row with records behind it opens them', async () => {
     open(`/pla-analytics?${WINDOW}`);
     await screen.findByTestId('waterfall');
     expect(screen.getByTestId('waterfall-total-closing')).toHaveTextContent('Actual good production');
     const values = screen.getByRole('table', { name: 'Waterfall bars' });
-    expect(within(values).getByText('Equipment downtime loss')).toBeInTheDocument();
-    expect(within(values).queryByText('Availability loss')).toBeNull();
-    expect(within(screen.getByTestId('waterfall-drills')).getByText('Equipment downtime loss')).toBeInTheDocument();
+    expect(values.closest('details')).toBeNull();
+    expect(screen.queryByText('View waterfall values')).toBeNull();
+    expect(within(values).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Step', 'Change (t)', 'Running total (t)']);
+    const rows = within(values).getAllByRole('row').slice(1);
+    expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
+      ['Plan target', '', '1,392'],
+      ['Equipment downtime loss', '-121', '1,271'],
+      ['Actual good production', '', '1,252'],
+    ]);
+    expect(within(values).queryByText(/Availability loss|Actual \(good\)/)).toBeNull();
+    // owner 13 Dec 2026: no "Show what is behind a bar:" line; the bar and its row open the records behind it
+    expect(screen.queryByText(/Show what is behind/)).toBeNull();
+    expect(within(rows[1]).getByRole('link', { name: 'Equipment downtime loss' }).getAttribute('href')).toMatch(/oee=availability/);
+    expect(rows[1]).toHaveClass('cursor-pointer');
+    for (const total of [rows[0], rows[2]]) {
+      expect(within(total).queryByRole('link')).toBeNull();
+      expect(total).not.toHaveClass('cursor-pointer');
+    }
+  });
+
+  it('7b · a waterfall that does not close says why on the badge\'s hover, not in the "?"', async () => {
+    waterfall.data.closes = false;
+    try {
+      open(`/pla-analytics?${WINDOW}`);
+      const closes = await screen.findByTestId('waterfall-closes');
+      expect(closes).toHaveTextContent('Does not close');
+      expect(closes).toHaveAttribute('data-tone', 'danger');
+      expect(closes).toHaveAttribute('title', 'A figure is missing or inconsistent, and the bars need review.');
+    } finally {
+      waterfall.data.closes = true;
+    }
   });
 
   it('7–8 · "Closes to actual" is a success badge with its glyph; each total card drills down to the statement rows', async () => {
@@ -201,13 +234,18 @@ describe('Page 1 — PLA overview (owner approval D6, 11 Nov 2026)', () => {
   });
 
   // Task 1.8b: a picked window is the server's (`GET /v2/plant-clock` range), never midnight or a browser boundary
-  it('picking 1–14 Nov sends the server window, never midnight or a browser-computed boundary', async () => {
-    open(`/pla-analytics/statement?${WINDOW}`);
+  it('picking 1–14 Nov from the calendar sends the server window, never midnight or a browser-computed boundary', async () => {
+    open(`/pla-analytics?${WINDOW}`);
+    await screen.findByTestId('waterfall');
+    serveClockRange({ fromDate: '2026-11-01', toDate: '2026-11-01', start: '2026-11-01T02:30:00.000Z', end: '2026-11-02T02:30:00.000Z' });
     serveClockRange({ fromDate: '2026-11-01', toDate: '2026-11-14', start: '2026-11-01T02:30:00.000Z', end: '2026-11-15T02:30:00.000Z' });
-    await pickDates('2026-11-01', '2026-11-14');
-    await waitFor(() => expect(lastRequest('/v2/reports/loss-statement').search).toContain('from=2026-11-01T02%3A30%3A00.000Z&to=2026-11-15T02%3A30%3A00.000Z'));
+    // a From after To makes the range that one day; then To ends it on 14 Nov
+    await pickDay('report-from', '2026-11-01');
+    await waitFor(() => expect(lastRequest('/v2/plant-clock').searchParams.toString()).toBe('fromDate=2026-11-01&toDate=2026-11-01'));
+    await pickDay('report-to', '2026-11-14');
+    await waitFor(() => expect(lastRequest('/v2/reports/scope-waterfall').search).toContain('from=2026-11-01T02%3A30%3A00.000Z&to=2026-11-15T02%3A30%3A00.000Z'));
     expect(lastRequest('/v2/plant-clock').searchParams.toString()).toBe('fromDate=2026-11-01&toDate=2026-11-14');
-    const sent = requests.filter((url) => url.pathname.endsWith('/v2/reports/loss-statement')).map((url) => url.searchParams.get('from'));
+    const sent = requests.filter((url) => url.pathname.endsWith('/v2/reports/scope-waterfall')).map((url) => url.searchParams.get('from'));
     expect(sent).not.toContain('2026-10-31T20:30:00.000Z'); // plant midnight of 1 Nov
     expect(sent).not.toContain('2026-11-01T00:00:00.000Z'); // UTC midnight
   });

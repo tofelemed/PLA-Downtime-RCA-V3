@@ -39,10 +39,10 @@ describe('PLA drill-downs and the filter bar (UX audit D-6, D-13)', () => {
     expect(notCoded).toHaveTextContent('Not coded');
   });
 
-  it('waterfall loss bars are listed as links to their loss events; totals are not', () => {
+  it('waterfall loss rows link to the records behind them; totals do not (owner 13 Dec 2026: the values table holds the drills)', () => {
     waterfall.data = { ledger: 'plan', bars: [bar('target', 'total'), bar('availability', 'step'), bar('quality', 'step'), bar('unaccounted', 'step'), bar('actual', 'total')], excluded: [], closes: true, opening: '100', closing: '95', uom: 't' } as unknown as ScopeWaterfallView;
     wrap(<WaterfallTab scope={SCOPE} />);
-    const drills = within(screen.getByTestId('waterfall-drills')).getAllByTestId('waterfall-drill');
+    const drills = within(screen.getByRole('table', { name: 'Waterfall bars' })).getAllByRole('link');
     expect(drills.map((d) => d.getAttribute('data-key'))).toEqual(['availability', 'quality', 'unaccounted']);
     expect(drills[0].getAttribute('href')).toContain('oee=availability');
     expect(drills[0].getAttribute('href')).toContain('breakdown=loss-events');

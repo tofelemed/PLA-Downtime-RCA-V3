@@ -89,7 +89,7 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     expect(screen.getByText('HDPE grade A').closest('a')).toBeNull();
   });
 
-  it('declared plant: the note with the exit at its end, the tab selected, no band, no foot strip (last tab), no capacity request', async () => {
+  it('declared plant: the note alone, no band, no foot strip, no exit, no capacity request (owner 13 Dec 2026: no page tabs, no report links)', async () => {
     mode.isDeclared = true;
     open();
     const note = await screen.findByTestId('declared-unavailable');
@@ -98,24 +98,17 @@ describe('Page 8 — Capacity gap (D12, rulings 1–22)', () => {
     expect(screen.queryByTestId('capacity-foot-strip')).toBeNull();
     expect(screen.queryByTestId('pla-foot-strip')).toBeNull();
     expect(screen.queryByRole('group', { name: /scope/ })).toBeNull();
-    expect(exits()).toHaveLength(1);
-    // UI review 8.5 (X11): one row, the exit at the note's far end
-    expect(note).toContainElement(exits()[0]);
-    const tabs = screen.getByRole('navigation', { name: 'Production loss analysis pages' });
-    expect(within(tabs).getByRole('link', { name: 'Capacity gap' })).toHaveAttribute('aria-current', 'page');
-    // owner 2026-12-12: a declared unit's OEE is from its declared production, so its tab stays
-    expect(within(tabs).getByRole('link', { name: 'OEE' })).toBeInTheDocument();
+    expect(exits()).toHaveLength(0);
+    expect(screen.queryByRole('navigation', { name: 'Production loss analysis pages' })).toBeNull();
     expect(capacityReads()).toHaveLength(0);
   });
 
-  it('declared plant on OEE: the OEE page with its band, no declared note, Capacity gap left out of the tabs (owner 2026-12-08)', async () => {
+  it('declared plant on OEE: the OEE page with its filters, no declared note (owner 2026-12-08)', async () => {
     mode.isDeclared = true;
     open('/pla-analytics/oee?units=u1');
-    const tabs = await screen.findByRole('navigation', { name: 'Production loss analysis pages' });
-    expect(within(tabs).getByRole('link', { name: 'OEE' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).queryByRole('link', { name: 'Capacity gap' })).toBeNull();
-    expect(screen.queryByTestId('declared-unavailable')).toBeNull();
     expect(await screen.findByTestId('analytics-filters')).toBeInTheDocument();
+    expect(screen.getByTestId('pla-analytics-v2')).toHaveAttribute('data-view', 'oee');
+    expect(screen.queryByTestId('declared-unavailable')).toBeNull();
   });
 
   it('waits for the accounting mode', async () => {

@@ -98,7 +98,8 @@ describe('Page 6 — Reconciliation & data quality (D12, rulings 1–22)', () =>
 
   it('1 · the two inspections are a row of views, ?inspection= kept, no "Inspect" select', async () => {
     open(`/pla-analytics/reconciliation?${WINDOW}`);
-    await screen.findByTestId('reconciliation-status');
+    // the first test of the file also loads the lazy page
+    await screen.findByTestId('reconciliation-status', {}, { timeout: 5000 });
     const links = views().getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual(['Reconciliation status', 'Actuals quality coverage']);
     expect(links[0]).toHaveAttribute('aria-current', 'page');

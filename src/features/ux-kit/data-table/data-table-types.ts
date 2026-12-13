@@ -53,6 +53,8 @@ export interface DataTableProps<T> {
   empty?: DataTableEmpty;
   /** makes rows keyboard-activatable (Enter / Space) and clickable */
   onRowClick?: (row: T) => void;
+  /** with `onRowClick`: only the rows it accepts are activatable (a short list where some rows lead nowhere); all by default */
+  canActivateRow?: (row: T) => boolean;
   /** action text of an activatable row, e.g. "Open case …", read before the cell text (never replaces it) */
   rowLabel?: (row: T) => string;
   /**
