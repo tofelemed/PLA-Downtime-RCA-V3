@@ -108,16 +108,21 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
 
   it('row target (owner 13 Dec 2026, decision 2): every row opens its period’s Review & close, without a plan at /periods/:id/review', async () => {
     stubMyWork();
-    renderMyWork(PERIODS);
-    await overdueTable();
-    const orphan = queueRowOf('per-7');
-    expect(within(orphan).queryByTestId('no-plan')).toBeNull();
-    fireEvent.click(within(orphan).getAllByRole('cell')[2]);
-    expect(where.current).toBe('/periods/per-7/review');
-    fireEvent.click(within(queueRowOf('per-2')).getAllByRole('cell')[2]);
-    expect(where.current).toBe('/plans/plan-1/periods/per-2/review');
-    fireEvent.keyDown(queueRowOf('per-1'), { key: 'Enter' });
-    expect(where.current).toBe('/plans/plan-1/periods/per-1/review');
+    // each navigation leaves the Periods tab, so each row is opened from a fresh render
+    const openRow = async (periodId: string, how: 'click' | 'key') => {
+      const view = renderMyWork(PERIODS);
+      await overdueTable();
+      const row = queueRowOf(periodId);
+      expect(within(row).queryByTestId('no-plan')).toBeNull();
+      if (how === 'click') fireEvent.click(within(row).getAllByRole('cell')[2]);
+      else fireEvent.keyDown(row, { key: 'Enter' });
+      const address = where.current;
+      view.unmount();
+      return address;
+    };
+    expect(await openRow('per-7', 'click')).toBe('/periods/per-7/review');
+    expect(await openRow('per-2', 'click')).toBe('/plans/plan-1/periods/per-2/review');
+    expect(await openRow('per-1', 'key')).toBe('/plans/plan-1/periods/per-1/review');
   });
 
   it('tables on the standard: plain cells, no links, the whole row opens (pointer, keyboard)', async () => {
