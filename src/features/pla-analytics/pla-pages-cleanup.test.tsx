@@ -84,16 +84,16 @@ describe('PLA analysis pages cleanup (owner direction, 24 Oct 2026)', () => {
     expect(document.body.textContent).not.toMatch(/Trace plan or capacity|Periods are grouped|Asia\/Tehran|\+03:30|Baseline:|Unit: t/);
   });
 
-  it('the filters sit in the page header, top right, on one centred row: Units, then the dates, the ledger and the revision (owner 13 Dec 2026)', async () => {
+  it('the filters sit in the page header, top right, on one centred row: Units, the ledger and the revision; the dates are the header window\'s (owner 13 Dec 2026)', async () => {
     open(`/pla-analytics?${WINDOW}`);
     const bar = await screen.findByTestId('analytics-filters');
     expect(bar.closest('header')).not.toBeNull();
     expect(bar).toHaveClass('items-center', 'justify-end');
     const units = within(bar).getByTestId('filter-units');
-    const dates = within(bar).getByRole('group', { name: 'Dates' });
+    expect(within(bar).queryByRole('group', { name: 'Dates' })).toBeNull();
     const ledger = within(bar).getByRole('group', { name: 'Ledger' });
     const revision = within(bar).getByLabelText('Revision');
-    expect(before(units, dates) && before(dates, ledger) && before(ledger, revision)).toBe(true);
+    expect(before(units, ledger) && before(ledger, revision)).toBe(true);
     expect(within(ledger).getByTestId('ledger-plan')).toHaveTextContent(/^Plan$/);
     expect(revision).toHaveValue('shown');
     expect(within(bar).queryByLabelText('Window')).toBeNull();
