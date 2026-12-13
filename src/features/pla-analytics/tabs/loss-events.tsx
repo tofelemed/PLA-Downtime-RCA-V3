@@ -13,6 +13,7 @@ import { useEventHubEnv, type EventHubEnv } from '@/features/event-hub/use-event
 import { EventRcaChip } from '@/features/rca/components/event-rca-chip';
 import { StartRcaLink } from '@/features/rca/components/start-rca-link';
 import { ReportCard } from '../components/report-card';
+import { LossBreakdownFields } from '../components/loss-breakdown-fields';
 import { eventLossQuery, lossEventsQuery, type AnalyticsScope } from '../model/analytics-scope';
 import { LOSS_EVENT_OEE_LABELS, LOSS_EVENT_TYPE_LABELS } from '../model/display';
 import { eventLossesOf, type EventLoss } from '../model/event-losses';
@@ -21,6 +22,9 @@ import { LinesWithoutEvent } from './lines-without-event';
 import { LossEventStacked } from './loss-event-stacked';
 import { ReasonText } from '../components/reason-text';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
+import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { toneIcon } from '@/features/ux-kit/status-tone';
+import type { CardHelpContent } from '@/features/ux-kit/card-help';
 import { LOSS_BREAKDOWN_EYEBROW } from '../model/display';
 
 function AttributedLoss({ losses }: { losses: readonly EventLoss[] | undefined }) {
@@ -64,7 +68,15 @@ function cellsOf(env: EventHubEnv, losses: ReadonlyMap<string, EventLoss[]>, opt
     start: (e) => <time dateTime={e.startTime}>{formatShortDateTime(e.startTime, { timeZone: env.timezone, ...opts.pref }, opts.withYear)}</time>,
     unit: (e) => env.unitName(e.unitId),
     type: typeOf,
-    reason: (e) => (e.reasonCodeId ? <ReasonText label={env.reasonName(e.reasonCodeId)} /> : 'Not coded'),
+    // "Not coded" in the Event Hub's own look, as the Overview's latest loss events (page 29's warning badge)
+    reason: (e) =>
+      e.reasonCodeId ? (
+        <ReasonText label={env.reasonName(e.reasonCodeId)} />
+      ) : (
+        <StatusBadge tone="warning" icon={toneIcon('warning')}>
+          Not coded
+        </StatusBadge>
+      ),
     duration: durationCell,
     quantity: (e) => <AttributedLoss losses={losses.get(e.id)} />,
     // a flat link in each row: the outlined button outweighed the figures (UI review 3.4)
@@ -99,7 +111,12 @@ function stackedColumnsOf(env: EventHubEnv, losses: ReadonlyMap<string, EventLos
   return [{ id: 'event', header: 'Loss event', cell: (e) => <LossEventStacked first={first(e)} second={second(e)} action={cell.rca(e)} /> }];
 }
 
-const EVENTS_INFO = "Stops, slowdowns, quality losses and declared production losses of these units overlapping the window, newest first. Lost quantity is what the periods' loss lines attribute to the event (approved, else the draft).";
+/** The "?" (owner P01 D4): the one rule behind the Lost quantity column. */
+const EVENTS_HELP: CardHelpContent = {
+  eyebrow: LOSS_BREAKDOWN_EYEBROW,
+  title: 'About loss events',
+  sections: [{ heading: 'Lost quantity (attributed)', text: 'What the periods’ loss lines attribute to the event: the approved revision, else the draft.' }],
+};
 
 /** The empty list names what the band narrowed it to, so a type-and-component pair with no events reads as such. */
 function emptyText(scope: AnalyticsScope, eventless: number): string {
@@ -119,7 +136,7 @@ export interface LossEventsProps {
  * Lost quantity is the loss attributed to the event by the periods' loss lines (approved, else the draft),
  * the same lines as the loss tree. A row opens the event's page in the Event Hub.
  */
-export function LossEvents({ scope }: LossEventsProps) {
+export function LossEvents({ scope, onChange }: LossEventsProps) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
   const columnOptions = {
@@ -142,7 +159,15 @@ export function LossEvents({ scope }: LossEventsProps) {
   });
   return (
     <div className="space-y-4" data-testid="loss-events">
-      <ReportCard title="Loss events" testId="loss-events-card" titleHidden help={{ eyebrow: LOSS_BREAKDOWN_EYEBROW, title: 'About loss events', sections: [{ heading: 'What it shows', text: EVENTS_INFO }] }} provisional={losses.data?.isProvisional === true}>
+      <ReportCard
+        title="Loss events"
+        testId="loss-events-card"
+        titleHidden
+        marksFirst
+        help={EVENTS_HELP}
+        provisional={losses.data?.isProvisional === true}
+        actions={<LossBreakdownFields breakdown="loss-events" scope={scope} onChange={onChange} />}
+      >
         <DataTable
           caption="Loss events of this scope"
           columns={(wide ? columnsOf : stackedColumnsOf)(env, eventLossesOf(losses.data?.data), columnOptions)}

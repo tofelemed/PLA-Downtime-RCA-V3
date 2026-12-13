@@ -28,6 +28,11 @@ export interface ReportCardProps extends Pick<HTMLAttributes<HTMLElement>, 'aria
   provisional?: boolean;
   /** buttons, selects or export on the right */
   actions?: ReactNode;
+  /**
+   * opt-in, with `titleHidden` and `actions`: the "?", the "!" glyphs and the badges open the head row at the start edge,
+   * over the table, and the actions keep the end (owner 13 Dec 2026, Loss breakdown); by default they close the row
+   */
+  marksFirst?: boolean;
   attributes?: CardDataAttributes;
   children: ReactNode;
 }
@@ -41,7 +46,7 @@ const FRAME_CLASS = 'relative min-w-0 rounded-xl border bg-card p-4';
  * readers only leaves the badges no title to sit by: they open the right-hand cluster instead (UI review 6.3); with no
  * actions either there is no head row at all, the badges and the "?" sit in the card's top-right corner (cross-app 4).
  */
-export function ReportCard({ title, testId, id, info, help, titleHidden, badge, basis, titleAside, provisional, actions, attributes, children, ...rest }: ReportCardProps) {
+export function ReportCard({ title, testId, id, info, help, titleHidden, badge, basis, titleAside, provisional, actions, marksFirst, attributes, children, ...rest }: ReportCardProps) {
   const headingId = useId();
   const marks = badge || provisional ? (
     <>
@@ -61,7 +66,7 @@ export function ReportCard({ title, testId, id, info, help, titleHidden, badge, 
   }
   return (
     <section id={id} aria-labelledby={headingId} data-testid={testId} className={cn(FRAME_CLASS, 'space-y-3')} {...attributes} {...rest}>
-      <CardHeader title={title} headingId={headingId} titleHidden={titleHidden} tail={tail} marks={marks} actions={actions} basis={basis} />
+      <CardHeader title={title} headingId={headingId} titleHidden={titleHidden} tail={tail} marks={marks} actions={actions} basis={basis} marksFirst={marksFirst} />
       {children}
     </section>
   );
@@ -91,7 +96,7 @@ function cornerPadding(marks: ReactNode, tail: ReactNode): string | false {
   return Boolean(tail) && 'pt-6';
 }
 
-interface CardHeaderProps extends Pick<ReportCardProps, 'title' | 'titleHidden' | 'actions' | 'basis'> {
+interface CardHeaderProps extends Pick<ReportCardProps, 'title' | 'titleHidden' | 'actions' | 'basis' | 'marksFirst'> {
   headingId: string;
   /** the card's badges (its own badge, then Provisional) */
   marks: ReactNode;
@@ -99,29 +104,48 @@ interface CardHeaderProps extends Pick<ReportCardProps, 'title' | 'titleHidden' 
   tail: ReactNode;
 }
 
+interface HeadSlots {
+  /** after the title (or, hidden, at the row's start) */
+  start: ReactNode;
+  /** before the actions on the right */
+  cluster: ReactNode;
+  /** closing the row */
+  end: ReactNode;
+}
+
+/**
+ * Where the badges and the "?" / "!" sit: after a visible title (its "?" is the title's own); with the title hidden at the
+ * right, the badges before the actions and the "?" closing the row (UI review 6.3), or all at the start (`marksFirst`).
+ */
+function headSlots({ titleHidden, marksFirst, marks, tail }: Pick<CardHeaderProps, 'titleHidden' | 'marksFirst' | 'marks' | 'tail'>): HeadSlots {
+  if (!titleHidden) return { start: marks, cluster: null, end: null };
+  if (marksFirst) return { start: marks || tail ? <>{tail}{marks}</> : null, cluster: null, end: null };
+  return { start: null, cluster: marks, end: tail };
+}
+
 /** The title area (title with its "?", markers, actions; shrinks and wraps); with the title hidden the "?" closes the row. */
-function CardHeader({ title, headingId, titleHidden, tail, marks, actions, basis }: CardHeaderProps) {
-  const cluster = titleHidden ? marks || actions : actions;
+function CardHeader({ title, headingId, titleHidden, tail, marks, actions, basis, marksFirst }: CardHeaderProps) {
+  const slots = headSlots({ titleHidden, marksFirst, marks, tail });
   return (
     <div className="flex items-start gap-x-3">
       <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <CardTitle title={title} headingId={headingId} titleHidden={titleHidden} tail={tail} />
-          {!titleHidden && marks}
+          {slots.start}
           {basis && (
             <p className="text-sm text-muted-foreground" data-testid="card-basis">
               {basis}
             </p>
           )}
         </div>
-        {cluster && (
+        {(slots.cluster || actions) && (
           <div className="flex flex-wrap items-center gap-3" data-testid="card-actions">
-            {titleHidden && marks}
+            {slots.cluster}
             {actions}
           </div>
         )}
       </div>
-      {titleHidden && tail && <div className="flex h-8 shrink-0 items-center">{tail}</div>}
+      {slots.end && <div className="flex h-8 shrink-0 items-center">{slots.end}</div>}
     </div>
   );
 }

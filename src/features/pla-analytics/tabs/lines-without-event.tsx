@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useLinesWithoutEvent } from '@/api/v2/queries/pla-analytics';
 import type { LineWithoutEventView } from '@/api/v2/types/pla-analytics';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
@@ -11,10 +11,11 @@ import { useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import type { AnalyticsScope } from '../model/analytics-scope';
 import { lineEvidenceText, linesWithoutEventQuery } from '../model/lines-without-event';
 import { periodLabel } from '../model/period-label';
-import { LOSS_BREAKDOWN_EYEBROW } from '../model/display';
 import { oneUnitScope, rowsUnit, windowCrossesYear } from '../model/reconciliation-card';
 import { ReportCard } from '../components/report-card';
-import { LINK_CLASS } from '@/features/ux-kit/link-class';
+
+/** The period in the plain table text; the link is the keyboard path, the whole row opens it (owner P01). */
+const PERIOD_LINK_CLASS = 'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Columns the band has already fixed, or that are the same on every row, are left out (owner page rules, UI review X6): one unit, one loss kind left by the component. */
 interface LineColumns {
@@ -33,7 +34,7 @@ function columnsOf(env: { timezone: string; unitName: (id: string) => string }, 
       cell: (line) => {
         const label = periodLabel({ localDate: line.localDate, shiftName: line.shiftName, utcStart: line.periodStart }, env.timezone, pref, hide.withYear);
         return (
-          <Link className={LINK_CLASS} to={periodPath(line.planId, line.periodId)} data-testid="line-without-event-period">
+          <Link className={PERIOD_LINK_CLASS} to={periodPath(line.planId, line.periodId)} data-testid="line-without-event-period">
             {label}
           </Link>
         );
@@ -56,19 +57,28 @@ function columnsOf(env: { timezone: string; unitName: (id: string) => string }, 
 export function LinesWithoutEvent({ scope }: { scope: AnalyticsScope }) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
+  const navigate = useNavigate();
   const query = useLinesWithoutEvent(linesWithoutEventQuery(scope), env.timezone);
   const data = query.data?.data;
   if (!data || data.total === 0) return null;
-  // the count and the truncation stay in the title; the help explains, without repeating them (owner page rules)
+  // the count and the truncation stay in the title; no "?": the card has no formula (owner P01 D4)
   const shown = data.items.length < data.total ? `, the ${displayCount(data.items.length)} largest` : '';
-  const what = `Loss lines of this ${scope.eventOee === 'all' ? 'scope' : `component (${humanize(scope.eventOee)})`} that explain no stop or event: they were entered on the period with their reason and evidence. Each opens its period.`;
   // every listed line on one unit: the column drops out and the title names the unit once (UI review X6)
   const unit = rowsUnit(scope, env.units, data.items, (line) => line.unitId);
   const hide = { oneUnit: oneUnitScope(scope, env.units) || unit !== null, oneKind: (linesWithoutEventQuery(scope)?.kinds.length ?? 0) === 1, withYear: windowCrossesYear(scope) };
   const title = `Loss lines with no event (${displayCount(data.total)}${shown})${unit ? ` · ${env.unitName(unit)}` : ''}`;
   return (
-    <ReportCard title={title} testId="lines-without-event" help={{ eyebrow: LOSS_BREAKDOWN_EYEBROW, title: 'About loss lines with no event', sections: [{ heading: 'What it shows', text: what }] }}>
-      <DataTable caption="Loss lines with no event" columns={columnsOf(env, pref, hide)} rows={data.items} getRowKey={(line) => line.lineId} pager="none" density="compact" />
+    <ReportCard title={title} testId="lines-without-event">
+      <DataTable
+        caption="Loss lines with no event"
+        columns={columnsOf(env, pref, hide)}
+        rows={data.items}
+        getRowKey={(line) => line.lineId}
+        onRowClick={(line) => navigate(periodPath(line.planId, line.periodId))}
+        rowsHaveLink
+        pager="none"
+        density="compact"
+      />
     </ReportCard>
   );
 }

@@ -52,6 +52,8 @@ export interface AnalyticsCardProps {
   titleAside?: ReactNode;
   /** a status badge beside the title, before the Provisional mark (e.g. "Not valued", page 7 ruling 10); none by default */
   badge?: ReactNode;
+  /** opt-in (report look, hidden title with actions): the "?", "!" and badges open the head row; see `ReportCard` */
+  marksFirst?: boolean;
   children: ReactNode;
 }
 
@@ -84,7 +86,7 @@ function useIncompleteText({ response, approvedOnly, incompleteExtra }: Pick<Ana
 }
 
 function ReportAnalyticsCard(props: AnalyticsCardProps) {
-  const { testId, query, response, help, actions, attributes, provisionalRows, titleHidden, sharedStatus, sharedNote, badge, basis, titleAside } = props;
+  const { testId, query, response, help, actions, attributes, provisionalRows, titleHidden, sharedStatus, sharedNote, badge, basis, titleAside, marksFirst } = props;
   const title = reportText(props.title);
   const refreshing = isRefreshing(query);
   const incompleteText = useIncompleteText(props);
@@ -106,6 +108,7 @@ function ReportAnalyticsCard(props: AnalyticsCardProps) {
         ) : undefined
       }
       actions={actions}
+      marksFirst={marksFirst}
       attributes={attributes}
       provisional={!sharedStatus && !provisionalRows && response?.isProvisional === true}
       aria-busy={refreshing || undefined}
