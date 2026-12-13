@@ -99,7 +99,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(before(screen.getByRole('navigation', { name: 'Loss breakdown views' }), bar)).toBe(true);
     const groupBy = await within(bar).findByLabelText('Group by');
     const stops = within(bar).getByRole('link', { name: 'Downtime stops' });
-    expect(before(within(bar).getByTestId('filter-units'), within(bar).getByRole('group', { name: 'Dates' }))).toBe(true);
+    expect(before(within(bar).getByTestId('filter-units'), within(bar).getByLabelText('Revision'))).toBe(true);
     expect(before(within(bar).getByLabelText('Revision'), groupBy) && before(groupBy, stops)).toBe(true);
     expect(within(bar).getByTestId('view-action')).toContainElement(stops);
     expect(within(bar).getByTestId('view-action')).toHaveClass('ms-auto');
@@ -129,13 +129,16 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     const footer = within(table).getByTestId('loss-total');
     expect(footer.tagName).toBe('TR');
     expect(footer).toHaveTextContent(/^Total \(6 groups\)140\s*12$/);
-    expect(within(table).getAllByTestId('loss-group')[0]).toHaveTextContent(/^MECH-GEARBOX Gearbox failure$/);
+    // one value per cell (owner 13 Dec 2026): the reason code has its own column
+    expect(within(table).getAllByTestId('loss-group')[0]).toHaveTextContent(/^Gearbox failure$/);
+    expect(within(table).getAllByRole('row')[1]).toHaveTextContent(/^MECH-GEARBOX/);
     // owner P01: the row opens its drill (pointer), the name is plain table text without a link look
     expect(within(table).getAllByTestId('loss-group')[0].className).not.toMatch(/underline|text-primary/);
     expect(within(table).getAllByTestId('loss-group')[0].closest('tr')).toHaveClass('cursor-pointer');
     // UI review 3.1 (X5): the group name and the footer's "Total" stay at the start edge while the figures scroll sideways
-    expect(within(table).getByRole('columnheader', { name: 'Reason' })).toHaveClass('sticky', 'start-0');
-    expect(within(table).getAllByTestId('loss-group')[0].closest('td')).toHaveClass('sticky', 'start-0', 'bg-card');
+    // the first column (the reason code, owner 13 Dec 2026) is the one that stays at the start edge
+    expect(within(table).getByRole('columnheader', { name: 'Code' })).toHaveClass('sticky', 'start-0');
+    expect(within(table).getByText('MECH-GEARBOX').closest('td')).toHaveClass('sticky', 'start-0', 'bg-card');
   });
 
   it('top opportunities: "Reason (top 10)", the currency and the view in use in the Amount heading, no lone "USD" sub-heading', async () => {
@@ -172,7 +175,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     const card = await screen.findByTestId('loss-events-card');
     const bar = screen.getByTestId('analytics-filters');
     expect(await within(bar).findByLabelText('OEE component')).toHaveValue('availability');
-    expect(before(within(bar).getByRole('group', { name: 'Dates' }), within(bar).getByLabelText('Event type'))).toBe(true);
+    expect(before(within(bar).getByTestId('filter-units'), within(bar).getByLabelText('Event type'))).toBe(true);
     expect(within(card).queryByRole('combobox')).toBeNull();
     expect(within(card).getByTestId('card-head-end')).toContainElement(within(card).getByRole('button', { name: /^About this card: / }));
     expect(before(await within(card).findByTestId('provisional-mark'), within(card).getByRole('button', { name: /^About this card: / }))).toBe(true);
@@ -233,7 +236,7 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     const card = await screen.findByTestId('opportunities');
     expect(within(card).getAllByTestId('opportunity-table')).toHaveLength(1);
     expect(within(card).getByTestId('opportunity-currency')).toHaveAttribute('data-currency', '');
-    expect(card).toHaveTextContent('R2 Two');
+    expect(card).toHaveTextContent('R2Two');
     expect(card).toHaveTextContent('Not valued (no valuation recorded)');
     expect(card).not.toHaveClass('lg:grid-cols-2');
     expect(card).not.toHaveTextContent(/IRR|R1 One/);
@@ -262,14 +265,14 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     const unvalued = /Some loss lines have no value/;
     expect(within(card).getByTestId('card-notices')).toHaveAccessibleName(unvalued);
     await userEvent.selectOptions(currency, '');
-    expect(within(card).getByTestId('opportunity-table')).toHaveTextContent('R2 Two');
+    expect(within(card).getByTestId('opportunity-table')).toHaveTextContent('R2Two');
     expect(within(card).queryByRole('button', { name: unvalued })).toBeNull();
     unmount();
     client.clear();
     answer([{ ...usdTotal, unit: 'IRR' }, notValuedTotal], [group('R3', 'R3 Rial', '9', 'IRR'), notValued]);
     open(`/pla-analytics/losses?${WINDOW}&breakdown=opportunities&value=margin`);
     const table = await within(await screen.findByTestId('pla-opportunities')).findByTestId('opportunity-table');
-    expect(table).toHaveTextContent('R2 Two');
+    expect(table).toHaveTextContent('R2Two');
     expect(table).toHaveTextContent('Not valued (no valuation recorded)');
     expect(screen.queryByRole('combobox', { name: 'Currency' })).toBeNull();
     expect(screen.getByTestId('pla-opportunities')).not.toHaveTextContent(/IRR|R3 Rial/);
@@ -304,12 +307,12 @@ describe('Page 3 Loss breakdown (redesign D8, D10, D11)', () => {
     expect(badge.closest('[data-tone]')).toHaveAttribute('data-tone', 'warning');
   });
 
-  it('3.1 · the code part of a reason stays on one line', async () => {
+  it('one value per cell: the reason code is its own column that never wraps, the name its own cell', async () => {
     open(`/pla-analytics/losses?${WINDOW}`);
     const table = await screen.findByTestId('loss-table');
-    const row = (await within(table).findAllByTestId('loss-group'))[0];
-    expect(within(row).getByText('MECH-GEARBOX')).toHaveClass('whitespace-nowrap');
-    expect(row).toHaveTextContent(/^MECH-GEARBOX Gearbox failure$/);
+    expect(await within(table).findByRole('columnheader', { name: 'Code' })).toBeInTheDocument();
+    expect(within(table).getByText('MECH-GEARBOX').closest('td')).toHaveClass('whitespace-nowrap');
+    expect(within(table).getAllByTestId('loss-group')[0]).toHaveTextContent(/^Gearbox failure$/);
   });
 
   it('3.1 · below 640 px each loss event is a stacked two-line row: start · type · duration, then reason and RCA', async () => {

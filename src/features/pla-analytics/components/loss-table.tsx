@@ -3,9 +3,8 @@ import type { LossTreeGroupView, LossTreeMetric, LossTreeTotalView } from '@/api
 import { DataTable, unitHeading, type DataTableColumn } from '@/features/ux-kit/data-table';
 import { plural } from '@/features/ux-kit/format/plural';
 import { type NumberFormat, useNumberFormat } from '@/features/ux-kit/use-number-format';
-import { amountFigure, amountHeading, amountText, shareText } from '../model/display';
+import { amountFigure, amountHeading, amountText, codePartOf, shareText } from '../model/display';
 import { ValueFlags } from './value-flags';
-import { ReasonText } from './reason-text';
 
 export interface LossTableProps {
   groups: readonly LossTreeGroupView[];
@@ -23,6 +22,10 @@ export interface LossTableProps {
 
 const groupLabel = (group: LossTreeGroupView) => group.label ?? (group.key ? 'Unknown code' : 'Not coded');
 
+/** A reason label "CODE Name" split into its own Code and Name cells (owner 13 Dec 2026: one value per cell). */
+const codeOf = (group: LossTreeGroupView) => codePartOf(groupLabel(group))?.code ?? null;
+const nameOf = (group: LossTreeGroupView) => codePartOf(groupLabel(group))?.rest ?? groupLabel(group);
+
 /** The row's name in the plain table text (owner P01: rows open their drill, no link look); the link is the keyboard path. */
 const NAME_LINK_CLASS = 'rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -32,15 +35,15 @@ function GroupLabel({ group, to, reason }: { group: LossTreeGroupView; to: To | 
     // one value per cell (owner 13 Dec 2026): why the row opens nothing is its name's hover, not a second line
     return (
       <span title={reason ?? undefined} {...testProps}>
-        <ReasonText label={groupLabel(group)} />
+        {nameOf(group)}
         {reason && <span className="sr-only" data-testid="loss-group-no-link">{reason}</span>}
       </span>
     );
   }
-  return <Link to={to} className={NAME_LINK_CLASS} title="Show the records behind this row" {...testProps}><ReasonText label={groupLabel(group)} /></Link>;
+  return <Link to={to} className={NAME_LINK_CLASS} title="Show the records behind this row" {...testProps}>{nameOf(group)}</Link>;
 }
 
-type Links = Pick<LossTableProps, 'rowLink' | 'noLinkReason'>;
+type Links = Pick<LossTableProps, 'rowLink' | 'noLinkReason'> & { codes: boolean };
 
 /** The one unit every row and the total share, or undefined when they differ (then each amount keeps its unit). */
 function sharedUnit(groups: readonly LossTreeGroupView[], total: LossTreeTotalView | undefined): string | null | undefined {
@@ -74,7 +77,11 @@ function AmountHeader({ amount, metric }: { amount: AmountColumn; metric: LossTr
 
 function columnsOf(metric: LossTreeMetric, groupTitle: string, format: NumberFormat, { amount, ...links }: Links & { amount: AmountColumn }): Array<DataTableColumn<LossTreeGroupView>> {
   const { digits } = format;
+  const code: Array<DataTableColumn<LossTreeGroupView>> = links.codes
+    ? [{ id: 'code', header: 'Code', nowrap: true, cell: (group) => codeOf(group) ?? '—' }]
+    : [];
   return [
+    ...code,
     {
       id: 'group',
       header: groupTitle,
@@ -103,9 +110,10 @@ function columnsOf(metric: LossTreeMetric, groupTitle: string, format: NumberFor
 }
 
 /** The server total as the table's footer, aligned with the columns and on every page (owner D8, D11): no share printed. */
-function TotalRow({ total, metric, format, bare }: { total: LossTreeTotalView; metric: LossTreeMetric; format: NumberFormat; bare: boolean }) {
+function TotalRow({ total, metric, format, bare, codes }: { total: LossTreeTotalView; metric: LossTreeMetric; format: NumberFormat; bare: boolean; codes: boolean }) {
   return (
     <tr data-testid="loss-total" data-amount={total.amount ?? ''} data-unit={total.unit ?? ''}>
+      {codes && <td className="px-2 py-1.5" />}
       <td className="px-2 py-1.5">Total ({plural(total.groups, 'group', 'groups', format.number)})</td>
       <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">
         {bare ? amountFigure(total, metric, format.digits) : amountText(total, metric, format.digits)}
@@ -129,12 +137,13 @@ export function LossTable({ groups, total, metric, groupTitle, testId, rowLink, 
   const navigate = useNavigate();
   const unit = sharedUnit(groups, total);
   const bare = unit !== undefined;
+  const codes = groups.some((group) => codeOf(group) !== null);
   const amount = { label: bare ? amountHeading(unit, metric, viewLabel) : viewLabel ? `Amount · ${viewLabel}` : 'Amount', unit, view: viewLabel, bare };
   return (
     <div className="space-y-2" data-testid={testId}>
       <DataTable
         caption={`${groupTitle} losses`}
-        columns={columnsOf(metric, groupTitle, format, { rowLink, noLinkReason, amount })}
+        columns={columnsOf(metric, groupTitle, format, { rowLink, noLinkReason, amount, codes })}
         rows={groups}
         getRowKey={(group) => `${group.key ?? '-'}|${group.unit ?? '-'}`}
         empty={{ text: 'No loss lines in this window.' }}
@@ -149,7 +158,7 @@ export function LossTable({ groups, total, metric, groupTitle, testId, rowLink, 
         rowsHaveLink
         density="compact"
         stickyFirstColumn
-        footer={total ? <TotalRow total={total} metric={metric} format={format} bare={bare} /> : undefined}
+        footer={total ? <TotalRow total={total} metric={metric} format={format} bare={bare} codes={codes} /> : undefined}
       />
     </div>
   );

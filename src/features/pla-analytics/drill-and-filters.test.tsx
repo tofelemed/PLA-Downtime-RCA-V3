@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import type { LossTreeGroupView, ScopeWaterfallView } from '@/api/v2/types/pla-analytics';
 
@@ -25,7 +26,7 @@ const { WindowRangeControl } = await import('./components/window-range-control')
 const { LedgerApprovedToggles } = await import('./components/ledger-approved-toggles');
 
 const SCOPE = parseScope(new URLSearchParams('from=2026-10-11T00:00:00.000Z&to=2026-10-18T00:00:00.000Z&window=Last 7 days'), 0);
-const wrap = (node: ReactNode) => render(<MemoryRouter initialEntries={['/pla?tab=losses']}>{node}</MemoryRouter>);
+const wrap = (node: ReactNode) => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/pla?tab=losses']}>{node}</MemoryRouter></QueryClientProvider>);
 const group = (key: string | null, label: string | null) => ({ key, label, unit: 't', amount: '10', share: '0.5', cumulativeShare: '0.5', lines: 2, eventLines: 2, status: 'quantity' }) as LossTreeGroupView;
 const bar = (key: string, kind: 'total' | 'step') => ({ key, label: key, kind, delta: kind === 'step' ? '-5' : null, start: '100', end: '95' });
 
