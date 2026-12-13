@@ -63,10 +63,7 @@ export class ApprovalInboxService {
   ): Promise<ApprovalInboxView> {
     const tenantId = requireTenantId(context);
     const definitions = definitionsOf(query.kind);
-    const binding = cursorBinding(
-      context,
-      query.decidable === 'true' ? `${query.kind ?? ''}|decidable` : query.kind,
-    );
+    const binding = cursorBinding(context, listBindingOf(query));
     const cursor = decodeApprovalCursor(query.cursor, binding);
     const pages = await Promise.all(
       definitions.map(async (definition) =>
@@ -209,4 +206,12 @@ function approvalPage(
     asOf: new Date().toISOString(),
     scope: { tenantId: page.tenantId },
   };
+}
+/** A cursor is good only for the kind, decidable and unit filters it was issued for. */
+function listBindingOf(query: ApprovalInboxQueryDto): string | undefined {
+  const parts = [
+    query.decidable === 'true' ? 'decidable' : '',
+    query.unitId ? `unit:${query.unitId}` : '',
+  ].filter(Boolean);
+  return parts.length ? [query.kind ?? '', ...parts].join('|') : query.kind;
 }

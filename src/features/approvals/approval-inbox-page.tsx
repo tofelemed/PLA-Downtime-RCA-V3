@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useApprovalInbox } from '@/api/v2/queries/approvals';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
+import { usePlantSelection } from '@/contexts/PlantSelectionContext';
 import type { ApprovalItem } from '@/api/v2/types/approvals';
 import { pageNameOf } from '@/features/auth/navigation-items';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -20,7 +21,8 @@ const DECIDABLE = true;
 
 function ApprovalInboxScreen() {
   const params = useInboxParams();
-  const inbox = useApprovalInbox(params.kind || undefined, DECIDABLE);
+  const unitId = usePlantSelection().selection?.unit?.id;
+  const inbox = useApprovalInbox(params.kind || undefined, DECIDABLE, unitId);
   const { titleDates, shortDateTime } = useApprovalDates();
   const format: InboxFormat = { wide: useMediaQuery('(min-width: 640px)', true), titleDates, shortDateTime };
   const navigate = useNavigate();
@@ -36,7 +38,10 @@ function ApprovalInboxScreen() {
   );
 }
 
-/** `/approvals`: the plant's pending records the reader may decide, grouped by workflow, each opening its approval page. */
+/**
+ * `/approvals`: the plant's pending records the reader may decide, grouped by workflow, each opening its approval page.
+ * A header unit narrows it to that unit's records and the plant-wide ones, live on change (owner 13 Dec 2026).
+ */
 export function ApprovalInboxPage() {
   const tenantId = useV2TenantId();
   if (!tenantId) return <DataState state="no-permission" detail="Choose a plant to see pending approvals." />;

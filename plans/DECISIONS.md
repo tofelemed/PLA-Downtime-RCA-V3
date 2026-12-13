@@ -2138,3 +2138,9 @@ Proposal `docs/theme/cpa-reshape/P01-global-standard-and-overview.html`; owner: 
 - The header hierarchy drives units live on Reports and the PLA pages (unit chosen = that unit, cleared = all, plant switch drops the old units). Pending approvals cannot follow the unit until `GET /approval-inbox` accepts one (open question to the owner).
 - Pending approvals vs My work stay separate: Pending approvals is the approver's queue (others' records waiting for my decision), My work is the doer's queue (my periods, RCA actions, tasks).
 - Report bodies: "?" holds the formula (plus one rule where needed); notes are "!"; no text under tables; rows open on a click of the whole row; no repeated dates in headings.
+
+## 2026-12-13 — Pending approvals follow the header unit (owner)
+
+- `GET /v2/approval-inbox` takes an optional `unitId` (UUID). With it the list keeps that unit's records plus plant-wide records (kinds without a unit, or a record whose unit is empty), so plant-level requests such as policies and month close are never hidden behind a unit. A flow route matches either of its two units. The cursor is bound to the unit.
+- The header badge (`/approval-inbox/count`) stays plant-wide: it answers "how many wait for me", whatever unit a page shows.
+- Additive API change; OpenAPI snapshot and generated types updated.

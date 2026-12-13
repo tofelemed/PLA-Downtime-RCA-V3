@@ -12143,6 +12143,8 @@ export interface operations {
                 kind?: string;
                 /** @description Only records the caller may decide (the requester rule applied; the decision command still decides) */
                 decidable?: "true" | "false";
+                /** @description Only records of this unit, plus plant-wide records (no unit); a transfer matches either of its units */
+                unitId?: string;
             };
             header?: never;
             path?: never;

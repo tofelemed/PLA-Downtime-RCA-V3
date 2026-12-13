@@ -46,6 +46,16 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "name": "unitId",
+            "required": false,
+            "in": "query",
+            "description": "Only records of this unit, plus plant-wide records (no unit); a transfer matches either of its units",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {

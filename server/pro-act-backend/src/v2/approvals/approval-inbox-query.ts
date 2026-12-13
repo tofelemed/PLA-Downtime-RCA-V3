@@ -168,9 +168,24 @@ function decidableOnly(
     { inboxUserId: context.userId },
   );
 }
+/** The header unit: that unit's records and plant-wide ones (no unit); a kind without a unit is plant-wide. */
+function unitOnly(
+  qb: InboxQuery,
+  definition: ApprovalDefinition,
+  unitId: string,
+): void {
+  if (!definition.unit) return;
+  const units = [definition.unit, definition.secondUnit].filter(Boolean);
+  const matches = units.map((unit) => `${unit} = :inboxUnitId::uuid`);
+  qb.andWhere(`(${matches.join(' OR ')} OR ${definition.unit} IS NULL)`, {
+    inboxUnitId: unitId,
+  });
+}
 /** What narrows the inbox rows of one kind, shared by the list, the record read and the badge count. */
 export interface InboxFilter {
   decidable?: ApprovalInboxQueryDto['decidable'];
+  /** the header unit (the list only) */
+  unitId?: string;
   /** one pending record (the approval detail), still under the caller's role and scope */
   recordId?: string;
   /** read the record as decided instead of pending, under the same role and scope (page 42 Ask 42.1) */
@@ -211,6 +226,7 @@ export function inboxRowsQuery(
     );
   workflowScope(qb, context, definition);
   if (filter.decidable === 'true') decidableOnly(qb, context, definition);
+  if (filter.unitId) unitOnly(qb, definition, filter.unitId);
   if (filter.recordId)
     qb.andWhere('r.id = :recordId', { recordId: filter.recordId });
   return qb;
@@ -219,14 +235,15 @@ export async function queryInboxRows(
   manager: EntityManager,
   context: RequestContext,
   definition: ApprovalDefinition,
-  page: Omit<InboxFilter, 'decidable'> & {
-    query: Pick<ApprovalInboxQueryDto, 'limit' | 'decidable'>;
+  page: Omit<InboxFilter, 'decidable' | 'unitId'> & {
+    query: Pick<ApprovalInboxQueryDto, 'limit' | 'decidable' | 'unitId'>;
     cursor: ApprovalCursor | null;
   },
 ): Promise<InboxRow[]> {
   const qb = inboxRowsQuery(manager, context, definition, {
     ...page,
     decidable: page.query.decidable,
+    unitId: page.query.unitId,
   });
   if (!qb) return [];
   selectRow(qb, context, definition);

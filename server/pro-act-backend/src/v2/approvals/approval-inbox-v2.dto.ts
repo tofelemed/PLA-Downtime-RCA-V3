@@ -5,6 +5,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -38,6 +39,14 @@ export class ApprovalInboxQueryDto {
   @IsOptional()
   @IsIn(['true', 'false'])
   decidable?: 'true' | 'false';
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Only records of this unit, plus plant-wide records (no unit); a transfer matches either of its units',
+  })
+  @IsOptional()
+  @IsUUID()
+  unitId?: string;
 }
 /** The header badge's read: the list's `kind` and `decidable` filters, no page. */
 export class ApprovalInboxCountQueryDto {
