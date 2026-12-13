@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, type ComponentProps, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,6 +19,7 @@ import { DeclaredUnavailable } from './components/declared-unavailable';
 import { isCapacityBasedPage, waitsForAccountingMode } from './model/declared-access';
 import { ReportChrome } from './components/report-chrome';
 import { ViewPicker } from './components/view-picker';
+import { CapacityAsOfField } from './capacity-gap/capacity-as-of-field';
 import { ViewRow } from './components/view-row';
 import { useViewSlots, ViewSlotsContext } from './components/view-slots-context';
 import { pageViewsOf, type PageViews } from './model/page-views';
@@ -55,25 +56,25 @@ export function PlaAnalyticsPage() {
   return <EventHubEnvProvider tenantId={tenantId}><AccountingModeGate view={view} /></EventHubEnvProvider>;
 }
 
-/** F11 (5.8): the loss tree and loss value keep only the chosen products' lines; other pages take no product. */
+/** F11 (5.8): the loss tree, loss value and capacity gap keep only the chosen products' rows; other pages take no product. */
 function takesProducts(view: PlaView, quantifiedLosses: boolean, unavailable: boolean): boolean {
   if (unavailable) return false;
-  return quantifiedLosses || view === 'valuation';
+  return quantifiedLosses || view === 'valuation' || view === 'capacity';
 }
 
 /**
- * Which band a PLA page gets: the shared one, except on the capacity gap, which draws its own (units, products, as of
- * and the exit; page 8 ruling 2), and on an unavailable page, which gets none; the ledger where the figures are
- * quantities of one basis; the revision except on the loss records.
+ * Which filters a PLA page gets: the shared ones, except on an unavailable page, which gets none; the ledger where the
+ * figures are quantities of one basis; the revision except on the loss records and the capacity gap (approved master
+ * data, no revision).
  */
 function bandOf(view: PlaView, breakdown: string | null, isDeclared: boolean) {
   const unavailable = isDeclared && isCapacityBasedPage(view);
   const quantifiedLosses = view === 'losses' && breakdown !== 'loss-events' && breakdown !== 'repeat-causes';
   return {
     unavailable,
-    banded: view !== 'capacity' && !unavailable,
+    banded: !unavailable,
     showLedger: !isDeclared && (view === 'overview' || quantifiedLosses || view === 'valuation'),
-    showApproved: !(view === 'losses' && breakdown === 'loss-events'),
+    showApproved: view !== 'capacity' && !(view === 'losses' && breakdown === 'loss-events'),
     showProducts: takesProducts(view, quantifiedLosses, unavailable),
   };
 }
@@ -109,7 +110,7 @@ function viewRowOf(views: PageViews | undefined, label: string): ReactNode {
 /**
  * The page head (owner 13 Dec 2026): no page tabs (the sidebar lists the pages), no exports or report links (Reports
  * exports); the filters top right, or, on a page of views, the eyebrow and title with the views top right and ONE filter
- * row under them, left aligned, holding the view's own fields and action (round 2). The capacity gap draws its own band.
+ * row under them, left aligned, holding the view's own fields and action (round 2).
  */
 function PlaPageHead({ title, viewRow, filters }: { title: string; viewRow: ReactNode; filters: ReactNode }) {
   if (!viewRow) return <AnalyticsHeader title={title} actions={filters} />;
@@ -119,6 +120,15 @@ function PlaPageHead({ title, viewRow, filters }: { title: string; viewRow: Reac
       {filters}
     </div>
   );
+}
+
+/**
+ * The page's own header fields: the capacity gap's As of (it reads rates at one instant, never the window, so no dates
+ * chip), else the view's picker.
+ */
+function pageFieldsOf(view: PlaView, picker: Omit<ComponentProps<typeof ViewPicker>, 'view'>, custom: boolean): { picker: ReactNode; custom: boolean } {
+  if (view === 'capacity') return { picker: <CapacityAsOfField />, custom: false };
+  return { picker: <ViewPicker view={view} {...picker} />, custom };
 }
 
 /**
@@ -145,7 +155,8 @@ function PlaAnalyticsScreen({ view, scopeState, isDeclared }: PlaAnalyticsScreen
   const viewRow = viewRowOf(pageViewsOf(view, { canViewMoney, isDeclared }), page.label);
   const slots = useViewSlots();
   const row = viewRow && banded ? slots : undefined;
-  const filters = banded ? <PlaHeaderFilters scope={scope} onChange={change} custom={custom} onClearCustom={clearCustom} picker={<ViewPicker view={view} scope={scope} onChange={change} />} showLedger={showLedger} showApproved={showApproved} showProducts={showProducts} row={row} /> : null;
+  const fields = pageFieldsOf(view, { scope, onChange: change }, custom);
+  const filters = banded ? <PlaHeaderFilters scope={scope} onChange={change} custom={fields.custom} onClearCustom={clearCustom} picker={fields.picker} showLedger={showLedger} showApproved={showApproved} showProducts={showProducts} row={row} /> : null;
   return (
     <Page width="wide">
       <div className="space-y-5" data-testid="pla-analytics-v2" data-view={view}>
@@ -153,7 +164,7 @@ function PlaAnalyticsScreen({ view, scopeState, isDeclared }: PlaAnalyticsScreen
         <ViewSlotsContext.Provider value={row ? row.targets : null}>
           <AnalysisSnapshotContext.Provider value={view === 'overview' ? null : { scopeLabel: `${unitsLabel(scope.unitIds, env.unitName)} · ${scope.windowLabel}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }}>
             <ReportChrome approvedOnly={scope.approvedOnly} ownEmpty>
-              {/* an unavailable page has no band: its exit sits at the end of the note's row (UI review X11) */}
+              {/* an unavailable page has no filters: the short not-available note alone */}
               {unavailable ? <DeclaredUnavailable unitScope={scope.unitIds.length === 1} /> : <Suspense fallback={<Skeleton className="h-64 w-full" />}><Content scope={scope} onChange={change} /></Suspense>}
             </ReportChrome>
           </AnalysisSnapshotContext.Provider>
