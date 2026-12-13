@@ -9,7 +9,7 @@ import { CappedLabel, ListAside, NotBlockingBadge, SampleUnavailable } from './c
 import { useOpenPeriodReview } from './use-open-period-review';
 import { ClosePeriodsTab } from './close-periods-tab';
 import { UncoveredDays } from './no-plan-notice';
-import { dayColumns, proposalColumns, shortDay, triggerText } from './prerequisite-columns';
+import { dayColumns, periodText, proposalColumns, triggerText } from './prerequisite-columns';
 import { proposalStackedColumns } from './prerequisite-stacked';
 
 function UncertifiedDays({ view }: { view: MonthCloseView }) {
@@ -56,7 +56,7 @@ function OpenProposals({ view }: { view: MonthCloseView }) {
           rows={openProposals}
           getRowKey={(p) => p.proposalId}
           onRowClick={open}
-          rowLabel={(p) => `Open the period of ${shortDay(p.localDate, pref)}, ${triggerText(p)}`}
+          rowLabel={(p) => `Open the period of ${periodText(p, pref)}, ${triggerText(p)}`}
           pager="none"
           maxHeight="30rem"
           density="compact"

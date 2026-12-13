@@ -3,18 +3,22 @@ import { useCapabilities } from '@/features/auth/use-capabilities';
 import { OverdueBadge, SlaBadges } from '@/features/plan-dashboard/sla/sla-badges';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { toneIcon } from '@/features/ux-kit/status-tone';
-import { namesEscalationRole, queueTaskText } from './model/queue-links';
+import { namesEscalationRole, queueTaskText, staleTaskText } from './model/queue-links';
 import type { QueueGroupKey } from './my-queue-groups';
 
 type Row = QueueItemView;
 
-/** To do (ruling 7): the kind of work, neutral; an escalation, as information, names the role only for its holder (36.2). */
+/**
+ * To do (ruling 7): the kind of work, neutral; an escalation, as information, names the role only for its holder (36.2).
+ * A stale submission (owner P02 D11) reads "Recompute" for a period writer, else "Waiting for recompute".
+ */
 export function QueueTaskBadge({ row }: { row: Row }) {
-  const { roles } = useCapabilities();
-  const escalated = row.task === 'escalated';
+  const { roles, canWritePeriods } = useCapabilities();
+  const stale = staleTaskText(row, canWritePeriods);
+  const escalated = !stale && row.task === 'escalated';
   return (
-    <StatusBadge tone={escalated ? 'info' : 'neutral'} icon={escalated ? toneIcon('info') : undefined} data-testid="queue-task" data-task={row.task}>
-      {queueTaskText(row, roles)}
+    <StatusBadge tone={escalated ? 'info' : 'neutral'} icon={escalated ? toneIcon('info') : undefined} data-testid="queue-task" data-task={stale ? (canWritePeriods ? 'recompute' : 'waiting') : row.task}>
+      {stale ?? queueTaskText(row, roles)}
     </StatusBadge>
   );
 }

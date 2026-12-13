@@ -1,13 +1,12 @@
 import type { MonthCloseView, PendingPeriodView } from '@/api/v2/types/month-close';
 import { DataTable } from '@/features/ux-kit/data-table';
-import { sharedValueOf } from '@/features/ux-kit/data-table/constant-column';
 import { Section } from '@/features/ux-kit/page-layout/section';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useCalendarPreference } from '@/lib/dates';
 import { emptyListLine } from '../model/close-blockers';
 import { CappedLabel, SampleUnavailable } from './close-list-parts';
 import { useOpenPeriodReview } from './use-open-period-review';
-import { missingColumns, pendingColumns, shiftText, shortDay } from './prerequisite-columns';
+import { missingColumns, pendingColumns, periodText } from './prerequisite-columns';
 import { pendingStackedColumns } from './prerequisite-stacked';
 
 function PendingPeriods({ view }: { view: MonthCloseView }) {
@@ -15,7 +14,6 @@ function PendingPeriods({ view }: { view: MonthCloseView }) {
   const wide = useMediaQuery('(min-width: 640px)', true);
   const open = useOpenPeriodReview<PendingPeriodView>();
   const { pending, pendingCount } = view.prerequisites;
-  const withShift = sharedValueOf(pending, shiftText) === undefined;
   return (
     <Section framed title="Periods not approved" titleAside={<CappedLabel shown={pending.length} total={pendingCount} />} attributes={{ 'data-testid': 'pending-periods' }}>
       {pendingCount === 0 && <p className="text-sm" data-testid="pending-none">{emptyListLine(view, 'periods')}</p>}
@@ -23,11 +21,11 @@ function PendingPeriods({ view }: { view: MonthCloseView }) {
       {pending.length > 0 && (
         <DataTable
           caption="Periods not approved"
-          columns={wide ? pendingColumns(pref, withShift) : pendingStackedColumns(pref, withShift)}
+          columns={wide ? pendingColumns(pref) : pendingStackedColumns(pref)}
           rows={pending}
           getRowKey={(p) => p.periodId}
           onRowClick={open}
-          rowLabel={(p) => `Open the period of ${p.unitName ?? 'Unit'}, ${shortDay(p.localDate, pref)}`}
+          rowLabel={(p) => `Open the period of ${p.unitName ?? 'Unit'}, ${periodText(p, pref)}`}
           pager="none"
           maxHeight="30rem"
           density="compact"

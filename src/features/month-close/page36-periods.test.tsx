@@ -97,7 +97,7 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
     renderMyWork(PERIODS);
     await overdueTable();
     const cells = within(queueRowOf('per-1')).getAllByRole('cell');
-    expect(cells[1]).toHaveTextContent('unit200 · 13 Oct · Morning');
+    expect(cells[1]).toHaveTextContent('unit200 · 13 Oct · Morning shift');
     expect(cells[2]).toHaveTextContent(/^14 Oct 14:30$/);
     for (const cell of screen.getAllByRole('cell')) expect(cell.textContent).not.toContain('(+');
     const held = within(queueRowOf('per-6')).getAllByRole('cell')[2];
@@ -150,7 +150,7 @@ describe('page 36: the Periods card (rulings 4, 5, 22)', () => {
     for (const table of screen.getAllByRole('table')) expect(within(table).getAllByRole('columnheader')).toHaveLength(1);
     expect(screen.getAllByTestId('queue-row')).toHaveLength(7);
     const stacked = screen.getAllByTestId('queue-row').find((node) => node.getAttribute('data-period-id') === 'per-1') as HTMLElement;
-    expect(within(stacked).getByText('unit200 · 13 Oct · Morning')).toBeInTheDocument();
+    expect(within(stacked).getByText('unit200 · 13 Oct · Morning shift')).toBeInTheDocument();
     expect(within(stacked).getByTestId('queue-task')).toHaveTextContent('Escalated to Manager (approver)');
     expect(stacked).toHaveTextContent('14 Oct 14:30');
   });

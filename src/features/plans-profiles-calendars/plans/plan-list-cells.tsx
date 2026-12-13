@@ -3,6 +3,7 @@ import type { PlanView } from '@/api/v2/types/plans';
 import { Button } from '@/features/ux-kit/controls/button';
 import { VersionStateBadge } from '@/features/ux-kit/version-state-badge';
 import { inForceText, latestVersionOf } from '../model/plan-list-filters';
+import { planRegisterHref } from '@/features/period-register/model/register-links';
 
 /** The plan's name (the row's name; hovering warms the version the row opens). */
 export function PlanName({ plan, prefetch }: { plan: PlanView; prefetch: (plan: PlanView) => void }) {
@@ -31,7 +32,7 @@ export function CurrentVersionCell({ plan }: { plan: PlanView }) {
 export function PeriodsLink({ plan }: { plan: PlanView }) {
   return (
     <Button asChild size="sm" variant="secondary">
-      <Link to={`/plans/${plan.id}`} aria-label={`Period accounting of ${plan.name}`} data-testid="plan-periods-link" onClick={(event) => event.stopPropagation()}>
+      <Link to={planRegisterHref(plan.id)} aria-label={`Period accounting of ${plan.name}`} data-testid="plan-periods-link" onClick={(event) => event.stopPropagation()}>
         Periods
       </Link>
     </Button>
