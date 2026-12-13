@@ -7,29 +7,41 @@ interface EventViewMode extends ViewMode {
   value: EventView;
   /** a view of stops only */
   stopOnly?: boolean;
+  /**
+   * owner 13 Dec 2026 (Ruling): a record for audit and support, not for daily work — the raw source deliveries and the
+   * revision trail; shown to the audit-log readers (administrators, manager approvers) only
+   */
+  auditOnly?: boolean;
 }
 
 export const EVENT_VIEWS: readonly EventViewMode[] = [
   { value: 'details', label: 'Values' },
   { value: 'conflicts', label: 'Source conflicts' },
-  { value: 'evidence', label: 'Evidence' },
-  { value: 'history', label: 'History' },
+  { value: 'evidence', label: 'Evidence', auditOnly: true },
+  { value: 'history', label: 'History', auditOnly: true },
   { value: 'repair', label: 'Repair', stopOnly: true },
   { value: 'related', label: 'Duplicates & repeats', stopOnly: true },
 ];
 
-/** Links written before E-10 used `?tab=review`; Periods became a card (Ask 30.2), so `?tab=periods` shows Values. */
+/** Links written before E-10 used `?tab=review`; Periods became a label (Ask 30.2), so `?tab=periods` shows Values. */
 const ALIASES: Readonly<Record<string, EventView>> = { review: 'conflicts', periods: 'details' };
 
-/** The views an event offers: Repair and Duplicates & repeats for stops only. */
-export function viewsOf(isStop: boolean): readonly EventViewMode[] {
-  return EVENT_VIEWS.filter((view) => isStop || !view.stopOnly);
+/** Who reads the event: a stop gets Repair and Duplicates & repeats; an audit reader gets Evidence and History. */
+export interface ViewAudience {
+  isStop: boolean;
+  /** holds an audit-log reading role (`canViewAuditLogs`); default true */
+  audit?: boolean;
 }
 
-/** The view a `?tab=` value opens: aliases, then a known view of this event, else Values. */
-export function viewOf(raw: string | null, isStop: boolean): EventView {
+/** The views an event offers its reader. */
+export function viewsOf({ isStop, audit = true }: ViewAudience): readonly EventViewMode[] {
+  return EVENT_VIEWS.filter((view) => (isStop || !view.stopOnly) && (audit || !view.auditOnly));
+}
+
+/** The view a `?tab=` value opens: aliases, then a known view of this event for this reader, else Values. */
+export function viewOf(raw: string | null, audience: ViewAudience): EventView {
   const value = raw ? ALIASES[raw] ?? raw : 'details';
-  return viewsOf(isStop).find((view) => view.value === value)?.value ?? 'details';
+  return viewsOf(audience).find((view) => view.value === value)?.value ?? 'details';
 }
 
 /** The label of a view ("Values", "Source conflicts", …). */

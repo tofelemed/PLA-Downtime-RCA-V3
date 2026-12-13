@@ -81,41 +81,60 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const band = () => screen.getByRole('group', { name: 'Event' });
+const header = () => screen.getByRole('heading', { level: 1 }).closest('header') as HTMLElement;
+const labels = () => screen.getByRole('region', { name: 'Event state' });
 const card = (title: string) => screen.getByRole('heading', { level: 2, name: title }).closest('section') as HTMLElement;
 const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+const openInvestigation = () => {
+  fireEvent.click(within(header()).getByRole('button', { name: 'Investigation' }));
+  return screen.getByRole('dialog', { name: 'Investigation' });
+};
 
-describe('page 30: header, band, strip', () => {
-  it('header: eyebrow and title only; the tab names the event', () => {
+describe('page 30: header and labels (owner 13 Dec 2026)', () => {
+  it('header: the opener as the parent link, the event as the title, View accounting and Investigation beside it', () => {
     openEvent(GEARBOX);
-    const header = screen.getByRole('heading', { level: 1, name: 'Event' }).closest('header') as HTMLElement;
-    expect(within(header).getByText('Daily operations')).toBeInTheDocument();
-    expect(within(header).queryByRole('navigation')).toBeNull();
-    expect(within(header).queryByRole('button', { name: /Edit \/ code/ })).toBeNull();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Stop · 17 Oct 08:00–09:00');
+    const parent = within(header()).getByTestId('page-parent');
+    expect(parent).toHaveTextContent(/^Events$/);
+    expect(parent).toHaveAttribute('href', '/events?kinds=downtime');
+    expect(parent.querySelector('[data-exit-glyph]')).toBeNull();
+    expect(screen.queryByRole('link', { name: /Event Hub/ })).toBeNull();
+    const accounting = within(header()).getByRole('link', { name: 'View accounting' });
+    expect(accounting.querySelector('[data-exit-glyph]')).toBeNull();
+    expect(follows(accounting, within(header()).getByRole('button', { name: 'Investigation' }))).toBe(true);
+    expect(within(header()).queryByRole('button', { name: /Edit \/ code/ })).toBeNull();
     expect(document.title.startsWith('Stop · 17\u00a0Oct\u00a008:00')).toBe(true);
   });
 
-  it('band: the event once, View accounting and the main exit to the opener', () => {
-    openEvent(GEARBOX);
-    expect(within(band()).getByRole('textbox', { name: 'Event' })).toHaveTextContent('Stop · 17 Oct 08:00–09:00');
-    expect(within(band()).getByTestId('event-band-facts')).toHaveTextContent('HDPE Extruder 1 · Main drive and gearbox · 1 h');
-    expect(within(band()).getByRole('link', { name: 'View accounting' }).querySelector('[data-exit-glyph]')).not.toBeNull();
-    const exit = within(band()).getByRole('link', { name: 'Event Hub' });
-    expect(exit).toHaveAttribute('href', '/events?kinds=downtime');
-    expect(exit.querySelector('[data-exit-glyph]')).not.toBeNull();
+  it('one row of labels, all the same badge: unit, asset, duration and the states', () => {
+    openEvent(GEARBOX, { items: [OPEN_ITEM] });
+    const row = labels();
+    expect(within(header()).getByRole('region', { name: 'Event state' })).toBe(row);
+    expect(within(row).getByTestId('event-unit')).toHaveTextContent('HDPE Extruder 1');
+    expect(within(row).getByTestId('event-asset')).toHaveTextContent('Main drive and gearbox');
+    expect(within(row).getByTestId('event-duration')).toHaveTextContent('1 h');
+    expect(within(row).getByLabelText('Coding state: Coded')).toBeInTheDocument();
+    expect(within(row).getByTestId('verification-chip')).toHaveTextContent(/^Verified$/);
+    expect(within(row).getByText('Investigation completed').closest('a')).toBeNull();
+    expect(within(row).getByTestId('event-accounting-state')).toHaveTextContent('Accounting: approved');
+    expect(within(row).getByRole('link', { name: '1 source conflict to decide' }).getAttribute('href')).toContain('tab=conflicts');
+    expect(within(row).getByTestId('event-revision')).toHaveTextContent(/^Revision 6$/);
+    for (const badge of [within(row).getByTestId('event-unit'), within(row).getByTestId('event-revision'), within(row).getByTestId('event-accounting-state')]) expect(badge).toHaveAttribute('data-tone');
+    expect(screen.getAllByRole('region', { name: 'Event state' })).toHaveLength(1);
   });
 
-  it('band: an analysis opener, an open stop and a production loss day', () => {
+  it('an analysis opener, an open stop, a production loss day', () => {
     const { unmount } = openEvent(GEARBOX, { listSearch: '/downtime/stops?units=u1' });
-    expect(within(band()).getByRole('link', { name: 'Stops & timeline' })).toBeInTheDocument();
+    expect(within(header()).getByTestId('page-parent')).toHaveTextContent('Stops & timeline');
     unmount();
     const open = openEvent(OPEN_STOP);
-    expect(within(band()).getByRole('textbox', { name: 'Event' })).toHaveTextContent('Stop · since 12 Nov 06:50');
-    expect(within(band()).getByTestId('event-band-facts')).toHaveTextContent('Ongoing');
-    expect(within(band()).getByTestId('event-band-facts').querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Stop · since 12 Nov 06:50');
+    expect(within(labels()).getByTestId('event-duration')).toHaveTextContent('Ongoing');
+    expect(within(labels()).getByTestId('event-duration').querySelector('svg')).not.toBeNull();
     open.unmount();
     openEvent(LOSS_DAY);
-    expect(within(band()).getByRole('textbox', { name: 'Event' })).toHaveTextContent('Production loss · 30 Oct');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Production loss · 30 Oct');
+    expect(within(labels()).queryByTestId('event-duration')).toBeNull();
   });
 
   it('one accounting link on the page', () => {
@@ -124,40 +143,45 @@ describe('page 30: header, band, strip', () => {
     expect(screen.queryByText(/Open the day's accounting statement|Open the period in the Accounting statement/)).toBeNull();
   });
 
-  it('strip: the state facts once; the conflicts link; replaced events', () => {
-    const { unmount } = openEvent(GEARBOX, { items: [OPEN_ITEM] });
-    const strip = screen.getByRole('region', { name: 'Event state' });
-    // UI review 30.6 (live check 15 Nov): the strip sticks below the 56 px shell header, never under it
-    expect(strip).toHaveClass('sm:sticky', 'sm:top-16');
-    expect(within(strip).getByLabelText('Coding state: Coded')).toBeInTheDocument();
-    expect(within(strip).getByTestId('verification-chip')).toHaveTextContent(/^Verified$/);
-    expect(within(strip).getByText('Investigation completed').closest('a')).toBeNull();
-    expect(within(strip).getByTestId('event-accounting-state')).toHaveTextContent('Accounting: approved');
-    expect(strip).not.toHaveTextContent('Ended');
-    expect(within(strip).getByRole('link', { name: '1 source conflict to decide' }).getAttribute('href')).toContain('tab=conflicts');
+  it('the periods this event touches: a label opening the list; old ?tab=periods links open it', () => {
+    const { unmount } = openEvent(GEARBOX);
+    const label = within(labels()).getByTestId('periods-label');
+    expect(label).toHaveTextContent(/^1 period$/);
+    expect(screen.queryByRole('heading', { name: 'Periods this event touches' })).toBeNull();
+    fireEvent.click(label);
+    expect(screen.getByRole('dialog', { name: 'Periods this event touches' })).toBeInTheDocument();
     unmount();
+    openEvent(GEARBOX, { search: '?tab=periods' });
+    const periods = screen.getByRole('dialog', { name: 'Periods this event touches' });
+    expect(periods).toHaveAttribute('id', 'periods');
+    expect(within(periods).getByTestId('impacted-period')).toHaveTextContent('17 Oct · Shift A06:00–14:00');
+    expect(within(periods).getByTestId('impacted-period-workflow').querySelector('svg')).not.toBeNull();
+  });
+
+  it('replaced and demo events', () => {
     const demo = openEvent(DEMO_STOP);
-    const chip = within(screen.getByRole('region', { name: 'Event state' })).getByTestId('verification-chip');
+    const chip = within(labels()).getByTestId('verification-chip');
     expect(chip).toHaveTextContent('Not verified');
     expect(chip).toHaveAttribute('data-tone', 'unknown');
     expect(chip.querySelector('svg')).not.toBeNull();
     demo.unmount();
     openEvent(SUPERSEDED);
-    expect(within(screen.getByRole('region', { name: 'Event state' })).getByText('Superseded')).toBeInTheDocument();
+    expect(within(labels()).getByText('Superseded')).toBeInTheDocument();
     expect(screen.getByTestId('event-replaced')).toHaveTextContent('This stop was replaced by a split or merge.');
     expect(screen.getByRole('link', { name: 'Open the newer stop' })).toHaveAttribute('href', '/events/e9');
   });
 });
 
 describe('page 30: cards', () => {
-  it('event card: the help after the title, then the commands in the head, the facts in words', () => {
+  it('event card: no "?", the commands in the head (Edit / code primary, Split secondary), the facts in words', () => {
     openEvent(GEARBOX);
     const event = card('Event');
     const head = within(event).getByTestId('section-head');
-    const help = within(head).getByRole('button', { name: 'About this card: Event' });
-    expect(within(head).getByTestId('title-help')).toContainElement(help);
-    const parts = [help, within(head).getByRole('button', { name: 'Edit / code' }), within(head).getByRole('button', { name: 'Split' })];
-    expect(follows(parts[0], parts[1]) && follows(parts[1], parts[2])).toBe(true);
+    expect(within(head).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    const parts = [within(head).getByRole('button', { name: 'Edit / code' }), within(head).getByRole('button', { name: 'Split' })];
+    expect(follows(parts[0], parts[1])).toBe(true);
+    expect(parts[0]).toHaveClass('bg-primary');
+    expect(parts[1]).toHaveClass('bg-surface-raised', 'text-foreground');
     expect(within(event).getByTestId('event-source')).toHaveTextContent('Unit state · Derived · start, end and asset come from it');
     expect(within(event).getByTestId('event-severity')).toHaveTextContent('Not set');
     expect(within(event).getByTestId('failure-severity')).toHaveTextContent('Critical');
@@ -201,10 +225,11 @@ describe('page 30: cards', () => {
     expect(within(demo).getByRole('status')).toHaveTextContent('Not recorded: you entered its current coding — another supervisor verifies it.');
   });
 
-  it('investigation: the head action, the linked investigation by name, the empty similar list', () => {
+  it('investigation: no card; the header’s Investigation dialog with the linked investigation, the similar list and the action', () => {
     actAs('reliability_engineer');
     const { unmount } = openEvent(DEMO_STOP);
-    const investigation = card('Investigation');
+    expect(screen.queryByRole('heading', { level: 2, name: 'Investigation' })).toBeNull();
+    const investigation = openInvestigation();
     expect(within(investigation).getByRole('link', { name: 'Create or link investigation' })).toBeInTheDocument();
     const linked = within(investigation).getByTestId('event-rca-case');
     expect(linked).toHaveTextContent('Extruder1 gearbox trip 2026-10-17 08:00 (EXT1-Main)');
@@ -217,12 +242,13 @@ describe('page 30: cards', () => {
     unmount();
     world.rcaTitle = null;
     const failed = openEvent(GEARBOX);
-    expect(within(card('Investigation')).queryByRole('link', { name: 'Create or link investigation' })).toBeNull();
-    expect(within(card('Investigation')).getByTestId('event-rca-case')).toHaveTextContent('Open the linked investigation');
+    const completed = openInvestigation();
+    expect(within(completed).queryByRole('link', { name: 'Create or link investigation' })).toBeNull();
+    expect(within(completed).getByTestId('event-rca-case')).toHaveTextContent('Open the linked investigation');
     failed.unmount();
     actAs('Operator');
     openEvent({ ...OPEN_STOP, states: { ...OPEN_STOP.states, rca: 'required' } } as ProductionEventView);
-    expect(card('Investigation')).toHaveTextContent('Reliability engineers and manager approvers start investigations.');
+    expect(openInvestigation()).toHaveTextContent('Reliability engineers and manager approvers start investigations.');
   });
 
   it('attributed losses: short label, the status badge, quantities, value and basis for money roles only', () => {
@@ -234,7 +260,7 @@ describe('page 30: cards', () => {
     expect(status.querySelector('svg')).not.toBeNull();
     expect(within(losses).getByTestId('attributed-quantity')).toHaveTextContent('Availability 28 t');
     expect(losses).toHaveTextContent('4,200 USD');
-    expect(losses).toHaveTextContent('Value basis: Contribution margin');
+    expect(within(within(losses).getByTestId('section-head')).getByTestId('attributed-valuation-view')).toHaveTextContent('Value basis: Contribution margin');
     unmount();
     actAs('Operator');
     openEvent(GEARBOX);
@@ -261,8 +287,7 @@ describe('page 30: cards', () => {
     const value = within(card('Attributed losses')).getByTestId('attributed-value');
     expect(value).toHaveTextContent(/^0\sUSD · no lost sale: demand was not constrained$/);
     expect(card('Attributed losses')).not.toHaveTextContent('demand_not_constrained');
-    fireEvent.click(within(card('Attributed losses')).getByRole('button', { name: 'About this card: Attributed losses' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('a zero value says why it is zero ("no lost sale" when demand was not constrained)');
+    expect(within(card('Attributed losses')).queryByRole('button', { name: /^About this card/ })).toBeNull();
     unmount();
     // a zero stored before the reason was (no reason sent) reads as before: the amount alone
     world.losses = { ...LOSSES, items: [{ ...LOSSES.items[0], values: [{ ...zero, zeroReason: null }] }] };
@@ -276,14 +301,14 @@ describe('page 30: cards', () => {
     expect(card('Attributed losses')).toHaveTextContent('No loss lines: on a declared plant stops create none. The day’s declared loss is in Day accounting.');
   });
 
-  it('day accounting and the periods card', () => {
+  it('day accounting: one card, no "?", the statement as a table; the bento grid', () => {
     openEvent(GEARBOX, { search: '?tab=periods' });
     expect(screen.getAllByRole('heading', { name: 'Day accounting' })).toHaveLength(1);
-    expect(within(card('Day accounting')).getByRole('button', { name: 'About this card: Day accounting' })).toBeInTheDocument();
-    const periods = card('Periods this event touches');
-    expect(periods).toHaveAttribute('id', 'periods');
-    expect(within(periods).getByTestId('impacted-period')).toHaveTextContent('17 Oct · Shift A06:00–14:00');
-    expect(within(periods).getByTestId('impacted-period-workflow').querySelector('svg')).not.toBeNull();
+    expect(within(card('Day accounting')).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    expect(within(card('Day accounting')).getByRole('table', { name: 'Day accounting' })).toBeInTheDocument();
+    const grid = screen.getByTestId('event-bento');
+    expect(grid).toHaveClass('grid', 'xl:grid-cols-3');
+    expect(card('Event')).toHaveClass('xl:col-span-2');
     expect(screen.getByRole('navigation', { name: 'Event details' })).toBeInTheDocument();
     expect(within(screen.getByRole('navigation', { name: 'Event details' })).getByRole('link', { name: 'Values' })).toHaveAttribute('aria-current', 'page');
   });
@@ -294,9 +319,8 @@ describe('page 30: detail views', () => {
     const { unmount } = openEvent(GEARBOX, { items: [OPEN_ITEM] });
     const nav = screen.getByRole('navigation', { name: 'Event details' });
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Values', 'Source conflicts', 'Evidence', 'History', 'Repair', 'Duplicates & repeats']);
-    const revision = screen.getByTestId('event-revision');
-    expect(revision).toHaveTextContent(/^Revision 6$/);
-    expect(revision).toHaveClass('text-sm', 'text-muted-foreground');
+    expect(screen.getByTestId('event-revision')).toHaveTextContent(/^Revision 6$/);
+    expect(within(screen.getByTestId('event-view')).queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(screen.queryByTestId('event-foot-strip')).toBeNull();
     expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
     unmount();
@@ -311,12 +335,24 @@ describe('page 30: detail views', () => {
     expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 
-  it('values: kept rows, the not-recorded line, override and difference badges, field words', () => {
+  it('owner 13 Dec 2026: Evidence and History (and the revision label) for audit readers only', () => {
+    actAs('Operator');
+    const { unmount } = openEvent(GEARBOX, { search: '?tab=history' });
+    const nav = screen.getByRole('navigation', { name: 'Event details' });
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual(['Values', 'Source conflicts', 'Repair', 'Duplicates & repeats']);
+    expect(within(nav).getByRole('link', { name: 'Values' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByTestId('event-revision')).toBeNull();
+    unmount();
+    actAs('manager_approver');
+    openEvent(GEARBOX, { search: '?tab=history' });
+    expect(within(screen.getByRole('navigation', { name: 'Event details' })).getByRole('link', { name: 'History' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('values: kept rows, no line under the table, override and difference badges, field words', () => {
     openEvent(GEARBOX);
     const view = screen.getByTestId('source-effective');
-    const notRecorded = within(view).getByTestId('values-not-recorded');
-    expect(notRecorded).toHaveTextContent(/^Not recorded: APM alert type, Breach duration, Catalyst family/);
-    expect(within(view).queryByText('APM alert type')).toBeNull();
+    expect(within(view).queryByTestId('values-not-recorded')).toBeNull();
+    expect(view).not.toHaveTextContent('APM alert type');
     expect(within(view).getByRole('columnheader', { name: 'From the source' })).toBeInTheDocument();
     const asset = within(view).getByText('Asset').closest('tr') as HTMLElement;
     expect(within(asset).getByTestId('override-badge')).toHaveTextContent('Changed by Omid');

@@ -11,7 +11,6 @@ import { useUserNames } from '@/features/ux-kit/labels/use-user-names';
 import { Section } from '@/features/ux-kit/page-layout';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { usePlantFormat } from '../hooks/use-plant-format';
-import { verificationHelp } from '../model/event-detail-help';
 import { latestCoding, type LatestCoding } from '../model/source-facts';
 
 /** Why the server skipped the stop, in words (the codes of `POST …/verification` / `…/validate-failure`). */
@@ -91,12 +90,12 @@ function VerificationActions({ event, verify, validate }: { event: ProductionEve
   return (
     <>
       {canVerify && (
-        <Button size="sm" variant="outline" data-testid="verify-stop" disabled={verify.isPending} onClick={() => void verify.submit({ eventIds: [event.id] }).catch(() => undefined)}>
+        <Button size="sm" variant="secondary" data-testid="verify-stop" disabled={verify.isPending} onClick={() => void verify.submit({ eventIds: [event.id] }).catch(() => undefined)}>
           Verify coding
         </Button>
       )}
       {canValidate && (
-        <Button size="sm" variant="outline" data-testid="validate-failure" disabled={validate.isPending} onClick={() => void validate.submit({ eventId: event.id }).catch(() => undefined)}>
+        <Button size="sm" variant="secondary" data-testid="validate-failure" disabled={validate.isPending} onClick={() => void validate.submit({ eventId: event.id }).catch(() => undefined)}>
           Validate failure detail
         </Button>
       )}
@@ -117,7 +116,7 @@ export function EventVerificationPanel({ event }: { event: ProductionEventView }
   if (event.classification.physicalType !== 'downtime' || !event.verification) return null;
   const error = verify.error ?? validate.error;
   return (
-    <Section framed title="Coding verification" actions={<VerificationActions event={event} verify={verify} validate={validate} />} help={verificationHelp()}>
+    <Section framed title="Coding verification" actions={<VerificationActions event={event} verify={verify} validate={validate} />}>
       <div className="space-y-2 text-sm" data-testid="event-verification">
         <Skipped outcome={verify.data ?? validate.data} />
         {error ? <FriendlyErrorAlert error={error} /> : null}

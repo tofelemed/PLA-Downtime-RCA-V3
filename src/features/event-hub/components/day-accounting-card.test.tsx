@@ -21,16 +21,17 @@ const PERIOD = { periodId: 'p-29', utcStart: '2026-10-29T02:30:00.000Z', utcEnd:
 const event = (period: typeof PERIOD | null) => ({ id: 'e-1', unitId: 'u-1', accountingPeriod: period }) as unknown as ProductionEventView;
 
 describe('event page: Day accounting card (Task 13)', () => {
-  it("one report card: the title once, the marker and the help in its head, the statement rows below, no period link (page 30 ruling 22)", () => {
+  it("one report card: the title once, the marker in its head and no \"?\", the statement in the app's table, no period link (page 30 ruling 22, owner 13 Dec 2026)", () => {
     render(<MemoryRouter><DayAccountingCard event={event(PERIOD)} /></MemoryRouter>);
     expect(asked.at(-1)).toEqual(['u-1', '2026-10-29']);
     expect(screen.getAllByRole('heading', { name: 'Day accounting' })).toHaveLength(1);
     const head = screen.getByTestId('section-head');
     expect(within(head).getByTestId('statement-marker')).toHaveTextContent('Provisional');
-    expect(within(head).getByRole('button', { name: 'About this card: Day accounting' })).toBeInTheDocument();
-    const card = within(screen.getByTestId('day-accounting-statement'));
-    expect(card.getByText('Recovery (unverified)')).toBeInTheDocument();
-    expect(card.getAllByTestId('statement-row').find((r) => r.getAttribute('data-key') === 'recovery')).toHaveTextContent(/−8$/);
+    expect(within(head).queryByRole('button', { name: /^About this card/ })).toBeNull();
+    const table = within(screen.getByTestId('day-accounting-statement')).getByRole('table', { name: 'Day accounting' });
+    expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Accounting result', 't']);
+    expect(within(table).getByText('Recovery (unverified)').closest('tr')).toHaveTextContent(/−8$/);
+    expect(within(table).getByText('Net accounted loss')).toHaveClass('font-semibold');
     expect(screen.queryByTestId('day-accounting-link')).toBeNull();
     expect(screen.queryByText(/Open the period in the Accounting statement/)).toBeNull();
   });

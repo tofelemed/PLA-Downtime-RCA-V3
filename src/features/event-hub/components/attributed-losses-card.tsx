@@ -1,5 +1,5 @@
 import { useEventAttributedLosses } from '@/api/v2/queries/production-events';
-import type { AttributedPeriodView, ProductionEventView } from '@/api/v2/types/events';
+import type { AttributedPeriodView, EventAttributedLossesView, ProductionEventView } from '@/api/v2/types/events';
 import { useCapabilities } from '@/features/auth/use-capabilities';
 import { usdEntries } from '@/features/ux-kit/format/money-format';
 import { DataState } from '@/features/ux-kit/data-state';
@@ -8,12 +8,11 @@ import { labelOf, LOSS_KIND_LABELS } from '@/features/ux-kit/labels';
 import { valueBasisLabel } from '@/features/ux-kit/labels/value-basis';
 import { Section } from '@/features/ux-kit/page-layout';
 import { Quantity } from '@/features/ux-kit/quantity';
-import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
 import { StatusIcon } from '@/lib/icons';
 import { useDeclaredScope } from '../hooks/use-declared-scope';
 import { usePlantFormat } from '../hooks/use-plant-format';
-import { attributedHelp } from '../model/event-detail-help';
 import { periodLabel } from '../model/period-label';
 import { isProductionLoss } from '../model/production-loss';
 import { AttributedValueText } from './attributed-value-text';
@@ -78,39 +77,41 @@ function useEmptyText(event: ProductionEventView): string {
   return 'No loss attributed to this event yet.';
 }
 
+/** The head's labels: the value basis (money roles) and the "!" when the event touched more periods than are listed. */
+function HeadLabels({ data }: { data: EventAttributedLossesView | undefined }) {
+  const { canViewMoney } = useCapabilities();
+  if (!data) return null;
+  return (
+    <>
+      {canViewMoney && data.valuationView && (
+        <StatusBadge tone="neutral" data-testid="attributed-valuation-view">
+          {valueBasisLabel(data.valuationView)}
+        </StatusBadge>
+      )}
+      {data.truncated && <WarnGlyph text="Not every period is listed: only the earliest periods are listed; this event touched more." testId="attributed-truncated" />}
+    </>
+  );
+}
+
 /**
  * G-2(b) as the report card "Attributed losses" (page 30 ruling 20): the loss the event carries in each period it
  * touched, from the stored plan-ledger lines (approved or provisional, as the server labels them): quantities per kind
- * and unit, the value in US dollars and its basis (money roles). Rows are never summed in the browser.
+ * and unit, the value in US dollars (money roles) with its basis in the head. Rows are never summed in the browser.
  */
-export function AttributedLossesCard({ event }: { event: ProductionEventView }) {
+export function AttributedLossesCard({ event, className }: { event: ProductionEventView; className?: string }) {
   const query = useEventAttributedLosses(event.id);
   const data = query.data;
-  const { canViewMoney } = useCapabilities();
-  const declared = useDeclaredScope([event.unitId]);
   const emptyText = useEmptyText(event);
   const state = dataStateOf(query, { isEmpty: data !== undefined && data.items.length === 0 });
   return (
-    <Section framed title="Attributed losses" help={attributedHelp({ declared })} attributes={{ 'data-testid': 'attributed-losses' }}>
+    <Section framed title="Attributed losses" titleAside={<HeadLabels data={data} />} className={className} attributes={{ 'data-testid': 'attributed-losses' }}>
       <DataState state={state} error={query.error} onRetry={() => void query.refetch()} detail={state === 'empty' ? emptyText : undefined}>
         {data && (
-          <div className="space-y-2">
-            <ul className="space-y-2">
-              {data.items.map((item) => (
-                <AttributedPeriodRow key={`${item.periodId}:${item.revisionId}`} item={item} />
-              ))}
-            </ul>
-            {canViewMoney && data.valuationView && (
-              <p className="text-xs text-muted-foreground" data-testid="attributed-valuation-view">
-                {valueBasisLabel(data.valuationView)}
-              </p>
-            )}
-            {data.truncated && (
-              <WarningNote lead="Not every period is listed:" testId="attributed-truncated">
-                only the earliest periods are listed; this event touched more.
-              </WarningNote>
-            )}
-          </div>
+          <ul className="space-y-2">
+            {data.items.map((item) => (
+              <AttributedPeriodRow key={`${item.periodId}:${item.revisionId}`} item={item} />
+            ))}
+          </ul>
         )}
       </DataState>
     </Section>

@@ -35,8 +35,8 @@ export function EventCommands({ event }: { event: ProductionEventView }) {
         <ActionIcon.edit aria-hidden className="mr-1 h-4 w-4" />
         Edit / code
       </Button>
-      {!lossDay && <Button size="sm" variant="outline" onClick={() => setDialog('split')}>Split</Button>}
-      {event.isOpen && !lossDay && <Button size="sm" variant="outline" onClick={() => setDialog('close')}>Close stop</Button>}
+      {!lossDay && <Button size="sm" variant="secondary" onClick={() => setDialog('split')}>Split</Button>}
+      {event.isOpen && !lossDay && <Button size="sm" variant="secondary" onClick={() => setDialog('close')}>Close stop</Button>}
       {dialog === 'split' && (
         <SplitDialog event={event} onClose={close} onDone={(ids) => (ids[0] ? navigate(`/events/${ids[0]}`, { replace: true, state }) : close())} />
       )}

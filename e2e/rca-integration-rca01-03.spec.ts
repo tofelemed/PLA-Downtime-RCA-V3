@@ -65,6 +65,7 @@ test.describe('RCA integration — RCA01–03 (plan 3.9)', () => {
 
     await loginViaUI(page, MANAGER.email, MANAGER.password);
     await openStop(page);
+    await page.getByTestId('event-rca-open').click(); // the Investigation dialog (owner 13 Dec 2026)
     const panel = page.getByTestId('event-rca-panel');
     await expect(panel.getByTestId('rca-recommendations')).toContainText('Long unplanned stop · RCA policy v');
     await expect(panel.getByTestId('rca-recommendations')).toContainText('provisional');
@@ -75,6 +76,7 @@ test.describe('RCA integration — RCA01–03 (plan 3.9)', () => {
     await page.getByTestId('link-rca-submit').click();
     await expect(page.getByRole('combobox', { name: 'Investigation' })).toHaveAttribute('placeholder', `E2E RCA case ${world.suffix}`, { timeout: 60_000 });
     await openStop(page);
+    await page.getByTestId('event-rca-open').click(); // the Investigation dialog (owner 13 Dec 2026)
     await expect(page.getByTestId('event-rca-panel').getByTestId('rca-recommendations')).toHaveCount(0); // accepted by the link
     await page.screenshot({ path: test.info().outputPath('event-rca-linked.png'), fullPage: true });
 
