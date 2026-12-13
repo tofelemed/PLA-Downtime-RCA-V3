@@ -1,30 +1,30 @@
+import type { ReactNode } from 'react';
 import { useDowntimeReport } from '@/api/v2/queries/reports';
 import type { AnalyticsResponse } from '@/api/v2/types/envelopes';
 import type { DowntimeReportView } from '@/api/v2/types/reports';
 import { FigureStatus } from '@/features/downtime-analysis/components/figure-status';
-import { KpiTile, KpiTileRow } from '@/features/pla-analytics/dashboard/kpi-tile';
 import { DataState } from '@/features/ux-kit/data-state';
 import { dataStateOf } from '@/features/ux-kit/data-state-of';
 import { DurationText } from '@/features/ux-kit/duration-text';
+import { KpiCard, KpiCardGrid } from '@/features/ux-kit/kpi-card';
 import { Section } from '@/features/ux-kit/page-layout';
-import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
+import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
+import { EntityIcon } from '@/lib/icons';
 import { windowStopsFilters, type EventFilterState } from '../model/event-filters';
-import { windowFiguresHelp } from '../model/event-hub-help';
 import { toEventSearchParams } from '../model/event-url';
 import { useEventHubEnv } from '../use-event-hub-env';
 import { ToCodeTile } from './declared-to-code-stat';
 
-/** Why a figure is partial: no period starts in the window at all (a day-grain plant on an 8 h window) or some are missing. */
+/** Why a figure is partial: no period starts in the window at all (a day-grain plant on a shift) or some are missing. */
 export const NO_PERIOD_IN_WINDOW = 'No accounting period starts in this window; choose a whole production day or a longer window.';
-export const PARTIAL_PERIODS = 'Only calculated periods are counted.';
+export const PARTIAL_PERIODS = 'Total downtime is incomplete: only calculated periods are counted.';
 
 type Report = AnalyticsResponse<DowntimeReportView>;
 
-/** The one warning note under a partial figure (page 29 ruling 7), or none when the report covers every period of the window. */
-function incompleteNote(report: Report | undefined): { lead: string; text: string } | null {
+/** The one "!" of the card (owner 13 Dec 2026, P01 D4), or none when the report covers every period of the window. */
+function incompleteNote(report: Report | undefined): string | null {
   if (!report || (report.coverage.ratio >= 1 && report.dataQuality.missingCount === 0)) return null;
-  if (report.coverage.ratio === 0) return { lead: 'No accounting period starts in this window;', text: 'choose a whole production day or a longer window.' };
-  return { lead: 'Total downtime is incomplete:', text: 'only calculated periods are counted.' };
+  return report.coverage.ratio === 0 ? NO_PERIOD_IN_WINDOW : PARTIAL_PERIODS;
 }
 
 function useWindowDowntime(filters: EventFilterState) {
@@ -42,39 +42,47 @@ function downtimeValue(report: Report | undefined, loading: boolean) {
   return <DurationText seconds={report.data.total} />;
 }
 
+export interface WindowFiguresCardProps {
+  filters: EventFilterState;
+  declared?: boolean;
+  /** opt-in: a small label on the title's line after the status (the Event Hub's "Current stops: none open") */
+  aside?: ReactNode;
+}
+
 /**
- * Page 29 rulings 5–8: the report card "Window figures" — Total downtime of the band's units and window from the server
- * (union seconds of the calculated periods starting in the window, plan 2.7; never summed from loaded rows) with its
- * Provisional / Approved badge (page 13's shared `FigureStatus`, fix round 29.2), and the to-code count; each tile drills
- * to its rows in the list below.
+ * Page 29 rulings 5–8 on the P01 KPI cards (owner 13 Dec 2026): Total downtime of the list's units and window from the
+ * server (union seconds of the calculated periods starting in the window, plan 2.7; never summed from loaded rows) and
+ * the to-code count, label, icon and value only, each card opening its rows in the list below. The title carries the
+ * "!" when the figure is partial, the Provisional / Approved badge and the page's aside.
  */
-export function WindowFiguresCard({ filters, declared = false }: { filters: EventFilterState; declared?: boolean }) {
+export function WindowFiguresCard({ filters, declared = false, aside }: WindowFiguresCardProps) {
   const query = useWindowDowntime(filters);
   const report = query.data;
   const note = incompleteNote(report);
   const state = dataStateOf(query);
   const stops = { search: `?${toEventSearchParams(windowStopsFilters(filters)).toString()}` };
-  const help = windowFiguresHelp({ runs: report?.data.calculationRunIds.length ?? 0, provisional: report?.isProvisional ?? true, declared });
+  const titleAside = (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      {note && <WarnGlyph text={note} testId="quick-stats-note" />}
+      {report && <FigureStatus provisional={report.isProvisional} testId="quick-stats-status" />}
+      {aside}
+    </span>
+  );
   return (
-    <Section framed title="Window figures" titleAside={report ? <FigureStatus provisional={report.isProvisional} testId="quick-stats-status" /> : undefined} help={help} attributes={{ 'data-testid': 'quick-stats' }}>
-      <div className="space-y-3">
-        <KpiTileRow>
-          <KpiTile
-            stacked
-            spec={{ title: 'Total downtime' }}
-            value={downtimeValue(report, state === 'loading')}
-            testId="quick-stats-downtime"
-            drill={{ to: stops, label: 'Stops', inPage: true, name: 'List the stops of this window' }}
-          />
-          <ToCodeTile filters={filters} declared={declared} />
-        </KpiTileRow>
-        {state !== 'loading' && state !== 'ready' && <DataState state={state} error={query.error} onRetry={() => void query.refetch()} />}
-        {note && (
-          <WarningNote lead={note.lead} testId="quick-stats-note">
-            {note.text}
-          </WarningNote>
-        )}
-      </div>
+    <Section framed title="Window figures" titleAside={titleAside} attributes={{ 'data-testid': 'quick-stats' }}>
+      <KpiCardGrid columns={4}>
+        <KpiCard
+          label="Total downtime"
+          value={downtimeValue(report, state === 'loading')}
+          to={stops}
+          icon={EntityIcon.stop}
+          iconTone="danger"
+          caption="Stop time in the calculated periods that start in this window; opens these stops"
+          testId="quick-stats-downtime"
+        />
+        <ToCodeTile filters={filters} declared={declared} />
+      </KpiCardGrid>
+      {state !== 'loading' && state !== 'ready' && <DataState state={state} error={query.error} onRetry={() => void query.refetch()} />}
     </Section>
   );
 }

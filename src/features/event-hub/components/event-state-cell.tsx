@@ -58,7 +58,7 @@ export function EventStateCell({ event, variant, stopList = false, stacked = fal
           Repeat incident
         </StatusBadge>
       )}
-      <ViewAccountingLink event={event} />
+      <ViewAccountingLink event={event} look={shown === 'hub' ? 'badge' : 'row'} />
     </span>
   );
 }

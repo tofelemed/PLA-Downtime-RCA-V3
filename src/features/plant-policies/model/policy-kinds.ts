@@ -1,5 +1,6 @@
 import { POLICY_CREATE_PATHS } from '@/api/v2/queries/plant-policies';
 import type { PlantPolicyKind } from '@/api/v2/types/plant-policies';
+import { RCA_TRIGGERS_PATH } from '@/features/master-data/components/master-data-sections';
 import { OEE_RCA_RULE_ROLES, PLANT_RULE_APPROVERS, PLANT_RULE_WRITERS, READ_ONLY_ROLES, satisfiesAnyRole, WORK_REMINDER_APPROVERS, WORK_REMINDER_WRITERS } from '@/features/auth/server-role-sets';
 
 /** One plant-rule kind on screen (backend registry `src/policies/plant-policy-kinds.ts`). */
@@ -64,7 +65,7 @@ export const POLICY_KINDS: Readonly<Record<PlantPolicyKind, PolicyKindDefinition
     editableKeys: [],
     scope: 'plant_or_unit',
     ...MANAGEMENT,
-    editHref: '/events/rca-triggers',
+    editHref: RCA_TRIGGERS_PATH,
   }),
   work_reminders: def('work_reminders', {
     label: 'Work reminders',

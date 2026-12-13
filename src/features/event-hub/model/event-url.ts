@@ -1,4 +1,5 @@
 import { urlWindow } from '@/api/v2/queries/time-window';
+import { windowKeyOf } from '@/features/ux-kit/global-window';
 import {
   ARRAY_PARAMS,
   DEFAULT_PHYSICAL_STATES,
@@ -56,6 +57,16 @@ export function hasWindowParams(params: URLSearchParams): boolean {
   return hasAbsoluteWindow(params) || relativeWindowOf(params.get('window')) !== null;
 }
 
+/**
+ * True when the URL names the page's own window (owner P01 D2: it overrides the header's on this page): explicit
+ * bounds (picked days, a shift, a drill link) or a rolling key the header does not offer (`8h`, `90d`, older labels).
+ * A header preset in `window=` is the header's own window (the header adopts it).
+ */
+export function hasPageWindow(params: URLSearchParams): boolean {
+  const name = params.get('window');
+  return hasAbsoluteWindow(params) || (relativeWindowOf(name) !== null && windowKeyOf(name) === null);
+}
+
 function windowOf(params: URLSearchParams, now: number, preset: WindowPreset, timeZone?: string): FilterWindow {
   const name = params.get('window');
   const bounds = urlWindow(params, timeZone);
@@ -99,19 +110,22 @@ function setArrays(params: URLSearchParams, state: EventFilterState): void {
   }
 }
 
-/**
- * The URL form of the filters: the window always (a rolling one as its key only, never frozen bounds),
- * other filters only when they differ from the default.
- */
-export function toEventSearchParams(state: EventFilterState): URLSearchParams {
-  const params = new URLSearchParams();
+/** The page's own window in the URL: a rolling one as its key only, never frozen bounds; the header's is never written. */
+function setWindow(params: URLSearchParams, state: EventFilterState): void {
+  if (state.headerWindow) return;
   if (state.relativeWindow) {
     params.set('window', state.relativeWindow);
-  } else {
-    if (state.from) params.set('from', state.from);
-    if (state.to) params.set('to', state.to);
-    params.set('window', state.windowLabel);
+    return;
   }
+  if (state.from) params.set('from', state.from);
+  if (state.to) params.set('to', state.to);
+  params.set('window', state.windowLabel);
+}
+
+/** The URL form of the filters: the page's own window, other filters only when they differ from the default. */
+export function toEventSearchParams(state: EventFilterState): URLSearchParams {
+  const params = new URLSearchParams();
+  setWindow(params, state);
   setArrays(params, state);
   if (state.isOpen !== 'any') params.set('open', state.isOpen);
   if (state.possibleDuplicate) params.set('duplicates', '1');
