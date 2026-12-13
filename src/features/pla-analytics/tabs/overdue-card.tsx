@@ -15,7 +15,7 @@ import { periodLabel } from '../model/period-label';
 import { noPlanForAll, oneUnitScope, overdueTitle, rowsUnit, windowCrossesYear } from '../model/reconciliation-card';
 import { overdueCardHelp } from '../model/reconciliation-help';
 import { WarnGlyph } from '@/features/ux-kit/warn-glyph';
-import { UnitCell } from './period-cells';
+import { NO_PLAN_ALL, NO_PLAN_ROW, UnitCell } from './period-cells';
 
 interface OverdueColumns {
   pref: CalendarPreference;
@@ -24,23 +24,18 @@ interface OverdueColumns {
   withYear: boolean;
   /** one unit in scope, or every listed row on the same unit: no Unit column (UI review X6) */
   oneUnit: boolean;
-  /** PLA page: the first revision is the usual case, so only a later one is named */
-  firstRevisionQuiet: boolean;
+  /** some row is on a later revision than the first: a Revision column (the first is the usual case, so never named alone) */
+  laterRevisions: boolean;
   /** no row has a plan: the card's "!" says it once, so no row repeats it */
   quietNoPlan: boolean;
 }
 
-const NO_PLAN_ROW = 'No approved plan covers this period';
-const NO_PLAN_ALL = 'No approved plan covers these periods';
-
-function revisionText(revision: number | null, firstRevisionQuiet: boolean): string {
-  if (revision === null || (firstRevisionQuiet && revision === 1)) return '';
-  return `· revision ${revision}`;
-}
+/** Some listed period is on revision 2 or later. */
+const hasLaterRevision = (rows: readonly OverduePeriodView[]) => rows.some((row) => row.revision !== null && row.revision > 1);
 
 function columnsOf(opts: OverdueColumns): Array<DataTableColumn<OverduePeriodView>> {
   const label = (row: OverduePeriodView) => periodLabel(row, opts.timezone, opts.pref, opts.withYear);
-  // Period · Age · State · Unaccounted: identity and lateness read together (UI review 6.7)
+  // Period · Age · State · Unaccounted: identity and lateness read together (UI review 6.7); one value per cell (owner 13 Dec)
   return [
     ...(opts.oneUnit ? [] : [{ id: 'unit', header: 'Unit', nowrap: true, cell: (row: OverduePeriodView) => <UnitCell name={row.unitName ?? 'Unknown unit'} /> }]),
     {
@@ -57,17 +52,8 @@ function columnsOf(opts: OverdueColumns): Array<DataTableColumn<OverduePeriodVie
       ),
     },
     { id: 'age', header: 'Age', align: 'right', nowrap: true, cell: (row) => ageText(row.ageSeconds, opts.pref.digits) },
-    {
-      id: 'state',
-      header: 'State',
-      nowrap: true,
-      cell: (row) => (
-        <span className="inline-flex items-center gap-1.5">
-          <WorkflowBadge state={row.workflowState} />
-          {revisionText(row.revision, opts.firstRevisionQuiet) && <span className="text-xs text-muted-foreground">{revisionText(row.revision, opts.firstRevisionQuiet)}</span>}
-        </span>
-      ),
-    },
+    { id: 'state', header: 'State', nowrap: true, cell: (row) => <WorkflowBadge state={row.workflowState} /> },
+    ...(opts.laterRevisions ? [{ id: 'revision', header: 'Revision', align: 'right' as const, cell: (row: OverduePeriodView) => (row.revision === null ? '—' : String(row.revision)) }] : []),
     { id: 'residual', header: 'Unaccounted', cell: (row) => <ResidualBadge state={row.residualState} unknownAsNotComputable /> },
   ];
 }
@@ -75,8 +61,6 @@ function columnsOf(opts: OverdueColumns): Array<DataTableColumn<OverduePeriodVie
 export interface OverdueCardProps {
   data: ReconciliationStatusView;
   scope: AnalyticsScope;
-  /** the PLA page and Reports (snapshot context): the card's "?" and the quiet first revision */
-  onPla: boolean;
 }
 
 /**
@@ -84,21 +68,22 @@ export interface OverdueCardProps {
  * a row opening its period page (owner P01: the whole row, no link in a cell), state and balance as badges, 20 rows a
  * page; no Provisional mark (ruling 6). A period no approved plan covers gets a "!" after its label, or one "!" by the
  * title when no row has a plan; it still opens its own page (`/periods/:id`, owner 8 Dec 2026). Anchor
- * `#overdue`: the Dashboard's Overdue tile lands here (page 39 ruling 8).
+ * `#overdue`: the Dashboard's Overdue tile and the Overdue periods KPI land here (page 39 ruling 8).
  */
-export function OverdueCard({ data, scope, onPla }: OverdueCardProps) {
+export function OverdueCard({ data, scope }: OverdueCardProps) {
   const anchor = useOverdueAnchor();
   const { number } = useNumberFormat();
   const quietNoPlan = noPlanForAll(data.overdue);
-  const table = useOverdueTable(data, scope, { onPla, quietNoPlan });
+  const table = useOverdueTable(data, scope, quietNoPlan);
   return (
-    <div ref={anchor}>
+    <div ref={anchor} className="flex min-w-0 flex-col [&>*]:flex-1">
       <ReportCard
         title={`${overdueTitle(data.overdueCount, data.overdue.length, number)}${table.unitName ? ` · ${table.unitName}` : ''}`}
         id="overdue"
         testId="pla-overdue"
-        help={onPla ? overdueCardHelp(data.sla, number) : undefined}
+        help={overdueCardHelp(data.sla, number)}
         titleAside={quietNoPlan ? <WarnGlyph text={NO_PLAN_ALL} testId="no-plan" /> : undefined}
+        splitHead
       >
         <DataTable
           caption="Overdue periods"
@@ -109,14 +94,13 @@ export function OverdueCard({ data, scope, onPla }: OverdueCardProps) {
           onRowClick={table.open}
           rowLabel={table.rowLabel}
           density="compact"
-          className="max-w-4xl"
         />
       </ReportCard>
     </div>
   );
 }
 
-/** `#overdue` (the Dashboard's Overdue tile) scrolls the card into view. */
+/** `#overdue` (the Dashboard's Overdue tile, the Overdue periods KPI) scrolls the card into view. */
 function useOverdueAnchor() {
   const location = useLocation();
   const anchor = useRef<HTMLDivElement>(null);
@@ -127,13 +111,13 @@ function useOverdueAnchor() {
 }
 
 /** The table's columns, the unit named once in the title when every row is on it (UI review 6.1, X6), and the row's open. */
-function useOverdueTable(data: ReconciliationStatusView, scope: AnalyticsScope, { onPla, quietNoPlan }: { onPla: boolean; quietNoPlan: boolean }) {
+function useOverdueTable(data: ReconciliationStatusView, scope: AnalyticsScope, quietNoPlan: boolean) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
   const navigate = useNavigate();
   const withYear = windowCrossesYear(scope);
   const unit = rowsUnit(scope, env.units, data.overdue, (row) => row.unitId);
-  const columns = columnsOf({ pref, timezone: env.timezone, withYear, oneUnit: oneUnitScope(scope, env.units) || unit !== null, firstRevisionQuiet: onPla, quietNoPlan });
+  const columns = columnsOf({ pref, timezone: env.timezone, withYear, oneUnit: oneUnitScope(scope, env.units) || unit !== null, laterRevisions: hasLaterRevision(data.overdue), quietNoPlan });
   return {
     columns,
     unitName: unit ? (data.overdue[0].unitName ?? env.unitName(unit)) : null,

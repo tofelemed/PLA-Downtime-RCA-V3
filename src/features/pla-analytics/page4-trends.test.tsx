@@ -300,7 +300,11 @@ describe('Page 4 — PLA trends (D12, rulings 1–22)', () => {
     expect(within(oee).getByRole('link', { name: '4 Nov 2026' })).toHaveAttribute('href', '/plans/p1/periods/d1');
     unmount();
     const residual = open(`/pla-analytics/trends?${WINDOW}&trend=shift&series=residual`);
-    expect(within(await screen.findByTestId('residual-trend')).getByTestId('day-accounted-note')).toHaveTextContent(F4);
+    // owner 13 Dec 2026, round 3: no text above the unaccounted trend; the days are a line of the card's one "!"
+    await screen.findByTestId('residual-trend');
+    const residualCard = screen.getByTestId('pla-residual-trend');
+    expect(within(residualCard).getByRole('button', { name: /Recorded as one daily total, so no shift or crew figures: 4 Nov 2026/ })).toBeInTheDocument();
+    expect(residualCard).not.toHaveTextContent(F4);
     residual.unmount();
     open(`/pla-analytics/trends?${WINDOW}`);
     expect(within(await screen.findByTestId('oee-trend')).queryByTestId('day-accounted-note')).toBeNull();

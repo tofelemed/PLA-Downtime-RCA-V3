@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react';
 import { useReconciliationTrend } from '@/api/v2/queries/pla-analytics';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCalendarPreference } from '@/lib/dates';
+import { formatShortDate, useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { DayAccountedNote } from '@/features/ux-kit/day-accounted-note';
+import type { DayAccountedV2View } from '@/api/v2/types/reports';
 import { trendQuery, type AnalyticsScope } from '../model/analytics-scope';
+import type { CardNotice } from '../model/card-notice';
 import { bucketLabel } from '../model/buckets';
 import { NO_CALCULATED_PERIOD } from '../model/display';
 import { residualRows, seriesOnTimeAxis, trendUnits } from '../model/series';
@@ -26,22 +27,32 @@ const SERIES = [
 
 export interface ResidualTrendCardProps {
   scope: AnalyticsScope;
-  /** the plant accounts declared losses: the help says why the OEE views are missing */
+  /** the plant accounts declared losses: the help says what its loss kinds are */
   declared?: boolean;
+}
+
+/**
+ * The days of the window accounted as one daily total, which have no shift or crew row (P4 4.10a, F4), as one line of the
+ * card's "!" with the dates in it (owner 13 Dec 2026, round 3: no text above the trend); none when there is none.
+ */
+function dayAccountedNotice(days: readonly DayAccountedV2View[], pref: CalendarPreference): CardNotice | null {
+  if (days.length === 0) return null;
+  const dates = days.map((day) => formatShortDate(day.localDate, pref, true)).join(', ');
+  return { text: `Recorded as one daily total, so no shift or crew figures: ${dates}`, testId: 'day-accounted-note' };
 }
 
 /**
  * Unaccounted and over-accounted trend (AN02): the plan-ledger residual steps of the waterfall per bucket and unit of
  * measure (server `groupBy`), so the buckets add up to the waterfall bars. The title keeps the ledger, which no band
- * field shows (page 4 ruling 4); the one warning note adds the slices left out (ruling 7); the bars drill to
- * reconciliation (ruling 8).
+ * field shows (page 4 ruling 4); the card's one "!" holds the incomplete totals with the slices left out (ruling 7) and
+ * the days accounted as one daily total; the bars drill to reconciliation (ruling 8).
  */
 export function ResidualTrendCard({ scope, declared = false }: ResidualTrendCardProps) {
   const env = useEventHubEnv();
   const pref = useCalendarPreference();
   const query = useReconciliationTrend(trendQuery(scope), env.timezone);
   const data = query.data?.data;
-  const { info, help } = unaccountedTrendHelp({ declared, approvedOnly: scope.approvedOnly });
+  const help = unaccountedTrendHelp({ declared });
   const label = (key: string) => bucketLabel(key, scope.trendBy, pref, { style: 'short' });
   const drills = <ChartDrills lead="Show what is behind a bar:" items={seriesDrills(scope, SERIES.map((entry) => entry.key))} testId="trend-drills" itemTestId="trend-drill" />;
   return (
@@ -53,13 +64,13 @@ export function ResidualTrendCard({ scope, declared = false }: ResidualTrendCard
       approvedOnly={scope.approvedOnly}
       isEmpty={data?.buckets.length === 0}
       emptyText={NO_CALCULATED_PERIOD}
-      info={info}
       help={help}
+      notices={[dayAccountedNotice(data?.dayAccounted ?? [], pref)]}
       incompleteExtra={data ? slicesLeftOutText(data.totals, pref.digits) : null}
+      splitHead
     >
       {data && (
         <div className="space-y-4" data-testid="residual-trend" data-group-by={data.groupBy}>
-          <DayAccountedNote days={data.dayAccounted ?? []} />
           {trendUnits(data).map((uom, _i, units) => (
             <div key={uom ?? '-'} className="space-y-2">
               {/* with several units of measure each chart-and-table pair names its unit, as the currency headings do (UI review 4.7) */}
