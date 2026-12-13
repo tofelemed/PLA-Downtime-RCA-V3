@@ -1,14 +1,13 @@
-import { Link } from 'react-router-dom';
-import { Button } from '@/features/ux-kit/controls/button';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { LotDispositionView, PeriodDetailView } from '@/api/v2/types/periods';
-import { DisabledReason } from '@/features/ux-kit/disabled-reason';
-import { DISPOSITION_MESSAGES, FriendlyErrorAlert } from '@/features/ux-kit/errors';
-import { Section } from '@/features/ux-kit/page-layout';
-import { noProductReason, type DispositionFormValues } from '../model/disposition-form';
+import { DISPOSITION_MESSAGES } from '@/features/ux-kit/errors';
+import { StepForm, useSteps, type StepOutcome } from '@/features/ux-kit/step-form';
+import type { DispositionFormValues } from '../model/disposition-form';
 import { DISPOSITION_FIELDS } from '../model/disposition-fields';
-import { dispositionHelp } from '../model/disposition-help';
 import type { PeriodEntryState } from '../model/period-entry-state';
-import { DispositionFields } from './disposition-fields';
+import { refusedOutcome, savedOutcome } from '../components/period-form-outcome';
+import { DISPOSITION_STEPS, dispositionSteps } from './disposition-steps';
 import { useDispositionForm } from './use-disposition-form';
 
 export interface DispositionFormProps {
@@ -17,57 +16,54 @@ export interface DispositionFormProps {
   backTo: string;
   /** the period page's navigation state, handed back by Cancel (page 12 ruling 14) */
   backState?: PeriodEntryState;
+  /** "Open period" after the record: receives the saved row */
   onSaved: (saved: LotDispositionView) => void;
   /** pre-filled values, e.g. a correction of an approved disposition (`correctionOf`) */
   initial?: DispositionFormValues;
 }
 
-const SAVE_REASON_ID = 'disposition-save-reason';
+type Form = ReturnType<typeof useDispositionForm>;
 
-interface FormActionsProps {
-  pending: boolean;
-  correction: boolean;
-  /** why nothing can be recorded at all (no product in the period); null when it can */
-  blocked: string | null;
-  back: { to: string; state?: PeriodEntryState };
-  onSave: () => void;
-}
-
-/** "Record disposition" / "Propose the correction" (primary; "Recording…" / "Proposing…" while it runs) and "Cancel" (rulings 9, 15). */
-function FormActions({ pending, correction, blocked, back, onSave }: FormActionsProps) {
-  const idle = correction ? 'Propose the correction' : 'Record disposition';
-  const busy = correction ? 'Proposing…' : 'Recording…';
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button onClick={onSave} disabled={pending || blocked !== null} aria-describedby={blocked ? SAVE_REASON_ID : undefined} data-testid="disposition-save">
-        {pending ? busy : idle}
-      </Button>
-      <Button asChild variant="outline">
-        <Link to={back.to} state={back.state}>
-          Cancel
-        </Link>
-      </Button>
-      <DisabledReason id={SAVE_REASON_ID} reason={blocked} />
-    </div>
-  );
+/** The end of the form: recorded (or the correction proposed), with "Open period", or refused, with the reason and "Back to edit". */
+function useOutcome(form: Form, correction: boolean, onSaved: DispositionFormProps['onSaved']): StepOutcome | null {
+  const [dismissed, setDismissed] = useState<unknown>(null);
+  const { saved, propose } = form;
+  if (saved) return savedOutcome(correction ? 'Correction proposed' : 'Disposition recorded', () => onSaved(saved));
+  if (propose.error === null || propose.error === dismissed) return null;
+  return refusedOutcome({ error: propose.error, messages: DISPOSITION_MESSAGES, fields: DISPOSITION_FIELDS, onBack: () => setDismissed(propose.error) });
 }
 
 /**
- * SME E3 (page 12 rulings 5–15): what became of (part of) a lot made on the period's unit — or a recovery of reprocessed
- * material — with its production interval (the actuals align to it, not to the lab release) and evidence. One card
- * with one help button, three titled parts, the refusal under the server's reason in this form's words, then the two
- * buttons. Fields, ids, defaults, checks and the payload are unchanged.
+ * SME E3 (page 12; owner P02 step form): what became of (part of) a lot made on the period's unit — or a recovery of
+ * reprocessed material — in four steps, Lot · Production interval · Evidence (optional) · Review, then the outcome. The
+ * actuals align to the production interval, not to the lab release. Next checks the step's own fields; the save runs
+ * every check. Fields, ids, defaults, checks, the payload and the unsaved-changes guard are unchanged.
  */
 export function DispositionForm({ period, timezone, backTo, backState, onSaved, initial }: DispositionFormProps) {
-  const { state: form, uom, propose, save } = useDispositionForm(period, initial, onSaved);
-  const correction = Boolean(form.values.supersedesId);
+  const form = useDispositionForm(period, initial);
+  const navigate = useNavigate();
+  const steps = useSteps(DISPOSITION_STEPS.length);
+  const correction = Boolean(form.state.values.supersedesId);
+  const outcome = useOutcome(form, correction, onSaved);
+  const next = () => {
+    if (form.checkStep(DISPOSITION_STEPS[steps.current].fields)) steps.next();
+  };
+  const save = () =>
+    void form.save().then((found) => {
+      const at = DISPOSITION_STEPS.findIndex((step) => step.fields.some((field) => found[field]));
+      if (at >= 0) steps.goTo(at);
+    });
+  const cancel = () => void form.confirmLeave().then((leave) => leave && navigate(backTo, { state: backState }));
   return (
-    <Section framed title="Product disposition" help={dispositionHelp({ correction })} attributes={{ 'data-testid': 'disposition-form' }}>
-      <div className="space-y-4">
-        <DispositionFields form={form} period={period} timezone={timezone} uom={uom} />
-        {propose.error !== null && <FriendlyErrorAlert error={propose.error} context={DISPOSITION_MESSAGES} fields={DISPOSITION_FIELDS} />}
-        <FormActions pending={propose.isPending} correction={correction} blocked={noProductReason(period.slices)} back={{ to: backTo, state: backState }} onSave={() => void save()} />
-      </div>
-    </Section>
+    <StepForm
+      testId="disposition-form"
+      steps={dispositionSteps({ form: form.state, period, timezone, uom: form.uom })}
+      state={{ ...steps, next }}
+      submitLabel={correction ? 'Propose the correction' : 'Record disposition'}
+      onSubmit={save}
+      submitting={form.propose.isPending}
+      onCancel={cancel}
+      outcome={outcome}
+    />
   );
 }

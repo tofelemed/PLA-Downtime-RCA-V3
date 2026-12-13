@@ -60,10 +60,11 @@ describe('correcting an approved disposition (Marun E2E)', () => {
     actAs('production_engineer', 'leila');
     open('/plans/plan1/periods/p1/actuals?keep=scope');
     fireEvent.click(await screen.findByTestId('disposition-correct'));
-    expect(await screen.findByRole('heading', { name: 'Correct a product disposition' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Correct disposition' })).toBeTruthy();
     const lot = (await screen.findByLabelText(/^Lot number/)) as HTMLInputElement;
     expect(lot.value).toBe('HD5502-20261017-A01');
     fireEvent.change(screen.getByLabelText(/^Quantity \(t\)/), { target: { value: '3' } });
+    for (let step = 0; step < 3; step += 1) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     fireEvent.click(screen.getByRole('button', { name: 'Propose the correction' }));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0].path).toMatch(/\/v2\/lot-dispositions$/);
@@ -75,12 +76,12 @@ describe('correcting an approved disposition (Marun E2E)', () => {
     open('/plans/plan1/periods/p1/actuals');
     expect(await screen.findByText('HD5502-20261017-A01')).toBeTruthy();
     expect(screen.queryByTestId('disposition-correct')).toBeNull();
-    // page 10 ruling 20: the state as tone, glyph and word; one product, so no Product column; the help holds the description
+    // page 10 ruling 20: the state as tone, glyph and word; one product, so no Product column; owner P02: no help
     const state = screen.getByText('Approved').closest('[data-tone]') as HTMLElement;
     expect(state).toHaveAttribute('data-tone', 'success');
     expect(state.querySelector('svg')).not.toBeNull();
     expect(screen.queryByRole('columnheader', { name: 'Product' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'About this card: Product dispositions' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About this card: Product dispositions' })).toBeNull();
     expect(document.body.textContent).not.toMatch(/they count once a Quality \/ Lab approver approves them/);
   });
 });

@@ -133,11 +133,12 @@ describe('change proposals panel: manual correction (SME R4)', () => {
     expect(post?.body).toEqual({ periodId: 'per-1', approvedRevision: 1, reason: 'Demo: lab re-test', evidenceType: 'lot_sample', evidenceRef: 'LOT-42' });
   });
 
-  it('QA re-test: an open month offers no proposal (the server refuses MONTH_OPEN) but says how to correct', async () => {
+  it('QA re-test: an open month offers no proposal (the server refuses MONTH_OPEN); the closed button says how to correct', async () => {
     actAs('production_accountant', 'accountant-1');
     renderPanel({ ...VIEW, monthClose: { state: 'open', monthKey: null, correctionPath: 'direct' } } as ReconciliationView);
     expect(await screen.findByTestId('correction-direct')).toHaveTextContent('Reopen for revision');
-    expect(screen.queryByTestId('propose-correction')).toBeNull();
+    expect(screen.getByTestId('propose-correction')).toBeDisabled();
+    expect(screen.getByTestId('propose-correction')).toHaveAccessibleDescription(/Reopen for revision/);
   });
 
   it('QA re-test: in a locked month the dialog speaks of the locked month, without the SuperAdmin clause for others', async () => {

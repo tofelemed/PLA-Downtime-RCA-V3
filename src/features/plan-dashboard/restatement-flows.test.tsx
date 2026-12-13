@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { configureV2Session } from '@/api/v2/config';
@@ -37,6 +38,8 @@ describe('restatement delta and posting (SME R5)', () => {
         posts.push({ url: new URL(url), body: JSON.parse(String(init.body)) });
         return json(200, { ...DELTA, posting: { postingDate: '2026-11-03', treatment: 'correction', note: null, decidedBy: 'f1', decidedAt: '2026-11-03T08:00:00.000Z' } });
       }
+      // the calendar opens on the plant's own week start
+      if (new URL(url).pathname.endsWith('/tenants/tenant-a')) return json(200, { id: 'tenant-a', name: 'Plant A', calendarSystem: 'gregorian', digits: 'latin', weekStart: 'saturday' });
       return json(200, DELTA);
     }));
     configureV2Session({ getAccessToken: () => 'a.b.c', getTenantId: () => 'tenant-a', refresh: async () => false, onSessionExpired: () => undefined });
@@ -61,12 +64,12 @@ describe('restatement delta and posting (SME R5)', () => {
     expect(table.textContent).toContain('-5');
     expect(screen.getByTestId('restatement-panel').textContent).toContain('correction after month close');
     expect(screen.queryByTestId('posting-form')).toBeNull();
-    // UI review 10.4: a framed card with its one help button (D10)
+    // UI review 10.4: a framed card; owner P02: no help
     expect(screen.getByTestId('restatement-panel')).toHaveClass('rounded-xl', 'border', 'bg-card', 'p-4');
-    expect(screen.getByRole('button', { name: 'About this card: Restatement of approved revision 1 — correction after month close' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
   });
 
-  it('recapture fix: rows with no figure in either revision are left out and named once under the table', async () => {
+  it('recapture fix: rows with no figure in either revision are left out and named once, as the card’s "!" (owner P02)', async () => {
     actAs('manager_approver', 'm1');
     const none = { old: null, new: null, delta: null };
     const blank: RestatementView = { ...DELTA, actuals: [{ uom: 't', figures: { good: { old: '100', new: '95', delta: '-5' }, gross: none, reject: none } }] };
@@ -75,7 +78,7 @@ describe('restatement delta and posting (SME R5)', () => {
     const table = await screen.findByTestId('restatement-delta');
     expect(within(table).getByRole('rowheader', { name: 'Good production (t)' })).toBeInTheDocument();
     expect(within(table).queryByRole('rowheader', { name: /Gross production|Rejected/ })).toBeNull();
-    expect(screen.getByTestId('restatement-blank-figures')).toHaveTextContent('No figure in either revision: gross production, rejected.');
+    expect(screen.getByTestId('restatement-blank-figures')).toHaveAccessibleName('No figure in either revision: gross production, rejected.');
   });
 
   it('recapture fix: below 640 px each row stacks, each value named by its column; from 640 px a table row', async () => {
@@ -94,11 +97,10 @@ describe('restatement delta and posting (SME R5)', () => {
   it('finance sets the posting date and treatment', async () => {
     actAs('finance_approver', 'f1');
     wrap();
-    const date = await screen.findByRole('textbox', { name: /Posting date/ });
-    // UI review 10.15 (X1): the plant-date field of the band date fields — plant format, the plant-calendar button
-    expect(date).toHaveAttribute('type', 'text');
-    expect(date).toHaveAttribute('placeholder', 'YYYY-MM-DD');
-    expect(screen.getByRole('button', { name: 'Open calendar for Posting date' })).toBeInTheDocument();
+    // owner 13 Dec 2026: the posting date is picked from the calendar only, no typing
+    const date = await screen.findByTestId('posting-date');
+    expect(date).toHaveAccessibleName('Posting date: not chosen. Open calendar');
+    expect(screen.queryByRole('textbox', { name: /Posting date/ })).toBeNull();
     const treatment = screen.getByText('Treatment', { selector: 'label' });
     // recapture fix: the date label is inline on the 20 px text line; the block label takes the same line height, so both labels share a line
     expect(treatment).toHaveClass('block', 'leading-5');
@@ -106,8 +108,14 @@ describe('restatement delta and posting (SME R5)', () => {
     // recapture fix: the select and the button take the 40 px field height of the date entry, so the two labels share a line
     expect(screen.getByTestId('posting-treatment')).toHaveClass('h-8');
     expect(screen.getByTestId('posting-save')).not.toHaveClass('h-9');
-    fireEvent.change(date, { target: { value: '2026-11-03' } });
-    fireEvent.blur(date);
+    await userEvent.click(date);
+    const day = await waitFor(() => {
+      const cell = document.querySelector<HTMLElement>('[data-date="2026-10-09"]');
+      if (!cell) throw new Error('calendar not open');
+      return cell;
+    });
+    await userEvent.click(day);
+    await waitFor(() => expect(date).toHaveAccessibleName(/^Posting date: 2026-10-09/));
     // QA re-test: the treatment choices are sentence case
     expect([...screen.getByTestId('posting-treatment').querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Correction', 'Change in estimate', 'Other adjustment', 'No posting']);
     fireEvent.click(screen.getByTestId('posting-save'));
@@ -115,7 +123,7 @@ describe('restatement delta and posting (SME R5)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Save posting' }));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0].url.pathname).toMatch(/\/v2\/production-periods\/p1\/revisions\/2\/posting$/);
-    expect(posts[0].body).toEqual({ postingDate: '2026-11-03', treatment: 'correction' });
+    expect(posts[0].body).toEqual({ postingDate: '2026-10-09', treatment: 'correction' });
   });
 
   it('a decided posting is read-only and says who decided it and when', async () => {
@@ -131,7 +139,6 @@ describe('restatement delta and posting (SME R5)', () => {
     expect(text.textContent).toContain('a correction');
     expect(screen.queryByTestId('posting-form')).toBeNull();
     expect(screen.queryByTestId('posting-save')).toBeNull();
-    expect(screen.getByTestId('posting-final').textContent).toContain('propose a correction');
   });
 
   it('a value-only restatement shows the loss value before and after (default view per side)', async () => {

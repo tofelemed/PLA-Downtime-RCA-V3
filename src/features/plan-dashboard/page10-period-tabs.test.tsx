@@ -109,7 +109,7 @@ describe('page 10 — Production period: tabs', () => {
     expect(screen.getByRole('dialog', { name: 'About the waterfall' })).toBeInTheDocument();
   });
 
-  it('17 · Actuals & quality: open Actuals card, help, state badges, product column', async () => {
+  it('17 · Actuals & quality: open Actuals card, its "!", state badges, product column', async () => {
     const adjustment = (id: string, sliceId: string) => ({ id, sliceId, kind: 'good', quantity: '-2.5', uom: 't', basis: 'measured', reason: 'Recount of silo 3', evidenceRef: 'WB-1029', authorId: 'leila', state: 'proposed' });
     reply('/products', { items: [{ id: 'prod1', name: 'HDPE 5502' }, { id: 'prod2', name: 'HDPE 7000' }], nextCursor: null });
     reply('/production-periods/p29', envelope({ ...DETAIL, adjustments: [adjustment('a1', 's1')] }));
@@ -117,9 +117,9 @@ describe('page 10 — Production period: tabs', () => {
     const first = open(`${BASE}/actuals`);
     const heading = await screen.findByRole('heading', { name: 'Actuals' });
     expect(heading).toBeVisible();
-    expect(screen.getByRole('button', { name: 'About this card: Actuals' })).toBeInTheDocument();
-    // page 10 check: on a declared period the measured actuals are only the fallback of the OT actual
-    expect(screen.getByTestId('actuals-declared-note')).toHaveTextContent('Declared period: the accounting uses the actual production the OT system declared.');
+    // owner P02: no help; on a declared period the card's "!" says the measured actuals are only the OT actual's fallback
+    expect(screen.queryByRole('button', { name: 'About this card: Actuals' })).toBeNull();
+    expect(await screen.findByTestId('actuals-notices')).toHaveAccessibleName(/^Declared period: the statement uses the OT actual/);
     expect(document.querySelector('details > summary')?.textContent ?? '').not.toMatch(/Actuals provenance/);
     expect(document.body.textContent).not.toMatch(/Corrections of the measured output/);
     const state = await screen.findByText('Waiting for approval');
@@ -143,10 +143,10 @@ describe('page 10 — Production period: tabs', () => {
     const actuals = { good: null, gross: null, uom: 't', method: 'counter_delta', coverageRatio: '0', qualityState: 'missing', substitution: null, qualityClasses: null, sourceSegments: [], exceptions: [{ code: 'no_data', severity: 'problem' }] };
     reply('/production-periods/p29', envelope({ ...DETAIL, lossBasis: 'computed', slices: [{ id: 's1', productId: 'prod1', quantityUom: 't', actuals }] }));
     open(`${BASE}/actuals`);
-    const problem = await screen.findByText(/^Problem:/);
-    expect(problem).toHaveTextContent('Problem: No readings in the period');
+    const glyph = await screen.findByTestId('actuals-notices');
+    expect(glyph).toHaveAccessibleName('Problem: No readings in the period');
+    expect(glyph).toHaveClass('text-status-danger-fg');
     expect(document.body.textContent).not.toMatch(/no_data/);
-    expect(screen.queryByTestId('actuals-declared-note')).toBeNull();
   });
 
   it('18 · Review & close: titled cards and disabled reasons', async () => {
@@ -177,7 +177,7 @@ describe('page 10 — Production period: tabs', () => {
     expect(certify).toHaveAccessibleDescription('You submitted a shift of this day; another manager certifies it.');
   });
 
-  it('19 · Value and History: one provisional marker, export says why', async () => {
+  it('19 · Value and History: one provisional marker, no export card on History', async () => {
     server.reconciliation = () => json(draft({ statement: recon().statement }));
     reply('/reports/loss-value', envelope({ metric: 'contribution_margin', view: 'contribution_margin', label: 'Contribution margin', defaultView: true, valuationStatus: 'provisional', approvedPeriods: 0, periods: 1, ledger: 'plan', groupBy: 'kind', basis: 'x', groups: [], total: { key: 'total', label: 'Total', currencies: [{ currency: 'USD', amount: '5120', status: 'valued', reasons: [] }], unvalued: [] }, calculationRunIds: [] }));
     const first = open(`${BASE}/value`);
@@ -189,11 +189,9 @@ describe('page 10 — Production period: tabs', () => {
     first.unmount();
     reply('/production-periods/p29/change-proposals', { items: [{ id: 'cp-1', periodId: 'p29', unitId: 'u1', approvedRevisionId: 'rev2', trigger: 'actuals_changed', state: 'open', inputHash: null, before: {}, after: null, affectedReports: [], detail: {}, resolvedBy: null, resolvedAt: null, resolutionReason: null, createdRevisionId: null, manual: null, createdAt: '2026-11-02T05:42:00.000Z', updatedAt: '2026-11-02T05:42:00.000Z', rowVersion: 1 }], nextCursor: null });
     open(`${BASE}/history`);
-    const exportStart = await screen.findByTestId('export-start');
-    expect(exportStart).toBeDisabled();
-    expect(document.getElementById(exportStart.getAttribute('aria-describedby') ?? '')).toHaveTextContent(/^Exports carry approved figures only: no revision is approved yet\.$/);
-    expect(screen.getByTestId('export-start-pdf')).toBeDisabled();
     const proposal = await screen.findByTestId('change-proposal');
+    // owner P02 D5: the export moved to the header's More menu, so History has no export card
+    expect(screen.queryByTestId('export-start')).toBeNull();
     expect(within(proposal).getByText('Open').closest('[data-tone]')).toHaveAttribute('data-tone', 'info');
   });
 });

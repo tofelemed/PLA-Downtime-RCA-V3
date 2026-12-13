@@ -1,3 +1,5 @@
+import type { StatusTone } from '@/features/ux-kit/status-tone';
+
 /** Plain words for the actuals provenance of a period (backend `domain/actuals/period/*`). */
 export const ACTUALS_METHOD_LABELS: Readonly<Record<string, string>> = {
   counter_delta: 'Counter readings',
@@ -31,6 +33,15 @@ export const ACTUALS_QUALITY_LABELS: Readonly<Record<string, string>> = {
   partial: 'Partly covered',
   missing: 'Missing',
   conflict: 'Sources disagree',
+};
+
+/** The tone of each actuals state on the Actuals card's badge: complete is done, anything short of it is data quality. */
+export const ACTUALS_QUALITY_TONES: Readonly<Record<string, StatusTone>> = {
+  complete: 'success',
+  incomplete: 'warning',
+  partial: 'warning',
+  missing: 'danger',
+  conflict: 'danger',
 };
 
 export const FINDING_LABELS: Readonly<Record<string, string>> = {
