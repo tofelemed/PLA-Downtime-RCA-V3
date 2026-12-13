@@ -7,16 +7,15 @@ import type { MonthCloseView } from '@/api/v2/types/month-close';
 import { actAs } from '@/test/acting-user';
 import { CloseActions } from './components/close-actions';
 import { monthCloseFixture } from './month-close-test-fixtures';
-import { renderClose, stubMonthClose, viewport, type Call } from './page37-test-kit';
+import { renderClose, stubMonthClose, type Call } from './page37-test-kit';
 
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const band = () => screen.getByRole('group', { name: 'Month close scope' });
-const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+const header = () => screen.getByRole('banner');
 const primaries = () => screen.getByTestId('close-sign-offs').querySelectorAll('[data-emphasis="primary"]');
 
-describe('page 37 — Month close: header, band, tabs, foot strip', () => {
+describe('page 37 — Month close: header, month, tabs (owner decision 1, 13 Dec 2026)', () => {
   let view: MonthCloseView;
   let calls: Call[];
   let unconfigure: () => void;
@@ -26,52 +25,30 @@ describe('page 37 — Month close: header, band, tabs, foot strip', () => {
   });
   afterEach(() => { unconfigure(); vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
-  it('header: the eyebrow above the title, no button in the header', async () => {
-    renderClose(); await screen.findByTestId('close-prerequisites');
-    const header = screen.getByRole('banner');
-    expect(within(header).getByText('Daily operations')).toBeInTheDocument();
-    expect(within(header).getByRole('heading', { level: 1, name: 'Month close' })).toBeInTheDocument();
-    expect(within(header).queryByRole('button')).toBeNull();
-  });
-
-  it('band: the month field, then ‹ newer and › older; no filters off Exceptions', async () => {
+  it('header: the section label, the title and the month dropdown at the top right; no ‹ › steppers, no date range', async () => {
     renderClose('?month=1405-07&section=periods'); await screen.findByTestId('pending-periods');
-    const month = within(band()).getByRole('combobox', { name: 'Month' });
-    expect(month).toHaveDisplayValue('Mehr 1405');
-    const newer = within(band()).getByTestId('month-next');
-    const older = within(band()).getByTestId('month-previous');
-    expect(newer).toHaveAccessibleName('Newer month: Aban 1405');
-    expect(older).toHaveAccessibleName('Older month: Shahrivar 1405');
-    expect(before(month, newer) && before(newer, older)).toBe(true);
-    // UI review 37.3: the shared band stepper, 36 px like the month field and every band select
-    for (const step of [newer, older]) {
-      expect(step).toHaveClass('h-8', 'w-8');
-      expect(step).not.toHaveClass('h-10');
-    }
-    fireEvent.click(newer);
-    await waitFor(() => expect(screen.getByTestId('month-label')).toHaveAttribute('data-month', '1405-08'));
-    expect(within(band()).queryByRole('combobox', { name: 'Unit' })).toBeNull();
-    expect(within(band()).queryByRole('combobox', { name: 'Problem' })).toBeNull();
+    expect(within(header()).getByText('Daily operations')).toBeInTheDocument();
+    expect(within(header()).getByRole('heading', { level: 1, name: 'Month close' })).toBeInTheDocument();
+    expect(within(header()).getByRole('combobox', { name: 'Month' })).toHaveDisplayValue('Mehr 1405');
+    expect(within(header()).queryByRole('button')).toBeNull();
+    expect(screen.queryByTestId('month-next')).toBeNull();
+    expect(screen.queryByTestId('month-previous')).toBeNull();
+    expect(screen.queryByTestId('close-month-dates')).toBeNull();
+    expect(document.body.textContent).not.toContain('23 Sep – 22 Oct 2026');
+    expect(screen.queryByRole('combobox', { name: 'Unit' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Problem' })).toBeNull();
   });
 
-  it('band line 2 on Exceptions: "All units" and "All problems"', async () => {
-    renderClose('?month=1405-07&section=exceptions'); await screen.findByTestId('close-exceptions');
-    expect(within(band()).getByRole('combobox', { name: 'Unit' })).toHaveDisplayValue('All units');
-    expect(within(band()).getByRole('combobox', { name: 'Problem' })).toHaveDisplayValue('All problems');
+  it('Exceptions: Unit and Problem at the right of the card head, "All units" and "All problems"', async () => {
+    renderClose('?month=1405-07&section=exceptions'); const card = await screen.findByTestId('close-exceptions');
+    expect(within(card).getByRole('combobox', { name: 'Unit' })).toHaveDisplayValue('All units');
+    expect(within(card).getByRole('combobox', { name: 'Problem' })).toHaveDisplayValue('All problems');
+    expect(within(header()).queryByRole('combobox', { name: 'Unit' })).toBeNull();
   });
 
-  it('phone band: one button reading the month (and the filters on Exceptions)', async () => {
-    vi.stubGlobal('matchMedia', viewport(390));
-    const first = renderClose(); await screen.findByTestId('close-prerequisites');
-    expect(within(band()).getByTestId('band-summary')).toHaveTextContent('Mehr 1405');
-    first.unmount();
-    renderClose('?month=1405-07&section=exceptions&problem=stale_submission'); await screen.findByTestId('close-exceptions');
-    expect(within(band()).getByTestId('band-summary')).toHaveTextContent('Mehr 1405 · All units · Stale submission');
-  });
-
-  it('month field (Ask 2): plant months in Solar Hijri; a choice keeps the section and asks once', async () => {
+  it('month dropdown (Ask 2): plant months in Solar Hijri; a choice keeps the section and asks once', async () => {
     renderClose('?month=1405-07&section=history'); await screen.findByTestId('close-history-empty');
-    const month = within(band()).getByRole('combobox', { name: 'Month' });
+    const month = within(header()).getByRole('combobox', { name: 'Month' });
     expect(within(month).getAllByRole('option').length).toBeGreaterThanOrEqual(24);
     expect(within(month).getByRole('option', { name: 'Mordad 1405' })).toBeInTheDocument();
     fireEvent.change(month, { target: { value: '1405-05' } });
@@ -92,17 +69,9 @@ describe('page 37 — Month close: header, band, tabs, foot strip', () => {
     expect(within(nav).getByRole('link', { name: 'Periods' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('no foot strip: the month’s dates once, in the short form, beside the month; no "Next" link (owner 9 Dec 2026)', async () => {
-    const first = renderClose(); await screen.findByTestId('close-prerequisites');
-    const dates = screen.getByTestId('close-month-dates');
-    expect(dates).toHaveTextContent(/^23 Sep – 22 Oct 2026$/);
-    expect(dates).toHaveClass('text-sm', 'text-muted-foreground');
-    expect(document.body.textContent?.match(/23 Sep – 22 Oct 2026/g)).toHaveLength(1);
+  it('no foot strip and no "Next" link (owner 9 Dec 2026)', async () => {
+    renderClose(); await screen.findByTestId('close-prerequisites');
     expect(screen.queryByTestId('close-foot-strip')).toBeNull();
-    expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
-    first.unmount();
-    renderClose('?month=1405-07&section=history'); await screen.findByTestId('close-history-empty');
-    expect(screen.getByTestId('close-month-dates')).toHaveTextContent('23 Sep – 22 Oct 2026');
     expect(screen.queryByRole('link', { name: /^Next: / })).toBeNull();
   });
 });
@@ -116,58 +85,85 @@ describe('page 37 — Overview', () => {
   });
   afterEach(() => { unconfigure(); vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
-  it('order: Prerequisites, Close status, Sign-offs; one help button per card, no toggletips', async () => {
+  it('order: Close steps, Prerequisites, Deadlines; one rule "?" per card', async () => {
     renderClose(); await screen.findByTestId('close-prerequisites');
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Prerequisites', 'Close status', 'Sign-offs']);
-    for (const card of ['Prerequisites', 'Close status', 'Sign-offs']) expect(screen.getByRole('button', { name: `About this card: ${card}` })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'About Status and deadlines' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'About the month end' })).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Close steps', 'Prerequisites', 'Deadlines']);
+    for (const card of ['Close steps', 'Prerequisites', 'Deadlines']) expect(screen.getByRole('button', { name: `About this card: ${card}` })).toBeInTheDocument();
   });
 
-  it('tiles: server values, today’s captions, a drill to each tab', async () => {
+  it('progress line: five steps in order with their state badges; who signs a step still to come', async () => {
+    renderClose(); const line = await screen.findByRole('list', { name: 'Close steps' });
+    const steps = within(line).getAllByRole('listitem');
+    expect(steps.map((step) => step.dataset.testid)).toEqual(['close-step-prerequisites', 'close-step-quantities', 'close-step-materiality', 'close-step-finance', 'close-step-lock']);
+    expect(steps.map((step) => step.dataset.status)).toEqual(['done', 'current', 'not-required', 'pending', 'pending']);
+    expect(screen.getByTestId('close-headline')).toHaveTextContent('Met');
+    expect(steps[1]).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByTestId('signoff-quantities')).toHaveTextContent('Manager approver');
+    expect(screen.getByTestId('signoff-finance')).toHaveTextContent('Finance approver');
+    expect(screen.queryByTestId('signoff-materiality')).toBeNull();
+    expect(screen.getByTestId('close-state')).toHaveTextContent('Open');
+  });
+
+  it('blocker cards: label, icon and value; the meaning on hover; the whole card opens its tab', async () => {
     view.prerequisites = { ...view.prerequisites, periods: 0, approved: 0, pendingCount: 0 };
     renderClose(); await screen.findByTestId('close-prerequisites');
     expect(screen.getByTestId('close-count-periods-value')).toHaveTextContent('0');
-    expect(screen.getByTestId('close-count-days')).toHaveTextContent('30 of 30 certified');
-    for (const [section, label] of [['periods', 'Periods'], ['days', 'Days'], ['proposals', 'Proposals']]) {
-      expect(within(screen.getByTestId(`close-count-${section}`)).getByRole('link', { name: label })).toHaveAttribute('href', `/month-close?month=1405-07&section=${section}`);
+    expect(screen.getByTestId('close-count-days')).toHaveAccessibleDescription('30 of 30 certified');
+    for (const [id, section] of [['periods', 'periods'], ['days', 'days'], ['proposals', 'proposals'], ['missing', 'periods']]) {
+      expect(screen.getByTestId(`close-count-${id}`)).toHaveAttribute('href', `/month-close?month=1405-07&section=${section}`);
     }
   });
 
-  it.each(['production_accountant', 'production_engineer'])('the month end shows in Close status for %s', async (role) => {
+  it('a prerequisite the policy does not apply has no card, unless its count is above zero', async () => {
+    view.policy = { ...view.policy, requireCertifiedDays: false, blockOnOpenProposals: false };
+    view.prerequisites = { ...view.prerequisites, openProposalCount: 2 };
+    renderClose(); await screen.findByTestId('close-prerequisites');
+    expect(screen.queryByTestId('close-count-days')).toBeNull();
+    expect(screen.getByTestId('close-count-proposals')).toHaveAccessibleDescription('Open proposals do not block close under this policy');
+  });
+
+  it.each(['production_accountant', 'production_engineer'])('the month end shows in Deadlines for %s', async (role) => {
     actAs(role, 'reader');
     view.prerequisites = { ...view.prerequisites, met: false, monthEnded: false };
     renderClose(); await screen.findByTestId('close-prerequisites');
     const status = screen.getByTestId('close-month-end-status');
     expect(status).toHaveTextContent('1 Nov 00:00 · not ended yet');
-    expect(screen.getByRole('region', { name: 'Close status' })).toContainElement(status);
+    expect(screen.getByRole('region', { name: 'Deadlines' })).toContainElement(status);
+    expect(screen.getByTestId('close-headline')).toHaveTextContent('Month not ended');
   });
 
-  it('missing expected periods for every reader, in Prerequisites', async () => {
+  it('missing expected periods for every reader: a card on Overview, the list on Periods', async () => {
     actAs('production_accountant', 'sara');
     const shift = (name: string, utcStart: string) => ({ unitId: 'u1', unitName: 'Extruder 1', localDate: '2026-10-21', shiftName: name, utcStart });
     view.prerequisites = { ...view.prerequisites, met: false, missingPeriodCount: 3,
       missingPeriods: [shift('A', '2026-10-21T02:30:00Z'), shift('B', '2026-10-21T10:30:00Z'), shift('C', '2026-10-21T18:30:00Z')] };
-    renderClose(); await screen.findByTestId('close-prerequisites');
-    const note = screen.getByTestId('close-missing-periods');
-    expect(screen.getByTestId('close-prerequisites')).toContainElement(note);
-    expect(note).toHaveTextContent('3 expected periods do not exist yet');
-    expect(note).toHaveTextContent('Extruder 1 · 21 Oct · shift A');
+    const first = renderClose(); await screen.findByTestId('close-prerequisites');
+    expect(screen.getByTestId('close-count-missing-value')).toHaveTextContent('3');
+    expect(screen.getByTestId('close-headline')).toHaveTextContent('Not met');
     expect(screen.queryByTestId('step-close-quantities')).toBeNull();
+    first.unmount();
+    renderClose('?month=1405-07&section=periods');
+    const list = await screen.findByTestId('close-missing-periods');
+    expect(within(list).getAllByRole('row')).toHaveLength(4);
+    expect(within(list).getAllByRole('row')[1]).toHaveTextContent('21 OctExtruder 1A');
   });
 
-  it('one primary: the reachable step; the lock and the reopen apart', async () => {
+  it('one primary: the current step; finance steps wait on their nodes; reopen at the head', async () => {
     actAs('SuperAdmin', 'admin');
     const first = renderClose(); await screen.findByTestId('close-sign-offs');
+    expect(screen.getByTestId('close-step-quantities')).toContainElement(screen.getByTestId('step-close-quantities'));
     expect(screen.getByTestId('step-close-quantities')).toHaveAttribute('data-emphasis', 'primary');
+    expect(screen.getByTestId('close-step-finance')).toContainElement(screen.getByTestId('step-finance-sign-off'));
     expect(screen.getByTestId('step-finance-sign-off')).toHaveAttribute('data-emphasis', 'outline');
-    expect(screen.getByTestId('close-destructive-steps')).toContainElement(screen.getByTestId('step-lock'));
+    expect(screen.getByTestId('close-step-lock')).toContainElement(screen.getByTestId('step-lock'));
     expect(primaries()).toHaveLength(1);
     first.unmount();
     view.state = 'quantities_closed';
+    view.signOffs = { ...view.signOffs, quantitiesClosedBy: { id: 'manager', name: 'Reza' }, quantitiesClosedAt: '2026-11-02T06:42:00Z' };
     renderClose(); await screen.findByTestId('close-sign-offs');
     expect(screen.getByTestId('step-finance-sign-off')).toHaveAttribute('data-emphasis', 'primary');
-    expect(screen.getByTestId('close-destructive-steps')).toContainElement(screen.getByTestId('step-reopen'));
+    expect(screen.getByTestId('close-actions')).not.toContainElement(screen.getByTestId('step-reopen'));
+    expect(screen.getByTestId('signoff-quantities')).toHaveTextContent('Reza · 2 Nov 10:12');
     expect(primaries()).toHaveLength(1);
   });
 
@@ -183,8 +179,8 @@ describe('page 37 — Overview', () => {
     view.policy = { ...view.policy, materialityEnabled: true };
     view.materiality = { adjustmentTotals: [{ uom: 't', quantity: '3.2' }], findings: [{ quantity: '12.5', threshold: '10', uom: 't' }] };
     renderClose(); await screen.findByTestId('close-prerequisites');
-    expect(screen.getByTestId('materiality-totals')).toHaveTextContent('Adjusted this month: 3.2 t');
-    expect(screen.getByTestId('materiality-findings')).toHaveTextContent('12.5 t adjusted, threshold 10 t');
+    expect(screen.getByTestId('materiality-totals')).toHaveTextContent('Adjusted3.2 t');
+    expect(screen.getByTestId('materiality-findings')).toHaveTextContent('12.5 t · threshold 10 t');
   });
 
   it('roles: an engineer has no step; finance sees its steps disabled with reasons and none primary', async () => {

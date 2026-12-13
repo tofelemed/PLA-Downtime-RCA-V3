@@ -164,7 +164,7 @@ describe('month close screen (SME R1 / R4)', () => {
     expect(post?.body).toEqual({ reason: 'Demo: late lab result' });
   });
 
-  it('a locked month lists a manual correction with its reason and a link to the period page', async () => {
+  it('a locked month lists a manual correction with its reason; its row opens the period', async () => {
     actAs('finance_approver', 'finance-1');
     const locked: MonthCloseView = {
       ...VIEW,
@@ -177,11 +177,12 @@ describe('month close screen (SME R1 / R4)', () => {
     };
     reply = () => json(200, locked);
     renderPage();
-    expect((await screen.findByTestId('locked-note')).textContent).toContain('correction proposal, marked after close');
+    expect(await screen.findByTestId('close-state')).toHaveAttribute('data-state', 'locked');
     await userEvent.click(sectionLink('Proposals'));
     const list = await screen.findByTestId('open-proposals');
     expect(list.textContent).toContain('Correction proposed');
     expect(list.textContent).toContain('Demo: lab re-test');
-    expect(list.querySelector('a')?.getAttribute('href')).toBe('/plans/plan-1/periods/per-1');
+    expect(within(list).getAllByRole('row')).toHaveLength(2);
+    expect(list.querySelector('a')).toBeNull();
   });
 });

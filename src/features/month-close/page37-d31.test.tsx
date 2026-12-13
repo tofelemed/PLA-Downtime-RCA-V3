@@ -41,7 +41,7 @@ describe('page 37 — owner D31', () => {
     view = cappedMonthCloseFixture();
     view.prerequisites = { ...view.prerequisites, uncertifiedDayCount: 64 };
     const capped = renderClose('?month=1405-07&section=days');
-    expect(within(await screen.findByTestId('uncertified-days')).getByText('The first 50 of 64 are listed.')).toBeInTheDocument();
+    expect(within(await screen.findByTestId('uncertified-days')).getByTestId('close-capped')).toHaveTextContent(/^50 of 64$/);
     capped.unmount();
     view.prerequisites = { ...view.prerequisites, uncertifiedDayCount: 0 };
     renderClose('?month=1405-07&section=days');
@@ -74,17 +74,15 @@ describe('page 37 — owner D31', () => {
   });
 
   it('37.6 and 37.5: the helps say a missing OT target holds the close and only ended days are counted', () => {
-    const status = periodsHelp().sections[1].terms?.find((term) => term.term === 'Status');
-    expect(status?.text).toContain('“Declared target missing” when OT has not stated the target of a declared period: it cannot be approved until OT does, so it holds the close');
-    expect(text(prerequisitesHelp())).toContain('a missing OT target then holds its approval, and so the close.');
-    expect(text(prerequisitesHelp())).toContain('Only days that have ended are counted: a day still to come cannot be missing its plan or target yet.');
-    expect(text(uncoveredHelp())).toContain('The month’s production days that have ended whose periods and scheduled shifts have no approved plan or declared target. A day still to come is not listed');
-    expect(text(uncoveredHelp())).not.toContain('once its calculation has the target OT stated');
+    expect(text(periodsHelp())).toContain('Declared target missing: OT has not stated the target of a declared period, so it cannot be approved and holds the close.');
+    expect(text(prerequisitesHelp())).toContain('a missing OT target holds its period’s approval, and so the close.');
+    expect(text(prerequisitesHelp())).toContain('An ended day with no approved plan or declared target is not part of the close');
+    expect(text(uncoveredHelp())).toContain('An ended day whose periods have no approved plan or declared target is not part of the close');
   });
 
   it('37.5: one day left out reads in the singular', async () => {
     view.prerequisites = { ...view.prerequisites, uncoveredDayCount: 1, uncoveredDays: [{ unitId: 'u1', unitName: 'HDPE Extruder 1', localDate: '2026-10-23', shifts: 3 }] };
     renderClose(); await screen.findByTestId('close-prerequisites');
-    expect(screen.getByTestId('close-uncovered-note')).toHaveTextContent('Not in this close: 1 of the days that have ended has no approved plan or declared target, so its periods are not counted above.');
+    expect(screen.getByTestId('close-uncovered-note')).toHaveAccessibleName('1 production day has no approved plan or declared target and is not part of this close.');
   });
 });

@@ -9,7 +9,6 @@ import { renderClose, stubMonthClose, viewport } from './page37-test-kit';
 vi.mock('@/contexts/AuthContext', async () => (await import('@/test/acting-user')).authContextMock());
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 
-const NOT_IN_CLOSE = 'Not in this close: 30 of the days that have ended have no approved plan or declared target, so their periods are not counted above.';
 const LEFT_OUT = '30 production days have no approved plan or declared target and are not part of this close.';
 
 const exception = (extra: Partial<ReconciliationExceptionView>): ReconciliationExceptionView => ({
@@ -30,20 +29,16 @@ describe('page 37 — what the close leaves out (Ask 1, ruling 27)', () => {
   });
   afterEach(() => { unconfigure(); vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
-  it('Overview: the note with Days and Plans; the Periods caption says why nothing is counted', async () => {
+  it('Overview: a "!" after Prerequisites names the days left out; the Periods card says why nothing is counted', async () => {
     renderClose(); await screen.findByTestId('close-prerequisites');
-    const note = screen.getByTestId('close-uncovered-note');
-    expect(note).toHaveTextContent(NOT_IN_CLOSE);
-    expect(within(note).getByRole('link', { name: 'Days' }).getAttribute('href')).toContain('section=days');
-    expect(within(note).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/planning');
-    expect(screen.getByTestId('close-count-periods')).toHaveTextContent('No period has an approved plan or declared target');
+    expect(screen.getByTestId('close-uncovered-note')).toHaveAccessibleName(LEFT_OUT);
+    expect(screen.getByTestId('close-count-periods')).toHaveAccessibleDescription('No period has an approved plan or declared target');
     expect(screen.queryByTestId('uncovered-days')).toBeNull();
   });
 
   it('Periods and Days say why they are empty; the days are listed once, on Days', async () => {
     const periods = renderClose('?month=1405-07&section=periods'); await screen.findByTestId('pending-periods');
     expect(screen.getByTestId('pending-none')).toHaveTextContent('No period of this month has an approved plan or declared target, so none is counted here.');
-    expect(within(screen.getByTestId('pending-none')).getByRole('link', { name: 'Days' })).toBeInTheDocument();
     expect(screen.queryByTestId('uncovered-days')).toBeNull();
     periods.unmount();
     renderClose('?month=1405-07&section=days'); await screen.findByTestId('uncertified-days');
@@ -54,20 +49,15 @@ describe('page 37 — what the close leaves out (Ask 1, ruling 27)', () => {
     expect(within(screen.getByTestId('uncovered-days')).getAllByRole('row')).toHaveLength(2);
   });
 
-  it('card-head exits use the shared head link: "My work ↗" and "Plans ↗" flat in the accent colour, no underline (fix round 2, 37.10)', async () => {
+  it('no "My work" link on Periods; "Plans" on Days is the shared card link, no underline', async () => {
     const periods = renderClose('?month=1405-07&section=periods');
-    const myWork = within(await screen.findByTestId('pending-periods')).getByRole('link', { name: 'My work' });
-    expect(myWork).toHaveAttribute('href', '/my-queue');
-    expect(myWork).toHaveClass('text-sm', 'font-medium', 'text-primary');
-    expect(myWork).not.toHaveClass('underline');
-    expect(myWork.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(within(await screen.findByTestId('pending-periods')).queryByRole('link', { name: 'My work' })).toBeNull();
     periods.unmount();
     renderClose('?month=1405-07&section=days');
     const plans = within(await screen.findByTestId('uncovered-days')).getByRole('link', { name: 'Plans' });
     expect(plans).toHaveAttribute('href', '/planning');
     expect(plans).toHaveClass('text-sm', 'font-medium', 'text-primary');
     expect(plans).not.toHaveClass('underline');
-    expect(plans.querySelector('[data-exit-glyph]')).not.toBeNull();
   });
 
   it('Days without a plan or target grows with its rows, with no box that scrolls on its own; a long list pages (fix round 2, 37.11)', async () => {
@@ -118,15 +108,23 @@ describe('page 37 — list tabs', () => {
   });
   afterEach(() => { unconfigure(); vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
-  it('Periods: the capped line, status badges, Shift named once, My work in the card head', async () => {
+  it('Periods: "50 of 70" beside the title, status badges, Shift named once, no My work link', async () => {
     renderClose('?month=1405-07&section=periods'); const card = await screen.findByTestId('pending-periods');
-    expect(within(card).getByText('The first 50 of 70 are listed.')).toBeInTheDocument();
-    expect(within(card).queryByText(/^All /)).toBeNull();
+    expect(within(card).getByTestId('close-capped')).toHaveTextContent(/^50 of 70$/);
+    expect(within(card).queryByText(/are listed/)).toBeNull();
     expect(within(card).getAllByRole('row')[1].querySelector('[data-tone]')).not.toBeNull();
     expect(within(card).queryByRole('columnheader', { name: 'Shift' })).toBeNull();
-    const myWork = within(card).getByRole('link', { name: 'My work' });
-    expect(myWork).toHaveAttribute('href', '/my-queue');
-    expect(myWork.querySelector('[data-exit-glyph]')).not.toBeNull();
+    expect(within(card).queryByRole('link')).toBeNull();
+  });
+
+  it('Periods: the whole row opens the period’s Review & close page (owner decision 2)', async () => {
+    view.prerequisites = { ...view.prerequisites, pendingCount: 2, pending: [
+      { periodId: 'p1', unitId: 'u1', unitName: 'Extruder 1', localDate: '2026-10-20', shiftName: null, workflow: 'draft' },
+      { periodId: 'p2', unitId: 'u1', unitName: 'Extruder 1', localDate: '2026-10-21', shiftName: 'A', workflow: 'in_review', planId: 'plan-a' },
+    ] };
+    renderClose('?month=1405-07&section=periods'); const card = await screen.findByTestId('pending-periods');
+    fireEvent.click(within(card).getAllByRole('row')[2]);
+    expect(screen.getByTestId('test-location-path')).toHaveTextContent('/plans/plan-a/periods/p2/review');
   });
 
   it('Periods: three rows, no capped line; a day period reads "Day"', async () => {
@@ -140,24 +138,28 @@ describe('page 37 — list tabs', () => {
     expect(within(card).getByText('Not calculated')).toBeInTheDocument();
   });
 
-  it('Proposals: "System proposal", a period without a plan opens /periods/:id, Created in the short form', async () => {
+  it('Proposals: "System proposal", Created in the short form; a period without a plan opens /periods/:id/review', async () => {
     view.prerequisites = { ...view.prerequisites, openProposalCount: 1, openProposals: [
       { proposalId: 'cp1', periodId: 'p1', unitId: 'u1', localDate: '2026-10-20', trigger: 'event_change', planId: null, manualReason: null, createdAt: '2026-10-25T08:00:00Z' },
     ] };
     renderClose('?month=1405-07&section=proposals'); const card = await screen.findByTestId('open-proposals');
     expect(within(card).getByRole('heading', { name: 'Open change proposals' })).toBeInTheDocument();
     expect(within(card).getByText('System proposal')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: 'Open period' })).toHaveAttribute('href', '/periods/p1');
     expect(within(card).getByRole('cell', { name: '25 Oct 11:30' })).toBeInTheDocument();
+    fireEvent.click(within(card).getAllByRole('row')[1]);
+    expect(screen.getByTestId('test-location-path')).toHaveTextContent('/periods/p1/review');
   });
 
-  it('Exceptions: the shared workflow words, the problem glyph, no filter label in the card', async () => {
+  it('Exceptions: the shared workflow words, the problem glyph, the fix as a small button; the row opens it', async () => {
     rows = [exception({})];
     renderClose('?month=1405-07&section=exceptions'); const card = await screen.findByTestId('close-exceptions');
     expect(await within(card).findByText('In review (inputs changed)')).toBeInTheDocument();
     expect(within(card).getByTestId('exception-type').querySelector('svg')).not.toBeNull();
-    expect(card.querySelector('label')).toBeNull();
-    expect(within(card).getByTestId('exception-link').querySelector('[data-exit-glyph]')).not.toBeNull();
+    const fix = within(card).getByTestId('exception-link');
+    expect(fix).toHaveTextContent(/^Open review$/);
+    expect(fix.querySelector('[data-exit-glyph]')).toBeNull();
+    fireEvent.click(within(card).getAllByRole('row')[1]);
+    expect(screen.getByTestId('test-location-path')).toHaveTextContent('/plans/plan-1/periods/p-1/review');
   });
 
   it('History: When · Step · By · Comment or reason, the self-decision badge, no count', async () => {

@@ -10,7 +10,7 @@ export interface ExceptionParams {
 
 /**
  * The Exceptions filters in the URL (`problem`, `unit`), so a shared link keeps them; unknown values read as "all".
- * Read by the band (its second line) and by the card (the request).
+ * Read by the Exceptions card: its head's filters and its request.
  */
 export function useExceptionParams(): ExceptionParams {
   const [params, setParams] = useLatestSearchParams();

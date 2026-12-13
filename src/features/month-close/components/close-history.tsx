@@ -7,7 +7,6 @@ import { SelfDecisionBadge } from '@/features/ux-kit/self-decision-badge';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
 import { CLOSE_ACTION_LABELS } from '../model/close-labels';
-import { historyHelp } from '../model/close-list-help';
 
 type When = (iso: string) => string;
 
@@ -30,7 +29,7 @@ function narrowColumns(when: When): DataTableColumn<MonthCloseActionView>[] {
     header: 'Close step',
     cell: (h) => (
       <StackedCell lines={[
-        { parts: [stepOf(h)], tone: 'strong' },
+        { parts: [stepOf(h)] },
         { parts: [byOf(h), when(h.createdAt)], badge: <SelfBadge h={h} />, tone: 'muted' },
         { parts: h.reason ? [h.reason] : [] },
       ]} />
@@ -44,12 +43,12 @@ export function CloseHistory({ view }: { view: MonthCloseView }) {
   const wide = useMediaQuery('(min-width: 640px)', true);
   const when: When = (iso) => formatShortDateTime(iso, { timeZone: view.deadlines.timezone, ...pref }, true);
   return (
-    <Section framed title="Close history" titleHidden help={historyHelp()}>
+    <Section framed title="Close history" titleHidden>
       {view.history.length === 0 ? (
         <p className="text-sm" data-testid="close-history-empty">No close step recorded for this month.</p>
       ) : (
         <div data-testid="close-history">
-          <DataTable caption="Close history" columns={wide ? wideColumns(when) : narrowColumns(when)} rows={view.history} getRowKey={(h) => h.id} pager="none" />
+          <DataTable caption="Close history" columns={wide ? wideColumns(when) : narrowColumns(when)} rows={view.history} getRowKey={(h) => h.id} pager="none" density="compact" />
         </div>
       )}
     </Section>

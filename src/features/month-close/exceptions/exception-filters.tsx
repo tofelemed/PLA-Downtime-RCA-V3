@@ -13,7 +13,7 @@ export interface ExceptionFiltersProps {
 const PROBLEMS: readonly string[] = ['', ...EXCEPTION_TYPE_LABELS.map(([value]) => value)];
 
 /**
- * Unit and problem on the band's second line (page 37 rulings 2, 19), named by their options ("All units", "All
+ * Unit and problem at the right of the Exceptions card head (owner 13 Dec 2026), as wide as their options, named by them ("All units", "All
  * problems"), labels for screen readers only; the server filters, the browser only passes the choice on.
  */
 export function ExceptionFilters({ type, unitId, onChange }: ExceptionFiltersProps) {
@@ -23,8 +23,8 @@ export function ExceptionFilters({ type, unitId, onChange }: ExceptionFiltersPro
   if (unitId && !names.has(unitId)) unitOptions.push(unitId);
   return (
     <>
-      <BandSelect id="exception-unit" label="Unit" value={unitId ?? ''} options={unitOptions} labelOf={(id) => (id ? (names.get(id) ?? 'Unit') : 'All units')} onChange={(value) => onChange('unit', value)} widthClass="sm:w-48" />
-      <BandSelect id="exception-type" label="Problem" value={type ?? ''} options={PROBLEMS} labelOf={(value) => (isExceptionType(value) ? typeLabel(value) : 'All problems')} onChange={(value) => onChange('problem', value)} widthClass="sm:w-56" />
+      <BandSelect id="exception-unit" label="Unit" value={unitId ?? ''} options={unitOptions} labelOf={(id) => (id ? (names.get(id) ?? 'Unit') : 'All units')} onChange={(value) => onChange('unit', value)} />
+      <BandSelect id="exception-problem" label="Problem" value={type ?? ''} options={PROBLEMS} labelOf={(value) => (isExceptionType(value) ? typeLabel(value) : 'All problems')} onChange={(value) => onChange('problem', value)} />
     </>
   );
 }

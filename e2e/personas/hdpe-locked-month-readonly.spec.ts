@@ -16,9 +16,9 @@ test('the final locked month shows independent sign-offs and refuses a direct re
   expect(previous.body.state).toBe('locked');
   await signIn(page, ACCOUNTING_USERS.author);
   await page.goto('/month-close');
-  await page.getByTestId('month-previous').click();
+  await page.getByTestId('close-month').selectOption(current.body.previousMonthKey);
   await expect(page).toHaveURL(new RegExp(`month=${current.body.previousMonthKey}`));
-  await expect(page.getByTestId('locked-note')).toBeVisible();
+  await expect(page.getByTestId('close-state')).toHaveAttribute('data-state', 'locked');
   for (const id of ['signoff-quantities', 'signoff-finance', 'signoff-locked']) await expect(page.getByTestId(id)).toHaveAttribute('data-signed', 'true');
   expect(previous.body.signOffs.quantitiesClosedBy?.id).not.toBe(previous.body.signOffs.financeSignedOffBy?.id);
   await expect(page.getByTestId('step-reopen')).toHaveCount(0);
@@ -26,7 +26,9 @@ test('the final locked month shows independent sign-offs and refuses a direct re
   expect(proposal, 'seeded locked-month proposal with a plan link').toBeDefined();
   // page 37: the sections are links in the navigation "Month close sections"
   await page.getByRole('navigation', { name: 'Month close sections' }).getByRole('link', { name: 'Proposals', exact: true }).click();
-  await page.getByTestId('open-proposals').locator(`a[href="/plans/${proposal!.planId}/periods/${proposal!.periodId}"]`).click();
+  // owner decision 2: the proposal's row opens its period's Review & close page
+  await page.getByTestId('open-proposals').getByRole('row').filter({ hasText: proposal!.manualReason! }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/plans/${proposal!.planId}/periods/${proposal!.periodId}/review`));
   const before = await readReconciliation(author.token, proposal!.periodId);
   await expect(page.getByTestId('period-detail')).toHaveAttribute('data-lifecycle', 'approved');
   await openPeriodSection(page, 'Review & close');

@@ -1,11 +1,7 @@
-import { Link } from 'react-router-dom';
 import type { GridWorkflowState } from '@/api/v2/types/period-overview';
-import { periodPath } from '@/features/plan-dashboard/model/period-navigation';
-import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { StatusBadge } from '@/features/ux-kit/status-badge';
 import { WorkflowBadge } from '@/features/ux-kit/workflow-badge';
 import { StatusIcon } from '@/lib/icons';
-import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 /** The cells the month close lists share between their wide and stacked rows (page 37 rulings 16, 18, 22). */
 const GRID_STATES: readonly GridWorkflowState[] = ['none', 'draft', 'in_review', 'stale', 'approved'];
@@ -28,16 +24,6 @@ export function PeriodWorkflow({ workflow, targetMissing = false }: { workflow: 
         {TARGET_MISSING_TEXT}
       </StatusBadge>
     </span>
-  );
-}
-
-/** "Open period ↗": the plan route, or `/periods/:periodId` for a period without a plan (owner, 8 Dec 2026). */
-export function PeriodLink({ planId, periodId, testId }: { planId?: string | null; periodId: string; testId?: string }) {
-  return (
-    <Link className={LINK_CLASS} to={periodPath(planId, periodId)} data-testid={testId}>
-      Open period
-      <ExitGlyph />
-    </Link>
   );
 }
 
