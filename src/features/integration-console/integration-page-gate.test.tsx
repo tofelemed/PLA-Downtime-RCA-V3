@@ -17,13 +17,13 @@ const show = () =>
     </MemoryRouter>,
   );
 
-/** Pages 43–63 C-1: the Integration section's own refusal carries the eyebrow "Integration", with no breadcrumb. */
+/** Pages 43–63 C-1: Connectivity's own refusal carries the eyebrow "Administration" (owner 14 Dec 2026), with no breadcrumb. */
 describe('IntegrationPageGate', () => {
-  it('a refused user meets the eyebrow "Integration" above the title', () => {
+  it('a refused user meets the eyebrow "Administration" above the title', () => {
     capabilities = capabilitiesOf(['integration_admin']);
     show();
     expect(screen.queryByText('Console')).toBeNull();
-    expect(screen.getByText('Integration')).toBeInTheDocument();
+    expect(screen.getByText('Administration')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Connectivity' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
   });

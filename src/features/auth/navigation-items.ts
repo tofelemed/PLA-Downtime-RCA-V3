@@ -4,7 +4,7 @@ import { visibleMasterDataSections, type MasterDataGroup } from '@/features/mast
 import type { Capabilities, CapabilityKey } from './capabilities';
 
 /** Sidebar sections; `NAV_SECTIONS` gives the display order (owner 22 Oct 2026: PLA before Downtime). */
-export type NavSectionKey = 'overview' | 'production' | 'pla' | 'downtime' | 'reliability' | 'setup' | 'integration' | 'administration';
+export type NavSectionKey = 'overview' | 'production' | 'pla' | 'downtime' | 'reliability' | 'setup' | 'administration';
 
 export interface NavSection {
   key: NavSectionKey;
@@ -19,7 +19,6 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   { key: 'downtime', label: 'Downtime analysis', icon: EntityIcon.downtime },
   { key: 'reliability', label: 'Asset reliability', icon: EntityIcon.rcaCase },
   { key: 'setup', label: 'Configuration', icon: EntityIcon.equipmentSetup },
-  { key: 'integration', label: 'Integration', icon: EntityIcon.integration },
   { key: 'administration', label: 'Administration', icon: EntityIcon.administration },
 ];
 
@@ -127,7 +126,8 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
   { name: 'RCA library', href: '/master-data/rca/templates', icon: EntityIcon.rcaLibrary, section: 'setup', capability: 'canReachRcaLibrary', activeAlso: ['/master-data/rca/'], description: 'Investigation templates, the cause library, verification checklists and the RCA triggers' },
   // owner 18 Oct 2026: Connectivity is SuperAdmin-only (menu and routes). Owner 12 Dec 2026: Unit state, Source
   // priority and Enhanced historian went with the `measurement` topic
-  { name: 'Connectivity', href: '/connectivity', icon: EntityIcon.connection, section: 'integration', capability: 'canReachIntegration', description: 'Connections, ingestion jobs and mappings' },
+  // owner 14 Dec 2026: Connectivity was the Integration section's only page, so it sits in Administration
+  { name: 'Connectivity', href: '/connectivity', icon: EntityIcon.connection, section: 'administration', capability: 'canReachIntegration', description: 'Connections, ingestion jobs and mappings' },
   { name: 'User management', href: '/users', icon: EntityIcon.team, section: 'administration', capability: 'canUseUserManagement', activeAlso: ['/permissions'], description: 'Users, permissions and approval delegations' },
   // SME R1 / R6: administrators record delegations for anyone (User management › Delegations), approval-role
   // holders for themselves: QA re-test 2026-10-19, their own entry instead of "User management"

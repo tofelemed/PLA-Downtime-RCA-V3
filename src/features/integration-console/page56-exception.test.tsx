@@ -49,7 +49,7 @@ describe('page 56 — the rejected message', () => {
   it('header and band: the problem once in a read-only field, the facts, the state, the way back; no red badge', async () => {
     show();
     const header = screen.getByRole('banner');
-    expect(within(header).getByText('Integration')).toBeInTheDocument();
+    expect(within(header).getByText('Administration')).toBeInTheDocument();
     expect(within(header).getByRole('heading', { level: 1, name: 'Rejected message' })).toBeInTheDocument();
     const band = screen.getByRole('group', { name: 'Rejected message' });
     expect(await within(band).findByRole('textbox', { name: 'Problem' })).toHaveTextContent('Source not mapped to a unit');

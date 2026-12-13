@@ -16,7 +16,7 @@ function tabsOf(item: NavigationItem): string[] {
 }
 
 const entries = (section: NavigationItem['section']) => NAVIGATION_ITEMS.filter((item) => item.section === section && item.href !== '/equipment-setup');
-const menuTabs = [...entries('setup'), ...entries('integration')].flatMap(tabsOf);
+const menuTabs = [...entries('setup'), ...entries('administration').filter((item) => item.href === '/connectivity')].flatMap(tabsOf);
 
 describe('one setup sequence (owner 10 Dec 2026): menu, tabs and "Next:" follow SETUP_STEPS', () => {
   it('the Configuration entries are Plant setup … RCA library, each tab in step order', () => {
@@ -35,7 +35,7 @@ describe('one setup sequence (owner 10 Dec 2026): menu, tabs and "Next:" follow 
   });
 
   it('the Integration entry is Connectivity (owner 12 Dec 2026: no Unit state, Source priority or Enhanced historian)', () => {
-    expect(entries('integration').map((item) => item.name)).toEqual(['Connectivity']);
+    expect(entries('administration').filter((item) => item.href === '/connectivity').map((item) => item.name)).toEqual(['Connectivity']);
   });
 
   it('every Configuration tab is a step, and the menu tabs that are steps come in step order', () => {

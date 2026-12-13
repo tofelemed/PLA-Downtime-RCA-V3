@@ -57,13 +57,13 @@ describe('page 56 — the Connectivity console', () => {
     actAs('SuperAdmin');
   });
 
-  it('header: the eyebrow "Integration" above the h1, no New connection in the header, the tab title', () => {
+  it('header: the eyebrow "Administration" above the h1, no New connection in the header, the tab title', () => {
     show();
     const header = screen.getByRole('banner');
-    expect(within(header).getByText('Integration')).toBeInTheDocument();
+    expect(within(header).getByText('Administration')).toBeInTheDocument();
     expect(within(header).getByRole('heading', { level: 1, name: 'Connectivity' })).toBeInTheDocument();
     expect(within(header).queryByText('New connection')).toBeNull();
-    expect(document.title).toMatch(/^Integration · Connectivity/);
+    expect(document.title).toMatch(/^Administration · Connectivity/);
   });
 
   it('tab row: two links (no Source mappings since P8 8.1d), the current one marked; each link carries only its own tab', () => {

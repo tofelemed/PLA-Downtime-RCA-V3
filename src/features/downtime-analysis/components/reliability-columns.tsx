@@ -56,7 +56,7 @@ function stackedColumns(unitName: UnitName, digits: DigitSystem): DataTableColum
         <StackedCell
           testId="reliability-stacked"
           lines={[
-            { parts: [unitOf(row, unitName)], tone: 'strong' },
+            { parts: [unitOf(row, unitName)] },
             { parts: [<span key="mtbf">MTBF {mtbfOf(row)}</span>, `Failures ${formatCount(row.failures, digits)}`, <span key="exposure">Exposure {exposureOf(row)}</span>], tone: 'muted', keepWhole: true },
             ...means(row),
           ]}
@@ -68,8 +68,8 @@ function stackedColumns(unitName: UnitName, digits: DigitSystem): DataTableColum
 
 /**
  * The reliability table's columns: per unit MTBF, Failures, Exposure (MTBF's basis) and the two repair means side by
- * side under their full names, each value the server's (formatted only) or its reason; no drill and no total. Below
- * 640 px one stacked column keeps every fact.
+ * side under their full names, each value the server's (formatted only) or its reason; no total. Every row in one font
+ * weight (owner 13 Dec 2026). Below 640 px one stacked column keeps every fact.
  */
 export function reliabilityColumns(unitName: UnitName, digits: DigitSystem, wide = true): DataTableColumn<ReliabilityRowView>[] {
   return wide ? wideColumns(unitName, digits) : stackedColumns(unitName, digits);
