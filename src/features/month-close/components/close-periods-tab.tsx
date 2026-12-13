@@ -5,7 +5,6 @@ import { Section } from '@/features/ux-kit/page-layout/section';
 import { useMediaQuery } from '@/features/ux-kit/use-media-query';
 import { useCalendarPreference } from '@/lib/dates';
 import { emptyListLine } from '../model/close-blockers';
-import { periodsHelp } from '../model/close-list-help';
 import { CappedLabel, SampleUnavailable } from './close-list-parts';
 import { useOpenPeriodReview } from './use-open-period-review';
 import { missingColumns, pendingColumns, shiftText, shortDay } from './prerequisite-columns';
@@ -18,7 +17,7 @@ function PendingPeriods({ view }: { view: MonthCloseView }) {
   const { pending, pendingCount } = view.prerequisites;
   const withShift = sharedValueOf(pending, shiftText) === undefined;
   return (
-    <Section framed title="Periods not approved" titleAside={<CappedLabel shown={pending.length} total={pendingCount} />} help={periodsHelp()} attributes={{ 'data-testid': 'pending-periods' }}>
+    <Section framed title="Periods not approved" titleAside={<CappedLabel shown={pending.length} total={pendingCount} />} attributes={{ 'data-testid': 'pending-periods' }}>
       {pendingCount === 0 && <p className="text-sm" data-testid="pending-none">{emptyListLine(view, 'periods')}</p>}
       {pendingCount > 0 && pending.length === 0 && <SampleUnavailable total={pendingCount} />}
       {pending.length > 0 && (

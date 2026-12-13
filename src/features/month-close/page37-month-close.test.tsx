@@ -85,10 +85,10 @@ describe('page 37 — Overview', () => {
   });
   afterEach(() => { unconfigure(); vi.unstubAllGlobals(); actAs('SuperAdmin'); });
 
-  it('order: Close steps, Prerequisites, Deadlines; one rule "?" per card', async () => {
+  it('order: Close steps, Prerequisites, Deadlines; no "?" on them (owner 13 Dec 2026)', async () => {
     renderClose(); await screen.findByTestId('close-prerequisites');
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Close steps', 'Prerequisites', 'Deadlines']);
-    for (const card of ['Close steps', 'Prerequisites', 'Deadlines']) expect(screen.getByRole('button', { name: `About this card: ${card}` })).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /^About this card/ })).toHaveLength(0);
   });
 
   it('progress line: five steps in order with their state badges; who signs a step still to come', async () => {

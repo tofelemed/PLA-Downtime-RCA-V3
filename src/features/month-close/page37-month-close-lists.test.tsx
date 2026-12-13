@@ -45,7 +45,7 @@ describe('page 37 — what the close leaves out (Ask 1, ruling 27)', () => {
     expect(screen.getByTestId('days-certified')).toHaveTextContent('No production day of this month has an approved plan or declared target, so none is counted here.');
     expect(screen.getByRole('heading', { name: 'Days without a plan or target' })).toBeInTheDocument();
     expect(screen.getByRole('table', { name: 'Days without a plan or target' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About this card: Days without a plan or target' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(within(screen.getByTestId('uncovered-days')).getAllByRole('row')).toHaveLength(2);
   });
 

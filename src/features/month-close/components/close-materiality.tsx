@@ -43,7 +43,7 @@ export function CloseMateriality({ view }: { view: MonthCloseView }) {
   const { materiality, signOffs, policy } = view;
   if (!policy.materialityEnabled && !signOffs.materialityRequired && materiality.findings.length === 0) return null;
   return (
-    <Section framed title="Materiality" help={materialityHelp(view)}>
+    <Section framed title="Materiality" help={materialityHelp()}>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <AdjustmentTotals view={view} />
         <Findings view={view} />

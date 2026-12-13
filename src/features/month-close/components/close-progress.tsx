@@ -7,7 +7,6 @@ import { toneIcon, toneOf } from '@/features/ux-kit/status-tone';
 import { formatShortDateTime, useCalendarPreference } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { CLOSE_STATE_LABELS } from '../model/close-labels';
-import { closeStepsHelp } from '../model/close-help';
 import { progressOf, type ProgressKey, type ProgressStatus, type ProgressStep } from '../model/close-progress';
 import { SodNote } from './close-actions';
 import { StepButton } from './close-step-buttons';
@@ -76,7 +75,7 @@ function StepNode({ step, index, ctx }: { step: ProgressStep; index: number; ctx
 export function CloseProgress({ view }: { view: MonthCloseView }) {
   const ctx = useCloseStepContext(view);
   return (
-    <Section framed title="Close steps" titleAside={<StateBadge view={view} />} help={closeStepsHelp()} actions={<StepButton ctx={ctx} step="reopen" />} attributes={{ 'data-testid': 'close-sign-offs' }}>
+    <Section framed title="Close steps" titleAside={<StateBadge view={view} />} actions={<StepButton ctx={ctx} step="reopen" />} attributes={{ 'data-testid': 'close-sign-offs' }}>
       <div id="close-actions" className="scroll-mt-24 space-y-3" data-testid="close-actions">
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label="Close steps">
           {progressOf(view).map((step, index) => (

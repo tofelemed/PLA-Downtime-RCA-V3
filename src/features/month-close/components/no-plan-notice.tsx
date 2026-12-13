@@ -6,7 +6,6 @@ import { Section } from '@/features/ux-kit/page-layout/section';
 import { formatShortDate, useCalendarPreference, type CalendarPreference } from '@/lib/dates';
 import { ExitGlyph } from '@/features/ux-kit/exit-glyph';
 import { CardLink } from '@/features/pla-analytics/dashboard/card-link';
-import { uncoveredHelp } from '../model/close-list-help';
 import { LINK_CLASS } from '@/features/ux-kit/link-class';
 
 /** Owner decision 2026-10-19 (QA P-0): the words and the way out for a period no approved plan covers. */
@@ -80,7 +79,7 @@ export function UncoveredDays({ view }: { view: MonthCloseView }) {
   const days = view.prerequisites.uncoveredDays ?? [];
   if (count === 0) return null;
   return (
-    <Section framed id="uncovered-days" title={UNCOVERED_DAYS_TITLE} actions={<PlansHeadLink />} help={uncoveredHelp()} attributes={{ 'data-testid': 'uncovered-days' }}>
+    <Section framed id="uncovered-days" title={UNCOVERED_DAYS_TITLE} actions={<PlansHeadLink />} attributes={{ 'data-testid': 'uncovered-days' }}>
       {days.length > 0 && <DataTable caption={UNCOVERED_DAYS_TITLE} columns={columns(pref)} rows={days} getRowKey={(d) => `${d.unitId}-${d.localDate}`} density="compact" />}
     </Section>
   );

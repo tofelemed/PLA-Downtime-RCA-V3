@@ -302,7 +302,7 @@ describe('page 13 screenshot-check fixes', () => {
     expect(column).toContainElement(summaryCard());
     expect(column).toContainElement(stop);
     expect(screen.getByRole('heading', { level: 2, name: 'Current stops' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About this card: Current stops' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'About this card: Current stops' })).toBeNull();
     expect(stop).toHaveTextContent('Not coded');
     expect(within(stop).getByTestId('current-stop-elapsed').querySelector('svg')).not.toBeNull();
     expect(screen.queryByText('Current stops: none open.')).toBeNull();

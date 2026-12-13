@@ -1,6 +1,5 @@
 import type { MonthCloseView } from '@/api/v2/types/month-close';
 import type { CardHelpContent, HelpSection } from '@/features/ux-kit/card-help';
-import { roleListLabel } from '@/features/ux-kit/labels';
 import { weekendText } from './close-labels';
 
 /**
@@ -32,9 +31,10 @@ export function deadlinesHelp(view: Pick<MonthCloseView, 'policy'>): CardHelpCon
   ]);
 }
 
-export function materialityHelp(view: Pick<MonthCloseView, 'policy'>): CardHelpContent {
+/** The one "?" left on the month close (owner 13 Dec 2026): how the materiality threshold is applied. */
+export function materialityHelp(): CardHelpContent {
   return helpOf('About materiality', [
     { heading: 'Formula', lines: ['Σ |adjustment lines| per unit of measure ≥ threshold → review required'] },
-    { heading: 'Rule', text: `Adjustment lines are bridge, classified as unaccounted and tolerance adjustment. Reviewer: ${roleListLabel(view.policy.materialityReviewerRoles)}, never the person who closed the quantities.` },
+    { heading: 'Rule', text: 'Adjustment lines are bridge, classified as unaccounted and tolerance adjustment.' },
   ]);
 }
