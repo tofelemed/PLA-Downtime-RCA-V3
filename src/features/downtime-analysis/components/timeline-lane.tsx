@@ -26,10 +26,10 @@ export interface LaneScale {
 export function TimelineLane({ row, unitName, scale }: { row: TimelineRow; unitName: string; scale: LaneScale }) {
   return (
     <div className="flex items-center gap-2" style={{ height: TIMELINE_LOOK.rowHeight }} data-testid="timeline-lane" data-unit-id={row.unitId}>
-      <span className={cn(TIMELINE_LOOK.nameClass, 'truncate text-xs')} title={unitName}>
+      <span className={cn(TIMELINE_LOOK.nameClass, 'truncate text-[13px] text-foreground')} title={unitName} data-testid="timeline-lane-name">
         {unitName}
       </span>
-      <div className="relative h-5 flex-1 rounded bg-muted">
+      <div className="relative h-4 flex-1 rounded-sm bg-muted/60">
         {scale.boundary && (
           <span
             role="img"
@@ -55,7 +55,7 @@ export function TimelineLane({ row, unitName, scale }: { row: TimelineRow; unitN
               title={label}
               aria-label={label}
               data-testid="timeline-segment"
-              className={cn('absolute top-0 h-5 rounded-sm', TIMELINE_LOOK.fillOf(event.classification.scheduleClass), open && 'border-2 border-foreground')}
+              className={cn('absolute top-0 h-4 cursor-pointer rounded-sm', TIMELINE_LOOK.fillOf(event.classification.scheduleClass), open && TIMELINE_LOOK.ongoingClass)}
               style={{ left: `${left}%`, width: `${width}%` }}
               onClick={() => scale.onOpen(event)}
             />

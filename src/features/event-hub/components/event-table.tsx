@@ -27,6 +27,8 @@ export interface EventTableProps {
   query: ProductionEventFilters;
   selection?: EventColumnContext['selection'];
   onCode?: EventColumnContext['onCode'];
+  /** stop lists: Close stop on ongoing rows (event writers only) */
+  onClose?: EventColumnContext['onClose'];
   /** E-1: start-time order toggle (absent: no toggle) */
   sort?: EventColumnContext['sort'];
   empty?: DataTableEmpty;
@@ -60,7 +62,7 @@ interface ListFacts {
 }
 
 /** What the columns need: names, the plant's date words, the declared mode and, on stop lists, what the band fixed. */
-function useColumnContext({ query, selection, onCode, sort, stopList = false }: EventTableProps, { rows, listSearch, prefetch }: ListFacts): EventColumnContext {
+function useColumnContext({ query, selection, onCode, onClose, sort, stopList = false }: EventTableProps, { rows, listSearch, prefetch }: ListFacts): EventColumnContext {
   const env = useEventHubEnv();
   const assets = useAssetNames();
   const { date } = usePlantFormat();
@@ -77,8 +79,8 @@ function useColumnContext({ query, selection, onCode, sort, stopList = false }: 
   const oneUnit = query.unitIds?.length === 1 || env.units.length === 1;
   const oneClass = query.scheduleClasses?.length === 1;
   return useMemo<EventColumnContext>(
-    () => ({ unitName: env.unitName, reasonName: env.reasonName, assetName: assets.nameOf, dateTime, date, declared, listSearch, prefetch, selection, rows, onCode, sort, stopList, oneUnit, oneClass, narrow, midWidth }),
-    [env.unitName, env.reasonName, assets.nameOf, dateTime, date, declared, listSearch, prefetch, selection, rows, onCode, sort, stopList, oneUnit, oneClass, narrow, midWidth],
+    () => ({ unitName: env.unitName, reasonName: env.reasonName, assetName: assets.nameOf, dateTime, date, declared, listSearch, prefetch, selection, rows, onCode, onClose, sort, stopList, oneUnit, oneClass, narrow, midWidth }),
+    [env.unitName, env.reasonName, assets.nameOf, dateTime, date, declared, listSearch, prefetch, selection, rows, onCode, onClose, sort, stopList, oneUnit, oneClass, narrow, midWidth],
   );
 }
 
