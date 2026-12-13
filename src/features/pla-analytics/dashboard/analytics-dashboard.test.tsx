@@ -8,7 +8,7 @@ vi.mock('@/api/v2/queries/use-v2-tenant', () => ({ useV2TenantId: () => 'tenant-
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { tenant: { name: 'Plant A' } } }) }));
 vi.mock('@/contexts/PlantSelectionContext', () => ({ usePlantSelection: () => ({ selection: null }) }));
 vi.mock('@/features/event-hub/event-hub-env', () => ({ EventHubEnvProvider: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('./use-dashboard-scope', () => ({ useDashboardScope: () => ({ key: '7d', scope: { windowLabel: '7 days' }, node: {}, orgOnly: false }) }));
+vi.mock('./use-dashboard-scope', () => ({ useDashboardScope: () => ({ key: '7d', label: '7 days', scope: { windowLabel: '7 days' }, node: {}, orgOnly: false }) }));
 vi.mock('./dashboard-header', () => ({ DashboardHeader: () => null }));
 vi.mock('@/features/event-hub/use-event-hub-env', () => ({ useEventHubEnv: () => ({ timezone: 'UTC', timezoneIsFallback: false, unitName: () => 'Unit' }) }));
 vi.mock('./overview-kpis', () => ({ OverviewKpis: () => <div data-testid="overview-kpis" /> }));

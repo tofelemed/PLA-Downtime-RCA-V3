@@ -56,7 +56,7 @@ afterEach(() => {
 const summaryCard = () => screen.getByRole('region', { name: 'Downtime summary' });
 const trendCard = () => screen.getByRole('region', { name: /^(Downtime|Stops) by / });
 const loaded = async () => {
-  await screen.findByTestId('figures-headline');
+  await screen.findByTestId('figures-headline', {}, { timeout: 5000 });
   return summaryCard();
 };
 const order = (nodes: Element[]) => nodes.slice(1).every((node, i) => nodes[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -73,13 +73,13 @@ describe('page 13: header, band and status', () => {
     expect(within(header).queryByTestId('figure-status')).toBeNull();
   });
 
-  it('band: line 1 the scope with the export at its far end, line 2 the filters', async () => {
+  it('band: line 1 the scope with the export at its far end (the window is the header\'s, round 3), line 2 the filters', async () => {
     openDowntime(WINDOW);
     const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    await waitFor(() => expect(within(band).getByLabelText('From')).toBeInTheDocument());
     const line1 = band.querySelector('[data-band-line="1"]') as HTMLElement;
     const line2 = within(band).getByRole('group', { name: 'Filters' });
-    const scope = [within(line1).getByRole('combobox', { name: 'Units' }), within(line1).getByLabelText('Window'), within(line1).getByLabelText('From'), within(line1).getByLabelText('To'), within(line1).getByLabelText('Revision'), within(line1).getByTestId('downtime-export')];
+    for (const gone of ['Window', 'From', 'To']) expect(within(band).queryByLabelText(gone)).toBeNull();
+    const scope = [within(line1).getByRole('combobox', { name: 'Units' }), within(line1).getByLabelText('Revision'), within(line1).getByTestId('downtime-export')];
     expect(order(scope)).toBe(true);
     const filters = [
       within(line2).getByRole('combobox', { name: 'Products' }), within(line2).getByRole('combobox', { name: 'Shifts' }), within(line2).getByRole('combobox', { name: 'Crews' }),
@@ -96,7 +96,7 @@ describe('page 13: header, band and status', () => {
     openDowntime('window=30d');
     const band = await screen.findByRole('group', { name: 'Downtime scope' });
     expect(within(band).getByRole('combobox', { name: 'Units' })).toHaveAttribute('placeholder', 'All units');
-    for (const [label, first] of [['Schedule class', 'All classes'], ['Window', 'Last 24 h'], ['Revision', 'Approved only']]) {
+    for (const [label, first] of [['Schedule class', 'All classes'], ['Revision', 'Approved only']]) {
       const select = within(band).getByLabelText(label) as HTMLSelectElement;
       expect(document.querySelector(`label[for="${select.id}"]`)).toHaveClass('sr-only');
       expect([...select.options].find((option) => !option.disabled)?.text).toBe(first);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -86,8 +86,9 @@ describe('page 17: header, band and carried filters (rulings 1–3)', () => {
   it('band for this page', async () => {
     open();
     const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    await waitFor(() => expect(within(band).getByLabelText('From')).toBeInTheDocument());
-    const scope = [within(band).getByRole('combobox', { name: 'Units' }), within(band).getByLabelText('Window'), within(band).getByLabelText('From'), within(band).getByLabelText('To'), within(band).getByLabelText('Revision')];
+    // the window is the header's (owner 13 Dec 2026, round 3): no window select or dates in the band
+    for (const gone of ['Window', 'From', 'To']) expect(within(band).queryByLabelText(gone)).toBeNull();
+    const scope = [within(band).getByRole('combobox', { name: 'Units' }), within(band).getByLabelText('Revision')];
     expect(order(scope)).toBe(true);
     for (const name of ['Products', 'Shifts', 'Crews']) expect(within(band).queryByRole('combobox', { name })).toBeNull();
     expect(within(band).queryByLabelText('Schedule class')).toBeNull();

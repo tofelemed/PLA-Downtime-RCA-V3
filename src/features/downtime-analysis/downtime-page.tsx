@@ -44,7 +44,7 @@ function DowntimeScreen({ view }: { view: DowntimeView }) {
         <DowntimeHeader title={settings.page.label} />
         <AnalysisPageNav label="Downtime analysis pages" pages={DOWNTIME_PAGES} />
         {views && !waiting && <ViewRow param={views.param} options={views.options} label={views.label} />}
-        <DowntimeFiltersBar filters={filters} onChange={change} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} end={settings.bundled ? <DowntimeExport filters={filters} snapshot={snapshot} /> : undefined} />
+        <DowntimeFiltersBar filters={filters} onChange={change} onClearDates={screen.clearDates} scope={settings.scope} showTrend={settings.showTrend} showSchedule={showSchedule} end={settings.bundled ? <DowntimeExport filters={filters} snapshot={snapshot} /> : undefined} />
         {waiting ? (
           <Skeleton className="h-64 w-full" data-testid="causes-mode-loading" />
         ) : (

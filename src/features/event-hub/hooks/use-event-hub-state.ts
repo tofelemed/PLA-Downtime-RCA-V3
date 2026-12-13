@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePlantClock } from '@/api/v2/queries/plant-clock';
 import type { BulkTarget, ProductionEventView } from '@/api/v2/types/events';
-import { useGlobalWindow } from '@/features/ux-kit/global-window';
+import { useGlobalWindow, windowSignature } from '@/features/ux-kit/global-window';
 import { applyParamChange, useLatestSearchParams } from '@/features/ux-kit/use-latest-search-params';
 import { useProductionDayParams } from '@/features/ux-kit/use-url-plant-days';
 import type { EventFilterState } from '../model/event-filters';
@@ -21,7 +21,7 @@ export type EventHubDialog =
 
 type SetParams = ReturnType<typeof useLatestSearchParams>[1];
 
-/** A header change (preset or ‹ ›) drops the page's own window, as on Reports: the header and the page never disagree. */
+/** A header change (preset or custom range) drops the page's own window, as on Reports: the header and the page never disagree. */
 function useHeaderChangeDropsPageWindow(headerKey: string, setParams: SetParams) {
   const previous = useRef(headerKey);
   useEffect(() => {
@@ -33,21 +33,21 @@ function useHeaderChangeDropsPageWindow(headerKey: string, setParams: SetParams)
 
 /**
  * The list's filters from the URL (shareable, Back restores them) under the header's window (owner P01 D2), unless the
- * URL names the page's own window (picked days, a shift, a drill link), which overrides it here. A rolling window is
+ * URL names the page's own window (a shift, a drill link), which overrides it here. A rolling window is
  * resolved from a clock that moves on while the page is open (A-5), so the list keeps showing new stops.
  */
 function useHubFilters() {
   const [params, setParams] = useLatestSearchParams();
-  const { key, offset } = useGlobalWindow();
+  const { key, offset, custom } = useGlobalWindow();
   const [now, refreshWindow] = useWindowClock(!hasAbsoluteWindow(params));
   const timeZone = usePlantClock().clock?.timeZone;
   const days = useProductionDayParams(params); // date-only bounds: whole production days (1.9 review fix 11)
   const pageWindow = hasPageWindow(params);
   const filters = useMemo(() => {
     const parsed = parseEventFilters(days, now, undefined, timeZone);
-    return pageWindow ? parsed : withHeaderWindow(parsed, { key, offset }, now);
-  }, [days, now, timeZone, pageWindow, key, offset]);
-  useHeaderChangeDropsPageWindow(`${key}:${offset}`, setParams);
+    return pageWindow ? parsed : withHeaderWindow(parsed, { key, offset, custom }, now);
+  }, [days, now, timeZone, pageWindow, key, offset, custom]);
+  useHeaderChangeDropsPageWindow(windowSignature({ key, offset, custom }), setParams);
   return { filters, pageWindow, setParams, refreshWindow };
 }
 
@@ -74,7 +74,7 @@ export function useEventHubState() {
     clearSelection();
   }, [setParams, clearSelection]);
 
-  /** "Custom range ×": the header's window applies again. */
+  /** "Clear dates ×": the header's window applies again. */
   const clearPageWindow = useCallback(() => {
     setParams((latest) => withoutPageWindow(latest));
     clearSelection();

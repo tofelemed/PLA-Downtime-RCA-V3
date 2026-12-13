@@ -84,8 +84,9 @@ describe('page 14: views and band', () => {
   it('band for this page: page 13 band, line 1 the scope, line 2 the schedule class', async () => {
     const { unmount } = openStops();
     const band = await screen.findByRole('group', { name: 'Downtime scope' });
-    await waitFor(() => expect(within(band).getByLabelText('From')).toBeInTheDocument());
-    const controls = [within(band).getByRole('combobox', { name: 'Units' }), within(band).getByLabelText('Window'), within(band).getByLabelText('From'), within(band).getByLabelText('To'), within(band).getByLabelText('Schedule class')];
+    // the window is the header's (owner 13 Dec 2026, round 3): no window select or dates in the band
+    for (const gone of ['Window', 'From', 'To']) expect(within(band).queryByLabelText(gone)).toBeNull();
+    const controls = [within(band).getByRole('combobox', { name: 'Units' }), within(band).getByLabelText('Schedule class')];
     expect(order(controls)).toBe(true);
     for (const absent of ['Revision', 'Include micro-stops', 'Products']) expect(within(band).queryByLabelText(absent)).toBeNull();
     expect(screen.queryByTestId('downtime-export')).toBeNull();

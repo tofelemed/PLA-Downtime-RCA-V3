@@ -1,28 +1,12 @@
-import { useEffect, useState } from 'react';
-import { useGlobalWindowControl, WINDOW_PRESETS, type GlobalWindowApi, windowEnd, windowKeyOf, windowRangeText } from '@/features/ux-kit/global-window';
-import { usePlantTimezone } from '@/features/ux-kit/use-plant-timezone';
-import { useCalendarPreference } from '@/lib/dates';
-import { UiIcon } from '@/lib/icons';
-import { cn } from '@/lib/utils';
+import { useGlobalWindowControl, WINDOW_PRESETS, type GlobalWindowApi, windowKeyOf } from '@/features/ux-kit/global-window';
+import { HeaderCustomRange } from './header-custom-range';
 
-const MINUTE_MS = 60_000;
-const CONTROL = 'h-8 rounded-md border border-border-strong bg-card text-[13px] text-foreground max-md:h-10';
-const STEP = 'grid h-full w-7 place-items-center text-muted-foreground hover:bg-surface-hover hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
-
-/** The clock the range text reads: the minute, so an open page's range moves on with its figures. */
-function useMinute(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), MINUTE_MS);
-    return () => window.clearInterval(id);
-  }, []);
-  return now;
-}
+const SELECT = 'h-8 cursor-pointer rounded-md border border-border-strong bg-card px-2.5 text-[13px] text-foreground max-md:h-10';
 
 /**
- * The header time window (owner P01 D2): the preset and ‹ range › to step a window length back or forward, in plant
- * dates (the zone is not named: owner 13 Dec 2026). Shown only while a page that reads the window is open, from 640 px (a phone header has no room;
- * the remembered window still applies).
+ * The header time window (owner P01 D2; owner 13 Dec 2026, round 3): the preset and "Custom range" — production days
+ * picked from a calendar that every windowed page then reads, like a preset. Shown only while a page that reads the
+ * window is open, from 640 px (a phone header has no room; the remembered window still applies).
  */
 export function HeaderWindow() {
   const api = useGlobalWindowControl();
@@ -30,46 +14,37 @@ export function HeaderWindow() {
   return <WindowControl api={api} />;
 }
 
-/** The control itself: it reads the plant clock only while it is shown. */
+/** The preset select: while a picked range is in force it names none, so any preset can be chosen to go back. */
+function PresetSelect({ api }: { api: GlobalWindowApi }) {
+  return (
+    <select
+      aria-label="Time window"
+      className={SELECT}
+      value={api.custom ? '' : api.key}
+      onChange={(event) => {
+        const next = windowKeyOf(event.target.value);
+        if (next) api.setKey(next);
+      }}
+    >
+      {api.custom && (
+        <option value="" disabled hidden>
+          Window
+        </option>
+      )}
+      {WINDOW_PRESETS.map((preset) => (
+        <option key={preset.key} value={preset.key}>
+          {preset.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 function WindowControl({ api }: { api: GlobalWindowApi }) {
-  const zone = usePlantTimezone();
-  const pref = useCalendarPreference();
-  const now = useMinute();
-  const end = windowEnd(api.key, api.offset, now);
-  const range = zone.source === 'loading' ? null : windowRangeText(api.key, end, { timeZone: zone.timezone, ...pref });
   return (
     <div className="hidden shrink-0 items-center gap-2 sm:flex" data-testid="header-window">
-      <select
-        aria-label="Time window"
-        className={cn(CONTROL, 'cursor-pointer px-2.5')}
-        value={api.key}
-        onChange={(event) => {
-          const next = windowKeyOf(event.target.value);
-          if (next) api.setKey(next);
-        }}
-      >
-        {WINDOW_PRESETS.map((preset) => (
-          <option key={preset.key} value={preset.key}>
-            {preset.label}
-          </option>
-        ))}
-      </select>
-      <div className={cn(CONTROL, 'hidden items-stretch overflow-hidden lg:flex')}>
-        <button type="button" className={STEP} aria-label="Earlier window" onClick={api.stepBack}>
-          <UiIcon.previous className="h-4 w-4" aria-hidden />
-        </button>
-        <span className="flex items-center whitespace-nowrap border-x px-2.5" data-testid="header-window-range">
-          {range ?? '…'}
-        </span>
-        <button type="button" className={STEP} aria-label="Later window" disabled={api.offset === 0} title={api.offset === 0 ? 'The window already ends now' : undefined} onClick={api.stepForward}>
-          <UiIcon.next className="h-4 w-4" aria-hidden />
-        </button>
-      </div>
-      {api.offset > 0 && (
-        <button type="button" className={cn(CONTROL, 'hidden bg-surface-raised px-3 font-medium hover:bg-surface-hover lg:block')} onClick={api.toNow}>
-          Now
-        </button>
-      )}
+      <PresetSelect api={api} />
+      <HeaderCustomRange custom={api.custom} onApply={api.setCustom} onClear={api.clearCustom} />
     </div>
   );
 }

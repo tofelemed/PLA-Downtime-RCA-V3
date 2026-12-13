@@ -37,7 +37,7 @@ function statusOf(view: DowntimeView, settings: Settings, response: DowntimeBund
  */
 export function useDowntimeScreen(view: DowntimeView) {
   const env = useEventHubEnv();
-  const { filters, change } = useDowntimeFilters();
+  const { filters, change, clearDates } = useDowntimeFilters();
   const [params] = useLatestSearchParams();
   const [closing, setClosing] = useState<ProductionEventView | null>(null);
   const [coding, setCoding] = useState<ProductionEventView | null>(null);
@@ -48,7 +48,7 @@ export function useDowntimeScreen(view: DowntimeView) {
   const snapshot = settings.bundled && bundle.data ? reportSnapshot(bundle.data, reportBase(filters)) : null;
   const status = statusOf(view, settings, bundle.data, filters.approvedOnly);
   return {
-    env, filters, change, params, settings, views, bundle, snapshot, status, waiting: view === 'causes' && causes.waiting,
+    env, filters, change, clearDates, params, settings, views, bundle, snapshot, status, waiting: view === 'causes' && causes.waiting,
     closing, setClosing, coding, setCoding,
   };
 }

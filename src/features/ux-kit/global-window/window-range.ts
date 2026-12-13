@@ -1,24 +1,23 @@
-import { formatShortDateRange, formatShortDateTime, zonedParts, type DateDisplayOptions } from '@/lib/dates';
+import { formatShortDateRange, type CalendarDisplayOptions } from '@/lib/dates';
+import type { CustomWindow, GlobalWindow } from './global-window-store';
 import { windowPresetOf, type WindowPresetKey } from './window-presets';
 
 const HOUR_MS = 3_600_000;
 
 /**
- * The instant the window ends: now, or as many window lengths earlier as the header's ‹ stepped back (offset 0 is now).
+ * The instant the window ends: now, or as many window lengths earlier as it is stepped back (offset 0 is now).
  * Pages pass it as their `now`, so their own minute-stable rolling bounds stay as they were.
  */
 export function windowEnd(key: WindowPresetKey, offset: number, now: number): number {
   return now - Math.max(0, offset) * windowPresetOf(key).hours * HOUR_MS;
 }
 
-function plantDateOf(instant: number, timeZone: string): string {
-  const parts = zonedParts(new Date(instant), timeZone);
-  return `${parts.year}-${parts.month}-${parts.day}`;
+/** One string per header window: a page compares it to notice a header change (and drop its URL range). */
+export function windowSignature(window: GlobalWindow): string {
+  return window.custom ? `custom:${window.custom.from}:${window.custom.to}` : `${window.key}:${window.offset}`;
 }
 
-/** "11 Dec 09:00 – 12 Dec 09:00" for 24 h, "12 Nov – 12 Dec" otherwise, in the plant's zone, calendar and digits. */
-export function windowRangeText(key: WindowPresetKey, end: number, opts: DateDisplayOptions): string {
-  const start = end - windowPresetOf(key).hours * HOUR_MS;
-  if (key === '24h') return `${formatShortDateTime(new Date(start).toISOString(), opts)} – ${formatShortDateTime(new Date(end).toISOString(), opts)}`;
-  return formatShortDateRange(plantDateOf(start, opts.timeZone), plantDateOf(end, opts.timeZone), opts);
+/** "12 – 20 Nov 2026": the picked production days in the plant calendar and digits. */
+export function customRangeText(custom: Pick<CustomWindow, 'start' | 'end'>, opts: CalendarDisplayOptions): string {
+  return formatShortDateRange(custom.start, custom.end, opts);
 }

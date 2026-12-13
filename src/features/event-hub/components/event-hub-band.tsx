@@ -10,15 +10,16 @@ export interface EventHubBandProps {
   filters: EventFilterState;
   onChange: (next: EventFilterState) => void;
   onReset: () => void;
-  /** the page's own window is in force (it overrides the header's here) */
+  /** the page's own window is in force (a shift or a link's dates override the header's here) */
   pageWindow: boolean;
   onClearPageWindow: () => void;
 }
 
 /**
- * The Event Hub's filter row (owner 13 Dec 2026, P01 standard): search, units, then the filters by importance and the
- * dates, compact controls whose widths fit their words, wrapping to a second row at most. The window presets live in
- * the header; Export CSV is gone and the RCA trigger settings moved to Configuration › RCA library.
+ * The Event Hub's filter row (owner 13 Dec 2026, P01 standard): search, units, then the filters by importance and a
+ * unit's shift, compact controls whose widths fit their words, wrapping to a second row at most. The window — a preset
+ * or a custom range — lives in the header (round 3); Export CSV is gone and the RCA trigger settings moved to
+ * Configuration › RCA library.
  */
 export function EventHubBand({ filters, onChange, onReset, pageWindow, onClearPageWindow }: EventHubBandProps) {
   const env = useEventHubEnv();

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ObjectSearchSelect, PageBand } from '@/features/ux-kit/band';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
+import { PageDatesChip } from '@/features/ux-kit/global-window';
 import { usePeriodSelectionOptions } from '../hooks/use-period-selection-options';
 import { useDowntimeBandSummary } from '../hooks/use-downtime-band-summary';
 import { choiceSummary } from '../model/band-summary';
@@ -8,8 +9,6 @@ import type { DowntimeFilters } from '../model/downtime-filters';
 import type { DowntimeFilterScope } from '../model/page-settings';
 import { MicroStopsToggle, RevisionSelect, ScheduleSelect, TrendSelect } from './band-selects';
 import { PeriodSelectionFilters } from './period-selection-filters';
-import { ProductionDateRange } from './production-date-range';
-import { WindowPresetSelect } from './window-preset-select';
 
 export interface DowntimeFiltersBarProps {
   scope?: DowntimeFilterScope;
@@ -17,20 +16,10 @@ export interface DowntimeFiltersBarProps {
   showSchedule?: boolean;
   filters: DowntimeFilters;
   onChange: (patch: Partial<DowntimeFilters>) => void;
+  /** drops a link's dates (the header window applies again); null or absent while the header window is in force */
+  onClearDates?: (() => void) | null;
   /** the page's export at the band's far end (snapshot pages, money roles) */
   end?: ReactNode;
-}
-
-type Patch = DowntimeFiltersBarProps['onChange'];
-
-/** The window: the preset and the plant-date From / To, kept together as one unit (UI review X1). */
-function WindowGroup({ filters, onChange, timeZone }: { filters: DowntimeFilters; onChange: Patch; timeZone: string }) {
-  return (
-    <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap" data-testid="downtime-window-group">
-      <WindowPresetSelect filters={filters} onChange={onChange} />
-      <ProductionDateRange from={filters.from} to={filters.to} timeZone={timeZone} onChange={(range) => onChange({ ...range, windowLabel: 'Chosen dates', relativeWindow: null })} />
-    </div>
-  );
 }
 
 /** Which filters the page's figures take (the scope rules of `page-settings.ts`, unchanged). */
@@ -78,7 +67,7 @@ function lineTwoCount(shown: Shown): number {
  * drawn and the control ends line 1 (page 14 F2, as page 10's band). Below 640 px one summary button.
  */
 function ScopeBand({ periodWords, ...props }: DowntimeFiltersBarProps & { periodWords: readonly string[] }) {
-  const { filters, onChange, scope = 'period', end } = props;
+  const { filters, onChange, onClearDates, scope = 'period', end } = props;
   const env = useEventHubEnv();
   const shown = shownFilters(props);
   const revision = scope !== 'operational';
@@ -97,7 +86,7 @@ function ScopeBand({ periodWords, ...props }: DowntimeFiltersBarProps & { period
         selected={filters.unitIds}
         onChange={(unitIds) => onChange({ unitIds: [...unitIds].sort() })}
       />
-      <WindowGroup filters={filters} onChange={onChange} timeZone={env.timezone} />
+      {onClearDates && <PageDatesChip onClear={onClearDates} testId="downtime-dates-clear" />}
       {revision && <RevisionSelect approvedOnly={filters.approvedOnly} onChange={onChange} />}
       {single && controls}
     </PageBand>
@@ -111,7 +100,8 @@ function PeriodScopeBand(props: DowntimeFiltersBarProps) {
 
 /**
  * The downtime band (page 13 rulings 3–7, the PLA band pattern X18): line 1 holds the scope — the units as the band's
- * search field, the window and its plant dates, the revision — with the export at its far end; line 2 holds the
+ * search field, the revision, "Clear dates ×" while a link's dates override the header window (the window itself — a
+ * preset or a custom range — is the header's, owner 13 Dec 2026 round 3) — with the export at its far end; line 2 holds the
  * products / shifts / crews, schedule class, trend step and micro-stops, each at a fixed width (F2), or
  * joins line 1 when it would hold one control (page 14 F2). Below
  * 640 px the whole band is one summary button whose sheet holds both lines and the export (F1, as the PLA pages).

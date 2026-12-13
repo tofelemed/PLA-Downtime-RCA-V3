@@ -7,7 +7,6 @@ import { EventHubEnvProvider } from '@/features/event-hub/event-hub-env';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePlantSelection } from '@/contexts/PlantSelectionContext';
-import { windowPresetOf } from '@/features/ux-kit/global-window';
 import { dashboardNodeText, dashboardNoteText } from './dashboard-node';
 import { DashboardHeader } from './dashboard-header';
 import { useDashboardScope } from './use-dashboard-scope';
@@ -31,7 +30,7 @@ export function AnalyticsDashboard() {
 }
 
 function DashboardScreen() {
-  const { key, scope, node, orgOnly } = useDashboardScope();
+  const { label, scope, node, orgOnly } = useDashboardScope();
   const { session } = useAuth();
   const { selection } = usePlantSelection();
   const env = useEventHubEnv();
@@ -40,8 +39,8 @@ function DashboardScreen() {
   const nodeText = dashboardNodeText(selection, names);
   const note = dashboardNoteText(selection, { ...names, orgOnly });
   const snapshot = useMemo(
-    () => ({ scopeLabel: `${nodeText} · ${windowPresetOf(key).label}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }),
-    [nodeText, key, env.timezone, env.timezoneIsFallback],
+    () => ({ scopeLabel: `${nodeText} · ${label}`, timezone: env.timezone, timezoneIsFallback: env.timezoneIsFallback }),
+    [nodeText, label, env.timezone, env.timezoneIsFallback],
   );
   return (
     <Page width="wide">

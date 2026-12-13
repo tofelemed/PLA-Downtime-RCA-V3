@@ -65,9 +65,10 @@ export interface EventFilterState {
   relativeWindow: RelativeWindowKey | null;
   /**
    * The header's window (owner P01 D2), never written to the URL: `live` ends now (its end looks ahead as a rolling
-   * window's does), `stepped` was moved back with the header's ‹. Absent: the page's own window (URL bounds or key).
+   * window's does), `stepped` was moved back, `custom` is the days picked in its "Custom range". Absent: the page's own
+   * window (URL bounds or key).
    */
-  headerWindow?: 'live' | 'stepped';
+  headerWindow?: 'live' | 'stepped' | 'custom';
   sort: EventSort;
 }
 

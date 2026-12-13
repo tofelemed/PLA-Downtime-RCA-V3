@@ -2,9 +2,8 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { ObjectSearchSelect } from '@/features/ux-kit/band';
 import { useEventHubEnv } from '@/features/event-hub/use-event-hub-env';
-import { usePlantClockDay } from '@/features/ux-kit/use-plant-clock-day';
+import { PageDatesChip } from '@/features/ux-kit/global-window';
 import type { AnalyticsScope } from '../model/analytics-scope';
-import { ReportRangeControl } from '../reports/report-range-control';
 import { LedgerApprovedToggles } from './ledger-approved-toggles';
 import { ProductFilter } from './product-filter';
 import type { ViewSlots } from './view-slots-context';
@@ -12,7 +11,7 @@ import type { ViewSlots } from './view-slots-context';
 export interface PlaHeaderFiltersProps {
   scope: AnalyticsScope;
   onChange: (patch: Partial<AnalyticsScope>) => void;
-  /** the page's own range is in force (the header window does not apply) */
+  /** a link's dates are in force (the header window does not apply) */
   custom: boolean;
   onClearCustom: () => void;
   /** what the page shows (its mode, grouping or basis selects), after Units */
@@ -29,12 +28,12 @@ export interface PlaHeaderFiltersProps {
 
 /**
  * The PLA filters in the page header, top right (owner 13 Dec 2026), or the full-width row under the title on a page of
- * views (`row`): units, products where the page reads them, the page's own picker, the dates (the header window's days,
- * or a range picked from the calendar that overrides it here), the ledger and the revision. The window itself is the header's (owner P01 D2); the site is the header hierarchy.
+ * views (`row`): units, products where the page reads them, the page's own picker, the ledger and the revision. The
+ * window — a preset or a custom range — is the header's (owner P01 D2; round 3), with "Clear dates ×" only while a
+ * link's dates override it here; the site is the header hierarchy.
  */
 export function PlaHeaderFilters({ scope, onChange, custom, onClearCustom, picker, showLedger, showApproved, showProducts, row }: PlaHeaderFiltersProps) {
   const env = useEventHubEnv();
-  const dayStart = usePlantClockDay().dayStart;
   return (
     <div className={cn('flex flex-wrap items-center gap-2', row ? 'w-full justify-start' : 'justify-end')} role="group" aria-label="Analytics scope" data-testid="analytics-filters">
       <ObjectSearchSelect
@@ -48,7 +47,7 @@ export function PlaHeaderFilters({ scope, onChange, custom, onClearCustom, picke
       />
       <ProductFilter shown={showProducts} selected={scope.productIds} onChange={(productIds) => onChange({ productIds })} />
       {!row && picker}
-      <ReportRangeControl scope={scope} custom={custom} timeZone={env.timezone} dayStart={dayStart} onChange={onChange} onClear={onClearCustom} />
+      {custom && <PageDatesChip onClear={onClearCustom} testId="report-custom-clear" />}
       <LedgerApprovedToggles ledger={scope.ledger} approvedOnly={scope.approvedOnly} showLedger={showLedger} showApproved={showApproved} onChange={onChange} />
       {row && (
         <>

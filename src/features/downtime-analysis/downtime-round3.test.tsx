@@ -145,14 +145,13 @@ describe('Downtime round-3 QA fixes', () => {
     expect(unbreakable('1 h 15 min')).toBe('1 h 15 min');
   });
 
-  it('L1 / L20: the window select shows the preset once; one production day reads From = To', () => {
-    const day = parseFilters(new URLSearchParams('from=2026-10-17T02:30:00.000Z&to=2026-10-18T02:30:00.000Z&window=Chosen%20dates&units=u1'), 0);
+  it('round 3: the band has no window select or dates (the header has them); a link\'s dates show "Clear dates ×"', () => {
+    const clear = vi.fn();
     const { unmount } = render(<DowntimeFiltersBar filters={FILTERS} onChange={() => undefined} />, { wrapper });
-    const select = screen.getByTestId('downtime-window') as HTMLSelectElement;
-    expect([...select.options].filter((option) => option.text === 'Last 7 days')).toHaveLength(1);
-    expect(select.value).toBe('7d');
+    for (const gone of ['downtime-window', 'downtime-dates', 'downtime-window-group', 'downtime-dates-clear']) expect(screen.queryByTestId(gone)).toBeNull();
     unmount();
-    render(<DowntimeFiltersBar filters={day} onChange={() => undefined} />, { wrapper });
-    expect((screen.getByTestId('downtime-window') as HTMLSelectElement).options[0].text).toBe('Chosen dates');
+    render(<DowntimeFiltersBar filters={FILTERS} onChange={() => undefined} onClearDates={clear} />, { wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear dates: use the header window' }));
+    expect(clear).toHaveBeenCalledTimes(1);
   });
 });

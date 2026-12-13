@@ -71,9 +71,9 @@ test.describe('Operator — analytics, tasks and plant selection', () => {
     await expect.poll(() => new URL(page.url()).searchParams.get('trend')).toBe('shift');
     await page.locator('#downtime-class').selectOption('unplanned');
     await expect.poll(() => new URL(page.url()).searchParams.get('class')).toBe('unplanned');
-    // by value: the placeholder option carries the current label, so a label match would hit it
-    await page.getByTestId('downtime-window').selectOption('30d');
-    await expect.poll(() => new URL(page.url()).searchParams.get('window')).toBe('30d'); // A-5: a rolling window stays relative in the URL
+    // the window is the header's (owner 13 Dec 2026, round 3): a preset there applies here and is never written to the URL
+    await page.getByRole('combobox', { name: 'Time window' }).selectOption('7d');
+    await expect.poll(() => new URL(page.url()).searchParams.has('window')).toBe(false);
     await expect(page.getByTestId('downtime-analysis')).toBeVisible();
     await expect(writeControls(page)).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath('operator-downtime-j6.png'), fullPage: true });
