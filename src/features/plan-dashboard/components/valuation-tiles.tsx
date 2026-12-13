@@ -95,7 +95,7 @@ export function ValuationTiles({ period, ledger, approvedOnly, historyHref, revi
   return (
     <Section framed title={title} headingLevel={3} titleAside={status} help={valueHelp()} attributes={{ 'data-testid': 'valuation-tiles' }}>
       <div className="space-y-2">
-        {reviewHref && <RestatedValueNote view={period} reviewHref={reviewHref} />}
+        {reviewHref && <RestatedValueNote view={period} historyHref={reviewHref} />}
         {period.approvedValuation && <ValuationBasisNote approved={period.approvedValuation} shown={choice.shown} onShow={(shown) => setWantCurrent(shown === 'current')} historyHref={historyHref} />}
         <DataState state={dataStateOf(report)} error={report.error}>
           <div className="grid gap-2 sm:grid-cols-2">

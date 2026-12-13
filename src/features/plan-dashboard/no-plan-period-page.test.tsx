@@ -51,23 +51,22 @@ describe('a period without a plan has its own page (owner, 8 Dec 2026)', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('renders /periods/:id without a planId: the notice, the tabs under /periods, no plan read, no plan in the facts line', async () => {
+  it('renders /periods/:id without a planId: the OT target label, the tabs under /periods, no plan read, no plan label (P02)', async () => {
     planless(DECLARED_TARGET);
     open('/periods/p29');
     await screen.findByTestId('loss-statement');
-    const notice = await screen.findByTestId('no-plan-notice');
-    expect(flat(notice.textContent)).toBe('Planned figure from the OT feed — this day has no production plan. Target 240 t declared by the source on 29 Oct 06:00 (plant time).');
-    expect(notice).toHaveAttribute('role', 'note');
-    expect(notice.className).toContain('bg-status-info-bg');
-    expect(notice.className).not.toContain('warning');
+    const target = await screen.findByTestId('period-target-label');
+    expect(flat(target.textContent)).toBe('OT target 240 t');
+    expect(target).toHaveAttribute('title', 'No production plan: target declared by OT on 29 Oct 06:00');
+    expect(screen.getByTestId('period-labels')).toContainElement(target);
+    expect(screen.queryByTestId('no-plan-notice')).toBeNull();
     const tabs = within(screen.getByRole('navigation', { name: 'Period sections' }));
-    for (const [name, href] of [['Reconciliation', '/periods/p29'], ['Actuals & quality', '/periods/p29/actuals'], ['Review & close', '/periods/p29/review'], ['Value', '/periods/p29/value'], ['History & exports', '/periods/p29/history']]) {
+    for (const [name, href] of [['Accounting', '/periods/p29'], ['Actuals & quality', '/periods/p29/actuals'], ['History', '/periods/p29/history']]) {
       expect(tabs.getByRole('link', { name })).toHaveAttribute('href', href);
     }
-    const facts = flat(screen.getByTestId('period-facts').textContent);
-    expect(facts).not.toContain('outside the plan');
-    expect(facts).not.toContain('· plan ');
-    expect(within(screen.getByRole('group', { name: 'Period' })).getByRole('link', { name: 'Period accounting' })).toHaveAttribute('href', '/period-accounting');
+    expect(screen.queryByTestId('period-plan-label')).toBeNull();
+    expect(screen.queryByTestId('period-outside-plan')).toBeNull();
+    expect(screen.getByTestId('page-parent')).toHaveAttribute('href', '/period-accounting');
     expect(planCalls()).toEqual([]);
     expect(location()).toHaveTextContent('/periods/p29');
     await waitFor(() => expect(document.title.startsWith('HDPE Extruder 1 — 29 Oct 2026 · Day')).toBe(true));
@@ -76,44 +75,36 @@ describe('a period without a plan has its own page (owner, 8 Dec 2026)', () => {
   it('a sub-tab of /periods/:id renders that tab', async () => {
     planless(DECLARED_TARGET);
     open('/periods/p29/actuals');
-    expect(await screen.findByTestId('no-plan-notice')).toBeInTheDocument();
+    expect(await screen.findByTestId('period-target-label')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('period-section-heading')).toHaveTextContent('Actuals & quality'));
   });
 
-  it('without a declared target it says only that the period has no plan', async () => {
+  it('without a declared target the label says only that the period has no plan', async () => {
     planless(null);
     open('/periods/p29');
-    expect(flat((await screen.findByTestId('no-plan-notice')).textContent)).toBe('This period has no production plan.');
+    expect(flat((await screen.findByTestId('period-target-label')).textContent)).toBe('No plan');
   });
 
-  it('a run without a planned figure is said once, without contradiction, never shown as 0', async () => {
+  it('a run without a planned figure is said once, never shown as 0', async () => {
     planless({ ...DECLARED_TARGET, value: null });
     open('/periods/p29');
-    const text = flat((await screen.findByTestId('no-plan-notice')).textContent);
-    expect(text).toBe('This period has no production plan. The OT feed declared no planned figure for it.');
+    expect(flat((await screen.findByTestId('period-target-label')).textContent)).toBe('No OT target');
   });
 
-  it('a shift period says "this shift"', async () => {
-    planless({ ...DECLARED_TARGET, grain: 'shift' });
-    open('/periods/p29');
-    expect(flat((await screen.findByTestId('no-plan-notice')).textContent)).toContain('this shift has no production plan.');
-  });
-
-  it('shows the figure of the shown revision; a newer OT figure is one more line, never swapped in', async () => {
+  it('shows the figure of the shown revision; a newer OT figure is the head’s one "!", never swapped in', async () => {
     planless({ ...DECLARED_TARGET, live: { value: '250', uom: 't' } });
     open('/periods/p29?view=approved');
-    const notice = await screen.findByTestId('no-plan-notice');
-    expect(flat(notice.textContent)).toContain('Target 240 t declared by the source on 29 Oct 06:00 (plant time).');
-    expect(flat(screen.getByTestId('no-plan-notice-live').textContent)).toBe('OT has since declared 250 t — recalculate to apply.');
+    expect(flat((await screen.findByTestId('period-target-label')).textContent)).toBe('OT target 240 t');
+    expect(screen.getByTestId('period-target-live')).toHaveAccessibleName('OT has since declared 250 t: recompute to apply.');
     expect(server.calls.some((url) => url.pathname.endsWith('/reconciliation') && url.searchParams.get('view') === 'approved')).toBe(true);
   });
 
   it('/periods/:id of a period that has a plan redirects to its plan route, keeping the tab, the query and the hash', async () => {
     server.replies['/production-periods/p29'] = detailWith({ planId: 'plan1' });
-    open('/periods/p29/review?view=approved#approval');
-    await waitFor(() => expect(location().textContent).toBe('/plans/plan1/periods/p29/review?view=approved#approval'));
+    open('/periods/p29/actuals?view=approved#approval');
+    await waitFor(() => expect(location().textContent).toBe('/plans/plan1/periods/p29/actuals?view=approved#approval'));
     await screen.findByTestId('period-section-heading');
-    expect(location().textContent).toBe('/plans/plan1/periods/p29/review?view=approved#approval');
+    expect(location().textContent).toBe('/plans/plan1/periods/p29/actuals?view=approved#approval');
   });
 
   it('an operator opening /periods/:id of a period with a plan lands on its Actuals & quality in one step', async () => {
@@ -127,9 +118,8 @@ describe('a period without a plan has its own page (owner, 8 Dec 2026)', () => {
     planless(DECLARED_TARGET);
     server.replies['/production-plans/plan-old'] = notFound;
     open('/plans/plan-old/periods/p29/value?view=approved#statement');
-    await waitFor(() => expect(location().textContent).toBe('/periods/p29/value?view=approved#statement'));
-    await screen.findByTestId('no-plan-notice');
-    expect(location().textContent).toBe('/periods/p29/value?view=approved#statement');
+    await waitFor(() => expect(location().textContent).toBe('/periods/p29?view=approved#statement'));
+    await screen.findByTestId('period-target-label');
   });
 
   it('a plan route under another plan goes to the period’s own plan', async () => {
@@ -147,11 +137,11 @@ describe('a period without a plan has its own page (owner, 8 Dec 2026)', () => {
     await waitFor(() => expect(location().textContent).toBe('/plans/plan1/periods/p29/adjustments/new?view=approved'));
   });
 
-  it('the plan route is unchanged: no notice, the plan named in the facts line, tabs under the plan', async () => {
+  it('the plan route is unchanged: no OT target label, the plan named in the labels, tabs under the plan', async () => {
     open('/plans/plan1/periods/p29');
     await screen.findByTestId('loss-statement');
-    expect(screen.queryByTestId('no-plan-notice')).toBeNull();
-    expect(flat(screen.getByTestId('period-facts').textContent)).toContain('plan Extruder1 HD5502 — 17 Oct 2026, version 1');
-    expect(within(screen.getByRole('navigation', { name: 'Period sections' })).getByRole('link', { name: 'Value' })).toHaveAttribute('href', '/plans/plan1/periods/p29/value');
+    expect(screen.queryByTestId('period-target-label')).toBeNull();
+    expect(flat(screen.getByTestId('period-plan-label').textContent)).toBe('Plan Extruder1 HD5502 — 17 Oct 2026 · version 1');
+    expect(within(screen.getByRole('navigation', { name: 'Period sections' })).getByRole('link', { name: 'History' })).toHaveAttribute('href', '/plans/plan1/periods/p29/history');
   });
 });

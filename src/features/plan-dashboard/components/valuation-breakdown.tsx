@@ -14,7 +14,7 @@ export function ValuationBreakdown({ query }: { query: LossValueQuery }) {
   const report = useLossValueBreakdown(open ? query : null);
   return (
     <div className="space-y-2" data-testid="valuation-breakdown">
-      <Button size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <Button size="sm" variant="secondary" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         {open ? 'Hide breakdown' : 'Breakdown'}
       </Button>
       {open && (

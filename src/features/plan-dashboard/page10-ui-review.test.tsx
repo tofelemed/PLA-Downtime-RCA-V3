@@ -26,16 +26,14 @@ describe('page 10 UI review — residual state and stale words (10.1 X22, 10.3 X
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('10.1 · the summary’s “Balanced” with no state flag, once, in the Accounting result head', async () => {
+  it('10.1 (P02) · the summary’s “Balanced” with no state flag, once, in the row of labels', async () => {
     server.reconciliation = () => json(recon({ slices: [slice([])] }));
     open();
     await ready();
     const state = await screen.findByTestId('residual-state');
     expect(state).toHaveTextContent('Balanced');
     expect(state).toHaveAttribute('data-tone', 'success');
-    const card = screen.getByTestId('reconciliation-summary');
-    expect(within(card).getByTestId('section-head')).toContainElement(state);
-    expect(within(card).getByRole('heading', { name: 'Accounting result' })).toBeInTheDocument();
+    expect(screen.getByTestId('period-labels')).toContainElement(state);
     expect(screen.getAllByTestId('residual-state')).toHaveLength(1);
   });
 
@@ -43,7 +41,7 @@ describe('page 10 UI review — residual state and stale words (10.1 X22, 10.3 X
     const user = userEvent.setup();
     server.reconciliation = () => json(recon({ slices: [slice(['unaccounted'], { residual: '0.4', tolerance: '0.5' })] }, { lifecycle: 'in_review' }));
     server.summary = () => [summaryOf(P29, 'within_tolerance')];
-    open(`${BASE}/review`);
+    open();
     await user.click(await screen.findByTestId('wf-approve'));
     const dialog = await screen.findByRole('alertdialog');
     const state = await within(dialog).findByTestId('residual-state');
@@ -68,7 +66,7 @@ describe('page 10 UI review — residual state and stale words (10.1 X22, 10.3 X
     reply('/production-periods/p29/approval-actions', { items: [action({ id: 's1', action: 'stale', fromLifecycle: 'in_review', toLifecycle: 'in_review', actorId: null, service: 'accounting-run', reason: sentence })], nextCursor: null });
     const first = open();
     await ready();
-    const note = screen.getByText(/^Inputs changed after submission/).closest('[role="status"]') as HTMLElement;
+    const note = within(screen.getByTestId('period-notes')).getByText(/^Inputs changed after submission/).closest('[role="status"]') as HTMLElement;
     expect(note).toHaveTextContent('Inputs changed after submission (loss event changed): recompute and resubmit.');
     first.unmount();
     open(`${BASE}/history`);
@@ -78,28 +76,29 @@ describe('page 10 UI review — residual state and stale words (10.1 X22, 10.3 X
   });
 });
 
-describe('page 10 UI review — the Approval card says when nothing applies (10.2)', () => {
+describe('page 10 UI review — no command for the role, nothing in the header (10.2, P02 D3)', () => {
   beforeEach(() => {
     server = installPage10Server();
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  const COMMANDS = ['wf-submit', 'wf-approve', 'wf-reject', 'wf-recompute', 'wf-revise'];
+
   for (const [role, id] of [['production_engineer', 'leila'], ['reliability_engineer', 'farid'], ['quality_approver', 'neda']] as const) {
-    it(`10.2 · ${id} on revision 2 approved: one muted line, no empty box`, async () => {
+    it(`10.2 · ${id} on revision 2 approved: no workflow command and no empty box`, async () => {
       actAs(role, id);
-      open(`${BASE}/review`);
-      const box = await screen.findByTestId('workflow-bar');
-      expect(box).toHaveTextContent('No action for your role on this revision.');
-      expect(within(box).queryAllByRole('button')).toHaveLength(0);
+      open();
+      await screen.findByTestId('period-labels');
+      for (const testId of COMMANDS) expect(screen.queryByTestId(testId)).toBeNull();
+      expect(screen.queryByTestId('workflow-bar')).toBeNull();
+      expect(screen.queryByText('No action for your role on this revision.')).toBeNull();
     });
   }
 
-  it('10.2 · reza may reopen: the command, no such line', async () => {
+  it('10.2 · reza may reopen: the primary command in the header', async () => {
     actAs('manager_approver', 'reza');
-    open(`${BASE}/review`);
-    const box = await screen.findByTestId('workflow-bar');
-    expect(within(box).getByRole('button', { name: 'Reopen for revision…' })).toBeInTheDocument();
-    expect(box).not.toHaveTextContent('No action for your role');
+    open();
+    expect(await screen.findByRole('button', { name: 'Reopen…' })).toHaveAttribute('data-testid', 'wf-revise');
   });
 });
 
@@ -111,33 +110,25 @@ describe('page 10 UI review — a period outside its plan’s window (owner 10.1
 
   const P30: Json = { ...P29, periodId: 'p30', utcStart: P29.utcEnd, utcEnd: '2026-10-30T20:30:00.000Z', localDate: '2026-10-30' };
 
-  it('10.10 · both steps read the unit’s periods by date, each without its far bound; the facts line says it once', async () => {
+  it('10.10 (P02) · a period outside its plan’s window says so once, in the row of labels, with the plan’s dates', async () => {
     const version = { ...(PLAN.version as object), validFrom: '2026-10-16T20:30:00.000Z', validTo: '2026-10-18T20:30:00.000Z' };
     server.plan = () => json({ ...PLAN, version });
     server.rows = { list: [P30, P29, P28], older: [P28], newer: [P30] };
     open();
     await ready();
-    expect(await screen.findByLabelText('Newer period: 30 Oct · Day')).toHaveAttribute('href', '/plans/plan1/periods/p30');
-    expect(await screen.findByLabelText('Older period: 28 Oct · Day')).toHaveAttribute('href', '/plans/plan1/periods/p28');
-    const steps = server.calls.filter((url) => url.pathname.endsWith('/period-summaries') && url.searchParams.get('limit') === '1');
-    const older = steps.filter((url) => url.searchParams.get('sort') === '-utcStart');
-    const newer = steps.filter((url) => !url.searchParams.get('sort'));
-    for (const call of older) expect([call.searchParams.get('from'), call.searchParams.get('to')]).toEqual([null, P29.utcStart]);
-    for (const call of newer) expect([call.searchParams.get('from'), call.searchParams.get('to')]).toEqual([P29.utcEnd, null]);
-    expect(older.length).toBeGreaterThan(0);
-    expect(newer.length).toBeGreaterThan(0);
-    const facts = await screen.findByTestId('period-facts');
-    await waitFor(() => expect(facts).toHaveTextContent('outside the plan’s window (17 – 18 Oct 2026)'));
-    expect(facts.textContent?.match(/outside the plan/g)).toHaveLength(1);
+    const outside = await screen.findByTestId('period-outside-plan');
+    expect(outside).toHaveTextContent('Outside the plan’s window (17 – 18 Oct 2026)');
+    expect(screen.getByTestId('period-labels')).toContainElement(outside);
+    expect(screen.getAllByText(/outside the plan/i)).toHaveLength(1);
+    expect(screen.queryByTestId('period-next')).toBeNull();
+    expect(screen.queryByTestId('period-prev')).toBeNull();
   });
 
-  it('10.10 · inside the window nothing changes: plan-bound steps and no outside note', async () => {
+  it('10.10 · inside the window nothing changes: no outside label', async () => {
     server.rows = { list: [P29, P28], older: [P28], newer: [] };
     open();
     await ready();
-    const newer = await screen.findByTestId('period-next');
-    expect(newer).toHaveAttribute('title', 'No newer period of this unit in the plan');
-    expect(await screen.findByTestId('period-facts')).not.toHaveTextContent('outside the plan');
-    expect(P28.periodId).toBe('p28');
+    expect(await screen.findByTestId('period-plan-label')).toBeInTheDocument();
+    expect(screen.queryByTestId('period-outside-plan')).toBeNull();
   });
 });

@@ -11,8 +11,18 @@ import { RequiredMarker } from '@/features/ux-kit/form-field';
 
 const KINDS: DataHoldKind[] = ['lab', 'source', 'other'];
 
+export interface HoldControlsProps {
+  detail: PeriodSlaDetailView;
+  /** opt-in: controlled usage without a trigger (the page header's More menu, owner P02) */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+/** "Pause for late data…" or "Data arrived…": the trigger's words for the hold's state. */
+export const holdCommandLabel = (onHold: boolean) => (onHold ? 'Data arrived…' : 'Pause for late data…');
+
 /** Open a "waiting for data" hold with its reason (the clocks pause), or release it when the data arrived. */
-export function HoldControls({ detail }: { detail: PeriodSlaDetailView }) {
+export function HoldControls({ detail, open, onOpenChange }: HoldControlsProps) {
   const command = useDataHoldCommand();
   const [kind, setKind] = useState<DataHoldKind>('lab');
   const [text, setText] = useState('');
@@ -25,10 +35,14 @@ export function HoldControls({ detail }: { detail: PeriodSlaDetailView }) {
       .then(() => setText(''));
   return (
     <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
       trigger={
-        <Button size="sm" variant="outline" data-testid={onHold ? 'hold-release' : 'hold-open'} disabled={command.isPending}>
-          {onHold ? 'Data arrived…' : 'Pause for late data…'}
-        </Button>
+        open === undefined ? (
+          <Button size="sm" variant="outline" data-testid={onHold ? 'hold-release' : 'hold-open'} disabled={command.isPending}>
+            {holdCommandLabel(onHold)}
+          </Button>
+        ) : undefined
       }
       title={onHold ? 'The data arrived?' : 'Mark the period as waiting for data?'}
       description={onHold ? 'The deadlines run again from now.' : 'The submission and approval deadlines pause until the data arrives; the reason is shown to reviewers.'}

@@ -26,12 +26,14 @@ const RESTATEMENT = {
 const LOSS_VALUE = envelope({ metric: 'contribution_margin', view: 'contribution_margin', label: 'Contribution margin', defaultView: true, valuationStatus: 'approved', approvedPeriods: 1, periods: 1, ledger: 'plan', groupBy: 'kind', basis: 'x', groups: [], total: { key: 'total', label: 'Total', currencies: [{ currency: 'USD', amount: '5120', status: 'valued', reasons: [] }], unvalued: [] }, calculationRunIds: [] });
 const action = (patch: Json): Json => ({ id: 'a1', revisionId: 'rev2', action: 'approve', fromLifecycle: 'in_review', toLifecycle: 'approved', actorId: 'sara', service: null, reason: 'checked against the OT log', submittedHash: 'h', correlationId: null, at: '2026-10-29T07:04:00.000Z', ...patch });
 
-/** Every card title of the tab (dialogs closed) sits in a framed card. */
+/** Every card title of the tab (dialogs closed) sits in a framed card (the Accounting tab's report cards title with h2, P02). */
 async function expectFramedCards(path: string, titles: string[]) {
   const page = open(path);
-  for (const name of titles) expect(await screen.findByRole('heading', { level: 3, name }, { timeout: 10_000 })).toBeInTheDocument();
-  const headings = [...screen.getByTestId('period-detail').querySelectorAll('h3')];
-  expect(headings.length).toBeGreaterThanOrEqual(titles.length);
+  for (const name of titles) {
+    const heading = await screen.findByRole('heading', { name }, { timeout: 10_000 });
+    expect(heading.closest('section'), name).toHaveClass(...FRAME);
+  }
+  const headings = [...screen.getByTestId('period-detail').querySelectorAll('h3')].filter((heading) => !heading.closest('[hidden]'));
   for (const heading of headings) expect(heading.closest('section'), heading.textContent ?? '').toHaveClass(...FRAME);
   page.unmount();
 }
@@ -43,10 +45,8 @@ describe('page 10 UI review — one card look (10.4 X20, 10.12)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const TABS: ReadonlyArray<[string, string[]]> = [
-    ['', ['Accounting result', 'Loss lines (plan ledger)', 'Waterfall · plan ledger']],
+    ['', ['Accounting result', 'Close checks', 'Loss value', 'Loss lines']],
     ['/actuals', ['Actuals', 'Actuals adjustments', 'Product dispositions']],
-    ['/review', ['Approval', 'Production loss coding', 'Deadlines', 'Restatement of approved revision 1', 'Production day 29 Oct']],
-    ['/value', ['Loss value · Contribution margin']],
     ['/history', ['Revision history', 'Change proposals', 'Restatement of approved revision 1']],
   ];
   for (const [path, titles] of TABS) {
@@ -68,18 +68,18 @@ describe('page 10 UI review — one card look (10.4 X20, 10.12)', () => {
     expect(screen.queryByRole('heading', { name: 'Export approved loss lines' })).toBeNull();
   }, 15_000);
 
-  it('10.4 · “Accounting result” once, sharing its head with its help; the restatement is a framed card without help', async () => {
+  it('10.4 · “Accounting result” once, sharing its head with its help; the restatement (History) is a framed card without help', async () => {
     server.reconciliation = () => json(recon({}, { lifecycle: 'in_review', supersedesId: 'rev1' }));
     reply('/production-periods/p29/restatement', RESTATEMENT);
     const first = open();
     const card = await screen.findByTestId('reconciliation-summary');
     expect(within(card).getAllByText('Accounting result')).toHaveLength(1);
-    const head = within(card).getByTestId('section-head');
+    const head = within(card).getByTestId('card-head');
     expect(head).toContainElement(within(card).getByRole('heading', { name: 'Accounting result' }));
     expect(head).toContainElement(within(card).getByRole('button', { name: 'About this card: Accounting result' }));
     expect(card).toContainElement(screen.getByTestId('loss-statement'));
     first.unmount();
-    open(`${BASE}/review`);
+    open(`${BASE}/history`);
     const restatement = await screen.findByTestId('restatement-panel');
     expect(within(restatement).queryByRole('button', { name: /^About this card/ })).toBeNull();
     expect(restatement).toHaveClass(...FRAME);
@@ -129,18 +129,17 @@ describe('page 10 UI review — phones (10.9 X16, 10.11)', () => {
     await waitFor(() => expect(within(history).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['When', 'Action', 'State', 'By', 'Reason']));
   });
 
-  it('10.11 · the checks read like statement rows on a phone; no rule above them when nothing sits above', async () => {
+  it('10.11 (P02) · zero checks are not shown; a non-zero check is one labelled value', async () => {
     server.reconciliation = () => json(recon({ slices: [slice([], { overAccounted: '0', overproduction: '0', tolerance: '0' })] }));
+    const first = open();
+    await screen.findByTestId('loss-statement');
+    expect(screen.queryByTestId('slice-checks')).toBeNull();
+    first.unmount();
+    server.reconciliation = () => json(recon({ slices: [slice([], { overAccounted: '0', overproduction: '1.5', tolerance: '0' })] }));
     open();
     const checks = await screen.findByTestId('slice-checks');
-    expect(checks).not.toHaveClass('border-t');
-    for (const key of ['overAccounted', 'overproduction', 'tolerance']) {
-      const figure = within(checks).getByTestId(`figure-${key}`);
-      expect(figure).toHaveClass('flex', 'justify-between', 'sm:block');
-      expect(figure.querySelector('dd')).toHaveClass('tabular-nums', 'text-right');
-    }
-    const lead = within(checks).getByText('Checks').parentElement as HTMLElement;
-    expect(lead).toContainElement(within(checks).getByText('Tolerance: none'));
+    expect(within(checks).queryByTestId('figure-overAccounted')).toBeNull();
+    expect(within(checks).getByTestId('figure-overproduction')).toHaveTextContent('Overproduction');
   });
 });
 

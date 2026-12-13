@@ -3,11 +3,11 @@ import type { QueryParams } from '@/api/v2/request-url';
 import type { PeriodSummaryView } from '@/api/v2/types/period-overview';
 import { useLoadAllPages } from '@/api/v2/queries/use-load-all-pages';
 import { flattenPages, useV2InfiniteList } from '@/api/v2/queries/use-v2-list';
-import { useCalendarPreference } from '@/lib/dates';
+import { periodName } from '@/features/ux-kit/labels';
+import { formatShortDate, useCalendarPreference } from '@/lib/dates';
 import type { ListWindow, PlanWindow } from '../model/period-neighbours';
 import { planDateBounds } from '../model/period-grid-params';
 import { planCrossesYear } from '../model/plan-facts';
-import { periodRowLabel } from '../model/period-row-label';
 
 /** The plan's unit and window: the periods the selector lists. */
 export interface PeriodOptionsScope extends PlanWindow {
@@ -29,8 +29,8 @@ function crossesYear(scope: PeriodListScope | null, rows: readonly PeriodSummary
 /**
  * The period selector's list (page 10 ruling 2): the unit's periods overlapping the plan window — or all of the unit's
  * periods while the shown one lies outside it (owner 10.10) — newest first in the server's order (`sort=-utcStart`), 50
- * a page; `loadAll` fetches the rest when the list is opened. Labels are the grid's ("29 Oct · Day"), with the year when
- * the list crosses one. Nothing is read while the plan is unknown.
+ * a page; `loadAll` fetches the rest when the list is opened. Labels are the one period name (owner P02 D14: "11 Nov",
+ * "8 Nov · Day shift"), with the year when the list crosses one. Nothing is read while the plan is unknown.
  */
 export function usePeriodOptions(scope: PeriodListScope | null, timezone: string) {
   const pref = useCalendarPreference();
@@ -46,7 +46,7 @@ export function usePeriodOptions(scope: PeriodListScope | null, timezone: string
   const { data } = query;
   const rows = useMemo(() => flattenPages(data?.pages), [data]);
   const withYear = crossesYear(scope, rows, timezone, pref);
-  const labelOf = useCallback((row: Pick<PeriodSummaryView, 'localDate' | 'shiftName' | 'isDayGrain'>) => periodRowLabel(row, row.isDayGrain, pref, withYear), [pref, withYear]);
+  const labelOf = useCallback((row: Pick<PeriodSummaryView, 'localDate' | 'shiftName' | 'isDayGrain'>) => periodName(row, (day) => formatShortDate(day, pref, withYear)), [pref, withYear]);
   const options = useMemo(() => rows.map((row) => ({ value: row.periodId, label: labelOf(row) })), [rows, labelOf]);
   const loadAll = useLoadAllPages(query);
   return { rows, options, loadAll, labelOf };

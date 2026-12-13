@@ -176,13 +176,13 @@ describe('restatement delta and posting (SME R5)', () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter>
-          <RestatedValueNote view={VIEW} reviewHref="/plans/pl/periods/p1/review" />
+          <RestatedValueNote view={VIEW} historyHref="/plans/pl/periods/p1/history" />
         </MemoryRouter>
       </QueryClientProvider>,
     );
     const note = await screen.findByTestId('restated-value-note');
     expect(note).toHaveTextContent('Restated from approved revision 1: loss value was 5,040 USD, now 5,250 USD.');
-    expect(screen.getByRole('link', { name: 'See the restatement in Review & close' })).toHaveAttribute('href', '/plans/pl/periods/p1/review#restatement');
+    expect(screen.getByRole('link', { name: 'See the restatement in History' })).toHaveAttribute('href', '/plans/pl/periods/p1/history#restatement');
   });
 
   it('QA Value note: nothing when the value did not change', async () => {
@@ -191,7 +191,7 @@ describe('restatement delta and posting (SME R5)', () => {
     const { container } = render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter>
-          <RestatedValueNote view={VIEW} reviewHref="/r" />
+          <RestatedValueNote view={VIEW} historyHref="/r" />
         </MemoryRouter>
       </QueryClientProvider>,
     );

@@ -1,8 +1,10 @@
+import { lazy, Suspense } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { removeDecidedApproval } from '@/api/v2/queries/approval-inbox-cache';
 import { useV2TenantId } from '@/api/v2/queries/use-v2-tenant';
 import type { ApprovalItem } from '@/api/v2/types/approvals';
+import { Skeleton } from '@/components/ui/skeleton';
 import { DataState } from '@/features/ux-kit/data-state';
 import { Page, PageHeader, useDocumentTitle } from '@/features/ux-kit/page-layout';
 import { useReturnTo } from '@/features/ux-kit/page-layout/return-to';
@@ -15,10 +17,13 @@ import { ApprovalOutcomeCard } from './approval-outcome-card';
 import { ApprovalChangesCard } from './changes/approval-changes-panel';
 import { EvidenceLayout } from './evidence/approval-evidence';
 import { evidenceOf } from './evidence/evidence-registry';
+import { PeriodReviewActions } from './inline/period-review-decision';
 import { approvalTitleText } from './model/approval-titles';
 import { useApprovalDates } from './use-approval-dates';
 import { useApprovalItem } from './use-approval-item';
 import { useWorkspaceLink } from './use-workspace-link';
+
+const PeriodReviewBody = lazy(() => import('./evidence/period-review-evidence').then((m) => ({ default: m.PeriodReviewBody })));
 
 const INBOX = '/my-queue?tab=approve';
 const INBOX_NAME = 'My work';
@@ -41,11 +46,21 @@ function useDecided(item: ApprovalItem, backTo: string) {
   };
 }
 
+/** A pending period review: the period page's Accounting composition, its decision in the header (owner P02). */
+const isPeriodReview = (item: ApprovalItem) => item.kind === 'period-review' && !item.outcome;
+
 /**
- * Under the header: a period revision or a month close step shows the figures it is decided on beside "Your decision"
+ * Under the header: a period revision (the period page's Accounting composition) or a month close step shows the figures it is decided on beside "Your decision"
  * (owner 13 Dec, decision 3); any other record shows what changes, then the decision or, once decided, its outcome.
  */
 function ApprovalBody({ item, onDecided }: { item: ApprovalItem; onDecided: (label: string) => void }) {
+  if (isPeriodReview(item)) {
+    return (
+      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+        <PeriodReviewBody item={item} />
+      </Suspense>
+    );
+  }
   const evidence = evidenceOf(item);
   if (evidence) return <EvidenceLayout item={item} evidence={evidence} decision={<ApprovalDecisionCard item={item} onDecided={onDecided} />} />;
   return (
@@ -66,11 +81,18 @@ function ApprovalDetail({ item }: { item: ApprovalItem }) {
   const workspace = useWorkspaceLink(item);
   const title = approvalTitleText(item.title, useApprovalDates().titleDates, item.kind);
   useDocumentTitle(`${title} · approval`);
+  const review = isPeriodReview(item);
+  const actions = (
+    <>
+      {workspace?.href && <ApprovalWorkspaceButton link={workspace} />}
+      {review && <PeriodReviewActions item={item} onDecided={(label) => void decided(label)} />}
+    </>
+  );
   return (
-    <Page width={evidenceOf(item) ? 'wide' : 'default'}>
+    <Page width={review || evidenceOf(item) ? 'wide' : 'default'}>
       <div className="space-y-4" data-testid="approval-detail">
         <PageHeader parent={{ to: backTo, label: INBOX_NAME }} title={title} titleAside={<ApprovalStateOrOutcome item={item} />} meta={<ApprovalHeaderFacts item={item} />}
-          actions={workspace?.href ? <ApprovalWorkspaceButton link={workspace} /> : undefined} documentTitle={false} />
+          actions={workspace?.href || review ? actions : undefined} documentTitle={false} />
         <ApprovalBody item={item} onDecided={(label) => void decided(label)} />
       </div>
     </Page>

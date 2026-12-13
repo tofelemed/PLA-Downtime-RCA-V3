@@ -65,7 +65,7 @@ describe('page 42: header (owner P01)', () => {
     expect(screen.queryByRole('group', { name: 'Approval' })).toBeNull();
   });
 
-  it('no action linking to the approval page itself; a period revision reads "Revision: 2" and its warning state', async () => {
+  it('no action linking to the approval page itself; a period revision reads "Revision: 2"; a stale one "Waiting for recompute" (P02 D11)', async () => {
     const { unmount } = await (async () => { stubDetail({ item: LOSS_ACCOUNTING }); const view = renderDetail(addressOf(LOSS_ACCOUNTING)); await screen.findByRole('heading', { level: 1 }); return view; })();
     expect(within(header()).getAllByRole('link').map((link) => link.textContent)).toEqual(['My work']);
     expect(facts()).toHaveTextContent(/Unit:\s*Plant-wide/);
@@ -73,8 +73,8 @@ describe('page 42: header (owner P01)', () => {
     await open(PERIOD);
     expect(facts()).toHaveTextContent(/Revision:\s*2/);
     const state = within(header()).getByTestId('approval-state');
-    expect(state).toHaveTextContent('In review (inputs changed)');
-    expect(state).toHaveAttribute('data-tone', 'warning');
+    expect(state).toHaveTextContent('Waiting for recompute');
+    expect(state).toHaveAttribute('data-tone', 'neutral');
   });
 
   it('phone: the header facts stay readable; the change table keeps three columns at most', async () => {
@@ -150,7 +150,8 @@ describe('page 42: Your decision (owner P01)', () => {
 
   it('the request’s own words: what changed under a revision, what triggered a proposal', async () => {
     const { unmount } = await (async () => { stubDetail({ item: PERIOD }); const view = renderDetail(addressOf(PERIOD)); await screen.findByRole('heading', { level: 1 }); return view; })();
-    expect(within(decisionCard()).getByTestId('approval-reason-line')).toHaveTextContent('Inputs changed after submission: loss event changed');
+    // a period review (owner P02): the request is a row of labels above the Accounting composition, no decision card
+    expect(await screen.findByTestId('approval-reason-line', {}, { timeout: 5000 })).toHaveTextContent('Inputs changed after submission: loss event changed');
     expect(document.body.textContent).not.toContain('loss_event_changed');
     unmount();
     await open(PROPOSAL);

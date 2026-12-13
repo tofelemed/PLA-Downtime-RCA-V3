@@ -25,7 +25,7 @@ export function gridSearchOf(state: unknown): string {
 }
 
 /** Back to the event the period was opened from (its "Periods" tab sends `listSearch`), else null. */
-function eventOrigin(state: unknown): string | null {
+export function eventOrigin(state: unknown): string | null {
   const target = eventBackTarget(field(state, 'listSearch'));
   return target.label === 'Event' ? target.to : null;
 }
@@ -42,4 +42,12 @@ export function periodExits({ state, canViewAnalysis }: PeriodExitFacts): Period
   if (canViewAnalysis) links.push({ to: `${REGISTER_PATH}${gridSearchOf(state)}`, label: 'Period accounting' });
   else if (!event) links.push({ to: '/events', label: 'Events' });
   return links.map((link, index) => ({ ...link, main: index === 0 }));
+}
+
+/**
+ * The period page's parent link (owner P02): the period register, with the list's query the period was opened with; an
+ * operator, who reaches no register, the events.
+ */
+export function periodParentOf(state: unknown, canViewAnalysis: boolean): { to: string; label: string } {
+  return canViewAnalysis ? { to: `/period-accounting${gridSearchOf(state)}`, label: 'Period accounting' } : { to: '/events', label: 'Events' };
 }

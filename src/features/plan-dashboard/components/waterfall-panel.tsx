@@ -7,27 +7,16 @@ import { humanize } from '@/features/ux-kit/labels';
 import { Section } from '@/features/ux-kit/page-layout';
 import { Quantity } from '@/features/ux-kit/quantity';
 import { WarningNote } from '@/features/ux-kit/report-look/warning-note';
-import { StatusBadge } from '@/features/ux-kit/status-badge';
-import { toneIcon } from '@/features/ux-kit/status-tone';
 import { waterfallBarLabel } from '../model/display';
 import { waterfallHelp } from '../model/period-card-help';
 import { FigureCell } from './figure-cell';
+import { ClosingBadge } from './waterfall-closing';
 import { WaterfallChart } from './waterfall-chart';
 
 export interface WaterfallPanelProps {
   periodId: string;
   ledger: LedgerKind;
   view: RevisionSelector;
-}
-
-/** "Closes to actual" (success) or "Does not close" (danger), tone, glyph and word: the server's check (ruling 19). */
-function ClosingBadge({ closes }: { closes: boolean }) {
-  const tone = closes ? 'success' : 'danger';
-  return (
-    <StatusBadge tone={tone} icon={toneIcon(tone)} data-testid="waterfall-closes">
-      {closes ? 'Closes to actual' : 'Does not close — check the product parts left out'}
-    </StatusBadge>
-  );
 }
 
 function BarTable({ data }: { data: WaterfallView }) {
@@ -54,6 +43,23 @@ function BarTable({ data }: { data: WaterfallView }) {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/**
+ * The waterfall inside the Accounting result card (owner P02 D4): the chart and the planned transition only — no bar
+ * table (the statement view is the table); the closing check and the parts left out are the card's badge and "!".
+ */
+export function WaterfallBody({ data }: { data: WaterfallView }) {
+  return (
+    <div className="space-y-2" data-testid="waterfall" data-closes={data.closes ? 'true' : 'false'}>
+      <WaterfallChart bars={data.bars} uom={data.uom} />
+      {data.plannedTransition !== null && (
+        <p className="text-xs text-muted-foreground" data-testid="waterfall-planned-transition">
+          Planned grade transition (within standard, in the plan target): <Quantity value={data.plannedTransition} uom={data.uom} />
+        </p>
+      )}
     </div>
   );
 }

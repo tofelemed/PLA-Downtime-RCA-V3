@@ -10,7 +10,7 @@ import { usePeriodRegime } from '../hooks/use-period-regime';
 import { usePeriodSelection } from '../hooks/use-period-selection';
 import { periodPath, type PeriodSection } from '../model/period-navigation';
 import type { PeriodScope } from '../model/period-plan';
-import { PeriodBand } from './period-band';
+import { PeriodPageHeader } from './period-page-header';
 import { PeriodSectionNav } from './period-section-nav';
 import { PeriodWorkspace } from './period-workspace';
 
@@ -20,7 +20,7 @@ export interface PeriodDetailProps {
   periodId: string;
   section: PeriodSection;
   timezone: string;
-  /** the period's unit and plan; null while they load or failed: the band and `scopeState` show instead of the period */
+  /** the period's unit and plan; null while they load or failed: the title line and `scopeState` show instead of the period */
   scope: PeriodScope | null;
   scopeState?: ReactNode;
 }
@@ -37,7 +37,7 @@ function PeriodLoadState({ query, state }: { query: ReconciliationQuery; state: 
 
 /**
  * The shown revision of the period and its run: the reconciliation on the URL's revision choice, the accounting of that
- * revision, its load state (placeholder data of another view is still loading), and what the band's second line allows.
+ * revision, its load state (placeholder data of another view is still loading), and what the header's selects allow.
  */
 function useShownRevision(periodId: string, view: ReturnType<typeof usePeriodSelection>['view'], unitId: string) {
   const reconciliation = useReconciliation(periodId, view);
@@ -52,8 +52,9 @@ function useShownRevision(periodId: string, view: ReturnType<typeof usePeriodSel
 }
 
 /**
- * Persistent period owner: the band (kept in place in every state, so another period can be chosen while this one
- * loads or fails), the URL-selected revision and ledger, and the authoritative accounting reads.
+ * Persistent period owner: the title line (kept in place in every state, so another period can be chosen while this one
+ * loads or fails; the ready period's workspace draws it with its actions), the URL-selected revision and ledger, and the
+ * authoritative accounting reads.
  */
 export function PeriodDetail({ planId, periodId, section, timezone, scope, scopeState }: PeriodDetailProps) {
   const draftOwner = usePeriodDraftOwner();
@@ -64,7 +65,7 @@ export function PeriodDetail({ planId, periodId, section, timezone, scope, scope
   const nav = <PeriodSectionNav basePath={periodPath(planId, periodId)} search={selection.query} />;
   return (
     <>
-      <PeriodBand planId={planId} periodId={periodId} section={section} scope={scope} timezone={timezone} choices={shown.choices} />
+      {!(scope && ready) && <PeriodPageHeader planId={planId} periodId={periodId} section={section} scope={scope} timezone={timezone} choices={shown.choices} />}
       {!scope && scopeState}
       {scope && !ready && (
         <section data-testid="period-detail" className="space-y-4">
@@ -73,7 +74,7 @@ export function PeriodDetail({ planId, periodId, section, timezone, scope, scope
         </section>
       )}
       {scope && ready && (
-        <PeriodWorkspace key={`${draftOwner}:${ready.revision.id}`} planId={planId} periodId={periodId} section={section} plan={scope.plan} timezone={timezone} data={ready} accounting={shown.accounting} selection={selection} nav={nav} />
+        <PeriodWorkspace key={`${draftOwner}:${ready.revision.id}`} planId={planId} periodId={periodId} section={section} scope={scope} timezone={timezone} data={ready} accounting={shown.accounting} selection={selection} choices={shown.choices} nav={nav} />
       )}
     </>
   );

@@ -4,7 +4,6 @@ import { CodingGatePanel } from '../coding/coding-gate-panel';
 import { PeriodDayPanel } from '../day/day-certification-panel';
 import { usePeriodRegime } from '../hooks/use-period-regime';
 import type { WorkflowActions } from '../hooks/use-workflow-actions';
-import { RestatementPanel } from '../restatement/restatement-panel';
 import { SlaPanel } from '../sla/sla-panel';
 import { BridgeReviewPanel } from '../workflow/bridge-review-panel';
 import { ReviewCorrection } from '../workflow/review-correction';
@@ -36,7 +35,6 @@ export function ReviewSection({ data, view, timezone, periodId, onView, actions 
           <SlaPanel view={data} timezone={timezone} />
         </>
       )}
-      {data.revision.supersedesId && <RestatementPanel view={data} />}
       <PeriodDayPanel periodId={periodId} />
     </div>
   );

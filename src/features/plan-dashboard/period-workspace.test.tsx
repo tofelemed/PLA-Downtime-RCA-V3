@@ -18,18 +18,12 @@ vi.mock('@/api/v2/queries/production-periods', async (original) => ({
 }));
 vi.mock('./hooks/use-plan-context', () => ({ usePlanContext: () => ({ tenantId: 'tenant-a', zone: { timezone: 'UTC' }, plan: { data: { name: 'HDPE', version: { version: 2, unitId: 'unit100', validFrom: '2026-10-01T00:00:00.000Z', validTo: '2026-11-01T00:00:00.000Z' } } }, state: 'ready', unitName: 'unit100' }) }));
 vi.mock('./components/period-header', () => ({ PeriodHeader: () => <div>Period identity</div> }));
-vi.mock('./components/ledger-comparison', () => ({ LedgerComparison: ({ ledger }: { ledger: string }) => <div>Ledger comparison: {ledger}</div> }));
 vi.mock('./components/actuals-provenance', () => ({ ActualsProvenance: () => <div>Source provenance</div> }));
 vi.mock('./adjustments/adjustments-section', () => ({ AdjustmentsSection: () => <div>Actuals adjustments</div> }));
 vi.mock('./dispositions/dispositions-section', () => ({ DispositionsSection: () => <div>Product dispositions</div> }));
-vi.mock('./workflow/workflow-bar', () => ({ WorkflowBar: () => <div>Approval workflow</div> }));
-vi.mock('./workflow/bridge-review-panel', () => ({ BridgeReviewPanel: () => <div>Bridge review</div> }));
-vi.mock('./coding/coding-gate-panel', () => ({ CodingGatePanel: () => <div>Stop coding</div> }));
-vi.mock('./sla/sla-panel', () => ({ SlaPanel: () => <div>Hold and deadlines</div> }));
-vi.mock('./day/day-certification-panel', () => ({ PeriodDayPanel: () => <div>Production day</div> }));
-vi.mock('./restatement/restatement-panel', () => ({ RestatementPanel: () => <div>Restatement</div> }));
-vi.mock('./components/waterfall-panel', () => ({ WaterfallPanel: () => <div>Loss waterfall</div> }));
-vi.mock('./components/valuation-tiles', () => ({ ValuationTiles: () => <div>Valuation figures</div> }));
+vi.mock('./components/statement-card', () => ({ StatementCard: ({ ledger }: { ledger: string }) => <section data-testid="reconciliation-summary">Accounting result: {ledger}</section> }));
+vi.mock('./components/close-checks-card', () => ({ CloseChecksCard: () => <div>Close checks</div> }));
+vi.mock('./components/loss-value-card', () => ({ LossValueCard: () => <div>Valuation figures</div> }));
 vi.mock('./workflow/period-history', () => ({ PeriodHistory: () => <div>Revision history, proposals and exports</div> }));
 
 const { PeriodPage } = await import('./period-page');
@@ -86,8 +80,8 @@ describe('period workspace navigation and retained editing', () => {
     // page 10 ruling 5: the band's selects show the address's revision and ledger; UI review 10.7: only those the tab reads
     expect(screen.getByTestId('periodView')).toHaveValue('approved');
     expect(screen.queryByTestId('periodLedger')).toBeNull();
-    nav('Value');
-    expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}/value?view=approved&ledger=capacity&keep=scope`);
+    nav('Accounting');
+    expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}?view=approved&ledger=capacity&keep=scope`);
     expect(screen.getByText('Valuation figures')).toBeVisible();
     expect(screen.getByTestId('periodLedger')).toHaveValue('capacity');
     fireEvent.click(screen.getByText('Browser Back'));
@@ -110,34 +104,42 @@ describe('period workspace navigation and retained editing', () => {
 
   it('returns to the event the period was opened from', async () => {
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[{ pathname: BASE, state: { listSearch: '/events/e1' } }]}><Harness /></MemoryRouter></QueryClientProvider>);
-    // page 10 ruling 6: at the band's far end; its name is the words, the exit glyph is drawn
+    // owner P02: a grey header action
     expect(await screen.findByRole('link', { name: 'Back to the event' })).toHaveAttribute('href', '/events/e1');
   });
 
-  it('retains all groups in their task sections while hiding secondary reads from reconciliation', async () => {
+  it('owner P02 D2: three tabs; Accounting holds the statement, Close checks, the value and the loss lines', async () => {
     open();
+    const tabs = within(screen.getByRole('navigation', { name: 'Period sections' })).getAllByRole('link').map((link) => link.textContent);
+    expect(tabs).toEqual(['Accounting', 'Actuals & quality', 'History']);
+    for (const text of ['Close checks', 'Valuation figures']) expect(screen.getByText(text)).toBeVisible();
     expect(screen.getByTestId('reconciliation-summary')).toBeVisible();
     expect(screen.queryByText('Actuals adjustments')).not.toBeInTheDocument();
     nav('Actuals & quality');
     for (const text of ['Source provenance', 'Actuals adjustments', 'Product dispositions']) expect(screen.getByText(text)).toBeVisible();
     expect(screen.getByTestId('loss-line-editor')).not.toBeVisible();
-    nav('Review & close');
-    for (const text of ['Approval workflow', 'Bridge review', 'Stop coding', 'Hold and deadlines', 'Restatement', 'Production day']) expect(screen.getByText(text)).toBeVisible();
-    nav('History & exports');
+    nav('History');
     await screen.findByText('Revision history, proposals and exports');
-    nav('Reconciliation');
-    await screen.findByText('Loss waterfall');
+    nav('Accounting');
+    expect(screen.getByTestId('reconciliation-summary')).toBeVisible();
   });
 
-  it('keeps an unsaved decision and unfinished manual form across section changes', () => {
+  it('owner P02 D2: Review & close and Value open Accounting, keeping the query; the restatement link opens History', () => {
+    const app = open(`${BASE}/review?keep=scope`);
+    expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}?keep=scope`);
+    app.unmount();
+    open(`${BASE}/value?ledger=capacity`);
+    expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}?ledger=capacity`);
+  });
+
+  it('keeps an unsaved decision across section changes; Add line opens its dialog', () => {
     open(); decide();
-    fireEvent.click(screen.getByTestId('add-manual-line'));
-    fireEvent.change(screen.getByLabelText('Quantity (t)'), { target: { value: '12.5' } });
     nav('Actuals & quality');
     expect(screen.getByText(/Unsaved loss-line changes\./)).toBeVisible();
-    nav('Reconciliation');
+    nav('Accounting');
     expect(screen.getByTestId('candidate-decision')).toHaveValue('accept');
-    expect(screen.getByLabelText('Quantity (t)')).toHaveValue('12.5');
+    fireEvent.click(screen.getByTestId('add-manual-line'));
+    fireEvent.change(screen.getByLabelText('Quantity (t)'), { target: { value: '12.5' } });
     expect(screen.getByTestId('save-lines')).toBeDisabled();
     expect(writes).toHaveLength(0);
   });
@@ -146,7 +148,7 @@ describe('period workspace navigation and retained editing', () => {
     open(); decide(); fireEvent.click(screen.getByTestId('save-lines'));
     await screen.findByTestId('conflict-dialog');
     fireEvent.click(within(screen.getByTestId('conflict-dialog')).getAllByRole('button', { name: 'Close' })[0]);
-    nav('Actuals & quality'); nav('Reconciliation');
+    nav('Actuals & quality'); nav('Accounting');
     expect(screen.getByTestId('candidate-decision')).toHaveValue('accept');
     expect(screen.getByTestId('loss-line-editor')).toHaveAttribute('data-dirty', 'true');
     expect(writes[0].headers.get('If-Match')).toBe('"4"');
@@ -161,7 +163,7 @@ describe('period workspace navigation and retained editing', () => {
     expect(screen.queryByTestId('save-lines')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Restore loss-line draft'));
     expect(screen.getByTestId('candidate-decision')).toHaveValue('accept');
-    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     expect(unload()).toBe(true);
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent('1 unsaved change will be lost');
@@ -226,7 +228,7 @@ describe('period workspace navigation and retained editing', () => {
     expect(screen.getByText('Original adjustment form')).toBeVisible(); app.unmount();
     open(`${BASE}/wrong?keep=scope`);
     expect(screen.getByTestId('location')).toHaveTextContent(`${BASE}?keep=scope`);
-    expect(screen.getByTestId('period-section-heading')).toHaveTextContent('Reconciliation');
+    expect(screen.getByTestId('period-section-heading')).toHaveTextContent('Accounting');
   });
 
   it('never renders draft controls from placeholder data during an approved-view fetch', () => {
